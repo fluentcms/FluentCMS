@@ -186,7 +186,7 @@ public sealed class MediaUploadTests : MediaTestContext
         var file = Of(new FakeFile("a.png", 10));
 
         var adding = cut.InvokeAsync(() => cut.Instance.AddAsync([file]));
-        await WaitUntilAsync(() => cut.Instance.Items.Any(item => item.State == MediaUploadState.Uploading));
+        await WaitUntilAsync(() => cut.InvokeAsync(() => cut.Instance.Items.Any(item => item.State == MediaUploadState.Uploading)).GetAwaiter().GetResult());
         await cut.InvokeAsync(() => cut.Instance.Keep([]));
         await adding;
 

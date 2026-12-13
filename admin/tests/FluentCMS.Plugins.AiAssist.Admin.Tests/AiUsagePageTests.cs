@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 
@@ -81,6 +82,7 @@ public sealed class AiUsagePageTests : AiTestContext
         page.FindAll("input[type=date]")[1].Change("2026-11-19");
         page.WaitForAssertion(() => Server.Requests.Count.ShouldBe(5));
         page.WaitForAssertion(() => page.Find(".fl-stat-tile__note").TextContent.ShouldBe($"{first} to {new DateOnly(2026, 11, 19).ToString("d", CultureInfo.CurrentCulture)}"));
+        page.Settle();
         page.Find(".fl-pagination [aria-label='Page 2']").Click();
         page.WaitForAssertion(() => Server.Requests.Count.ShouldBe(6));
 
@@ -88,6 +90,7 @@ public sealed class AiUsagePageTests : AiTestContext
         Server.Requests[5].Path.ShouldEndWith("&page=2&pageSize=50");
         page.FindAll("select")[0].QuerySelectorAll("option").Select(option => option.TextContent).ShouldContain("Ada");
 
+        page.Settle();
         page.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").Click();
         page.WaitForAssertion(() => Server.Requests.Count.ShouldBe(7));
         Server.Requests[6].Path.ShouldBe("ai/usage?page=1&pageSize=50");
@@ -102,6 +105,7 @@ public sealed class AiUsagePageTests : AiTestContext
         page.WaitForAssertion(() => page.FindAll(".fl-stat-tile__value").Select(tile => tile.TextContent).ShouldBe(["120", "130", "30"]));
         Server.HoldUsage = new TaskCompletionSource();
 
+        page.Settle();
         page.Find(".fl-pagination [aria-label='Page 2']").Click();
         page.FindAll(".fl-stat-tile__value").Select(tile => tile.TextContent).ShouldBe(["120", "130", "30"]);
         Server.Usage = FakeAiServer.UsageOf([Row(Ada, "Ada", "rewrite", 30, 10)]);
@@ -124,6 +128,7 @@ public sealed class AiUsagePageTests : AiTestContext
         page.FindAll(".fl-stat-tile").ShouldBeEmpty();
 
         Server.UsageRefusal = null;
+        page.Settle();
         page.FindAll("button").Single(button => button.TextContent.Trim() == "Try again").Click();
 
         page.WaitForAssertion(() => page.Find(".fl-empty-state__title").TextContent.ShouldBe("No AI call matches."));

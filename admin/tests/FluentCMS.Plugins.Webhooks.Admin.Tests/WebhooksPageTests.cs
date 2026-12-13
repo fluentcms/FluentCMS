@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using FluentCMS.Plugins.Webhooks.Admin.Api;
 using Microsoft.AspNetCore.Components;
@@ -183,10 +184,12 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         Server.Headers[id]["Authorization"].ShouldBe("Bearer one");
 
         // The script shows a secret on its own button, so a new card, with a new field, is what hides the next one.
+        cut.Settle();
         var first = cut.FindComponent<WebhookSecretCard>().Instance;
         Button(cut, "Rotate the secret…").Click();
         Button(cut, "Rotate the secret").Click();
         cut.WaitForAssertion(() => Input(cut, "webhook-secret").GetAttribute("value").ShouldNotBe(sent));
+        cut.Settle();
         cut.FindComponent<WebhookSecretCard>().Instance.ShouldNotBeSameAs(first);
         Server.Requests.Last(request => request.Method == HttpMethod.Put).IfMatch.ShouldBe("2");
     }

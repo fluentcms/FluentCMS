@@ -1,6 +1,7 @@
 using System.Reflection;
 using Bunit;
 using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -177,6 +178,7 @@ public sealed class MultiSiteSitesPageTests : MultiSiteTestContext
         cut.Find("#multisite-create-form").Submit();
 
         cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The site the admin shows no longer exists, so nothing was changed."]));
+        cut.Settle();
         cut.FindComponent<FlDialog>().Instance.Open.ShouldBeTrue();
         cut.Find("#multisite-create-name").GetAttribute("value").ShouldBe("Blog");
         cut.Find("#multisite-create-slug").GetAttribute("value").ShouldBe("blog");

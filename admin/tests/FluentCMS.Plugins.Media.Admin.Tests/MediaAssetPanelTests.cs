@@ -1,5 +1,6 @@
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using FluentCMS.Plugins.Media.Admin.Api;
 using Shouldly;
@@ -18,6 +19,7 @@ public sealed class MediaAssetPanelTests : MediaTestContext
     {
         var id = Library.AddAsset("hero.png", title: "Hero");
         var form = Render<MediaAssetForm>(parameters => parameters.Add(part => part.Asset, Read(id)));
+        form.Settle();
         form.Instance.HasChanges.ShouldBeFalse();
 
         form.FindAll("input")[1].Input("Photo: Ada");
@@ -150,6 +152,7 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         var panel = RenderPanel(id, () => closed = true);
         panel.WaitForAssertion(() => panel.Markup.ShouldContain("Spring release"));
 
+        panel.Settle();
         panel.FindAll("button").Single(button => button.TextContent.Trim() == "Delete").Click();
         panel.Markup.ShouldContain("These 1 entries use this file.");
         panel.FindAll("button").Single(button => button.TextContent.Trim() == "Delete the file").Click();
@@ -226,9 +229,10 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         var id = Library.AddAsset("hero.png");
         var panel = RenderPanel(id);
         panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+        panel.Settle();
         panel.FindAll(".admin-media-panel [role=group] button").Single(button => button.TextContent.Trim() == "Replace the file").Click();
         var zone = panel.FindComponent<FlFileDropZone>();
-        zone.Instance.MaxSize.ShouldBe(MediaUploadQueue.MaxFileBytes);
+        (await panel.InvokeAsync(() => zone.Instance.MaxSize)).ShouldBe(MediaUploadQueue.MaxFileBytes);
 
         var huge = new FlFile("huge", "huge.png", MediaUploadQueue.MaxFileBytes + 1) { Status = FlFileStatus.Rejected };
         await panel.InvokeAsync(() => zone.Instance.ValueChanged.InvokeAsync([huge]));
@@ -295,14 +299,23 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         .Add(panel => panel.Open, true)
         .Add(panel => panel.OnClose, () => closed?.Invoke()));
 
-    private static void Click(IRenderedComponent<MediaAssetPanel> panel, string text) =>
+    private static void Click(IRenderedComponent<MediaAssetPanel> panel, string text)
+    {
+        panel.Settle();
         panel.FindAll("button").Single(button => button.TextContent.Trim() == text).Click();
+    }
 
-    private static AngleSharp.Dom.IElement SaveButton(IRenderedComponent<MediaAssetPanel> panel) =>
-        panel.FindAll(".admin-media-panel button").Single(button => button.TextContent.Trim() == "Save");
+    private static AngleSharp.Dom.IElement SaveButton(IRenderedComponent<MediaAssetPanel> panel)
+    {
+        panel.Settle();
+        return panel.FindAll(".admin-media-panel button").Single(button => button.TextContent.Trim() == "Save");
+    }
 
-    private static AngleSharp.Dom.IElement DialogButton(IRenderedComponent<MediaAssetPanel> panel, string dialog, string text) =>
-        panel.FindAll($"dialog[id$='-{dialog}'] button").Single(button => button.TextContent.Trim() == text);
+    private static AngleSharp.Dom.IElement DialogButton(IRenderedComponent<MediaAssetPanel> panel, string dialog, string text)
+    {
+        panel.Settle();
+        return panel.FindAll($"dialog[id$='-{dialog}'] button").Single(button => button.TextContent.Trim() == text);
+    }
 
     private static IReadOnlyList<string> Buttons(IRenderedComponent<MediaAssetPanel> panel) =>
         [.. panel.FindAll(".admin-media-panel button, .admin-media-panel a.fl-button").Select(button => button.TextContent.Trim())];

@@ -1,4 +1,5 @@
 using Bunit;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 
@@ -16,6 +17,7 @@ public sealed class McpActivityPageTests : McpTestContext
         // The moment is the user's, as the shell formats it.
         cut.Find("tbody td").TextContent.Trim().ShouldBe("2026-11-21 09:00");
 
+        cut.Settle();
         cut.FindAll("button").First(button => button.TextContent.Trim() == "2" || button.GetAttribute("aria-label")?.EndsWith(" 2", StringComparison.Ordinal) == true).Click();
 
         cut.WaitForAssertion(() => cut.FindAll("tbody tr").Count.ShouldBe(10));

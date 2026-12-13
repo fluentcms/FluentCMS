@@ -351,9 +351,9 @@ public sealed class RichTextNodeTests : BunitContext
 
         Editor.CallsOf("insertBlock").Single().ShouldBe(["note", """{"level":"info"}"""]);
         var form = cut.FindComponent<FakeBlockForm>().Instance;
-        form.BlockType.Name.ShouldBe("note");
-        form.Path.ShouldBe("body.content[0].content[1].attrs.data");
-        form.Value!["level"]!.GetValue<string>().ShouldBe("info");
+        (await cut.InvokeAsync(() => form.BlockType.Name)).ShouldBe("note");
+        (await cut.InvokeAsync(() => form.Path)).ShouldBe("body.content[0].content[1].attrs.data");
+        (await cut.InvokeAsync(() => form.Value!["level"]!.GetValue<string>())).ShouldBe("info");
         Dialog(cut, "Block: Note").ClassList.ShouldNotContain("fl-dialog--s");
 
         await cut.InvokeAsync(() => form.ValueChanged.InvokeAsync(new JsonObject { ["level"] = "info", ["text"] = "Typed" }));
@@ -375,7 +375,7 @@ public sealed class RichTextNodeTests : BunitContext
         await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Insert a block"), "Insert").Click());
 
         Editor.CallsOf("insertBlock").Single().ShouldBe(["quote", "{}"]);
-        cut.FindComponent<FakeBlockForm>().Instance.BlockType.Name.ShouldBe("quote");
+        (await cut.InvokeAsync(() => cut.FindComponent<FakeBlockForm>().Instance.BlockType.Name)).ShouldBe("quote");
     }
 
     [Fact]
@@ -386,12 +386,12 @@ public sealed class RichTextNodeTests : BunitContext
         Editor.Inserted = new RichTextFieldEditor.KeptNode("inlineBlock", """{"blockType":"note","id":"copy","data":{"text":"One"}}""", ".content[3]");
 
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
-        cut.FindComponent<FakeBlockForm>().Instance.Value!["text"]!.GetValue<string>().ShouldBe("One");
+        (await cut.InvokeAsync(() => cut.FindComponent<FakeBlockForm>().Instance.Value!["text"]!.GetValue<string>())).ShouldBe("One");
         Dialog(cut, "Block: Note").QuerySelectorAll(".fl-dialog__footer button").Select(button => button.TextContent.Trim()).ShouldBe(["Remove", "Duplicate", "Done"]);
         await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Block: Note"), "Duplicate").Click());
 
         Editor.CallsOf("duplicateKept").Count().ShouldBe(1);
-        cut.FindComponent<FakeBlockForm>().Instance.Path.ShouldBe("body.content[3].attrs.data");
+        (await cut.InvokeAsync(() => cut.FindComponent<FakeBlockForm>().Instance.Path)).ShouldBe("body.content[3].attrs.data");
         toasts.Shown.Single().Title.ShouldBe("The block was duplicated, and the copy is open.");
 
         await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Block: Note"), "Remove").Click());
@@ -405,7 +405,7 @@ public sealed class RichTextNodeTests : BunitContext
         var cut = Edit(blocks: ["note"]);
         Editor.Kept = new RichTextFieldEditor.KeptNode("inlineBlock", """{"blockType":"note","id":"first","data":{"text":"One"}}""", ".content[2]");
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
-        cut.FindComponent<FakeBlockForm>().Instance.Held = new JsonObject { ["text"] = "Held back" };
+        await cut.InvokeAsync(() => { cut.FindComponent<FakeBlockForm>().Instance.Held = new JsonObject { ["text"] = "Held back" }; });
 
         await cut.InvokeAsync(() => cut.Instance.FlushAsync().AsTask());
 
@@ -419,10 +419,10 @@ public sealed class RichTextNodeTests : BunitContext
         var cut = Edit(blocks: ["note"]);
         Editor.Kept = new RichTextFieldEditor.KeptNode("inlineBlock", """{"blockType":"note","id":"first","data":{"text":"One"}}""", ".content[2]");
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
-        cut.FindComponent<FakeBlockForm>().Instance.Held = new JsonObject { ["text"] = "Held back" };
+        await cut.InvokeAsync(() => { cut.FindComponent<FakeBlockForm>().Instance.Held = new JsonObject { ["text"] = "Held back" }; });
 
         // What the dialog raises when Escape or a click outside closes it.
-        var dialog = cut.FindComponents<FlDialog>().Single(found => found.Instance.Title == "Block: Note").Instance;
+        var dialog = await cut.InvokeAsync(() => cut.FindComponents<FlDialog>().Single(found => found.Instance.Title == "Block: Note").Instance);
         await cut.InvokeAsync(() => dialog.OpenChanged.InvokeAsync(false));
 
         JsonNode.Parse((string)Editor.CallsOf("updateKept").Single()[0]!)!["data"]!["text"]!.GetValue<string>().ShouldBe("Held back");
