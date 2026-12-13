@@ -22,7 +22,10 @@ internal static class IdempotentRequests
 
     private static readonly string[] KeptHeaders = [HeaderNames.ContentType, HeaderNames.Location, HeaderNames.ETag];
 
-    public static async Task<IResult> RunAsync(HttpContext httpContext, Func<Task<IResult>> handler)
+    // A replay of a write whose answer shows what the caller may read gets that answer from replay, which reads it again as
+    // the caller may read it now, rather than as it was kept (#4064). The kept answer still stands for the write: a repeat
+    // never runs the handler.
+    public static async Task<IResult> RunAsync(HttpContext httpContext, Func<Task<IResult>> handler, Func<StoredResponse, Task<IResult>>? replay = null)
     {
         var values = httpContext.Request.Headers[IdempotencyStore.Header];
         if (values.Count == 0)
@@ -37,6 +40,12 @@ internal static class IdempotentRequests
         var start = await store.BeginAsync(api.Operation, key, hash, httpContext.RequestAborted);
         if (start.Stored is { } stored)
         {
+            if (replay is not null && stored.Status is >= StatusCodes.Status200OK and < StatusCodes.Status300MultipleChoices)
+            {
+                httpContext.Response.Headers[ReplayedHeader] = "true";
+                return await replay(stored);
+            }
+
             return new Replay(stored);
         }
 

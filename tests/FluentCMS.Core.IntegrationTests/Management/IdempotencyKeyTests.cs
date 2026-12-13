@@ -51,17 +51,21 @@ public sealed class IdempotencyFixture : IAsyncLifetime
 
     public HttpClient OtherEditor { get; private set; } = null!;
 
+    public HttpClient Admin { get; private set; } = null!;
+
     public async ValueTask InitializeAsync()
     {
         var token = TestContext.Current.CancellationToken;
         Editor = Host.AsKey(await Host.CreateApiKeyAsync(ApiKeyClass.Management, BuiltInRoles.EditorName, cancellationToken: token));
         OtherEditor = Host.AsKey(await Host.CreateApiKeyAsync(ApiKeyClass.Management, BuiltInRoles.EditorName, cancellationToken: token));
+        Admin = Host.AsKey(await Host.CreateApiKeyAsync(ApiKeyClass.Management, BuiltInRoles.SuperAdminName, cancellationToken: token));
     }
 
     public async ValueTask DisposeAsync()
     {
         Editor.Dispose();
         OtherEditor.Dispose();
+        Admin.Dispose();
         await Host.DisposeAsync();
     }
 
@@ -257,6 +261,100 @@ public sealed class IdempotencyKeyTests(IdempotencyFixture fixture) : IClassFixt
 
         refused.Status.ShouldBe(HttpStatusCode.BadRequest);
         refused.Json!["code"]!.GetValue<string>().ShouldBe("FCMS3140");
+        (await CountAsync(section)).ShouldBe(0);
+    }
+
+    // A role that may create pages and read them whole, and a key of it, so that a test can narrow the read between a create
+    // and its retry.
+    private async Task<(string Role, string Name, HttpClient Client)> PageRoleAsync()
+    {
+        var name = $"Pages {Guid.NewGuid():N}";
+        var created = JsonNode.Parse(await RolesAsync(HttpMethod.Post, "", RoleBody(name, """{ "permission": "content.page.read" }"""), HttpStatusCode.Created))!;
+        var key = await fixture.Host.CreateApiKeyAsync(ApiKeyClass.Management, name, cancellationToken: TestContext.Current.CancellationToken);
+        return (created["id"]!.GetValue<string>(), name, fixture.Host.AsKey(key));
+    }
+
+    private Task<string> SetReadAsync(string role, string name, string? read) =>
+        RolesAsync(HttpMethod.Put, $"/{role}", RoleBody(name, read), HttpStatusCode.OK);
+
+    private async Task<string> RolesAsync(HttpMethod method, string path, string json, HttpStatusCode expected)
+    {
+        using var request = new HttpRequestMessage(method, new Uri($"/api/management/v1/roles{path}", UriKind.Relative))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        };
+        using var response = await fixture.Admin.SendAsync(request, TestContext.Current.CancellationToken);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(expected, text);
+        return text;
+    }
+
+    private static string RoleBody(string name, string? read) =>
+        $$"""{ "name": "{{name}}", "grants": [ { "permission": "content.page.create" }{{(read is null ? "" : ", " + read)}} ] }""";
+
+    [Fact]
+    public async Task ARetryAfterAFieldGrantWasNarrowedAnswersOnlyWhatTheCallerMayReadNow()
+    {
+        var key = NewKey();
+        var section = Section();
+        var (role, name, client) = await PageRoleAsync();
+        using var _ = client;
+
+        var first = await SendAsync(client, "page", Page("Narrowed", section), key);
+        await SetReadAsync(role, name, """{ "permission": "content.page.read", "constraints": { "fields": ["title"] } }""");
+        var repeat = await SendAsync(client, "page", Page("Narrowed", section), key);
+
+        first.Status.ShouldBe(HttpStatusCode.Created, first.Json?.ToJsonString());
+        first.Json!["section"]!.GetValue<string>().ShouldBe(section);
+        repeat.Status.ShouldBe(HttpStatusCode.Created, repeat.Json?.ToJsonString());
+        repeat.Response.Headers.GetValues("Idempotent-Replayed").ShouldBe(["true"]);
+        repeat.Response.Headers.Location.ShouldBe(first.Response.Headers.Location);
+        repeat.Json!["id"]!.GetValue<string>().ShouldBe(first.Json["id"]!.GetValue<string>());
+        repeat.Json["title"]!.GetValue<string>().ShouldBe("Narrowed");
+        repeat.Json.AsObject().ContainsKey("section").ShouldBeFalse();
+        (await CountAsync(section)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ARetryAfterTheReadWasRevokedAnswersTheCreateWithoutTheEntry()
+    {
+        var key = NewKey();
+        var section = Section();
+        var (role, name, client) = await PageRoleAsync();
+        using var _ = client;
+
+        var first = await SendAsync(client, "page", Page("Revoked", section), key);
+        await SetReadAsync(role, name, read: null);
+        var repeat = await SendAsync(client, "page", Page("Revoked", section), key);
+
+        first.Status.ShouldBe(HttpStatusCode.Created, first.Json?.ToJsonString());
+        repeat.Status.ShouldBe(HttpStatusCode.Created);
+        repeat.Json.ShouldBeNull();
+        repeat.Response.Headers.GetValues("Idempotent-Replayed").ShouldBe(["true"]);
+        repeat.Response.Headers.Location.ShouldBe(first.Response.Headers.Location);
+        repeat.Response.Headers.ETag.ShouldBeNull();
+        (await CountAsync(section)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ARetryAfterTheEntryWasDeletedAnswersTheCreateWithoutTheEntry()
+    {
+        var key = NewKey();
+        var section = Section();
+
+        var first = await SendAsync(fixture.Editor, "page", Page("Deleted", section), key);
+        using (var delete = new HttpRequestMessage(HttpMethod.Delete, first.Response.Headers.Location))
+        using (var deleted = await fixture.Editor.SendAsync(delete, TestContext.Current.CancellationToken))
+        {
+            deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var repeat = await SendAsync(fixture.Editor, "page", Page("Deleted", section), key);
+
+        repeat.Status.ShouldBe(HttpStatusCode.Created);
+        repeat.Json.ShouldBeNull();
+        repeat.Response.Headers.GetValues("Idempotent-Replayed").ShouldBe(["true"]);
+        repeat.Response.Headers.Location.ShouldBe(first.Response.Headers.Location);
         (await CountAsync(section)).ShouldBe(0);
     }
 }
