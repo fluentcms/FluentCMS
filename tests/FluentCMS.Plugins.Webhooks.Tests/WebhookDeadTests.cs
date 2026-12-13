@@ -127,6 +127,43 @@ public sealed class WebhookDeadTests(WebhookFixture hosts, DisablingWebhookFixtu
     }
 
     [Fact]
+    public async Task AChangeWhileTheLastAttemptIsInFlightKeepsTheWebhookEnabled()
+    {
+        await using var receiver = await TestReceiver.StartAsync();
+        receiver.Status = 500;
+        var host = await disabling.HostAsync();
+        using var client = await AdminAsync(host);
+        var id = Id(await CreateAsync(client, new { name = "fixed", url = receiver.Url().ToString(), events = new List<string> { "content.published" } }));
+        var webhook = new Uri($"/api/management/v1/webhooks/{id:D}", UriKind.Relative);
+        await PublishAsync(host, "First");
+        await RetryUntilDeadAsync(host);
+        host.Time.Advance(TimeSpan.FromDays(1));
+        await PublishAsync(host, "Second");
+        foreach (var delay in WebhookDeliveryJob.Retries.SkipLast(1))
+        {
+            host.Time.Advance(delay);
+            await PumpAsync(host);
+        }
+
+        await receiver.ArrivedAsync(receiver.Requests.Count);
+        receiver.Hold();
+        host.Time.Advance(WebhookDeliveryJob.Retries[^1]);
+        var last = PumpAsync(host);
+        await receiver.ArrivedAsync(1);
+        using (var changed = await ChangeAsync(client, webhook, new { name = "fixed", url = receiver.Url("/new").ToString(), events = new List<string> { "content.published" } }))
+        {
+            changed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        receiver.Release();
+        await last;
+
+        (await ActivityAsync(client, "webhook.delivery_dead", id)).Count.ShouldBe(2, "the delivery in flight may die");
+        (await EnabledAsync(client, id)).ShouldBeTrue("the webhook changed while its last attempt was in flight");
+        (await ActivityAsync(client, "webhook.disabled", id)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task ALastAttemptTakenOverAsAbandonedRaisesTheDeadEvent()
     {
         await using var receiver = await TestReceiver.StartAsync();

@@ -325,9 +325,10 @@ internal sealed class WebhookDeliveryJob(
             return;
         }
 
-        // Only a webhook still enabled, so that of two deliveries that die at once one reports it.
+        // Only a webhook still enabled, so that of two deliveries that die at once one reports it, and still at the version
+        // the attempt read: a change made while it was in flight starts the failing time again (#4057).
         var disabled = await database.Set<Webhook>()
-            .Where(item => item.Id == webhook.Id && item.Enabled)
+            .Where(item => item.Id == webhook.Id && item.Enabled && item.Version == webhook.Version)
             .ExecuteUpdateAsync(item => item.SetProperty(row => row.Enabled, false).SetProperty(row => row.UpdatedAt, now).SetProperty(row => row.UpdatedBy, Principal.System.Id).SetProperty(row => row.Version, row => row.Version + 1), cancellationToken);
         if (disabled == 1)
         {
