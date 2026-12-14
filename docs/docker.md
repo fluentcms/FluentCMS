@@ -35,6 +35,7 @@ docker run -d --name fluentcms -p 8080:8080 -v fluentcms-data:/data \
   -e FluentCms__PublicOrigin=https://cms.example.com \
   -e FluentCms__Security__AllowGeneratedSigningKey=true \
   -e FluentCms__Security__AllowUnencryptedKeyRing=true \
+  -e FLUENTCMS_SAMPLE=blog \
   fluentcms
 ```
 
