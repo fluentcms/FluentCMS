@@ -77,6 +77,67 @@ public sealed class AccentColorsTests
         }
     }
 
+    // An accent whose own shade would pass at 4.51:1 is darkened until it reaches the margin (#3986).
+    [Fact]
+    public void AShadeJustAboveFourAndAHalfToOneIsTakenFurtherToTheMargin()
+    {
+        var almost = AccentColors.Mix("#73695a", "#000000", 0.98);
+        new[] { "#ffffff", "#f0f2f5", AccentColors.Mix("#73695a", "#ffffff", 0.09), AccentColors.Mix("#73695a", "#ffffff", 0.16) }
+            .Min(ground => Contrast(almost, ground)).ShouldBeInRange(4.5, AccentColors.SoughtContrast);
+
+        var light = AccentColors.LightText("#73695a");
+        light.ShouldNotBe(almost);
+        Contrast(light, AccentColors.Mix("#73695a", "#ffffff", 0.16)).ShouldBeGreaterThanOrEqualTo(AccentColors.SoughtContrast);
+    }
+
+    // The browser may round a channel of a soft ground one step away from this mix: the shade still reaches 4.5:1 on every
+    // ground one step away in any channel.
+    [Fact]
+    public void TheTextShadeReachesFourAndAHalfToOneOnSoftGroundsRoundedOneStepAway()
+    {
+        var accents = Enumerable.Range(0, 256).Select(level => $"#{level:x2}{level:x2}{level:x2}")
+            .Concat(["#154ef2", "#0f6cbd", "#00205b", "#73695a", "#ffd400", "#00e5ff", "#ff6ad5", "#7cfc00", "#ff0000", "#8a8aff", "#0000ff", "#1a0033", "#006400", "#800000"]);
+        foreach (var accent in accents)
+        {
+            var light = AccentColors.LightText(accent);
+            foreach (var ground in new[] { AccentColors.Mix(accent, "#ffffff", 0.09), AccentColors.Mix(accent, "#ffffff", 0.16) }.SelectMany(OneStepAway))
+            {
+                Contrast(light, ground).ShouldBeGreaterThanOrEqualTo(4.5, $"{accent} on {ground}");
+            }
+
+            var dark = AccentColors.DarkText(accent);
+            foreach (var ground in new[] { AccentColors.Mix(accent, "#141922", 0.24), AccentColors.Mix(accent, "#141922", 0.36) }.SelectMany(OneStepAway))
+            {
+                Contrast(dark, ground).ShouldBeGreaterThanOrEqualTo(4.5, $"{accent} on {ground}");
+            }
+        }
+    }
+
+    // The accent of the library and the one the configuration guide shows keep the shades they had at 4.5:1.
+    [Fact]
+    public void TheMarginLeavesTheShippedAndDocumentedAccentsAsTheyWere()
+    {
+        AccentColors.LightText("#154ef2").ShouldBe("#154ef2");
+        AccentColors.DarkText("#154ef2").ShouldBe(AccentColors.Mix("#154ef2", "#ffffff", 0.55));
+        AccentColors.LightText("#0f6cbd").ShouldBe(AccentColors.Mix("#0f6cbd", "#000000", 0.97));
+        AccentColors.DarkText("#0f6cbd").ShouldBe(AccentColors.Mix("#0f6cbd", "#ffffff", 0.55));
+    }
+
+    private static IEnumerable<string> OneStepAway(string hex)
+    {
+        int[] channels = [.. Enumerable.Range(0, 3).Select(index => Convert.ToInt32(hex.Substring(1 + (index * 2), 2), 16))];
+        foreach (var red in new[] { -1, 0, 1 })
+        {
+            foreach (var green in new[] { -1, 0, 1 })
+            {
+                foreach (var blue in new[] { -1, 0, 1 })
+                {
+                    yield return $"#{Math.Clamp(channels[0] + red, 0, 255):x2}{Math.Clamp(channels[1] + green, 0, 255):x2}{Math.Clamp(channels[2] + blue, 0, 255):x2}";
+                }
+            }
+        }
+    }
+
     private static double Contrast(string first, string second)
     {
         var (lighter, darker) = (AccentColors.Luminance(first), AccentColors.Luminance(second)) is var (a, b) && a > b ? (a, b) : (b, a);

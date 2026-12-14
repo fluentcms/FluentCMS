@@ -15,6 +15,10 @@ internal static class AccentColors
 
     public const double TextContrast = 4.5;
 
+    // A shade is sought at a little more than WCAG's 4.5:1, since the browser mixes the soft grounds itself and may round a
+    // channel one step away from this mix; one step costs up to about 0.04 of contrast (#3986).
+    public const double SoughtContrast = TextContrast + 0.05;
+
     private const string Black = "#000000";
     private const string White = "#ffffff";
 
@@ -55,7 +59,7 @@ internal static class AccentColors
         for (var share = start; ; share++)
         {
             var shade = Mix(accent, toward, 1 - (share / 100.0));
-            if (share >= 100 || grounds.All(ground => Contrast(Luminance(shade), ground) >= TextContrast))
+            if (share >= 100 || grounds.All(ground => Contrast(Luminance(shade), ground) >= SoughtContrast))
             {
                 return shade;
             }
