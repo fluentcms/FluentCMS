@@ -133,6 +133,33 @@ public sealed class EntryPanelTests : ContentFormTestContext
         app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
     }
 
+    // Leaving the list while its panel holds unsaved changes asks first: Keep editing stays on the list with the change, and
+    // Leave goes without a write.
+    [Fact]
+    public void LeavingTheListWithAnUnsavedPanelAsksFirst()
+    {
+        Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Open("Hello");
+        Input(app, "title").Input("Changed");
+
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open).ShouldBeTrue());
+        Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Cancel"));
+
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open).ShouldBeFalse());
+        Navigation.Uri.ShouldBe("http://localhost/content/article");
+        OnRenderer(() => Drawer(app).Instance.Open).ShouldBeTrue();
+        Input(app, "title").GetAttribute("value").ShouldBe("Changed");
+
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open).ShouldBeTrue());
+        Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Confirm"));
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+        Content.Writes.ShouldBeEmpty();
+        Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+    }
+
     private IRenderedComponent<AdminApp> Open(string title)
     {
         var app = Load("content/article");
@@ -370,6 +397,29 @@ public sealed class RelatedPanelTests : ContentFormTestContext
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
         Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+    }
+
+    // Keep editing on that one question keeps the page, its panel and both changes.
+    [Fact]
+    public void KeepEditingWithAPageAndAPanelChangedKeepsBoth()
+    {
+        var app = OpenRelated(out _);
+        var address = Navigation.Uri;
+        PanelInput(app).Input("Changed in the panel");
+        Input(app, "title").Input("Changed on the page");
+
+        Navigation.NavigateTo("not-found");
+
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponents<FlDialog>().Count(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open)).ShouldBe(1));
+        app.Settle();
+        OnRenderer(() => app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open)).FindAll("button").Single(button => button.TextContent.Trim() == "Keep editing").Click();
+
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponents<FlDialog>().Count(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open)).ShouldBe(0));
+        Navigation.Uri.ShouldBe(address);
+        PanelInput(app).GetAttribute("value").ShouldBe("Changed in the panel");
+        Input(app, "title").GetAttribute("value").ShouldBe("Changed on the page");
+        Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
+        Content.Writes.ShouldBeEmpty();
     }
 
     [Fact]
