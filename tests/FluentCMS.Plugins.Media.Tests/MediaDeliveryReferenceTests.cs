@@ -160,6 +160,30 @@ public sealed class MediaDeliveryReferenceTests(PublicStoryHost media) : IClassF
         withoutGone["body"]!.GetValue<string>().ShouldNotContain("src=");
     }
 
+    // Without the tag header the removal of a deleted asset's references evicts and names only the entries' tags, which the
+    // output cache tagged its copies with, and names the entries' types apart, for a receiver that tags by type (#4112).
+    [Fact]
+    public async Task ARemovedReferenceNamesTheTypesOfItsEntriesWithoutTheTagHeader()
+    {
+        ConcurrentQueue<CacheInvalidatedEvent> invalidated = new();
+        await using var untagged = new PublicStoryHost();
+        untagged.Host
+            .WithServices(services => services.AddSingleton(invalidated))
+            .Configure(cms => cms.Events.AddHandler<CacheInvalidatedEvent, InvalidationRecorder>());
+        using var admin = await untagged.AdminAsync();
+        var gone = await AssetAsync(admin, "gone.png");
+        var id = await PublishedAsync(admin, Story(gone));
+        await untagged.DrainOutboxAsync();
+        invalidated.Clear();
+
+        (await admin.DeleteAsync(new Uri($"{Root}/{gone:D}?force=true", UriKind.Relative), Token)).Dispose();
+        await untagged.DrainOutboxAsync();
+
+        var removal = invalidated.Where(message => message.Tags.Contains($"entry:{id:D}")).ShouldHaveSingleItem();
+        removal.Tags.ShouldBe([$"entry:{id:D}"]);
+        removal.Types.ShouldBe(["story"]);
+    }
+
     // A preset's change evicts at once, by the presets tag of the library, the copy of an entry whose asset lists the presets.
     [Fact]
     public async Task APresetChangeEvictsTheCachedReadOfAnEntryThatShowsAnAsset()
@@ -286,7 +310,7 @@ public sealed class MediaDeliveryReferenceTests(PublicStoryHost media) : IClassF
     [Fact]
     public async Task AReadWhoseMediaTagsPassTheBudgetIsPrivateAndItsCopyStillLeavesWhenAnAssetChanges()
     {
-        ConcurrentQueue<IReadOnlyList<string>> invalidated = new();
+        ConcurrentQueue<CacheInvalidatedEvent> invalidated = new();
         await using var tagged = new PublicStoryHost();
         tagged.Host
             .WithServices(services => services.AddSingleton(invalidated))
@@ -324,7 +348,7 @@ public sealed class MediaDeliveryReferenceTests(PublicStoryHost media) : IClassF
         populated.Headers.CacheControl.Public.ShouldBeFalse();
         cached.Headers.Age.ShouldNotBeNull();
         cached.Headers.CacheControl!.Private.ShouldBeTrue();
-        invalidated.ShouldContain(tags => tags.Contains(storyType));
+        invalidated.ShouldContain(message => message.Tags.Contains(storyType) && message.Types.Contains("story"));
         evicted.Headers.Age.ShouldBeNull();
         (await JsonAsync(evicted))["gallery"]!.AsArray().Count.ShouldBe(49);
     }
@@ -411,11 +435,11 @@ public sealed class MediaDeliveryReferenceTests(PublicStoryHost media) : IClassF
         return story;
     }
 
-    private sealed class InvalidationRecorder(ConcurrentQueue<IReadOnlyList<string>> invalidated) : IEventHandler<CacheInvalidatedEvent>
+    private sealed class InvalidationRecorder(ConcurrentQueue<CacheInvalidatedEvent> invalidated) : IEventHandler<CacheInvalidatedEvent>
     {
         public ValueTask HandleAsync(CacheInvalidatedEvent message, CancellationToken cancellationToken)
         {
-            invalidated.Enqueue(message.Tags);
+            invalidated.Enqueue(message);
             return ValueTask.CompletedTask;
         }
     }

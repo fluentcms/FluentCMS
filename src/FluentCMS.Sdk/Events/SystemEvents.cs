@@ -31,7 +31,14 @@ public sealed record PluginDisabledEvent(string Plugin, Guid SiteId) : CmsEvent;
 
 /// <summary>Cached output was evicted, for a CDN to purge too.</summary>
 /// <param name="Tags">The cache tags that were evicted.</param>
-public sealed record CacheInvalidatedEvent(IReadOnlyList<string> Tags) : CmsEvent;
+public sealed record CacheInvalidatedEvent(IReadOnlyList<string> Tags) : CmsEvent
+{
+    /// <summary>
+    /// The content types whose Delivery reads the change made stale where no tag names them, such as the types of the entries
+    /// whose references to a removed target went. Empty when the tags name every type.
+    /// </summary>
+    public IReadOnlyList<string> Types { get; init; } = [];
+}
 
 /// <summary>An attempt of a job failed. It may be retried.</summary>
 /// <param name="JobId">The id of the job.</param>

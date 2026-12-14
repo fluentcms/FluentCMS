@@ -1,3 +1,5 @@
 #nullable enable
 FluentCMS.Security.ProtectedValue.ProtectedValue(string! table, string! id, string! column, string! purpose, System.Collections.Generic.IReadOnlyList<string!>! subPurposes, string! stored) -> void
 FluentCMS.Security.ProtectedValue.SubPurposes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Events.CacheInvalidatedEvent.Types.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Events.CacheInvalidatedEvent.Types.init -> void

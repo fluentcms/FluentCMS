@@ -104,14 +104,17 @@ internal sealed class ContentReferences(
             : await RemoveHeldAsync(targetType, targetId, cancellationToken);
         if (removed > 0 && delivery.Invalidates)
         {
-            var types = delivery.TagHeader is not null ? await TypeTagsAsync(entries, CancellationToken.None) : [];
+            var (types, typeTags) = await TypesAsync(entries, CancellationToken.None);
             string[] tags = [.. entries.Select(CacheTags.Entry)];
             foreach (var tag in tags)
             {
                 await store.EvictByTagAsync(tag, CancellationToken.None);
             }
 
-            await events.PublishAsync(new CacheInvalidatedEvent([.. tags, .. types]), CancellationToken.None);
+            // The type tags only for a CDN, whose copies of the entries' lists the header tagged; the output cache tagged the
+            // entries too. The types always, for a receiver that tags its own cache by type (#4112).
+            var named = delivery.TagHeader is not null ? typeTags : [];
+            await events.PublishAsync(new CacheInvalidatedEvent([.. tags, .. named]) { Types = types }, CancellationToken.None);
         }
 
         return removed;
@@ -185,20 +188,17 @@ internal sealed class ContentReferences(
 
     // A CDN's copy whose tag header would have passed its budget carries the tags of its entries' types in place of theirs,
     // while the server's copy carries every entry's (4.10), so only the event names them.
-    private async Task<string[]> TypeTagsAsync(List<Guid> entries, CancellationToken cancellationToken)
+    private async Task<(string[] Types, string[] Tags)> TypesAsync(List<Guid> entries, CancellationToken cancellationToken)
     {
         var rows = await database.Documents.AsNoTracking()
             .Where(document => entries.Contains(document.DocumentId))
             .Select(document => new { document.Type, document.SiteId })
             .Distinct()
             .ToListAsync(cancellationToken);
-        return
-        [
-            .. rows
-                .Select(row => schema.FindContentType(row.Type) is { } type ? CacheTags.Type(type, row.SiteId ?? Guid.Empty) : null)
-                .OfType<string>()
-                .Distinct(),
-        ];
+        var known = rows.Where(row => schema.FindContentType(row.Type) is not null).ToList();
+        return (
+            [.. known.Select(row => row.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            [.. known.Select(row => CacheTags.Type(schema.FindContentType(row.Type)!, row.SiteId ?? Guid.Empty)).Distinct()]);
     }
 
     private void Check(string targetType)
