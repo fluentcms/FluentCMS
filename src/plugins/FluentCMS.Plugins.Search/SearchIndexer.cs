@@ -77,6 +77,20 @@ internal sealed class SearchIndexer(
         await store.RemoveDocumentAsync(id, type?.Localized == false ? "" : locale, version, cancellationToken);
     }
 
+    // A purged entry is out of the trash for good, so its heads go with its rows (#4112): no restore can follow, and a late
+    // index of it reads nothing and writes nothing. An entry of the same id that exists again is indexed instead.
+    public async Task PurgeAsync(string typeName, Guid id, string locale, Guid site, CancellationToken cancellationToken)
+    {
+        var type = schema.FindContentType(typeName);
+        if (type is not null && await ExistsAsync(type, id, locale, site, cancellationToken))
+        {
+            await IndexAsync(typeName, id, locale, site, cancellationToken);
+            return;
+        }
+
+        await store.PurgeDocumentAsync(id, cancellationToken);
+    }
+
     // Every entry of the type, or of every type with a searchable field, in the site and of the global types: the drafts
     // and the published versions, a page at a time, in each locale the site allows. Then the rows that no entry had are
     // removed: of a site's type every such row, a row in a locale the site no longer allows included, and of a global type
