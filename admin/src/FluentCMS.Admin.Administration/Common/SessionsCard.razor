@@ -1,7 +1,8 @@
 @* The sessions of a user or a member (admin/design/users-user.html, members-member.html): each a sign-in through a client,
    which End ends at its next request, after the question (decided in slice S4). The page gives the reads, the texts of its
    area under Prefix (Heading, Loading, Failed, TryAgain, None, UnknownApp, End, EndWhich, EndWhichStarted, Ended,
-   EndFailed) and what each refusal of the server says; a refusal stays in the card's alert until the next action. *@
+   EndFailed) and what each refusal of the server says; a refusal stays in the card's alert until the next action. The
+   sign-in time wraps rather than being cut, so that two sessions of one client stay apart at narrow widths (#3986). *@
 @implements IDisposable
 @inject FormatService Formats
 @inject IFlToastService Toasts
@@ -47,7 +48,7 @@
                         <ItemTemplate>
                             <span class="fl-avatar__text">
                                 <span>@Name(context)</span>
-                                <small>@SignedIn(context)</small>
+                                <small class="admin-wrap">@SignedIn(context)</small>
                             </span>
                         </ItemTemplate>
                         <ItemActions>
