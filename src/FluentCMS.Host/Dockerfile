@@ -68,9 +68,11 @@ COPY --from=build /app .
 COPY --from=build /src/LICENSE /src/THIRD-PARTY-NOTICES.md ./
 COPY --from=build --chown=$APP_UID:$APP_UID /data /data
 
-# SQLite in the /data volume with no configuration. No Production refusal is lifted here, so a run with nothing else
-# set stops and names what to set; docs/docker.md shows the settings, and the opt-ins of an evaluation run.
+# SQLite and the media files of the local storage in the /data volume with no configuration. No Production refusal is
+# lifted here, so a run with nothing else set stops and names what to set; docs/docker.md shows the settings, and the
+# opt-ins of an evaluation run.
 ENV ConnectionStrings__FluentCms="Data Source=/data/fluentcms.db"
+ENV FluentCms__Media__Local__Root=/data/media
 VOLUME /data
 EXPOSE 8080
 USER $APP_UID
