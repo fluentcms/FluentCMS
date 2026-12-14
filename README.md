@@ -68,7 +68,7 @@ dotnet run
 
 The host runs on SQLite with the Blog sample, at `https://localhost:5443`. The [template's README](https://github.com/fluentcms/FluentCMS/blob/v1.0.0/templates/fluentcms/README.md) of that release covers PostgreSQL and SQL Server, migrations, and [the first administrator and a key](https://github.com/fluentcms/FluentCMS/blob/v1.0.0/templates/fluentcms/README.md#the-first-administrator-and-a-key). The host serves the admin at `https://localhost:5443/admin/`, with the development certificate trusted ([the first sign-in](docs/admin.md#the-first-sign-in)).
 
-With Docker, the compose file of the reference host runs the published image on PostgreSQL, with its media in MinIO. In `src/FluentCMS.Host` of a clone of this repository, copy `.env.example` to `.env`, fill in every empty value, uncomment the two evaluation opt-ins, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0`, and start:
+With Docker, the compose file of the reference host runs the published image on PostgreSQL, with its media in MinIO and the Blog sample loaded. In `src/FluentCMS.Host` of a clone of this repository, copy `.env.example` to `.env`, fill in every empty value, uncomment the two evaluation opt-ins, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0`, and start:
 
 ```bash
 docker compose pull
@@ -76,6 +76,8 @@ docker compose up -d --no-build
 ```
 
 `http://localhost:8080/health/ready` answers `Healthy` once the host is ready. [Run with Docker](docs/docker.md) covers the first administrator, the admin and what to change before production.
+
+To run the reference host from a clone without Docker, follow [local development](CONTRIBUTING.md#local-development), which also says how to turn on the Blog sample. The `compose.yaml` at the root of the repository starts only PostgreSQL and MinIO for development, not the CMS.
 
 ## Documentation
 
