@@ -154,6 +154,7 @@ public sealed class UserPageTests : UsersTestContext
         Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = Created });
         var app = Show(Grace);
         app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
+        Card(app, "Sessions").QuerySelector(".fl-sortable-list__item small")!.ClassList.ShouldContain("admin-wrap");
 
         app.Settle();
         StartingWith(Card(app, "Sessions"), "End the session of Admin").Click();

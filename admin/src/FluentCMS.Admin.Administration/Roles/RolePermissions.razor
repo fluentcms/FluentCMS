@@ -163,7 +163,7 @@
         return new(row, column)
         {
             Note = GivenBy(box),
-            Locked = box.State == BoxState.Granted && !Catalogue.Holds(box.Permission, RoleSite) ? L["Roles.Grants.NotHeld"].Value : null,
+            Locked = !Catalogue.Holds(box.Permission, RoleSite) ? L["Roles.Grants.NotHeld"].Value : null,
             Tickable = true,
             Invalid = box.Refused ? L["Roles.Grants.Refused"].Value : null,
             Alone = !InSelectAll(row, column),
@@ -270,10 +270,10 @@
         }
     };
 
-    // A lock where the role grants what the caller's access does not show it holds.
+    // A lock on a box the caller's access does not show it holds, ticked or not, so that it is seen before a grant is tried (A19).
     private RenderFragment LockMark(GrantBox box) => __builder =>
     {
-        @if (box.State is BoxState.Granted or BoxState.Several && !Catalogue.Holds(box.Permission, RoleSite))
+        @if (!Catalogue.Holds(box.Permission, RoleSite))
         {
             <FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Roles.Grants.NotHeld"]</span>
         }

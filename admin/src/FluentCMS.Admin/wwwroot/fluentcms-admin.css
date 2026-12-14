@@ -1,8 +1,9 @@
 /* The admin's own rules: what FluentCMS.Components leaves to its host. */
 
-/* Entry editor (entry.html) and the webhook page: a long value outside a table,
-   such as the name of who saved a version in the line under the title, or a
-   URL in a description list, which would be cut or overflow at narrow width.
+/* Entry editor (entry.html), the webhook page and the sessions of a user or a
+   member: a long value outside a table, such as the name of who saved a
+   version in the line under the title, a URL in a description list, or the
+   sign-in time of a session, which would be cut or overflow at narrow width.
    A table cell uses the library's fl-table__wrap. */
 .admin-wrap {
   min-inline-size: 0;

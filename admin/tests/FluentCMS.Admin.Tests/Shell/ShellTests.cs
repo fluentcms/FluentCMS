@@ -712,6 +712,31 @@ public sealed class ShellTests : AdminTestContext
         app.WaitForAssertion(() => Links(app).ShouldBe(["", "content/event"]));
     }
 
+    // While a switch reads the new site, the switcher stays drawn, the same component with its button and its menu, in place of
+    // the skeleton of a first start: removing the control that has focus let the library's script move focus to the sidebar's
+    // dialog (#3986).
+    [Fact]
+    public void ASwitchKeepsTheSwitcherDrawnSoItKeepsFocus()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+        var switcher = app.FindComponent<SiteSwitcher>().Instance;
+        Management.HoldSite[Shop] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        ChooseSite(app, "Shop");
+
+        app.WaitForAssertion(() => (Context.Site!.Id, Context.Status).ShouldBe((Shop, ShellStatus.Loading)));
+        app.FindComponent<SiteSwitcher>().Instance.ShouldBeSameAs(switcher);
+        app.Find("#site-menu-button").TextContent.ShouldContain("Shop");
+        app.FindAll("#site-menu [role=menuitemradio]").ShouldNotBeEmpty();
+        app.FindAll(".fl-navigation__switcher .fl-skeleton").ShouldBeEmpty();
+
+        Management.HoldSite[Shop].SetResult();
+        app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
+        app.FindComponent<SiteSwitcher>().Instance.ShouldBeSameAs(switcher);
+        Context.SwitchingSite.ShouldBeFalse();
+    }
+
     [Fact]
     public async Task ASwitchForgetsTheAccessOfTheSiteBeforeAndSaysSoOnceTheNewSiteIsSet()
     {
