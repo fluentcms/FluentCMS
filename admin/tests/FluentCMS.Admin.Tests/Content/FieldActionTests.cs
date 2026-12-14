@@ -305,6 +305,27 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Toasts(app).ShouldContain(Text("Content.FieldActions.ChangedInKept", "Elsewhere", "Title", "fr"));
     }
 
+    // The draft keeps only the fields the user changed, so a title another editor changed meanwhile is not taken for the
+    // user's kept text.
+    [Fact]
+    public async Task AValueOverAFieldAnotherEditorChangedSinceTheDraftDoesNotSayItReplacedKeptText()
+    {
+        var app = LoadTwoLocales();
+        Navigation.NavigateTo($"content/review/{review:D}?locale=fr");
+        app.WaitForAssertion(() => Input(app, "body").GetAttribute("value").ShouldBe("Un bel endroit."));
+        Input(app, "body").Input("gardé");
+        await Services.GetRequiredService<FormDrafts>().SaveTrackedAsync("0193a1b2-0000-7000-8000-000000000001");
+        Navigation.NavigateTo($"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("great"));
+        Content.ChangeElsewhere(review, "title", "le leur", locale: "fr");
+
+        RunElsewhere(app);
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("ailleurs"));
+        Input(app, "body").GetAttribute("value").ShouldBe("gardé");
+        Toasts(app).ShouldContain(Text("Content.FieldActions.ChangedIn", "Elsewhere", "Title", "fr"));
+    }
+
     // The locale the value is for cannot be loaded: the value goes, and the form says so.
     [Fact]
     public void AValueForALocaleThatFailsToLoadIsDroppedWithAMessage()
