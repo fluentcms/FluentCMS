@@ -186,7 +186,7 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
 
     // The login page and the direct login grant count a password before they check it (MemberSignInManager), and so does
     // a password change.
-    Task<FailurePlace?> IFailurePlaces<CmsMember>.TakeFailurePlaceAsync(CmsMember user) =>
+    Task<FailurePlaceTake> IFailurePlaces<CmsMember>.TakeFailurePlaceAsync(CmsMember user) =>
         MemberStore.TakeFailurePlaceAsync(user, Options.Lockout, CancellationToken);
 
     Task IFailurePlaces<CmsMember>.GiveBackFailurePlaceAsync(CmsMember user, FailurePlace place, bool reset) =>
@@ -240,8 +240,7 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
             return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());
         }
 
-        var place = await MemberStore.TakeFailurePlaceAsync(user, Options.Lockout, CancellationToken);
-        if (place is not { Taken: true })
+        if ((await MemberStore.TakeFailurePlaceAsync(user, Options.Lockout, CancellationToken)).Place is not { } place)
         {
             return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());
         }
