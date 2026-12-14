@@ -4,7 +4,9 @@ using System.Text.Json;
 using FluentCMS.Core.Api.Management;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Identity;
 using FluentCMS.Core.Sites;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Core.Commands;
@@ -88,6 +90,7 @@ internal static class AdminCommandSupport
                 CommandExitCodes.BadUsage);
         }
 
+        await context.Error.WriteLineAsync(PasswordRules(context.Services.GetRequiredService<CmsUserManager>().Options.Password));
         var password = await context.Input.ReadSecretAsync(context.Error, "Password: ", cancellationToken);
         if (string.IsNullOrEmpty(password))
         {
@@ -98,6 +101,39 @@ internal static class AdminCommandSupport
         return password == again
             ? password
             : throw new CommandException(CommandErrorCodes.PasswordNotRead, "the two passwords differ");
+    }
+
+    // The policy of FluentCms:Users:Password as one sentence, which the prompt shows before the password is typed.
+    public static string PasswordRules(PasswordOptions policy)
+    {
+        List<string> rules = [$"at least {policy.RequiredLength} characters"];
+        if (policy.RequiredUniqueChars > 1)
+        {
+            rules.Add($"{policy.RequiredUniqueChars} different characters");
+        }
+
+        if (policy.RequireDigit)
+        {
+            rules.Add("a digit");
+        }
+
+        if (policy.RequireLowercase)
+        {
+            rules.Add("a lowercase letter");
+        }
+
+        if (policy.RequireUppercase)
+        {
+            rules.Add("an uppercase letter");
+        }
+
+        if (policy.RequireNonAlphanumeric)
+        {
+            rules.Add("a character that is not a letter or a digit");
+        }
+
+        var list = rules.Count == 1 ? rules[0] : $"{string.Join(", ", rules[..^1])} and {rules[^1]}";
+        return $"A password needs {list}.";
     }
 
     // FluentCms:PublicOrigin, which the link in an invitation or a reset email is built from, since a command has no request.
