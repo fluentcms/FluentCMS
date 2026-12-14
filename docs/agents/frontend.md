@@ -2,6 +2,8 @@
 
 Steps for a coding agent, or a person, building a front end that reads published content from a FluentCMS host, with the TypeScript client `@fluentcms/client` or the C# client `FluentCMS.Client`. Both read the Delivery API, `/api/delivery/v1/<type>`, with types generated from the host's schema. The examples use a host `MyCms` made with `dotnet new fluentcms --sample blog`, running in Development; use your own names.
 
+For a Next.js site, start from the official starter, [fluentcms/starter-nextjs](https://github.com/fluentcms/starter-nextjs): a Next.js 16 app with the App Router that shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and revalidates its cache on a webhook. Take it with "Use this template" on GitHub, or run `npx create-next-app --example https://github.com/fluentcms/starter-nextjs my-site`.
+
 ## 1. A key for the front end
 
 The Delivery API answers published entries, and only to a caller whose role may read the type. Make a key of the class `delivery` in the host's folder, once the host has started once (or after `dotnet fluentcms migrate`):
