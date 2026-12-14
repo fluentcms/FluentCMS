@@ -1,2 +1,5 @@
 #nullable enable
 const FluentCMS.Admin.Api.ContentPage.MaxFilterIds = 99 -> int
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly! assembly, string! manifestJson, System.Type? resources) -> System.Collections.Generic.IReadOnlyList<string!>!
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly! assembly, string! manifestJson, System.Type? resources) -> void
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly! assembly, string! manifestPath, System.Type? resources) -> void

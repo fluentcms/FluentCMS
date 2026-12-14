@@ -9,5 +9,5 @@ public sealed class StarterAdminManifestTests
     // shown, and one it names that the assembly does not declare fails when it is used. Change the file with the attributes.
     [Fact]
     public void TheManifestMatchesTheAttributesOfTheHalf() =>
-        AdminPluginManifestCheck.VerifyFile(typeof(StarterAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName));
+        AdminPluginManifestCheck.VerifyFile(typeof(StarterAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName), typeof(StarterAdminResources));
 }
