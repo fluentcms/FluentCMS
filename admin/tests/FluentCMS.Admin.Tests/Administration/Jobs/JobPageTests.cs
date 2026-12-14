@@ -81,4 +81,32 @@ public sealed class JobPageTests : JobsTestContext
         JobReads(Mail).ShouldBe(2);
         Toasts(app).ShouldBeEmpty();
     }
+
+    // The read after the refusal fails: the page shows its failed state, and the refusal still says why above it.
+    [Fact]
+    public void ARefusedCancelWhoseReadAgainFailsKeepsTheRefusalAboveTheFailedState()
+    {
+        var cancelled = false;
+        Management.Answer = (method, path) =>
+        {
+            if (method == HttpMethod.Post && path.EndsWith("/cancel", StringComparison.Ordinal))
+            {
+                cancelled = true;
+                return Problem(HttpStatusCode.Conflict, "FCMS3134", "id");
+            }
+
+            return cancelled && method == HttpMethod.Get && path == $"jobs/{Mail:D}" ? Problem(HttpStatusCode.InternalServerError, "FCMS0001") : null;
+        };
+        var app = Load($"jobs/{Mail:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("mail.send"));
+
+        app.Settle();
+        Button(app, "Cancel the job…").Click();
+        app.FindAll("dialog#cancel-dialog button").Single(button => button.TextContent.Trim() == "Cancel the job").Click();
+
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("The job could not be read."));
+        Alerts(app).ShouldContain("Not cancelled: only a pending job is cancelled, and this one has started meanwhile. It is shown as it is now.");
+        JobReads(Mail).ShouldBe(2);
+        Toasts(app).ShouldBeEmpty();
+    }
 }
