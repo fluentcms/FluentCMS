@@ -1,6 +1,7 @@
 // The parts of Node's own modules the tests use, so that the package needs no type package beside typescript.
 declare module "node:test" {
   export function test(name: string, run: () => void | Promise<void>): Promise<void>;
+  export function test(name: string, options: { timeout?: number }, run: () => void | Promise<void>): Promise<void>;
 }
 
 declare module "node:assert/strict" {
