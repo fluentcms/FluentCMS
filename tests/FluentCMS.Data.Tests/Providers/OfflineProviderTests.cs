@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FluentCMS.Content;
 using FluentCMS.Core.Caching;
 using FluentCMS.Core.Content;
+using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.Storage;
@@ -369,14 +370,18 @@ public partial class OfflineProviderTests
     }
 
     // EF gives the parameter of a filter the column's decimal(18,2) or decimal(10,3), which SqlClient would round the value to,
-    // so price eq 1.2345 would match a stored 1.23 (#4112). PostgreSQL's numeric parameter carries no scale.
+    // so price eq 1.2345 would match a stored 1.23 (#4112). PostgreSQL's numeric parameter carries no scale. EF sends an in
+    // list as a parameter per value, which the same holds for.
     [Theory]
-    [InlineData("price", 1.2345, 38, 4)]
-    [InlineData("price", 1.23, 18, 2)]
-    [InlineData("price", 12345678901234567, 38, 0)]
-    [InlineData("cost", 1.23456, 38, 5)]
-    [InlineData("cost", 1.234, 10, 3)]
-    public void ADecimalFilterReachesSqlServerWithAllItsDigits(string field, double number, int precision, int scale)
+    [InlineData("price", 1.2345, 38, 4, false)]
+    [InlineData("price", 1.2345, 38, 4, true)]
+    [InlineData("price", 1.23, 18, 2, false)]
+    [InlineData("price", 1.23, 18, 2, true)]
+    [InlineData("price", 12345678901234567, 38, 0, false)]
+    [InlineData("cost", 1.23456, 38, 5, false)]
+    [InlineData("cost", 1.23456, 38, 5, true)]
+    [InlineData("cost", 1.234, 10, 3, false)]
+    public void ADecimalFilterReachesSqlServerWithAllItsDigits(string field, double number, int precision, int scale, bool inList)
     {
         var schema = SampleSchema.NewBuilder().AddCollection("post", type => type
             .Field("price", "decimal")
@@ -387,7 +392,9 @@ public partial class OfflineProviderTests
         var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
 
         using var command = context.Rows("cms_post")
-            .Where(Where(row => Expression.Equal(Column<decimal?>(row, field), Expression.Convert(Bind(value), typeof(decimal?)))))
+            .Where(Where(row => inList
+                ? QueryExpressions.InList(Column<decimal?>(row, field), [value])
+                : Expression.Equal(Column<decimal?>(row, field), Expression.Convert(Bind(value), typeof(decimal?)))))
             .CreateDbCommand();
         foreach (var interceptor in context.GetService<IDbContextOptions>().FindExtension<CoreOptionsExtension>()!.Interceptors!.OfType<IDbCommandInterceptor>().Where(interceptor => interceptor.GetType().Name == "ExactDecimalParameters"))
         {
