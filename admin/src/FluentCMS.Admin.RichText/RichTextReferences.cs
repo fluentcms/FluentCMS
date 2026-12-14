@@ -94,9 +94,15 @@ internal sealed class RichTextReferences(IManagementApi api, AdminConfiguration?
             ? text
             : null;
 
-    // The type's display name, or its name as words, as the admin names a type (spec 4.1).
-    public static string TypeLabel(SchemaTypeDescription type)
+    // The type's name as the sidebar shows it, the app's text first (spec 4.1); without the shell's schema, its display name or
+    // its name as words.
+    public static string TypeLabel(SchemaTypeDescription type, IAdminSchema? schema)
     {
+        if (schema is not null)
+        {
+            return schema.TypeLabel(type);
+        }
+
         if (!string.IsNullOrWhiteSpace(type.DisplayName))
         {
             return type.DisplayName;

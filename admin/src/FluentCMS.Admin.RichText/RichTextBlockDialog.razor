@@ -3,6 +3,7 @@
    field changes. Duplicate copies the block with fresh ids; Remove takes it out. *@
 @namespace FluentCMS.Admin.RichText
 @inject IStringLocalizer<RichTextResources> L
+@inject IServiceProvider Services
 
 <FlDialog id="@Id" Size="@(Choosing ? FlSize.Small : FlSize.Medium)" Title="@Title" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
     <ChildContent>
@@ -11,7 +12,7 @@
             @if (Choosing)
             {
                 <FlField Label="@L["RichText.Block.Type"]">
-                    <FlSelect Options="@([.. Types.Select(type => new FlSelectOption(type.Name, RichTextReferences.TypeLabel(type)))])" @bind-Value="chosen" />
+                    <FlSelect Options="@([.. Types.Select(type => new FlSelectOption(type.Name, RichTextReferences.TypeLabel(type, Services.GetService<IAdminSchema>())))])" @bind-Value="chosen" />
                 </FlField>
             }
             else if (BlockType is null)
@@ -117,7 +118,7 @@
 
     private string Title => Choosing
         ? L["RichText.Block.InsertTitle"]
-        : L["RichText.Block.Title", BlockType is null ? BlockName ?? "" : RichTextReferences.TypeLabel(BlockType)];
+        : L["RichText.Block.Title", BlockType is null ? BlockName ?? "" : RichTextReferences.TypeLabel(BlockType, Services.GetService<IAdminSchema>())];
 
     // The admin's form of one block, by the type BlockFormRegistration names, which is annotated for the trimmer.
     private RenderFragment FormFragment => builder =>

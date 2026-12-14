@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using FluentCMS.Admin;
 using FluentCMS.Plugins.Media.Admin.Api;
 
 namespace FluentCMS.Plugins.Media.Admin;
@@ -9,8 +10,9 @@ internal sealed record MediaUsageRow(string Label, string Type, string Where, st
 internal static class MediaUsage
 {
     // One row per entry, labelled with one list read per type (spec 2.7). The schema gives each type's label field; when it
-    // cannot be read, or an entry is not in the answer, the entry is named by its id.
-    public static async Task<IReadOnlyList<MediaUsageRow>> RowsAsync(MediaApi media, IReadOnlyList<MediaUsageInfo> usage, string? locale, CancellationToken cancellationToken)
+    // cannot be read, or an entry is not in the answer, the entry is named by its id. A type is named as the sidebar names it,
+    // by the shell's schema when there is one.
+    public static async Task<IReadOnlyList<MediaUsageRow>> RowsAsync(MediaApi media, IReadOnlyList<MediaUsageInfo> usage, string? locale, IAdminSchema? names, CancellationToken cancellationToken)
     {
         if (usage.Count == 0)
         {
@@ -25,6 +27,18 @@ internal static class MediaUsage
         catch (Exception failure) when (failure is FluentCMS.Admin.Api.ApiProblemException or HttpRequestException or System.Text.Json.JsonException)
         {
             types = [];
+        }
+
+        IReadOnlyList<FluentCMS.Admin.Api.SchemaTypeDescription> named = [];
+        if (names is not null)
+        {
+            try
+            {
+                named = (await names.GetSchemaAsync(cancellationToken)).Types;
+            }
+            catch (Exception failure) when (failure is FluentCMS.Admin.Api.ApiProblemException or HttpRequestException or System.Text.Json.JsonException)
+            {
+            }
         }
 
         List<MediaUsageRow> rows = [];
@@ -53,7 +67,8 @@ internal static class MediaUsage
                 }
             }
 
-            var typeLabel = string.IsNullOrWhiteSpace(type?.DisplayName) ? byType.Key : type.DisplayName;
+            var typeLabel = named.FirstOrDefault(item => item.Name == byType.Key) is { } described ? names!.TypeLabel(described)
+                : string.IsNullOrWhiteSpace(type?.DisplayName) ? byType.Key : type.DisplayName;
             foreach (var entry in byType.GroupBy(item => item.EntryId))
             {
                 var where = string.Join(", ", entry.Select(item => item.Locale is null ? item.Field : $"{item.Field} ({item.Locale})").Distinct(StringComparer.Ordinal));

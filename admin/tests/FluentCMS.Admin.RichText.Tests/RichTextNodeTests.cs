@@ -101,6 +101,25 @@ public sealed class RichTextNodeTests : BunitContext
         options.BlockFields.Components["meta"].ShouldBe(new Dictionary<string, string> { ["more"] = "blocks" });
     }
 
+    // A type is named as the sidebar names it, by the shell's schema, so the app's name of a type comes before its display name
+    // (#3986).
+    [Fact]
+    public async Task EntryLinksAndBlocksNameTheirTypeAsTheSidebarDoes()
+    {
+        schema.Named["article"] = "Story";
+        schema.Named["note"] = "Callout";
+        var cut = Edit(blocks: ["note"]);
+        ((RichTextFieldEditor.EditorOptions)runtime.Module.Created![4]!).BlockLabels["note"].ShouldBe("Callout");
+        relations.Answer = [new ContentEntry { Id = Article, Fields = new JsonObject { ["title"] = "Spring" } }];
+
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("entryLink"));
+        Popover(cut, "Link to an entry").QuerySelectorAll("option").Select(option => option.TextContent).ShouldContain("Story");
+        Popover(cut, "Link to an entry").QuerySelector("select")!.Change("article");
+        await cut.InvokeAsync(() => ButtonOf(Popover(cut, "Link to an entry"), "Choose an entry").Click());
+
+        cut.WaitForAssertion(() => Editor.CallsOf("setEntryTitle").Single().ShouldBe(["article", Article.ToString("D"), "Story: Spring"]));
+    }
+
     [Fact]
     public async Task AnEntryLinkIsChosenWithTheRelationPickerAndNamedByItsTitle()
     {
@@ -510,7 +529,10 @@ public sealed class RichTextNodeTests : BunitContext
 
     private sealed class FakeSchema : IAdminSchema
     {
-        public string TypeLabel(SchemaTypeDescription type) => type.DisplayName ?? type.Name;
+        // The app's own names of types, as its resources ContentType.{name} give them.
+        public Dictionary<string, string> Named { get; } = [];
+
+        public string TypeLabel(SchemaTypeDescription type) => Named.GetValueOrDefault(type.Name) ?? type.DisplayName ?? type.Name;
 
         private static SchemaFieldDescription Text(string name, JsonNode? defaultValue = null) =>
             new() { Name = name, Type = "text", Validation = new FieldValidationDescription(), DefaultValue = defaultValue };

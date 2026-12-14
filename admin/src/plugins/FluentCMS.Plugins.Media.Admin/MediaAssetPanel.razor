@@ -3,12 +3,14 @@
    Each change shows only for a user who holds its media.* permission; the server checks every call. The saves of the parts
    and the actions go one at a time through a MediaSaveGate, and an answer about a file the panel no longer shows changes
    nothing in it. *@
+@using Microsoft.Extensions.DependencyInjection
 @inject IManagementApi Api
 @inject IAdminContext Context
 @inject AdminConfiguration Configuration
 @inject NavigationManager Navigation
 @inject IFlToastService Toasts
 @inject IStringLocalizer<MediaResources> L
+@inject IServiceProvider Services
 
 <CascadingValue Value="@gate" IsFixed="true">
     <FlDrawer id="@id" Title="@((asset ?? Asset)?.FileName ?? L["Media.Panel.Title"].Value)" Size="FlSize.Large" Open="@Open" OpenChanged="DrawerChangedAsync"
@@ -358,7 +360,7 @@
         try
         {
             var used = await Media.UsageAsync(asset, CancellationToken.None);
-            var labelled = await MediaUsage.RowsAsync(Media, used, locale, CancellationToken.None);
+            var labelled = await MediaUsage.RowsAsync(Media, used, locale, Services.GetService<IAdminSchema>(), CancellationToken.None);
             if (read == usageReads && Shows(asset))
             {
                 (usage, rows, usageFailed) = (used, labelled, false);

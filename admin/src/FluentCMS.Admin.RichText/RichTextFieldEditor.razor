@@ -116,7 +116,7 @@ else
                         @if (linkTypes.Count > 1)
                         {
                             <FlField Label="@L["RichText.EntryLink.Type"]">
-                                <FlSelect Options="@([.. linkTypes.Select(type => new FlSelectOption(type.Name, RichTextReferences.TypeLabel(type)))])" @bind-Value="entryType" />
+                                <FlSelect Options="@([.. linkTypes.Select(type => new FlSelectOption(type.Name, TypeLabel(type)))])" @bind-Value="entryType" />
                             </FlField>
                         }
                         <div class="fl-cluster">
@@ -720,7 +720,9 @@ else
     }
 
     private Dictionary<string, string> BlockLabels() =>
-        schema?.Blocks.ToDictionary(type => type.Name, RichTextReferences.TypeLabel, StringComparer.Ordinal) ?? [];
+        schema?.Blocks.ToDictionary(type => type.Name, TypeLabel, StringComparer.Ordinal) ?? [];
+
+    private string TypeLabel(SchemaTypeDescription type) => RichTextReferences.TypeLabel(type, Services.GetService<IAdminSchema>());
 
     private async Task<OpenKept?> KeptAsync() => OpenKept.From(editor is null ? null : await editor.InvokeAsync<KeptNode?>("kept"));
 
@@ -800,8 +802,8 @@ else
             var text = type is null
                 ? L["RichText.EntryLink.Unreadable", typeName].Value
                 : Guid.TryParse(entry.Id, out var id) && found.TryGetValue(id, out var title)
-                    ? L["RichText.EntryLink.Title", RichTextReferences.TypeLabel(type), title].Value
-                    : L["RichText.EntryLink.Missing", RichTextReferences.TypeLabel(type)].Value;
+                    ? L["RichText.EntryLink.Title", TypeLabel(type), title].Value
+                    : L["RichText.EntryLink.Missing", TypeLabel(type)].Value;
             await ShowTitleAsync(entry, text);
         }
     }
@@ -877,7 +879,7 @@ else
         var title = RichTextReferences.Title(type, entry);
         var reference = new EntryReference(id, type.Name);
         asked.Add($"entry:{type.Name}/{id}");
-        await ShowTitleAsync(reference, L["RichText.EntryLink.Title", RichTextReferences.TypeLabel(type), title ?? id]);
+        await ShowTitleAsync(reference, L["RichText.EntryLink.Title", TypeLabel(type), title ?? id]);
         entryOpen = false;
         StateHasChanged();
         await editor.InvokeAsync<bool>("setEntryLink", id, type.Name, title ?? id);
