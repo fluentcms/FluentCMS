@@ -38,6 +38,27 @@ public sealed class RoleGridTests : RolesTestContext
         LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"content.article.read"}]""");
     }
 
+    // An unticked box of a permission the caller does not hold shows the lock and its reason too, so the caller sees beforehand
+    // that it cannot grant it; it stays tickable (A19; #3986, 14 Dec 2026). So does a pattern's box and a check list's box.
+    [Fact]
+    public void AnUntickedBoxTheCallerDoesNotHoldIsLockedWithItsReason()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false, Grant("schema.read")));
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.tag.read"));
+
+        Tick(app, "content.tag.read").HasAttribute("checked").ShouldBeFalse();
+        Box(app, "content.tag.read").QuerySelector(".fl-checkbox-grid__lock").ShouldNotBeNull();
+        Described(app, "content.tag.read").ShouldBe("Not among your permissions");
+        Tick(app, "content.tag.read").HasAttribute("aria-disabled").ShouldBeFalse();
+        Box(app, "content.article.read").QuerySelector(".fl-checkbox-grid__lock").ShouldBeNull();
+        Described(app, "content.article.read").ShouldBeEmpty();
+        Box(app, "content.tag.*").QuerySelector(".fl-checkbox-grid__lock").ShouldNotBeNull();
+
+        Box(app, "users.manage").TextContent.ShouldContain("Not among your permissions");
+        Box(app, "schema.read").TextContent.ShouldNotContain("Not among your permissions");
+    }
+
     // A box that ticks a row or a column ticks and clears only the plain boxes the caller holds (#3610; #3986, 13 Dec 2026): no
     // pattern of the row or the column of every type or action, nothing the caller does not hold, no locked grant, no cell of
     // several grants.
