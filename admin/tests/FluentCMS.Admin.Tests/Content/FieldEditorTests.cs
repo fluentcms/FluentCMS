@@ -75,6 +75,40 @@ public sealed class FieldEditorTests : AdminTestContext
         described.ShouldContain(text => text.Contains("Too long", StringComparison.Ordinal));
     }
 
+    // The error is read before the help, on the control or, for a group, on the group.
+    [Theory]
+    [MemberData(nameof(EditedTypes))]
+    public void EveryEditorNamesItsErrorBeforeItsHelp(string type)
+    {
+        Begin();
+        var field = FieldOf(type) with { Display = new FieldDisplayDescription { Help = "The help of the field." } };
+        var editor = RenderEditor(field, parameters: new() { [nameof(FieldEditorBase.Errors)] = new List<ApiProblemError> { new() { Path = "field", Message = "Too long" } } });
+
+        var invalid = editor.Find("[aria-invalid=true]");
+        var described = (invalid.GetAttribute("aria-describedby") ?? invalid.Closest("[role=group]")!.GetAttribute("aria-describedby"))!.Split(' ')
+            .Select(id => editor.Find($"#{id}").TextContent).ToList();
+        var (error, help) = (described.FindIndex(text => text.Contains("Too long", StringComparison.Ordinal)), described.FindIndex(text => text.Contains("The help of the field.", StringComparison.Ordinal)));
+        error.ShouldBeGreaterThanOrEqualTo(0);
+        help.ShouldBeGreaterThan(error);
+    }
+
+    // The boxes of a multiple select are each invalid; the group around them names the error once, and no box repeats it.
+    [Fact]
+    public void TheErrorOfAMultipleSelectIsOnEveryBoxAndNamedByTheGroup()
+    {
+        Begin();
+        var editor = RenderEditor(Select(true, "a", "b"), parameters: new() { [nameof(FieldEditorBase.Errors)] = new List<ApiProblemError> { new() { Path = "field", Message = "Choose one" } } });
+
+        var boxes = editor.FindAll("input[type=checkbox]");
+        boxes.Count.ShouldBe(2);
+        boxes.ShouldAllBe(box => box.GetAttribute("aria-invalid") == "true");
+        var group = boxes[0].Closest("[role=group]")!;
+        boxes.ShouldAllBe(box => box.Closest("[role=group]") == group);
+        var error = editor.Find(".fl-field__error");
+        group.GetAttribute("aria-describedby")!.Split(' ').ShouldContain(error.Id!);
+        boxes.ShouldAllBe(box => box.GetAttribute("aria-describedby") == null || !box.GetAttribute("aria-describedby")!.Split(' ').Contains(error.Id!));
+    }
+
     [Theory]
     [MemberData(nameof(EditedTypes))]
     public void EveryEditorIsReadOnlyWhenToldAndOffersNoAction(string type)
@@ -271,6 +305,21 @@ public sealed class FieldEditorTests : AdminTestContext
 
         raised.ShouldHaveSingleItem()!.ToJsonString().ShouldBe("2");
         editor.FindAll(".fl-field__error").ShouldBeEmpty();
+    }
+
+    // Text that is not a number is no value to send: the form keeps the number it had.
+    [Theory]
+    [InlineData("integer")]
+    [InlineData("decimal")]
+    public void AnEntryThatIsNotANumberIsNotSent(string type)
+    {
+        Begin();
+        var raised = new List<JsonNode?>();
+        var editor = RenderEditor(FieldOf(type), JsonValue.Create(60), changed: raised.Add);
+
+        editor.Find("input").Change("sixty");
+
+        raised.ShouldBeEmpty();
     }
 
     [Fact]
