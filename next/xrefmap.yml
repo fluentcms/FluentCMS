@@ -26408,6 +26408,18 @@ references:
   commentId: Overload:FluentCMS.Events.CacheInvalidatedEvent.ToString
   fullName: FluentCMS.Events.CacheInvalidatedEvent.ToString
   nameWithType: CacheInvalidatedEvent.ToString
+- uid: FluentCMS.Events.CacheInvalidatedEvent.Types
+  name: Types
+  href: api/FluentCMS.Events.CacheInvalidatedEvent.html#FluentCMS_Events_CacheInvalidatedEvent_Types
+  commentId: P:FluentCMS.Events.CacheInvalidatedEvent.Types
+  fullName: FluentCMS.Events.CacheInvalidatedEvent.Types
+  nameWithType: CacheInvalidatedEvent.Types
+- uid: FluentCMS.Events.CacheInvalidatedEvent.Types*
+  name: Types
+  href: api/FluentCMS.Events.CacheInvalidatedEvent.html#FluentCMS_Events_CacheInvalidatedEvent_Types_
+  commentId: Overload:FluentCMS.Events.CacheInvalidatedEvent.Types
+  fullName: FluentCMS.Events.CacheInvalidatedEvent.Types
+  nameWithType: CacheInvalidatedEvent.Types
 - uid: FluentCMS.Events.CacheInvalidatedEvent.op_Equality(FluentCMS.Events.CacheInvalidatedEvent,FluentCMS.Events.CacheInvalidatedEvent)
   name: operator ==(CacheInvalidatedEvent?, CacheInvalidatedEvent?)
   href: api/FluentCMS.Events.CacheInvalidatedEvent.html#FluentCMS_Events_CacheInvalidatedEvent_op_Equality_FluentCMS_Events_CacheInvalidatedEvent_FluentCMS_Events_CacheInvalidatedEvent_
