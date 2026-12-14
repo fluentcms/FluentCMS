@@ -168,7 +168,7 @@ A split into separate `FluentCMS.Identity` and `FluentCMS.Api` packages was cons
 
 ## 3. Repository layout
 
-Monorepo (decision 59). `admin/` holds the Blazor admin, which the [admin technical specification](admin-technical-spec.md) covers. The docs-site folder is reserved and not covered here. `starters/` holds a pointer to the starter repositories, which live outside the monorepo.
+Monorepo (decision 59). `admin/` holds the Blazor admin, which the [admin technical specification](admin-technical-spec.md) covers. `docfx.json` at the root builds the documentation site from `docs/`, the files it lists and the API of the contract packages; the site is not covered here. `starters/` holds a pointer to the starter repositories, which live outside the monorepo.
 
 ```text
 FluentCMS/
@@ -222,6 +222,7 @@ FluentCMS/
 +-- starters/                              pointer to the starter repositories, outside the monorepo
 +-- Directory.Build.props                  TFM, nullable, warnings as errors, analyzers, package metadata
 +-- Directory.Packages.props               central package management
++-- docfx.json                             documentation site
 +-- FluentCMS.slnx
 +-- global.json
 ```
