@@ -138,6 +138,35 @@ public sealed class MemberPasswordGuessTests : IDisposable
         (await MembersAsync(members => members.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
     }
 
+    // As above, but the request that deactivates the member also sets another password: the reload brings both, and the
+    // password checked right was the one replaced, so the place is only undone and the count does not start again.
+    [Fact]
+    public async Task APasswordChangeThatLostItsSaveToADeactivationAndANewPasswordOnlyUndoesItsPlace()
+    {
+        var member = await CreateMemberAsync();
+        await GuessWrongAsync(member, Limit - 1);
+        var deactivated = 0;
+        _hasher.BeforeCheck = provided =>
+        {
+            if (provided == Password && Interlocked.Exchange(ref deactivated, 1) == 0)
+            {
+                MembersAsync(async members => (await members.DeactivateAsync((await members.FindByIdAsync(member.Id.ToString("D")))!)).Succeeded)
+                    .GetAwaiter().GetResult().ShouldBeTrue();
+                _fixture.Read(context => context.Set<CmsMember>().Where(row => row.Id == member.Id).ExecuteUpdate(setters => setters
+                    .SetProperty(row => row.PasswordHash, "another-hash")
+                    .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString())));
+            }
+        };
+
+        var result = await MembersAsync(async members => await members.ChangePasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, Password, NewPassword));
+
+        _hasher.BeforeCheck = null;
+        result.Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.ConcurrencyFailure));
+        var stored = await StoredAsync(member.Id);
+        (stored.DeactivatedAt is not null, stored.PasswordHash).ShouldBe((true, "another-hash"));
+        (stored.AccessFailedCount, stored.LockoutEnd).ShouldBe((Limit - 1, null));
+    }
+
     // A right password on the last place whose save is refused for another reason than a lost race, here by the member's
     // validator, on a display name stored before the validator refused it: the refusal is answered, nothing of the change
     // is stored, and the place is given back with its lockout.

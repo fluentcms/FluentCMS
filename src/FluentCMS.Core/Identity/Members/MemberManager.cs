@@ -253,10 +253,12 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
         for (var attempt = 0; attempt < SaveAttempts; attempt++)
         {
             // A save that lost may have reloaded a member deactivated meanwhile, which changes no password (#3609). A current
-            // password that was checked right gives its place back; one never checked only undoes its own place.
+            // password checked right against the hash still stored gives its place back; one never checked, or checked against
+            // a hash the reload replaced, only undoes its own place.
             if (user.DeactivatedAt is not null)
             {
-                await MemberStore.GiveBackFailurePlaceAsync(user, place, reset: verified is not null, Options.Lockout, CancellationToken);
+                var reset = verified is not null && string.Equals(user.PasswordHash, verified, StringComparison.Ordinal);
+                await MemberStore.GiveBackFailurePlaceAsync(user, place, reset, Options.Lockout, CancellationToken);
                 return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
             }
 

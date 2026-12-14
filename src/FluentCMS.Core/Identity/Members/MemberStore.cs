@@ -4,6 +4,7 @@ using FluentCMS.Events;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Identity.Members;
 
@@ -12,7 +13,7 @@ namespace FluentCMS.Core.Identity.Members;
 // stored before it and raised as the member events of the catalogue, in the transaction of the change; an external
 // login that is added or removed is one of them. A member can be deleted, unlike an admin user: its logins, tokens and
 // group memberships go with it, and activity rows keep its id.
-internal sealed class MemberStore(SystemDbContext context, IdentityChanges changes, TimeProvider time, IdentityErrorDescriber? describer = null)
+internal sealed class MemberStore(SystemDbContext context, IdentityChanges changes, TimeProvider time, ILogger<MemberStore> logger, IdentityErrorDescriber? describer = null)
     : UserOnlyStore<CmsMember, SystemDbContext, Guid, CmsMemberClaim, CmsMemberLogin, CmsMemberToken>(context, describer)
 {
     // Set by MemberManager while a password is checked: a check that rehashes the password saves it again, which is not
@@ -144,10 +145,10 @@ internal sealed class MemberStore(SystemDbContext context, IdentityChanges chang
     }
 
     public Task<FailurePlace?> TakeFailurePlaceAsync(CmsMember user, LockoutOptions lockout, CancellationToken cancellationToken) =>
-        FailurePlaces.TakeAsync(Context, user, lockout, time, cancellationToken);
+        FailurePlaces.TakeAsync(Context, user, lockout, time, logger, cancellationToken);
 
     public Task GiveBackFailurePlaceAsync(CmsMember user, FailurePlace place, bool reset, LockoutOptions lockout, CancellationToken cancellationToken) =>
-        FailurePlaces.GiveBackAsync(Context, user, place, reset, lockout, cancellationToken);
+        FailurePlaces.GiveBackAsync(Context, user, place, reset, lockout, logger, cancellationToken);
 
     private static NotSupportedException NoClaims() => new("A member has no claims of its own; its groups are rows of cms_member_group_member.");
 

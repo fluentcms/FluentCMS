@@ -49,4 +49,5 @@ internal static class CommandErrorCodes
     public const string UnknownClient = "FCMS3396";
     public const string ClientNotFromOptions = "FCMS3397";
     public const string ClientRemovalNotConfirmed = "FCMS3398";
+    public const string ClientRemovalFailed = "FCMS3399";
 }

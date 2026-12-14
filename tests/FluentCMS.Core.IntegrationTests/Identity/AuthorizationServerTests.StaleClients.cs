@@ -2,6 +2,7 @@ using FluentCMS.Core.Commands;
 using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.IntegrationTests.Diagnostics;
 using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,8 +81,13 @@ public sealed partial class AuthorizationServerTests
             await using var scope = tool.Services.CreateAsyncScope();
             var applications = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
             (await applications.FindByClientIdAsync(ServiceClientId, Token)).ShouldBeNull();
-            (await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<OpenIddictEntityFrameworkCoreToken<Guid>>().CountAsync(Token)).ShouldBe(0);
+            var database = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+            var tokens = await database.Set<OpenIddictEntityFrameworkCoreToken<Guid>>().Select(token => token.Application!.ClientId).ToListAsync(Token);
+            tokens.ShouldBe([ElsewhereClientId]);
             (await applications.FindByClientIdAsync(ElsewhereClientId, Token)).ShouldNotBeNull();
+            var activity = await database.Set<ActivityRow>().Where(row => row.Action == ClientsRemoveStaleCommand.Action).ToListAsync(Token);
+            activity.ShouldHaveSingleItem().TargetId.ShouldBe(ServiceClientId);
+            activity[0].TargetLabel.ShouldBe("Billing service");
         });
     }
 
@@ -125,7 +131,24 @@ public sealed partial class AuthorizationServerTests
         });
     }
 
-    // The billing client with a token of its own, and a client registered some other way.
+    // Run under options that do not list the admin's client, as with the admin off, the tool refuses it still.
+    [Fact]
+    public async Task ClientsRemoveStaleRefusesTheAdminClientWhenTheOptionsDoNotListIt()
+    {
+        await InDatabaseFileAsync(async file =>
+        {
+            await RegisterStaleClientAsync(file);
+            await using var tool = NewHost(withServiceClient: false).UseSqlite(file).Configure(cms => cms.Clients.AdminClientId = ServiceClientId);
+
+            var refused = await tool.RunCommandAsync("clients", "remove-stale", ServiceClientId, "--yes");
+
+            refused.ExitCode.ShouldBe(CommandExitCodes.BadUsage);
+            refused.Error.ShouldContain($"{CommandErrorCodes.ClientConfigured}: '{ServiceClientId}' is the admin's client, so it is not removed");
+            (await tool.RunCommandAsync("clients", "list-stale")).Output.ShouldContain($"  {ServiceClientId} (Billing service): 0 sessions and consents, ");
+        });
+    }
+
+    // The billing client with a token of its own, and a client registered some other way with a token of its own.
     private static async Task RegisterStaleClientAsync(string file)
     {
         await using var first = NewHost().UseSqlite(file);
@@ -133,8 +156,18 @@ public sealed partial class AuthorizationServerTests
         await TokenAsync(client, ClientCredentials("management"), Token);
 
         await using var scope = first.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>().CreateAsync(
+        var applications = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+        var elsewhere = await applications.CreateAsync(
             new OpenIddictApplicationDescriptor { ClientId = ElsewhereClientId, ClientType = OpenIddictConstants.ClientTypes.Public },
+            Token);
+        await scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>().CreateAsync(
+            new OpenIddictTokenDescriptor
+            {
+                ApplicationId = await applications.GetIdAsync(elsewhere, Token),
+                Subject = "someone",
+                Type = OpenIddictConstants.TokenTypeHints.RefreshToken,
+                Status = OpenIddictConstants.Statuses.Valid,
+            },
             Token);
     }
 }
