@@ -2765,6 +2765,12 @@ references:
   commentId: Overload:FluentCMS.Admin.Api.ContentPage.Items
   fullName: FluentCMS.Admin.Api.ContentPage.Items
   nameWithType: ContentPage.Items
+- uid: FluentCMS.Admin.Api.ContentPage.MaxFilterIds
+  name: MaxFilterIds
+  href: api/FluentCMS.Admin.Api.ContentPage.html#FluentCMS_Admin_Api_ContentPage_MaxFilterIds
+  commentId: F:FluentCMS.Admin.Api.ContentPage.MaxFilterIds
+  fullName: FluentCMS.Admin.Api.ContentPage.MaxFilterIds
+  nameWithType: ContentPage.MaxFilterIds
 - uid: FluentCMS.Admin.Api.ContentPage.NextCursor
   name: NextCursor
   href: api/FluentCMS.Admin.Api.ContentPage.html#FluentCMS_Admin_Api_ContentPage_NextCursor
