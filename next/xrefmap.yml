@@ -11551,6 +11551,21 @@ references:
   commentId: Overload:FluentCMS.Agents.IMcpClients.RemoveOpenApprovedAsync
   fullName: FluentCMS.Agents.IMcpClients.RemoveOpenApprovedAsync
   nameWithType: IMcpClients.RemoveOpenApprovedAsync
+- uid: FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync(System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Int32,System.Threading.CancellationToken)
+  name: RemoveOpenApprovedClientsAsync(DateTimeOffset?, DateTimeOffset?, int, CancellationToken)
+  href: api/FluentCMS.Agents.IMcpClients.html#FluentCMS_Agents_IMcpClients_RemoveOpenApprovedClientsAsync_System_Nullable_System_DateTimeOffset__System_Nullable_System_DateTimeOffset__System_Int32_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync(System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Int32,System.Threading.CancellationToken)
+  name.vb: RemoveOpenApprovedClientsAsync(DateTimeOffset?, DateTimeOffset?, Integer, CancellationToken)
+  fullName: FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync(System.DateTimeOffset?, System.DateTimeOffset?, int, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync(System.DateTimeOffset?, System.DateTimeOffset?, Integer, System.Threading.CancellationToken)
+  nameWithType: IMcpClients.RemoveOpenApprovedClientsAsync(DateTimeOffset?, DateTimeOffset?, int, CancellationToken)
+  nameWithType.vb: IMcpClients.RemoveOpenApprovedClientsAsync(DateTimeOffset?, DateTimeOffset?, Integer, CancellationToken)
+- uid: FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync*
+  name: RemoveOpenApprovedClientsAsync
+  href: api/FluentCMS.Agents.IMcpClients.html#FluentCMS_Agents_IMcpClients_RemoveOpenApprovedClientsAsync_
+  commentId: Overload:FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync
+  fullName: FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync
+  nameWithType: IMcpClients.RemoveOpenApprovedClientsAsync
 - uid: FluentCMS.Agents.IMcpClients.RemoveUnapprovedAsync(System.DateTimeOffset,System.Threading.CancellationToken)
   name: RemoveUnapprovedAsync(DateTimeOffset, CancellationToken)
   href: api/FluentCMS.Agents.IMcpClients.html#FluentCMS_Agents_IMcpClients_RemoveUnapprovedAsync_System_DateTimeOffset_System_Threading_CancellationToken_
@@ -12754,6 +12769,153 @@ references:
   fullName.vb: FluentCMS.Agents.McpClientRegistrationPolicy.<>
   nameWithType: McpClientRegistrationPolicy.operator !=
   nameWithType.vb: McpClientRegistrationPolicy.<>
+- uid: FluentCMS.Agents.McpClientRemovalOutcome
+  name: McpClientRemovalOutcome
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html
+  commentId: T:FluentCMS.Agents.McpClientRemovalOutcome
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome
+  nameWithType: McpClientRemovalOutcome
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.#ctor(System.Int32,System.Collections.Generic.IReadOnlyList{System.Guid})
+  name: McpClientRemovalOutcome(int, IReadOnlyList<Guid>)
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome__ctor_System_Int32_System_Collections_Generic_IReadOnlyList_System_Guid__
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.#ctor(System.Int32,System.Collections.Generic.IReadOnlyList{System.Guid})
+  name.vb: New(Integer, IReadOnlyList(Of Guid))
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.McpClientRemovalOutcome(int, System.Collections.Generic.IReadOnlyList<System.Guid>)
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.New(Integer, System.Collections.Generic.IReadOnlyList(Of System.Guid))
+  nameWithType: McpClientRemovalOutcome.McpClientRemovalOutcome(int, IReadOnlyList<Guid>)
+  nameWithType.vb: McpClientRemovalOutcome.New(Integer, IReadOnlyList(Of Guid))
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.#ctor*
+  name: McpClientRemovalOutcome
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome__ctor_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.#ctor
+  name.vb: New
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.McpClientRemovalOutcome
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.New
+  nameWithType: McpClientRemovalOutcome.McpClientRemovalOutcome
+  nameWithType.vb: McpClientRemovalOutcome.New
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct(System.Int32@,System.Collections.Generic.IReadOnlyList{System.Guid}@)
+  name: Deconstruct(out int, out IReadOnlyList<Guid>)
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Deconstruct_System_Int32__System_Collections_Generic_IReadOnlyList_System_Guid___
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct(System.Int32@,System.Collections.Generic.IReadOnlyList{System.Guid}@)
+  name.vb: Deconstruct(Integer, IReadOnlyList(Of Guid))
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct(out int, out System.Collections.Generic.IReadOnlyList<System.Guid>)
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct(Integer, System.Collections.Generic.IReadOnlyList(Of System.Guid))
+  nameWithType: McpClientRemovalOutcome.Deconstruct(out int, out IReadOnlyList<Guid>)
+  nameWithType.vb: McpClientRemovalOutcome.Deconstruct(Integer, IReadOnlyList(Of Guid))
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Deconstruct_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct
+  nameWithType: McpClientRemovalOutcome.Deconstruct
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Equals(FluentCMS.Agents.McpClientRemovalOutcome)
+  name: Equals(McpClientRemovalOutcome?)
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Equals_FluentCMS_Agents_McpClientRemovalOutcome_
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.Equals(FluentCMS.Agents.McpClientRemovalOutcome)
+  name.vb: Equals(McpClientRemovalOutcome)
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Equals(FluentCMS.Agents.McpClientRemovalOutcome?)
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.Equals(FluentCMS.Agents.McpClientRemovalOutcome)
+  nameWithType: McpClientRemovalOutcome.Equals(McpClientRemovalOutcome?)
+  nameWithType.vb: McpClientRemovalOutcome.Equals(McpClientRemovalOutcome)
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Equals_System_Object_
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Equals(object?)
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.Equals(Object)
+  nameWithType: McpClientRemovalOutcome.Equals(object?)
+  nameWithType.vb: McpClientRemovalOutcome.Equals(Object)
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Equals*
+  name: Equals
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Equals_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.Equals
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Equals
+  nameWithType: McpClientRemovalOutcome.Equals
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_GetHashCode
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode()
+  nameWithType: McpClientRemovalOutcome.GetHashCode()
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_GetHashCode_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode
+  nameWithType: McpClientRemovalOutcome.GetHashCode
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Removed
+  name: Removed
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Removed
+  commentId: P:FluentCMS.Agents.McpClientRemovalOutcome.Removed
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Removed
+  nameWithType: McpClientRemovalOutcome.Removed
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Removed*
+  name: Removed
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Removed_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.Removed
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Removed
+  nameWithType: McpClientRemovalOutcome.Removed
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Skipped
+  name: Skipped
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Skipped
+  commentId: P:FluentCMS.Agents.McpClientRemovalOutcome.Skipped
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Skipped
+  nameWithType: McpClientRemovalOutcome.Skipped
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.Skipped*
+  name: Skipped
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_Skipped_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.Skipped
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.Skipped
+  nameWithType: McpClientRemovalOutcome.Skipped
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.ToString
+  name: ToString()
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_ToString
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.ToString
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.ToString()
+  nameWithType: McpClientRemovalOutcome.ToString()
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.ToString*
+  name: ToString
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_ToString_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.ToString
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.ToString
+  nameWithType: McpClientRemovalOutcome.ToString
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.op_Equality(FluentCMS.Agents.McpClientRemovalOutcome,FluentCMS.Agents.McpClientRemovalOutcome)
+  name: operator ==(McpClientRemovalOutcome?, McpClientRemovalOutcome?)
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_op_Equality_FluentCMS_Agents_McpClientRemovalOutcome_FluentCMS_Agents_McpClientRemovalOutcome_
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.op_Equality(FluentCMS.Agents.McpClientRemovalOutcome,FluentCMS.Agents.McpClientRemovalOutcome)
+  name.vb: =(McpClientRemovalOutcome, McpClientRemovalOutcome)
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.operator ==(FluentCMS.Agents.McpClientRemovalOutcome?, FluentCMS.Agents.McpClientRemovalOutcome?)
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.=(FluentCMS.Agents.McpClientRemovalOutcome, FluentCMS.Agents.McpClientRemovalOutcome)
+  nameWithType: McpClientRemovalOutcome.operator ==(McpClientRemovalOutcome?, McpClientRemovalOutcome?)
+  nameWithType.vb: McpClientRemovalOutcome.=(McpClientRemovalOutcome, McpClientRemovalOutcome)
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_op_Equality_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.operator ==
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.=
+  nameWithType: McpClientRemovalOutcome.operator ==
+  nameWithType.vb: McpClientRemovalOutcome.=
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.op_Inequality(FluentCMS.Agents.McpClientRemovalOutcome,FluentCMS.Agents.McpClientRemovalOutcome)
+  name: operator !=(McpClientRemovalOutcome?, McpClientRemovalOutcome?)
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_op_Inequality_FluentCMS_Agents_McpClientRemovalOutcome_FluentCMS_Agents_McpClientRemovalOutcome_
+  commentId: M:FluentCMS.Agents.McpClientRemovalOutcome.op_Inequality(FluentCMS.Agents.McpClientRemovalOutcome,FluentCMS.Agents.McpClientRemovalOutcome)
+  name.vb: <>(McpClientRemovalOutcome, McpClientRemovalOutcome)
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.operator !=(FluentCMS.Agents.McpClientRemovalOutcome?, FluentCMS.Agents.McpClientRemovalOutcome?)
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.<>(FluentCMS.Agents.McpClientRemovalOutcome, FluentCMS.Agents.McpClientRemovalOutcome)
+  nameWithType: McpClientRemovalOutcome.operator !=(McpClientRemovalOutcome?, McpClientRemovalOutcome?)
+  nameWithType.vb: McpClientRemovalOutcome.<>(McpClientRemovalOutcome, McpClientRemovalOutcome)
+- uid: FluentCMS.Agents.McpClientRemovalOutcome.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Agents.McpClientRemovalOutcome.html#FluentCMS_Agents_McpClientRemovalOutcome_op_Inequality_
+  commentId: Overload:FluentCMS.Agents.McpClientRemovalOutcome.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Agents.McpClientRemovalOutcome.operator !=
+  fullName.vb: FluentCMS.Agents.McpClientRemovalOutcome.<>
+  nameWithType: McpClientRemovalOutcome.operator !=
+  nameWithType.vb: McpClientRemovalOutcome.<>
 - uid: FluentCMS.Agents.McpClientStatus
   name: McpClientStatus
   href: api/FluentCMS.Agents.McpClientStatus.html

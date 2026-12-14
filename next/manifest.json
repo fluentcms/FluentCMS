@@ -1965,6 +1965,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Agents.McpClientRemovalOutcome.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Agents.McpClientRemovalOutcome.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Agents.McpClientRemovalOutcome",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Agents.McpClientRemovalOutcome.yml\" sourcestartlinenumber=\"1\">What a removal of MCP clients came to.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Agents.McpClientStatus.yml",
       "output": {
         ".html": {
