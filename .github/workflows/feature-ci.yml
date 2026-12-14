@@ -75,7 +75,7 @@ jobs:
     # Separate names keep these checks from satisfying main's full-suite requirements.
     name: Fast checks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -132,8 +132,7 @@ jobs:
       - name: Test architecture
         run: dotnet test --project tests/FluentCMS.Architecture.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
 
-      # The admin's component tests need no browser. Its 149 API tests take 5 to 8 minutes and would take the job past its 15,
-      # so they run in the admin shard of full CI.
+      # The admin's component tests need no browser.
       - name: Test admin components
         run: dotnet test --project admin/tests/FluentCMS.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
 
@@ -174,6 +173,12 @@ jobs:
       - name: Test the commands
         run: dotnet test --project tests/FluentCMS.Core.IntegrationTests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --filter-namespace "FluentCMS.Core.IntegrationTests.Commands*" --minimum-expected-tests 40 --timeout 5m
 
+      # The admin's client against the reference host, so that a backend change that breaks the admin shows before full CI. The
+      # tests take 3 to 5 minutes, so they run last and on Linux only.
+      - name: Test the admin's API client
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet test --project admin/tests/FluentCMS.Admin.ApiTests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 8m
+
       - name: Name the tests that were running
         if: failure() || cancelled()
         shell: bash
@@ -186,3 +191,60 @@ jobs:
           name: feature-test-results-${{ matrix.os }}
           path: artifacts/test-results
           retention-days: 14
+
+  # The Templates job of CI, on its own runner beside the fast checks, so that templates/test-templates.sh fails here when a
+  # change to a template or to a package one references breaks it.
+  templates:
+    name: Feature templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # The image of the PostgreSQL data tests (postgres:15.19), as a service of the job.
+      postgres:
+        image: postgres@sha256:1aac5b49cefd627f02816141ca4ad012d6cc19460dfe02a9b5168a105be3fc53
+        env:
+          POSTGRES_USER: fluentcms
+          POSTGRES_PASSWORD: fluentcms-ci
+          POSTGRES_DB: fluentcms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fluentcms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            **/*.csproj
+
+      - name: Read the version of this build
+        shell: bash
+        run: |
+          version=$(dotnet msbuild src/FluentCMS.Sdk/FluentCMS.Sdk.csproj -getProperty:Version | tail -n 1)
+          echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Pack to a folder feed
+        run: dotnet pack FluentCMS.slnx -c Release -o "$RUNNER_TEMP/feed"
+
+      - name: Create, build and test every combination
+        env:
+          FLUENTCMS_TEMPLATES_POSTGRES: Host=localhost;Port=5432;Database=fluentcms;Username=fluentcms;Password=fluentcms-ci
+        run: bash templates/test-templates.sh "$RUNNER_TEMP/feed" "$PACKAGE_VERSION" "$RUNNER_TEMP/templates"
+
+      - name: Upload host logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: templates-host-logs
+          path: ${{ runner.temp }}/templates/*.log
+          if-no-files-found: ignore
+          retention-days: 7
