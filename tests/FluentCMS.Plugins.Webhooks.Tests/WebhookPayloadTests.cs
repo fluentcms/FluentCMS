@@ -32,9 +32,27 @@ public sealed class WebhookPayloadTests(WebhookFixture hosts) : IClassFixture<We
         byEntry.Types.ShouldBeEmpty();
     }
 
-    private static (string[] Tags, string[] Types) DataOf(string[] tags, SchemaModel schema)
+    // A removal of references names its entries' types apart from the tags, which hold only the entries' (#4112).
+    [Fact]
+    public async Task TheTypesAnEventNamesApartJoinThoseOfItsTags()
     {
-        var data = JsonNode.Parse(WebhookPayload.Of(new CacheInvalidatedEvent(tags), WebhookEvents.CacheInvalidated, schema))!["data"]!;
+        var host = await hosts.HostAsync();
+        var schema = host.Services.GetRequiredService<SchemaModel>();
+        var site = Guid.CreateVersion7();
+        var entry = Guid.CreateVersion7();
+
+        var apart = DataOf([$"entry:{entry:D}"], schema, ["page"]);
+        var both = DataOf([$"entry:{entry:D}", $"type:{site:D}:page"], schema, ["page", "article"]);
+
+        apart.Tags.ShouldBe([$"entry:{entry:D}"]);
+        apart.Types.ShouldBe(["page"]);
+        both.Tags.ShouldBe([$"entry:{entry:D}", $"type:{site:D}:page"]);
+        both.Types.ShouldBe(["article", "page"]);
+    }
+
+    private static (string[] Tags, string[] Types) DataOf(string[] tags, SchemaModel schema, string[]? types = null)
+    {
+        var data = JsonNode.Parse(WebhookPayload.Of(new CacheInvalidatedEvent(tags) { Types = types ?? [] }, WebhookEvents.CacheInvalidated, schema))!["data"]!;
         return ([.. data["tags"]!.AsArray().Select(tag => tag!.GetValue<string>())], [.. data["types"]!.AsArray().Select(type => type!.GetValue<string>())]);
     }
 }

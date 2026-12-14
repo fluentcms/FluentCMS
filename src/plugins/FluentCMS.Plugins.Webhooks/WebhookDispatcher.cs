@@ -111,7 +111,7 @@ internal static class WebhookPayload
         object data = message switch
         {
             EntryEvent entry => new EntryData(entry.Type, entry.EntryId, entry.Locale, WebhookEvents.StatusOf(entry), entry.Version),
-            CacheInvalidatedEvent cache => new CacheData(cache.Tags, TypesOf(cache.Tags, schema)),
+            CacheInvalidatedEvent cache => new CacheData(cache.Tags, TypesOf(cache, schema)),
             MediaAssetEvent asset => new MediaData(asset.AssetId, asset.FolderId, asset.FileName),
             _ => new { },
         };
@@ -127,17 +127,18 @@ internal static class WebhookPayload
 
     // The content types whose Delivery reads the tags evicted, for a receiver that tags its own cache by type (#4104): every
     // type for a site's tag, which evicts all the site reads, and the type of each type tag. An entry's tag names no type,
-    // so a removal of references adds none unless the host also sent the type tags of the entries.
-    internal static IReadOnlyList<string> TypesOf(IReadOnlyList<string> tags, SchemaModel schema)
+    // so a removal of references names the types of its entries apart from the tags.
+    internal static IReadOnlyList<string> TypesOf(CacheInvalidatedEvent cache, SchemaModel schema)
     {
-        if (tags.Any(tag => tag.StartsWith(SiteTag, StringComparison.Ordinal)))
+        if (cache.Tags.Any(tag => tag.StartsWith(SiteTag, StringComparison.Ordinal)))
         {
             return [.. schema.ContentTypes.Select(type => type.Name).Order(StringComparer.Ordinal)];
         }
 
-        return [.. tags
+        return [.. cache.Tags
             .Where(tag => tag.StartsWith(TypeTag, StringComparison.Ordinal))
             .Select(tag => tag.IndexOf(':', TypeTag.Length) is var colon and > 0 ? tag[(colon + 1)..] : "")
+            .Concat(cache.Types)
             .Where(type => type.Length > 0)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)];
