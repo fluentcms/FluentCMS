@@ -7,12 +7,9 @@ using Microsoft.Extensions.Logging;
 namespace FluentCMS.Core.Identity;
 
 // A place in the lockout's count of failures, taken before a password is checked. LockedUntil is the end of the lockout
-// this place set, when it was the last one and the user's lockout is on. Not taken when the row kept changing under every
-// try of the take, though the user is not locked out: the password is refused unchecked, and not as a lockout.
-internal sealed record FailurePlace(DateTimeOffset? LockedUntil, bool Taken = true)
+// this place set, when it was the last one and the user's lockout is on.
+internal sealed record FailurePlace(DateTimeOffset? LockedUntil)
 {
-    public static readonly FailurePlace NotTaken = new(null, Taken: false);
-
     // PostgreSQL keeps microseconds of what it stores, so the end read back is this place's own within one of them.
     public static readonly TimeSpan Precision = TimeSpan.FromMicroseconds(1);
 
@@ -20,11 +17,22 @@ internal sealed record FailurePlace(DateTimeOffset? LockedUntil, bool Taken = tr
         LockedUntil is { } locked && lockoutEnd is { } end && (end - locked).Duration() < Precision;
 }
 
+// What a take gives: a place, or none, either because the user is locked out or because the row kept changing under every
+// try of the take, though the user is not locked out; then the password is refused unchecked, and not as a lockout.
+internal readonly record struct FailurePlaceTake(FailurePlace? Place, bool LockedOut)
+{
+    public static readonly FailurePlaceTake Locked = new(null, LockedOut: true);
+
+    public static readonly FailurePlaceTake NotTaken = new(null, LockedOut: false);
+
+    public static FailurePlaceTake Taken(DateTimeOffset? lockedUntil) => new(new FailurePlace(lockedUntil), LockedOut: false);
+}
+
 // Taken and given back by the managers of both pools (decision record 0012).
 internal interface IFailurePlaces<TUser>
     where TUser : class
 {
-    Task<FailurePlace?> TakeFailurePlaceAsync(TUser user);
+    Task<FailurePlaceTake> TakeFailurePlaceAsync(TUser user);
 
     Task GiveBackFailurePlaceAsync(TUser user, FailurePlace place, bool reset);
 }
@@ -40,8 +48,8 @@ internal static class FailurePlaces
 
     private static readonly long TicksPerMicrosecond = FailurePlace.Precision.Ticks;
 
-    // Null when the user is locked out, by another request or by a lockout that is still running, or no longer exists.
-    public static async Task<FailurePlace?> TakeAsync<TUser>(DbContext context, TUser user, LockoutOptions lockout, TimeProvider time, ILogger logger, CancellationToken cancellationToken)
+    // Locked when the user is locked out, by another request or by a lockout that is still running, or no longer exists.
+    public static async Task<FailurePlaceTake> TakeAsync<TUser>(DbContext context, TUser user, LockoutOptions lockout, TimeProvider time, ILogger logger, CancellationToken cancellationToken)
         where TUser : IdentityUser<Guid>
     {
         var limit = lockout.MaxFailedAccessAttempts;
@@ -69,7 +77,7 @@ internal static class FailurePlaces
                     cancellationToken) == 1)
             {
                 await RefreshAsync(context, user, logger, cancellationToken);
-                return new FailurePlace(null);
+                return FailurePlaceTake.Taken(null);
             }
 
             end = time.GetUtcNow() + lockout.DefaultLockoutTimeSpan;
@@ -81,16 +89,16 @@ internal static class FailurePlaces
                     cancellationToken) == 1)
             {
                 await RefreshAsync(context, user, logger, cancellationToken);
-                return new FailurePlace(alwaysOn || user.LockoutEnabled ? end : null);
+                return FailurePlaceTake.Taken(alwaysOn || user.LockoutEnabled ? end : null);
             }
 
             if (!await RefreshAsync(context, user, logger, cancellationToken) || (user.LockoutEnabled && user.LockoutEnd >= time.GetUtcNow()))
             {
-                return null;
+                return FailurePlaceTake.Locked;
             }
         }
 
-        return FailurePlace.NotTaken;
+        return FailurePlaceTake.NotTaken;
     }
 
     // A right password gives its place back. With reset, as at a sign-in that needs no second factor, the count starts
@@ -176,11 +184,11 @@ internal static class CountedPasswordCheck
         where TUser : class
     {
         var places = (IFailurePlaces<TUser>)users;
-        var place = await places.TakeFailurePlaceAsync(user);
-        if (place is not { Taken: true })
+        var take = await places.TakeFailurePlaceAsync(user);
+        if (take.Place is not { } place)
         {
             _ = users.PasswordHasher.HashPassword(user, password);
-            return place is null ? SignInResult.LockedOut : SignInResult.Failed;
+            return take.LockedOut ? SignInResult.LockedOut : SignInResult.Failed;
         }
 
         if (!await users.CheckPasswordAsync(user, password))

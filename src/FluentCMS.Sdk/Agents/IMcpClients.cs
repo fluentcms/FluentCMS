@@ -95,6 +95,19 @@ public interface IMcpClients
     Task<int> RemoveOpenApprovedAsync(DateTimeOffset? registeredFrom, DateTimeOffset? registeredBefore, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Removes the clients the open policy approved that registered in a span of time, as <see cref="RemoveOpenApprovedAsync"/>
+    /// does, and names the clients it left because a consent or a token arriving meanwhile refused their delete. The default
+    /// implementation removes as that member does and names none.
+    /// </summary>
+    /// <param name="registeredFrom">The time from which a client registered, or <see langword="null"/> for no start.</param>
+    /// <param name="registeredBefore">The time before which a client registered, or <see langword="null"/> for no end.</param>
+    /// <param name="limit">The most clients the call removes, 1 or more.</param>
+    /// <param name="cancellationToken">Cancels the work; the clients removed before it stay removed.</param>
+    /// <returns>The number of clients removed, and the ids of those whose delete was refused.</returns>
+    async Task<McpClientRemovalOutcome> RemoveOpenApprovedClientsAsync(DateTimeOffset? registeredFrom, DateTimeOffset? registeredBefore, int limit, CancellationToken cancellationToken = default) =>
+        new(await RemoveOpenApprovedAsync(registeredFrom, registeredBefore, limit, cancellationToken), []);
+
+    /// <summary>
     /// Lists the clients the open policy approved that count toward a user's
     /// <see cref="McpClientRegistrationPolicy.MaxConsentsPerUser"/>: each the user consented to while it is there, and the
     /// consent ended by a session or a password change included.
@@ -184,6 +197,11 @@ public enum McpClientStatus
     /// <summary>An administrator refused it.</summary>
     Rejected = 2,
 }
+
+/// <summary>What a removal of MCP clients came to.</summary>
+/// <param name="Removed">The number of clients removed.</param>
+/// <param name="Skipped">The ids of the clients left because a consent or a token arriving meanwhile refused their delete.</param>
+public sealed record McpClientRemovalOutcome(int Removed, IReadOnlyList<Guid> Skipped);
 
 /// <summary>What a change to an MCP client came to.</summary>
 /// <param name="Outcome">Whether the change was made, and why not otherwise.</param>

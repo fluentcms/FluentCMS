@@ -244,7 +244,7 @@ public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUse
 
     // The count of a password checked at sign-in (CmsSignInManager), apart from AccessFailedAsync, which counts a failure once
     // it is checked.
-    Task<FailurePlace?> IFailurePlaces<CmsUser>.TakeFailurePlaceAsync(CmsUser user) =>
+    Task<FailurePlaceTake> IFailurePlaces<CmsUser>.TakeFailurePlaceAsync(CmsUser user) =>
         RoleStore.TakeFailurePlaceAsync(user, Options.Lockout, CancellationToken);
 
     Task IFailurePlaces<CmsUser>.GiveBackFailurePlaceAsync(CmsUser user, FailurePlace place, bool reset) =>

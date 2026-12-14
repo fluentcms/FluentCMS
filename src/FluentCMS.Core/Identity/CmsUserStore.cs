@@ -250,7 +250,7 @@ internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges chan
         return true;
     }
 
-    public Task<FailurePlace?> TakeFailurePlaceAsync(CmsUser user, LockoutOptions lockout, CancellationToken cancellationToken) =>
+    public Task<FailurePlaceTake> TakeFailurePlaceAsync(CmsUser user, LockoutOptions lockout, CancellationToken cancellationToken) =>
         FailurePlaces.TakeAsync(Context, user, lockout, time, logger, cancellationToken);
 
     public Task GiveBackFailurePlaceAsync(CmsUser user, FailurePlace place, bool reset, LockoutOptions lockout, CancellationToken cancellationToken) =>

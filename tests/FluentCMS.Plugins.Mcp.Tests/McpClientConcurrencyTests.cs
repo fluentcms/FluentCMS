@@ -143,7 +143,7 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
     }
 
     // The bulk removal goes on past a client it cannot delete, whether the database refused the delete, which is logged
-    // with the client's id, or the client changed since it was read; either is left for the next call.
+    // with the client's id and named in the answer, or the client changed since it was read; either is left for the next call.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -165,10 +165,15 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         using var again = await RemoveAsync(admin, new { registeredFrom = from });
 
         crossed.StatusCode.ShouldBe(HttpStatusCode.OK, await crossed.Content.ReadAsStringAsync(Token));
-        (await JsonAsync(crossed))["removed"]!.GetValue<int>().ShouldBe(1);
+        var answer = await JsonAsync(crossed);
+        answer["removed"]!.GetValue<int>().ShouldBe(1);
+        answer["more"]!.GetValue<bool>().ShouldBeFalse();
         var skipped = left.ShouldHaveSingleItem();
         ids.ShouldContain(skipped);
-        (await JsonAsync(again))["removed"]!.GetValue<int>().ShouldBe(1);
+        answer["skipped"]!.AsArray().Select(id => id!.GetValue<Guid>()).ShouldBe(changedMeanwhile ? [] : [skipped]);
+        var next = await JsonAsync(again);
+        next["removed"]!.GetValue<int>().ShouldBe(1);
+        next["skipped"]!.AsArray().ShouldBeEmpty();
         fixture.Logs.Lines.Count(line => line.Id == 9009).ShouldBe(changedMeanwhile ? logged : logged + 1);
         fixture.Logs.Lines.Any(line => line.Id == 9009 && line.Message.Contains(skipped.ToString("D"), StringComparison.Ordinal)).ShouldBe(!changedMeanwhile);
     }

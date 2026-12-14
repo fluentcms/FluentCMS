@@ -1,3 +1,18 @@
 #nullable enable
+FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync(System.DateTimeOffset? registeredFrom, System.DateTimeOffset? registeredBefore, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Agents.McpClientRemovalOutcome!>!
+FluentCMS.Agents.McpClientRemovalOutcome
+FluentCMS.Agents.McpClientRemovalOutcome.<Clone>$() -> FluentCMS.Agents.McpClientRemovalOutcome!
+FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct(out int Removed, out System.Collections.Generic.IReadOnlyList<System.Guid>! Skipped) -> void
+FluentCMS.Agents.McpClientRemovalOutcome.Equals(FluentCMS.Agents.McpClientRemovalOutcome? other) -> bool
+FluentCMS.Agents.McpClientRemovalOutcome.McpClientRemovalOutcome(int Removed, System.Collections.Generic.IReadOnlyList<System.Guid>! Skipped) -> void
+FluentCMS.Agents.McpClientRemovalOutcome.Removed.get -> int
+FluentCMS.Agents.McpClientRemovalOutcome.Removed.init -> void
+FluentCMS.Agents.McpClientRemovalOutcome.Skipped.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+FluentCMS.Agents.McpClientRemovalOutcome.Skipped.init -> void
+override FluentCMS.Agents.McpClientRemovalOutcome.Equals(object? obj) -> bool
+override FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode() -> int
+override FluentCMS.Agents.McpClientRemovalOutcome.ToString() -> string!
+static FluentCMS.Agents.McpClientRemovalOutcome.operator !=(FluentCMS.Agents.McpClientRemovalOutcome? left, FluentCMS.Agents.McpClientRemovalOutcome? right) -> bool
+static FluentCMS.Agents.McpClientRemovalOutcome.operator ==(FluentCMS.Agents.McpClientRemovalOutcome? left, FluentCMS.Agents.McpClientRemovalOutcome? right) -> bool
 FluentCMS.Security.ProtectedValue.ProtectedValue(string! table, string! id, string! column, string! purpose, System.Collections.Generic.IReadOnlyList<string!>! subPurposes, string! stored) -> void
 FluentCMS.Security.ProtectedValue.SubPurposes.get -> System.Collections.Generic.IReadOnlyList<string!>!

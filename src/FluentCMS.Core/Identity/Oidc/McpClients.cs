@@ -409,7 +409,10 @@ internal sealed class McpClients(
     // its event, so a call removes limit clients at most and the caller repeats it for the rest. The candidates are found
     // before any transaction: the status and approvedBy in SQL, and the span in the state that the same query reads, since
     // registeredAt is in the stored JSON, which the system model has no function of the providers for (#3448).
-    public async Task<int> RemoveOpenApprovedAsync(DateTimeOffset? registeredFrom, DateTimeOffset? registeredBefore, int limit, CancellationToken cancellationToken = default)
+    public async Task<int> RemoveOpenApprovedAsync(DateTimeOffset? registeredFrom, DateTimeOffset? registeredBefore, int limit, CancellationToken cancellationToken = default) =>
+        (await RemoveOpenApprovedClientsAsync(registeredFrom, registeredBefore, limit, cancellationToken)).Removed;
+
+    public async Task<McpClientRemovalOutcome> RemoveOpenApprovedClientsAsync(DateTimeOffset? registeredFrom, DateTimeOffset? registeredBefore, int limit, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
 
@@ -425,6 +428,7 @@ internal sealed class McpClients(
             .ToList();
 
         var removed = 0;
+        List<Guid> skipped = [];
         foreach (var id in candidates)
         {
             if (removed >= limit)
@@ -464,10 +468,11 @@ internal sealed class McpClients(
                 // activity row (#3448).
                 context.ChangeTracker.Clear();
                 OidcLog.ClientDeleteRefused(logger, exception, id);
+                skipped.Add(id);
             }
         }
 
-        return removed;
+        return new McpClientRemovalOutcome(removed, skipped);
     }
 
     public async Task<IReadOnlyList<McpClientConsent>> ListConsentsAsync(Guid userId, CancellationToken cancellationToken = default)

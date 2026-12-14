@@ -144,7 +144,7 @@ internal sealed class MemberStore(SystemDbContext context, IdentityChanges chang
         return true;
     }
 
-    public Task<FailurePlace?> TakeFailurePlaceAsync(CmsMember user, LockoutOptions lockout, CancellationToken cancellationToken) =>
+    public Task<FailurePlaceTake> TakeFailurePlaceAsync(CmsMember user, LockoutOptions lockout, CancellationToken cancellationToken) =>
         FailurePlaces.TakeAsync(Context, user, lockout, time, logger, cancellationToken);
 
     public Task GiveBackFailurePlaceAsync(CmsMember user, FailurePlace place, bool reset, LockoutOptions lockout, CancellationToken cancellationToken) =>
