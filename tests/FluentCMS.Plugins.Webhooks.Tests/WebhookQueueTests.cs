@@ -84,10 +84,12 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         receiver.Hold();
         var published = new Published();
         var logs = new LogCapture();
+        using var trace = new DatabaseTrace();
         await using var host = new FluentCmsTestHost()
             .WithContentTypes<Article, Page>()
             .WithServices(services =>
             {
+                trace.AddTo(services);
                 services.PostConfigure<WebhooksOptions>(options =>
                 {
                     options.AllowPrivateNetworks = true;
@@ -116,7 +118,7 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         await articles.ScheduleAsync(scheduled.Id, ScheduleRequest.At(ScheduleAction.Publish, host.Time.GetUtcNow().AddSeconds(30)), cancellationToken: Token);
         host.Time.Advance(TimeSpan.FromSeconds(30));
 
-        await PublishedAsync(host, published.Of(scheduled.Id), logs);
+        await PublishedAsync(host, published.Of(scheduled.Id), logs, trace);
         receiver.Requests.Count.ShouldBe(2, "the receiver holds both workers of the webhooks queue, and the third delivery waits for one");
         receiver.Release();
     }
@@ -245,7 +247,7 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
     // The clock goes on while the test waits, so that a failed attempt of the publish, or a job put back for a poll, comes due
     // again rather than past the test. Two minutes take the first two retries and stay far inside the lease and the timeout of
     // the held deliveries. The errors of earlier attempts are written out, and a publish that never runs reports its job.
-    private static async Task PublishedAsync(FluentCmsTestHost host, Task published, LogCapture logs)
+    private static async Task PublishedAsync(FluentCmsTestHost host, Task published, LogCapture logs, DatabaseTrace trace)
     {
         var moved = TimeSpan.Zero;
         var waited = Stopwatch.StartNew();
@@ -263,16 +265,27 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         }
 
         Token.ThrowIfCancellationRequested();
+        if (!published.IsCompleted)
+        {
+            // The trace first: the report's queries wait on a held lock themselves, and may fail on it.
+            var traced = trace.Report();
+            string rows;
+            try
+            {
+                rows = await StuckAsync(host, logs, waited.Elapsed, traced);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                rows = $"The scheduled publish did not run within {waited.Elapsed.TotalSeconds:F1} s, and its rows could not be read: {exception.Message}{Environment.NewLine}{traced}";
+            }
+
+            throw new TimeoutException(rows);
+        }
+
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
         var job = await context.Set<Job>().AsNoTracking().SingleAsync(row => row.Type == ScheduledPublishJob.Type, Token);
-        var attempts = await context.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id).OrderBy(row => row.Attempt).ToListAsync(Token);
-        var errors = attempts.Where(row => row.Error != null).Select(row => row.Error).ToList();
-        if (!published.IsCompleted)
-        {
-            throw new TimeoutException(await StuckAsync(host, job, attempts, logs, waited.Elapsed));
-        }
-
+        var errors = await context.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id && row.Error != null).OrderBy(row => row.Attempt).Select(row => row.Error).ToListAsync(Token);
         if (job.Attempts > 1)
         {
             TestContext.Current.TestOutputHelper?.WriteLine($"The scheduled publish ran on attempt {job.Attempts}; earlier errors: {string.Join(" | ", errors)}");
@@ -280,10 +293,12 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
     }
 
     // What a next failure needs to tell a publish that waits on something from one that never got a worker or a thread (#4038).
-    private static async Task<string> StuckAsync(FluentCmsTestHost host, Job job, List<JobAttempt> attempts, LogCapture logs, TimeSpan waited)
+    private static async Task<string> StuckAsync(FluentCmsTestHost host, LogCapture logs, TimeSpan waited, string traced)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var system = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+        var job = await system.Set<Job>().AsNoTracking().SingleAsync(row => row.Type == ScheduledPublishJob.Type, Token);
+        var attempts = await system.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id).OrderBy(row => row.Attempt).ToListAsync(Token);
         var others = await system.Set<Job>().AsNoTracking()
             .Where(row => row.Id != job.Id && row.Status != JobStatus.Succeeded)
             .OrderBy(row => row.Queue).ThenBy(row => row.RunAt)
@@ -312,7 +327,17 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
             report.AppendLine(CultureInfo.InvariantCulture, $"  {delivery.WebhookId} attempt {delivery.Attempt}: {delivery.State} since {delivery.CreatedAt:O}");
         }
 
-        report.AppendLine("Warnings:");
+        report.AppendLine("Outbox rows not delivered:");
+        foreach (var row in await system.Set<OutboxMessage>().AsNoTracking()
+            .Where(row => row.Status != OutboxStatus.Delivered)
+            .OrderBy(row => row.Sequence)
+            .Select(row => new { row.Handler, row.EventType, row.Status, row.Attempts, row.AvailableAt, row.LeaseOwner, row.LeaseUntil, row.LastError })
+            .ToListAsync(Token))
+        {
+            report.AppendLine(CultureInfo.InvariantCulture, $"  {row.Handler} for {row.EventType}: {row.Status} after {row.Attempts}, available {row.AvailableAt:O}, held by {row.LeaseOwner ?? "nobody"} until {row.LeaseUntil:O}, last error: {row.LastError ?? "none"}");
+        }
+
+        report.Append(traced).AppendLine("Warnings:");
         foreach (var warning in logs.Warnings.TakeLast(40))
         {
             report.AppendLine(CultureInfo.InvariantCulture, $"  {warning}");
@@ -332,7 +357,7 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
             transaction.Rollback();
             return "free";
         }
-        catch (SqliteException exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             return $"held ({exception.Message})";
         }
