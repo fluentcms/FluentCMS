@@ -94,6 +94,7 @@
 <h1 id="scaffold-a-frontend-on-the-delivery-api">Scaffold a frontend on the Delivery API</h1>
 
 <p>Steps for a coding agent, or a person, building a front end that reads published content from a FluentCMS host, with the TypeScript client <code>@fluentcms/client</code> or the C# client <code>FluentCMS.Client</code>. Both read the Delivery API, <code>/api/delivery/v1/&lt;type&gt;</code>, with types generated from the host's schema. The examples use a host <code>MyCms</code> made with <code>dotnet new fluentcms --sample blog</code>, running in Development; use your own names.</p>
+<p>For a Next.js site, start from the official starter, <a href="https://github.com/fluentcms/starter-nextjs">fluentcms/starter-nextjs</a>: a Next.js 16 app with the App Router that shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and revalidates its cache on a webhook. Take it with &quot;Use this template&quot; on GitHub, or run <code>npx create-next-app --example https://github.com/fluentcms/starter-nextjs my-site</code>.</p>
 <h2 id="1-a-key-for-the-front-end">1. A key for the front end</h2>
 <p>The Delivery API answers published entries, and only to a caller whose role may read the type. Make a key of the class <code>delivery</code> in the host's folder, once the host has started once (or after <code>dotnet fluentcms migrate</code>):</p>
 <pre><code class="lang-bash">dotnet tool restore
