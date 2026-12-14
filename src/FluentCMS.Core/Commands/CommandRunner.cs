@@ -69,12 +69,7 @@ internal static class CommandRunner
             }
             catch (ValidationException exception)
             {
-                // The refusal of a service, with the codes the Management API answers with.
-                foreach (var refusal in exception.Errors)
-                {
-                    await error.WriteLineAsync(refusal.Path.Length == 0 ? $"{refusal.Code}: {refusal.Message}" : $"{refusal.Code}: {refusal.Path}: {refusal.Message}");
-                }
-
+                await WriteRefusalAsync(error, exception);
                 exitCode = CommandExitCodes.Failure;
             }
             catch (FluentCmsConfigurationException exception)
@@ -94,5 +89,14 @@ internal static class CommandRunner
 
         CommandLog.Ended(logger, command.Name, exitCode);
         return exitCode;
+    }
+
+    // The refusal of a service, with the codes the Management API answers with.
+    internal static async Task WriteRefusalAsync(TextWriter error, ValidationException exception)
+    {
+        foreach (var refusal in exception.Errors)
+        {
+            await error.WriteLineAsync(refusal.Path.Length == 0 ? $"{refusal.Code}: {refusal.Message}" : $"{refusal.Code}: {refusal.Path}: {refusal.Message}");
+        }
     }
 }

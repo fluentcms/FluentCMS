@@ -1,3 +1,4 @@
+using FluentCMS.Content;
 using FluentCMS.Core.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using static FluentCMS.Core.Commands.AdminCommandSupport;
@@ -29,7 +30,18 @@ internal sealed class UserCreateCommand : HostCommand
         var role = await RoleAsync(context, site, instanceWideToo: false, cancellationToken);
         var password = await PasswordAsync(context, cancellationToken);
 
-        var user = await context.Services.GetRequiredService<UserAdministration>().CreateAsync(email, password, [role], cancellationToken);
+        UserInfo user;
+        try
+        {
+            user = await context.Services.GetRequiredService<UserAdministration>().CreateAsync(email, password, [role], cancellationToken);
+        }
+        catch (ValidationException exception)
+        {
+            await CommandRunner.WriteRefusalAsync(context.Error, exception);
+            await context.Error.WriteLineAsync("No user was created.");
+            return CommandExitCodes.Failure;
+        }
+
         await context.Output.WriteLineAsync($"Created the user {user.UserName} ({user.Id:D}) with the role {context.Arguments.Value(Role)}.");
         return CommandExitCodes.Success;
     }

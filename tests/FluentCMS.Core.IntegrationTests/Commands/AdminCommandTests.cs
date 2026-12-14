@@ -171,6 +171,28 @@ public sealed class AdminCommandTests(AdminCommandFixture fixture) : IClassFixtu
         differ.Error.ShouldContain($"{Environment.NewLine}FCMS3352: the two passwords differ");
     }
 
+    // The rules come before the prompt, and a refusal ends the output with what it means, so that it is not taken for a
+    // success (#4095).
+    [Fact]
+    public async Task AtATerminalThePromptStatesThePasswordRulesAndARefusalSaysNoUserWasCreated()
+    {
+        const string Short = "Short-Pw-9";
+        var refused = await RunAsync(new TextCommandInput(new StringReader($"{Short}\n{Short}\n"), terminal: true), "user", "create", "--email", "short@example.com", "--role", BuiltInRoles.EditorName);
+
+        refused.ExitCode.ShouldBe(1);
+        refused.Error.ShouldStartWith("A password needs at least 12 characters, a digit, a lowercase letter, an uppercase letter and a character that is not a letter or a digit.");
+        refused.Error.IndexOf("at least 12 characters", StringComparison.Ordinal).ShouldBeLessThan(refused.Error.IndexOf("Password: ", StringComparison.Ordinal));
+        refused.Error.ShouldContain(IdentityErrorCodes.InvalidUser);
+        refused.Error.ShouldEndWith($"No user was created.{Environment.NewLine}");
+        refused.Error.ShouldNotContain(Short);
+        (await RolesOfAsync("short@example.com")).ShouldBeNull();
+
+        var piped = await RunAsync(new TextCommandInput(new StringReader(Short + "\n"), terminal: false), "user", "create", "--email", "short@example.com", "--role", BuiltInRoles.EditorName, "--password-stdin");
+        piped.ExitCode.ShouldBe(1);
+        piped.Error.ShouldStartWith($"{IdentityErrorCodes.InvalidUser}: ");
+        piped.Error.ShouldEndWith($"No user was created.{Environment.NewLine}");
+    }
+
     [Fact]
     public async Task APasswordIsNeverReadFromAnArgument()
     {
