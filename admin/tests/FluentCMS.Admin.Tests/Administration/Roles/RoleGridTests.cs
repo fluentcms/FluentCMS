@@ -123,6 +123,50 @@ public sealed class RoleGridTests : RolesTestContext
         LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"content.article.read"}]""");
     }
 
+    // A row's box that leaves out boxes the caller does not hold says how many, whether it ticks or clears (#3986).
+    [Fact]
+    public void ATickAllThatLeavesBoxesOutSaysHowMany()
+    {
+        Permissions.Add(Permission("content.article.delete", "Delete article entries.", "content"));
+        Permissions.Add(Permission("content.article.publish", "Publish article entries.", "content"));
+        Management.Access[MainSite]["types"]!["article"]!["create"] = false;
+        Management.Access[MainSite]["types"]!["article"]!["delete"] = false;
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false, Grant("content.article.create")));
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.delete"));
+
+        AllInRow(app, "content.article.read").Change(true);
+        app.WaitForAssertion(() => ToastTitles(app).ShouldBe(["1 box was left as it was."]));
+        app.Find(".fl-toast").TextContent.ShouldContain("A row or a column ticks and clears only the permissions you hold.");
+        Tick(app, "content.article.delete").HasAttribute("checked").ShouldBeFalse();
+
+        AllInRow(app, "content.article.read").Change(false);
+        app.WaitForAssertion(() => ToastTitles(app).ShouldContain("1 box was left as it was."));
+        Tick(app, "content.article.create").HasAttribute("checked").ShouldBeTrue();
+
+        Tick(app, "content.article.create").Change(false);
+        var shown = ToastTitles(app).Length;
+        AllInRow(app, "content.article.read").Change(true);
+        app.WaitForAssertion(() => ToastTitles(app).Length.ShouldBe(shown + 1));
+        ToastTitles(app).ShouldContain("2 boxes were left as they were.");
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.article.read", "content.article.update", "content.article.publish"]);
+    }
+
+    // A row's box that leaves nothing out shows no toast.
+    [Fact]
+    public void ATickAllThatLeavesNothingOutSaysNothing()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false));
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.read"));
+
+        AllInRow(app, "content.article.read").Change(true);
+        AllInRow(app, "content.article.read").Change(false);
+        ToastTitles(app).ShouldBeEmpty();
+    }
+
     // A caller who holds part of a row and of a column gets by select-all what it holds of them, and the same grants as ticking
     // those boxes one by one.
     [Fact]
@@ -333,6 +377,8 @@ public sealed class RoleGridTests : RolesTestContext
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
         JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
     }
+
+    private static string[] ToastTitles(IRenderedComponent<AdminApp> app) => [.. app.FindAll(".fl-toast__title").Select(toast => toast.TextContent.Trim())];
 
     private static string[] SentNames(JsonObject sent) => [.. sent["grants"]!.AsArray().Select(grant => (string)grant!["permission"]!)];
 }

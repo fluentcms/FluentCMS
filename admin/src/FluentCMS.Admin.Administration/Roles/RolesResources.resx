@@ -511,4 +511,13 @@
   <data name="Roles.Toast.KeepChange" xml:space="preserve">
     <value>Save the role to keep the change.</value>
   </data>
+  <data name="Roles.Toast.LeftOut" xml:space="preserve">
+    <value>{0} boxes were left as they were.</value>
+  </data>
+  <data name="Roles.Toast.LeftOutOne" xml:space="preserve">
+    <value>1 box was left as it was.</value>
+  </data>
+  <data name="Roles.Toast.LeftOutWhy" xml:space="preserve">
+    <value>A row or a column ticks and clears only the permissions you hold. Tick or clear the others by their own box.</value>
+  </data>
 </root>

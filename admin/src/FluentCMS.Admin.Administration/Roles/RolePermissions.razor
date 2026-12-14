@@ -193,14 +193,27 @@
         List<(string Row, string Column)> taken = [.. cells.Where(cell => before.Contains(Value(cell)) && !after.Contains(Value(cell)))];
 
         // More than one value is a row or a column, which never changes a box ticked alone.
+        var leftOut = 0;
         if (added.Count > 1)
         {
+            leftOut = LeftOut(boxes, cells, added, ticking: true);
             added = [.. added.Where(cell => InSelectAll(cell.Row, cell.Column))];
         }
 
         if (taken.Count > 1)
         {
+            leftOut = LeftOut(boxes, cells, taken, ticking: false);
             taken = [.. taken.Where(cell => InSelectAll(cell.Row, cell.Column))];
+        }
+
+        if (leftOut > 0)
+        {
+            Toasts.Show(new FlToastMessage
+            {
+                Title = leftOut == 1 ? L["Roles.Toast.LeftOutOne"] : L["Roles.Toast.LeftOut", leftOut],
+                Text = L["Roles.Toast.LeftOutWhy"],
+                Tone = FlTone.Info,
+            });
         }
 
         var changed = false;
@@ -221,6 +234,17 @@
     }
 
     private static string Value((string Row, string Column) cell) => $"{cell.Row}:{cell.Column}";
+
+    // The plain boxes of the row or the column that a tick-all changed which it left as they were since the caller does not hold
+    // them: unticked ones for a tick, ticked ones for a clear (#3986). A single value cannot be told from a box of its own
+    // (fluentcms/FluentCMS.Components#328), so it is not counted.
+    private int LeftOut(GrantBoxes boxes, List<(string Row, string Column)> cells, List<(string Row, string Column)> changed, bool ticking)
+    {
+        var (row, column) = changed[0];
+        bool InLine((string Row, string Column) cell) => changed.All(other => other.Row == row) ? cell.Row == row : changed.All(other => other.Column == column) && cell.Column == column;
+        return cells.Count(cell => InLine(cell) && cell.Row != Every && cell.Column != Every && !Catalogue.Holds(Permission(cell.Row, cell.Column), RoleSite)
+            && boxes.Box(Permission(cell.Row, cell.Column)).State is var state && state != BoxState.Several && (state == BoxState.Granted) != ticking);
+    }
 
     // A plain box of a type and an operation that the caller holds: the only boxes a row or a column ticks or clears.
     private bool InSelectAll(string row, string column) => row != Every && column != Every && Catalogue.Holds(Permission(row, column), RoleSite);
