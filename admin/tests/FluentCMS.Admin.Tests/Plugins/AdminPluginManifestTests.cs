@@ -367,6 +367,38 @@ public sealed class AdminPluginManifestTests
         AdminPluginManifestCheck.Differences(Half, nullEntry).ShouldBe(["pages holds a null in the manifest"]);
     }
 
+    // With the half's resources, the manifest's texts are held to their values: en to the neutral file, fr to its own.
+    [Fact]
+    public void TheSampleHalfsTextsAreItsResources()
+    {
+        AdminPluginManifestCheck.Differences(Half, System.IO.File.ReadAllText(ManifestPath), typeof(ReviewsResources)).ShouldBeEmpty();
+        Should.NotThrow(() => AdminPluginManifestCheck.VerifyFile(Half, ManifestPath, typeof(ReviewsResources)));
+    }
+
+    [Fact]
+    public void AManifestTextThatIsNotItsResourceIsNamedWhenTheResourcesAreGiven()
+    {
+        var json = System.IO.File.ReadAllText(ManifestPath).Replace("""{ "en": "Reviews", "fr": "Avis" }""", """{ "en": "Review", "fr": "Les avis", "fr-CA": "Avis!" }""", StringComparison.Ordinal);
+
+        AdminPluginManifestCheck.Differences(Half, json).ShouldBeEmpty();
+        AdminPluginManifestCheck.Differences(Half, json, typeof(ReviewsResources)).ShouldBe(
+        [
+            "menu item 'Reviews.Menu' of FluentCMS.Admin.Plugins.Sample.ReviewsPage: the label for 'en' is 'Review' in the manifest and 'Reviews' in ReviewsResources",
+            "menu item 'Reviews.Menu' of FluentCMS.Admin.Plugins.Sample.ReviewsPage: the label for 'fr' is 'Les avis' in the manifest and 'Avis' in ReviewsResources",
+        ]);
+        Should.Throw<InvalidOperationException>(() => AdminPluginManifestCheck.Verify(Half, json, typeof(ReviewsResources)));
+    }
+
+    [Fact]
+    public void ALabelThatIsNotAKeyOfTheResourcesIsNamed()
+    {
+        var file = System.IO.File.ReadAllText(ManifestPath);
+        var json = file.Replace("\"label\": \"Reviews.Menu\"", "\"label\": \"Reviews.Missing\"", StringComparison.Ordinal);
+
+        AdminPluginManifestCheck.Differences(Half, json, typeof(ReviewsResources)).ShouldContain(
+            "menu item 'Reviews.Missing' of FluentCMS.Admin.Plugins.Sample.ReviewsPage: the label 'Reviews.Missing' is not a key of ReviewsResources");
+    }
+
     [Fact]
     public void TheSampleHalfIsValid() => File.IsValid.ShouldBeTrue();
 

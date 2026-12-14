@@ -7,5 +7,5 @@ public sealed class ManifestTests
 {
     [Fact]
     public void TheManifestSaysWhatTheAttributesOfTheHalfDeclare() =>
-        AdminPluginManifestCheck.VerifyFile(typeof(MediaAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName));
+        AdminPluginManifestCheck.VerifyFile(typeof(MediaAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName), typeof(MediaResources));
 }
