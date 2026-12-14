@@ -16,6 +16,7 @@ using FluentCMS.Plugins.Media;
 using FluentCMS.Schema;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
@@ -365,6 +366,37 @@ public partial class OfflineProviderTests
         stored.ShouldBe(1.2345m);
 
         postgreSql.GetRequiredService<EntryCanonicalizer>().Canonicalize(type, new() { ["price"] = 1.2345m }, (_, _) => false)["price"].ShouldBe(1.2345m);
+    }
+
+    // EF gives the parameter of a filter the column's decimal(18,2) or decimal(10,3), which SqlClient would round the value to,
+    // so price eq 1.2345 would match a stored 1.23 (#4112). PostgreSQL's numeric parameter carries no scale.
+    [Theory]
+    [InlineData("price", 1.2345, 38, 4)]
+    [InlineData("price", 1.23, 18, 2)]
+    [InlineData("price", 12345678901234567, 38, 0)]
+    [InlineData("cost", 1.23456, 38, 5)]
+    [InlineData("cost", 1.234, 10, 3)]
+    public void ADecimalFilterReachesSqlServerWithAllItsDigits(string field, double number, int precision, int scale)
+    {
+        var schema = SampleSchema.NewBuilder().AddCollection("post", type => type
+            .Field("price", "decimal")
+            .Field("cost", "decimal", setting => setting.Setting(FieldSettings.Precision, 10L).Setting(FieldSettings.Scale, 3L))).Build();
+        var value = (decimal)number;
+        using var services = SqlServer(schema);
+        using var scope = services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
+
+        using var command = context.Rows("cms_post")
+            .Where(Where(row => Expression.Equal(Column<decimal?>(row, field), Expression.Convert(Bind(value), typeof(decimal?)))))
+            .CreateDbCommand();
+        foreach (var interceptor in context.GetService<IDbContextOptions>().FindExtension<CoreOptionsExtension>()!.Interceptors!.OfType<IDbCommandInterceptor>().Where(interceptor => interceptor.GetType().Name == "ExactDecimalParameters"))
+        {
+            interceptor.ReaderExecuting(command, null!, default);
+        }
+
+        var parameter = command.Parameters.Cast<System.Data.Common.DbParameter>().ShouldHaveSingleItem();
+        parameter.Value.ShouldBe(value);
+        ((int)parameter.Precision, (int)parameter.Scale).ShouldBe((precision, scale));
     }
 
     [Fact]

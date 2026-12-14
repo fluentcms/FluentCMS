@@ -256,18 +256,18 @@ public sealed class SqlServerDataProvider(string connectionString) : IDataProvid
         options.UseSqlServer(connectionString, sqlServer => sqlServer
             .MigrationsAssembly(migrationsAssembly)
             .MigrationsHistoryTable(CmsDbContext.HistoryTable))
-            .AddInterceptors(EndedTransactionGuard.Instance);
+            .AddInterceptors(EndedTransactionGuard.Instance, ExactDecimalParameters.Instance);
 
     public void ConfigurePluginMigrations(DbContextOptionsBuilder options, Assembly migrationsAssembly, string historyTable) =>
         options.UseSqlServer(connectionString, sqlServer => sqlServer
             .MigrationsAssembly(migrationsAssembly)
             .MigrationsHistoryTable(historyTable))
             .UsePluginMigrationSet(PluginMigrationSets.SqlServer)
-            .AddInterceptors(EndedTransactionGuard.Instance);
+            .AddInterceptors(EndedTransactionGuard.Instance, ExactDecimalParameters.Instance);
 
     public void ConfigureSystemMigrations(DbContextOptionsBuilder options) =>
         options.UseSqlServer(connectionString, sqlServer => sqlServer
             .MigrationsAssembly(typeof(SqlServerDataProvider).Assembly)
             .MigrationsHistoryTable(SystemDbContext.HistoryTable))
-            .AddInterceptors(EndedTransactionGuard.Instance);
+            .AddInterceptors(EndedTransactionGuard.Instance, ExactDecimalParameters.Instance);
 }
