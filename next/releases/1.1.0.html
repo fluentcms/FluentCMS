@@ -109,6 +109,8 @@
 <li><code>EntryUnpublishedEvent.Version</code> is the version that was live, where it was the draft's (<a href="https://github.com/fluentcms/FluentCMS/issues/4048">#4048</a>). A handler or a webhook receiver that read it as the draft's version reads the entry instead.</li>
 <li>A create replayed with its <code>Idempotency-Key</code> reads the entry again as the caller may read it now: it answers 201 with <code>Location</code> and no body when the caller may no longer read the entry or the entry is gone, where it answered the stored body (<a href="https://github.com/fluentcms/FluentCMS/issues/4064">#4064</a>).</li>
 <li><code>fluentcms restore</code> refuses with <code>FCMS3256</code> a symbolic link or a junction below the media root, on the way to a media file or at the file itself, before it replaces anything (<a href="https://github.com/fluentcms/FluentCMS/issues/4063">#4063</a>). Replace the link with a folder, or restore to another media root (<a href="../backups.html">backups</a>).</li>
+<li>An outbox handler with a <code>[HookOrder]</code> above 0 gets an event only once the host's eviction of the Delivery API's output cache for that event is delivered or has run out of attempts (<a href="https://github.com/fluentcms/FluentCMS/issues/4104">#4104</a>). The webhooks plugin uses it; a handler of a host or a plugin that has such an order waits the same way, so one that must not wait keeps the order 0.</li>
+<li>Log event 9171, &quot;The command … ended with exit code …&quot;, is of level Debug, where it was Information, so that the last line a failed command prints is its error (<a href="https://github.com/fluentcms/FluentCMS/issues/4095">#4095</a>). A host that watches it lowers the level of its category.</li>
 </ul>
 <h2 id="additions">Additions</h2>
 <ul>
@@ -198,6 +200,8 @@
 <li>With <code>--allow-incomplete-media</code>, a backup leaves out an original whose bytes differ from the database's snapshot, as it leaves out a missing one (<a href="https://github.com/fluentcms/FluentCMS/issues/4046">#4046</a>).</li>
 <li>A SQLite database restored by <code>fluentcms restore</code> is created with mode 600, for its owner only (<a href="https://github.com/fluentcms/FluentCMS/issues/4062">#4062</a>).</li>
 <li><code>@fluentcms/client</code>: <code>timeoutMs</code> and the abort signal also cover the resolution of asynchronous headers, so a call that was stopped never sends its request later (<a href="https://github.com/fluentcms/FluentCMS/issues/4060">#4060</a>).</li>
+<li>A <code>content.published</code>, <code>content.unpublished</code>, <code>content.trashed</code> or <code>content.restored</code> webhook is sent only after the Delivery API's output cache for that change is evicted, so a receiver that reads the entry when the delivery arrives, as a frontend that revalidates on a webhook does, no longer gets the copy from before the change (<a href="https://github.com/fluentcms/FluentCMS/issues/4104">#4104</a>). With several instances on the in-memory store, the other instances still serve their copies until <code>OutputCacheDuration</code> ends.</li>
+<li><code>fluentcms user create</code> states the password rules of <code>FluentCms:Users:Password</code> before it asks, and a password the policy refuses ends with its <code>FCMS3049</code> lines and <code>No user was created.</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4095">#4095</a>).</li>
 </ul>
 <h2 id="clarifications">Clarifications</h2>
 <ul>
@@ -211,7 +215,7 @@
 <li>Deferred: the frontend starter, now for Next.js only (<a href="https://github.com/fluentcms/FluentCMS/issues/3981">#3981</a>).</li>
 <li><code>settings remove-area</code> cannot tell a removed plugin from one that is only not loaded in the run; a record of the areas each plugin declared can be added later without a break.</li>
 <li><code>FluentCMS.Client</code> is not in the .NET API of the documentation site, since it has no XML docs yet, and has no package validation.</li>
-<li>The test <code>AHangingReceiverDoesNotDelayAScheduledPublishOnTheSameNode</code> of the webhooks plugin still fails now and then on CI with a 30 second wait on SQLite's write lock; the cause is not found, and what is known is on <a href="https://github.com/fluentcms/FluentCMS/issues/4038">#4038</a>.</li>
+<li>The test <code>AHangingReceiverDoesNotDelayAScheduledPublishOnTheSameNode</code> of the webhooks plugin still fails now and then on CI with a 30 second wait on SQLite's write lock; the cause is not found, and what is known is on <a href="https://github.com/fluentcms/FluentCMS/issues/4038">#4038</a>. When it fails, the test now prints the open write transactions with their stacks, the slow commands and the thread pool's counts.</li>
 </ul>
 
 </article>
