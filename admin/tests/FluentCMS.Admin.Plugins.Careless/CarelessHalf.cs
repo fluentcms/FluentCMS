@@ -16,7 +16,7 @@ public sealed class CarelessPlugin;
 [AdminPage("/system/careless/other", InstanceOnly = true, AllResources = true)]
 [AdminMenuItem("Careless.Pages")]
 [SettingsPage("careless")]
-[DashboardWidget("Careless.Widget")]
+[DashboardWidget("Careless.Widget", AllResources = true)]
 public sealed class CarelessPage;
 
 [AdminMenuItem("Careless.Menu")]
@@ -24,8 +24,8 @@ public sealed class CarelessPage;
 [ListCell("careless")]
 public sealed class CarelessMenuItem;
 
-[BulkAction("careless")]
-[FieldAction("careless", FieldsFrom = "../ai/fields#fields")]
+[BulkAction("careless", AllResources = true)]
+[FieldAction("careless", AllResources = true, FieldsFrom = "../ai/fields#fields")]
 [AdminService(typeof(IDisposable))]
 public sealed class CarelessAction;
 

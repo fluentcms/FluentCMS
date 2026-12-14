@@ -252,6 +252,68 @@ public sealed class AdminPluginManifestTests
         ]);
     }
 
+    // The shell reads AllResources of a widget, an action and a settings page before the half loads (#3986).
+    [Fact]
+    public void ADifferentAllResourcesOfAWidgetAnActionOrASettingsPageIsNamed()
+    {
+        var file = File with
+        {
+            SettingsPages = [File.SettingsPages[0] with { AllResources = true }],
+            BulkActions = [File.BulkActions[0] with { AllResources = true }],
+            FieldActions = [File.FieldActions[0] with { AllResources = true }],
+            Widgets = [File.Widgets[0] with { AllResources = true }],
+        };
+
+        AdminPluginManifestCheck.Compare(file, Declared).ShouldBe(
+        [
+            $"settings page 'reviews' of {Sample}ReviewsSettingsPage: allResources is not set in the assembly and 'true' in the manifest",
+            $"bulk action 'approveAll' of {Sample}ApproveAllAction: allResources is not set in the assembly and 'true' in the manifest",
+            $"field action 'shout' of {Sample}ShoutAction: allResources is not set in the assembly and 'true' in the manifest",
+            $"widget 'Reviews.Widget.Title' of {Sample}LatestReviewsWidget: allResources is not set in the assembly and 'true' in the manifest",
+        ]);
+    }
+
+    [Fact]
+    public void AllResourcesOfAWidgetAnActionAndASettingsPageIsWrittenAndReadBack()
+    {
+        var file = File with
+        {
+            SettingsPages = [File.SettingsPages[0] with { AllResources = true }],
+            BulkActions = [File.BulkActions[0] with { AllResources = true }],
+            FieldActions = [File.FieldActions[0] with { AllResources = true }],
+            Widgets = [File.Widgets[0] with { AllResources = true }],
+        };
+
+        var read = AdminPluginManifestJson.Read(AdminPluginManifestJson.Write(file));
+
+        read.SettingsPages.ShouldHaveSingleItem().AllResources.ShouldBeTrue();
+        read.BulkActions.ShouldHaveSingleItem().AllResources.ShouldBeTrue();
+        read.FieldActions.ShouldHaveSingleItem().AllResources.ShouldBeTrue();
+        read.Widgets.ShouldHaveSingleItem().AllResources.ShouldBeTrue();
+        AdminPluginManifestCheck.Compare(read, file).ShouldBeEmpty();
+    }
+
+    // A manifest written before the member reads as one that asks for some resources at least.
+    [Fact]
+    public void AManifestWithoutAllResourcesOfAWidgetAnActionOrASettingsPageReadsItAsFalse()
+    {
+        var manifest = AdminPluginManifestJson.Read("""
+            {
+              "name": "reviews",
+              "assembly": "FluentCMS.Admin.Plugins.Sample",
+              "settingsPages": [{ "type": "S.Settings", "area": "reviews" }],
+              "bulkActions": [{ "type": "S.Bulk", "name": "approveAll", "permission": "reviews.notes.manage" }],
+              "fieldActions": [{ "type": "S.Field", "name": "shout", "permission": "reviews.notes.manage" }],
+              "widgets": [{ "type": "S.Widget", "title": "Reviews.Widget.Title", "permission": "reviews.notes.manage" }]
+            }
+            """);
+
+        manifest.SettingsPages.ShouldHaveSingleItem().AllResources.ShouldBeFalse();
+        manifest.BulkActions.ShouldHaveSingleItem().AllResources.ShouldBeFalse();
+        manifest.FieldActions.ShouldHaveSingleItem().AllResources.ShouldBeFalse();
+        manifest.Widgets.ShouldHaveSingleItem().AllResources.ShouldBeFalse();
+    }
+
     [Fact]
     public void TheOrderOfTheContributionsAndOfTheirTargetsDoesNotMatter()
     {
@@ -323,7 +385,9 @@ public sealed class AdminPluginManifestTests
             $"AdminRange 'soon' of {Types}CarelessPlugin is not a range of versions, such as [1.0.0,2.0.0)",
             $"{Types}CarelessPlugin does not implement IAdminPlugin",
             $"bulk action 'careless' of {Types}CarelessAction: the class does not derive from BulkActionBase",
+            $"bulk action 'careless' of {Types}CarelessAction: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing",
             $"field action 'careless' of {Types}CarelessAction: the class does not derive from FieldActionBase",
+            $"field action 'careless' of {Types}CarelessAction: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing",
             $"field action 'careless' of {Types}CarelessAction: FieldsFrom '../ai/fields#fields' is not a read of the Management API and a member of its answer, such as ai/fields#fields",
             $"service 'System.IDisposable' of {Types}CarelessAction: the class does not implement it",
             $"page '/system/export.csv' of {Types}CarelessFile: its last segment has a dot, which a host takes for a file, so the page cannot be opened by its address",
@@ -340,6 +404,7 @@ public sealed class AdminPluginManifestTests
             $"menu item 'Careless.Pages' of {Types}CarelessPage: the component has several pages, so the item must name its Route",
             $"settings page 'careless' of {Types}CarelessPage: the class does not derive from IComponent",
             $"widget 'Careless.Widget' of {Types}CarelessPage: the class does not derive from IComponent",
+            $"widget 'Careless.Widget' of {Types}CarelessPage: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing",
             $"@page '/content/careless' of {Types}CarelessRoute: the component declares no [AdminPage] of that route, so the shell cannot gate it",
             $"@page '/content/careless' of {Types}CarelessRoute: the route is not /system or below it",
             $"page '/careless/item' of {Types}CarelessTwin: the component has no @page of that route, so the router cannot find it",

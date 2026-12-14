@@ -105,44 +105,44 @@ public abstract class AiFieldAction : FieldActionBase
     };
 }
 
-[FieldAction(AiActionNames.Rewrite, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.Rewrite, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class RewriteAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.Rewrite;
 }
 
-[FieldAction(AiActionNames.Shorten, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.Shorten, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class ShortenAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.Shorten;
 }
 
-[FieldAction(AiActionNames.Expand, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.Expand, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class ExpandAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.Expand;
 }
 
-[FieldAction(AiActionNames.FixGrammar, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.FixGrammar, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class FixGrammarAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.FixGrammar;
 }
 
-[FieldAction(AiActionNames.Title, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.Title, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class TitleAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.Title;
 }
 
-[FieldAction(AiActionNames.Summary, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.Summary, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class SummaryAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.Summary;
 }
 
 // The panel offers the meta title and the meta description, either of which goes into the field.
-[FieldAction(AiActionNames.Seo, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.Seo, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class SeoAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.Seo;
@@ -152,7 +152,7 @@ public sealed class SeoAction(IAdminOverlays overlays, IStringLocalizer<AiAssist
 // not a side panel. The panel offers
 // the locales where the caller may change the field, and an accepted translation goes into that locale's draft: the form
 // moves there with it as an unsaved change, and the field in the locale shown keeps its text.
-[FieldAction(AiActionNames.Translate, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.Translate, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class TranslateAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts, IAdminContext admin, IManagementApi api) : AiFieldAction(overlays, texts)
 {
     private ((string Type, string Field, Guid Entry, string Locale) Asked, IReadOnlyList<AiTargetLocale> Found)? kept;
@@ -214,7 +214,7 @@ public sealed class TranslateAction(IAdminOverlays overlays, IStringLocalizer<Ai
 // there are several. The server describes only an image that the saved draft refers to in the form's locale, so the images
 // are those of the draft as it was saved, and an entry that is not saved, in that locale or at all, has none. It also asks the
 // right to update the image, so a caller to whom GET /ai/fields answers no assets, such as the built-in Author, has none either.
-[FieldAction(AiActionNames.AltText, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
+[FieldAction(AiActionNames.AltText, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class AltTextAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts, IManagementApi api) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.AltText;
@@ -260,7 +260,7 @@ public sealed class AltTextAction(IAdminOverlays overlays, IStringLocalizer<AiAs
 
 // The asset's own alt text, in the form's locale, for an image of this media field: saved on the asset when the user accepts
 // it, as the media field's own alt text is, and never into the entry.
-[FieldAction("assetAltText", FieldTypes = [AiActionNames.Media], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.Assets)]
+[FieldAction("assetAltText", FieldTypes = [AiActionNames.Media], Permission = AiActionNames.Use, AllResources = true, FieldsFrom = AiActionNames.Assets)]
 public sealed class AssetAltTextAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts) : AiFieldAction(overlays, texts)
 {
     private protected override string Name => AiActionNames.AltText;
