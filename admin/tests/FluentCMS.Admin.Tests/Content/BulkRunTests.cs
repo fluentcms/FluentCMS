@@ -368,6 +368,21 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
+    public void TheProgressAndTheResultAreReadOutOnlyByTheAnnouncements()
+    {
+        Outcomes[2] = Failed(422, "FCMS1101", "Video URL is required.");
+        var app = Load();
+
+        Run(app, Publish(3));
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 1 failed."));
+        Dialog(app).QuerySelector("#bulk-run-status")!.HasAttribute("role").ShouldBeFalse();
+        Alert(app, "Done: 2 succeeded, 1 failed.").HasAttribute("role").ShouldBeFalse();
+        Dialog(app).QuerySelectorAll("[role=status], [role=alert], [aria-live]").ShouldBeEmpty();
+        announcer.Messages.ShouldBe(["Done: 2 succeeded, 1 failed."]);
+    }
+
+    [Fact]
     public async Task AnEntryThatIsGoneShowsAsNotFoundIsNotCountedAsFailedAndLeavesTheSelection()
     {
         Outcomes[2] = Failed(404, "FCMS2412", "There is no article.");

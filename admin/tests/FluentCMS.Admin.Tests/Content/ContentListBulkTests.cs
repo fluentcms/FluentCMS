@@ -85,6 +85,22 @@ public sealed class ContentListBulkTests : AdminTestContext
     }
 
     [Fact]
+    public void SelectingAllThatMatchIsReadOutOnceByTheSelectionsCount()
+    {
+        matching = 120;
+        Management.Total = 120;
+        var app = Load("content/article");
+        Check(app, 0);
+
+        SelectAllMatching(app, "120");
+        app.Settle();
+
+        var sentence = Text("Content.List.AllMatchingSelected", "120");
+        var live = app.FindAll("[role=status], [role=alert], [aria-live]").Where(region => region.TextContent.Contains(sentence, StringComparison.Ordinal)).ToList();
+        live.ShouldHaveSingleItem().ClassList.ShouldContain("fl-toolbar__count");
+    }
+
+    [Fact]
     public void AnEntryThatIsGoneLeavesTheSelectionAfterTheRunAndOneThatFailedStays()
     {
         gone.Add(2);

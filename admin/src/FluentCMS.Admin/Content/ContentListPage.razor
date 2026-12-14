@@ -890,11 +890,8 @@ else if (view is { } shownView)
         return found;
     }
 
-    private void SelectAllMatching()
-    {
-        allMatching = true;
-        Announcer.Announce(L["Content.List.AllMatchingSelected", Number(total)]);
-    }
+    // The selection bar's count, a live region, reads the new selection out.
+    private void SelectAllMatching() => allMatching = true;
 
     private void ClearSelection()
     {
