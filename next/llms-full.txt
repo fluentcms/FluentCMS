@@ -1670,10 +1670,10 @@ The manifest test, `StarterAdminManifestTests.cs`, holds the file and the attrib
 ```csharp
 [Fact]
 public void TheManifestMatchesTheAttributesOfTheHalf() =>
-    AdminPluginManifestCheck.VerifyFile(typeof(StarterAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName));
+    AdminPluginManifestCheck.VerifyFile(typeof(StarterAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName), typeof(StarterAdminResources));
 ```
 
-The test project copies the manifest to its output (`<None Include="../../src/FluentCms-Plugin1.Admin/wwwroot/fluentcms-admin.json" Link="fluentcms-admin.json" CopyToOutputDirectory="PreserveNewest" />`). `VerifyFile` fails with one sentence per difference: a contribution missing from the file or from the assembly, one whose route, field type, permission or other member differs, and a declaration the admin could not use, such as an `[AdminPage]` without its `@page`, a route outside `/{plugin}`, a reserved name, an admin range that is no range, an action that does not derive from its base class, a contribution declared twice, or a menu item without a text for a culture the half has resources in. Change the file in the same change as the attributes, and run the test.
+The test project copies the manifest to its output (`<None Include="../../src/FluentCms-Plugin1.Admin/wwwroot/fluentcms-admin.json" Link="fluentcms-admin.json" CopyToOutputDirectory="PreserveNewest" />`). `VerifyFile` fails with one sentence per difference: a contribution missing from the file or from the assembly, one whose route, field type, permission or other member differs, and a declaration the admin could not use, such as an `[AdminPage]` without its `@page`, a route outside `/{plugin}`, a reserved name, an admin range that is no range, an action that does not derive from its base class, a contribution declared twice, or a menu item without a text for a culture the half has resources in. Given the marker class of the half's resources, its last argument, it also holds the texts of the manifest to them (see [Resources and menu texts](admin-plugins.md#resources-and-menu-texts)); `VerifyFile`, `Verify` and `Differences` without it check as they did before. Change the file in the same change as the attributes, and run the test.
 
 ## Contributions
 
@@ -1829,7 +1829,9 @@ The half's records are its own, such as `StarterNote` and `StarterSettingsValue`
 
 The half's texts are in `.resx` files beside its code, such as `StarterAdminResources.resx` with its marker class `StarterAdminResources`, read through `IStringLocalizer<StarterAdminResources>`. The keys of the menu item's label and the widget's title are keys of these resources too.
 
-A translation of the half adds a file per culture beside the neutral one, such as `ReviewsResources.fr.resx` of the sample, which the build makes a satellite assembly. The menu item then needs a text of that culture, or of a parent of it other than `en`, in its `labels`, since the sidebar shows it before the half loads: the sample's manifest has `"labels": { "en": "Reviews", "fr": "Avis" }`, and its manifest test fails without `fr`. [Translating the admin](admin-translating.md) has the rules of the files.
+A translation of the half adds a file per culture beside the neutral one, such as `ReviewsResources.fr.resx` of the sample, which the build makes a satellite assembly. The menu item then needs a text of that culture, or of a parent of it other than `en`, in its `labels`, since the sidebar shows it before the half loads: the sample's manifest has `"labels": { "en": "Reviews", "fr": "Avis" }`, and its manifest test fails without `fr`.
+
+The manifest test that names the resources' marker class, as the template's does, fails when a text of `labels`, `titleLabels` or `groupLabels` is not the value of its key in those resources, since the sidebar or the breadcrumbs show the manifest's text before the half loads and the half's own pages the resource's after. The text for `en` is held to the neutral `.resx`, and the text for another culture to that culture's own `.resx` where it has the key; a culture whose file lacks the key, or which has no file, is not checked. A label, title or group that is not a key of the neutral `.resx` is named too. The texts are compared exactly, in case and spacing. [Translating the admin](admin-translating.md) has the rules of the files.
 
 ## Field editors and accessibility
 

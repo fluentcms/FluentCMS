@@ -297,6 +297,55 @@ public static IReadOnlyList&lt;string&gt; Differences(Assembly assembly, string 
 
 
 
+  <a id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_System_Reflection_Assembly_System_String_System_Type_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly,System.String,System.Type)">
+    <span dir="auto">Differences(Assembly, string, Type?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifestCheck.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The differences of <a class="xref" href="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_System_Reflection_Assembly_System_String_">Differences(Assembly, string)</a>, and each text of a menu item's <code>labels</code>, or of a
+page's <code>titleLabels</code> or <code>groupLabels</code>, that is not the value of its key in the half's resources: the text for
+<code>en</code> is held to the neutral <code>.resx</code>, and the text for another culture to that culture's own <code>.resx</code> where
+it has the key. A key the neutral <code>.resx</code> does not have is named too.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[RequiresUnreferencedCode(&quot;Reads every type of the assembly; for tests and build steps, not for a trimmed app.&quot;)]
+public static IReadOnlyList&lt;string&gt; Differences(Assembly assembly, string manifestJson, Type? resources)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>assembly</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.reflection.assembly">Assembly</a></dt>
+    <dd><p>The assembly of the half.</p>
+</dd>
+    <dt><code>manifestJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The text of the half's <code>fluentcms-admin.json</code>.</p>
+</dd>
+    <dt><code>resources</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
+    <dd><p>The marker class of the half's resources, which its pages read through <code>IStringLocalizer</code>.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd><p>One sentence per difference; none when the two agree.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_FromAssembly_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.FromAssembly*" data-overload></a>
 
   <h3 id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_FromAssembly_System_Reflection_Assembly_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.FromAssembly(System.Reflection.Assembly)">
@@ -386,6 +435,53 @@ public static void Verify(Assembly assembly, string manifestJson)</code></pre>
 
 
 
+  <a id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Verify_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Verify_System_Reflection_Assembly_System_String_System_Type_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly,System.String,System.Type)">
+    <span dir="auto">Verify(Assembly, string, Type?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifestCheck.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Fails when a manifest file and the attributes of an assembly disagree, or a text of the manifest is not the value of
+its key in the half's resources, as <a class="xref" href="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_System_Reflection_Assembly_System_String_System_Type_">Differences(Assembly, string, Type?)</a> tells.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[RequiresUnreferencedCode(&quot;Reads every type of the assembly; for tests and build steps, not for a trimmed app.&quot;)]
+public static void Verify(Assembly assembly, string manifestJson, Type? resources)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>assembly</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.reflection.assembly">Assembly</a></dt>
+    <dd><p>The assembly of the half.</p>
+</dd>
+    <dt><code>manifestJson</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The text of the half's <code>fluentcms-admin.json</code>.</p>
+</dd>
+    <dt><code>resources</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
+    <dd><p>The marker class of the half's resources.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The two disagree; the message names each difference on a line of its own.</p>
+</dd>
+  </dl>
+
+
+
   <a id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_VerifyFile_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile*" data-overload></a>
 
   <h3 id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_VerifyFile_System_Reflection_Assembly_System_String_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly,System.String)">
@@ -409,6 +505,53 @@ public static void VerifyFile(Assembly assembly, string manifestPath)</code></pr
 </dd>
     <dt><code>manifestPath</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd><p>The path of the half's <code>fluentcms-admin.json</code>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The two disagree; the message names each difference on a line of its own.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_VerifyFile_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminPluginManifestCheck_VerifyFile_System_Reflection_Assembly_System_String_System_Type_" data-uid="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly,System.String,System.Type)">
+    <span dir="auto">VerifyFile(Assembly, string, Type?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifestCheck.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Fails when a manifest file and the attributes of an assembly disagree, or a text of the manifest is not the value of
+its key in the half's resources, as <a class="xref" href="FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_System_Reflection_Assembly_System_String_System_Type_">Differences(Assembly, string, Type?)</a> tells.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[RequiresUnreferencedCode(&quot;Reads every type of the assembly; for tests and build steps, not for a trimmed app.&quot;)]
+public static void VerifyFile(Assembly assembly, string manifestPath, Type? resources)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>assembly</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.reflection.assembly">Assembly</a></dt>
+    <dd><p>The assembly of the half.</p>
+</dd>
+    <dt><code>manifestPath</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The path of the half's <code>fluentcms-admin.json</code>.</p>
+</dd>
+    <dt><code>resources</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
+    <dd><p>The marker class of the half's resources.</p>
 </dd>
   </dl>
 

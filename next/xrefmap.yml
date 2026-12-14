@@ -10690,6 +10690,15 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly, String)
   nameWithType: AdminPluginManifestCheck.Differences(Assembly, string)
   nameWithType.vb: AdminPluginManifestCheck.Differences(Assembly, String)
+- uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly,System.String,System.Type)
+  name: Differences(Assembly, string, Type?)
+  href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_System_Reflection_Assembly_System_String_System_Type_
+  commentId: M:FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly,System.String,System.Type)
+  name.vb: Differences(Assembly, String, Type)
+  fullName: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly, string, System.Type?)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly, String, System.Type)
+  nameWithType: AdminPluginManifestCheck.Differences(Assembly, string, Type?)
+  nameWithType.vb: AdminPluginManifestCheck.Differences(Assembly, String, Type)
 - uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences*
   name: Differences
   href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_
@@ -10717,6 +10726,15 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly, String)
   nameWithType: AdminPluginManifestCheck.Verify(Assembly, string)
   nameWithType.vb: AdminPluginManifestCheck.Verify(Assembly, String)
+- uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly,System.String,System.Type)
+  name: Verify(Assembly, string, Type?)
+  href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Verify_System_Reflection_Assembly_System_String_System_Type_
+  commentId: M:FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly,System.String,System.Type)
+  name.vb: Verify(Assembly, String, Type)
+  fullName: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly, string, System.Type?)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly, String, System.Type)
+  nameWithType: AdminPluginManifestCheck.Verify(Assembly, string, Type?)
+  nameWithType.vb: AdminPluginManifestCheck.Verify(Assembly, String, Type)
 - uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify*
   name: Verify
   href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Verify_
@@ -10732,6 +10750,15 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly, String)
   nameWithType: AdminPluginManifestCheck.VerifyFile(Assembly, string)
   nameWithType.vb: AdminPluginManifestCheck.VerifyFile(Assembly, String)
+- uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly,System.String,System.Type)
+  name: VerifyFile(Assembly, string, Type?)
+  href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_VerifyFile_System_Reflection_Assembly_System_String_System_Type_
+  commentId: M:FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly,System.String,System.Type)
+  name.vb: VerifyFile(Assembly, String, Type)
+  fullName: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly, string, System.Type?)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly, String, System.Type)
+  nameWithType: AdminPluginManifestCheck.VerifyFile(Assembly, string, Type?)
+  nameWithType.vb: AdminPluginManifestCheck.VerifyFile(Assembly, String, Type)
 - uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile*
   name: VerifyFile
   href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_VerifyFile_
