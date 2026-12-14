@@ -1,5 +1,6 @@
 @* Shows the admin only to a signed-in tab, and the pages of the sign-in to anyone. Otherwise the session is restored from the
-   tab's refresh token, or the whole page goes to the authorize endpoint and comes back to the route. *@
+   tab's refresh token, or the whole page goes to the authorize endpoint and comes back to the route. A failure's card takes
+   the place of "Signing in…", a status, and moves focus to its heading, as a page of a new route does. *@
 @implements IDisposable
 @using FluentCMS.Admin.Authentication
 @using Microsoft.Extensions.Logging
@@ -8,6 +9,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 @inject ILogger<SignInGate> Logger
+@inject DocumentInterop Document
 
 @if (Session.User is not null || OnSignInPage)
 {
@@ -30,6 +32,9 @@ else
     private GateFailure? failure;
     private bool starting;
     private bool unsavedLost;
+
+    // The failure whose card has moved focus to its heading, so that a render of the same card leaves focus where it is.
+    private GateFailure? focused;
 
     private enum GateFailure
     {
@@ -73,6 +78,20 @@ else
         Session.Changed += OnSessionChanged;
         Navigation.LocationChanged += OnLocationChanged;
         await StartAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var shown = Session.User is null && !OnSignInPage ? failure : null;
+        if (shown is not null && shown != focused)
+        {
+            focused = shown;
+            await Document.FocusHeadingAsync();
+        }
+        else if (shown is null)
+        {
+            focused = null;
+        }
     }
 
     public void Dispose()

@@ -350,6 +350,7 @@ override FluentCMS.Admin.Account.QrCodeImage.OnParametersSet() -> void
 override FluentCMS.Admin.AdminApp.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.AdminApp.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Authentication.LoginCallbackPage.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Authentication.SignInGate.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Authentication.SignInGate.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Configuration.BrandingHead.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Content.BulkProgressDialog.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!

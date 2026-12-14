@@ -874,12 +874,14 @@ public sealed class SignInTests : IAsyncDisposable
         var app = tab.Load(Route);
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
+        app.WaitForAssertion(() => tab.Focuses().ShouldBe(1));
         app.Find("main#main p").TextContent.ShouldStartWith("The admin keeps your sign-in in the storage of this tab");
         app.FindAll("main#main button").ShouldBeEmpty();
         var calls = tab.Calls().Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal));
         tab.Navigation.NavigateTo("http://localhost/users");
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
         tab.Calls().Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal)).ShouldBe(calls);
+        tab.Focuses().ShouldBe(1);
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
         tab.Session.User.ShouldBeNull();
@@ -936,6 +938,8 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.App!;
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The session ended right after sign-in"));
+        app.WaitForAssertion(() => tab.Focuses().ShouldBe(1));
+        app.Find("main#main h1").GetAttribute("tabindex").ShouldBe("-1");
         tab.Navigation.History.First().Options.ForceLoad.ShouldBeFalse();
         _storage[AdminSession.SessionKey].ShouldBeNull();
 
@@ -1159,6 +1163,7 @@ public sealed class SignInTests : IAsyncDisposable
         await Should.ThrowAsync<ApiProblemException>(() => tab.Services.GetRequiredService<ManagementClient>().GetMeAsync(Token));
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The storage of this tab is full"));
+        app.WaitForAssertion(() => tab.Focuses().ShouldBe(1));
         app.Find("main#main p").TextContent.ShouldStartWith("The admin keeps your sign-in in the storage of this tab, which has no room left");
         app.FindAll("main#main button").ShouldBeEmpty();
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
@@ -1331,6 +1336,8 @@ public sealed class SignInTests : IAsyncDisposable
             Session.User.ShouldNotBeNull();
             Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready);
         });
+
+        public int Focuses() => HeadingFocuses();
 
         // The calls to the browser, read on the renderer, which records them.
         public List<JSRuntimeInvocation> Calls() => OnRenderer(() => JSInterop.Invocations.ToList());
