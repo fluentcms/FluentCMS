@@ -135,7 +135,7 @@ internal sealed class StartupReportFactory(
         if (services.GetService<IDataProtectionStatus>() is { KeysEncrypted: true } ring && ring.StoredPlaintextKeys() is > 0 and var plaintext)
         {
             var keys = plaintext == 1 ? "1 stored key is" : $"{plaintext} stored keys are";
-            found.Add(new InsecureDefault { Id = StoredKeysUnencrypted, Message = $"New keys of the Data Protection key ring are encrypted, but {keys} still unencrypted and not revoked, from before the XML encryptor was added, so a reader of the database can forge sign-in cookies with them. Retire them: once a newer key is the default and 'fluentcms keyring reprotect' ends with exit code 0, revoke the older keys or remove their rows." });
+            found.Add(new InsecureDefault { Id = StoredKeysUnencrypted, Message = $"In the Data Protection key ring, {keys} still unencrypted and not revoked, stored before the XML encryptor was added or by NullXmlEncryptor, which encrypts nothing, so a reader of the database can forge sign-in cookies with them. Retire them: once a newer, encrypted key is the default and 'fluentcms keyring reprotect' ends with exit code 0, run 'fluentcms keyring revoke --unencrypted'." });
         }
 
         if (services.GetService<IEmailSender>() is LogEmailSender)

@@ -454,6 +454,9 @@ public static class ErrorCodeRegistry
         Startup(CommandErrorCodes.UnknownClient, "Unknown client"),
         Startup(CommandErrorCodes.ClientNotFromOptions, "Client not registered from the options"),
         Startup(CommandErrorCodes.ClientRemovalNotConfirmed, "Client removal not confirmed"),
+        Startup(CommandErrorCodes.UnknownRingKey, "Unknown key of the key ring"),
+        Startup(CommandErrorCodes.DefaultRingKey, "Default key of the key ring"),
+        Startup(CommandErrorCodes.RingKeyRevocationNotConfirmed, "Key ring revocation not confirmed"),
     ];
 
     private static readonly FrozenDictionary<string, ErrorCodeInfo> byCode = All.ToFrozenDictionary(info => info.Code);

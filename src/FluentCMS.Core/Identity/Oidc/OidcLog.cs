@@ -26,6 +26,7 @@ internal static partial class OidcLog
     public const int KeyRetirementSetId = 9023;
     public const int ConsentsBusyId = 9025;
     public const int StaleClientRemovedId = 9026;
+    public const int RingKeysRevokedId = 9028;
 
     [LoggerMessage(EventId = PruneScheduleFailedId, EventName = "OidcPruneScheduleFailed", Level = LogLevel.Error, Message = "Could not register the recurring prune job of the authorization server; used tokens stay until it is registered.")]
     public static partial void PruneScheduleFailed(ILogger logger, Exception exception);
@@ -69,6 +70,9 @@ internal static partial class OidcLog
 
     [LoggerMessage(EventId = KeysRevokedId, EventName = "OidcKeysRevoked", Level = LogLevel.Warning, Message = "Revoked the keys of the authorization server: retired {Keys} keys (uses {Uses}) at {RetiredAt:O}, and revoked {Tokens} tokens and {Authorizations} authorizations.")]
     public static partial void KeysRevoked(ILogger logger, int keys, string uses, DateTimeOffset retiredAt, long tokens, long authorizations);
+
+    [LoggerMessage(EventId = RingKeysRevokedId, EventName = "DataProtectionKeysRevoked", Level = LogLevel.Warning, Message = "The command keyring revoke revoked {Count} keys of the Data Protection key ring: {KeyIds}.")]
+    public static partial void RingKeysRevoked(ILogger logger, int count, string keyIds);
 
     [LoggerMessage(EventId = KeysNotReadId, EventName = "OidcKeysNotRead", Level = LogLevel.Error, Message = "Could not read the keys of the authorization server; this instance keeps the keys it has, moves them between their states by its clock, and reads again in {RetrySeconds} seconds.")]
     public static partial void KeysNotRead(ILogger logger, Exception exception, int retrySeconds);

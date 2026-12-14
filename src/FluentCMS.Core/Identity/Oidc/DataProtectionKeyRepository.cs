@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using FluentCMS.Core.Storage;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.AspNetCore.DataProtection.XmlEncryption;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -58,13 +59,19 @@ internal static class StoredKeyRing
 {
     private const string Namespace = "http://schemas.asp.net/2015/03/dataProtection";
 
-    // Data Protection marks the secret of a key it stores without an encryptor, and an encryptor wraps it in encryptedSecret.
+    // Data Protection marks the secret of a key it stores without an encryptor, and an encryptor wraps it in encryptedSecret,
+    // naming the decryptor. NullXmlEncryptor wraps it too, with the secret inside as it was, so its keys are plaintext all the
+    // same (#4112).
     private static readonly XName RequiresEncryption = XName.Get("requiresEncryption", Namespace);
 
     private static readonly XName EncryptedSecret = XName.Get("encryptedSecret", Namespace);
 
+    private static readonly string NullDecryptor = typeof(NullXmlDecryptor).FullName!;
+
+    public static int CountPlaintextKeys(IReadOnlyCollection<XElement> elements) => PlaintextKeys(elements).Count;
+
     // A revoked key no longer unprotects anything the host accepts, so only the keys still in use count.
-    public static int CountPlaintextKeys(IReadOnlyCollection<XElement> elements)
+    public static IReadOnlyList<Guid> PlaintextKeys(IReadOnlyCollection<XElement> elements)
     {
         HashSet<Guid> revoked = [];
         DateTimeOffset? revokedBefore = null;
@@ -82,9 +89,21 @@ internal static class StoredKeyRing
             }
         }
 
-        return elements.Count(key => key.Name == "key"
-            && key.Descendants().Any(element => (string?)element.Attribute(RequiresEncryption) == "true" && !element.Ancestors(EncryptedSecret).Any())
-            && !(Guid.TryParse((string?)key.Attribute("id"), out var id) && revoked.Contains(id))
-            && !((DateTimeOffset?)key.Element("creationDate") <= revokedBefore));
+        List<Guid> plaintext = [];
+        foreach (var key in elements.Where(element => element.Name == "key"))
+        {
+            if (Guid.TryParse((string?)key.Attribute("id"), out var id)
+                && key.Descendants().Any(element => (string?)element.Attribute(RequiresEncryption) == "true" && element.Ancestors(EncryptedSecret).All(IsNullEncrypted))
+                && !revoked.Contains(id)
+                && !((DateTimeOffset?)key.Element("creationDate") <= revokedBefore))
+            {
+                plaintext.Add(id);
+            }
+        }
+
+        return plaintext;
     }
+
+    private static bool IsNullEncrypted(XElement secret) =>
+        ((string?)secret.Attribute("decryptorType"))?.Split(',')[0].Trim() == NullDecryptor;
 }
