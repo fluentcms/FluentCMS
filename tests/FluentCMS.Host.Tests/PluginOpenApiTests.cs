@@ -42,6 +42,9 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
         ["put /api/management/v1/mcp/prompts/{id}"] = "it reads If-Match, which RequiresIfMatch describes; the body is its McpPromptRequest parameter",
         ["put /api/management/v1/mcp/instructions"] = "it reads If-Match, which RequiresIfMatch describes; the body is its McpInstructionRequest parameter",
         ["put /api/management/v1/mcp/instructions/{type}"] = "it reads If-Match, which RequiresIfMatch describes; the body is its McpInstructionRequest parameter",
+        ["delete /api/management/v1/mcp/prompts/{id}"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
+        ["delete /api/management/v1/mcp/instructions"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
+        ["delete /api/management/v1/mcp/instructions/{type}"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
     };
 
     private readonly HostUnderTest _host = new();
