@@ -71,6 +71,10 @@ internal sealed class AdminContext(
 
     public ShellStatus Status { get; private set; } = ShellStatus.Loading;
 
+    // While the reads of a site the user switched to run: the navigation keeps the switcher, which holds focus, in place of
+    // its skeleton, since the library's script moves focus to the sidebar when the focused control is removed.
+    public bool SwitchingSite { get; private set; }
+
     public MeResponse? User { get; private set; }
 
     public IReadOnlyList<MySiteInfo> Sites { get; private set; } = [];
@@ -116,7 +120,7 @@ internal sealed class AdminContext(
         if (_starting is null || (_starting.IsCompleted && Status == ShellStatus.Failed))
         {
             var generation = ++_generation;
-            Status = ShellStatus.Loading;
+            (Status, SwitchingSite) = (ShellStatus.Loading, false);
             Changed?.Invoke();
             _starting = RunAsync(generation, () => StartReadsAsync(generation));
         }
@@ -133,7 +137,7 @@ internal sealed class AdminContext(
         }
 
         var generation = ++_generation;
-        Enter(chosen);
+        Enter(chosen, switching: true);
         await RunAsync(generation, async () =>
         {
             await KeepSiteAsync(chosen.Id);
@@ -571,11 +575,11 @@ internal sealed class AdminContext(
 
     // From here the client sends the new site in its default locale, and SiteMetadata drops what it read for the one before.
     // Nothing read for the site before is kept, so that Allows answers false until the new site's access is read.
-    private void Enter(MySiteInfo chosen)
+    private void Enter(MySiteInfo chosen, bool switching = false)
     {
         (site.Current, site.ContentLocale, _localeAccess) = (chosen, null, null);
         (AccessInfo, Schema, SchemaRefused, Plugins) = (null, null, false, []);
-        Status = ShellStatus.Loading;
+        (Status, SwitchingSite) = (ShellStatus.Loading, switching);
         Changed?.Invoke();
     }
 
@@ -617,7 +621,7 @@ internal sealed class AdminContext(
             Plugins = installed;
         }
 
-        Status = ShellStatus.Ready;
+        (Status, SwitchingSite) = (ShellStatus.Ready, false);
     }
 
     private async Task<(SchemaDescription? Schema, bool Refused)> ReadSchemaAsync(MyAccessInfo access, CancellationToken token)
@@ -649,7 +653,7 @@ internal sealed class AdminContext(
             ShellLog.StartFailed(logger, exception);
             if (generation == _generation)
             {
-                Status = ShellStatus.Failed;
+                (Status, SwitchingSite) = (ShellStatus.Failed, false);
             }
         }
 

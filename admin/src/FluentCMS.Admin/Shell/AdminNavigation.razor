@@ -3,7 +3,7 @@
    the areas of administration and of settings as groups. An entry the access does not allow is absent. A grant may be
    limited to locales: where the content locale shows no type the user may read and other locales show some, a section
    in the place of the types offers those, and the palette does not. While the shell
-   reads, the switcher and the body are skeletons. Without a site to show, as when the first reads failed, the shell is drawn
+   reads, the switcher and the body are skeletons, but for the switcher during a site switch, which keeps focus. Without a site to show, as when the first reads failed, the shell is drawn
    without it and holds the brand in its header. *@
 @implements IDisposable
 @using FluentCMS.Admin.Configuration
@@ -93,6 +93,7 @@
     private RenderFragment? Switcher => Context.Status switch
     {
         ShellStatus.Ready when Context.Site is not null => SwitcherReady,
+        ShellStatus.Loading when Context.SwitchingSite && Context.Site is not null => SwitcherReady,
         ShellStatus.Loading => SwitcherLoading,
         _ => null,
     };
