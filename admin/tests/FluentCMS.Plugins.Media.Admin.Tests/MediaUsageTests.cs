@@ -22,13 +22,40 @@ public sealed class MediaUsageTests
 
         var usage = entries.Select(entry => new MediaUsageInfo { Type = "article", EntryId = entry, Status = "draft", Locale = "en", Field = "image" }).ToList();
 
-        var rows = await MediaUsage.RowsAsync(new MediaApi(library), usage, "en", Xunit.TestContext.Current.CancellationToken);
+        var rows = await MediaUsage.RowsAsync(new MediaApi(library), usage, "en", null, Xunit.TestContext.Current.CancellationToken);
 
         rows.Select(row => row.Label).ShouldBe(entries.Select((_, index) => $"Entry {index}"));
         var reads = library.Requests.Where(request => request.Path.StartsWith("content/article?", StringComparison.Ordinal)).Select(IdsOf).ToList();
         reads.Count.ShouldBe(2);
         reads.ShouldAllBe(read => read.Count <= ContentPage.MaxFilterIds);
         reads.SelectMany(read => read).ShouldBe(entries, ignoreOrder: true);
+    }
+
+    // "Used in" names a type as the sidebar does, through the shell's schema; without it, by the type's name (#3986).
+    [Fact]
+    public async Task ATypeIsNamedAsTheSidebarNamesIt()
+    {
+        var library = new FakeMediaLibrary();
+        var asset = library.AddAsset("hero.png");
+        var entry = Guid.NewGuid();
+        library.AddUsage(asset, "article", entry, "Spring");
+        List<MediaUsageInfo> usage = [new() { Type = "article", EntryId = entry, Status = "draft", Locale = "en", Field = "image" }];
+        var cancellationToken = Xunit.TestContext.Current.CancellationToken;
+
+        (await MediaUsage.RowsAsync(new MediaApi(library), usage, "en", new Names(), cancellationToken)).Single().Type.ShouldBe("Story");
+        (await MediaUsage.RowsAsync(new MediaApi(library), usage, "en", null, cancellationToken)).Single().Type.ShouldBe("article");
+    }
+
+    private sealed class Names : FluentCMS.Admin.IAdminSchema
+    {
+        public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) => Task.FromResult(new SchemaDescription
+        {
+            Types = [new SchemaTypeDescription { Name = "article", Kind = "collection", DisplayName = "Article", Fields = [] }],
+            Components = [],
+            Blocks = [],
+        });
+
+        public string TypeLabel(SchemaTypeDescription type) => type.Name == "article" ? "Story" : type.Name;
     }
 
     private static List<Guid> IdsOf(ApiRequest request)
