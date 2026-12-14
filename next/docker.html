@@ -409,6 +409,10 @@ docker start fluentcms
 <td>does the same for every stored value Data Protection protects in place, the secret settings by that pass, webhook secrets and headers and the media signing key, and counts the token keys still under an older ring key, which leave it by rotation; a value it cannot unprotect is left as it is and named by table and id, and anything left ends it with <code>FCMS3308</code>; run it before removing a previous ring certificate (see <a href="host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a>)</td>
 </tr>
 <tr>
+<td><code>fluentcms keyring revoke --unencrypted [--yes]</code>, <code>fluentcms keyring revoke --key &lt;key-id&gt; [--yes]</code></td>
+<td>names the ring keys stored unencrypted and not revoked, or the key named, by id and dates and never their material, and revokes them with <code>--yes</code>; changes nothing without <code>--yes</code> (<code>FCMS3388</code>), refuses the default key (<code>FCMS3387</code>) and an unknown id (<code>FCMS3386</code>); run <code>keyring reprotect</code> until it ends with 0 first, and restart every instance after it (see <a href="host-configuration.html#retiring-keys-stored-unencrypted">retiring keys stored unencrypted</a>)</td>
+</tr>
+<tr>
 <td><code>fluentcms keys list</code></td>
 <td>lists the token keys of the authorization server with their states and dates, and the configured signing certificates by thumbprint and validity</td>
 </tr>
