@@ -1034,8 +1034,8 @@ internal sealed class MediaService(
     private static PluginException FolderNotFound(Guid id) => new(MediaErrorCodes.FolderNotFound, $"The site has no media folder {id:D}.");
 
     // Locks the folder's row to the end of the transaction with the lock an update takes, and changes nothing. A save that
-    // puts assets in a folder and the folder's deletion both take it, so that the one waits for the other and then finds the
-    // folder gone or not empty (#4056). False when the folder is gone.
+    // puts assets in a folder, an import's included, and the folder's deletion both take it, so that the one waits for the
+    // other and then finds the folder gone or not empty (#4056). False when the folder is gone.
     private static async Task<bool> HoldFolderAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid folder, CancellationToken cancellationToken) =>
         await database.Set<Folder>()
             .Where(row => row.Id == folder && row.SiteId == site)
@@ -1078,13 +1078,26 @@ internal sealed class MediaService(
     internal static Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, CancellationToken cancellationToken) =>
         SaveHeldAsync(database, site, folder: null, cancellationToken);
 
-    private static async Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid? folder, CancellationToken cancellationToken)
+    internal static async Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid? folder, CancellationToken cancellationToken)
     {
         await using var transaction = await database.BeginWriteAsync(cancellationToken);
         await database.HoldSiteAsync(new SiteId(site), cancellationToken);
         if (folder is { } id && !await HoldFolderAsync(database, site, id, cancellationToken))
         {
             throw FolderNotFound(id);
+        }
+
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
+    }
+
+    // A save of rows that stay in their site, holding the folder they are put in.
+    internal static async Task SaveInFolderAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid folder, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
+        if (!await HoldFolderAsync(database, site, folder, cancellationToken))
+        {
+            throw FolderNotFound(folder);
         }
 
         await database.SaveChangesAsync(cancellationToken);

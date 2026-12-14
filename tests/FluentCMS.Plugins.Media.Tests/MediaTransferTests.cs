@@ -528,6 +528,46 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
         Directory.EnumerateFiles(host.StorageRoot, "*", SearchOption.AllDirectories).Count(path => path.Contains(id.ToString("N"), StringComparison.Ordinal)).ShouldBe(1);
     }
 
+    // An import holds the folder of an asset through the save of its row, as an upload does: the folder deleted while the file
+    // of the line is read, the line is refused and leaves no asset in a missing folder and no file (#4056).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAssetImportedIntoAFolderDeletedWhileItsFileIsReadIsRefused(bool existing)
+    {
+        await using var host = new MediaHost();
+        var pause = new UploadPause();
+        host.Host.WithServices(services => services.AddSingleton(pause)).Configure(cms => cms.Providers.Use<IImageProcessor, PausingProcessor>());
+        using var admin = await host.AdminAsync();
+        var folder = await MediaHost.FolderAsync(admin, Unique("doomed"));
+        var id = existing ? Id((await UploadedAsync(admin, null, ("a.png", Files.Png(1, 1)))).Single()!) : Guid.CreateVersion7();
+        var png = Files.Png(2, 3);
+        var line = Line(id, "a.png", "image/png", png, updatedAt: host.Host.Time.GetUtcNow().AddMinutes(5));
+        line["folderId"] = folder;
+        var package = await PackageAsync(admin, [line], (FileOf(id, ".png"), png));
+        pause.Identifying = async () =>
+        {
+            pause.Identifying = null;
+            using var deleted = await admin.DeleteAsync(new Uri($"{Root}/folders/{folder:D}", UriKind.Relative), Token);
+            deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        };
+
+        var report = await ImportAsync(admin, package);
+
+        Items(report).ShouldBe(new Dictionary<Guid, (string, string?)> { [id] = ("error", MediaErrorCodes.FolderNotFound) });
+        var stored = await AssetAsync(host, id);
+        if (existing)
+        {
+            stored.ShouldNotBeNull().FolderId.ShouldBeNull();
+        }
+        else
+        {
+            stored.ShouldBeNull();
+        }
+
+        Directory.EnumerateFiles(host.StorageRoot, "*", SearchOption.AllDirectories).Count(path => path.Contains(id.ToString("N"), StringComparison.Ordinal)).ShouldBe(existing ? 1 : 0);
+    }
+
     // A file the instance wrote, by an upload or an import, goes with its variants once the row names the new file, as after a
     // replace, and a dry run deletes nothing.
     [Fact]
