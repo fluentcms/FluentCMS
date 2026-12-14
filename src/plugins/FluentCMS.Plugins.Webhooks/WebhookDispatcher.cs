@@ -3,13 +3,16 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentCMS.Content;
 using FluentCMS.Events;
+using FluentCMS.Hooks;
 using FluentCMS.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Plugins.Webhooks;
 
-// The outbox handler of every event a webhook can subscribe to.
+// The outbox handler of every event a webhook can subscribe to. Its order puts it after core's eviction of the output cache
+// for the same event, so a receiver that reads the Delivery API on a delivery gets the change.
+[HookOrder(1)]
 internal sealed class WebhookEventHandler<TEvent>(WebhookDispatcher dispatcher) : IOutboxEventHandler<TEvent>
     where TEvent : CmsEvent
 {
