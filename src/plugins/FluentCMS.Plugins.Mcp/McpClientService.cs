@@ -13,7 +13,11 @@ public sealed record McpClientRoleChange(string? Role);
 
 public sealed record McpClientRemoval(string? RegisteredFrom, string? RegisteredBefore);
 
-public sealed record McpClientRemovalResult(int Removed, bool More);
+public sealed record McpClientRemovalResult(int Removed, bool More)
+{
+    // The clients left because a consent or a token arriving meanwhile refused their delete (event 9009).
+    public IReadOnlyList<Guid> Skipped { get; init; } = [];
+}
 
 public sealed record McpClientInfo(
     Guid Id,
@@ -109,8 +113,8 @@ internal sealed class McpClientService(IMcpClients clients, IPermissionChecker p
             throw new PluginException(McpErrorCodes.ClientRemovalInvalid, $"The span holds no time: 'registeredFrom' ({from:O}) must be earlier than 'registeredBefore' ({before:O}).");
         }
 
-        var removed = await clients.RemoveOpenApprovedAsync(from, before, MaxRemovedPerCall, cancellationToken);
-        return new McpClientRemovalResult(removed, removed >= MaxRemovedPerCall);
+        var (removed, skipped) = await clients.RemoveOpenApprovedClientsAsync(from, before, MaxRemovedPerCall, cancellationToken);
+        return new McpClientRemovalResult(removed, removed >= MaxRemovedPerCall) { Skipped = skipped };
     }
 
     // A user's own consents need no permission, and are only ever the caller's: a caller that is no user, such as an API
