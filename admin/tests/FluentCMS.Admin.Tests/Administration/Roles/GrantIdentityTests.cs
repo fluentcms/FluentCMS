@@ -318,6 +318,60 @@ public sealed class GrantIdentityTests
         dropped.ShouldBe(["content.article.update"]);
     }
 
+    // The user kept a grant outside content without its locale limit where the role had it without the limit, so it went
+    // into that one; the other change took that one away. The grant stays without its limit, in either order read.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGrantKeptWithoutItsLocaleLimitStaysWhereTheOtherChangeTookTheSameGrantAway(bool limitedFirst)
+    {
+        var (read, mine) = KeptWithoutItsLimit(limitedFirst);
+
+        var (rebased, dropped) = RoleDraft.Rebase(read, mine, Read(Grant("users.read", English())));
+
+        rebased.Grants.Select(grant => grant.Identity).ShouldBe(["schema.read", "users.read"]);
+        dropped.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGrantKeptWithoutItsLocaleLimitIsThereOnceWhereTheOtherChangeLeftBoth(bool limitedFirst)
+    {
+        var (read, mine) = KeptWithoutItsLimit(limitedFirst);
+
+        var (rebased, dropped) = RoleDraft.Rebase(read, mine, read);
+
+        rebased.Grants.Select(grant => grant.Identity).ShouldBe(["schema.read", "users.read"]);
+        dropped.ShouldBeEmpty();
+    }
+
+    // The other change took both away, or the user took the same grant away after: neither is kept.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGrantKeptWithoutItsLocaleLimitGoesWhereBothWereTakenAway(bool limitedFirst)
+    {
+        var (read, mine) = KeptWithoutItsLimit(limitedFirst);
+        RoleDraft.Rebase(read, mine, Read()).Draft.Grants.Select(grant => grant.Identity).ShouldBe(["schema.read"]);
+
+        mine.Grants.RemoveAll(grant => grant.Permission == "users.read");
+        RoleDraft.Rebase(read, mine, Read(Grant("users.read", English()))).Draft.Grants.Select(grant => grant.Identity).ShouldBe(["schema.read"]);
+    }
+
+    private static (RoleRecord Read, RoleDraft Mine) KeptWithoutItsLimit(bool limitedFirst)
+    {
+        var read = limitedFirst
+            ? Read(Grant("users.read", English()), Grant("users.read", null))
+            : Read(Grant("users.read", null), Grant("users.read", English()));
+        var mine = RoleDraft.From(read);
+        mine.DropLocales(mine.Grants.Single(grant => grant.LocalesOutsideContent));
+        mine.Grants.Select(grant => grant.Identity).ShouldBe(["schema.read", "users.read"]);
+        return (read, mine);
+    }
+
+    private static JsonObject English() => new() { ["locales"] = new JsonArray("en") };
+
     [Fact]
     public void ARefusalOfAGrantIsCarriedToThePathBelowIt()
     {
