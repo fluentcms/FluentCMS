@@ -15,7 +15,7 @@ namespace FluentCMS.Core.Content;
 // a column field holds its CLR value, a reference a Guid or a Guid[], rich text its canonical RichText, a single
 // component a ContentDocument or null, and anything stored as JSON a JsonNode. Calling it on its own result changes nothing.
 // The placeholders of spec 4.3 go in here, so that hooks, validation and the write all see the same entry.
-internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions richText)
+internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions richText, IDataProvider? provider = null)
 {
     private const string Discriminator = "type";
     private const string IdKey = "id";
@@ -69,7 +69,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
     // value cannot be read. A block its field no longer names is read, as a stored value is.
     public bool TryRead(SchemaField field, object? raw, out object? value)
     {
-        List<ValidationError> errors = new AnyBlock();
+        List<ValidationError> errors = new StoredRead();
         value = Top(field, raw, field.Name, flattened: false, errors, NeverDerive, null);
         return errors.Count == 0;
     }
@@ -77,7 +77,10 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
     private static bool NeverDerive(SchemaType owner, SchemaField source) => false;
 
     // Errors collected into it leave out the lists of blocks: a block of a type its field does not name is read as one it does.
-    private sealed class AnyBlock : List<ValidationError>;
+    private class AnyBlock : List<ValidationError>;
+
+    // And a decimal column field is read as stored, though the column could not hold it now (#4112).
+    private sealed class StoredRead : AnyBlock;
 
     private void KeepUnchanged(SchemaType type, ContentDocument entry, ContentDocument into, List<ValidationError> errors, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument stored)
     {
@@ -157,6 +160,12 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         }
 
         var value = Coerce(field, raw, path, errors);
+        if (value is decimal number && errors is not StoredRead && DefaultDecimalProblem(field, number) is { } problem)
+        {
+            errors.Add(Invalid(path, $"The value {problem}."));
+            return null;
+        }
+
         if (value is not null || flattened)
         {
             return value;
@@ -172,6 +181,13 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
     }
 
     private static bool IsList(SchemaField field) => field.Multiple || field.FieldType == FieldTypeNames.Blocks;
+
+    // A decimal field with no precision has the provider's column, which on SQL Server is decimal(18,2): a value it cannot
+    // hold would be cut there while the version history kept it whole. A value inside JSON keeps every digit.
+    private string? DefaultDecimalProblem(SchemaField field, decimal number) =>
+        field.FieldType == FieldTypeNames.Decimal && provider?.Conventions.DefaultDecimal is { } column && !field.Settings.ContainsKey(FieldSettings.Precision)
+            ? DecimalFieldType.Fits(number, column.Precision, column.Scale)
+            : null;
 
     private object? Coerce(SchemaField field, object? raw, string path, List<ValidationError> errors)
     {
