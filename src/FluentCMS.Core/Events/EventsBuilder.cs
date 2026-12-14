@@ -35,7 +35,7 @@ public sealed class EventsBuilder
         where TEvent : CmsEvent
         where THandler : class, IOutboxEventHandler<TEvent> => AddOutboxHandler<TEvent, THandler>(name, active: null);
 
-    internal EventsBuilder AddOutboxHandler<TEvent, THandler>(string name, Func<bool>? active)
+    internal EventsBuilder AddOutboxHandler<TEvent, THandler>(string name, Func<bool>? active, bool precedes = false)
         where TEvent : CmsEvent
         where THandler : class, IOutboxEventHandler<TEvent>
     {
@@ -43,7 +43,7 @@ public sealed class EventsBuilder
         ArgumentOutOfRangeException.ThrowIfGreaterThan(name.Length, OutboxWriter.HandlerMaxLength, nameof(name));
 
         _services.AddScoped<THandler>();
-        _services.AddSingleton(OutboxRegistration.Create<TEvent, THandler>(name, active));
+        _services.AddSingleton(OutboxRegistration.Create<TEvent, THandler>(name, active, precedes));
         return this;
     }
 

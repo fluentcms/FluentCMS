@@ -15,6 +15,6 @@ internal static class HandlerOrder
             .OrderBy(handler => Of(typeOf(handler)))
             .ThenBy(handler => tiebreaker?.Rank(typeOf(handler)) ?? 0)];
 
-    private static int Of(Type handler) =>
+    public static int Of(Type handler) =>
         Orders.GetOrAdd(handler, static type => type.GetCustomAttribute<HookOrderAttribute>()?.Order ?? 0);
 }

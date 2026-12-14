@@ -47,6 +47,8 @@ Webhooks saved before the headers were protected hold them in plain JSON. They a
 
 The body names the entry and carries none of its fields. A receiver that needs the entry fetches it when the delivery arrives: it reads `data.type`, `data.documentId` and `data.locale`, and gets the entry from `links.delivery` with a Delivery key and `locale`, or from `links.management` with a Management key for a draft. It then has the entry as its own key sees it and as it is now, even for a retry that arrives hours later, and `data.version` tells it whether what it read is older or newer than the event. For `content.unpublished`, `data.version` is the version that was live until the unpublish, not the draft's.
 
+A `content.published`, `content.unpublished`, `content.trashed` or `content.restored` delivery goes out only once the host has evicted the Delivery API's output cache for that change, or the eviction has run out of attempts, so `links.delivery` does not answer with a copy from before it. The eviction reaches the store of the instance that ran it, every instance with a shared store; with several instances on the in-memory store, the others serve their copies until `OutputCacheDuration` ends ([host configuration](../../../docs/host-configuration.md#delivery-caching)).
+
 ## Receivers
 
 A target URL uses `https` outside Development. Deliveries do not follow redirects and do not go through a system proxy. Every delivery carries:

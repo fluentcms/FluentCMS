@@ -306,7 +306,7 @@ internal sealed class OutboxDrainer(
 
         foreach (var handler in lanesOf.HandlersOf(key))
         {
-            if (await Claimable(context, now).Where(message => message.Handler == handler && !skipped.Contains(message.Id)).AnyAsync(cancellationToken))
+            if (await ClaimableOf(context, handler, now).Where(message => !skipped.Contains(message.Id)).AnyAsync(cancellationToken))
             {
                 return true;
             }
@@ -473,7 +473,20 @@ internal sealed class OutboxDrainer(
 
     // The first rows of one handler that a claim may take, in event order; ix_cms_outbox_handler_pending serves it.
     internal IQueryable<Candidate> CandidatesOf(SystemDbContext context, string handler, DateTimeOffset now, List<Guid> skipped) =>
-        Candidates(Claimable(context, now).Where(message => message.Handler == handler), skipped);
+        Candidates(ClaimableOf(context, handler, now), skipped);
+
+    // A row waits while a row of the same event that its handler waits for is pending, as a webhook waits for the eviction
+    // of the output cache: delivered or failed, it no longer holds it. Those rows were recorded before it, which lets the
+    // check seek ix_cms_outbox_handler_pending.
+    private IQueryable<OutboxMessage> ClaimableOf(SystemDbContext context, string handler, DateTimeOffset now)
+    {
+        var rows = Claimable(context, now).Where(message => message.Handler == handler);
+        var waits = registry.WaitsFor(handler);
+        return waits.Count == 0
+            ? rows
+            : rows.Where(message => !context.Set<OutboxMessage>().Any(first =>
+                waits.Contains(first.Handler) && first.Status == OutboxStatus.Pending && first.Sequence < message.Sequence && first.EventId == message.EventId));
+    }
 
     private IQueryable<Candidate> Candidates(IQueryable<OutboxMessage> rows, List<Guid> skipped) =>
         rows.Where(message => !skipped.Contains(message.Id))

@@ -15,6 +15,8 @@ namespace FluentCMS.Core.Caching;
 // changes what the site's callers may read: the Public role decides the shared copy, and a key's role its own. A plugin
 // disabled in a site evicts the site too, since a copy of its Delivery group's answer would be served without asking
 // whether the plugin is enabled. A deleted site evicts its copies, which would otherwise be served until they expire.
+// An outbox handler of the same event with a higher [HookOrder], such as a webhook, waits for its row, so a receiver that
+// reads the Delivery API on that delivery does not get the copy from before the change.
 internal sealed class OutputCacheEviction(IOutputCacheStore store, IEventBus events, SchemaModel schema)
     : IOutboxEventHandler<EntryPublishedEvent>,
       IOutboxEventHandler<EntryUnpublishedEvent>,
@@ -27,14 +29,14 @@ internal sealed class OutputCacheEviction(IOutputCacheStore store, IEventBus eve
 {
     public static void Register(EventsBuilder events, Func<bool> active) =>
         events
-            .AddOutboxHandler<EntryPublishedEvent, OutputCacheEviction>("cache.content.published", active)
-            .AddOutboxHandler<EntryUnpublishedEvent, OutputCacheEviction>("cache.content.unpublished", active)
-            .AddOutboxHandler<EntryTrashedEvent, OutputCacheEviction>("cache.content.trashed", active)
-            .AddOutboxHandler<EntryRestoredEvent, OutputCacheEviction>("cache.content.restored", active)
-            .AddOutboxHandler<SiteUpdatedEvent, OutputCacheEviction>("cache.site.updated", active)
-            .AddOutboxHandler<SiteDeletedEvent, OutputCacheEviction>("cache.site.deleted", active)
-            .AddOutboxHandler<RolePermissionsChangedEvent, OutputCacheEviction>("cache.role.changed", active)
-            .AddOutboxHandler<PluginDisabledEvent, OutputCacheEviction>("cache.plugin.disabled", active);
+            .AddOutboxHandler<EntryPublishedEvent, OutputCacheEviction>("cache.content.published", active, precedes: true)
+            .AddOutboxHandler<EntryUnpublishedEvent, OutputCacheEviction>("cache.content.unpublished", active, precedes: true)
+            .AddOutboxHandler<EntryTrashedEvent, OutputCacheEviction>("cache.content.trashed", active, precedes: true)
+            .AddOutboxHandler<EntryRestoredEvent, OutputCacheEviction>("cache.content.restored", active, precedes: true)
+            .AddOutboxHandler<SiteUpdatedEvent, OutputCacheEviction>("cache.site.updated", active, precedes: true)
+            .AddOutboxHandler<SiteDeletedEvent, OutputCacheEviction>("cache.site.deleted", active, precedes: true)
+            .AddOutboxHandler<RolePermissionsChangedEvent, OutputCacheEviction>("cache.role.changed", active, precedes: true)
+            .AddOutboxHandler<PluginDisabledEvent, OutputCacheEviction>("cache.plugin.disabled", active, precedes: true);
 
     public ValueTask HandleAsync(SiteUpdatedEvent message, EventDelivery delivery, CancellationToken cancellationToken) =>
         EvictAsync([CacheTags.Site(message.SiteId)], cancellationToken);
