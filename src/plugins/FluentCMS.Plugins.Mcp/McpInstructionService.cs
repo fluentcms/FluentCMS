@@ -104,12 +104,19 @@ internal sealed class McpInstructionService(
         return Info(row);
     }
 
-    // A row of a type that is no longer in the schema is deleted like any other.
-    public async Task DeleteAsync(string? type, CancellationToken cancellationToken)
+    // A row of a type that is no longer in the schema is deleted like any other. With the version the caller read, a text
+    // changed meanwhile is refused as a save is; without it, whatever is stored is deleted.
+    public async Task DeleteAsync(string? type, int? expectedVersion, CancellationToken cancellationToken)
     {
         var site = await RequireAsync(cancellationToken);
-        if (await Rows(site, type).ExecuteDeleteAsync(cancellationToken) == 0)
+        var rows = Rows(site, type);
+        if (await (expectedVersion is { } expected ? rows.Where(row => row.Version == expected) : rows).ExecuteDeleteAsync(cancellationToken) == 0)
         {
+            if (expectedVersion is { } based && await rows.Select(row => (int?)row.Version).FirstOrDefaultAsync(CancellationToken.None) is { } current)
+            {
+                throw Conflict(type, based, current);
+            }
+
             throw new PluginException(McpErrorCodes.InstructionNotFound, type is null ? "The site has no guidelines." : $"The site has no instructions for the type '{type}'.");
         }
 
