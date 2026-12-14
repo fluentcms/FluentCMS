@@ -401,7 +401,7 @@ internal sealed class MediaTransfer(
 
         try
         {
-            await (existing is null ? SaveHeldAsync(library, cancellationToken) : SaveAsync(cancellationToken));
+            await (existing is null ? SaveHeldAsync(library, asset.FolderId, cancellationToken) : SaveInFolderAsync(library, asset.FolderId, cancellationToken));
         }
         catch (DbUpdateConcurrencyException exception) when (stored.Owner is { } held && exception.Entries.Any(entry => entry.Entity is Asset other && other.Id == held.Id))
         {
@@ -462,15 +462,28 @@ internal sealed class MediaTransfer(
 
     private Task<int> SaveAsync(CancellationToken cancellationToken) => DatabaseAsync(() => database.SaveChangesAsync(cancellationToken));
 
-    // A line that adds a row to the library holds its site as an upload does (MediaService.SaveHeldAsync); a site that is
-    // gone refuses the line with FCMS2301.
-    private async Task<int> SaveHeldAsync(Guid library, CancellationToken cancellationToken)
+    // An asset put in a folder holds the folder as an upload and a move do (#4056), so that a deletion of the folder since
+    // the line was checked refuses the line with FCMS1586.
+    private Task<int> SaveInFolderAsync(Guid library, Guid? folder, CancellationToken cancellationToken) =>
+        folder is { } id
+            ? DatabaseAsync(async () =>
+            {
+                await MediaService.SaveInFolderAsync(database, library, id, cancellationToken);
+                return 0;
+            })
+            : SaveAsync(cancellationToken);
+
+    private Task<int> SaveHeldAsync(Guid library, CancellationToken cancellationToken) => SaveHeldAsync(library, folder: null, cancellationToken);
+
+    // A line that adds a row to the library holds its site as an upload does (MediaService.SaveHeldAsync), and its folder;
+    // a site that is gone refuses the line with FCMS2301.
+    private async Task<int> SaveHeldAsync(Guid library, Guid? folder, CancellationToken cancellationToken)
     {
         try
         {
             return await DatabaseAsync(async () =>
             {
-                await MediaService.SaveHeldAsync(database, library, cancellationToken);
+                await MediaService.SaveHeldAsync(database, library, folder, cancellationToken);
                 return 0;
             });
         }
@@ -499,7 +512,7 @@ internal sealed class MediaTransfer(
         {
             return await work();
         }
-        catch (Exception exception) when (exception is not DbUpdateException and not OperationCanceledException and not ValidationException)
+        catch (Exception exception) when (exception is not DbUpdateException and not OperationCanceledException and not ValidationException and not PluginException)
         {
             throw new DbUpdateException("The database failed on the media rows of the item.", exception);
         }

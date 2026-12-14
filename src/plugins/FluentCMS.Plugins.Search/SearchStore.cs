@@ -215,6 +215,10 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
         return await WriteAsync(rows, cancellationToken);
     }
 
+    // Every row of the document, the heads included.
+    public async Task PurgeDocumentAsync(Guid documentId, CancellationToken cancellationToken) =>
+        await database.Set<SearchEntry>().Where(entry => entry.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
+
     public async Task<int> RemoveSiteAsync(Guid site, CancellationToken cancellationToken) =>
         await database.Set<SearchEntry>().Where(entry => entry.SiteId == site).ExecuteDeleteAsync(cancellationToken);
 

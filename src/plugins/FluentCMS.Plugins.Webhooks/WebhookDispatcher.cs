@@ -5,6 +5,7 @@ using FluentCMS.Content;
 using FluentCMS.Events;
 using FluentCMS.Hooks;
 using FluentCMS.Jobs;
+using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -36,7 +37,7 @@ internal sealed class DeletedSiteWebhooks(WebhookService webhooks, ILogger<Delet
 // Matches an event against the enabled webhooks of its site, by event name and content type, and enqueues the first
 // attempt of a delivery to each. The delivery id follows from the outbox delivery and the webhook, so a handler that runs
 // again enqueues jobs that find their attempt claimed.
-internal sealed class WebhookDispatcher(PluginDbContext<WebhooksPlugin> database, IJobScheduler scheduler)
+internal sealed class WebhookDispatcher(PluginDbContext<WebhooksPlugin> database, IJobScheduler scheduler, SchemaModel schema)
 {
     // The correlation id that core gives the events of an import started with webhooks=true (spec 4.11).
     internal const string ImportWithWebhooks = "import+webhooks:";
@@ -56,7 +57,7 @@ internal sealed class WebhookDispatcher(PluginDbContext<WebhooksPlugin> database
             .Select(webhook => new { webhook.Id, webhook.Events, webhook.Types })
             .ToListAsync(cancellationToken);
 
-        var body = WebhookPayload.Of(message, name);
+        var body = WebhookPayload.Of(message, name, schema);
         foreach (var webhook in webhooks)
         {
             if (!WebhookJson.List(webhook.Events).Contains(name))
@@ -95,18 +96,22 @@ internal static class WebhookPayload
     // Changes only with a change of the body's shape that a receiver of the current version could misread.
     public const int Version = 1;
 
+    // The tags of core's output cache: site:<id>, type:<site id or global>:<type> and entry:<id>.
+    private const string SiteTag = "site:";
+    private const string TypeTag = "type:";
+
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
-    public static string Of(CmsEvent message, string name)
+    public static string Of(CmsEvent message, string name, SchemaModel schema)
     {
         var source = message.Source;
         object data = message switch
         {
             EntryEvent entry => new EntryData(entry.Type, entry.EntryId, entry.Locale, WebhookEvents.StatusOf(entry), entry.Version),
-            CacheInvalidatedEvent cache => new CacheData(cache.Tags),
+            CacheInvalidatedEvent cache => new CacheData(cache.Tags, TypesOf(cache.Tags, schema)),
             MediaAssetEvent asset => new MediaData(asset.AssetId, asset.FolderId, asset.FileName),
             _ => new { },
         };
@@ -118,6 +123,24 @@ internal static class WebhookPayload
         };
 
         return Serialize(message.EventId, name, source.OccurredAt, source.SiteId, source.Origin, new Actor(source.ActorKind, source.ActorId, source.ActorName), data, links);
+    }
+
+    // The content types whose Delivery reads the tags evicted, for a receiver that tags its own cache by type (#4104): every
+    // type for a site's tag, which evicts all the site reads, and the type of each type tag. An entry's tag names no type,
+    // so a removal of references adds none unless the host also sent the type tags of the entries.
+    internal static IReadOnlyList<string> TypesOf(IReadOnlyList<string> tags, SchemaModel schema)
+    {
+        if (tags.Any(tag => tag.StartsWith(SiteTag, StringComparison.Ordinal)))
+        {
+            return [.. schema.ContentTypes.Select(type => type.Name).Order(StringComparer.Ordinal)];
+        }
+
+        return [.. tags
+            .Where(tag => tag.StartsWith(TypeTag, StringComparison.Ordinal))
+            .Select(tag => tag.IndexOf(':', TypeTag.Length) is var colon and > 0 ? tag[(colon + 1)..] : "")
+            .Where(type => type.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)];
     }
 
     public static string Ping(Guid id, DateTimeOffset at, OperationContext operation)
@@ -135,7 +158,7 @@ internal static class WebhookPayload
 
     private sealed record EntryData(string Type, Guid DocumentId, string Locale, string Status, int Version);
 
-    private sealed record CacheData(IReadOnlyList<string> Tags);
+    private sealed record CacheData(IReadOnlyList<string> Tags, IReadOnlyList<string> Types);
 
     private sealed record EntryLinks(string Management, string Delivery);
 

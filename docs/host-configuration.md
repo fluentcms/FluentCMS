@@ -153,7 +153,7 @@ With `CacheTagHeader` set, every published Delivery read, from an API key too, c
 
 The header's value is held to 2 KB, so that with the other headers it fits the 4 KB in which nginx buffers them by default, well under the 16 KB of Cloudflare and Fastly. A read whose tags would pass it, such as a long list page, carries in place of its entries' tags the tag of every content type it shows entries of, `type:{site}:{type}`, which a change to any of those entries purges: the purge is coarser, but no copy stays stale. A read whose tags pass it even so, such as one that populates some fifty assets, carries only `site:{id}` and is sent with the `private` form of `CacheControl`, so a CDN does not store it; a smaller page size, or fewer populated fields, keeps such a read at the edge. The copy the server keeps holds every tag either way. The media plugin reads the option from configuration, as it reads `CacheControl`, so set it there rather than in code when the plugin is added.
 
-The purge goes through the webhooks plugin: a webhook on `cache.invalidated` receives `data.tags`, and a small receiver checks the signature and calls the CDN's purge API with them. With Cloudflare, set `CacheTagHeader` to `Cache-Tag` and have the receiver, a Worker for example, send:
+The purge goes through the webhooks plugin: a webhook on `cache.invalidated` receives `data.tags`, with the content types they name in `data.types`, and a small receiver checks the signature and calls the CDN's purge API with them. With Cloudflare, set `CacheTagHeader` to `Cache-Tag` and have the receiver, a Worker for example, send:
 
 ```http
 POST https://api.cloudflare.com/client/v4/zones/{zone_id}/purge_cache
