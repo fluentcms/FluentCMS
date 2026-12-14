@@ -117,6 +117,28 @@ public class ManagementAuthorityTests
         (await checker.HoldsGrantInAsync(Site, Token)).ShouldBe(counts);
     }
 
+    // A grant limited to locales gives a content permission in those locales, and nothing outside content, where no check
+    // names a locale, so only one that reaches content counts (#3997).
+    [Theory]
+    [InlineData("content.page.read", null, true)]
+    [InlineData("*", null, true)]
+    [InlineData("*.*.update", null, true)]
+    [InlineData("users.manage", null, false)]
+    [InlineData("settings.*.manage", null, false)]
+    [InlineData("media.read", "folder", false)]
+    [InlineData("*", "folder", false)]
+    public async Task AGrantLimitedToLocalesCountsOnlyWhereItReachesContent(string pattern, string? resource, bool counts)
+    {
+        var principal = new Principal(PrincipalKind.ApiKey, Guid.CreateVersion7(), "key", [new(TokenScopes.Claim, "management")]);
+        var accessor = new OperationContextAccessor { Current = new OperationContext(principal, Origin.Api, Site, "en", null, "test", DateTimeOffset.UtcNow) };
+        var constraints = new PermissionConstraints { Locales = ["en"], Resources = resource is null ? null : [resource] };
+        var authority = new ManagementAuthority(new Evaluator(new EffectiveGrant(pattern, constraints, Site.Value)), accessor);
+        var checker = new PermissionChecker(authority);
+
+        (await checker.HoldsGrantInAsync(Site, Token)).ShouldBe(counts);
+        (await checker.AllowsAsync("users.manage", Site, Token)).ShouldBeFalse();
+    }
+
     // A key bound to types holds only content permissions of those types, so no other grant counts for it (#3609).
     [Theory]
     [InlineData("content.article.read", null, true)]

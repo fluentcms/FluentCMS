@@ -55,15 +55,18 @@ internal sealed class EffectiveGrant(string pattern, PermissionConstraints const
     // Whether the grant gives some permission in the site as the checks above decide (spec 4.8): one of content, or one
     // outside it. No check asks content by resource, so a grant limited to resources gives only a permission outside content,
     // through ResourcesOf, and only when it names a resource.
-    // A principal bound to types holds only content permissions of those types, so only those count then.
+    // A principal bound to types holds only content permissions of those types, so only those count then. No check outside
+    // content names a locale, so a grant limited to locales gives nothing there.
     public bool GivesSomethingIn(SiteId site, IReadOnlySet<string>? types = null) =>
         (RoleSite is null || site.Value == RoleSite)
         && (Constraints.Sites is null || Constraints.Sites.Contains(site))
         && (types is not null
             ? Constraints.Resources is null && types.Any(type => PermissionPattern.Intersect(Pattern, ContentPrefix + type + ".*") is not null)
             : Constraints.Resources is null
-                ? _matchesContent || (_matchesOutsideContent && GivesBesideItsRule(content: false))
-                : Constraints.Resources.Count > 0 && _matchesOutsideContent && GivesBesideItsRule(content: false));
+                ? _matchesContent || GivesOutsideContent
+                : Constraints.Resources.Count > 0 && GivesOutsideContent);
+
+    private bool GivesOutsideContent => _matchesOutsideContent && GivesBesideItsRule(content: false) && Constraints.Locales is null;
 
     // A global entry is shared by every site, so what changes it must come from a grant that no site limits.
     public bool IsInstanceWide => RoleSite is null && Constraints.Sites is null;
