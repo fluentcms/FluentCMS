@@ -53,13 +53,13 @@ The archive is a secret: it holds the password hashes, the key hashes, the token
 
 It then unpacks the database beside its file and runs `PRAGMA quick_check` on it, so that an entry that is not a SQLite database, or one cut off, is refused (`FCMS3242`) before the database it would replace is touched. It moves that database aside with its journal files (`-wal`, `-shm`, `-journal`), and moves them back when one of them or the new database file cannot be moved, so a failed move loses nothing, not even the commits that a host that was killed left in its WAL. Should they not go back either, the command (`FCMS3307`) names the files beside the database that hold them, `<database>.<id>.replaced` and its journal files, to rename by hand. Then it moves the new database file into place, deletes the old one and its journal files, writes the media files into the host's `Local:Root`, each unpacked into a new file beside it and moved over it after the folders on its way are checked again, and lists the migrations the host has that the backup had not. Apply them with `fluentcms migrate`, or start the host, which migrates on start on SQLite. When a media file cannot be written, the command says how many were and exits with `FCMS3307`: fix the cause and run it again with `--force`. Each file of the archive, the database and each media file, is read through the size and CRC-32 checks of an import, so a file that does not hold what its zip entry declares is refused (`FCMS3242`) before it is moved into place; for a media file the database is restored by then, so restore another backup with `--force`. Restoring into an empty folder gives the same users, keys, content, versions and media files as the instance had at the backup.
 
-With the reference image, keep the media on the volume too with `FluentCms__Media__Local__Root=/data/media`. Back up a running container with `docker exec`, and restore into a stopped one with a container of its own on the same volume:
+The reference image keeps the media in the volume too, in `/data/media` (`FluentCms__Media__Local__Root`). Back up a running container with `docker exec`, and restore into a stopped one with a container of its own on the same volume:
 
 ```bash
 docker exec fluentcms dotnet /app/FluentCMS.Host.dll fluentcms backup --output /data/backups/fluentcms.zip
 
 docker stop fluentcms
-docker run --rm -v fluentcms-data:/data -e FluentCms__Media__Local__Root=/data/media \
+docker run --rm -v fluentcms-data:/data \
   fluentcms fluentcms restore /data/backups/fluentcms.zip --force
 docker start fluentcms
 ```

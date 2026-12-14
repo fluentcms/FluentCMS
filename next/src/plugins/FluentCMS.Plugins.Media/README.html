@@ -225,7 +225,7 @@
 <ul>
 <li>every instance of a deployment needs <code>Local:Root</code> on one shared volume;</li>
 <li>backups must include that directory, beside the database;</li>
-<li>a container needs the directory on a volume, or the files go with the container.</li>
+<li>a container needs the directory on a volume, or the files go with the container; the reference image sets <code>Local:Root</code> to <code>/data/media</code>, in its <code>/data</code> volume.</li>
 </ul>
 <p>A storage on S3 or Azure Blob (below) replaces the local disk for new uploads.</p>
 <h2 id="storage-on-s3-or-azure-blob">Storage on S3 or Azure Blob</h2>

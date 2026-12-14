@@ -51,7 +51,7 @@ The local disk is allowed outside Development, and the startup report lists `med
 
 - every instance of a deployment needs `Local:Root` on one shared volume;
 - backups must include that directory, beside the database;
-- a container needs the directory on a volume, or the files go with the container.
+- a container needs the directory on a volume, or the files go with the container; the reference image sets `Local:Root` to `/data/media`, in its `/data` volume.
 
 A storage on S3 or Azure Blob (below) replaces the local disk for new uploads.
 
