@@ -339,6 +339,84 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=fr");
     }
 
+    // An entry not created yet has no other locale to move to: the value is refused, and the form stays where it is.
+    [Fact]
+    public void AValueForAnotherLocaleOnANewEntryIsRefused()
+    {
+        var app = LoadTwoLocales("content/review/new");
+        var before = Navigation.Uri;
+
+        RunElsewhere(app);
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.LocaleRefused", "fr")));
+        Navigation.Uri.ShouldBe(before);
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
+    }
+
+    // A type that is not localized has one value per field, so a value for a locale is refused.
+    [Fact]
+    public void AValueForALocaleOfATypeThatIsNotLocalizedIsRefused()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        ElsewhereFieldAction.Locale = "fr";
+        var app = LoadReview(Reviews with { FieldActions = [Declared("ElsewhereFieldAction", "elsewhere")] });
+        var before = Navigation.Uri;
+
+        RunElsewhere(app);
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.LocaleRefused", "fr")));
+        Navigation.Uri.ShouldBe(before);
+        Input(app, "title").GetAttribute("value").ShouldBe("great");
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
+    }
+
+    // A menu without OnResultIn, as a host that does not move between locales draws it, refuses a value for another locale.
+    [Fact]
+    public void AMenuWithoutOnResultInRefusesAValueForAnotherLocale()
+    {
+        var app = LoadTwoLocales();
+        var declared = Reviews with { FieldActions = [Declared("ElsewhereFieldAction", "elsewhere")] };
+        var context = OnRenderer(() => Menu(app, "title").Instance.Context);
+        var changed = new List<JsonNode?>();
+        var menu = Render<FieldActionMenu>(parameters => parameters
+            .Add(component => component.Actions, [(declared, declared.FieldActions[0])])
+            .Add(component => component.FieldLabel, "Title")
+            .Add(component => component.Context, context)
+            .Add(component => component.OnResult, changed.Add));
+
+        _ = menu.InvokeAsync(() => menu.FindComponents<FlButton>()[0].Instance.OnClick.InvokeAsync());
+        menu.WaitForAssertion(() => menu.FindComponents<FlMenuItem>().Where(item => !item.Instance.Busy && !item.Instance.Disabled).ShouldHaveSingleItem());
+        var item = OnRenderer(() => menu.FindComponents<FlMenuItem>().Single(found => !found.Instance.Busy && !found.Instance.Disabled));
+        _ = item.InvokeAsync(() => item.Instance.OnClick.InvokeAsync());
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.LocaleRefused", "fr")));
+        changed.ShouldBeEmpty();
+        Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=en");
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
+    }
+
+    // Back to the locale shown while the other one loads: the value waits for French, so it goes, and the form says so.
+    [Fact]
+    public void BackWhileTheOtherLocaleLoadsDropsTheValueAndSaysSo()
+    {
+        var app = LoadTwoLocales();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holding = 1;
+        Management.HoldPath = path => path == $"/api/management/v1/content/review/{review:D}" && Interlocked.Exchange(ref holding, 0) == 1 ? held.Task : null;
+
+        RunElsewhere(app);
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=fr"));
+        Navigation.NavigateTo($"content/review/{review:D}?locale=en");
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.DroppedElsewhere", "Elsewhere", "fr")));
+        held.SetResult();
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("great"));
+        app.Settle();
+        Input(app, "title").GetAttribute("value").ShouldBe("great");
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
+        Content.Writes.ShouldBeEmpty();
+    }
+
     private static AdminPluginManifest Reviews => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
 
     private static AdminManifestFieldAction Declared(string type, string name, string? fieldsFrom = null) =>
@@ -354,18 +432,18 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         return Json(new JsonObject { ["fields"] = new JsonObject { ["review"] = new JsonArray("body") } });
     }
 
-    private IRenderedComponent<AdminApp> LoadReview(AdminPluginManifest half)
+    private IRenderedComponent<AdminApp> LoadReview(AdminPluginManifest half, string? route = null)
     {
         Services.AddSingleton(new AdminPluginCatalog([half], []));
         Services.AddScoped<IAdminAssemblyLoader>(_ => loader);
         Management.Plugins[MainSite] = [Plugin("reviews", enabled: true)];
-        var app = Load($"content/review/{review:D}");
+        var app = Load(route ?? $"content/review/{review:D}");
         app.WaitForAssertion(() => Input(app, "title"));
         return app;
     }
 
     // The review in English and French, its title and body localizable, with the sample's action that gives a value for French.
-    private IRenderedComponent<AdminApp> LoadTwoLocales()
+    private IRenderedComponent<AdminApp> LoadTwoLocales(string? route = null)
     {
         Management.AddLocale(MainSite, "fr", 1);
         var title = Field("title");
@@ -377,8 +455,12 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Management.SetTypes(MainSite, localized);
         Content.Add("review", new JsonObject { ["title"] = "génial", ["body"] = "Un bel endroit.", ["rating"] = 4 }, id: review, locale: "fr");
         ElsewhereFieldAction.Locale = "fr";
-        var app = LoadReview(Reviews with { FieldActions = [Declared("ElsewhereFieldAction", "elsewhere")] });
-        app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=en"));
+        var app = LoadReview(Reviews with { FieldActions = [Declared("ElsewhereFieldAction", "elsewhere")] }, route);
+        if (route is null)
+        {
+            app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=en"));
+        }
+
         return app;
     }
 
