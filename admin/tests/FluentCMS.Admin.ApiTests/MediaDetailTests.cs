@@ -100,7 +100,7 @@ public sealed class MediaDetailTests
         var article = await owner.Client.CreateEntryAsync("article", new JsonObject { ["title"] = "Cats at home", ["hero"] = asset.Id.ToString("D") }, owner.Client.StartAction(), Token);
 
         var usage = await media.UsageAsync(asset.Id, Token);
-        var rows = await MediaUsage.RowsAsync(media, usage, "en", Token);
+        var rows = await MediaUsage.RowsAsync(media, usage, "en", null, Token);
 
         usage.Single().EntryId.ShouldBe(article.Entry!.Id);
         rows.Single().Label.ShouldBe("Cats at home");
