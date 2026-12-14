@@ -5,6 +5,7 @@ using Bunit;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
+using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
@@ -236,6 +237,22 @@ public sealed class ShellTests : AdminTestContext
         Links(app).ShouldBe(["", "media", "users"]);
         Sections(app).ShouldBe(["Media", "Manage"]);
         app.FindAll("#admin-nav summary.fl-navigation__link .fl-navigation__label").Select(group => group.TextContent).ShouldBe(["Administration"]);
+    }
+
+    // The items of a section are in the order they declare, then by their labels as the interface culture sorts them, so that
+    // "Éclair" is between "alpha" and "Zeta" and not after both.
+    [Fact]
+    public void TheItemsOfASectionAreInTheirOrderThenByTheirLabels()
+    {
+        static AdminMenuEntry Item(string route, string label, int order) =>
+            new(route, label, AdminMenuSection.Settings, Plugin: "notes", Item: new AdminManifestMenuItem { Type = "Notes.Page", Label = label, Route = "/" + route, Order = order });
+        Services.AddSingleton(new AdminMenu { Entries = [Item("zeta", "Zeta", 0), Item("eclair", "Éclair", 0), Item("alpha", "alpha", 0), Item("first", "Yonder", -1)] });
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Plugins[MainSite] = [Plugin("notes", enabled: true)];
+
+        var app = Load();
+
+        Links(app).ShouldBe(["", "first", "alpha", "eclair", "zeta"]);
     }
 
     // Without the schema the navigation has no type; the start page says why.

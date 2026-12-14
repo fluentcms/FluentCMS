@@ -28,6 +28,7 @@ internal sealed class AdminSession(
     internal const string SessionKey = "fluentcms-admin/session";
     internal const string SignInKey = "fluentcms-admin/sign-in";
     internal const string SignedInAtKey = "fluentcms-admin/signed-in-at";
+    internal const string ReturnedToKey = "fluentcms-admin/returned-to";
     internal const string TabKey = "fluentcms-admin/tab";
     internal const string PasswordChangeKey = "fluentcms-admin/password-change";
 
@@ -166,7 +167,7 @@ internal sealed class AdminSession(
             // Back after a sign-in returns to the hosted form, which may answer again with the state already used, and the code
             // is not redeemed. A tab that holds a session goes on with it after an error; a code may be another user's, who
             // signed in at the form, so the tab signs in again, which the server's session answers with whoever holds it.
-            if (pending is null && await ReadAsync(SessionKey, Json.StoredSession) is { RefreshToken: { Length: > 0 }, User.Subject: { Length: > 0 } } kept)
+            if (pending is null && await ReadAsync(SessionKey, Json.StoredSession) is { RefreshToken: { Length: > 0 }, User.Subject: { Length: > 0 } })
             {
                 if (string.IsNullOrEmpty(code) || error is not null)
                 {
@@ -174,17 +175,24 @@ internal sealed class AdminSession(
                     return SignInCompletion.Succeeded("");
                 }
 
+                // The session stays until the new sign-in completes, whose callback revokes it unless the tab is a copy; a
+                // storage that refuses the new sign-in's key leaves it as it is.
                 SessionLog.CallbackSignsInAgain(logger);
-                earlier = kept.RefreshToken;
                 try
                 {
-                    await RedirectToSignInAsync("");
+                    await RedirectToSignInAsync(AppRoute(await storage.GetAsync(ReturnedToKey)));
                     return SignInCompletion.Redirected;
                 }
                 catch (Exception exception) when (IsUnavailable(exception))
                 {
                     SessionLog.SignInUnavailable(logger, exception);
                     return SignInCompletion.Failed(SignInFailure.Unreachable);
+                }
+                catch (TabStorageRefusedException refusal)
+                {
+                    var refused = refusal is TabStorageFullException ? SignInFailure.StorageFull : SignInFailure.StorageRefused;
+                    SessionLog.SignInFailed(logger, refused, error);
+                    return SignInCompletion.Failed(refused);
                 }
             }
 
@@ -237,6 +245,7 @@ internal sealed class AdminSession(
         await storage.RemoveAsync(SessionKey);
         await storage.RemoveAsync(SignInKey);
         await storage.RemoveAsync(SignedInAtKey);
+        await storage.RemoveAsync(ReturnedToKey);
         await storage.RemoveAsync(TabKey);
         await storage.RemoveAsync(PasswordChangeKey);
         await storage.RemoveAsync(TabStorageKeys.Site);
@@ -447,10 +456,12 @@ internal sealed class AdminSession(
         await HoldTabAsync();
         await KeepSessionAsync();
         await storage.SetAsync(SignedInAtKey, now.ToString("O", CultureInfo.InvariantCulture));
+        var returnRoute = AppRoute(pending.ReturnRoute);
+        await storage.SetAsync(ReturnedToKey, returnRoute);
         Accept(answer);
         (_redirecting, _endedAfterSignIn) = (false, false);
         Changed?.Invoke();
-        return SignInCompletion.Succeeded(AppRoute(pending.ReturnRoute));
+        return SignInCompletion.Succeeded(returnRoute);
     }
 
     // The token of the caller, refused or due, is looked at in the same step as the flight: a flight accepts its token, or

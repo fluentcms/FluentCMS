@@ -200,7 +200,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         app.WaitForAssertion(() => loader.Loads.ShouldBe(1));
         tab.Navigation.Uri.ShouldBe("http://localhost/users");
-        app.Markup.ShouldNotContain("The sign-in did not complete");
+        app.Find("main#main h1").TextContent.ShouldBe("Signing in");
         app.FindAll(".fl-app-shell").ShouldBeEmpty();
         tab.Management.Count("me").ShouldBe(1);
 
@@ -250,7 +250,7 @@ public sealed class SignInTests : IAsyncDisposable
         app.Markup.ShouldNotContain("The sign-in did not complete");
         _authority.Requests.Count(request => request.Path == "/connect/token" && request.Form["grant_type"] == "authorization_code").ShouldBe(1);
         Pending().State.ShouldNotBe(pending.State);
-        Pending().ReturnRoute.ShouldBe("");
+        Pending().ReturnRoute.ShouldBe(Route);
 
         _authority.Subject = "0193a1b2-0000-7000-8000-000000000002";
         var other = SignInAgain();
@@ -276,6 +276,27 @@ public sealed class SignInTests : IAsyncDisposable
         again.Navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
         app.WaitForAssertion(() => again.Session.User.ShouldNotBeNull());
         again.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
+    }
+
+    // The tab's session stays when the new sign-in cannot be started: nothing is revoked, and the card offers to start again.
+    [Fact]
+    public void ACallbackAgainThatCannotKeepTheNewSignInKeepsTheTabsSession()
+    {
+        NewTab().StartSignIn(Route);
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        var first = NewTab();
+        first.WaitForSignIn(first.Load(CallbackFor(pending.State)));
+        var session = _storage[AdminSession.SessionKey].ShouldNotBeNull();
+        _storage.Full.Add(AdminSession.SignInKey);
+        var again = NewTab();
+
+        var app = again.Load(CallbackFor(pending.State));
+
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        app.Find("main#main button").TextContent.Trim().ShouldBe("Start again");
+        _storage[AdminSession.SessionKey].ShouldBe(session);
+        _authority.Requests.ShouldNotContain(request => request.Path == "/connect/revoke");
     }
 
     [Fact]
@@ -1113,8 +1134,8 @@ public sealed class SignInTests : IAsyncDisposable
         var app = tab.Load(CallbackFor(signIn.State));
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
-        app.Find("main#main p").TextContent.ShouldBe("The storage of this tab has no room left for your sign-in. Open the admin in a new tab.");
-        app.FindAll("main#main button").ShouldBeEmpty();
+        app.Find("main#main p").TextContent.ShouldBe("The storage of this tab has no room left for your sign-in. Start again, or open the admin in a new tab.");
+        app.Find("main#main button").TextContent.Trim().ShouldBe("Start again");
         tab.Session.User.ShouldBeNull();
         _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"])
             .ShouldBe(["refresh-2", "refresh-1"], ignoreOrder: true);
