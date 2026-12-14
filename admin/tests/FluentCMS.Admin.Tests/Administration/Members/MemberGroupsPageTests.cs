@@ -104,6 +104,64 @@ public sealed class MemberGroupsPageTests : MembersTestContext
         Names(app).ShouldBe(["readers", "writers"]);
     }
 
+    // A group deleted while its dialog was open: the dialog says so and becomes a new group, whose save makes one.
+    [Fact]
+    public void AGroupGoneWhileItsDialogWasOpenIsMadeAnewOnTheNextSave()
+    {
+        var app = Open();
+        Button(app.Find("table"), "Change the group writers").Click();
+        app.WaitForAssertion(() => app.Find("#group-dialog-name").GetAttribute("value").ShouldBe("writers"));
+        Groups.Remove(Groups.Single(group => (Guid)group!["id"]! == Writers));
+
+        Save(app);
+
+        app.WaitForAssertion(() => Alert(Dialog(app, "group-dialog").Find("dialog")).ShouldBe("The group writers no longer exists. Save makes a new group of these values."));
+        app.WaitForAssertion(() => Names(app).ShouldBe(["readers"]));
+        OnRenderer(() => Dialog(app, "group-dialog").Instance.Title).ShouldBe("New group");
+        app.Find("#group-dialog-name").GetAttribute("value").ShouldBe("writers");
+
+        Save(app);
+
+        app.WaitForAssertion(() => Names(app).ShouldBe(["readers", "writers"]));
+        Bodies(HttpMethod.Post, "member-groups").ShouldHaveSingleItem();
+        Toasts(app).ShouldContain("The group writers was created.");
+        OnRenderer(() => Dialog(app, "group-dialog").Instance.Open).ShouldBeFalse();
+    }
+
+    // A refusal shown in the dialog is gone when the dialog opens again.
+    [Fact]
+    public async Task TheDialogOpensWithoutTheErrorsOfItsLastOpening()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Post && path == "member-groups" ? Problem(HttpStatusCode.Conflict, "FCMS3170") : null;
+        var app = Open();
+        Button(app.Find(".fl-page-header__actions"), "New group").Click();
+        Fill(app, "readers", null, Reader);
+        Save(app);
+        app.WaitForAssertion(() => FieldError(app, "#group-dialog-name").ShouldBe("A group has this name already."));
+        var dialog = Dialog(app, "group-dialog");
+        await dialog.InvokeAsync(() => dialog.Instance.OpenChanged.InvokeAsync(false));
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "group-dialog").Instance.Open).ShouldBeFalse());
+
+        Button(app.Find(".fl-page-header__actions"), "New group").Click();
+
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "group-dialog").Instance.Open).ShouldBeTrue());
+        FieldError(app, "#group-dialog-name").ShouldBeNull();
+        app.Find("#group-dialog-name").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
+
+    [Theory]
+    [InlineData(1, "The group readers is deleted. Its one member leaves it and loses what its role gives. This cannot be undone.")]
+    [InlineData(3, "The group readers is deleted. Its 3 members leave it and lose what its role gives them. This cannot be undone.")]
+    public void TheDeleteQuestionCountsTheMembersOfTheGroup(int members, string text)
+    {
+        Groups.Single(group => (Guid)group!["id"]! == Readers)!["members"] = members;
+        var app = Open();
+
+        Button(app.Find("table"), "Delete… the group readers").Click();
+
+        app.WaitForAssertion(() => Dialog(app, "delete-group-dialog").Find("p").TextContent.ShouldBe(text));
+    }
+
     private static string[] Names(IRenderedComponent<AdminApp> app) => [.. app.FindAll("tbody th code").Select(name => name.TextContent)];
 
     private static void Fill(IRenderedComponent<AdminApp> app, string name, string? description, Guid role)

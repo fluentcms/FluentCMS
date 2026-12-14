@@ -102,6 +102,48 @@ public sealed class MemberPageTests : MembersTestContext
         MemberOf(Ada)["displayName"]!.GetValue<string>().ShouldBe("Ada");
     }
 
+    // A name refused because the member changed meanwhile stays typed in the dialog over the member read again.
+    [Fact]
+    public void ARenameRefusedAsChangedMeanwhileKeepsTheTypedNameAndReadsTheMemberAgain()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Patch ? Problem(HttpStatusCode.Conflict, "FCMS3174") : null;
+        var app = Show(Ada);
+        var reads = Management.Count($"members/{Ada:D}");
+
+        Button(Card(app, "Account"), "Change… the display name").Click();
+        app.Find("#name-dialog-name").Change("Ada Lovelace");
+        app.Find("#name-form").Submit();
+
+        app.WaitForAssertion(() => Alert(Dialog(app, "name-dialog").Find("dialog")).ShouldBe("The member changed meanwhile; it is shown as it now stands."));
+        app.WaitForAssertion(() => Management.Count($"members/{Ada:D}").ShouldBe(reads + 2));
+        OnRenderer(() => Dialog(app, "name-dialog").Instance.Open).ShouldBeTrue();
+        app.Find("#name-dialog-name").GetAttribute("value").ShouldBe("Ada Lovelace");
+        Toasts(app).ShouldBeEmpty();
+    }
+
+    // A group change answered after the page moved to another member changes nothing on that page: the answer is checked
+    // against the id it was asked for.
+    [Fact]
+    public void AGroupChangeAnsweredAfterThePageMovedToAnotherMemberIsDropped()
+    {
+        var app = Show(Ada);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == $"/api/management/v1/members/{Ada:D}/groups/{Writers:D}" ? held.Task : null;
+        Offered(app, "writers").Click();
+        app.WaitForAssertion(() => Bodies(HttpMethod.Put, $"members/{Ada:D}/groups/{Writers:D}").ShouldHaveSingleItem());
+        Navigation.NavigateTo($"members/{Grace:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldContain("grace@example.com"));
+        app.WaitForAssertion(() => Card(app, "Groups").QuerySelectorAll(".fl-menu__item").ShouldNotBeEmpty());
+
+        held.SetResult();
+
+        app.WaitForAssertion(() => MemberOf(Ada)["groups"]!.AsArray().Count.ShouldBe(2));
+        app.Settle();
+        app.Find("main h1").TextContent.ShouldContain("grace@example.com");
+        GroupNames(app).ShouldBeEmpty();
+        Toasts(app).ShouldNotContain("The member was put in the group writers.");
+    }
+
     [Fact]
     public void TheMemberIsDeletedAfterTheQuestionAndTheListShows()
     {
