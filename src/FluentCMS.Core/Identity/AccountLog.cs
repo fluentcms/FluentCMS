@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Identity;
 
-// 90xx, the event ids of the identity family (FCMS30xx); the hosted pages have 9004 and 9012, admin users 9007 and 9024.
+// 90xx, the event ids of the identity family (FCMS30xx); the hosted pages have 9004 and 9012, admin users 9007 and 9024, the lockout's count 9027.
 internal static partial class AccountLog
 {
     public const int ResetEmailFailedId = 9004;
@@ -24,4 +24,9 @@ internal static partial class AccountLog
 
     [LoggerMessage(EventId = FailureNotCountedId, EventName = "FailureNotCounted", Level = LogLevel.Warning, Message = "A failed sign-in of user {UserId} was not counted towards the lockout: its save lost to other saves of the user on every try ({Errors}).")]
     public static partial void FailureNotCounted(ILogger logger, Guid userId, string errors);
+
+    public const int UnsavedCopyDroppedId = 9027;
+
+    [LoggerMessage(EventId = UnsavedCopyDroppedId, EventName = "UnsavedCopyDropped", Level = LogLevel.Warning, Message = "Another copy of user {UserId} that the request tracked was {State} when the lockout's count read the user again; it was detached, and its changes are not saved.")]
+    public static partial void UnsavedCopyDropped(ILogger logger, Guid userId, string state);
 }

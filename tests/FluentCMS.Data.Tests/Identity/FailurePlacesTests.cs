@@ -1,7 +1,9 @@
 using FluentCMS.Core.Identity;
 using FluentCMS.Core.Storage;
+using FluentCMS.Data.Tests.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Data.Tests.Identity.IdentityFixture;
@@ -35,8 +37,11 @@ public sealed class FailurePlacesTests : IDisposable
             Token);
 
         tracked.PhoneNumber = "555-0100";
+        using var logs = new EventLogs();
 
-        (await FailurePlaces.RefreshAsync(context, caller, Token)).ShouldBeTrue();
+        (await FailurePlaces.RefreshAsync(context, caller, logs.CreateLogger("test"), Token)).ShouldBeTrue();
+
+        logs.Count("UnsavedCopyDropped").ShouldBe(1);
 
         (caller.AccessFailedCount, caller.LockoutEnd, caller.ConcurrencyStamp).ShouldBe((3, (DateTimeOffset?)end, stamp));
         context.Entry(caller).State.ShouldBe(EntityState.Unchanged);
@@ -58,6 +63,6 @@ public sealed class FailurePlacesTests : IDisposable
         _ = await context.Set<CmsUser>().SingleAsync(row => row.Id == id, Token);
         await context.Set<CmsUser>().Where(row => row.Id == id).ExecuteDeleteAsync(Token);
 
-        (await FailurePlaces.RefreshAsync(context, caller, Token)).ShouldBeFalse();
+        (await FailurePlaces.RefreshAsync(context, caller, NullLogger.Instance, Token)).ShouldBeFalse();
     }
 }

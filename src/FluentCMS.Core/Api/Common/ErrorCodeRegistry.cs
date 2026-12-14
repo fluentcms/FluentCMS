@@ -454,6 +454,7 @@ public static class ErrorCodeRegistry
         Startup(CommandErrorCodes.UnknownClient, "Unknown client"),
         Startup(CommandErrorCodes.ClientNotFromOptions, "Client not registered from the options"),
         Startup(CommandErrorCodes.ClientRemovalNotConfirmed, "Client removal not confirmed"),
+        Startup(CommandErrorCodes.ClientRemovalFailed, "Client removal refused by the database"),
     ];
 
     private static readonly FrozenDictionary<string, ErrorCodeInfo> byCode = All.ToFrozenDictionary(info => info.Code);

@@ -105,7 +105,9 @@ internal sealed class ClientsRemoveStaleCommand : HostCommand
     {
         var clientId = context.Arguments.Positional[0];
         var clients = context.Services.GetRequiredService<ClientOptions>();
-        if (clients.Applications.ContainsKey(clientId))
+        // The admin's client is refused even when these options do not list it, as under a configuration with the admin off:
+        // the instance that serves the admin may still list it.
+        if (clientId == clients.AdminClientId || clients.Applications.ContainsKey(clientId))
         {
             var which = clientId == clients.AdminClientId ? "the admin's client" : "a client the options list";
             throw new CommandException(
@@ -134,10 +136,22 @@ internal sealed class ClientsRemoveStaleCommand : HostCommand
                 $"nothing was removed. Removing the client ends its {client.Authorizations} sessions and consents and its {client.Tokens} tokens, and an application still signed in with it is signed out; run 'fluentcms clients remove-stale {clientId} {Yes}' to remove it");
         }
 
-        await applications.DeleteAsync(application, cancellationToken);
+        try
+        {
+            await applications.DeleteAsync(application, cancellationToken);
+        }
+        catch (DbUpdateException exception)
+        {
+            throw new CommandException(
+                CommandErrorCodes.ClientRemovalFailed,
+                $"the client '{clientId}' was not removed, and nothing of it was: the database refused the delete ({exception.GetBaseException().Message}), as when a running instance still signs in with it and writes a token meanwhile; stop the instances that list it, or try again");
+        }
+
         var logger = context.Services.GetRequiredService<ILogger<ClientsRemoveStaleCommand>>();
         OidcLog.StaleClientRemoved(logger, clientId, client.Authorizations, client.Tokens);
 
+        // Written after the delete commits, as every activity row is: the log refuses a write inside a transaction, since the
+        // write it records may still roll back. Event 9026 above is the record when this write fails.
         var operation = context.Services.GetRequiredService<IOperationContextAccessor>().Current;
         var source = (operation is null ? EventSource.FromSystem(context.Services.GetRequiredService<TimeProvider>().GetUtcNow()) : EventSource.From(operation)) with { SiteId = Guid.Empty };
         await context.Services.GetRequiredService<IActivityLog>().WriteAsync(
