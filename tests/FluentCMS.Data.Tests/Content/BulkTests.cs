@@ -160,7 +160,7 @@ public sealed class BulkTests : IDisposable
         result.Cancelled.ShouldBeFalse();
         result.Items.Select(item => (item.Index, item.Id, item.Status)).ShouldBe([(0, first, BulkItemStatus.Succeeded), (1, theirs, BulkItemStatus.Failed), (2, last, BulkItemStatus.Succeeded)]);
         result.Items[0].Version.ShouldBe(2);
-        result.Items[1].Problem!.Code.ShouldBe(ApiErrorCodes.NotFound);
+        result.Items[1].Problem!.Code.ShouldBe(ContentErrorCodes.EntryGone);
         (await _database.GetAsync(Editor, first))!["subtitle"].ShouldBe("Bulk");
         (await _database.GetAsync(Editor, theirs))!["version"].ShouldBe(1);
         (await _database.GetAsync(Editor, last))!["subtitle"].ShouldBe("Bulk");
@@ -199,7 +199,7 @@ public sealed class BulkTests : IDisposable
 
             var unreadable = result.Items[0].Problem.ShouldNotBeNull();
             var absent = result.Items[1].Problem.ShouldNotBeNull();
-            (unreadable.Code, absent.Code).ShouldBe((ApiErrorCodes.NotFound, ApiErrorCodes.NotFound));
+            (unreadable.Code, absent.Code).ShouldBe((ContentErrorCodes.EntryGone, ContentErrorCodes.EntryGone));
             unreadable.Message.Replace(theirs.ToString(), "id", StringComparison.Ordinal).ShouldBe(absent.Message.Replace(missing.ToString(), "id", StringComparison.Ordinal));
             result.Items.Select(item => (item.Status, item.Version, item.Warnings.Count)).Distinct().ShouldHaveSingleItem();
         }

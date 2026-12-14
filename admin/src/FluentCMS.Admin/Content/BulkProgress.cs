@@ -46,6 +46,9 @@ internal sealed class BulkProgress : IBulkProgress
 
     public int Failed => _results.Count(result => result.Problem is not null && result.Status != BulkStatuses.NotConfirmed);
 
+    // Not found when they ran, gone or out of reach, which a run does not count as failed and drops from the selection.
+    public int Gone => _results.Count(result => result.Status == BulkStatuses.Gone);
+
     // Sent without an answer, so they may or may not have been done.
     public int Unconfirmed => _results.Count(result => result.Status == BulkStatuses.NotConfirmed);
 
@@ -166,18 +169,24 @@ internal sealed class BulkProgress : IBulkProgress
         Changed?.Invoke();
     }
 
-    public string Summary() => UnconfirmedText() is { } unconfirmed ? $"{Outcome()} {unconfirmed}" : Outcome();
+    public string Summary() => Details() is { } details ? $"{Outcome()} {details}" : Outcome();
 
     // The first sentence of the summary: how many were done and failed.
     public string Outcome()
     {
-        var done = Processed - Failed - Unconfirmed;
+        var done = Processed - Failed - Unconfirmed - Gone;
         return Stopping && Processed < Total
             ? _localizer["Content.Bulk.Stopped", done, Total, Failed]
             : _localizer["Content.Bulk.Ended", done, Failed];
     }
 
-    public string? UnconfirmedText() => Unconfirmed > 0 ? _localizer["Content.Bulk.Unconfirmed", Unconfirmed].Value : null;
+    // The sentences after the first: how many were not found and how many were not confirmed.
+    public string? Details()
+    {
+        var gone = Gone > 0 ? _localizer["Content.Bulk.Gone", Gone].Value : null;
+        var unconfirmed = Unconfirmed > 0 ? _localizer["Content.Bulk.Unconfirmed", Unconfirmed].Value : null;
+        return gone is not null && unconfirmed is not null ? $"{gone} {unconfirmed}" : gone ?? unconfirmed;
+    }
 
     internal void Show(IDisposable overlay) => _overlay = overlay;
 
@@ -222,8 +231,9 @@ internal static class BulkStatuses
     public const string Failed = "failed";
     public const string Refused = "refused";
     public const string Duplicate = "duplicate";
+    public const string Gone = "gone";
     public const string NotRun = "notRun";
     public const string NotConfirmed = "notConfirmed";
 
-    public static readonly IReadOnlySet<string> Known = new HashSet<string>(StringComparer.Ordinal) { Published, Unpublished, Deleted, Failed, Refused, Duplicate, NotRun, NotConfirmed };
+    public static readonly IReadOnlySet<string> Known = new HashSet<string>(StringComparer.Ordinal) { Published, Unpublished, Deleted, Failed, Refused, Duplicate, Gone, NotRun, NotConfirmed };
 }

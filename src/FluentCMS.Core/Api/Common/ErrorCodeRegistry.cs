@@ -164,6 +164,7 @@ public static class ErrorCodeRegistry
         new(ContentErrorCodes.ScheduledDraftChanged, StatusCodes.Status409Conflict, "Draft changed since it was scheduled"),
         new(ContentErrorCodes.HookTimedOut, StatusCodes.Status503ServiceUnavailable, "Hook timed out"),
         new(ContentErrorCodes.EntryBusy, StatusCodes.Status503ServiceUnavailable, "Entry busy"),
+        new(ContentErrorCodes.EntryGone, StatusCodes.Status404NotFound, "Entry not found"),
 
         // 25xx jobs
         Startup(JobErrorCodes.UnknownJobType, "Unknown job type"),

@@ -28,6 +28,7 @@ public sealed class ContentListBulkTests : AdminTestContext
     private readonly List<(JsonObject Body, string? Site, string? Locale)> sent = [];
     private readonly List<string> idReads = [];
     private readonly HashSet<int> failing = [];
+    private readonly HashSet<int> gone = [];
     private long toggles;
 
     // The entries all that match finds, by the read of their ids.
@@ -81,6 +82,45 @@ public sealed class ContentListBulkTests : AdminTestContext
         Checked(app).ShouldBe(["Entry 3"]);
         app.WaitForAssertion(() => HeadingFocuses().ShouldBeGreaterThan(focused));
         ListReads().ShouldBe(listReads + 1);
+    }
+
+    [Fact]
+    public void SelectingAllThatMatchIsReadOutOnceByTheSelectionsCount()
+    {
+        matching = 120;
+        Management.Total = 120;
+        var app = Load("content/article");
+        Check(app, 0);
+
+        SelectAllMatching(app, "120");
+        app.Settle();
+
+        var sentence = Text("Content.List.AllMatchingSelected", "120");
+        var live = app.FindAll("[role=status], [role=alert], [aria-live]").Where(region => region.TextContent.Contains(sentence, StringComparison.Ordinal)).ToList();
+        live.ShouldHaveSingleItem().ClassList.ShouldContain("fl-toolbar__count");
+    }
+
+    [Fact]
+    public void AnEntryThatIsGoneLeavesTheSelectionAfterTheRunAndOneThatFailedStays()
+    {
+        gone.Add(2);
+        failing.Add(3);
+        var app = Load("content/article");
+        Check(app, 0);
+        Check(app, 1);
+        Check(app, 2);
+        app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "3")));
+
+        Ask(app, Text("Content.Bulk.Publish"));
+        Confirm(app);
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 1 succeeded, 1 failed."));
+        Dialog(app).QuerySelector(".fl-alert")!.TextContent.ShouldContain(Text("Content.Bulk.Gone", "1"));
+        Close(app);
+
+        app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
+        app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "1")));
+        Checked(app).ShouldBe(["Entry 3"]);
     }
 
     [Fact]
@@ -450,9 +490,12 @@ public sealed class ContentListBulkTests : AdminTestContext
 
         var answered = Ids(json).Select((id, index) =>
         {
-            var item = failing.Contains(int.Parse(id[^12..], System.Globalization.CultureInfo.InvariantCulture))
+            var n = int.Parse(id[^12..], System.Globalization.CultureInfo.InvariantCulture);
+            var item = failing.Contains(n)
                 ? new JsonObject { ["status"] = "failed", ["problem"] = new JsonObject { ["status"] = 404, ["code"] = "FCMS1404", ["title"] = "Problem", ["detail"] = "The entry was not found." } }
-                : new JsonObject { ["status"] = "succeeded", ["version"] = 2 };
+                : gone.Contains(n)
+                    ? new JsonObject { ["status"] = "failed", ["problem"] = new JsonObject { ["status"] = 404, ["code"] = "FCMS2412", ["title"] = "Entry not found", ["detail"] = "There is no article." } }
+                    : new JsonObject { ["status"] = "succeeded", ["version"] = 2 };
             item["index"] = index;
             item["id"] = id;
             return (JsonNode)item;

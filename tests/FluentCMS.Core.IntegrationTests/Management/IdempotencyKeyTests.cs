@@ -233,6 +233,14 @@ public sealed class IdempotencyKeyTests(IdempotencyFixture fixture) : IClassFixt
         repeat.Json!.ToJsonString().ShouldBe(first.Json.ToJsonString());
         repeat.Response.Headers.GetValues("Idempotent-Replayed").ShouldBe(["true"]);
         unkeyed.Json!["items"]![0]!["status"]!.GetValue<string>().ShouldBe("failed");
+        unkeyed.Json!["items"]![0]!["problem"]!["code"]!.GetValue<string>().ShouldBe("FCMS2412");
+
+        // A request whose entry was gone when it ran is replayed with the same code.
+        var goneKey = NewKey();
+        var gone = await SendAsync(fixture.Editor, "page/bulk", body, goneKey);
+        var goneRepeat = await SendAsync(fixture.Editor, "page/bulk", body, goneKey);
+        goneRepeat.Json!.ToJsonString().ShouldBe(gone.Json!.ToJsonString());
+        goneRepeat.Response.Headers.GetValues("Idempotent-Replayed").ShouldBe(["true"]);
     }
 
     [Fact]

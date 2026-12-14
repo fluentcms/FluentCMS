@@ -162,7 +162,7 @@ internal sealed record BulkRunRequest
     public IReadOnlyList<(Guid Id, string Label)> Selected { get; init; } = [];
 }
 
-// The end of a run: the entries to keep selected, those that failed, did not run or are not confirmed.
+// The end of a run: the entries to keep selected, those that failed, did not run or are not confirmed; one not found leaves.
 internal sealed record BulkRunResult(IReadOnlyList<(Guid Id, string Label)> Left);
 
 // One run as its dialog shows it.

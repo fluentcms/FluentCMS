@@ -12,4 +12,5 @@ internal static class ContentErrorCodes
     public const string ScheduledDraftChanged = "FCMS2409";
     public const string HookTimedOut = "FCMS2410";
     public const string EntryBusy = "FCMS2411";
+    public const string EntryGone = "FCMS2412";
 }

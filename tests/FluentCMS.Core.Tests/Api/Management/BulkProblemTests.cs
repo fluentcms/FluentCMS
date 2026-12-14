@@ -17,7 +17,6 @@ public sealed class BulkProblemTests
 
     private static readonly Dictionary<string, Func<Exception>> Exceptions = new()
     {
-        ["not-found"] = () => new EntryNotFoundException("article", Guid.Parse("11111111-1111-1111-1111-111111111111")),
         ["denied"] = () => new ContentAccessDeniedException("article", "update"),
         ["conflict"] = () => new VersionConflictException(2, 3, new ContentDocument { ["title"] = "Stored", ["views"] = 7 }),
         ["conflict-hidden"] = () => new VersionConflictException(2, 3, null),
@@ -45,6 +44,20 @@ public sealed class BulkProblemTests
 
             written.ShouldBe(JsonSerializer.Serialize(ProblemWriter.Details(ProblemMapper.Map(exception, authenticated)), JsonSerializerOptions.Web));
         }
+    }
+
+    [Fact]
+    public void AnEntryThatIsGoneHasACodeOfItsOwnWithTheStatusAndDetailOfTheSingleCall()
+    {
+        var exception = new EntryNotFoundException("article", Guid.Parse("11111111-1111-1111-1111-111111111111"));
+        var item = new BulkItemResult(0, null, BulkItemStatus.Failed) { Problem = ContentService.ProblemOf(exception) };
+
+        var problem = ManagementJson.Bulk(new BulkResult([item], false), authenticated: true)["items"]![0]!["problem"]!;
+
+        problem["status"]!.GetValue<int>().ShouldBe(404);
+        problem["code"]!.GetValue<string>().ShouldBe(ContentErrorCodes.EntryGone);
+        problem["type"]!.GetValue<string>().ShouldBe($"urn:fluentcms:error:{ContentErrorCodes.EntryGone}");
+        problem["detail"]!.GetValue<string>().ShouldBe(exception.Message);
     }
 
     [Fact]

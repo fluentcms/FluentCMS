@@ -29,6 +29,9 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
 
     private const string KeyInProgress = "FCMS3142";
 
+    // An entry that is gone, or out of the caller's reach, when its item ran.
+    private const string EntryGone = "FCMS2412";
+
     private const string SentenceEnds = ".!?\u2026\u3002\uFF01\uFF1F\u061F";
 
     public async Task RunAsync(string type, BulkOperation operation, IReadOnlyList<Guid> ids, string? site, string? locale, BulkProgress progress)
@@ -180,6 +183,7 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
                 BulkOperation.Unpublish => BulkStatuses.Unpublished,
                 _ => BulkStatuses.Deleted,
             },
+            "failed" when item.Problem?.Code == EntryGone => BulkStatuses.Gone,
             "failed" when item.Problem?.Status == (int)HttpStatusCode.Forbidden => BulkStatuses.Refused,
             "failed" => BulkStatuses.Failed,
             "duplicate" => BulkStatuses.Duplicate,
@@ -190,7 +194,7 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
             Id = id,
             Status = status,
             Warnings = [.. item.Warnings.Select(warning => warning.Message)],
-            Problem = item.Status == "failed" ? item.Problem ?? new ApiProblem() : null,
+            Problem = status is BulkStatuses.Failed or BulkStatuses.Refused ? item.Problem ?? new ApiProblem() : null,
         };
     }
 }
