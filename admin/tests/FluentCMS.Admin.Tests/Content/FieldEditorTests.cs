@@ -91,13 +91,15 @@ public sealed class FieldEditorTests : AdminTestContext
     // A control the library names from its value expression would carry a local of the editor, such as "on" or "box.On".
     [Theory]
     [MemberData(nameof(EditedTypes))]
-    public void EveryEditorNamesItsControlsAfterTheFieldOrNotAtAll(string type)
+    public void EveryEditorNamesItsControlsAfterTheField(string type)
     {
         Begin();
         var field = FieldOf(type);
         var editor = RenderEditor(field, StoredValue(type));
 
-        editor.FindAll("input, textarea, select").Select(control => control.GetAttribute("name")).Where(name => !string.IsNullOrEmpty(name)).ShouldAllBe(name => name == field.Name);
+        var names = editor.FindAll("input, textarea, select").Select(control => control.GetAttribute("name")).ToList();
+        names.ShouldNotBeEmpty();
+        names.ShouldAllBe(name => name == field.Name);
     }
 
     [Theory]

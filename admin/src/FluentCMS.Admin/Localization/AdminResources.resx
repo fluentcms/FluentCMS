@@ -167,7 +167,7 @@
     <value>The admin keeps your sign-in in the storage of this tab, which has no room left, so it cannot sign you in. Open the admin in a new tab.</value>
   </data>
   <data name="Authentication.Callback.StorageFull" xml:space="preserve">
-    <value>The storage of this tab has no room left for your sign-in. Open the admin in a new tab.</value>
+    <value>The storage of this tab has no room left for your sign-in. Start again, or open the admin in a new tab.</value>
   </data>
   <data name="Authentication.Callback.StartAgain" xml:space="preserve">
     <value>Start again</value>
