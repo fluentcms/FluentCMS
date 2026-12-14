@@ -221,6 +221,11 @@ public static class AdminPluginManifestCheck
                     problems.Add($"page '{page.Route}' of {name}: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing");
                 }
 
+                if (page.InstanceOnly && page.AllResources)
+                {
+                    problems.Add($"page '{page.Route}' of {name}: InstanceOnly and AllResources together, of which the shell asks InstanceOnly alone; keep the one the page's calls need");
+                }
+
                 pages.Add(new AdminManifestPage { Type = name, Route = page.Route, Permission = page.Permission, InstanceOnly = page.InstanceOnly, AllResources = page.AllResources, Title = page.Title, Group = page.Group });
             }
 
