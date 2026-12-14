@@ -146,7 +146,7 @@ public sealed class StarterPageTests : BunitContext
         page.Find("#starter-add-form textarea").Input(text);
     }
 
-    private sealed class HalfServices(IManagementApi api) : IAdminPluginServices
+    internal sealed class HalfServices(IManagementApi api) : IAdminPluginServices
     {
         private readonly IServiceProvider _provider = Provider(api);
 
@@ -230,7 +230,7 @@ public sealed class StarterPageTests : BunitContext
         public string FormatNumber(decimal value, int? decimals = null) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private sealed class FakeToasts : IFlToastService
+    internal sealed class FakeToasts : IFlToastService
     {
         public List<FlToastMessage> Shown { get; } = [];
 
