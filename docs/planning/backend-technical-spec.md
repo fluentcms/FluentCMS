@@ -168,7 +168,7 @@ A split into separate `FluentCMS.Identity` and `FluentCMS.Api` packages was cons
 
 ## 3. Repository layout
 
-Monorepo (decision 59). The admin and docs-site folders are reserved and not covered here. `starters/` holds a pointer to the starter repositories, which live outside the monorepo.
+Monorepo (decision 59). `admin/` holds the Blazor admin, which the [admin technical specification](admin-technical-spec.md) covers. The docs-site folder is reserved and not covered here. `starters/` holds a pointer to the starter repositories, which live outside the monorepo.
 
 ```text
 FluentCMS/
@@ -218,7 +218,7 @@ FluentCMS/
 |   +-- filter-cases.json                  the typed filters both clients must write the same way
 |   +-- typescript/                        @fluentcms/client, minimal TypeScript client; test/blog is the
 |                                          module `generate typescript` writes for the Blog sample
-+-- admin/                                 reserved: Blazor admin
++-- admin/                                 Blazor admin, see admin-technical-spec.md
 +-- starters/                              pointer to the starter repositories, outside the monorepo
 +-- Directory.Build.props                  TFM, nullable, warnings as errors, analyzers, package metadata
 +-- Directory.Packages.props               central package management
