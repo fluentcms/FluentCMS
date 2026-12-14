@@ -415,6 +415,34 @@ public sealed class RelatedPanelTests : ContentFormTestContext
         app.WaitForAssertion(() => Toasts(app).ShouldContain("Marco Rossi created and chosen."));
     }
 
+    // The form of the next entry is the same component, which a save of the last entry's panel that ends late must not change.
+    [Fact]
+    public async Task AnEntryWhoseSaveEndsAfterTheFormMovedToAnotherEntryIsNotChosenThere()
+    {
+        var first = Content.Add("article", new JsonObject { ["title"] = "First" });
+        var second = Content.Add("article", new JsonObject { ["title"] = "Second" });
+        var app = Load($"content/article/{first:D}");
+        app.WaitForAssertion(() => app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").ShouldNotBeNull());
+        app.Settle();
+        app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").Click();
+        app.WaitForAssertion(() => PanelInput(app));
+        PanelInput(app).Input("Marco Rossi");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith("content/author", StringComparison.Ordinal) ? held.Task : null;
+        _ = PanelSave(app);
+
+        Navigation.NavigateTo($"content/article/{second:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Second"));
+        held.SetResult();
+
+        // The relation's toast is the last step of the late save, after the value it raised.
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Marco Rossi created and chosen."));
+        Content.Writes.ShouldHaveSingleItem().Path.ShouldBe("content/author");
+        app.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Marco Rossi, open in a side panel");
+        app.FindAll("button").ShouldContain(button => button.TextContent.Trim() == "New Author");
+        Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+    }
+
     // A read of a related entry in the trash finds nothing, so the field shows its id until the panel finds it in the trash.
     [Fact]
     public void ARelatedEntryInTheTrashIsNamedOnceThePanelFindsIt()

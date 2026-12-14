@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using FluentCMS.Media;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -69,6 +70,54 @@ public sealed class MediaFolderTests(MediaHost media) : IClassFixture<MediaHost>
         emptied.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
+    // An upload holds its folder through the commit of its assets, and a deletion of the folder takes the same hold: the
+    // folder deleted while the files are read, the upload is refused and leaves no asset in a missing folder (#4056).
+    [Fact]
+    public async Task AnUploadIntoAFolderDeletedWhileItsFilesAreReadIsRefused()
+    {
+        await using var host = new MediaHost();
+        var pause = new UploadPause();
+        host.Host.WithServices(services => services.AddSingleton(pause)).Configure(cms => cms.Providers.Use<IImageProcessor, PausingProcessor>());
+        using var admin = await host.AdminAsync();
+        var folder = await FolderAsync(admin, Unique("doomed"));
+        pause.Identifying = async () =>
+        {
+            pause.Identifying = null;
+            using var deleted = await admin.DeleteAsync(new Uri($"{Root}/folders/{folder:D}", UriKind.Relative), Token);
+            deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        };
+
+        using var upload = await UploadAsync(admin, folder, ("a.png", Files.Png(1, 1)));
+
+        (await CodeAsync(upload)).ShouldBe(MediaErrorCodes.FolderNotFound);
+        (await OrphansAsync(host)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task AnUploadAndTheDeletionOfItsFolderLeaveNoAssetInAMissingFolder()
+    {
+        using var admin = await media.AdminAsync();
+        for (var round = 0; round < 10; round++)
+        {
+            var folder = await FolderAsync(admin, Unique("raced"));
+            var upload = UploadAsync(admin, folder, ("a.png", Files.Png(1, 1)));
+            var deletion = admin.DeleteAsync(new Uri($"{Root}/folders/{folder:D}", UriKind.Relative), Token);
+            using var uploaded = await upload;
+            using var deleted = await deletion;
+
+            (uploaded.IsSuccessStatusCode ^ deleted.IsSuccessStatusCode).ShouldBeTrue();
+        }
+
+        (await OrphansAsync(media)).ShouldBe(0);
+    }
+
+    private static async Task<int> OrphansAsync(MediaHost host)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>();
+        return await database.Set<Asset>().CountAsync(asset => asset.FolderId != null && !database.Set<Folder>().Any(folder => folder.Id == asset.FolderId), Token);
+    }
+
     [Fact]
     public async Task AGrantLimitedToAFolderListsAndUploadsOnlyThereAndInItsSubfolders()
     {
@@ -131,4 +180,31 @@ public sealed class MediaFolderTests(MediaHost media) : IClassFixture<MediaHost>
         using var response = await client.PostAsJsonAsync(new Uri(path, UriKind.Relative), body, Token);
         return await JsonAsync(response);
     }
+}
+
+internal sealed class UploadPause
+{
+    public Func<Task>? Identifying { get; set; }
+}
+
+// The processor of the plugin, which runs the pause's Identifying first.
+internal sealed class PausingProcessor(UploadPause pause) : IImageProcessor
+{
+    private readonly SkiaImageProcessor _inner = new();
+
+    public bool CanDecode(string mimeType) => _inner.CanDecode(mimeType);
+
+    public bool CanEncode(string mimeType) => _inner.CanEncode(mimeType);
+
+    public async Task<ImageHeader?> IdentifyAsync(Stream image, CancellationToken cancellationToken = default)
+    {
+        if (pause.Identifying is { } identifying)
+        {
+            await identifying();
+        }
+
+        return await _inner.IdentifyAsync(image, cancellationToken);
+    }
+
+    public Task ProcessAsync(Stream image, ImageTransform transform, Stream output, CancellationToken cancellationToken = default) => _inner.ProcessAsync(image, transform, output, cancellationToken);
 }

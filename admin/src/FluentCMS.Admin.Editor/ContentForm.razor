@@ -1947,7 +1947,7 @@
             // Side by side, a field with a value per locale takes half the row and its value in the other locale the other half.
             var paired = compare is not null && type!.Localized && field.Localizable;
             builder.OpenComponent<CascadingValue<FieldParts?>>(0);
-            builder.SetKey((field.Name, copies));
+            builder.SetKey((field.Name, copies, generation));
             builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts
             {
                 Class = paired ? "admin-span-6" : span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,
@@ -2093,20 +2093,34 @@
     private System.Type EditorOf(SchemaFieldDescription field) =>
         field.ReadOnly ? typeof(ReadOnlyFieldView) : Editors.Find(field.Type)?.Editor ?? typeof(JsonFieldView);
 
+    // An editor belongs to the load it was drawn in: a change it raises late, as a save in a relation's panel that answers after
+    // the form loaded another entry, is dropped and does not land in the entry shown now.
     private RenderFragment Editor(SchemaFieldDescription field) => builder =>
     {
-        var editor = EditorOf(field);
+        var (editor, at) = (EditorOf(field), generation);
         builder.OpenComponent(0, editor);
         builder.AddComponentParameter(1, nameof(FieldEditorBase.Field), field);
         builder.AddComponentParameter(2, nameof(FieldEditorBase.Value), fields[field.Name]);
-        builder.AddComponentParameter(3, nameof(FieldEditorBase.ValueChanged), EventCallback.Factory.Create<JsonNode?>(this, value => Change(field, value)));
+        builder.AddComponentParameter(3, nameof(FieldEditorBase.ValueChanged), EventCallback.Factory.Create<JsonNode?>(this, value =>
+        {
+            if (at == generation)
+            {
+                Change(field, value);
+            }
+        }));
         builder.AddComponentParameter(4, nameof(FieldEditorBase.Errors), ErrorsOf(field));
         builder.AddComponentParameter(5, nameof(FieldEditorBase.ReadOnly), !Changeable(field));
         builder.AddComponentParameter(6, nameof(FieldEditorBase.Required), FormConditions.Requires(field, fields));
         builder.AddComponentParameter(7, nameof(FieldEditorBase.ContentLocale), ContentCode);
         builder.AddComponentParameter(8, nameof(FieldEditorBase.TextDirection), TextDirectionOfLocale);
         builder.AddComponentParameter(9, nameof(FieldEditorBase.Document), new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(fields));
-        builder.AddComponentParameter(10, nameof(FieldEditorBase.OnBlur), EventCallback.Factory.Create(this, () => Check(field)));
+        builder.AddComponentParameter(10, nameof(FieldEditorBase.OnBlur), EventCallback.Factory.Create(this, () =>
+        {
+            if (at == generation)
+            {
+                Check(field);
+            }
+        }));
         builder.AddComponentReferenceCapture(12, instance => editors[field.Name] = (FieldEditorBase)instance);
         builder.CloseComponent();
     };
