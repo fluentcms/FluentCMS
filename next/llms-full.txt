@@ -3270,6 +3270,7 @@ docker run -d --name fluentcms -p 8080:8080 -v fluentcms-data:/data \
   -e FluentCms__PublicOrigin=https://cms.example.com \
   -e FluentCms__Security__AllowGeneratedSigningKey=true \
   -e FluentCms__Security__AllowUnencryptedKeyRing=true \
+  -e FLUENTCMS_SAMPLE=blog \
   fluentcms
 ```
 
@@ -6600,6 +6601,32 @@ To run the reference host from a clone, trust the ASP.NET Core development certi
 ```bash
 dotnet dev-certs https --trust
 dotnet run --project src/FluentCMS.Host
+```
+
+The host has no content types unless the Blog sample is on, so the admin has nothing to write. `FLUENTCMS_SAMPLE=blog` adds the sample's types and seeds them, and the `blog` launch profile sets it:
+
+```bash
+dotnet run --project src/FluentCMS.Host --launch-profile blog
+```
+
+You can also set the variable yourself. In Command Prompt:
+
+```bat
+set "FLUENTCMS_SAMPLE=blog"
+dotnet run --project src\FluentCMS.Host
+```
+
+In PowerShell:
+
+```powershell
+$env:FLUENTCMS_SAMPLE = "blog"
+dotnet run --project src/FluentCMS.Host
+```
+
+In Bash:
+
+```bash
+FLUENTCMS_SAMPLE=blog dotnet run --project src/FluentCMS.Host
 ```
 
 A new instance has no users, and the admin signs in the users of the instance, so make the first administrator after that first start. Stop the host, or add `--no-build` so that the command does not build over the running host. The arguments start with `fluentcms`, which is how the host tells a command from a start, and the command asks for the password twice. A password has at least 12 characters; a shorter one is refused with `FCMS3049`, a line that is easy to miss among the log lines of Development, and no user is made. The command ends with `Created the user` when it worked:

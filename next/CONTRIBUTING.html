@@ -246,6 +246,20 @@ dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
 <pre><code class="lang-bash">dotnet dev-certs https --trust
 dotnet run --project src/FluentCMS.Host
 </code></pre>
+<p>The host has no content types unless the Blog sample is on, so the admin has nothing to write. <code>FLUENTCMS_SAMPLE=blog</code> adds the sample's types and seeds them, and the <code>blog</code> launch profile sets it:</p>
+<pre><code class="lang-bash">dotnet run --project src/FluentCMS.Host --launch-profile blog
+</code></pre>
+<p>You can also set the variable yourself. In Command Prompt:</p>
+<pre><code class="lang-bat">set &quot;FLUENTCMS_SAMPLE=blog&quot;
+dotnet run --project src\FluentCMS.Host
+</code></pre>
+<p>In PowerShell:</p>
+<pre><code class="lang-powershell">$env:FLUENTCMS_SAMPLE = &quot;blog&quot;
+dotnet run --project src/FluentCMS.Host
+</code></pre>
+<p>In Bash:</p>
+<pre><code class="lang-bash">FLUENTCMS_SAMPLE=blog dotnet run --project src/FluentCMS.Host
+</code></pre>
 <p>A new instance has no users, and the admin signs in the users of the instance, so make the first administrator after that first start. Stop the host, or add <code>--no-build</code> so that the command does not build over the running host. The arguments start with <code>fluentcms</code>, which is how the host tells a command from a start, and the command asks for the password twice. A password has at least 12 characters; a shorter one is refused with <code>FCMS3049</code>, a line that is easy to miss among the log lines of Development, and no user is made. The command ends with <code>Created the user</code> when it worked:</p>
 <pre><code class="lang-bash">dotnet run --project src/FluentCMS.Host -- fluentcms user create --email you@example.com --role &quot;Super Admin&quot;
 </code></pre>

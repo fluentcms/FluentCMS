@@ -115,6 +115,7 @@
   -e FluentCms__PublicOrigin=https://cms.example.com \
   -e FluentCms__Security__AllowGeneratedSigningKey=true \
   -e FluentCms__Security__AllowUnencryptedKeyRing=true \
+  -e FLUENTCMS_SAMPLE=blog \
   fluentcms
 </code></pre>
 <p><code>FluentCms__PublicOrigin</code> is the https address you reach the instance at through the proxy that ends TLS, which sign-in needs (see <a href="#before-production">before production</a>). With no such address yet, <code>FluentCms__Security__AllowRequestOrigin=true</code> in its place builds links from each request; the admin needs the address, so turn it off too with <code>FluentCms__Admin__Enabled=false</code>, or the host stops with <code>FCMS1101</code> (<a href="#the-admin">the admin</a>). The startup report keeps listing each opt-in, as <code>generated-signing-key</code>, <code>data-protection-keys-unencrypted</code> or <code>public-origin-unset</code>.</p>
