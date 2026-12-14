@@ -14,7 +14,7 @@ The component tests of the admin (`AccessibilityTests` of `admin/tests/FluentCMS
 
 ## The screen reader pass
 
-The pass is optional, and it has not been run so far. Its steps were written for the admin before the rebuild and have not all been walked through on the rebuilt one: where a step does not match what is on screen, correct the step. Whoever runs it goes through the loop below with either pair of screen reader and browser, hears each step, and fills in the table. What the pass finds is filed as a bug with the label `area:admin`.
+The pass is optional, and it has not been run with a screen reader so far. Its steps were written for the admin before the rebuild; on 14 Dec 2026 the names, roles, states and live regions of steps 1 to 9, 12 to 14, 19 and 21 to 23 were read from Chromium's accessibility tree on the rebuilt admin, without hearing them, and steps 8, 13 and 21 were corrected to it. Of steps 10, 11 and 15 to 17 only the buttons that open them were read, of step 20 nothing, and step 18 needs a preview origin. Where a step still does not match what is on screen, correct the step. Whoever runs it goes through the loop below with either pair of screen reader and browser, hears each step, and fills in the table. What the pass finds is filed as a bug with the label `area:admin`.
 
 ### Set-up
 
@@ -42,12 +42,12 @@ At each step the screen reader should say the control's **name**, its **role** a
 | 5. Filter | Tab to "Add filter", press Enter; choose Title, "starts with", type a value, Tab to "Apply filter", Enter; then Tab to the filter's button in the toolbar, Enter; Tab to "Remove filter", Enter | "Add a filter, dialog" with focus inside; "Field, combo box", "Condition, combo box", "Value, edit"; back on the list, the button of the filter, with the field and the condition; in its dialog, "Remove filter, button" |
 | 6. Open | Tab to a row's title, the link of its first cell, press Enter | The entry's title as "heading level 1" |
 | 7. Text | Tab to Title, type | "Title, edit, required", its value; an error, when there is one, read with the field |
-| 8. Date and time | Tab to "Published on", type a date, Tab, type a time | "Published on, edit", the example of the format and the time zone with each |
+| 8. Date and time | Tab to "Published on", type a date and a time in its one field | "Published on, edit", with the time zone |
 | 9. Select | Tab to Category, press the arrows | "Category, combo box", each option as it changes |
 | 10. Relation | Tab to "Choose an entry", Enter; Tab to a row's radio button, Space; Tab to "Choose", Enter | "Choose an entry: Author, dialog"; "Choose {name}, radio button, not checked", then "checked"; back on "Choose an entry, button", the chosen entry read |
 | 11. Image | Tab to "Choose an asset", Enter; type in the search, Enter; Tab to a tile, Enter | The picker as a dialog with its name; each tile by its file name; back on "Choose an asset, button" |
 | 12. Rich text | Tab into Body, type; press Alt+F10, the arrows, Enter | "Body, edit, multi line"; "Formatting of Body, toolbar", "Bold, B, toggle button, not pressed"; after Enter, back in the text |
-| 13. Blocks | Tab to the block type, choose Quote, Tab to "Add Quote", Enter; with two blocks, Tab to "Actions for {block}" of the second, Enter; arrow to "Move {block} up", Enter | "Add Quote, button"; the new block's title, such as "Quote 1, button, expanded", and "Quote 1 added."; after the move, "{block} moved to position 1 of 2." read once |
+| 13. Blocks | Tab to "Add a block", Enter; arrow to Quote, Enter; with two blocks, Tab to "Actions for {block}" of the second, Enter; arrow to "Move {block} up", Enter | "Add a block, menu button"; focus on the new block's "Actions for Quote 2, menu button", and "Quote 2 added."; after the move, "{block} moved to position 1 of 2." read once, with the block named by its new position |
 | 14. Save | Tab to Save, press Enter | "Saved." read once, politely; focus stays on "Save, button" |
 | 15. Conflict | Save the same entry in a second tab first, then save here | "Someone saved this entry first, dialog" with its text; "Keep mine, button"; back on Save after it |
 | 16. Publish | Tab to Publish, Enter | "Published." read once |
@@ -55,7 +55,7 @@ At each step the screen reader should say the control's **name**, its **role** a
 | 18. Preview | Open an entry of a type with a preview template in the preview settings; Tab to Preview, Enter; Tab to Width, choose Tablet | Focus on the preview pane, read with its name; "Width, combo box" |
 | 19. Bulk | On the list, Tab to "Select all rows on this page", Space; Tab to Publish in the selection's toolbar, Enter; confirm | "Select all rows on this page, checkbox"; "{n} selected."; "Publish, button"; the confirmation dialog with Cancel focused first; the progress "{n} of {total} done, {failed} failed." and the result "Done: {n} succeeded, {failed} failed." |
 | 20. Upload | Tab to Media in the sidebar, Enter; Tab to "Upload files", Space; choose the file | "Upload files, button"; "Uploading", then "1 uploaded." |
-| 21. Theme | Tab to the user menu, Enter; arrow to "Dark theme", Enter; Escape | "{your name}, menu button, collapsed"; "System theme, radio menu item, checked"; "Dark theme, radio menu item, checked" after Enter; back on the menu button, and the theme stays dark |
+| 21. Theme | Tab to the user menu, Enter; arrow to "Dark theme", Enter; Escape | "{your name}, {your role}. Open the user menu, menu button, collapsed"; "System theme, radio menu item, checked"; "Dark theme, radio menu item, checked" after Enter; back on the menu button, and the theme stays dark |
 | 22. Drawer | Open `webhooks` under the admin's address; Tab to "New webhook", Enter; Tab to the drawer's close button, Enter | The drawer as a dialog named "New webhook", focus inside it; focus back on "New webhook, button" |
 | 23. Sign out | Open the user menu, arrow to "Sign out", Enter; on the hosted page Tab to "Sign out", Enter | "Sign out, menu item"; the hosted page asks; then its sign-in page |
 

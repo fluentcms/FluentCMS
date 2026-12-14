@@ -103,7 +103,7 @@
 <li>No run of the daily loop by the keyboard alone, and no browser case for the ways without dragging (WCAG 2.5.7).</li>
 </ul>
 <h2 id="the-screen-reader-pass">The screen reader pass</h2>
-<p>The pass is optional, and it has not been run so far. Its steps were written for the admin before the rebuild and have not all been walked through on the rebuilt one: where a step does not match what is on screen, correct the step. Whoever runs it goes through the loop below with either pair of screen reader and browser, hears each step, and fills in the table. What the pass finds is filed as a bug with the label <code>area:admin</code>.</p>
+<p>The pass is optional, and it has not been run with a screen reader so far. Its steps were written for the admin before the rebuild; on 14 Dec 2026 the names, roles, states and live regions of steps 1 to 9, 12 to 14, 19 and 21 to 23 were read from Chromium's accessibility tree on the rebuilt admin, without hearing them, and steps 8, 13 and 21 were corrected to it. Of steps 10, 11 and 15 to 17 only the buttons that open them were read, of step 20 nothing, and step 18 needs a preview origin. Where a step still does not match what is on screen, correct the step. Whoever runs it goes through the loop below with either pair of screen reader and browser, hears each step, and fills in the table. What the pass finds is filed as a bug with the label <code>area:admin</code>.</p>
 <h3 id="set-up">Set-up</h3>
 <table>
 <thead>
@@ -186,8 +186,8 @@
 </tr>
 <tr>
 <td>8. Date and time</td>
-<td>Tab to &quot;Published on&quot;, type a date, Tab, type a time</td>
-<td>&quot;Published on, edit&quot;, the example of the format and the time zone with each</td>
+<td>Tab to &quot;Published on&quot;, type a date and a time in its one field</td>
+<td>&quot;Published on, edit&quot;, with the time zone</td>
 </tr>
 <tr>
 <td>9. Select</td>
@@ -211,8 +211,8 @@
 </tr>
 <tr>
 <td>13. Blocks</td>
-<td>Tab to the block type, choose Quote, Tab to &quot;Add Quote&quot;, Enter; with two blocks, Tab to &quot;Actions for {block}&quot; of the second, Enter; arrow to &quot;Move {block} up&quot;, Enter</td>
-<td>&quot;Add Quote, button&quot;; the new block's title, such as &quot;Quote 1, button, expanded&quot;, and &quot;Quote 1 added.&quot;; after the move, &quot;{block} moved to position 1 of 2.&quot; read once</td>
+<td>Tab to &quot;Add a block&quot;, Enter; arrow to Quote, Enter; with two blocks, Tab to &quot;Actions for {block}&quot; of the second, Enter; arrow to &quot;Move {block} up&quot;, Enter</td>
+<td>&quot;Add a block, menu button&quot;; focus on the new block's &quot;Actions for Quote 2, menu button&quot;, and &quot;Quote 2 added.&quot;; after the move, &quot;{block} moved to position 1 of 2.&quot; read once, with the block named by its new position</td>
 </tr>
 <tr>
 <td>14. Save</td>
@@ -252,7 +252,7 @@
 <tr>
 <td>21. Theme</td>
 <td>Tab to the user menu, Enter; arrow to &quot;Dark theme&quot;, Enter; Escape</td>
-<td>&quot;{your name}, menu button, collapsed&quot;; &quot;System theme, radio menu item, checked&quot;; &quot;Dark theme, radio menu item, checked&quot; after Enter; back on the menu button, and the theme stays dark</td>
+<td>&quot;{your name}, {your role}. Open the user menu, menu button, collapsed&quot;; &quot;System theme, radio menu item, checked&quot;; &quot;Dark theme, radio menu item, checked&quot; after Enter; back on the menu button, and the theme stays dark</td>
 </tr>
 <tr>
 <td>22. Drawer</td>
