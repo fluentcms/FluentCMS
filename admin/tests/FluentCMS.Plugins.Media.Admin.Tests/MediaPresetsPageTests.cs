@@ -26,6 +26,7 @@ public sealed class MediaPresetsPageTests : MediaTestContext
         page.Find("#media-preset-form").Submit();
 
         page.WaitForAssertion(() => page.Find("tbody th").TextContent.Trim().ShouldBe("card"));
+        page.Settle();
         var put = Library.Requests.Single(request => request.Method == HttpMethod.Put);
         put.Path.ShouldBe("media/presets/card");
         put.Body!.ToJsonString().ShouldContain("\"width\":800");
@@ -70,6 +71,7 @@ public sealed class MediaPresetsPageTests : MediaTestContext
         problem = new ApiProblem { Status = 403 };
         page.Find("#media-preset-form").Submit();
         page.WaitForAssertion(() => page.Find("#media-preset-form .fl-alert").TextContent.ShouldContain("You may not make this change."));
+        page.Settle();
         page.Find("#media-preset-form .fl-alert").TextContent.ShouldContain("The preset was not saved");
     }
 

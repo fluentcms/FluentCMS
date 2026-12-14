@@ -310,6 +310,21 @@ public sealed class ContentFormTests : ContentFormTestContext
         Content.Status(id).ShouldBe("published");
     }
 
+    // A warning that names no entry is its message alone, with no link.
+    [Fact]
+    public void AWarningWithoutATargetIsListedWithoutALink()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.Warnings = [new JsonObject { ["path"] = "title", ["code"] = "FCMS2410", ["message"] = "Check the title." }];
+        var app = Load($"content/article/{id:D}");
+
+        HeaderButton(app, "Publish").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--warning li").TextContent.Trim().ShouldBe("Check the title."));
+        app.FindAll(".fl-app-shell__page .fl-alert--warning li a").ShouldBeEmpty();
+        Content.Status(id).ShouldBe("published");
+    }
+
     [Fact]
     public async Task AReadOnlyFormSendsNothingOnTheShortcutsOfSaveAndPublish()
     {
@@ -460,6 +475,23 @@ public sealed class ContentFormTests : ContentFormTestContext
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Entry not found"));
         app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).Last().ShouldBe("Entry");
+    }
+
+    // While the entry is read, the trail says "Entry"; once read, it names the entry.
+    [Fact]
+    public void TheTrailSaysEntryWhileTheEntryLoads()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Management.HoldPath = path => path.StartsWith($"/api/management/v1/content/article/{id:D}", StringComparison.Ordinal) ? held.Task : null;
+        Start();
+        Navigation.NavigateTo($"content/article/{id:D}");
+        var app = Render<AdminApp>();
+
+        app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).Last().ShouldBe("Entry"));
+
+        held.SetResult();
+        app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).Last().ShouldBe("Hello"));
     }
 
     [Theory]

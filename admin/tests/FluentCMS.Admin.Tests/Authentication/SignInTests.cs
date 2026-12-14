@@ -560,6 +560,85 @@ public sealed class SignInTests : IAsyncDisposable
         _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotContain("refresh-1");
     }
 
+    // The revocation of the earlier session is quiet: a server that refuses it does not stop the new sign-in.
+    [Fact]
+    public async Task ARevocationTheServerRefusesAtANewSignInStillSignsIn()
+    {
+        var tab = SignIn();
+        await tab.Session.ReauthenticateAsync("account", Token);
+        _authority.RevokeStatus = HttpStatusCode.InternalServerError;
+
+        var again = SignInAgain(new FakeManagementServer());
+
+        again.Session.User.ShouldNotBeNull();
+        _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"]).ShouldBe(["refresh-1"]);
+        _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotContain("refresh-1");
+    }
+
+    // A revocation that does not answer holds the new sign-in for SignOutWait at most.
+    [Fact]
+    public async Task ARevocationThatHangsAtANewSignInWaitsAFewSecondsAtMost()
+    {
+        var tab = SignIn();
+        await tab.Session.ReauthenticateAsync("account", Token);
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        _authority.IssueCode();
+        _authority.HoldRevoke = new TaskCompletionSource();
+        var again = NewTab(api: new FakeManagementServer());
+
+        var app = again.Load(CallbackFor(pending.State));
+
+        SpinWait.SpinUntil(() => Revocations().Length > 0, TimeSpan.FromSeconds(5)).ShouldBeTrue();
+        app.Settle();
+        again.Navigation.Uri.ShouldContain("authentication/login-callback");
+        _time.Advance(AdminSession.SignOutWait);
+        again.WaitForSignIn(app);
+        Revocations().ShouldBe(["refresh-1"]);
+    }
+
+    // A copy of a tab that holds a session leaves that session to the tab it was copied from: the copy signs in for itself and
+    // revokes nothing.
+    [Fact]
+    public async Task ACopyThatCompletesASignInRevokesNotTheSessionItWasCopiedWith()
+    {
+        var opener = SignIn();
+        await opener.Session.ReauthenticateAsync("account", Token);
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        _authority.IssueCode();
+        var copy = NewTab(storage: _storage.Copy(), api: new FakeManagementServer());
+
+        copy.WaitForSignIn(copy.Load(CallbackFor(pending.State)));
+
+        Revocations().ShouldBeEmpty();
+        copy.Storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotContain("refresh-1");
+        _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldContain("refresh-1");
+    }
+
+    // A new sign-in that fails, as a code the server refuses or a callback whose state is not the tab's, keeps the earlier
+    // session's refresh token unrevoked.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ANewSignInThatFailsRevokesNothing(bool forged)
+    {
+        var tab = SignIn();
+        await tab.Session.ReauthenticateAsync("account", Token);
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        if (forged)
+        {
+            _authority.IssueCode();
+        }
+
+        var again = NewTab();
+        var app = again.Load(forged ? CallbackFor("forged-state-of-another-sign-in") : CallbackFor(pending.State));
+
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        Revocations().ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task ARefusedRefreshKeepsTheUnsavedFormAndGoesToSignInAgain()
     {
@@ -1181,6 +1260,9 @@ public sealed class SignInTests : IAsyncDisposable
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         _storage[AdminSession.SessionKey].ShouldBeNull();
     }
+
+    private string?[] Revocations() =>
+        [.. _authority.Requests.ToArray().Where(request => request.Path == "/connect/revoke").Select(request => request["token"])];
 
     private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;
 

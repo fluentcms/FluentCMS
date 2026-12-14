@@ -31,6 +31,15 @@ public sealed class AdminLabelsTests
     public void WithoutEitherATypeIsLabelledByItsNameMadeReadable(string name, string label) =>
         AdminLabels.Type(Type(name, displayName: " "), new Resources([])).ShouldBe(label);
 
+    // A host of the client alone has no localizer of the app: the display name, then the name made readable, trimmed.
+    [Theory]
+    [InlineData("site-settings", "Settings of the site", "Settings of the site")]
+    [InlineData("site-settings", null, "Site settings")]
+    [InlineData("-draft-", " ", "Draft")]
+    [InlineData("-", null, "-")]
+    public void WithoutALocalizerATypeIsLabelledByItsDisplayNameThenItsName(string name, string? displayName, string label) =>
+        AdminLabels.Type(Type(name, displayName: displayName), null).ShouldBe(label);
+
     [Fact]
     public void AnEntryIsLabelledByTheTitleFieldOfItsTypeFirst()
     {

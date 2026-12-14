@@ -96,6 +96,28 @@ public sealed class UserPageTests : UsersTestContext
         app.FindAll(".fl-sortable-list__content").Select(item => item.TextContent).ShouldBe(["Editor"]);
     }
 
+    // A role change refused as changed meanwhile reads the user again with the page drawn as it stands, not as loading.
+    [Fact]
+    public void ThePageStaysDrawnWhileTheUserIsReadAgain()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Put && path.Contains("/roles/", StringComparison.Ordinal) ? Problem(HttpStatusCode.Conflict, "FCMS3050") : null;
+        var app = Show(Grace);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == $"/api/management/v1/users/{Grace:D}" ? held.Task : null;
+        var reads = Bodies(HttpMethod.Get, $"users/{Grace:D}").Length;
+
+        Offered(app, "Author").Click();
+
+        app.WaitForAssertion(() => Bodies(HttpMethod.Get, $"users/{Grace:D}").Length.ShouldBe(reads + 1));
+        app.Settle();
+        app.Find("main h1").TextContent.ShouldBe("grace");
+        Alert(Card(app, "Roles")).ShouldBe("The roles of the user changed meanwhile; they are shown as they now stand.");
+        app.FindAll(".fl-sortable-list__content").Select(item => item.TextContent).ShouldBe(["Editor"]);
+
+        held.SetResult();
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("grace"));
+    }
+
     [Fact]
     public void TheTwoFactorResetAsksFirstAndReadsTheEndedSessionsAgain()
     {

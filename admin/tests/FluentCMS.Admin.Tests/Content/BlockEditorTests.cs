@@ -91,6 +91,20 @@ public sealed class BlockEditorTests : ContentFormTestContext
         saved["author"].ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AHalfsEditorOfACoreTypeDrawsTheFieldInABlockWhereTheHalfMayBe(bool enabled)
+    {
+        var id = Page(Hero("aaaaaaaaaaaa", "A"));
+        var app = Open($"content/page/{id:D}", editors => editors.AddLazy("text", () => enabled, _ => Task.FromResult(typeof(LaggingStub))));
+        app.WaitForAssertion(() => Items(app).Count.ShouldBe(1));
+        var sections = OnRenderer(() => app.FindComponents<NestedFieldEditor>().Single(editor => editor.Instance.Field.Name == "sections"));
+
+        OnRenderer(() => sections.FindComponents<LaggingStub>().Count).ShouldBe(enabled ? 1 : 0);
+        OnRenderer(() => sections.FindComponents<TextFieldEditor>().Count).ShouldBe(enabled ? 0 : 1);
+    }
+
     // An editor that holds its change back, as rich text does, gives it up before the save at any depth.
     [Fact]
     public void ASaveTakesTheChangesEditorsInBlocksHoldBack()

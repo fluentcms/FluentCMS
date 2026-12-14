@@ -107,6 +107,41 @@ public sealed class JobsPageTests : JobsTestContext
         OnRenderer(() => Dialog(app, "remove-delivery-dialog").Instance.Open).ShouldBeFalse();
     }
 
+    // While a retry runs, every row's buttons are off, so a second change waits for the first.
+    [Fact]
+    public void TheButtonsOfTheRowsAreOffWhileARetryRuns()
+    {
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith($"events/dead-letter/{Published:D}/retry", StringComparison.Ordinal) ? held.Task : null;
+        var app = Load("jobs?tab=deliveries");
+        app.WaitForAssertion(() => RowHeads(app).Length.ShouldBe(3));
+
+        app.Settle();
+        Button(app, $"Retry{Which("EntryPublishedEvent", "search.content.published")}").Click();
+
+        app.WaitForAssertion(() => app.FindAll("main tbody button").ShouldAllBe(button => button.HasAttribute("disabled")));
+        app.FindAll("main tbody button").Count.ShouldBe(6);
+        held.SetResult();
+        app.WaitForAssertion(() => RowHeads(app).ShouldBe(["EntryTrashedEvent", "EntryPurgedEvent"]));
+        app.FindAll("main tbody button").ShouldAllBe(button => !button.HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void TheRetryButtonOfADeadJobIsOffWhileItsRetryRuns()
+    {
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith($"jobs/{Rebuild:D}/retry", StringComparison.Ordinal) ? held.Task : null;
+        var app = Load("jobs?tab=dead-letters");
+        app.WaitForAssertion(() => RowHeads(app).ShouldBe(["search.rebuild"]));
+
+        app.Settle();
+        Button(app, Retry("search.rebuild")).Click();
+
+        app.WaitForAssertion(() => Button(app, Retry("search.rebuild")).HasAttribute("disabled").ShouldBeTrue());
+        held.SetResult();
+        app.WaitForAssertion(() => RowHeads(app).ShouldBeEmpty());
+    }
+
     [Fact]
     public void ARemoveOfADeliveryRetriedMeanwhileTakesTheRowOutAndSaysWhy()
     {

@@ -253,6 +253,59 @@ public sealed class ApiKeysTests : AdminTestContext
         Navigation.Uri.ShouldEndWith($"/api-keys/{KeyId:D}");
     }
 
+    // After Leave, a create answered late shows nothing: no toast, no secret and no move to the key. The address changes
+    // before the router drops the page, so the test waits for the form to be disposed, then for it to mark the answer handled.
+    [Fact]
+    public async Task ACreateAnsweredAfterLeaveShowsNothing()
+    {
+        var held = Hold("/api/management/v1/api-keys");
+        var app = Open("api-keys/new");
+        Fill(app);
+        var form = OnRenderer(() => app.FindComponent<ApiKeyForm>().Instance);
+        app.Find("#api-key-form").Submit();
+        await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-leave-dialog").Instance.Open).ShouldBeTrue());
+        app.Settle();
+        Button(Dialog(app, "key-leave-dialog").Find("dialog"), "Leave").Click();
+        await LeftAsync(app, "api-keys");
+        Handled(() => Field<bool>(form, "disposed"));
+
+        held.SetResult();
+
+        Handled(() => Field<bool>(form, "created"));
+        app.Settle();
+        Navigation.Uri.ShouldEndWith("/api-keys");
+        app.FindAll(".fl-toast").ShouldBeEmpty();
+        app.FindAll("#key-secret-card").ShouldBeEmpty();
+        Holders(app, Secret).ShouldBeEmpty();
+    }
+
+    // After Leave, a rotation answered late shows nothing either; the page marks the end of the rotation as it handles it.
+    [Fact]
+    public async Task ARotationAnsweredAfterLeaveShowsNothing()
+    {
+        var held = Hold($"/api/management/v1/api-keys/{KeyId:D}/rotate");
+        var app = OpenKey();
+        var page = OnRenderer(() => app.FindComponent<ApiKeyPage>().Instance);
+        Change(app, "rotate");
+        Handled(() => Field<bool>(page, "rotating"));
+        await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
+        app.Settle();
+        Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
+        await LeftAsync(app, "api-keys");
+        Handled(() => Field<bool>(page, "disposed"));
+
+        held.SetResult();
+
+        Handled(() => !Field<bool>(page, "rotating"));
+        app.Settle();
+        Navigation.Uri.ShouldEndWith("/api-keys");
+        app.FindAll(".fl-toast").Select(toast => toast.TextContent).ShouldBeEmpty();
+        app.FindAll("#key-secret-card").ShouldBeEmpty();
+        Holders(app, RotatedSecret).ShouldBeEmpty();
+    }
+
     [Fact]
     public void AddressesTypedAndNotSavedAskBeforeTheKeyIsLeft()
     {
@@ -434,6 +487,22 @@ public sealed class ApiKeysTests : AdminTestContext
         app.Settle();
         return app;
     }
+
+    // A navigation that waited on a leave question ends off the renderer's thread under bUnit, so the router does not draw the
+    // address it reached; going there again on the renderer draws it, as the browser's single thread does at once.
+    private async Task LeftAsync(IRenderedComponent<AdminApp> app, string route)
+    {
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/" + route));
+        await app.InvokeAsync(() => Navigation.NavigateTo(route));
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("API keys"));
+    }
+
+    // A field of a component that no render shows any more, read on the renderer until it holds.
+    private void Handled(Func<bool> condition) =>
+        SpinWait.SpinUntil(() => OnRenderer(condition), TimeSpan.FromSeconds(5)).ShouldBeTrue("The component did not handle the answer in time.");
+
+    private static T Field<T>(object component, string name) =>
+        (T)component.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(component)!;
 
     // Holds the first request to the path only, so the list read after a leave is answered.
     private TaskCompletionSource Hold(string path)

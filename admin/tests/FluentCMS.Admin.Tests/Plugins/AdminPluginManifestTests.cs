@@ -115,6 +115,23 @@ public sealed class AdminPluginManifestTests
         manifest.MenuItems.ShouldHaveSingleItem().Section.ShouldBe(AdminSection.Media);
     }
 
+    [Fact]
+    public void AManifestThatStillListsEntryActionsIsReadWithoutThem()
+    {
+        var manifest = AdminPluginManifestJson.Read("""
+            {
+              "name": "reviews",
+              "assembly": "Reviews.Admin",
+              "entryActions": [{ "type": "Reviews.ApproveAction", "contentTypes": ["article"], "permission": "content.update" }],
+              "bulkActions": [{ "type": "Reviews.ApproveMany", "name": "approveMany", "contentTypes": ["article"] }]
+            }
+            """);
+
+        manifest.IsValid.ShouldBeTrue();
+        manifest.BulkActions.ShouldHaveSingleItem().Type.ShouldBe("Reviews.ApproveMany");
+        AdminPluginManifestJson.Write(manifest).ShouldNotContain("entryActions");
+    }
+
     [Theory]
     [InlineData("""{ "assembly": "Reviews.Admin" }""")]
     [InlineData("null")]
@@ -212,6 +229,49 @@ public sealed class AdminPluginManifestTests
             $"page of {Sample}ReviewsPage: route is '/reviews' in the assembly and '/review' in the manifest",
             $"field editor of {Sample}RatingEditor: fieldType is 'rating' in the assembly and 'stars' in the manifest",
         ]);
+    }
+
+    [Fact]
+    public void AllResourcesATitleOrAGroupOnOneSideIsNamedAndWrittenAndReadBack()
+    {
+        var file = File with
+        {
+            Pages = [.. File.Pages.Select(page => page.Route == "/reviews" ? page with
+            {
+                AllResources = true,
+                Title = "Reviews.Title",
+                TitleLabels = new Dictionary<string, string> { ["en"] = "All reviews" },
+                Group = "Reviews.Group",
+                GroupLabels = new Dictionary<string, string> { ["en"] = "Reviews" },
+            } : page)],
+            MenuItems = [File.MenuItems[0] with { AllResources = true }],
+        };
+
+        AdminPluginManifestCheck.Compare(file, Declared).ShouldBe(
+        [
+            $"page '/reviews' of {Sample}ReviewsPage: allResources is not set in the assembly and 'true' in the manifest",
+            $"page '/reviews' of {Sample}ReviewsPage: title is not set in the assembly and 'Reviews.Title' in the manifest",
+            $"page '/reviews' of {Sample}ReviewsPage: group is not set in the assembly and 'Reviews.Group' in the manifest",
+            $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: allResources is not set in the assembly and 'true' in the manifest",
+        ]);
+        AdminPluginManifestCheck.Compare(AdminPluginManifestJson.Read(AdminPluginManifestJson.Write(file)), file).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AManifestWrittenBeforeAllResourcesTitleAndGroupReadsWithoutThem()
+    {
+        var manifest = AdminPluginManifestJson.Read("""
+            {
+              "name": "reviews",
+              "assembly": "Reviews.Admin",
+              "pages": [{ "type": "Reviews.ReviewsPage", "route": "/reviews", "permission": "reviews.notes.manage" }],
+              "menuItems": [{ "type": "Reviews.ReviewsPage", "label": "Reviews.Menu", "route": "/reviews", "section": "content" }]
+            }
+            """);
+
+        var page = manifest.Pages.ShouldHaveSingleItem();
+        (page.AllResources, page.Title, page.Group).ShouldBe((false, null, null));
+        manifest.MenuItems.ShouldHaveSingleItem().AllResources.ShouldBeFalse();
     }
 
     // The form reads FieldsFrom before the half loads, so the file must say what the attribute says.

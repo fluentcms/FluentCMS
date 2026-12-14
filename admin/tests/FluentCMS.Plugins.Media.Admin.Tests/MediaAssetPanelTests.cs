@@ -202,7 +202,7 @@ public sealed class MediaAssetPanelTests : MediaTestContext
     // Delete and Replace wait for "Used in", so the user knows which entries the change reaches; when it cannot be read,
     // they stay off and say so.
     [Fact]
-    public void DeleteAndReplaceStayOffWhenWhereTheFileIsUsedCannotBeRead()
+    public async Task DeleteAndReplaceStayOffWhenWhereTheFileIsUsedCannotBeRead()
     {
         Admin.Grant(MediaPermissions.Update, MediaPermissions.Delete);
         var id = Library.AddAsset("hero.png");
@@ -217,8 +217,26 @@ public sealed class MediaAssetPanelTests : MediaTestContext
 
         panel.FindAll(".admin-media-panel [role=group] button").Single(button => button.TextContent.Trim() == "Replace the file").Click();
         panel.Find("dialog[id$='-replace']").TextContent.ShouldContain("Where this file is used could not be read.");
+        await Choose(panel, Chosen("new.png", 10));
         DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeTrue();
         Library.Requests.ShouldNotContain(request => request.Method == HttpMethod.Delete || request.Path.EndsWith("/replace", StringComparison.Ordinal));
+    }
+
+    // The control of the case above: with "Used in" read, a chosen file turns Replace on.
+    [Fact]
+    public async Task ReplaceIsOnForAChosenFileOnceWhereTheFileIsUsedIsRead()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var id = Library.AddAsset("hero.png");
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+        panel.Settle();
+        panel.FindAll(".admin-media-panel [role=group] button").Single(button => button.TextContent.Trim() == "Replace the file").Click();
+        DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeTrue();
+
+        await Choose(panel, Chosen("new.png", 10));
+
+        DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeFalse();
     }
 
     // The drop zone refuses a file over the limit of a request, and Replace takes no refused file.
@@ -234,8 +252,10 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         var zone = panel.FindComponent<FlFileDropZone>();
         (await panel.InvokeAsync(() => zone.Instance.MaxSize)).ShouldBe(MediaUploadQueue.MaxFileBytes);
 
-        var huge = new FlFile("huge", "huge.png", MediaUploadQueue.MaxFileBytes + 1) { Status = FlFileStatus.Rejected };
-        await panel.InvokeAsync(() => zone.Instance.ValueChanged.InvokeAsync([huge]));
+        // As the drop zone gives a file over its MaxSize: the browser's file with the Rejected status.
+        var huge = Chosen("huge.png", MediaUploadQueue.MaxFileBytes + 1);
+        huge.Status = FlFileStatus.Rejected;
+        await Choose(panel, huge);
 
         DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeTrue();
         Library.Requests.ShouldNotContain(request => request.Path.EndsWith("/replace", StringComparison.Ordinal));
@@ -322,4 +342,29 @@ public sealed class MediaAssetPanelTests : MediaTestContext
 
     private MediaAssetInfo Read(Guid id, string locale = "en") =>
         new MediaApi(Library).GetAsync(id, locale, CancellationToken.None).GetAwaiter().GetResult();
+
+    // A file of the browser as the drop zone gives it, which no test opens.
+    private static FlFile Chosen(string name, long size) =>
+        new(Guid.NewGuid().ToString("N"), name, size) { BrowserFile = new UnreadFile(name, size), ContentType = "image/png" };
+
+    private static async Task Choose(IRenderedComponent<MediaAssetPanel> panel, FlFile file)
+    {
+        var zone = panel.FindComponent<FlFileDropZone>();
+        await panel.InvokeAsync(() => zone.Instance.ValueChanged.InvokeAsync([file]));
+        panel.Settle();
+    }
+
+    private sealed class UnreadFile(string name, long size) : Microsoft.AspNetCore.Components.Forms.IBrowserFile
+    {
+        public string Name => name;
+
+        public DateTimeOffset LastModified => DateTimeOffset.UnixEpoch;
+
+        public long Size => size;
+
+        public string ContentType => "image/png";
+
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("The test chose the file and sent nothing.");
+    }
 }

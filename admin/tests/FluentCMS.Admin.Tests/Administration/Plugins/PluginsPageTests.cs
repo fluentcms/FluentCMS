@@ -1,5 +1,9 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Shell;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -85,4 +89,30 @@ public sealed class PluginsPageTests : PluginsTestContext
         app.WaitForAssertion(() => Toasts(app).ShouldBe(["reviews is disabled in Shop."]));
         Card(app, "reviews").QuerySelector(".fl-alert").ShouldBeNull();
     }
+
+    // A page with a route parameter has no link; the others are named by their menu item, else by their address.
+    [Fact]
+    public void TheCardLinksThePagesOfTheHalfTheCallerMayOpen()
+    {
+        var app = Load("plugins");
+
+        app.WaitForAssertion(() => Links(app).ShouldBe([("reviews", "Reviews"), ("reviews/misinjected", "The page /reviews/misinjected")]));
+    }
+
+    [Fact]
+    public void AGrantLimitedToResourcesLinksNoPageThatAsksForAllOfThem()
+    {
+        var sample = AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
+        Services.AddSingleton(new AdminPluginCatalog(
+            [sample with { Pages = [.. sample.Pages.Select(page => page.Route == "/reviews/misinjected" ? page with { AllResources = true } : page)] }], []));
+        Management.Grant(MainSite, ["schema.read", "plugins.manage"]);
+        Management.Access[MainSite]["limitedPermissions"] = new JsonArray("reviews.notes.manage");
+
+        var app = Load("plugins");
+
+        app.WaitForAssertion(() => Links(app).ShouldBe([("reviews", "Reviews")]));
+    }
+
+    private static (string?, string)[] Links(IRenderedComponent<AdminApp> app) =>
+        [.. Card(app, "reviews").QuerySelectorAll("a.fl-link").Select(link => (link.GetAttribute("href"), link.TextContent.Trim()))];
 }

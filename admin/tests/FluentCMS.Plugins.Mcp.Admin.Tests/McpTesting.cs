@@ -138,7 +138,11 @@ internal sealed class FakeSchema : IAdminSchema
     public string TypeLabel(SchemaTypeDescription type) =>
         AppTexts.TryGetValue(type.Name, out var text) ? text
             : !string.IsNullOrWhiteSpace(type.DisplayName) ? type.DisplayName
-            : char.ToUpperInvariant(type.Name[0]) + type.Name[1..].Replace('-', ' ');
+            : Readable(type.Name);
+
+    // As AdminLabels.Readable of the shell: the words of a kebab-case name, trimmed, with a capital first letter.
+    private static string Readable(string name) =>
+        name.Replace('-', ' ').Trim() is { Length: > 0 } words ? char.ToUpperInvariant(words[0]) + words[1..] : name;
 
     public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) => Task.FromResult(new SchemaDescription
     {
