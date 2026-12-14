@@ -137,7 +137,7 @@ internal sealed class MediaService(
             }
 
             database.AddRange(assets);
-            await SaveHeldAsync(database, library.Value, cancellationToken);
+            await SaveHeldAsync(database, library.Value, upload.FolderId, cancellationToken);
             written.Clear();
 
             foreach (var asset in assets)
@@ -439,7 +439,7 @@ internal sealed class MediaService(
         var reach = await ReachAsync(MediaPermissions.Update, site, library, cancellationToken);
         Guid? previous = null;
         var moved = false;
-        var asset = await WriteAssetAsync(library, id, reach, expectedVersion, async asset =>
+        var asset = await WriteAssetAsync(library, id, reach, expectedVersion, folderId, async asset =>
         {
             if (folderId is { } target)
             {
@@ -720,6 +720,12 @@ internal sealed class MediaService(
         var (site, library) = await ScopeAsync(Operation(), cancellationToken);
         var reach = await ReachAsync(MediaPermissions.ManageFolders, site, library, cancellationToken);
         var folder = await FindFolderAsync(library, id, reach, tracked: true, cancellationToken);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
+        if (!await HoldFolderAsync(database, library.Value, id, cancellationToken))
+        {
+            throw FolderNotFound(id);
+        }
+
         if (await database.Set<Folder>().AnyAsync(item => item.SiteId == library.Value && item.ParentId == id, cancellationToken)
             || await database.Set<Asset>().AnyAsync(asset => asset.SiteId == library.Value && asset.FolderId == id && asset.DeletedAt == null, cancellationToken))
         {
@@ -728,6 +734,7 @@ internal sealed class MediaService(
 
         database.Remove(folder);
         await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
     }
 
     public async Task<string> GetImageUrlAsync(MediaAsset asset, MediaImageOptions? options = null, CancellationToken cancellationToken = default)
@@ -894,7 +901,11 @@ internal sealed class MediaService(
     // the save changes nothing when another write came in after the read. The write is then applied again to the row as it
     // is now, where an expected version that moved on is a conflict; one that keeps losing is refused as a conflict too. The
     // write runs on a fresh row each time, so it never puts back what it read before the other write.
-    private async Task<Asset> WriteAssetAsync(SiteId library, Guid id, FolderReach reach, int? expectedVersion, Func<Asset, Task<bool>> apply, CancellationToken cancellationToken)
+    private Task<Asset> WriteAssetAsync(SiteId library, Guid id, FolderReach reach, int? expectedVersion, Func<Asset, Task<bool>> apply, CancellationToken cancellationToken) =>
+        WriteAssetAsync(library, id, reach, expectedVersion, holdFolder: null, apply, cancellationToken);
+
+    // With holdFolder, the save holds that folder, as an upload into it does.
+    private async Task<Asset> WriteAssetAsync(SiteId library, Guid id, FolderReach reach, int? expectedVersion, Guid? holdFolder, Func<Asset, Task<bool>> apply, CancellationToken cancellationToken)
     {
         const int Attempts = 5;
         for (var attempt = 1; ; attempt++)
@@ -909,7 +920,22 @@ internal sealed class MediaService(
             asset.Version++;
             try
             {
-                await database.SaveChangesAsync(cancellationToken);
+                if (holdFolder is { } folder)
+                {
+                    await using var transaction = await database.BeginWriteAsync(cancellationToken);
+                    if (!await HoldFolderAsync(database, library.Value, folder, cancellationToken))
+                    {
+                        throw FolderNotFound(folder);
+                    }
+
+                    await database.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(CancellationToken.None);
+                }
+                else
+                {
+                    await database.SaveChangesAsync(cancellationToken);
+                }
+
                 return asset;
             }
             catch (DbUpdateConcurrencyException)
@@ -1002,8 +1028,18 @@ internal sealed class MediaService(
         var folder = await folders.FirstOrDefaultAsync(folder => folder.Id == id && folder.SiteId == library.Value, cancellationToken);
         return folder is not null && reach.Includes(folder.Id)
             ? folder
-            : throw new PluginException(MediaErrorCodes.FolderNotFound, $"The site has no media folder {id:D}.");
+            : throw FolderNotFound(id);
     }
+
+    private static PluginException FolderNotFound(Guid id) => new(MediaErrorCodes.FolderNotFound, $"The site has no media folder {id:D}.");
+
+    // Locks the folder's row to the end of the transaction with the lock an update takes, and changes nothing. A save that
+    // puts assets in a folder and the folder's deletion both take it, so that the one waits for the other and then finds the
+    // folder gone or not empty (#4056). False when the folder is gone.
+    private static async Task<bool> HoldFolderAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid folder, CancellationToken cancellationToken) =>
+        await database.Set<Folder>()
+            .Where(row => row.Id == folder && row.SiteId == site)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Name, row => row.Name), cancellationToken) > 0;
 
     // Two writers that both found the name free meet at the unique index, except at the root, whose null parent the index
     // does not compare.
@@ -1039,10 +1075,18 @@ internal sealed class MediaService(
     // A save that adds rows of the library's site holds the site to its commit, so that the site's deletion waits for it and
     // its rows go with DeletedSiteMedia, or it finds the site gone and is refused with FCMS2301 (#3586). A row that changes
     // stays in its site and goes with the cleanup as it is, so it is not held.
-    internal static async Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, CancellationToken cancellationToken)
+    internal static Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, CancellationToken cancellationToken) =>
+        SaveHeldAsync(database, site, folder: null, cancellationToken);
+
+    private static async Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid? folder, CancellationToken cancellationToken)
     {
         await using var transaction = await database.BeginWriteAsync(cancellationToken);
         await database.HoldSiteAsync(new SiteId(site), cancellationToken);
+        if (folder is { } id && !await HoldFolderAsync(database, site, id, cancellationToken))
+        {
+            throw FolderNotFound(id);
+        }
+
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(CancellationToken.None);
     }
