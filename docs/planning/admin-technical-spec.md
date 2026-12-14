@@ -1051,6 +1051,8 @@ One build of the branch measured 3,561,250 B and another of the same tree 3,561,
 
 **With `FluentCMS.Components` 1.0.0 ([#4010]).** Measured as the size check does, on one machine, from two trimmed publishes, the first download is 3,510,401 B with 1.0.0 and 3,507,445 B with 0.1.0-preview.8 on `main` before the move: 2,956 B more, 89,599 B under the budget. The library grew 2,628 B and its stylesheet 69 B, with the limits of `FlTree` and `FlFileDropZone` and the recovery of a failed search or load; `FluentCMS.Admin` lost 416 B, since the relation filter's search leaves a failed read to the combobox.
 
+**With `FluentCMS.Components` 1.1.0 ([#3986]).** Measured again for 1.1.0 as the size check does, on one machine, from a trimmed publish of `main` at `7388d56cc` with the fixes of #3986 (`dotnet publish admin/src/FluentCMS.Admin.App -c Release -o <folder>`, then `dotnet run eng/check-admin-size.cs -- <folder> 3600000`), the first download is 3,513,395 B, 2,994 B more than with 1.0.0 and 86,605 B under the budget. `FluentCMS.Admin` is 357,644 B and the library 130,975 B in Brotli.
+
 **Gates not rebuilt.** The rebuild of the admin's views ([#3743]) keeps tests light: component tests for the admin's own logic and browser smoke flows. Of the old admin's gates, the axe-core sweep, the checks of `Wcag22`, the keyboard loop, the right-to-left and pseudo-culture runs of the browser tests and the cases written for each browser are not rebuilt.
 
 Tests use xUnit v3 and Shouldly, as the backend's do. The API tests need no browser and no Docker. The end-to-end tests install their browsers in CI; locally they are skipped with a message when the browsers are missing, as the media storage tests are without Docker.
@@ -1477,6 +1479,7 @@ The draft asked sixteen questions, each with a recommendation. All were decided 
 [#3920]: https://github.com/fluentcms/FluentCMS/issues/3920
 [#3921]: https://github.com/fluentcms/FluentCMS/issues/3921
 [#3978]: https://github.com/fluentcms/FluentCMS/issues/3978
+[#3986]: https://github.com/fluentcms/FluentCMS/issues/3986
 [#4010]: https://github.com/fluentcms/FluentCMS/issues/4010
 [#4050]: https://github.com/fluentcms/FluentCMS/issues/4050
 [#4051]: https://github.com/fluentcms/FluentCMS/issues/4051
