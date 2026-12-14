@@ -39,6 +39,9 @@ internal sealed class LibraryTexts(IStringLocalizer<AdminResources> texts) : IFl
         FlText.SortableMoveDown => "Shell.Library.SortableMoveDown",
         FlText.SortableHelp => "Shell.Library.SortableHelp",
         FlText.ComboboxSearchFailed => "Shell.Library.ComboboxSearchFailed",
+        FlText.CommandPaletteSearchFailed => "Shell.Library.CommandPaletteSearchFailed",
+        FlText.FileOneMoreNotAdded => "Shell.Library.FileOneMoreNotAdded",
+        FlText.FileMoreNotAdded => "Shell.Library.FileMoreNotAdded",
         _ => null,
     };
 }

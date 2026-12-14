@@ -451,6 +451,18 @@
     <value>Could not search. Change the text to try again.</value>
     <comment>Shown in a combobox, such as the entries of a relation filter, when its search failed.</comment>
   </data>
+  <data name="Shell.Library.CommandPaletteSearchFailed" xml:space="preserve">
+    <value>Could not search. Change the text to try again.</value>
+    <comment>Shown in a command palette whose search failed.</comment>
+  </data>
+  <data name="Shell.Library.FileOneMoreNotAdded" xml:space="preserve">
+    <value>1 more file was not added.</value>
+    <comment>Shown by a drop zone, such as the media upload, when one file of a choice was past the number it takes at once.</comment>
+  </data>
+  <data name="Shell.Library.FileMoreNotAdded" xml:space="preserve">
+    <value>{0:N0} more files were not added.</value>
+    <comment>As above, for several files: {0} is the number of files left out.</comment>
+  </data>
   <data name="Shell.Library.SortableMoved" xml:space="preserve">
     <value>{0}, place {1:N0} of {2:N0}</value>
     <comment>Announced after an item of an ordered list is moved by its handle: {0} is the item's label, {1} its new place, {2} the number of items.</comment>
