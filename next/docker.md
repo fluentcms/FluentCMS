@@ -127,6 +127,8 @@ docker run --rm -i -v fluentcms-data:/data fluentcms \
 
 A command applies no migration, and the Super Admin role comes with the system migration, so a new database is migrated first, with `fluentcms migrate` or one start of the instance.
 
+The prompt states the password rules of `FluentCms:Users:Password` before it asks. A password the policy refuses is told by one `FCMS3049` line on standard error per rule, then `No user was created.`, with exit code 1.
+
 The user is active, with the address as its user name, and signs in through the hosted login page at once. `user create` exists in the host only: over the Management API a user is invited, so that an API key alone never sets a password.
 
 An instance that is set up from its environment alone, with no step that runs a command, invites its first administrator instead, and an invitation is sent by someone who can manage users. The operator is a confidential client with the Super Admin role, registered from the environment:
