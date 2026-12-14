@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using FluentCMS.Data.Tests.Providers;
+using FluentCMS.Core.Tests.Transfer;
 using FluentCMS.Data.Tests.Sqlite;
 using Shouldly;
 using Xunit;
@@ -85,6 +86,30 @@ public sealed partial class BackupCommandTests
         (await File.ReadAllTextAsync(target, Token)).ShouldBe("outside the root");
         new FileInfo(original).LinkTarget.ShouldBe(target);
         _database.Tables().ShouldContain("restore_probe");
+    }
+
+    // A media file that holds more than its entry declares is cut at that size by the runtime, so its CRC-32 refuses it before it
+    // is moved over the file the host has (#3992).
+    [SqliteFact("restoring the media files of a SQLite backup")]
+    public async Task RestoreRefusesAMediaFileThatDoesNotHoldWhatItsEntryDeclaresBeforeWritingIt()
+    {
+        var media = _directory.CreateSubdirectory("media");
+        var original = Path.Combine(media.CreateSubdirectory("library").FullName, "original.bin");
+        await File.WriteAllTextAsync(original, "backed up and longer than its entry says", Token);
+        using var host = Host(_database, media.FullName);
+        (await RunAsync(host, "migrate")).ExitCode.ShouldBe(0);
+        (await RunAsync(host, "backup", "--output", Archive)).ExitCode.ShouldBe(0);
+        await File.WriteAllBytesAsync(Archive, ZipCentralDirectory.Declare(await File.ReadAllBytesAsync(Archive, Token), "media/library/original.bin", 4), Token);
+        await File.WriteAllTextAsync(original, "kept", Token);
+
+        var (exitCode, output, error) = await RunAsync(host, "restore", Archive, "--force");
+
+        exitCode.ShouldBe(1);
+        output.ShouldBeEmpty();
+        error.ShouldStartWith("FCMS3242: ");
+        error.ShouldContain("media/library/original.bin");
+        (await File.ReadAllTextAsync(original, Token)).ShouldBe("kept");
+        Directory.EnumerateFiles(media.FullName, "*.restore", SearchOption.AllDirectories).ShouldBeEmpty();
     }
 
     // The database a restore unpacks holds what the archive holds, so it is owner-only from its first byte, and stays so once it

@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.IO.Compression;
+using FluentCMS.Content;
 using FluentCMS.Core.Diagnostics;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
+using FluentCMS.Core.Transfer;
 using FluentCMS.Schema;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -142,6 +144,12 @@ internal sealed class RestoreCommand : HostCommand
                         written++;
                     }
                 }
+                catch (ValidationException exception)
+                {
+                    throw new CommandException(
+                        TransferCommandErrorCodes.InvalidArchive,
+                        $"the database is restored and {written} of {targets.Count} media files, then {PrintableText.Escape(exception.Errors[0].Message)}; the backup is damaged, so restore another one with {Force}.");
+                }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
                 {
                     throw new CommandException(
@@ -228,12 +236,16 @@ internal sealed class RestoreCommand : HostCommand
             try
             {
                 await using var target = BackupArchive.CreateOwnerOnly(unpacked);
-                await using var source = await snapshot.OpenAsync(cancellationToken);
+                await using var source = await PackageEntryStream.OpenAsync(snapshot, cancellationToken);
                 await source.CopyToAsync(target, cancellationToken);
             }
             catch (InvalidDataException exception)
             {
                 throw NoBackup(archive, $"its database cannot be read: {exception.Message}");
+            }
+            catch (ValidationException exception)
+            {
+                throw NoBackup(archive, $"its database is not the file its zip entry declares ({PrintableText.Escape(exception.Errors[0].Message)})");
             }
 
             if (database.Check(unpacked) is { } problem)
@@ -258,6 +270,8 @@ internal sealed class RestoreCommand : HostCommand
 
     // Checked again once its folders exist, then unpacked into a new file beside it and moved over it: the move replaces a
     // link or a hard link that appears at the file in the meantime rather than writing through it. Why it is unsafe when a link is found.
+    // Read through the size and CRC-32 checks of an import (#3992), so a file that does not hold what its entry declares is
+    // refused before it is moved into place.
     private static async Task<string?> RestoreMediaFileAsync(DirectoryInfo root, ZipArchiveEntry entry, string target, CancellationToken cancellationToken)
     {
         var folder = Path.GetDirectoryName(target)!;
@@ -270,7 +284,12 @@ internal sealed class RestoreCommand : HostCommand
         var unpacked = Path.Combine(folder, $".{Guid.NewGuid():N}.restore");
         try
         {
-            await entry.ExtractToFileAsync(unpacked, overwrite: false, cancellationToken);
+            await using (var file = new FileStream(unpacked, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
+            {
+                await using var source = await PackageEntryStream.OpenAsync(entry, cancellationToken);
+                await source.CopyToAsync(file, cancellationToken);
+            }
+
             File.Move(unpacked, target, overwrite: true);
             return null;
         }
