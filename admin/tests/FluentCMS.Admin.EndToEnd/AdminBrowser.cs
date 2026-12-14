@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Web;
@@ -318,11 +320,13 @@ public sealed class AdminBrowser
     }
 
     // From a fixed set of characters, since on Linux the invalid ones are only / and NUL, and the upload of a CI job's results
-    // refuses the quotes and colons of a theory case's name.
+    // refuses the quotes and colons of a theory case's name. A name that loses a character keeps a hash of the whole name, so
+    // that two cases that differ only in what was replaced get two traces.
     private static string TraceName()
     {
         var name = TestContext.Current.Test?.TestDisplayName ?? "test";
-        return new string([.. name.Select(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-' or '(' or ')' ? character : '-')]);
+        var safe = new string([.. name.Select(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-' or '(' or ')' ? character : '-')]);
+        return safe == name ? name : $"{safe}-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name)))[..12]}";
     }
 
     private static IPage? PageOf(IRequest request)

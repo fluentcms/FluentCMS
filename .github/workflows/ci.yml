@@ -672,8 +672,9 @@ jobs:
 
       # A copy of the zip without each file the check asks for, one with a compressed copy of index.html or config.json (Brotli,
       # gzip, Zstandard, in a folder too), one with a copy of index.html in a folder, one with a resource of a pseudo-culture, one
-      # with a name under _framework/ without a fingerprint, one with index.html twice, one with an entry whose path leaves the
-      # folder and one with a <base href> other than the sample's, which the check must refuse and name.
+      # with a name under _framework/ without a fingerprint, one with a name of that shape whose fingerprint is not its
+      # content's, one with index.html twice, one with an entry whose path leaves the folder and one with a <base href> other
+      # than the sample's, which the check must refuse and name.
       - name: Check that a broken static build fails the check
         shell: bash
         run: |
@@ -682,10 +683,10 @@ jobs:
           mkdir -p "$broken"
           for name in index.html config.json _framework/blazor.webassembly.js LICENSE THIRD-PARTY-NOTICES.md README.txt index.html.br config.json.gz \
               index.html.zst _content/FluentCMS.Admin/config.json.gz sub/index.html _framework/ar-XB/FluentCMS.Admin.resources.wasm \
-              _framework/FluentCMS.Admin.wasm twice ../outside.txt base; do
+              _framework/FluentCMS.Admin.wasm _framework/FluentCMS.Admin.abcdefghij.wasm twice ../outside.txt base; do
             cp "$built" "$broken/build.zip"
             case "$name" in
-              *.br | *.gz | *.zst | */ar-XB/* | sub/* | _framework/FluentCMS.Admin.wasm)
+              *.br | *.gz | *.zst | */ar-XB/* | sub/* | _framework/FluentCMS.Admin.*wasm)
                 (cd "$broken" && mkdir -p "$(dirname "$name")" && echo stale > "$name" && zip -q build.zip "$name" && rm -r "${name%%/*}")
                 expected="holds $name" ;;
               twice)

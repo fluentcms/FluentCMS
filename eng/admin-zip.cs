@@ -14,6 +14,8 @@
 #:property PublishAot=false
 
 using System.IO.Compression;
+using System.Numerics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -153,7 +155,7 @@ internal static partial class StaticBuild
                 problems.Add($"holds {name}, whose path leaves the folder the zip is unzipped in");
             }
 
-            foreach (var name in entries.Keys.Where(name => name.StartsWith("_framework/", StringComparison.Ordinal) && !Fingerprinted(name)))
+            foreach (var name in entries.Keys.Where(name => name.StartsWith("_framework/", StringComparison.Ordinal) && !Fingerprinted(name, entries)))
             {
                 problems.Add($"holds {name} without a fingerprint, which a host that follows the guide keeps for a year");
             }
@@ -185,8 +187,59 @@ internal static partial class StaticBuild
 
     private static string FileName(string name) => name[(name.LastIndexOf('/') + 1)..];
 
-    private static bool Fingerprinted(string name) =>
-        FileName(Uncompressed(name)) is var file && (Unfingerprinted.Contains(file, StringComparer.Ordinal) || Fingerprint().IsMatch(file));
+    // A name is fingerprinted when its fingerprint is the one the SDK derives from the content, so a name that only has the
+    // shape of one, such as a file named Some.Name.abcdefghij.wasm, is not. A compressed copy is read as its content; a
+    // Zstandard copy, which .NET cannot read, by the file it was made from.
+    private static bool Fingerprinted(string name, Dictionary<string, ZipArchiveEntry> entries)
+    {
+        var stem = Uncompressed(name);
+        var file = FileName(stem);
+        if (Unfingerprinted.Contains(file, StringComparer.Ordinal))
+        {
+            return true;
+        }
+
+        if (Fingerprint().Match(file) is not { Success: true } match)
+        {
+            return false;
+        }
+
+        var source = name.EndsWith(".zst", StringComparison.Ordinal) ? entries.GetValueOrDefault(stem) : entries[name];
+        if (source is null)
+        {
+            return false;
+        }
+
+        using var stream = source.Open();
+        using var content = name.EndsWith(".br", StringComparison.Ordinal) ? new BrotliStream(stream, CompressionMode.Decompress)
+            : name.EndsWith(".gz", StringComparison.Ordinal) ? new GZipStream(stream, CompressionMode.Decompress)
+            : stream;
+        try
+        {
+            return match.Groups["fingerprint"].Value == ContentFingerprint(SHA256.HashData(content));
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+    }
+
+    // The SDK's fingerprint of a file (FileHasher.ToBase36 of the static web assets tasks): the first nine bytes of the
+    // SHA-256 of its content, read as a little-endian signed integer, in ten base-36 digits from the lowest. Every
+    // fingerprinted file of a publish of FluentCMS.Admin.App on SDK 10.0.401 has it.
+    private static string ContentFingerprint(byte[] hash)
+    {
+        const string Digits = "0123456789abcdefghijklmnopqrstuvwxyz";
+        var value = BigInteger.Abs(new BigInteger(hash.AsSpan(0, 9)));
+        var fingerprint = new char[10];
+        for (var index = 0; index < fingerprint.Length; index++)
+        {
+            value = BigInteger.DivRem(value, 36, out var digit);
+            fingerprint[index] = Digits[(int)digit];
+        }
+
+        return new string(fingerprint);
+    }
 
     private static string Read(ZipArchiveEntry entry)
     {
@@ -211,7 +264,7 @@ internal static partial class StaticBuild
     [GeneratedRegex("""<base\s+href\s*=\s*"(?<href>[^"]*)"[^>]*>""", RegexOptions.IgnoreCase)]
     private static partial Regex BaseElement();
 
-    // The SDK's fingerprint, ten lower-case letters and digits before the extension, as in FluentCMS.Admin.App.5kku02qygn.wasm.
-    [GeneratedRegex(@"\.[0-9a-z]{10}\.[0-9A-Za-z]+$")]
+    // Where the SDK puts the fingerprint, before the extension, as in FluentCMS.Admin.App.5kku02qygn.wasm.
+    [GeneratedRegex(@"\.(?<fingerprint>[0-9a-z]{10})\.[0-9A-Za-z]+$")]
     private static partial Regex Fingerprint();
 }

@@ -131,7 +131,7 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         _certificates = TestCertificates.Create(_host.CertificateDirectory);
         Origin = new Uri($"https://{IPAddress.Loopback}:{FreePort()}/");
         _staticPort = Reserve();
-        StaticOrigin = new Uri($"https://localhost:{((IPEndPoint)_staticPort.LocalEndpoint).Port}/");
+        StaticOrigin = new Uri($"https://{IPAddress.Loopback}:{((IPEndPoint)_staticPort.LocalEndpoint).Port}/");
         Configure();
 
         MigrateOutput = await CommandAsync(null, "migrate");
