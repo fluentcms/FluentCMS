@@ -55,14 +55,14 @@ internal static class RelationReads
         };
     }
 
-    // The entries of the ids that the caller may read, by id, in reads of the largest page.
+    // The entries of the ids that the caller may read, by id, as many ids a read as one filter takes.
     public static async Task<IReadOnlyDictionary<Guid, ContentEntry>> LabelsAsync(ManagementClient client, SchemaTypeDescription target, IReadOnlyCollection<Guid> ids, string? locale, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ids);
         Dictionary<Guid, ContentEntry> found = [];
-        foreach (var chunk in ids.Distinct().Chunk(ListView.MaxPageSize))
+        foreach (var chunk in ids.Distinct().Chunk(ContentPage.MaxFilterIds))
         {
             var query = new ContentQuery
             {

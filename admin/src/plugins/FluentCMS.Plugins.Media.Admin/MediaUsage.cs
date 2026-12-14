@@ -8,8 +8,6 @@ internal sealed record MediaUsageRow(string Label, string Type, string Where, st
 
 internal static class MediaUsage
 {
-    private const int MaxPageSize = 100;
-
     // One row per entry, labelled with one list read per type (spec 2.7). The schema gives each type's label field; when it
     // cannot be read, or an entry is not in the answer, the entry is named by its id.
     public static async Task<IReadOnlyList<MediaUsageRow>> RowsAsync(MediaApi media, IReadOnlyList<MediaUsageInfo> usage, string? locale, CancellationToken cancellationToken)
@@ -37,7 +35,7 @@ internal static class MediaUsage
             Dictionary<Guid, string> labels = [];
             if (field is not null)
             {
-                foreach (var chunk in byType.Select(item => item.EntryId).Distinct().Chunk(MaxPageSize))
+                foreach (var chunk in byType.Select(item => item.EntryId).Distinct().Chunk(FluentCMS.Admin.Api.ContentPage.MaxFilterIds))
                 {
                     try
                     {

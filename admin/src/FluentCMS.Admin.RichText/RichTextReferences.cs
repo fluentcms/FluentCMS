@@ -59,7 +59,7 @@ internal sealed class RichTextReferences(IManagementApi api, AdminConfiguration?
     {
         Dictionary<Guid, string> titles = [];
         var label = LabelField(type);
-        foreach (var chunk in ids.Chunk(100))
+        foreach (var chunk in ids.Chunk(ContentPage.MaxFilterIds))
         {
             var fields = label is null ? "id" : $"id,{label}";
             var path = string.Create(CultureInfo.InvariantCulture,

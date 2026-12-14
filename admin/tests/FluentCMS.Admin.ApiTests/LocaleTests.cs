@@ -71,7 +71,7 @@ public sealed class LocaleTests
     {
         await using var admin = new AdminHost();
         using var editor = await admin.SignInAsync(BuiltInRoles.EditorName);
-        var batch = Enumerable.Range(0, ListView.MaxStatusIds).Select(_ => Guid.CreateVersion7()).ToList();
+        var batch = Enumerable.Range(0, ContentPage.MaxFilterIds).Select(_ => Guid.CreateVersion7()).ToList();
 
         var read = await editor.Client.ListEntriesAsync("article", ListView.StatusQuery("fr", batch), Token);
         var refused = await Should.ThrowAsync<ApiProblemException>(() => editor.Client.ListEntriesAsync("article", ListView.StatusQuery("fr", [.. batch, Guid.CreateVersion7()]), Token));
