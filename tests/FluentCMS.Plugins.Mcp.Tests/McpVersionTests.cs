@@ -95,6 +95,59 @@ public sealed class McpVersionTests(McpSiteFixture fixture) : IClassFixture<McpS
         (await ReadAsync(client, McpSiteResources.Instructions("article"))).ShouldBe("Articles are short.");
     }
 
+    // A delete takes If-Match optionally: a stale version is refused and deletes nothing, the version read or * deletes, and
+    // without the header it deletes as before.
+    [Fact]
+    public async Task ADeleteOfAPromptTakesTheVersionItWasBasedOnOptionally()
+    {
+        var host = fixture.Host;
+        var site = await CreateSiteAsync(host);
+        using var http = await KeyInAsync(host, site);
+        async Task<string> CreateAsync(string name) =>
+            $"{Prompts}/{(await SendAsync(http, HttpMethod.Post, Prompts, new { name, template = "Sum it up." }, HttpStatusCode.Created))!["id"]!.GetValue<string>()}";
+
+        var (based, any, bare) = (await CreateAsync("based"), await CreateAsync("any"), await CreateAsync("bare"));
+        await SendAsync(http, HttpMethod.Put, based, new { name = "based", template = "Changed." }, ifMatch: "\"1\"");
+        var stale = await SendAsync(http, HttpMethod.Delete, based, expected: HttpStatusCode.PreconditionFailed, ifMatch: "\"1\"");
+        var invalid = await SendAsync(http, HttpMethod.Delete, based, expected: HttpStatusCode.BadRequest, ifMatch: "\"1\", \"2\"");
+        var kept = (await SendAsync(http, HttpMethod.Get, Prompts))!["items"]!.AsArray().Count;
+        await SendAsync(http, HttpMethod.Delete, based, expected: HttpStatusCode.NoContent, ifMatch: "W/\"2\"");
+        await SendAsync(http, HttpMethod.Delete, any, expected: HttpStatusCode.NoContent, ifMatch: "*");
+        await SendAsync(http, HttpMethod.Delete, bare, expected: HttpStatusCode.NoContent);
+        var gone = await SendAsync(http, HttpMethod.Delete, bare, expected: HttpStatusCode.NotFound, ifMatch: "\"1\"");
+
+        stale!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.VersionConflict);
+        invalid!["code"]!.GetValue<string>().ShouldBe("FCMS3131");
+        kept.ShouldBe(3);
+        gone!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.PromptNotFound);
+        (await SendAsync(http, HttpMethod.Get, Prompts))!["items"]!.AsArray().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ADeleteOfATextTakesTheVersionItWasBasedOnOptionally()
+    {
+        var host = fixture.Host;
+        var site = await CreateSiteAsync(host);
+        using var http = await KeyInAsync(host, site);
+        var article = $"{Instructions}/article";
+        await SendAsync(http, HttpMethod.Put, Instructions, new { text = "First." }, ifMatch: "\"0\"");
+        await SendAsync(http, HttpMethod.Put, Instructions, new { text = "Second." }, ifMatch: "\"1\"");
+        await SendAsync(http, HttpMethod.Put, article, new { text = "Articles are short." }, ifMatch: "\"0\"");
+
+        var stale = await SendAsync(http, HttpMethod.Delete, Instructions, expected: HttpStatusCode.PreconditionFailed, ifMatch: "\"1\"");
+        var typeStale = await SendAsync(http, HttpMethod.Delete, article, expected: HttpStatusCode.PreconditionFailed, ifMatch: "\"2\"");
+        var kept = (await SendAsync(http, HttpMethod.Get, Instructions))!["items"]!.AsArray().Count;
+        await SendAsync(http, HttpMethod.Delete, Instructions, expected: HttpStatusCode.NoContent, ifMatch: "\"2\"");
+        var gone = await SendAsync(http, HttpMethod.Delete, Instructions, expected: HttpStatusCode.NotFound, ifMatch: "\"2\"");
+        await SendAsync(http, HttpMethod.Delete, article, expected: HttpStatusCode.NoContent);
+
+        stale!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.VersionConflict);
+        typeStale!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.VersionConflict);
+        kept.ShouldBe(2);
+        gone!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.InstructionNotFound);
+        (await SendAsync(http, HttpMethod.Get, Instructions))!["items"]!.AsArray().ShouldBeEmpty();
+    }
+
     // The version is the row's concurrency token, so a write that commits between the read and the save makes the save
     // change nothing and answer 412, as a stale If-Match does.
     [Fact]

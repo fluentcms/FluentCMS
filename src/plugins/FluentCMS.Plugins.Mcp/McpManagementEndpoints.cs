@@ -17,6 +17,7 @@ internal static class McpManagementEndpoints
 
     // The group itself is the guidelines of the site, and a type under it the instructions of that type. The list gives each
     // text's version, and a save, which replaces the whole text, requires it back as If-Match: "0" for a text not written yet.
+    // A delete takes it optionally.
     public static RouteGroupBuilder MapInstructionEndpoints(this RouteGroupBuilder group)
     {
         group.MapGet("", async (McpInstructionService instructions, CancellationToken cancellationToken) =>
@@ -26,21 +27,21 @@ internal static class McpManagementEndpoints
             Versioned(context.Response, await instructions.SaveAsync(null, request, EntityVersions.RequiredIfMatch(context.Request), cancellationToken)))
             .Produces<McpInstructionInfo>().RequiresIfMatch().GivesETag();
 
-        group.MapDelete("", async (McpInstructionService instructions, CancellationToken cancellationToken) =>
+        group.MapDelete("", async (McpInstructionService instructions, HttpRequest request, CancellationToken cancellationToken) =>
         {
-            await instructions.DeleteAsync(null, cancellationToken);
+            await instructions.DeleteAsync(null, EntityVersions.IfMatch(request), cancellationToken);
             return Results.NoContent();
-        }).Produces(StatusCodes.Status204NoContent);
+        }).Produces(StatusCodes.Status204NoContent).TakesIfMatch();
 
         group.MapPut("/{type}", async (string type, McpInstructionRequest request, McpInstructionService instructions, HttpContext context, CancellationToken cancellationToken) =>
             Versioned(context.Response, await instructions.SaveAsync(type, request, EntityVersions.RequiredIfMatch(context.Request), cancellationToken)))
             .Produces<McpInstructionInfo>().RequiresIfMatch().GivesETag();
 
-        group.MapDelete("/{type}", async (string type, McpInstructionService instructions, CancellationToken cancellationToken) =>
+        group.MapDelete("/{type}", async (string type, McpInstructionService instructions, HttpRequest request, CancellationToken cancellationToken) =>
         {
-            await instructions.DeleteAsync(type, cancellationToken);
+            await instructions.DeleteAsync(type, EntityVersions.IfMatch(request), cancellationToken);
             return Results.NoContent();
-        }).Produces(StatusCodes.Status204NoContent);
+        }).Produces(StatusCodes.Status204NoContent).TakesIfMatch();
 
         return group;
     }
@@ -72,11 +73,11 @@ internal static class McpManagementEndpoints
             return Results.Ok(prompt);
         }).Produces<McpPromptInfo>().RequiresIfMatch().GivesETag();
 
-        group.MapDelete("/{id:guid}", async (Guid id, McpPromptService prompts, CancellationToken cancellationToken) =>
+        group.MapDelete("/{id:guid}", async (Guid id, McpPromptService prompts, HttpRequest request, CancellationToken cancellationToken) =>
         {
-            await prompts.DeleteAsync(id, cancellationToken);
+            await prompts.DeleteAsync(id, EntityVersions.IfMatch(request), cancellationToken);
             return Results.NoContent();
-        }).Produces(StatusCodes.Status204NoContent);
+        }).Produces(StatusCodes.Status204NoContent).TakesIfMatch();
 
         return group;
     }

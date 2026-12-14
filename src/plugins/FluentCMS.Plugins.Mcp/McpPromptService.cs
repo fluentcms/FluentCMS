@@ -95,13 +95,16 @@ internal sealed partial class McpPromptService(
         return Info(prompt);
     }
 
-    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
+    // With the version the caller read, a prompt changed meanwhile is refused as a save is; without it, it is deleted as stored.
+    public async Task DeleteAsync(Guid id, int? expectedVersion, CancellationToken cancellationToken)
     {
         var site = await RequireAsync(cancellationToken);
         var prompt = await FindAsync(site, id, tracked: false, cancellationToken);
-        if (await database.Set<McpPrompt>().Where(item => item.Id == prompt.Id).ExecuteDeleteAsync(cancellationToken) == 0)
+        var rows = database.Set<McpPrompt>().Where(item => item.Id == prompt.Id);
+        if (await (expectedVersion is { } expected ? rows.Where(item => item.Version == expected) : rows).ExecuteDeleteAsync(cancellationToken) == 0)
         {
-            throw NotFound(id);
+            var current = await rows.Select(item => (int?)item.Version).FirstOrDefaultAsync(CancellationToken.None);
+            throw expectedVersion is { } based && current is { } version ? Conflict(based, version) : NotFound(id);
         }
 
         McpLog.PromptChanged(logger, "deleted", prompt.Name, site.Value);
