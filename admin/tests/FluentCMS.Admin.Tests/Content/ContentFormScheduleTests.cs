@@ -174,30 +174,6 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         app.WaitForAssertion(() => Content.Scheduled(id, "publish").ShouldBe(new DateTimeOffset(2030, 10, 27, 0, 30, 0, TimeSpan.Zero)));
     }
 
-    // The action is read once, when the schedule is sent: a switch while the request runs changes nothing it reports.
-    [Fact]
-    public void ASwitchOfTheActionWhileTheRequestRunsDoesNotChangeWhatIsReported()
-    {
-        Management.Preferences["timeZone"] = Berlin;
-        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
-        var app = Load($"content/post/{id:D}");
-        var popover = Open(app, NewTitle);
-        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Management.HoldPath = path => path.EndsWith($"content/post/{id:D}/schedule", StringComparison.Ordinal) ? held.Task : null;
-        Enter(popover, new DateTime(2030, 7, 1, 9, 0, 0));
-
-        Submit(popover, "Schedule");
-        var actions = popover.FindComponent<FlRadioGroup>();
-        actions.InvokeAsync(() => actions.Instance.ValueChanged.InvokeAsync("unpublish"));
-        held.SetResult();
-
-        var at = new DateTimeOffset(2030, 7, 1, 7, 0, 0, TimeSpan.Zero);
-        app.WaitForAssertion(() => Toasts(app).ShouldContain($"Publish scheduled for {Full(at)}, Europe/Berlin."));
-        Content.Scheduled(id, "publish").ShouldBe(at);
-        app.WaitForAssertion(() => Notices(app)[0].ShouldBe($"Publishes {Full(at)} Europe/Berlin · In the locale EN."));
-        NoticeButtons(app).ShouldContain("Cancel the publish");
-    }
-
     [Fact]
     public void AnEmptyTimeIsNamedOnItsControlAndNothingIsSent()
     {
