@@ -50,6 +50,22 @@ public sealed partial class AdminConfigurationGuideTests
         rows.ShouldBe(Keys(typeof(AdminOptions), $"FluentCms:{AdminOptions.Section}"), ignoreOrder: true);
     }
 
+    // The defaults are in docs/host-configuration.md, in the table of the keys under FluentCms:Admin.
+    [Fact]
+    public void TheHostGuideGivesTheDefaultOfEachKey()
+    {
+        var guide = File.ReadAllText(Path.Combine(ProjectFile.FindRepositoryRoot(), "docs", "host-configuration.md")).ReplaceLineEndings("\n");
+        var start = guide.IndexOf("| Key under `FluentCms:Admin` | Default |", StringComparison.Ordinal);
+        start.ShouldBeGreaterThanOrEqualTo(0);
+        var end = guide.IndexOf("\n\n", start, StringComparison.Ordinal);
+        var table = end < 0 ? guide[start..] : guide[start..end];
+
+        var keys = DefaultRow().Matches(table)
+            .SelectMany(row => QuotedKey().Matches(row.Groups["keys"].Value).Select(key => $"FluentCms:{AdminOptions.Section}:{key.Groups["key"].Value}"));
+
+        keys.ShouldBe(Keys(typeof(AdminOptions), $"FluentCms:{AdminOptions.Section}"), ignoreOrder: true);
+    }
+
     // The members config.json has, as its JSON path and the property's path: a record of the same namespace is an object of
     // members, and a property without a setter is computed, not read from the file.
     private static IEnumerable<(string Member, string Property)> Members(Type type, string member, string property) =>
@@ -78,4 +94,11 @@ public sealed partial class AdminConfigurationGuideTests
     // A key under FluentCms:Admin, without the index of an item of a list, such as the 0 of Cultures:Offered:0.
     [GeneratedRegex(@"FluentCms:Admin(?::[A-Za-z]+)+")]
     private static partial Regex AdminKey();
+
+    // A row of the table of defaults: one key or more, then a default that is not empty.
+    [GeneratedRegex(@"^\| (?<keys>`[A-Za-z:]+`(?:, `[A-Za-z:]+`)*) \| [^|]*\S[^|]*\|", RegexOptions.Multiline)]
+    private static partial Regex DefaultRow();
+
+    [GeneratedRegex(@"`(?<key>[A-Za-z:]+)`")]
+    private static partial Regex QuotedKey();
 }
