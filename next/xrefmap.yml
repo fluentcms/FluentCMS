@@ -8812,6 +8812,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminManifestAction.New
   nameWithType: AdminManifestAction.AdminManifestAction
   nameWithType.vb: AdminManifestAction.New
+- uid: FluentCMS.Admin.Plugins.AdminManifestAction.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestAction.html#FluentCMS_Admin_Plugins_AdminManifestAction_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestAction.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestAction.AllResources
+  nameWithType: AdminManifestAction.AllResources
+- uid: FluentCMS.Admin.Plugins.AdminManifestAction.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestAction.html#FluentCMS_Admin_Plugins_AdminManifestAction_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestAction.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestAction.AllResources
+  nameWithType: AdminManifestAction.AllResources
 - uid: FluentCMS.Admin.Plugins.AdminManifestAction.ContentTypes
   name: ContentTypes
   href: api/FluentCMS.Admin.Plugins.AdminManifestAction.html#FluentCMS_Admin_Plugins_AdminManifestAction_ContentTypes
@@ -8968,6 +8980,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminManifestFieldAction.New
   nameWithType: AdminManifestFieldAction.AdminManifestFieldAction
   nameWithType.vb: AdminManifestFieldAction.New
+- uid: FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestFieldAction.html#FluentCMS_Admin_Plugins_AdminManifestFieldAction_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources
+  nameWithType: AdminManifestFieldAction.AllResources
+- uid: FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestFieldAction.html#FluentCMS_Admin_Plugins_AdminManifestFieldAction_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources
+  nameWithType: AdminManifestFieldAction.AllResources
 - uid: FluentCMS.Admin.Plugins.AdminManifestFieldAction.Equals(FluentCMS.Admin.Plugins.AdminManifestFieldAction)
   name: Equals(AdminManifestFieldAction?)
   href: api/FluentCMS.Admin.Plugins.AdminManifestFieldAction.html#FluentCMS_Admin_Plugins_AdminManifestFieldAction_Equals_FluentCMS_Admin_Plugins_AdminManifestFieldAction_
@@ -9898,6 +9922,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminManifestSettingsPage.New
   nameWithType: AdminManifestSettingsPage.AdminManifestSettingsPage
   nameWithType.vb: AdminManifestSettingsPage.New
+- uid: FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestSettingsPage.html#FluentCMS_Admin_Plugins_AdminManifestSettingsPage_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources
+  nameWithType: AdminManifestSettingsPage.AllResources
+- uid: FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestSettingsPage.html#FluentCMS_Admin_Plugins_AdminManifestSettingsPage_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources
+  nameWithType: AdminManifestSettingsPage.AllResources
 - uid: FluentCMS.Admin.Plugins.AdminManifestSettingsPage.Area
   name: Area
   href: api/FluentCMS.Admin.Plugins.AdminManifestSettingsPage.html#FluentCMS_Admin_Plugins_AdminManifestSettingsPage_Area
@@ -10030,6 +10066,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminManifestWidget.New
   nameWithType: AdminManifestWidget.AdminManifestWidget
   nameWithType.vb: AdminManifestWidget.New
+- uid: FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestWidget.html#FluentCMS_Admin_Plugins_AdminManifestWidget_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources
+  nameWithType: AdminManifestWidget.AllResources
+- uid: FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestWidget.html#FluentCMS_Admin_Plugins_AdminManifestWidget_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources
+  nameWithType: AdminManifestWidget.AllResources
 - uid: FluentCMS.Admin.Plugins.AdminManifestWidget.Equals(FluentCMS.Admin.Plugins.AdminManifestWidget)
   name: Equals(AdminManifestWidget?)
   href: api/FluentCMS.Admin.Plugins.AdminManifestWidget.html#FluentCMS_Admin_Plugins_AdminManifestWidget_Equals_FluentCMS_Admin_Plugins_AdminManifestWidget_
@@ -10945,6 +10993,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.BulkActionAttribute.New
   nameWithType: BulkActionAttribute.BulkActionAttribute
   nameWithType.vb: BulkActionAttribute.New
+- uid: FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.BulkActionAttribute.html#FluentCMS_Admin_Plugins_BulkActionAttribute_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources
+  nameWithType: BulkActionAttribute.AllResources
+- uid: FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.BulkActionAttribute.html#FluentCMS_Admin_Plugins_BulkActionAttribute_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources
+  nameWithType: BulkActionAttribute.AllResources
 - uid: FluentCMS.Admin.Plugins.BulkActionAttribute.ContentTypes
   name: ContentTypes
   href: api/FluentCMS.Admin.Plugins.BulkActionAttribute.html#FluentCMS_Admin_Plugins_BulkActionAttribute_ContentTypes
@@ -11005,6 +11065,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.New
   nameWithType: DashboardWidgetAttribute.DashboardWidgetAttribute
   nameWithType.vb: DashboardWidgetAttribute.New
+- uid: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.DashboardWidgetAttribute.html#FluentCMS_Admin_Plugins_DashboardWidgetAttribute_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources
+  nameWithType: DashboardWidgetAttribute.AllResources
+- uid: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.DashboardWidgetAttribute.html#FluentCMS_Admin_Plugins_DashboardWidgetAttribute_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources
+  nameWithType: DashboardWidgetAttribute.AllResources
 - uid: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Permission
   name: Permission
   href: api/FluentCMS.Admin.Plugins.DashboardWidgetAttribute.html#FluentCMS_Admin_Plugins_DashboardWidgetAttribute_Permission
@@ -11077,6 +11149,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.FieldActionAttribute.New
   nameWithType: FieldActionAttribute.FieldActionAttribute
   nameWithType.vb: FieldActionAttribute.New
+- uid: FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.FieldActionAttribute.html#FluentCMS_Admin_Plugins_FieldActionAttribute_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources
+  nameWithType: FieldActionAttribute.AllResources
+- uid: FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.FieldActionAttribute.html#FluentCMS_Admin_Plugins_FieldActionAttribute_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources
+  nameWithType: FieldActionAttribute.AllResources
 - uid: FluentCMS.Admin.Plugins.FieldActionAttribute.FieldTypes
   name: FieldTypes
   href: api/FluentCMS.Admin.Plugins.FieldActionAttribute.html#FluentCMS_Admin_Plugins_FieldActionAttribute_FieldTypes
@@ -11407,6 +11491,18 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.SettingsPageAttribute.New
   nameWithType: SettingsPageAttribute.SettingsPageAttribute
   nameWithType.vb: SettingsPageAttribute.New
+- uid: FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.SettingsPageAttribute.html#FluentCMS_Admin_Plugins_SettingsPageAttribute_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources
+  nameWithType: SettingsPageAttribute.AllResources
+- uid: FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.SettingsPageAttribute.html#FluentCMS_Admin_Plugins_SettingsPageAttribute_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources
+  nameWithType: SettingsPageAttribute.AllResources
 - uid: FluentCMS.Admin.Plugins.SettingsPageAttribute.Area
   name: Area
   href: api/FluentCMS.Admin.Plugins.SettingsPageAttribute.html#FluentCMS_Admin_Plugins_SettingsPageAttribute_Area
