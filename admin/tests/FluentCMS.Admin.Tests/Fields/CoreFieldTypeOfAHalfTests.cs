@@ -89,6 +89,55 @@ public sealed class CoreFieldTypeOfAHalfTests
     }
 
     [Fact]
+    public async Task AHalfsCellComesBackWithoutALoadWhenTheHalfMayBeAgain()
+    {
+        var enabled = true;
+        var loads = 0;
+        var cells = new ListCellRegistry();
+        cells.Add<NumberListCell>("integer");
+        cells.AddLazy("integer", () => enabled, _ =>
+        {
+            loads++;
+            return Task.FromResult(typeof(HalfCell));
+        }, populate: true);
+        (await cells.CellForAsync("integer", Token)).ShouldBe(typeof(HalfCell));
+
+        enabled = false;
+        (await cells.CellForAsync("integer", Token)).ShouldBe(typeof(NumberListCell));
+        cells.Populates("integer").ShouldBeFalse();
+
+        enabled = true;
+        cells.CellFor("integer").ShouldBe(typeof(HalfCell));
+        cells.Populates("integer").ShouldBeTrue();
+        loads.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AHalfsCellThatFailsToLoadLeavesTheCoreCellAndLoadsOnTheNextAsk()
+    {
+        var fails = true;
+        var cells = new ListCellRegistry();
+        cells.Add<NumberListCell>("integer");
+        cells.AddLazy("integer", () => true, _ => fails ? Task.FromException<Type>(new InvalidOperationException("The half did not load.")) : Task.FromResult(typeof(HalfCell)));
+
+        await Should.ThrowAsync<InvalidOperationException>(async () => await cells.CellForAsync("integer", Token));
+        cells.CellFor("integer").ShouldBe(typeof(NumberListCell));
+
+        fails = false;
+        (await cells.CellForAsync("integer", Token)).ShouldBe(typeof(HalfCell));
+    }
+
+    [Fact]
+    public async Task AHalfsCellOfATypeOfItsOwnThatFailsToLoadIsTheTextCell()
+    {
+        var cells = new ListCellRegistry();
+        cells.AddLazy("rating", () => true, _ => Task.FromException<Type>(new InvalidOperationException("The half did not load.")));
+
+        await Should.ThrowAsync<InvalidOperationException>(async () => await cells.CellForAsync("rating", Token));
+        cells.CellFor("rating").ShouldBe(typeof(TextListCell));
+    }
+
+    [Fact]
     public void ACoreTypeKeepsItsFiltersWhereTheHalfThatNamesItsOwnMayNotBe()
     {
         var enabled = false;
