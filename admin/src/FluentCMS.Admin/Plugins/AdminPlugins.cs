@@ -79,13 +79,13 @@ internal sealed class AdminPlugins(
     public bool LoadFailed(AdminPluginManifest half) => _failed.ContainsKey(half.Name);
 
     // Whether a contribution of a half that declares a permission, or none, may be shown: its plugin is enabled in the site and
-    // the user holds the permission, for some resources at least, which the half's own calls answer. The entry point of every
-    // contribution the shell draws from a manifest, such as a widget (A-22), an action (A5) or a settings page (A6), with
-    // ComponentAsync to load its class.
-    public bool Shows(AdminPluginManifest half, string? permission)
+    // the user holds the permission, with no limit to resources when the contribution asks for all of them, and otherwise for
+    // some resources at least, which the half's own calls answer. The entry point of every contribution the shell draws from
+    // a manifest, such as a widget (A-22), an action (A5) or a settings page (A6), with ComponentAsync to load its class.
+    public bool Shows(AdminPluginManifest half, string? permission, bool allResources = false)
     {
         ArgumentNullException.ThrowIfNull(half);
-        return IsAvailable(half) && (permission is null || context.AllowsForSomeResources(permission));
+        return IsAvailable(half) && context.Allows(permission, instanceOnly: false, allResources);
     }
 
     // The widgets of the home page the user may see, by the plugin's name and then in the order of its manifest: those whose
@@ -94,14 +94,14 @@ internal sealed class AdminPlugins(
     [
         .. catalog.Halves.OrderBy(half => half.Name, StringComparer.Ordinal).SelectMany(half => half.Widgets
             .Select((widget, position) => new PluginWidget(half, widget, position))
-            .Where(item => Shows(half, item.Widget.Permission) && (item.Widget.Role is null || context.HasRole(item.Widget.Role)))),
+            .Where(item => Shows(half, item.Widget.Permission, item.Widget.AllResources) && (item.Widget.Role is null || context.HasRole(item.Widget.Role)))),
     ];
 
     // The bulk actions of a content type the user may see, by the plugin's name and then in the order of its manifest.
     public IReadOnlyList<PluginBulkAction> BulkActions(string contentType) =>
     [
         .. catalog.Halves.OrderBy(half => half.Name, StringComparer.Ordinal).SelectMany(half => half.BulkActions
-            .Where(action => Shows(half, action.Permission) && (action.ContentTypes.Count == 0 || action.ContentTypes.Contains(contentType, StringComparer.Ordinal)))
+            .Where(action => Shows(half, action.Permission, action.AllResources) && (action.ContentTypes.Count == 0 || action.ContentTypes.Contains(contentType, StringComparer.Ordinal)))
             .Select(action => new PluginBulkAction(half, action))),
     ];
 
@@ -119,7 +119,7 @@ internal sealed class AdminPlugins(
     public IReadOnlyList<PluginFieldAction> FieldActions(string fieldType) =>
     [
         .. catalog.Halves.OrderBy(half => half.Name, StringComparer.Ordinal).SelectMany(half => half.FieldActions
-            .Where(action => Shows(half, action.Permission) && (action.FieldTypes.Count == 0 || action.FieldTypes.Contains(fieldType, StringComparer.Ordinal)))
+            .Where(action => Shows(half, action.Permission, action.AllResources) && (action.FieldTypes.Count == 0 || action.FieldTypes.Contains(fieldType, StringComparer.Ordinal)))
             .Select(action => new PluginFieldAction(half, action))),
     ];
 

@@ -330,7 +330,7 @@ public static class AdminPluginManifestCheck
             if (type.GetCustomAttribute<SettingsPageAttribute>() is { } settings)
             {
                 Require<IComponent>(type, $"settings page '{settings.Area}'", problems);
-                settingsPages.Add(new AdminManifestSettingsPage { Type = name, Area = settings.Area });
+                settingsPages.Add(new AdminManifestSettingsPage { Type = name, Area = settings.Area, AllResources = settings.AllResources });
             }
 
             foreach (var editor in type.GetCustomAttributes<FieldEditorAttribute>())
@@ -348,24 +348,27 @@ public static class AdminPluginManifestCheck
             if (type.GetCustomAttribute<BulkActionAttribute>() is { } bulkAction)
             {
                 Require<BulkActionBase>(type, $"bulk action '{bulkAction.Name}'", problems);
-                bulkActions.Add(new AdminManifestAction { Type = name, Name = bulkAction.Name, ContentTypes = bulkAction.ContentTypes, Permission = bulkAction.Permission });
+                RequirePermission(bulkAction.AllResources, bulkAction.Permission, $"bulk action '{bulkAction.Name}' of {name}", problems);
+                bulkActions.Add(new AdminManifestAction { Type = name, Name = bulkAction.Name, ContentTypes = bulkAction.ContentTypes, Permission = bulkAction.Permission, AllResources = bulkAction.AllResources });
             }
 
             if (type.GetCustomAttribute<FieldActionAttribute>() is { } fieldAction)
             {
                 Require<FieldActionBase>(type, $"field action '{fieldAction.Name}'", problems);
+                RequirePermission(fieldAction.AllResources, fieldAction.Permission, $"field action '{fieldAction.Name}' of {name}", problems);
                 if (fieldAction.FieldsFrom is { } from && !FieldActionSource.TryParse(from, out _, out _))
                 {
                     problems.Add($"field action '{fieldAction.Name}' of {name}: FieldsFrom '{from}' is not a read of the Management API and a member of its answer, such as ai/fields#fields");
                 }
 
-                fieldActions.Add(new AdminManifestFieldAction { Type = name, Name = fieldAction.Name, FieldTypes = fieldAction.FieldTypes, Permission = fieldAction.Permission, FieldsFrom = fieldAction.FieldsFrom });
+                fieldActions.Add(new AdminManifestFieldAction { Type = name, Name = fieldAction.Name, FieldTypes = fieldAction.FieldTypes, Permission = fieldAction.Permission, AllResources = fieldAction.AllResources, FieldsFrom = fieldAction.FieldsFrom });
             }
 
             if (type.GetCustomAttribute<DashboardWidgetAttribute>() is { } widget)
             {
                 Require<IComponent>(type, $"widget '{widget.Title}'", problems);
-                widgets.Add(new AdminManifestWidget { Type = name, Title = widget.Title, Size = widget.Size, Permission = widget.Permission, Role = widget.Role });
+                RequirePermission(widget.AllResources, widget.Permission, $"widget '{widget.Title}' of {name}", problems);
+                widgets.Add(new AdminManifestWidget { Type = name, Title = widget.Title, Size = widget.Size, Permission = widget.Permission, AllResources = widget.AllResources, Role = widget.Role });
             }
 
             foreach (var service in type.GetCustomAttributes<AdminServiceAttribute>())
@@ -609,6 +612,14 @@ public static class AdminPluginManifestCheck
     private static IEnumerable<T> Present<T>(IReadOnlyList<T> entries)
         where T : class => entries.Where(entry => entry is not null);
 
+    private static void RequirePermission(bool allResources, string? permission, string contribution, List<string> problems)
+    {
+        if (allResources && permission is null)
+        {
+            problems.Add($"{contribution}: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing");
+        }
+    }
+
     private static void Require<TBase>(Type type, string contribution, List<string> problems)
     {
         if (!typeof(TBase).IsAssignableFrom(type))
@@ -629,15 +640,15 @@ public static class AdminPluginManifestCheck
             ("route", item.Route), ("section", ManifestNames.Of(item.Section)), ("icon", item.Icon), ("order", Text(item.Order)), ("permission", item.Permission),
             ("instanceOnly", Flag(item.InstanceOnly)), ("allResources", Flag(item.AllResources)),
         ])),
-        .. Present(manifest.SettingsPages).Select(page => new Item("settings page", page.Type, "area", page.Area, [])),
+        .. Present(manifest.SettingsPages).Select(page => new Item("settings page", page.Type, "area", page.Area, [("allResources", Flag(page.AllResources))])),
         .. Present(manifest.FieldEditors).Select(editor => new Item("field editor", editor.Type, "fieldType", editor.FieldType, [])),
         .. Present(manifest.ListCells).Select(cell => new Item("list cell", cell.Type, "fieldType", cell.FieldType, [("populate", Flag(cell.Populate))])),
         .. Present(manifest.BulkActions).Select(action => new Item("bulk action", action.Type, "name", action.Name,
-            [("contentTypes", Text(action.ContentTypes)), ("permission", action.Permission)])),
+            [("contentTypes", Text(action.ContentTypes)), ("permission", action.Permission), ("allResources", Flag(action.AllResources))])),
         .. Present(manifest.FieldActions).Select(action => new Item("field action", action.Type, "name", action.Name,
-            [("fieldTypes", Text(action.FieldTypes)), ("permission", action.Permission), ("fieldsFrom", action.FieldsFrom)])),
+            [("fieldTypes", Text(action.FieldTypes)), ("permission", action.Permission), ("allResources", Flag(action.AllResources)), ("fieldsFrom", action.FieldsFrom)])),
         .. Present(manifest.Widgets).Select(widget => new Item("widget", widget.Type, "title", widget.Title,
-            [("size", ManifestNames.Of(widget.Size)), ("permission", widget.Permission), ("role", widget.Role)])),
+            [("size", ManifestNames.Of(widget.Size)), ("permission", widget.Permission), ("allResources", Flag(widget.AllResources)), ("role", widget.Role)])),
         .. Present(manifest.Services).Select(service => new Item("service", service.Type, "service", service.Service, [])),
     ];
 

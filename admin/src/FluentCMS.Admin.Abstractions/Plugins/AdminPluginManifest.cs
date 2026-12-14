@@ -194,6 +194,9 @@ public sealed record AdminManifestSettingsPage
 
     /// <summary>The settings area.</summary>
     public required string Area { get; init; }
+
+    /// <summary>Whether the user needs the area's permission with no limit to resources; see <see cref="SettingsPageAttribute.AllResources"/>.</summary>
+    public bool AllResources { get; init; }
 }
 
 /// <summary>A field editor or a list cell of an admin half, from <see cref="FieldEditorAttribute"/> or <see cref="ListCellAttribute"/>.</summary>
@@ -223,6 +226,9 @@ public sealed record AdminManifestAction
 
     /// <summary>The permission a user needs to see the action, if it needs one.</summary>
     public string? Permission { get; init; }
+
+    /// <summary>Whether the user needs the permission with no limit to resources; see <see cref="BulkActionAttribute.AllResources"/>.</summary>
+    public bool AllResources { get; init; }
 }
 
 /// <summary>A field action of an admin half, from <see cref="FieldActionAttribute"/>.</summary>
@@ -239,6 +245,9 @@ public sealed record AdminManifestFieldAction
 
     /// <summary>The permission a user needs to see the action, if it needs one.</summary>
     public string? Permission { get; init; }
+
+    /// <summary>Whether the user needs the permission with no limit to resources; see <see cref="FieldActionAttribute.AllResources"/>.</summary>
+    public bool AllResources { get; init; }
 
     /// <summary>The read whose answer names the fields the action is offered on; see <see cref="FieldActionAttribute.FieldsFrom"/>.</summary>
     public string? FieldsFrom { get; init; }
@@ -258,6 +267,9 @@ public sealed record AdminManifestWidget
 
     /// <summary>The permission a user needs to see the widget, if it needs one.</summary>
     public string? Permission { get; init; }
+
+    /// <summary>Whether the user needs the permission with no limit to resources; see <see cref="DashboardWidgetAttribute.AllResources"/>.</summary>
+    public bool AllResources { get; init; }
 
     /// <summary>The role a user needs to see the widget, if it needs one.</summary>
     public string? Role { get; init; }

@@ -1,5 +1,21 @@
 #nullable enable
 const FluentCMS.Admin.Api.ContentPage.MaxFilterIds = 99 -> int
+FluentCMS.Admin.Plugins.AdminManifestAction.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestAction.AllResources.init -> void
+FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources.init -> void
+FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources.init -> void
+FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources.init -> void
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly! assembly, string! manifestJson, System.Type? resources) -> System.Collections.Generic.IReadOnlyList<string!>!
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly! assembly, string! manifestJson, System.Type? resources) -> void
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly! assembly, string! manifestPath, System.Type? resources) -> void
+FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources.set -> void
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources.set -> void
+FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.set -> void
+FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources.set -> void

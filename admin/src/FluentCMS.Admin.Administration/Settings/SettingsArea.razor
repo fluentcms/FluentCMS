@@ -150,8 +150,10 @@ else
     // The page of the area's plugin's own half, while the half shows in the site to a caller who holds the area's permission.
     private DeclaredPage? HalfPage(SettingsAreaInfo area) =>
         area.Plugin is not { } plugin ? null
-            : Plugins.Catalog.Halves.Where(half => string.Equals(half.Name, plugin, StringComparison.Ordinal) && Plugins.Shows(half, $"settings.{Area}.manage"))
-                .SelectMany(half => half.SettingsPages.Where(page => string.Equals(page.Area, Area, StringComparison.Ordinal)).Select(page => new DeclaredPage(half, page)))
+            : Plugins.Catalog.Halves.Where(half => string.Equals(half.Name, plugin, StringComparison.Ordinal))
+                .SelectMany(half => half.SettingsPages
+                    .Where(page => string.Equals(page.Area, Area, StringComparison.Ordinal) && Plugins.Shows(half, $"settings.{Area}.manage", page.AllResources))
+                    .Select(page => new DeclaredPage(half, page)))
                 .FirstOrDefault();
 
     private string Address(bool defaults) => $"settings/{Uri.EscapeDataString(Area)}" + (defaults ? "/defaults" : "");

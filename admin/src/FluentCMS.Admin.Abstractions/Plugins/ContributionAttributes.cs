@@ -132,6 +132,13 @@ public sealed class SettingsPageAttribute : Attribute
 
     /// <summary>Gets the settings area.</summary>
     public string Area { get; }
+
+    /// <summary>
+    /// Gets or sets whether the user needs the area's permission, <c>settings.{area}.manage</c>, with no limit to resources,
+    /// as for a page whose calls refuse a grant limited to some resources, which the settings of the Management API do; for
+    /// some resources at least when <see langword="false"/>.
+    /// </summary>
+    public bool AllResources { get; set; }
 }
 
 /// <summary>Declares a <see cref="Fields.FieldEditorBase"/> as the editor of a field type of the plugin.</summary>
@@ -192,6 +199,13 @@ public sealed class BulkActionAttribute : Attribute
 
     /// <summary>Gets or sets the permission a user needs to see the action; none when <see langword="null"/>.</summary>
     public string? Permission { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user needs <see cref="Permission"/> with no limit to resources, as for an action whose calls
+    /// refuse a grant limited to some resources; for some resources at least when <see langword="false"/>. It needs a
+    /// <see cref="Permission"/>.
+    /// </summary>
+    public bool AllResources { get; set; }
 }
 
 /// <summary>Declares a <see cref="Actions.FieldActionBase"/> as an action on a field of a form.</summary>
@@ -214,6 +228,13 @@ public sealed class FieldActionAttribute : Attribute
 
     /// <summary>Gets or sets the permission a user needs to see the action; none when <see langword="null"/>.</summary>
     public string? Permission { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user needs <see cref="Permission"/> with no limit to resources, as for an action whose calls
+    /// refuse a grant limited to some resources; for some resources at least when <see langword="false"/>. It needs a
+    /// <see cref="Permission"/>.
+    /// </summary>
+    public bool AllResources { get; set; }
 
     /// <summary>
     /// Gets or sets where the form learns, before the half loads, which fields of its field types the action is offered on:
@@ -249,6 +270,13 @@ public sealed class DashboardWidgetAttribute : Attribute
 
     /// <summary>Gets or sets the permission a user needs to see the widget; none when <see langword="null"/>.</summary>
     public string? Permission { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user needs <see cref="Permission"/> with no limit to resources, as for a widget whose calls
+    /// refuse a grant limited to some resources; for some resources at least when <see langword="false"/>. It needs a
+    /// <see cref="Permission"/>.
+    /// </summary>
+    public bool AllResources { get; set; }
 
     /// <summary>Gets or sets the name of the role a user needs to see the widget; none when <see langword="null"/>.</summary>
     public string? Role { get; set; }

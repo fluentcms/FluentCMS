@@ -22,9 +22,9 @@
     }
   ],
   "settingsPages": [
-    { "type": "FluentCms_Plugin1.Admin.StarterSettingsPage", "area": "starter-plugin" }
+    { "type": "FluentCms_Plugin1.Admin.StarterSettingsPage", "area": "starter-plugin", "allResources": true }
   ],
   "widgets": [
-    { "type": "FluentCms_Plugin1.Admin.StarterWidget", "title": "Starter.Widget.Title", "size": "small", "permission": "starter-plugin.notes.manage" }
+    { "type": "FluentCms_Plugin1.Admin.StarterWidget", "title": "Starter.Widget.Title", "size": "small", "permission": "starter-plugin.notes.manage", "allResources": true }
   ]
 }
