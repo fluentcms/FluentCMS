@@ -73,6 +73,7 @@ public sealed class ReadAccessTests : AdminTestContext
     }
 
     // The roles are read beside the access: when they alone fail, the access read applies and the roles stay as they were.
+    // This case lets the two reads end in either order; the next one fixes the order in which the roles fail last.
     [Fact]
     public async Task AFailedReadOfTheRolesLeavesThemAndTheAccessApplies()
     {
@@ -85,6 +86,32 @@ public sealed class ReadAccessTests : AdminTestContext
         Context.Allows("users.manage").ShouldBeFalse();
         Context.Allows("schema.read").ShouldBeTrue();
         Context.User.ShouldNotBeNull();
+    }
+
+    // The access applies before the roles answer; a failure of the roles that comes after it leaves both as they are.
+    [Fact]
+    public async Task ARolesReadThatFailsAfterTheAccessAppliedLeavesTheRolesAndTheAccess()
+    {
+        var app = Load();
+        var user = Context.User;
+        Management.Grant(MainSite, ["schema.read"]);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == "/api/management/v1/me" ? held.Task : null;
+        Management.Answer = (_, path) => path == "me" ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) : null;
+        var changes = 0;
+        Context.Changed += () => Interlocked.Increment(ref changes);
+        Task read = Task.CompletedTask;
+
+        await app.InvokeAsync(() => { read = Context.ReadAccessAsync(); });
+        SpinWait.SpinUntil(() => Volatile.Read(ref changes) == 1, TimeSpan.FromSeconds(5)).ShouldBeTrue();
+        OnRenderer(() => Context.Allows("users.manage")).ShouldBeFalse();
+        held.SetResult();
+        await app.InvokeAsync(() => read);
+
+        Context.Allows("users.manage").ShouldBeFalse();
+        Context.Allows("schema.read").ShouldBeTrue();
+        Context.User.ShouldBe(user);
+        changes.ShouldBe(1);
     }
 
     // The reads of a new locale began before the change: they answer the access before it, and end after the read the change
