@@ -290,6 +290,27 @@ public sealed class RolePageTests : RolesTestContext
         LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"schema.read"},{"permission":"users.manage"}]""");
     }
 
+    // "Remove the limits" is not offered for such a grant, and unticking its last locale drops the limit as "Keep it without the
+    // locale limit" does: beside the same grant without a limit, it is sent once.
+    [Fact]
+    public void UntickingTheLastLocaleOfAnOldLimitOutsideContentKeepsTheGrantWithoutIt()
+    {
+        RoleOf(Reviewers)["grants"]!.AsArray().Add(Grant("schema.read", new JsonObject { ["locales"] = new JsonArray("en") }));
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        Save(app);
+        app.WaitForAssertion(() => Button(app, "Keep it without the locale limit"));
+        app.FindAll("dialog#role-drawer button").ShouldAllBe(button => button.TextContent.Trim() != "Remove the limits");
+        app.Settle();
+        app.FindAll("dialog#role-drawer input[type=checkbox]").Single(box => box.HasAttribute("checked")).Change(false);
+        app.WaitForAssertion(() => app.FindAll("dialog#role-drawer [data-outside-content]").ShouldBeEmpty());
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"schema.read"},{"permission":"users.manage"}]""");
+    }
+
     [Fact]
     public void AGrantTheCallerDoesNotHoldIsMarked()
     {
