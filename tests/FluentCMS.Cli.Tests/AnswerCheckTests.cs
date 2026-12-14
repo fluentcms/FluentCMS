@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text;
+using FluentCMS.Core.Tests.Transfer;
 using Shouldly;
 using Xunit;
 
@@ -28,7 +29,7 @@ public sealed class AnswerCheckTests : IDisposable
 
     public static TheoryData<string, string> NotTheInstances => new()
     {
-        { "export", "redirect" }, { "export", "html" }, { "export", "not a document" }, { "export", "truncated" },
+        { "export", "redirect" }, { "export", "html" }, { "export", "not a document" }, { "export", "truncated" }, { "export", "cut file" },
         { "snapshot", "redirect" }, { "snapshot", "html" }, { "snapshot", "not a document" }, { "snapshot", "truncated" },
         { "openapi", "redirect" }, { "openapi", "html" }, { "openapi", "not a document" }, { "openapi", "truncated" },
     };
@@ -214,6 +215,9 @@ public sealed class AnswerCheckTests : IDisposable
             "html" => new Answer(HttpStatusCode.OK, "text/html", Encoding.UTF8.GetBytes("<html>Sign in</html>")),
             "not a document" => new Answer(HttpStatusCode.OK, mediaType, notADocument),
             "truncated" => new Answer(HttpStatusCode.OK, mediaType, valid[..(valid.Length / 2)]),
+
+            // A zip that opens, with a file that holds more than its entry declares, which the runtime cuts at that size.
+            "cut file" => new Answer(HttpStatusCode.OK, mediaType, ZipCentralDirectory.Declare(valid, "manifest.json", 4)),
             _ => new Answer(HttpStatusCode.OK, mediaType, valid),
         };
     }
