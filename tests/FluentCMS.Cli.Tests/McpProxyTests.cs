@@ -186,6 +186,37 @@ public sealed class McpProxyTests(InstanceFixture instance) : IClassFixture<Inst
         client.Dispose();
     }
 
+    // With a slow instance the calls in flight stop at the bound, and a cancellation still gets through while it is reached.
+    [Fact]
+    public async Task TheCallsInFlightAreBoundedAndACancellationPassesTheBound()
+    {
+        var server = new HeldUntilCancelled();
+        var run = new InstanceRun(server);
+        var calls = Enumerable.Range(1, McpProxy.MaxForwards * 2).Select(id => $$"""{"jsonrpc":"2.0","id":{{id}},"method":"tools/list"}""");
+        const string Cancelled = """{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1}}""";
+
+        (await run.RunAsync(new StringReader(string.Join('\n', calls.Append(Cancelled)) + "\n"), "mcp", "--url", InstanceFixture.Url, "--token", "fcms_mk_bound")).ShouldBe(0, run.Error.ToString());
+
+        server.MostInFlight.ShouldBe(McpProxy.MaxForwards);
+        server.CancelledWhileFull.ShouldBeTrue();
+        Messages(run.Output.ToString()).Count.ShouldBe(McpProxy.MaxForwards * 2);
+    }
+
+    // Requests whose bytes together pass the bound wait, though fewer than the bound of calls are in flight.
+    [Fact]
+    public async Task TheBytesInFlightAreBounded()
+    {
+        var server = new SlowlyAnswering();
+        var run = new InstanceRun(server);
+        var padding = new string('x', (McpProxy.MaxInFlightBytes / 3) + 1024);
+        var calls = Enumerable.Range(1, 3).Select(id => $$$"""{"jsonrpc":"2.0","id":{{{id}}},"method":"tools/list","params":{"padding":"{{{padding}}}"}}""");
+
+        (await run.RunAsync(new StringReader(string.Join('\n', calls) + "\n"), "mcp", "--url", InstanceFixture.Url, "--token", "fcms_mk_bytes")).ShouldBe(0, run.Error.ToString());
+
+        server.MostInFlight.ShouldBe(2);
+        Messages(run.Output.ToString()).Count.ShouldBe(3);
+    }
+
     // Ctrl+C cancels the command, and the proxy ends the session the instance gave before it exits.
     [Fact]
     public async Task ACancelledProxyEndsItsSession()
@@ -404,6 +435,66 @@ public sealed class McpProxyTests(InstanceFixture instance) : IClassFixture<Inst
 
             await Task.Delay(Timeout.Infinite, cancellationToken);
             throw new InvalidOperationException("Not reached.");
+        }
+    }
+
+    // Holds every request until a cancellation comes, or for at most 10 seconds, and counts the requests it holds at once.
+    private sealed class HeldUntilCancelled : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _inFlight;
+        private int _most;
+
+        public int MostInFlight => Volatile.Read(ref _most);
+
+        public bool CancelledWhileFull { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            if (body.Contains("notifications/cancelled", StringComparison.Ordinal))
+            {
+                CancelledWhileFull = Volatile.Read(ref _inFlight) == McpProxy.MaxForwards;
+                _cancelled.TrySetResult();
+                return new HttpResponseMessage(HttpStatusCode.Accepted);
+            }
+
+            var inFlight = Interlocked.Increment(ref _inFlight);
+            InterlockedMax(ref _most, inFlight);
+            await Task.WhenAny(_cancelled.Task, Task.Delay(TimeSpan.FromSeconds(10), cancellationToken));
+            Interlocked.Decrement(ref _inFlight);
+            using var json = JsonDocument.Parse(body);
+            var id = json.RootElement.GetProperty("id").GetInt32();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($$$"""{"jsonrpc":"2.0","id":{{{id}}},"result":{}}""", Encoding.UTF8, "application/json") };
+        }
+    }
+
+    // Answers each request after a while, and counts the requests it holds at once.
+    private sealed class SlowlyAnswering : HttpMessageHandler
+    {
+        private int _inFlight;
+        private int _most;
+
+        public int MostInFlight => Volatile.Read(ref _most);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var inFlight = Interlocked.Increment(ref _inFlight);
+            InterlockedMax(ref _most, inFlight);
+            var body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            await Task.Delay(300, cancellationToken);
+            Interlocked.Decrement(ref _inFlight);
+            using var json = JsonDocument.Parse(body);
+            var id = json.RootElement.GetProperty("id").GetInt32();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($$$"""{"jsonrpc":"2.0","id":{{{id}}},"result":{}}""", Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private static void InterlockedMax(ref int most, int value)
+    {
+        int seen;
+        while (value > (seen = Volatile.Read(ref most)) && Interlocked.CompareExchange(ref most, value, seen) != seen)
+        {
         }
     }
 
