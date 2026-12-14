@@ -301,8 +301,9 @@ internal sealed class RoleService(
     }
 
     // For the start of the host: the roles that hold a grant outside content with a locale limit, which FCMS3053 refuses
-    // since #3609 and a role saved before still holds. The grant is kept and evaluated as it is (#3997). A role of a site is
-    // named with the site, since names repeat across sites. The JSON is read here, as PostgreSQL keeps it as jsonb.
+    // since #3609 and a role saved before still holds. The grant is kept and gives nothing, as no check outside content passes
+    // a locale (#3997). A role of a site is named with the site, since names repeat across sites. The JSON is read here, as
+    // PostgreSQL keeps it as jsonb.
     public async Task<IReadOnlyList<string>> LocaleLimitsOutsideContentAsync(CancellationToken cancellationToken)
     {
         var grants = await context.Set<RoleGrant>().AsNoTracking()
@@ -331,7 +332,7 @@ internal sealed class RoleService(
             {
                 return PermissionConstraints.FromJson(json).Locales is not null;
             }
-            catch (System.Text.Json.JsonException)
+            catch (Exception)
             {
                 return false;
             }

@@ -39,7 +39,8 @@ public sealed class LocaleLimitStartupCheckTests
             var warning = logs.Entries.Where(entry => entry.EventId.Id == AuthorizationLog.LocaleLimitsOutsideContentId).ShouldHaveSingleItem();
             warning.Level.ShouldBe(LogLevel.Warning);
             warning.State["Roles"].ShouldBe($"Media translators, Settings translators (site {DefaultSite.Id:D})");
-            warning.Message.ShouldContain("the role cannot be saved until the grant or its limit is removed");
+            warning.Message.ShouldContain("The grant is kept and gives nothing");
+            warning.Message.ShouldContain("the role cannot be saved until the grant or its limit is removed. Removing the limit gives the permission to the holders of the role.");
 
             await using var scope = second.Services.CreateAsyncScope();
             var grants = scope.ServiceProvider.GetRequiredService<CmsDbContext>().Set<RoleGrant>().Where(grant => grant.Constraints == Locales).Count();

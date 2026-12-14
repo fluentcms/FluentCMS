@@ -5,6 +5,7 @@ using FluentCMS.Events;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Identity;
 
@@ -15,7 +16,7 @@ namespace FluentCMS.Core.Identity;
 // revokes every session of the user, in the same transaction, so its access tokens stop with its cookie and refresh tokens.
 // A save that gives the user a name or an address runs under the lock of the names and checks the pair again inside its
 // transaction (IdentityChanges.RunNamingAsync).
-internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges changes, UserSessions sessions, ILookupNormalizer normalizer, TimeProvider time, SsoOptions sso, IdentityErrorDescriber? describer = null)
+internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges changes, UserSessions sessions, ILookupNormalizer normalizer, TimeProvider time, SsoOptions sso, ILogger<CmsUserStore> logger, IdentityErrorDescriber? describer = null)
     : UserOnlyStore<CmsUser, SystemDbContext, Guid, IdentityUserClaim<Guid>, IdentityUserLogin<Guid>, IdentityUserToken<Guid>>(context, describer),
       IUserRoleStore<CmsUser>
 {
@@ -250,10 +251,10 @@ internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges chan
     }
 
     public Task<FailurePlace?> TakeFailurePlaceAsync(CmsUser user, LockoutOptions lockout, CancellationToken cancellationToken) =>
-        FailurePlaces.TakeAsync(Context, user, lockout, time, cancellationToken);
+        FailurePlaces.TakeAsync(Context, user, lockout, time, logger, cancellationToken);
 
     public Task GiveBackFailurePlaceAsync(CmsUser user, FailurePlace place, bool reset, LockoutOptions lockout, CancellationToken cancellationToken) =>
-        FailurePlaces.GiveBackAsync(Context, user, place, reset, lockout, cancellationToken);
+        FailurePlaces.GiveBackAsync(Context, user, place, reset, lockout, logger, cancellationToken);
 
     public async Task RemoveRoleAsync(CmsUser user, Guid roleId, CancellationToken cancellationToken)
     {

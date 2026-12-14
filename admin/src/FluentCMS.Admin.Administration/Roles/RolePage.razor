@@ -207,7 +207,8 @@ else
             }
             @if (drawerGrant is { } limitedGrant)
             {
-                <GrantLimits @key="limitedGrant.Key" Grant="@limitedGrant" Catalogue="@catalogue" RoleSite="@RoleSite" Disabled="@busy" OnChanged="@StateHasChanged" />
+                <GrantLimits @key="limitedGrant.Key" Grant="@limitedGrant" Catalogue="@catalogue" RoleSite="@RoleSite" Disabled="@busy" OnChanged="@StateHasChanged"
+                             OnLocalesDropped="@(() => KeepWithoutLocales(limitedGrant))" />
             }
             else if (drawerPermission is { } permission)
             {
@@ -215,7 +216,8 @@ else
             }
         </ChildContent>
         <Footer>
-            @if (drawerGrant is { Constraints: not null } withLimits)
+            @* A grant with a locale limit outside content loses it only through "Keep it without the locale limit". *@
+            @if (drawerGrant is { Constraints: not null, LocalesOutsideContent: false } withLimits)
             {
                 <FlButton Variant="FlButtonVariant.Subtle" Disabled="@busy" OnClick="@(() => RemoveLimits(withLimits))">@L["Roles.Limits.Remove"]</FlButton>
             }

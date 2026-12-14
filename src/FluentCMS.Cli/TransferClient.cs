@@ -4,7 +4,9 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using FluentCMS.Content;
 using FluentCMS.Core.Diagnostics;
+using FluentCMS.Core.Transfer;
 
 namespace FluentCMS.Cli;
 
@@ -44,7 +46,7 @@ internal sealed class TransferClient : IDisposable
     public void Dispose() => _http.Dispose();
 
     // The package as the endpoint writes it, into a file beside the target that is moved over it once complete and once it
-    // opens as a zip. An answer that is not a zip, such as a proxy's sign-in page, is refused before any file is made.
+    // opens as a zip whose files each hold what their entries declare. An answer that is not a zip, such as a proxy's sign-in page, is refused before any file is made.
     public async Task ExportAsync(JsonObject body, string? site, string path, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Transfer + "export", UriKind.Relative))
@@ -190,17 +192,27 @@ internal sealed class TransferClient : IDisposable
         }
     }
 
-    // The central directory is at the end of a zip, so a package that was cut off does not open.
+    // The central directory is at the end of a zip, so a package that was cut off does not open. Each file is read through
+    // the size and CRC-32 checks of an import (#3992), so a file that does not hold what its entry declares is refused here
+    // rather than by the import that reads it later.
     private static async Task OpensAsync(string temporary, string path, CancellationToken cancellationToken)
     {
         try
         {
             await using var archive = await ZipFile.OpenReadAsync(temporary, cancellationToken);
-            _ = archive.Entries.Count;
+            foreach (var entry in archive.Entries)
+            {
+                await using var file = await PackageEntryStream.OpenAsync(entry, cancellationToken);
+                await file.CopyToAsync(Stream.Null, cancellationToken);
+            }
         }
         catch (InvalidDataException exception)
         {
             throw new CliException(CliErrorCodes.TransferAnswerUnexpected, $"the package the instance answered does not open as a zip ({exception.Message}), so {path} was not written; it may have been cut off on the way.");
+        }
+        catch (ValidationException exception)
+        {
+            throw new CliException(CliErrorCodes.TransferAnswerUnexpected, $"the package the instance answered does not hold what its zip declares ({PrintableText.Escape(exception.Errors[0].Message)}), so {path} was not written; it may have been damaged on the way.");
         }
     }
 

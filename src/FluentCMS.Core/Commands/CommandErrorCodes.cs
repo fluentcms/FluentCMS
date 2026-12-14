@@ -4,7 +4,7 @@ namespace FluentCMS.Core.Commands;
 // doctor have 3320 to 3334, those of the host here and those of the tool in CliErrorCodes, and schema apply 3335 to 3349. Of
 // the commands that administer an instance (B-91), the 335x codes are shared by the host and the tool and the 336x codes are
 // the tool's. keyring revoke has 3386 to 3388, the commands of the token keys 3390 and 3391, settings remove-area 3392 to
-// 3394, and clients remove-stale 3395 to 3398.
+// 3394, and clients remove-stale 3395 to 3399.
 internal static class CommandErrorCodes
 {
     public const string BadUsage = "FCMS3300";
@@ -52,4 +52,5 @@ internal static class CommandErrorCodes
     public const string UnknownRingKey = "FCMS3386";
     public const string DefaultRingKey = "FCMS3387";
     public const string RingKeyRevocationNotConfirmed = "FCMS3388";
+    public const string ClientRemovalFailed = "FCMS3399";
 }

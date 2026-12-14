@@ -108,7 +108,30 @@ public sealed class SearchIndexTests
         await articles.DeleteAsync(article.Id, Token);
         await articles.PurgeAsync(article.Id, Token);
         await search.PumpAsync();
+        (await search.EveryRowAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task APurgeOfALocalizedEntryLeavesNoHeadInAnyLocale()
+    {
+        await using var search = new SearchHost();
+        await search.AddLocaleAsync(DefaultSite.Id, "fr");
+        var editor = await search.EditorAsync();
+        var articles = editor.Content<Article>();
+        var article = await articles.CreateAsync(new Article { Title = "Purged words" }, Token);
+        await editor.In("fr").Content<Article>().UpdateAsync(article.Id, new Article { Title = "Mots purgés" }, 0, Token);
+        await articles.PublishAsync(article.Id, cancellationToken: Token);
+        await search.PumpAsync();
+        (await search.EveryRowAsync()).Select(entry => entry.Locale).Distinct().Order().ShouldBe(["en", "fr"]);
+
+        await articles.DeleteAsync(article.Id, Token);
+        await search.PumpAsync();
         (await search.RowsAsync()).ShouldBeEmpty();
+        (await search.EveryRowAsync()).ShouldNotBeEmpty();
+
+        await articles.PurgeAsync(article.Id, Token);
+        await search.PumpAsync();
+        (await search.EveryRowAsync()).ShouldBeEmpty();
     }
 
     [Fact]

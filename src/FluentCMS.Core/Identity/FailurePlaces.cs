@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Identity;
 
@@ -40,7 +41,7 @@ internal static class FailurePlaces
     private static readonly long TicksPerMicrosecond = FailurePlace.Precision.Ticks;
 
     // Null when the user is locked out, by another request or by a lockout that is still running, or no longer exists.
-    public static async Task<FailurePlace?> TakeAsync<TUser>(DbContext context, TUser user, LockoutOptions lockout, TimeProvider time, CancellationToken cancellationToken)
+    public static async Task<FailurePlace?> TakeAsync<TUser>(DbContext context, TUser user, LockoutOptions lockout, TimeProvider time, ILogger logger, CancellationToken cancellationToken)
         where TUser : IdentityUser<Guid>
     {
         var limit = lockout.MaxFailedAccessAttempts;
@@ -67,7 +68,7 @@ internal static class FailurePlaces
                         .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()),
                     cancellationToken) == 1)
             {
-                await RefreshAsync(context, user, cancellationToken);
+                await RefreshAsync(context, user, logger, cancellationToken);
                 return new FailurePlace(null);
             }
 
@@ -79,11 +80,11 @@ internal static class FailurePlaces
                         .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()),
                     cancellationToken) == 1)
             {
-                await RefreshAsync(context, user, cancellationToken);
+                await RefreshAsync(context, user, logger, cancellationToken);
                 return new FailurePlace(alwaysOn || user.LockoutEnabled ? end : null);
             }
 
-            if (!await RefreshAsync(context, user, cancellationToken) || (user.LockoutEnabled && user.LockoutEnd >= time.GetUtcNow()))
+            if (!await RefreshAsync(context, user, logger, cancellationToken) || (user.LockoutEnabled && user.LockoutEnd >= time.GetUtcNow()))
             {
                 return null;
             }
@@ -94,7 +95,7 @@ internal static class FailurePlaces
 
     // A right password gives its place back. With reset, as at a sign-in that needs no second factor, the count starts
     // again; without, only the place is undone. A lockout this place set is lifted, one another request set stays.
-    public static async Task GiveBackAsync<TUser>(DbContext context, TUser user, FailurePlace place, bool reset, LockoutOptions lockout, CancellationToken cancellationToken)
+    public static async Task GiveBackAsync<TUser>(DbContext context, TUser user, FailurePlace place, bool reset, LockoutOptions lockout, ILogger logger, CancellationToken cancellationToken)
         where TUser : IdentityUser<Guid>
     {
         var row = context.Set<TUser>().Where(row => row.Id == user.Id);
@@ -126,7 +127,7 @@ internal static class FailurePlaces
                 cancellationToken);
         }
 
-        await RefreshAsync(context, user, cancellationToken);
+        await RefreshAsync(context, user, logger, cancellationToken);
 
         static void StartAgain(UpdateSettersBuilder<TUser> setters) => setters
             .SetProperty(row => row.AccessFailedCount, 0)
@@ -141,8 +142,8 @@ internal static class FailurePlaces
 
     // The caller's user with what is stored, tracked again if a failed save left it detached; false when it is gone. Another
     // instance of the user that the context tracks then is detached, with any change of it unsaved, so that the caller's
-    // own can be saved later.
-    internal static async Task<bool> RefreshAsync<TUser>(DbContext context, TUser user, CancellationToken cancellationToken)
+    // own can be saved later; a change dropped that way is logged (event 9027).
+    internal static async Task<bool> RefreshAsync<TUser>(DbContext context, TUser user, ILogger logger, CancellationToken cancellationToken)
         where TUser : IdentityUser<Guid>
     {
         var entry = context.Entry(user);
@@ -150,6 +151,11 @@ internal static class FailurePlaces
         {
             if (context.ChangeTracker.Entries<TUser>().FirstOrDefault(tracked => tracked.Entity.Id == user.Id) is { } tracked)
             {
+                if (tracked.State != EntityState.Unchanged)
+                {
+                    AccountLog.UnsavedCopyDropped(logger, user.Id, tracked.State.ToString());
+                }
+
                 tracked.State = EntityState.Detached;
             }
 

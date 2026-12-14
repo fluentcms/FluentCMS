@@ -16,6 +16,10 @@
     <ProjectReference Include="../../samples/Blog/Blog.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../FluentCMS.Core.Tests/Transfer/ZipCentralDirectory.cs" Link="Transfer/ZipCentralDirectory.cs" />
+  </ItemGroup>
+
   <!-- Built first and never loaded: the tests start it as the tool does, from its own output folder. -->
   <ItemGroup>
     <ProjectReference Include="../FluentCMS.Cli.Tests.Host/FluentCMS.Cli.Tests.Host.csproj" ReferenceOutputAssembly="false" />

@@ -73,13 +73,13 @@ internal static class SqlServerPool
         var renamed = $"t_{Guid.NewGuid():N}";
         if (!TryRename(admin, name, renamed))
         {
-            Drop(admin, name);
+            TryDrop(admin, name);
             return;
         }
 
         if (!HasTheTemplatesOptions(admin, renamed))
         {
-            Drop(admin, renamed);
+            TryDrop(admin, renamed);
             return;
         }
 
@@ -93,7 +93,21 @@ internal static class SqlServerPool
         }
         else
         {
-            Drop(admin, renamed);
+            TryDrop(admin, renamed);
+        }
+    }
+
+    // A drop that fails leaves the database on the server, which the container goes with, and is not the releasing test's
+    // failure, so it is only reported.
+    private static void TryDrop(string admin, string name)
+    {
+        try
+        {
+            Drop(admin, name);
+        }
+        catch (SqlException exception)
+        {
+            Xunit.TestContext.Current.SendDiagnosticMessage($"The test database {name} was not dropped: {exception.Message}");
         }
     }
 

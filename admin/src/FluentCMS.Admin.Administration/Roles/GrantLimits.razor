@@ -71,6 +71,11 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
+    // Raised in place of a change when the last locale of a limit outside content is unticked: the page drops the limit as
+    // "Keep it without the locale limit" does.
+    [Parameter]
+    public EventCallback OnLocalesDropped { get; set; }
+
     private string? Type => GrantCatalogue.ContentTypeOf(Grant.Permission);
 
     // A limit to sites narrows a role of every site only, to sites where the caller manages roles.
@@ -153,6 +158,11 @@
         IReadOnlyList<string> next = on
             ? stored.Any(item => Same(member, item, value)) ? stored : [.. stored, value]
             : [.. stored.Where(item => !Same(member, item, value))];
+        if (member == Locales && next.Count == 0 && Grant.LocalesOutsideContent && OnLocalesDropped.HasDelegate)
+        {
+            return OnLocalesDropped.InvokeAsync();
+        }
+
         return SetAsync(member, next.Count == 0 ? null : new JsonArray([.. next.Select(item => (JsonNode)JsonValue.Create(item))]));
     }
 
