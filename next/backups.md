@@ -12,6 +12,15 @@ A backup of a FluentCMS instance is its database and its media files, taken toge
 
 `fluentcms export` and `POST /api/management/v1/transfer/export` write a package of one site: its content, settings and, when asked, its roles and media files. It is for moving content between instances, such as from staging to production. It leaves out users, members, API keys, the activity log, versions, schedules, the trash and the key ring, so an instance rebuilt from packages has none of them. Use the backups below to recover an instance, and packages to move content. An export reads its entries from one snapshot of the database, which it holds for `FluentCms:Transfer:ExportSnapshotTimeout` (1 hour) at most from the start, however steadily the package is read: an export of a large site over a slow link that takes longer is stopped, the download ends with a reset connection, and no package is left. `fluentcms export --url` then fails with `FCMS3252`, the instance stopped answering, and only the server's log says why (warning 9190, which names the option); `fluentcms export` run in the host fails with a cancellation that names the option. Raise the option for such an export, as `FluentCms__Transfer__ExportSnapshotTimeout=02:00:00`.
 
+### Version numbers after an import
+
+A package carries each locale's current draft and published state and their version numbers, not its history, so an imported entry starts a history of its own:
+
+- An entry the instance does not have is created with at most two versions: the published state, then the draft when it differs from the published state or is numbered after it, as a discarded draft is. They take the package's numbers, so an entry published at version 3 with a draft at version 5 has versions 3 and 5 and none before. Its draft version always names a version of its history, a second export gives the package's numbers again, and an `ETag` a client holds from the source stays valid.
+- Where the numbers cannot be laid out so, as when a hook writes more versions during the import, the entry keeps the numbers its writes gave it, counting from 1.
+- An entry the instance already has keeps its own numbering: the import writes it as any update would, so its versions advance from the ones it had, and a locale the package does not name advances with the fields it shares.
+- An entry the instance has as the package has it is skipped and keeps its versions.
+
 ## SQLite
 
 A host on SQLite is backed up and restored with the `fluentcms` tool, in project mode: the tool builds the host and runs the command inside it, with its configuration and plugins.
