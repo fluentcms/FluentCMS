@@ -29,4 +29,8 @@ public interface IStorageConventions
     // Every Guid id that EF generates, on system and content tables: its value generator, whose values should rise in
     // the order the provider sorts its uuid type, so that inserts append to the primary key. An id the code sets stays.
     void ConfigureKey(PropertyBuilder key);
+
+    // The precision and scale the provider gives the column of a decimal field that names neither, such as decimal(18,2) on
+    // SQL Server; null where that column keeps any decimal. Validation refuses a value the column cannot hold.
+    (int Precision, int Scale)? DefaultDecimal => null;
 }

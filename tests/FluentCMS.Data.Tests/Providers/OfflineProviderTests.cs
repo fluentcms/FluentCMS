@@ -1,7 +1,9 @@
 using System.Data.SqlTypes;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
+using FluentCMS.Content;
 using FluentCMS.Core.Caching;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.Storage;
@@ -337,6 +339,32 @@ public partial class OfflineProviderTests
         model.FindEntityType("cms_post")!.FindProperty("metadata")!.GetCollation().ShouldBeNull();
         model.FindEntityType(typeof(Document).FullName!)!.FindProperty(nameof(Document.Type))!.GetCollation().ShouldBeNull();
         ContentScript(sqlServer).ShouldContain("[contact] nvarchar(254) COLLATE Latin1_General_100_BIN2 NULL");
+    }
+
+    // The digits validation holds a decimal field with no precision to must be those of the column EF creates (#4112).
+    [Fact]
+    public void ADecimalWithNoPrecisionIsHeldToTheColumnOfTheProvider()
+    {
+        var schema = SampleSchema.NewBuilder().AddCollection("post", type => type.Field("price", "decimal")).Build();
+        using var postgreSql = PostgreSql(schema);
+        using var sqlServer = SqlServer(schema);
+
+        postgreSql.GetRequiredService<IDataProvider>().Conventions.DefaultDecimal.ShouldBeNull();
+        ContentScript(postgreSql).ShouldContain("price numeric,");
+        sqlServer.GetRequiredService<IDataProvider>().Conventions.DefaultDecimal.ShouldBe((18, 2));
+        ContentScript(sqlServer).ShouldContain("[price] decimal(18,2) NULL");
+
+        var type = schema.FindContentType("post")!;
+        var canonicalizer = sqlServer.GetRequiredService<EntryCanonicalizer>();
+        canonicalizer.Canonicalize(type, new() { ["price"] = 1.20m }, (_, _) => false)["price"].ShouldBe(1.2m);
+        var refused = Should.Throw<ValidationException>(() => canonicalizer.Canonicalize(type, new() { ["price"] = 1.2345m }, (_, _) => false));
+        refused.Errors.ShouldHaveSingleItem().Message.ShouldBe("The value has 4 decimal places, more than the 2 the field allows.");
+        Should.Throw<ValidationException>(() => canonicalizer.Canonicalize(type, new() { ["price"] = 12345678901234567m }, (_, _) => false))
+            .Errors.ShouldHaveSingleItem().Message.ShouldBe("The value has more than the 18 significant digits the field allows.");
+        canonicalizer.TryRead(type.FindField("price")!, 1.2345m, out var stored).ShouldBeTrue();
+        stored.ShouldBe(1.2345m);
+
+        postgreSql.GetRequiredService<EntryCanonicalizer>().Canonicalize(type, new() { ["price"] = 1.2345m }, (_, _) => false)["price"].ShouldBe(1.2345m);
     }
 
     [Fact]

@@ -7,7 +7,7 @@ namespace FluentCMS.Cli;
 
 // The commands that administer an instance (B-91). In project mode they run inside the host as the system with the Cli
 // origin; with --url they call the Management API with the key of --token, as that key's principal. `user create`,
-// `user reset-password`, `jobs run`, `seed`, the `settings` commands, `keyring reprotect` and the `keys` commands run in the host only, and `mcp`
+// `user reset-password`, `jobs run`, `seed`, the `settings` commands, the `keyring` commands and the `keys` commands run in the host only, and `mcp`
 // reaches a running instance only.
 internal sealed partial class CommandLine
 {
@@ -254,9 +254,10 @@ internal sealed partial class CommandLine
         return command;
     }
 
-    private Command Keyring() => new("keyring", "The Data Protection key ring: protect every stored value again under its current key, in the host project.")
+    private Command Keyring() => new("keyring", "The Data Protection key ring: protect every stored value again under its current key, or revoke older keys, in the host project.")
     {
         KeyringReprotect(),
+        KeyringRevoke(),
     };
 
     private Command KeyringReprotect()
@@ -264,6 +265,17 @@ internal sealed partial class CommandLine
         var command = new Command("reprotect", "Protects every stored value that Data Protection protects in place, the secret settings, webhook secrets and headers and the media signing key, again under the current default key of the key ring and names that key, and counts the token keys still under an older one; run it before removing a previous ring certificate. In the host project only.");
         var project = ProjectOptions.AddTo(command);
         command.SetAction((result, cancellationToken) => HandOverAsync(result, project, ["keyring", "reprotect"], cancellationToken));
+        return command;
+    }
+
+    private Command KeyringRevoke()
+    {
+        var key = Text("--key", "The id of the key to revoke.", "key-id");
+        var unencrypted = new Option<bool>("--unencrypted") { Description = "Every key stored unencrypted and not revoked, as the startup report counts them." };
+        var yes = new Option<bool>("--yes") { Description = "Revokes the keys. Without it the command revokes nothing." };
+        var command = new Command("revoke", "Revokes a key of the Data Protection key ring, named by --key, or every key stored unencrypted and not revoked with --unencrypted, so that nothing protected under it is accepted any more; without --yes it only names the keys. Refuses the default key. Run 'keyring reprotect' until it ends with exit code 0 first. In the host project only.") { key, unencrypted, yes };
+        var project = ProjectOptions.AddTo(command);
+        command.SetAction((result, cancellationToken) => HandOverAsync(result, project, ["keyring", "revoke", .. Value(result, key), .. Flag(result, unencrypted), .. Flag(result, yes)], cancellationToken));
         return command;
     }
 

@@ -30,6 +30,7 @@ internal static class CommandRegistry
         new SettingsReprotectCommand(),
         new SettingsRemoveAreaCommand(),
         new KeyringReprotectCommand(),
+        new KeyringRevokeCommand(),
         new KeysListCommand(),
         new KeysRotateCommand(),
         new KeysRevokeCommand(),

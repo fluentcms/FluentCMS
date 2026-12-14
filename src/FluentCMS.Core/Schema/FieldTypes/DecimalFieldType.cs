@@ -65,8 +65,11 @@ internal sealed class DecimalFieldType()
     private static string? Fits(decimal number, SchemaField field)
     {
         var precision = SettingValues.Int(field, FieldSettings.Precision);
-        var scale = SettingValues.Int(field, FieldSettings.Scale) ?? (precision is null ? null : 0);
+        return Fits(number, precision, SettingValues.Int(field, FieldSettings.Scale) ?? (precision is null ? null : 0));
+    }
 
+    internal static string? Fits(decimal number, int? precision, int? scale)
+    {
         var fraction = (decimal.GetBits(number)[3] >> 16) & 0xFF;
         var whole = decimal.Truncate(Math.Abs(number));
         var wholeDigits = whole == 0 ? 0 : whole.ToString(CultureInfo.InvariantCulture).Length;
