@@ -178,16 +178,18 @@
             return;
         }
 
+        // The action and the entry as sent: a switch while the request runs must not change what is reported.
+        var (sent, target) = (action, Entry);
         busy = true;
         (error, problem) = (null, null);
         try
         {
-            var answer = await Client.ScheduleEntryAsync(Type, Entry.Id, action, moment, Formats.ZoneId, Site, Locale, CancellationToken.None);
-            var entry = action == Publish ? Entry with { ScheduledPublishAt = answer.RunAt } : Entry with { ScheduledUnpublishAt = answer.RunAt };
+            var answer = await Client.ScheduleEntryAsync(Type, target.Id, sent, moment, Formats.ZoneId, Site, Locale, CancellationToken.None);
+            var entry = sent == Publish ? target with { ScheduledPublishAt = answer.RunAt } : target with { ScheduledUnpublishAt = answer.RunAt };
             open = false;
             Toasts.Show(new FlToastMessage
             {
-                Title = L[$"Content.Schedule.Done.{action}", DashboardTime.FullDayAndTime(Formats, L, answer.RunAt), Formats.ZoneId],
+                Title = L[$"Content.Schedule.Done.{sent}", DashboardTime.FullDayAndTime(Formats, L, answer.RunAt), Formats.ZoneId],
                 Tone = FlTone.Success,
             });
             await OnScheduled.InvokeAsync(entry);

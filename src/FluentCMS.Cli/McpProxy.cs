@@ -24,6 +24,15 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
     // Standard input ends when the client stops the proxy; the calls in flight have this long to answer, then are cancelled.
     public static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(30);
 
+    // With a slow instance, messages wait in the proxy rather than pile up: at most this many calls run at once, and the
+    // lines read and not yet answered hold at most this many bytes, past which standard input is not read. A line always
+    // fits when nothing else is held.
+    public const int MaxForwards = 16;
+    public const int MaxInFlightBytes = 2 * MaxMessageBytes;
+
+    // A cancellation is forwarded at once, past both bounds, so that it reaches the instance while the calls it cancels run.
+    public const int MaxCancellations = 4;
+
     private const string SessionHeader = "Mcp-Session-Id";
     private const string ProtocolHeader = "MCP-Protocol-Version";
     private const int InternalError = -32603;
@@ -31,6 +40,13 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
 
     private readonly SemaphoreSlim _writing = new(1, 1);
     private readonly TimeSpan _drainTimeout = drainTimeout ?? DrainTimeout;
+    private readonly Lock _gate = new();
+    private readonly Queue<Pending> _queued = new();
+    private readonly List<Task> _forwarding = [];
+    private TaskCompletionSource _room = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _running;
+    private int _cancelling;
+    private long _bytes;
     private string? _session;
     private string? _protocol;
     private CliException? _fatal;
@@ -41,9 +57,9 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var stopped = Task.Delay(Timeout.Infinite, stop.Token);
-        List<Task> forwarding = [];
 
-        // Messages are forwarded as they come, so that a cancellation reaches the instance while a call is running.
+        // Messages are forwarded as they come, within the bounds, so that a cancellation reaches the instance while a call
+        // is running.
         while (await ReadLineAsync(input, stopped, stop.Token) is { } line)
         {
             if (line.TooLong)
@@ -52,12 +68,17 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
             }
             else if (line.Text.Trim().Length > 0)
             {
-                forwarding.RemoveAll(task => task.IsCompleted);
-                forwarding.Add(ForwardAsync(line.Text, stop));
+                var pending = new Pending(line.Text, Sent.Of(line.Text), Encoding.UTF8.GetByteCount(line.Text));
+                if (!await WaitForRoomAsync(pending, stopped))
+                {
+                    break;
+                }
+
+                Start(Admit(pending), stop);
             }
         }
 
-        await DrainAsync(forwarding, stop);
+        await DrainAsync(stop);
         if (_fatal is { } fatal)
         {
             await WriteErrorAsync(fatal.Message);
@@ -68,9 +89,127 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
         return cancellationToken.IsCancellationRequested ? ExitCodes.Failure : ExitCodes.Success;
     }
 
-    private async Task DrainAsync(List<Task> forwarding, CancellationTokenSource stop)
+    private bool HasRoom(Pending pending) => pending.Sent.IsCancellation
+        ? _cancelling < MaxCancellations
+        : _bytes == 0 || _bytes + pending.Bytes <= MaxInFlightBytes;
+
+    // False when the proxy stops first.
+    private async Task<bool> WaitForRoomAsync(Pending pending, Task stopped)
     {
-        var all = Task.WhenAll(forwarding);
+        while (true)
+        {
+            Task room;
+            lock (_gate)
+            {
+                if (HasRoom(pending))
+                {
+                    return true;
+                }
+
+                room = _room.Task;
+            }
+
+            if (await Task.WhenAny(room, stopped) == stopped)
+            {
+                return false;
+            }
+        }
+    }
+
+    // The messages that may start now: a cancellation at once, and a call in turn while fewer than MaxForwards run.
+    private List<Pending> Admit(Pending? pending)
+    {
+        lock (_gate)
+        {
+            List<Pending> starting = [];
+            if (pending is { Sent.IsCancellation: true })
+            {
+                _cancelling++;
+                starting.Add(pending);
+            }
+            else if (pending is not null)
+            {
+                _bytes += pending.Bytes;
+                _queued.Enqueue(pending);
+            }
+
+            while (_running < MaxForwards && _queued.TryDequeue(out var next))
+            {
+                _running++;
+                starting.Add(next);
+            }
+
+            return starting;
+        }
+    }
+
+    private void Start(List<Pending> starting, CancellationTokenSource stop)
+    {
+        foreach (var pending in starting)
+        {
+            var task = ForwardInTurnAsync(pending, stop);
+            lock (_gate)
+            {
+                _forwarding.RemoveAll(running => running.IsCompleted);
+                _forwarding.Add(task);
+            }
+        }
+    }
+
+    private async Task ForwardInTurnAsync(Pending pending, CancellationTokenSource stop)
+    {
+        try
+        {
+            await ForwardAsync(pending.Line, pending.Sent, stop);
+        }
+        finally
+        {
+            TaskCompletionSource room;
+            lock (_gate)
+            {
+                if (pending.Sent.IsCancellation)
+                {
+                    _cancelling--;
+                }
+                else
+                {
+                    _running--;
+                    _bytes -= pending.Bytes;
+                }
+
+                room = _room;
+                _room = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+
+            room.TrySetResult();
+            Start(Admit(null), stop);
+        }
+    }
+
+    // Every message read is forwarded and answered, the ones still queued too.
+    private async Task WhenIdleAsync()
+    {
+        while (true)
+        {
+            Task[] forwarding;
+            lock (_gate)
+            {
+                _forwarding.RemoveAll(task => task.IsCompleted);
+                if (_forwarding.Count == 0 && _queued.Count == 0)
+                {
+                    return;
+                }
+
+                forwarding = [.. _forwarding];
+            }
+
+            await Task.WhenAll(forwarding);
+        }
+    }
+
+    private async Task DrainAsync(CancellationTokenSource stop)
+    {
+        var all = WhenIdleAsync();
         if (!stop.IsCancellationRequested)
         {
             using var timer = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
@@ -78,7 +217,12 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
             await timer.CancelAsync();
             if (!finished && !stop.IsCancellationRequested)
             {
-                var running = forwarding.Count(task => !task.IsCompleted);
+                int running;
+                lock (_gate)
+                {
+                    running = _running + _cancelling + _queued.Count;
+                }
+
                 await WriteErrorAsync(string.Create(
                     CultureInfo.InvariantCulture,
                     $"note: standard input ended, and {(running == 1 ? "1 call" : $"{running} calls")} still running after {_drainTimeout.TotalSeconds:0.#} seconds {(running == 1 ? "was" : "were")} cancelled."));
@@ -103,10 +247,8 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
         }
     }
 
-    private async Task ForwardAsync(string line, CancellationTokenSource stop)
+    private async Task ForwardAsync(string line, Sent sent, CancellationTokenSource stop)
     {
-        var sent = Sent.Of(line);
-
         // The requests answered so far, so that a failure after an answer was written errs only for the others.
         var answered = new HashSet<string>(StringComparer.Ordinal);
         try
@@ -425,9 +567,11 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
         }
     }
 
+    private sealed record Pending(string Line, Sent Sent, int Bytes);
+
     // What the proxy reads of a message it forwards: the ids of its requests, whose answers it waits for, whether it is a
-    // batch, and whether it is initialize.
-    private sealed record Sent(IReadOnlyList<JsonElement> Ids, bool IsBatch, bool IsInitialize)
+    // batch, whether it is initialize, and whether it is a cancellation.
+    private sealed record Sent(IReadOnlyList<JsonElement> Ids, bool IsBatch, bool IsInitialize, bool IsCancellation = false)
     {
         public static Sent Of(string line)
         {
@@ -440,7 +584,8 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
                 return new Sent(
                     [.. requests.Select(item => item.GetProperty("id").Clone())],
                     root.ValueKind == JsonValueKind.Array,
-                    requests.Any(item => ManagementClient.Text(item, "method") == "initialize"));
+                    requests.Any(item => ManagementClient.Text(item, "method") == "initialize"),
+                    root.ValueKind == JsonValueKind.Object && !root.TryGetProperty("id", out _) && ManagementClient.Text(root, "method") == "notifications/cancelled");
             }
             catch (JsonException)
             {

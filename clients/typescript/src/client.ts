@@ -8,7 +8,7 @@ export interface ClientOptions {
   // The headers of every request, such as the key or the bearer token: { Authorization: "ApiKey ..." }.
   headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>);
   fetch?: typeof fetch;
-  // Aborts a request, and the read of its answer, after this many milliseconds; a request has no limit when left out.
+  // Aborts a request, the resolution of its headers and the read of its answer, after this many milliseconds; a request has no limit when left out.
   timeoutMs?: number;
 }
 
@@ -118,28 +118,28 @@ export class FluentCmsClient {
   async #send(method: string, path: string, query: Query | undefined, options: RequestOptions | undefined, content?: Record<string, unknown>, version?: number): Promise<{ status: number; empty: boolean; value: unknown }> {
     const queryString = query ? toQueryString(query) : "";
     const url = new URL(queryString.length > 0 ? `${path}?${queryString}` : path, this.#baseUrl);
-    const headers: Record<string, string> = { Accept: "application/json", ...(await this.#resolveHeaders()) };
-    if (content !== undefined) {
-      headers["Content-Type"] = "application/json";
-    }
-
-    if (version !== undefined) {
-      headers["If-Match"] = `"${version}"`;
-    }
-
-    const init: RequestInit = { method, headers };
-    if (content !== undefined) {
-      init.body = JSON.stringify(content);
-    }
-
     const limit = this.#limit(options?.signal);
-    if (limit.signal !== undefined) {
-      init.signal = limit.signal;
-    }
-
     let response: Response;
     let text: string;
     try {
+      const headers: Record<string, string> = { Accept: "application/json", ...(await this.#resolveHeaders(limit.signal)) };
+      if (content !== undefined) {
+        headers["Content-Type"] = "application/json";
+      }
+
+      if (version !== undefined) {
+        headers["If-Match"] = `"${version}"`;
+      }
+
+      const init: RequestInit = { method, headers };
+      if (content !== undefined) {
+        init.body = JSON.stringify(content);
+      }
+
+      if (limit.signal !== undefined) {
+        init.signal = limit.signal;
+      }
+
       response = await this.#fetch(url, init);
       text = await response.text();
     } finally {
@@ -187,9 +187,30 @@ export class FluentCmsClient {
     };
   }
 
-  async #resolveHeaders(): Promise<Record<string, string>> {
+  // A signal that aborts while the headers resolve rejects at once, so a late answer of the provider sends nothing.
+  async #resolveHeaders(signal: AbortSignal | undefined): Promise<Record<string, string>> {
+    signal?.throwIfAborted();
     const headers = this.#headers;
-    return typeof headers === "function" ? await headers() : headers ?? {};
+    if (typeof headers !== "function") {
+      return headers ?? {};
+    }
+
+    if (signal === undefined) {
+      return await headers();
+    }
+
+    let abort = () => {};
+    const aborted = new Promise<never>((_resolve, reject) => {
+      abort = () => reject(signal.reason);
+      signal.addEventListener("abort", abort, { once: true });
+    });
+    try {
+      const resolved = await Promise.race([headers(), aborted]);
+      signal.throwIfAborted();
+      return resolved;
+    } finally {
+      signal.removeEventListener("abort", abort);
+    }
   }
 }
 
