@@ -368,6 +368,29 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
+    public async Task AnEntryThatIsGoneShowsAsNotFoundIsNotCountedAsFailedAndLeavesTheSelection()
+    {
+        Outcomes[2] = Failed(404, "FCMS2412", "There is no article.");
+        Outcomes[3] = Failed(404, "FCMS3104", "A hook found nothing.");
+        var app = Load();
+
+        var run = Run(app, Publish(4, BulkOperation.Delete, "Move to trash"));
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 1 failed."));
+        var gone = "1 were not found and are no longer selected.";
+        Alert(app, "Done: 2 succeeded, 1 failed.").TextContent.ShouldContain(gone);
+        announcer.Messages[^1].ShouldBe($"Done: 2 succeeded, 1 failed. {gone}");
+        ShowAll(app);
+        ResultRow(app, "Entry 2").TextContent.ShouldContain("Not found");
+        ResultRow(app, "Entry 2").QuerySelector(".fl-badge--danger").ShouldBeNull();
+        ResultRow(app, "Entry 3").TextContent.ShouldContain("Failed");
+
+        Close(app);
+
+        (await Ended(run)).ShouldNotBeNull().Left.ShouldBe([(Id(3), "Entry 3")]);
+    }
+
+    [Fact]
     public async Task ASecondRunCannotStartWhileOneGoesOn()
     {
         var app = Load();

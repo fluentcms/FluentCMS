@@ -115,10 +115,11 @@ internal sealed partial class ContentService
     }
 
     // The refusals of the single call, with the codes its problem details carry; the HTTP layer adds the status and the title.
-    // Any other exception is not one to report.
+    // An entry that is gone, or that the principal cannot reach, has a code of its own rather than the 404 a hook may also
+    // give, so a client can drop it from what it holds. Any other exception is not one to report.
     internal static BulkProblem? ProblemOf(Exception exception) => exception switch
     {
-        EntryNotFoundException => new BulkProblem(ApiErrorCodes.NotFound, exception.Message),
+        EntryNotFoundException => new BulkProblem(ContentErrorCodes.EntryGone, exception.Message),
         ContentAccessDeniedException => new BulkProblem(ApiErrorCodes.Forbidden, exception.Message),
         VersionConflictException conflict => new BulkProblem(ApiErrorCodes.VersionConflict, conflict.Message) { Current = conflict.Current },
         ValidationException validation => new BulkProblem(

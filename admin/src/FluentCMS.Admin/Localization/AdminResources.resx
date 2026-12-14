@@ -1852,6 +1852,9 @@
   <data name="Content.Bulk.Status.duplicate" xml:space="preserve">
     <value>Named twice</value>
   </data>
+  <data name="Content.Bulk.Status.gone" xml:space="preserve">
+    <value>Not found</value>
+  </data>
   <data name="Content.Bulk.Status.notRun" xml:space="preserve">
     <value>Not run</value>
   </data>
@@ -1878,6 +1881,9 @@
   </data>
   <data name="Content.Bulk.EveryLocale" xml:space="preserve">
     <value>In every locale: each entry goes to the trash with all its translations.</value>
+  </data>
+  <data name="Content.Bulk.Gone" xml:space="preserve">
+    <value>{0} were not found and are no longer selected.</value>
   </data>
   <data name="Content.Bulk.Unconfirmed" xml:space="preserve">
     <value>{0} were sent without an answer and may have been done; check them before acting on them again.</value>

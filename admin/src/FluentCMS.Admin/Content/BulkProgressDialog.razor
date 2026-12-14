@@ -29,7 +29,7 @@
                     @if (progress.Ended)
                     {
                         <FlAlert Tone="@(progress.Failed + progress.Unconfirmed > 0 || progress.Stopping ? FlTone.Warning : FlTone.Success)"
-                                 Title="@progress.Outcome()" ChildContent="@Text(progress.UnconfirmedText())" />
+                                 Title="@progress.Outcome()" ChildContent="@Text(progress.Details())" />
                     }
                     else if (asking)
                     {
@@ -319,7 +319,7 @@
     {
         BulkStatuses.NotConfirmed => FlTone.Warning,
         _ when result.Problem is not null => FlTone.Danger,
-        BulkStatuses.NotRun or BulkStatuses.Duplicate => FlTone.Neutral,
+        BulkStatuses.NotRun or BulkStatuses.Duplicate or BulkStatuses.Gone => FlTone.Neutral,
         _ => FlTone.Success,
     };
 

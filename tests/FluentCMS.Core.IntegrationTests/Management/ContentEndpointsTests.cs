@@ -472,8 +472,8 @@ public sealed class ContentEndpointsTests(ManagementFixture fixture) : IClassFix
         items.Select(item => item!["status"]!.GetValue<string>()).ShouldBe(["succeeded", "duplicate", "failed"]);
         items[0]!["version"]!.GetValue<int>().ShouldBe(2);
         items[2]!["problem"]!["status"]!.GetValue<int>().ShouldBe(404);
-        items[2]!["problem"]!["code"]!.GetValue<string>().ShouldBe("FCMS3104");
-        items[2]!["problem"]!["type"]!.GetValue<string>().ShouldBe("urn:fluentcms:error:FCMS3104");
+        items[2]!["problem"]!["code"]!.GetValue<string>().ShouldBe("FCMS2412");
+        items[2]!["problem"]!["type"]!.GetValue<string>().ShouldBe("urn:fluentcms:error:FCMS2412");
         items[2]!["problem"]!.AsObject().ContainsKey("traceId").ShouldBeFalse();
         (await fixture.GetAsync($"page/{id}")).Json["title"]!.GetValue<string>().ShouldBe("Patched");
     }
