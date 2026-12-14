@@ -16,6 +16,9 @@ public sealed class SqlServerStorageConventions : StorageConventions
     // For a comparison that ignores case on purpose, such as the search of the member list.
     internal const string CaseInsensitiveCollation = "Latin1_General_100_CI_AS";
 
+    // EF Core's default for a decimal without a precision, which the content tables of such fields have.
+    public override (int Precision, int Scale)? DefaultDecimal => (18, 2);
+
     // datetimeoffset keeps the offset it is given, so a date would read back in the writer's offset.
     public override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcConverter>();

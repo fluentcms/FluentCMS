@@ -17,6 +17,8 @@ public class StorageConventions : IStorageConventions
 
     public virtual bool ReordersJson => false;
 
+    public virtual (int Precision, int Scale)? DefaultDecimal => null;
+
     public virtual void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
     }
