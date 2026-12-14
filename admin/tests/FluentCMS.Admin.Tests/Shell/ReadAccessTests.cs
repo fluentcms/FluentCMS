@@ -151,8 +151,28 @@ public sealed class ReadAccessTests : AdminTestContext
         Context.SchemaRefused.ShouldBeFalse();
     }
 
+    // A schema that fails keeps its types the new access still lets the user read, and only those.
     [Fact]
-    public async Task ALaterReadThatFailsLeavesAnEarlierOneThatEndsAfterItToApply()
+    public async Task ASchemaThatFailsLosesTheTypesTheNewAccessDoesNotLetTheUserRead()
+    {
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.SetTypes(MainSite, Type("article"), Type("tag"));
+        var app = Load();
+        Context.Schema.ShouldNotBeNull().Types.Select(type => type.Name).ShouldBe(["article", "tag"]);
+        Management.Access[MainSite]["types"]!.AsObject().Remove("tag");
+        Management.Answer = (_, path) => path == "schema" ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) : null;
+
+        await app.InvokeAsync(() => Context.ReadAccessAsync());
+
+        Context.Schema.ShouldNotBeNull().Types.Select(type => type.Name).ShouldBe(["article"]);
+        Context.MayRead("tag").ShouldBeFalse();
+        Context.SchemaRefused.ShouldBeFalse();
+    }
+
+    // An earlier read that ends after a later one failed may have read the access before the later change: the access is read
+    // again, and that read applies.
+    [Fact]
+    public async Task AnEarlierReadThatEndsAfterALaterOneFailedReadsAgain()
     {
         var app = Load();
         var held = new TaskCompletionSource();
@@ -168,6 +188,31 @@ public sealed class ReadAccessTests : AdminTestContext
         held.SetResult();
         await app.InvokeAsync(() => older);
 
+        Context.Allows("schema.read").ShouldBeTrue();
+        Context.Allows("users.manage").ShouldBeFalse();
+        Management.Count("me/access").ShouldBe(4);
+    }
+
+    // And where that read fails too, the access stays as it was rather than take what the earlier read answered.
+    [Fact]
+    public async Task AnEarlierReadThatEndsAfterALaterOneFailedDoesNotApply()
+    {
+        Management.Grant(MainSite, ["schema.read"]);
+        var app = Load();
+        var held = new TaskCompletionSource();
+        var reads = 0;
+        Management.HoldPath = path => path == "/api/management/v1/me/access" && ++reads == 1 ? held.Task : null;
+        var answers = 0;
+        Management.Answer = (_, path) => path == "me/access" && ++answers != 2 ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) : null;
+        Task older = Task.CompletedTask;
+        await app.InvokeAsync(() => { older = Context.ReadAccessAsync(); });
+        await app.InvokeAsync(() => Context.ReadAccessAsync());
+
+        Management.Grant(MainSite, ["schema.read", "users.manage"]);
+        held.SetResult();
+        await app.InvokeAsync(() => older);
+
+        answers.ShouldBe(3);
         Context.Allows("schema.read").ShouldBeTrue();
         Context.Allows("users.manage").ShouldBeFalse();
     }

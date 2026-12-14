@@ -53,6 +53,10 @@ internal sealed class AdminContext(
     private int _accessReads;
     private int _accessReadApplied;
 
+    // The newest read of ReadAccessAsync whose access failed: an older one may have read the access before the change of roles
+    // it was for.
+    private int _accessReadFailed;
+
     // The reads of ReadAccessAsync and ReadPluginsAsync that applied. The reads of a site or a new locale began before such a
     // read, and what they read is older: they leave what it applied.
     private int _accessApplied;
@@ -259,8 +263,10 @@ internal sealed class AdminContext(
     // After a change of the caller's own roles (spec 4.15), so that the gates and the menu follow what it may now do without a
     // reload: the user's roles, and the access and the schema of the content locale, are read again. The access of each locale
     // and the schema read before are dropped first, as the change made them stale. The newest read whose access is read
-    // applies, unless a switch or a change of locale overtook it, so a later read that fails leaves an earlier good one; a
-    // schema that fails then, but for a refusal, leaves the schema as it was, and roles still on their way apply when they come.
+    // applies, unless a switch or a change of locale overtook it. A later read that fails leaves the access as it was, and an
+    // earlier read that ends after it does not apply what it read, which may be from before the later change, but reads again.
+    // A schema that fails then, but for a refusal, keeps the schema as it was less the types the new access does not let the
+    // user read, and roles still on their way apply when they come.
     public async Task ReadAccessAsync()
     {
         if (Status != ShellStatus.Ready)
@@ -280,6 +286,11 @@ internal sealed class AdminContext(
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException or TaskCanceledException)
         {
             ShellLog.AccessNotRead(logger, exception);
+            if (generation == _generation)
+            {
+                _accessReadFailed = Math.Max(_accessReadFailed, read);
+            }
+
             return;
         }
 
@@ -298,11 +309,25 @@ internal sealed class AdminContext(
             return;
         }
 
+        if (read < _accessReadFailed)
+        {
+            if (_accessReads == _accessReadFailed)
+            {
+                await ReadAccessAsync();
+            }
+
+            return;
+        }
+
         _accessReadApplied = read;
         (AccessInfo, _accessLocale) = (access, locale);
         if (schema is { } fresh)
         {
             (Schema, SchemaRefused) = fresh;
+        }
+        else if (Schema is { } kept && kept.Types.Any(type => !access.Types.ContainsKey(type.Name)))
+        {
+            Schema = kept with { Types = [.. kept.Types.Where(type => access.Types.ContainsKey(type.Name))] };
         }
 
         if (me.IsCompleted)

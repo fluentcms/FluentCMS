@@ -7,5 +7,5 @@ public sealed class ManifestTests
 {
     [Fact]
     public void TheManifestSaysWhatTheAttributesOfTheHalfDeclare() =>
-        AdminPluginManifestCheck.VerifyFile(typeof(AiAssistAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName));
+        AdminPluginManifestCheck.VerifyFile(typeof(AiAssistAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName), typeof(AiAssistResources));
 }

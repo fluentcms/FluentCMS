@@ -36,6 +36,11 @@ public sealed class GrantDraft
     // where the user clears the refusals.
     public bool LimitsRefused { get; set; }
 
+    // Grants read with a locale limit outside content that the editor kept without it, where the role had this grant already:
+    // each with its constraints less the locales, so that the merge after FCMS3045 can keep it if the other change took this
+    // one away.
+    internal List<GrantDraft> Merged { get; } = [];
+
     public string Identity => IdentityOf(Permission, Constraints);
 
     // A locale limit outside content, stored before the server refused it (FCMS3053). It gives nothing, so dropping it widens
@@ -127,8 +132,14 @@ internal sealed class RoleDraft
         var rest = grant.Constraints?.DeepClone().AsObject() ?? [];
         rest.Remove("locales");
         var constraints = rest.Count > 0 ? rest : null;
-        if (Grants.Any(other => other != grant && other.Identity == GrantDraft.IdentityOf(grant.Permission, constraints)))
+        if (Grants.FirstOrDefault(other => other != grant && other.Identity == GrantDraft.IdentityOf(grant.Permission, constraints)) is { } same)
         {
+            if (grant.Origin is not null)
+            {
+                same.Merged.Add(new GrantDraft(grant.Permission, constraints?.DeepClone().AsObject(), grant.Origin));
+            }
+
+            same.Merged.AddRange(grant.Merged);
             Grants.Remove(grant);
             return;
         }
@@ -275,6 +286,20 @@ internal sealed class RoleDraft
             else
             {
                 rebased.Grants.Add(grant);
+            }
+        }
+
+        // A grant kept without its locale limit went into the same grant without it; where the other change took that one
+        // away but left the grant as read, the grant stays without its limit rather than neither being kept.
+        var currentCounts = Counted(theirs);
+        foreach (var host in mine.Grants)
+        {
+            foreach (var merged in host.Merged.Where(merged => merged.Identity == host.Identity && currentCounts.ContainsKey(merged.Origin!)))
+            {
+                if (rebased.Grants.All(kept => kept.Identity != merged.Identity))
+                {
+                    rebased.Grants.Add(new GrantDraft(merged.Permission, merged.Constraints?.DeepClone().AsObject()));
+                }
             }
         }
 

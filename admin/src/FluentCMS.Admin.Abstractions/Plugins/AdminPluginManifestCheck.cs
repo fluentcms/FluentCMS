@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reflection;
+using System.Resources;
 using System.Text.Json;
 using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Fields;
@@ -44,7 +46,20 @@ public static class AdminPluginManifestCheck
     /// <param name="manifestJson">The text of the half's <c>fluentcms-admin.json</c>.</param>
     /// <returns>One sentence per difference; none when the two agree.</returns>
     [RequiresUnreferencedCode(Reflects)]
-    public static IReadOnlyList<string> Differences(Assembly assembly, string manifestJson)
+    public static IReadOnlyList<string> Differences(Assembly assembly, string manifestJson) => Differences(assembly, manifestJson, null);
+
+    /// <summary>
+    /// The differences of <see cref="Differences(Assembly, string)"/>, and each text of a menu item's <c>labels</c>, or of a
+    /// page's <c>titleLabels</c> or <c>groupLabels</c>, that is not the value of its key in the half's resources: the text for
+    /// <c>en</c> is held to the neutral <c>.resx</c>, and the text for another culture to that culture's own <c>.resx</c> where
+    /// it has the key. A key the neutral <c>.resx</c> does not have is named too.
+    /// </summary>
+    /// <param name="assembly">The assembly of the half.</param>
+    /// <param name="manifestJson">The text of the half's <c>fluentcms-admin.json</c>.</param>
+    /// <param name="resources">The marker class of the half's resources, which its pages read through <c>IStringLocalizer</c>.</param>
+    /// <returns>One sentence per difference; none when the two agree.</returns>
+    [RequiresUnreferencedCode(Reflects)]
+    public static IReadOnlyList<string> Differences(Assembly assembly, string manifestJson, Type? resources)
     {
         ArgumentNullException.ThrowIfNull(assembly);
         var problems = new List<string>();
@@ -60,6 +75,10 @@ public static class AdminPluginManifestCheck
                 }
 
                 problems.AddRange(Compare(manifest, declared, ResourceCultures(assembly)));
+                if (resources is not null)
+                {
+                    ResourceTexts(problems, manifest, resources);
+                }
             }
             catch (JsonException unreadable)
             {
@@ -84,7 +103,7 @@ public static class AdminPluginManifestCheck
     /// <param name="manifest">The manifest of the file.</param>
     /// <param name="declared">The manifest of the assembly, from <see cref="FromAssembly"/>.</param>
     /// <param name="resourceCultures">
-    /// The cultures the half has resources in; <see cref="Differences"/> takes those of the satellite assemblies beside the
+    /// The cultures the half has resources in; <see cref="Differences(Assembly, string)"/> takes those of the satellite assemblies beside the
     /// half's assembly.
     /// </param>
     /// <returns>One sentence per difference; none when the two agree.</returns>
@@ -124,9 +143,21 @@ public static class AdminPluginManifestCheck
     /// <param name="manifestJson">The text of the half's <c>fluentcms-admin.json</c>.</param>
     /// <exception cref="InvalidOperationException">The two disagree; the message names each difference on a line of its own.</exception>
     [RequiresUnreferencedCode(Reflects)]
-    public static void Verify(Assembly assembly, string manifestJson)
+    public static void Verify(Assembly assembly, string manifestJson) => Verify(assembly, manifestJson, null);
+
+    /// <summary>
+    /// Fails when a manifest file and the attributes of an assembly disagree, or a text of the manifest is not the value of
+    /// its key in the half's resources, as <see cref="Differences(Assembly, string, Type)"/> tells.
+    /// </summary>
+    /// <param name="assembly">The assembly of the half.</param>
+    /// <param name="manifestJson">The text of the half's <c>fluentcms-admin.json</c>.</param>
+    /// <param name="resources">The marker class of the half's resources.</param>
+    /// <exception cref="InvalidOperationException">The two disagree; the message names each difference on a line of its own.</exception>
+    [RequiresUnreferencedCode(Reflects)]
+    public static void Verify(Assembly assembly, string manifestJson, Type? resources)
     {
-        var differences = Differences(assembly, manifestJson);
+        ArgumentNullException.ThrowIfNull(assembly);
+        var differences = Differences(assembly, manifestJson, resources);
         if (differences.Count > 0)
         {
             throw new InvalidOperationException(
@@ -140,6 +171,17 @@ public static class AdminPluginManifestCheck
     /// <exception cref="InvalidOperationException">The two disagree; the message names each difference on a line of its own.</exception>
     [RequiresUnreferencedCode(Reflects)]
     public static void VerifyFile(Assembly assembly, string manifestPath) => Verify(assembly, File.ReadAllText(manifestPath));
+
+    /// <summary>
+    /// Fails when a manifest file and the attributes of an assembly disagree, or a text of the manifest is not the value of
+    /// its key in the half's resources, as <see cref="Differences(Assembly, string, Type)"/> tells.
+    /// </summary>
+    /// <param name="assembly">The assembly of the half.</param>
+    /// <param name="manifestPath">The path of the half's <c>fluentcms-admin.json</c>.</param>
+    /// <param name="resources">The marker class of the half's resources.</param>
+    /// <exception cref="InvalidOperationException">The two disagree; the message names each difference on a line of its own.</exception>
+    [RequiresUnreferencedCode(Reflects)]
+    public static void VerifyFile(Assembly assembly, string manifestPath, Type? resources) => Verify(assembly, File.ReadAllText(manifestPath), resources);
 
     [RequiresUnreferencedCode(Reflects)]
     private static AdminPluginManifest? Describe(Assembly assembly, List<string> problems)
@@ -419,12 +461,59 @@ public static class AdminPluginManifestCheck
 
     // The sidebar shows a menu item, and the breadcrumbs a page's title and group, before the half is loaded, so their texts
     // are in the manifest and not only in the half's resources.
-    private static List<(string Owner, string Member, string Text, string Shows, IReadOnlyDictionary<string, string> Texts)> Texts(AdminPluginManifest manifest) =>
+    private static List<(string Owner, string Member, string Text, string Shows, IReadOnlyDictionary<string, string> Texts, string Key)> Texts(AdminPluginManifest manifest) =>
     [
-        .. Present(manifest.MenuItems).Select(item => ($"menu item '{item.Label}' of {item.Type}", "labels", "label", "the sidebar shows", item.Labels)),
-        .. Present(manifest.Pages).Where(page => page.Title is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "titleLabels", "title", "the breadcrumbs show", page.TitleLabels)),
-        .. Present(manifest.Pages).Where(page => page.Group is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "groupLabels", "group", "the breadcrumbs show", page.GroupLabels)),
+        .. Present(manifest.MenuItems).Select(item => ($"menu item '{item.Label}' of {item.Type}", "labels", "label", "the sidebar shows", item.Labels, item.Label)),
+        .. Present(manifest.Pages).Where(page => page.Title is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "titleLabels", "title", "the breadcrumbs show", page.TitleLabels, page.Title!)),
+        .. Present(manifest.Pages).Where(page => page.Group is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "groupLabels", "group", "the breadcrumbs show", page.GroupLabels, page.Group!)),
     ];
+
+    // The shell shows the manifest's text before the half loads and the half's pages its resource after, so the two are one text.
+    private static void ResourceTexts(List<string> differences, AdminPluginManifest manifest, Type resources)
+    {
+        var manager = new ResourceManager(resources);
+        foreach (var (owner, _, name, _, texts, key) in Texts(manifest))
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                continue;
+            }
+
+            var neutral = Own(manager, CultureInfo.InvariantCulture, key);
+            if (neutral is null)
+            {
+                differences.Add($"{owner}: the {name} '{key}' is not a key of {resources.Name}");
+                continue;
+            }
+
+            foreach (var (culture, text) in texts.Where(pair => IsCulture(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value)).OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                var value = Own(manager, CultureInfo.GetCultureInfo(culture), key);
+                if (value is null && string.Equals(culture, AdminManifestMenuItem.NeutralCulture, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = neutral;
+                }
+
+                if (value is not null && !string.Equals(text, value, StringComparison.Ordinal))
+                {
+                    differences.Add($"{owner}: the {name} for '{culture}' is '{text}' in the manifest and '{value}' in {resources.Name}");
+                }
+            }
+        }
+    }
+
+    // The value of a key in the resources of the culture itself, without falling back to a parent.
+    private static string? Own(ResourceManager manager, CultureInfo culture, string key)
+    {
+        try
+        {
+            return manager.GetResourceSet(culture, createIfNotExists: true, tryParents: false)?.GetString(key);
+        }
+        catch (MissingManifestResourceException)
+        {
+            return null;
+        }
+    }
 
     private static void LabelTexts(List<string> differences, AdminPluginManifest manifest)
     {
@@ -441,7 +530,7 @@ public static class AdminPluginManifestCheck
             }
         }
 
-        foreach (var (owner, member, name, shows, texts) in Texts(manifest))
+        foreach (var (owner, member, name, shows, texts, _) in Texts(manifest))
         {
             if (!texts.TryGetValue(AdminManifestMenuItem.NeutralCulture, out var neutral) || string.IsNullOrWhiteSpace(neutral))
             {
@@ -465,7 +554,7 @@ public static class AdminPluginManifestCheck
     // A text of the culture or of a parent of it other than the neutral culture, which the shell would show in its place.
     private static void LabelCultures(List<string> differences, AdminPluginManifest manifest, IReadOnlyCollection<string> cultures)
     {
-        foreach (var (owner, member, _, _, texts) in Texts(manifest))
+        foreach (var (owner, member, _, _, texts, _) in Texts(manifest))
         {
             foreach (var culture in cultures.Where(IsCulture).Order(StringComparer.Ordinal))
             {
