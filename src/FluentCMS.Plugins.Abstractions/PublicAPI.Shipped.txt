@@ -4,6 +4,7 @@ FluentCMS.Plugins.IPluginModelContributor
 FluentCMS.Plugins.IPluginModelContributor.Configure(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 FluentCMS.Plugins.PluginAppBuilderExtensions
 FluentCMS.Plugins.PluginDbContext<TPlugin>
+FluentCMS.Plugins.PluginDbContext<TPlugin>.BeginWriteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction!>!
 FluentCMS.Plugins.PluginDbContext<TPlugin>.HoldSiteAsync(FluentCMS.Sites.SiteId site, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 FluentCMS.Plugins.PluginDbContext<TPlugin>.PluginDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<FluentCMS.Plugins.PluginDbContext<TPlugin!>!>! options) -> void
 FluentCMS.Plugins.PluginServiceBuilderExtensions

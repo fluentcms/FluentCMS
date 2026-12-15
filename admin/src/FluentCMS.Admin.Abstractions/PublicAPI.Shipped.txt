@@ -746,6 +746,8 @@ FluentCMS.Admin.Pickers.RelationPickerRequest.Type.init -> void
 FluentCMS.Admin.Plugins.AdminManifestAction
 FluentCMS.Admin.Plugins.AdminManifestAction.<Clone>$() -> FluentCMS.Admin.Plugins.AdminManifestAction!
 FluentCMS.Admin.Plugins.AdminManifestAction.AdminManifestAction() -> void
+FluentCMS.Admin.Plugins.AdminManifestAction.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestAction.AllResources.init -> void
 FluentCMS.Admin.Plugins.AdminManifestAction.ContentTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Admin.Plugins.AdminManifestAction.ContentTypes.init -> void
 FluentCMS.Admin.Plugins.AdminManifestAction.Equals(FluentCMS.Admin.Plugins.AdminManifestAction? other) -> bool
@@ -758,6 +760,8 @@ FluentCMS.Admin.Plugins.AdminManifestAction.Type.init -> void
 FluentCMS.Admin.Plugins.AdminManifestFieldAction
 FluentCMS.Admin.Plugins.AdminManifestFieldAction.<Clone>$() -> FluentCMS.Admin.Plugins.AdminManifestFieldAction!
 FluentCMS.Admin.Plugins.AdminManifestFieldAction.AdminManifestFieldAction() -> void
+FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestFieldAction.AllResources.init -> void
 FluentCMS.Admin.Plugins.AdminManifestFieldAction.Equals(FluentCMS.Admin.Plugins.AdminManifestFieldAction? other) -> bool
 FluentCMS.Admin.Plugins.AdminManifestFieldAction.FieldTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Admin.Plugins.AdminManifestFieldAction.FieldTypes.init -> void
@@ -839,6 +843,8 @@ FluentCMS.Admin.Plugins.AdminManifestService.Type.init -> void
 FluentCMS.Admin.Plugins.AdminManifestSettingsPage
 FluentCMS.Admin.Plugins.AdminManifestSettingsPage.<Clone>$() -> FluentCMS.Admin.Plugins.AdminManifestSettingsPage!
 FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AdminManifestSettingsPage() -> void
+FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestSettingsPage.AllResources.init -> void
 FluentCMS.Admin.Plugins.AdminManifestSettingsPage.Area.get -> string!
 FluentCMS.Admin.Plugins.AdminManifestSettingsPage.Area.init -> void
 FluentCMS.Admin.Plugins.AdminManifestSettingsPage.Equals(FluentCMS.Admin.Plugins.AdminManifestSettingsPage? other) -> bool
@@ -847,6 +853,8 @@ FluentCMS.Admin.Plugins.AdminManifestSettingsPage.Type.init -> void
 FluentCMS.Admin.Plugins.AdminManifestWidget
 FluentCMS.Admin.Plugins.AdminManifestWidget.<Clone>$() -> FluentCMS.Admin.Plugins.AdminManifestWidget!
 FluentCMS.Admin.Plugins.AdminManifestWidget.AdminManifestWidget() -> void
+FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestWidget.AllResources.init -> void
 FluentCMS.Admin.Plugins.AdminManifestWidget.Equals(FluentCMS.Admin.Plugins.AdminManifestWidget? other) -> bool
 FluentCMS.Admin.Plugins.AdminManifestWidget.Permission.get -> string?
 FluentCMS.Admin.Plugins.AdminManifestWidget.Permission.init -> void
@@ -928,6 +936,8 @@ FluentCMS.Admin.Plugins.AdminServiceAttribute.ServiceType.get -> System.Type!
 FluentCMS.Admin.Plugins.AdminVersionRange
 FluentCMS.Admin.Plugins.AdminVersionRange.Contains(System.Version! version) -> bool
 FluentCMS.Admin.Plugins.BulkActionAttribute
+FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.BulkActionAttribute.AllResources.set -> void
 FluentCMS.Admin.Plugins.BulkActionAttribute.BulkActionAttribute(string! name) -> void
 FluentCMS.Admin.Plugins.BulkActionAttribute.ContentTypes.get -> string![]!
 FluentCMS.Admin.Plugins.BulkActionAttribute.ContentTypes.set -> void
@@ -935,6 +945,8 @@ FluentCMS.Admin.Plugins.BulkActionAttribute.Name.get -> string!
 FluentCMS.Admin.Plugins.BulkActionAttribute.Permission.get -> string?
 FluentCMS.Admin.Plugins.BulkActionAttribute.Permission.set -> void
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources.set -> void
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.DashboardWidgetAttribute(string! title) -> void
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Permission.get -> string?
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Permission.set -> void
@@ -944,6 +956,8 @@ FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Size.get -> FluentCMS.Admin.Plu
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Size.set -> void
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Title.get -> string!
 FluentCMS.Admin.Plugins.FieldActionAttribute
+FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.set -> void
 FluentCMS.Admin.Plugins.FieldActionAttribute.FieldActionAttribute(string! name) -> void
 FluentCMS.Admin.Plugins.FieldActionAttribute.FieldTypes.get -> string![]!
 FluentCMS.Admin.Plugins.FieldActionAttribute.FieldTypes.set -> void
@@ -979,6 +993,8 @@ FluentCMS.Admin.Plugins.ListCellAttribute.ListCellAttribute(string! fieldType) -
 FluentCMS.Admin.Plugins.ListCellAttribute.Populate.get -> bool
 FluentCMS.Admin.Plugins.ListCellAttribute.Populate.set -> void
 FluentCMS.Admin.Plugins.SettingsPageAttribute
+FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources.set -> void
 FluentCMS.Admin.Plugins.SettingsPageAttribute.Area.get -> string!
 FluentCMS.Admin.Plugins.SettingsPageAttribute.SettingsPageAttribute(string! area) -> void
 FluentCMS.Admin.Plugins.WidgetSize
@@ -989,6 +1005,7 @@ abstract FluentCMS.Admin.Actions.AdminActionBase.Label.get -> string!
 abstract FluentCMS.Admin.Actions.BulkActionBase.RunAsync(FluentCMS.Admin.Actions.BulkActionContext! context, FluentCMS.Admin.Actions.IBulkProgress! progress, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 abstract FluentCMS.Admin.Actions.FieldActionBase.RunAsync(FluentCMS.Admin.Actions.FieldActionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<FluentCMS.Admin.Actions.FieldActionResult!>!
 const FluentCMS.Admin.Api.ApiRequest.NewLocale = "\"0\"" -> string!
+const FluentCMS.Admin.Api.ContentPage.MaxFilterIds = 99 -> int
 const FluentCMS.Admin.Fields.FieldEditorBase.LeftToRight = "ltr" -> string!
 const FluentCMS.Admin.Fields.FieldEditorBase.RightToLeft = "rtl" -> string!
 const FluentCMS.Admin.Plugins.AdminManifestMenuItem.NeutralCulture = "en" -> string!
@@ -1189,10 +1206,14 @@ static FluentCMS.Admin.Plugins.AdminPluginManifest.operator !=(FluentCMS.Admin.P
 static FluentCMS.Admin.Plugins.AdminPluginManifest.operator ==(FluentCMS.Admin.Plugins.AdminPluginManifest? left, FluentCMS.Admin.Plugins.AdminPluginManifest? right) -> bool
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Compare(FluentCMS.Admin.Plugins.AdminPluginManifest! manifest, FluentCMS.Admin.Plugins.AdminPluginManifest! declared) -> System.Collections.Generic.IReadOnlyList<string!>!
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Compare(FluentCMS.Admin.Plugins.AdminPluginManifest! manifest, FluentCMS.Admin.Plugins.AdminPluginManifest! declared, System.Collections.Generic.IReadOnlyCollection<string!>! resourceCultures) -> System.Collections.Generic.IReadOnlyList<string!>!
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts(System.Collections.Generic.IEnumerable<FluentCMS.Admin.Plugins.AdminPluginManifest!>! halves) -> System.Collections.Generic.IReadOnlyList<string!>!
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly! assembly, string! manifestJson) -> System.Collections.Generic.IReadOnlyList<string!>!
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly! assembly, string! manifestJson, System.Type? resources) -> System.Collections.Generic.IReadOnlyList<string!>!
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.FromAssembly(System.Reflection.Assembly! assembly) -> FluentCMS.Admin.Plugins.AdminPluginManifest!
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly! assembly, string! manifestJson) -> void
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Verify(System.Reflection.Assembly! assembly, string! manifestJson, System.Type? resources) -> void
 static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly! assembly, string! manifestPath) -> void
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.VerifyFile(System.Reflection.Assembly! assembly, string! manifestPath, System.Type? resources) -> void
 static FluentCMS.Admin.Plugins.AdminPluginManifestJson.Manifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<FluentCMS.Admin.Plugins.AdminPluginManifest!>!
 static FluentCMS.Admin.Plugins.AdminPluginManifestJson.Manifests.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<FluentCMS.Admin.Plugins.AdminPluginManifest!>!>!
 static FluentCMS.Admin.Plugins.AdminPluginManifestJson.Read(string! json) -> FluentCMS.Admin.Plugins.AdminPluginManifest!
