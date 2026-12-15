@@ -12,7 +12,8 @@ namespace FluentCMS.Plugins.Webhooks.Tests;
 
 // What held or waited on the database of one host, for a test that times out on a stall it cannot reproduce at will (#4038):
 // the write transactions open now and those that were long, the commands running now and those that were long, and the thread
-// pool every second. Stacks are captured unformatted and formatted only for the report, and command text carries placeholders,
+// pool every second. A sample late by seconds means its timer waited for a pool thread, which tells a starved pool from a
+// writer that waits on something else. Stacks are captured unformatted and formatted only for the report, and command text carries placeholders,
 // never the values of parameters.
 internal sealed class DatabaseTrace : IDbCommandInterceptor, IDbTransactionInterceptor, IDisposable
 {
@@ -25,8 +26,9 @@ internal sealed class DatabaseTrace : IDbCommandInterceptor, IDbTransactionInter
     private readonly ConcurrentQueue<string> _long = new();
     private readonly ConcurrentQueue<string> _pool = new();
     private readonly Timer _sampler;
+    private long _sampled = Stopwatch.GetTimestamp();
 
-    public DatabaseTrace() => _sampler = new Timer(_ => Keep(_pool, $"{Now} {PoolCounts()}"), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
+    public DatabaseTrace() => _sampler = new Timer(_ => Sample(), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
 
     public void AddTo(IServiceCollection services)
     {
@@ -40,11 +42,11 @@ internal sealed class DatabaseTrace : IDbCommandInterceptor, IDbTransactionInter
     public string Report()
     {
         var report = new StringBuilder()
-            .AppendLine(CultureInfo.InvariantCulture, $"Database trace at {Now}, thread pool now: {PoolCounts()}")
+            .AppendLine(CultureInfo.InvariantCulture, $"Database trace at {Now}, thread pool now: {PoolCounts()}, the last sample {Seconds(Interlocked.Read(ref _sampled))} ago")
             .AppendLine("Write transactions open now:");
         foreach (var (_, open) in _transactions.OrderBy(pair => pair.Value.Started))
         {
-            report.AppendLine(CultureInfo.InvariantCulture, $"  open {Seconds(open.Started)}, {open.Commands} commands, the last {(open.Commands == 0 ? "none" : $"{Seconds(open.LastCommand)} ago: {open.LastText}")}")
+            report.AppendLine(CultureInfo.InvariantCulture, $"  open {Seconds(open.Started)}, {open.Commands} commands, the last {(open.Commands == 0 ? "none" : $"{Seconds(open.LastCommand)} ago: {open.LastText}")}{Committing(open)}")
                 .AppendLine(Indent(open.Stack));
         }
 
@@ -97,6 +99,18 @@ internal sealed class DatabaseTrace : IDbCommandInterceptor, IDbTransactionInter
     public ValueTask<DbTransaction> TransactionStartedAsync(DbConnection connection, TransactionEndEventData eventData, DbTransaction result, CancellationToken cancellationToken = default)
     {
         Started(eventData.TransactionId, result);
+        return ValueTask.FromResult(result);
+    }
+
+    public InterceptionResult TransactionCommitting(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result)
+    {
+        Committing(transaction);
+        return result;
+    }
+
+    public ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+    {
+        Committing(transaction);
         return ValueTask.FromResult(result);
     }
 
@@ -233,6 +247,22 @@ internal sealed class DatabaseTrace : IDbCommandInterceptor, IDbTransactionInter
         || text.StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase)
         || text.StartsWith("DELETE", StringComparison.OrdinalIgnoreCase);
 
+    private static string Committing(Transaction open) => open.Committing is { } committing ? $", its commit asked {Seconds(committing)} ago" : "";
+
+    private void Sample()
+    {
+        var late = Stopwatch.GetElapsedTime(Interlocked.Exchange(ref _sampled, Stopwatch.GetTimestamp())) - TimeSpan.FromSeconds(1);
+        Keep(_pool, $"{Now} {PoolCounts()}{(late > TimeSpan.FromSeconds(1) ? $", {late.TotalSeconds:F1} s late" : "")}");
+    }
+
+    private void Committing(DbTransaction transaction)
+    {
+        if (_transactions.TryGetValue(transaction, out var open))
+        {
+            open.Commit();
+        }
+    }
+
     private void Beginning(Guid id) => _beginning[id] = new Pending(Stopwatch.GetTimestamp(), new StackTrace(1, false), "", false);
 
     private void Started(Guid id, DbTransaction transaction)
@@ -259,7 +289,7 @@ internal sealed class DatabaseTrace : IDbCommandInterceptor, IDbTransactionInter
     {
         if (_transactions.TryRemove(transaction, out var open) && Stopwatch.GetElapsedTime(open.Started) > Long)
         {
-            Keep(_long, $"  [{Now}] a transaction {outcome} after {Seconds(open.Started)}, {open.Commands} commands, its last {Seconds(open.LastCommand)} before the end: {open.LastText}; pool: {PoolCounts()}\n{Indent(open.Stack)}");
+            Keep(_long, $"  [{Now}] a transaction {outcome} after {Seconds(open.Started)}, {open.Commands} commands, its last {Seconds(open.LastCommand)} before the end: {open.LastText}{(open.Committing is { } committing ? $"; the commit took {Seconds(committing)}" : "")}; pool: {PoolCounts()}\n{Indent(open.Stack)}");
         }
     }
 
@@ -284,6 +314,10 @@ internal sealed class DatabaseTrace : IDbCommandInterceptor, IDbTransactionInter
         public long LastCommand { get; private set; } = started;
 
         public string LastText { get; private set; } = "";
+
+        public long? Committing { get; private set; }
+
+        public void Commit() => Committing = Stopwatch.GetTimestamp();
 
         public void Touch(string text)
         {
