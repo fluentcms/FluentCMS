@@ -15,6 +15,38 @@ namespace FluentCMS.Admin.EndToEnd;
 // the page of an entry, saved and published; and the entry editor once through, from the list to the trash and back.
 public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 {
+    // A user who manages roles sees, on a new role, the lock of a permission they do not hold on a box not yet ticked, and may
+    // still tick it (A19).
+    [Fact]
+    public async Task ARoleManagerSeesTheLockOfAPermissionTheyDoNotHoldAndMayTickIt()
+    {
+        var role = $"Keeper {Mark}";
+        using (var api = await Host.ManagementClientAsync())
+        {
+            object[] grants = [new { permission = "roles.manage" }, new { permission = "schema.read" }, new { permission = "content.*.read" }];
+            using var created = await api.PostAsJsonAsync("api/management/v1/roles", new { name = role, grants }, TestContext.Current.CancellationToken);
+            created.EnsureSuccessStatusCode();
+        }
+
+        var keeper = await Host.CreateEditorAsync(role);
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, "roles/new", keeper);
+        var page = tab.Page;
+        var every = Repository.AdministrationText("Roles", "Roles.Grid.EveryType");
+        var notHeld = Repository.AdministrationText("Roles", "Roles.Grants.NotHeld");
+        var create = page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = $"{every} {Repository.AdministrationText("Roles", "Roles.Grid.Operation.create")}", Exact = true });
+        var read = page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = $"{every} {Repository.AdministrationText("Roles", "Roles.Grid.Operation.read")}", Exact = true });
+
+        await Expect(create).Not.ToBeCheckedAsync();
+        await Expect(create).ToBeEnabledAsync();
+        await Expect(create).ToHaveAccessibleDescriptionAsync(notHeld);
+        await Expect(read).Not.ToHaveAccessibleDescriptionAsync(notHeld);
+        await Ui.PressAsync(create, "Space");
+        await Expect(create).ToBeCheckedAsync();
+        await Expect(create).ToHaveAccessibleDescriptionAsync(notHeld);
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task AnEditorSignsInSeesTheShellChoosesAThemeAndSignsOut()
     {
