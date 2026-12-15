@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.StaticAssets;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 
 namespace FluentCMS.Admin.Hosting;
 
@@ -226,10 +227,7 @@ public static class AdminHostingExtensions
     // The endpoints with a configuration where ReloadStaticAssetsAtRuntime, the switch MapStaticAssets reads, is false.
     private sealed class WithoutRuntimeReload(IEndpointRouteBuilder endpoints) : IEndpointRouteBuilder, IServiceProvider
     {
-        private readonly IConfiguration _configuration = new ConfigurationBuilder()
-            .AddConfiguration(endpoints.ServiceProvider.GetRequiredService<IConfiguration>())
-            .AddInMemoryCollection([new("ReloadStaticAssetsAtRuntime", "false")])
-            .Build();
+        private readonly IConfiguration _configuration = new ReloadOff(endpoints.ServiceProvider.GetRequiredService<IConfiguration>());
 
         public IServiceProvider ServiceProvider => this;
 
@@ -239,6 +237,32 @@ public static class AdminHostingExtensions
 
         public object? GetService(Type serviceType) =>
             serviceType == typeof(IConfiguration) ? _configuration : endpoints.ServiceProvider.GetService(serviceType);
+    }
+
+    // The host's configuration read through, but for the switch. A configuration built on top of the host's would hold a
+    // callback on the host's reload token until disposed, which nothing here could do at the right time.
+    private sealed class ReloadOff(IConfiguration host) : IConfiguration
+    {
+        private const string Switch = "ReloadStaticAssetsAtRuntime";
+
+        private static readonly IConfigurationSection Off = new ConfigurationBuilder()
+            .AddInMemoryCollection([new(Switch, "false")])
+            .Build()
+            .GetSection(Switch);
+
+        public string? this[string key]
+        {
+            get => IsSwitch(key) ? Off.Value : host[key];
+            set => host[key] = value;
+        }
+
+        public IConfigurationSection GetSection(string key) => IsSwitch(key) ? Off : host.GetSection(key);
+
+        public IEnumerable<IConfigurationSection> GetChildren() => host.GetChildren().Select(section => IsSwitch(section.Key) ? Off : section);
+
+        public IChangeToken GetReloadToken() => host.GetReloadToken();
+
+        private static bool IsSwitch(string key) => string.Equals(key, Switch, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class Conventions(params IEndpointConventionBuilder[] builders) : IEndpointConventionBuilder
