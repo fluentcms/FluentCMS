@@ -115,7 +115,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         Confirm(app);
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 1 succeeded, 1 failed."));
-        Dialog(app).QuerySelector(".fl-alert")!.TextContent.ShouldContain(Text("Content.Bulk.Gone", "1"));
+        Dialog(app).QuerySelector(".fl-alert")!.TextContent.ShouldContain(Text("Content.Bulk.GoneOne"));
         Close(app);
 
         app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());

@@ -183,8 +183,8 @@ internal sealed class BulkProgress : IBulkProgress
     // The sentences after the first: how many were not found and how many were not confirmed.
     public string? Details()
     {
-        var gone = Gone > 0 ? _localizer["Content.Bulk.Gone", Gone].Value : null;
-        var unconfirmed = Unconfirmed > 0 ? _localizer["Content.Bulk.Unconfirmed", Unconfirmed].Value : null;
+        var gone = Gone switch { 0 => null, 1 => _localizer["Content.Bulk.GoneOne"].Value, _ => _localizer["Content.Bulk.Gone", Gone].Value };
+        var unconfirmed = Unconfirmed switch { 0 => null, 1 => _localizer["Content.Bulk.UnconfirmedOne"].Value, _ => _localizer["Content.Bulk.Unconfirmed", Unconfirmed].Value };
         return gone is not null && unconfirmed is not null ? $"{gone} {unconfirmed}" : gone ?? unconfirmed;
     }
 

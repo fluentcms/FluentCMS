@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 namespace FluentCMS.Admin.EndToEnd;
 
 // The failure cards of the sign-in gate (#3776): the session the server ends within a minute of its sign-in, and a tab whose
-// storage refuses the sign-in's key, refused or full.
+// storage refuses the sign-in's key, refused or full; each takes focus to its heading.
 public sealed class SignInGateTests(EndToEndHost host) : BrowserTest(host)
 {
     // Revokes the refresh token the tab holds, once the admin is no longer rotating it, and reports whether it was the one held.
@@ -45,7 +45,7 @@ public sealed class SignInGateTests(EndToEndHost host) : BrowserTest(host)
         await page.ReloadAsync();
 
         var heading = page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Repository.AdminText("Authentication.Gate.EndedAfterSignInHeading"), Exact = true, Level = 1 });
-        await Expect(heading).ToBeVisibleAsync();
+        await Expect(heading).ToBeFocusedAsync();
         await Expect(page.GetByText(Repository.AdminText("Authentication.Gate.EndedAfterSignInText"), new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Repository.AdminText("Authentication.Gate.TryAgain"), Exact = true }).ClickAsync();
 
@@ -66,7 +66,9 @@ public sealed class SignInGateTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(Host.Admin.AbsoluteUri);
 
         var region = page.GetByRole(AriaRole.Region, new PageGetByRoleOptions { Name = Repository.AdminText($"Authentication.Gate.{card}Heading"), Exact = true });
-        await Expect(region.GetByRole(AriaRole.Heading, new LocatorGetByRoleOptions { Level = 1 })).ToHaveTextAsync(Repository.AdminText($"Authentication.Gate.{card}Heading"));
+        var heading = region.GetByRole(AriaRole.Heading, new LocatorGetByRoleOptions { Level = 1 });
+        await Expect(heading).ToHaveTextAsync(Repository.AdminText($"Authentication.Gate.{card}Heading"));
+        await Expect(heading).ToBeFocusedAsync();
         await Expect(region.GetByText(Repository.AdminText($"Authentication.Gate.{card}Text"), new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await Expect(region.GetByRole(AriaRole.Button)).ToHaveCountAsync(0);
         tab.LoginPagesShown.ShouldBe(0);

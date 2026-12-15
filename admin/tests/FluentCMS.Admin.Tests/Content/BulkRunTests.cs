@@ -395,7 +395,7 @@ public sealed class BulkRunTests : AdminTestContext
         var run = Run(app, Publish(4, BulkOperation.Delete, "Move to trash"));
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 1 failed."));
-        var gone = "1 were not found and are no longer selected.";
+        var gone = "1 was not found and is no longer selected.";
         Alert(app, "Done: 2 succeeded, 1 failed.").TextContent.ShouldContain(gone);
         announcer.Messages[^1].ShouldBe($"Done: 2 succeeded, 1 failed. {gone}");
         ShowAll(app);
