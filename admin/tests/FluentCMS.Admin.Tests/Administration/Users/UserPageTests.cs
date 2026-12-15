@@ -167,6 +167,31 @@ public sealed class UserPageTests : UsersTestContext
     }
 
     [Fact]
+    public void TwoSessionsOfOneAppInOneMinuteShowTheirSecondsAndOthersDoNot()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = "2026-11-02T08:00:10+00:00" });
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = "2026-11-02T08:00:40+00:00" });
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = "2026-11-02T09:30:00+00:00" });
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "shop", ["clientName"] = "Shop", ["createdAt"] = "2026-11-02T08:00:20+00:00" });
+        var app = Show(Grace);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").Length.ShouldBe(4));
+
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(PseudoCulture.LeftToRight);
+        string At(int hour, int minute, int second, string format) => new DateTime(2026, 11, 2, hour, minute, second).ToString(format, culture);
+        var times = Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item time").Select(time => time.TextContent).ToArray();
+        times.Count(time => time.Contains(At(8, 0, 10, "T"), StringComparison.Ordinal)).ShouldBe(1);
+        times.Count(time => time.Contains(At(8, 0, 40, "T"), StringComparison.Ordinal)).ShouldBe(1);
+        times.Count(time => time.Contains(At(9, 30, 0, "T"), StringComparison.Ordinal)).ShouldBe(0);
+        times.Count(time => time.Contains(At(9, 30, 0, "t"), StringComparison.Ordinal)).ShouldBe(1);
+        times.Count(time => time.Contains(At(8, 0, 20, "T"), StringComparison.Ordinal)).ShouldBe(0);
+        Card(app, "Sessions").QuerySelectorAll("button").Select(button => button.TextContent.Trim()).Distinct().Count().ShouldBe(4);
+
+        app.Settle();
+        Card(app, "Sessions").QuerySelectorAll("button").First(button => button.TextContent.Contains(At(8, 0, 40, "T"), StringComparison.Ordinal)).Click();
+        Dialog(app, "sessions-end-session-dialog").Find("dialog").TextContent.ShouldContain(At(8, 0, 40, "T"));
+    }
+
+    [Fact]
     public void ALoginIsRemovedAfterTheQuestionAndTheSessionsAreReadAgain()
     {
         Logins.Add(new JsonObject { ["provider"] = "google", ["displayName"] = "Google" });

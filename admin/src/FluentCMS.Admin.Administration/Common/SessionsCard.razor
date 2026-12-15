@@ -2,7 +2,8 @@
    which End ends at its next request, after the question (decided in slice S4). The page gives the reads, the texts of its
    area under Prefix (Heading, Loading, Failed, TryAgain, None, UnknownApp, End, EndWhich, EndWhichStarted, Ended,
    EndFailed) and what each refusal of the server says; a refusal stays in the card's alert until the next action. The
-   sign-in time wraps rather than being cut, so that two sessions of one client stay apart at narrow widths (#3986). *@
+   sign-in time wraps rather than being cut, so that two sessions of one client stay apart at narrow widths, and it has seconds
+   where two sessions of one client would otherwise read the same (#3986). *@
 @implements IDisposable
 @inject FormatService Formats
 @inject IFlToastService Toasts
@@ -122,7 +123,7 @@
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
     private string Question => asking is not { } session ? " "
-        : session.CreatedAt is { } created ? Common["Common.Sessions.EndText", Name(session), Moment(created), Owner]
+        : session.CreatedAt is { } created ? Common["Common.Sessions.EndText", Name(session), Moment(session, created), Owner]
         : Common["Common.Sessions.EndTextNoTime", Name(session), Owner];
 
     protected override Task OnInitializedAsync() => ReloadAsync();
@@ -208,12 +209,19 @@
 
     private string Moment(DateTimeOffset at) => FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at);
 
+    // The culture's time with seconds, for a session that another of the same app would otherwise read the same as.
+    private string Moment(SessionItem session, DateTimeOffset at) =>
+        sessions.Any(other => other.Id != session.Id && other.CreatedAt is { } started && Name(other) == Name(session) && Moment(started) == Moment(at))
+            ? Admin["Home.Time.DayAndTime", FluentCMS.Admin.Dashboard.DashboardTime.FullDay(Formats, DateOnly.FromDateTime(Formats.Local(at))),
+                Formats.Local(at).ToString("T", Formats.Culture)]
+            : Moment(at);
+
     private RenderFragment SignedIn(SessionItem session) => session.CreatedAt is { } created
-        ? @<text>@Common["Common.Sessions.SignedIn"] <time>@Moment(created)</time></text>
+        ? @<text>@Common["Common.Sessions.SignedIn"] <time>@Moment(session, created)</time></text>
         : @<text>@Common["Common.Sessions.NoTime"]</text>;
 
     // Two sign-ins of one app are told apart by their time.
     private string Which(SessionItem session) => session.CreatedAt is { } created
-        ? Text("EndWhichStarted", Name(session), Moment(created))
+        ? Text("EndWhichStarted", Name(session), Moment(session, created))
         : Text("EndWhich", Name(session));
 }
