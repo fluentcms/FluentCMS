@@ -995,7 +995,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Admin.Fields.FieldEditorRegistry",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Fields.FieldEditorRegistry.yml\" sourcestartlinenumber=\"1\">The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the\neditors of the core field types, and the editors of an admin half that is not loaded yet are added with <code>AddLazy</code>\nand found with <code>FindAsync</code>, which loads the half; a field type without an editor shows its JSON read-only. A half\nmay provide an editor for a core field type, and the core editor is used where the half may not be.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Fields.FieldEditorRegistry.yml\" sourcestartlinenumber=\"1\">The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the\neditors of the core field types, and the editors of an admin half that is not loaded yet are added with <code>AddLazy</code>\nand found with <code>FindAsync</code>, which loads the half; a field type without an editor shows its JSON read-only. A half\nmay provide an editor for a core field type, and the core editor is used where the half may not be. Where two halves of\nthe app provide an editor for one field type, a site uses the one of the first half by name whose plugin is enabled in it.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1233,7 +1233,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Admin.Lists.ListCellRegistry",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Lists.ListCellRegistry.yml\" sourcestartlinenumber=\"1\">The list cells by field type, which the generated lists draw their columns with. A field type without a cell of its own\nis shown by <xref href=\"FluentCMS.Admin.Lists.TextListCell\" data-throw-if-not-resolved=\"false\"></xref> when its value reads as text, and is offered as no column otherwise. The cells of\nan admin half that is not loaded yet are added with <code>AddLazy</code> and found with <code>CellForAsync</code>, which loads the half.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Lists.ListCellRegistry.yml\" sourcestartlinenumber=\"1\">The list cells by field type, which the generated lists draw their columns with. A field type without a cell of its own\nis shown by <xref href=\"FluentCMS.Admin.Lists.TextListCell\" data-throw-if-not-resolved=\"false\"></xref> when its value reads as text, and is offered as no column otherwise. The cells of\nan admin half that is not loaded yet are added with <code>AddLazy</code> and found with <code>CellForAsync</code>, which loads the half.\nWhere two halves of the app provide a cell for one field type, a site uses the one of the first half by name whose plugin\nis enabled in it.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1261,7 +1261,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Admin.Lists.ListFilterRegistry",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Lists.ListFilterRegistry.yml\" sourcestartlinenumber=\"1\">The filters the generated lists offer, by field type: the operators of the query model each type takes in the admin, and\nthe operand they compare with. The core field types are in it from the start; an admin half names the operators of its\nown field types with <code>Add</code> when it is loaded, which <code>FindAsync</code> does for a type added with <code>AddLazy</code>. A\nfield type that is in neither is offered no filter.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Lists.ListFilterRegistry.yml\" sourcestartlinenumber=\"1\">The filters the generated lists offer, by field type: the operators of the query model each type takes in the admin, and\nthe operand they compare with. The core field types are in it from the start; an admin half names the operators of its\nown field types with <code>Add</code> when it is loaded, which <code>FindAsync</code> does for a type added with <code>AddLazy</code>. A\nfield type that is in neither is offered no filter. The operators a half names while it is configured count only in a\nsite where the half's plugin is enabled, and where two halves name them for one field type, the first half by name whose\nplugin is enabled counts.</p>\n"
     },
     {
       "type": "ManagedReference",

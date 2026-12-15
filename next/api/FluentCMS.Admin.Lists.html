@@ -111,7 +111,9 @@ of the list is one tab stop.</p>
       <dt><a class="xref" href="FluentCMS.Admin.Lists.ListCellRegistry.html">ListCellRegistry</a></dt>
       <dd><p>The list cells by field type, which the generated lists draw their columns with. A field type without a cell of its own
 is shown by <a class="xref" href="FluentCMS.Admin.Lists.TextListCell.html">TextListCell</a> when its value reads as text, and is offered as no column otherwise. The cells of
-an admin half that is not loaded yet are added with <code>AddLazy</code> and found with <code>CellForAsync</code>, which loads the half.</p>
+an admin half that is not loaded yet are added with <code>AddLazy</code> and found with <code>CellForAsync</code>, which loads the half.
+Where two halves of the app provide a cell for one field type, a site uses the one of the first half by name whose plugin
+is enabled in it.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -124,7 +126,9 @@ an admin half that is not loaded yet are added with <code>AddLazy</code> and fou
       <dd><p>The filters the generated lists offer, by field type: the operators of the query model each type takes in the admin, and
 the operand they compare with. The core field types are in it from the start; an admin half names the operators of its
 own field types with <code>Add</code> when it is loaded, which <code>FindAsync</code> does for a type added with <code>AddLazy</code>. A
-field type that is in neither is offered no filter.</p>
+field type that is in neither is offered no filter. The operators a half names while it is configured count only in a
+site where the half's plugin is enabled, and where two halves name them for one field type, the first half by name whose
+plugin is enabled counts.</p>
 </dd>
     </dl>
     <dl class="jumplist">

@@ -10729,6 +10729,21 @@ references:
   commentId: Overload:FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Compare
   fullName: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Compare
   nameWithType: AdminPluginManifestCheck.Compare
+- uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts(System.Collections.Generic.IEnumerable{FluentCMS.Admin.Plugins.AdminPluginManifest})
+  name: Conflicts(IEnumerable<AdminPluginManifest>)
+  href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Conflicts_System_Collections_Generic_IEnumerable_FluentCMS_Admin_Plugins_AdminPluginManifest__
+  commentId: M:FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts(System.Collections.Generic.IEnumerable{FluentCMS.Admin.Plugins.AdminPluginManifest})
+  name.vb: Conflicts(IEnumerable(Of AdminPluginManifest))
+  fullName: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts(System.Collections.Generic.IEnumerable<FluentCMS.Admin.Plugins.AdminPluginManifest>)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts(System.Collections.Generic.IEnumerable(Of FluentCMS.Admin.Plugins.AdminPluginManifest))
+  nameWithType: AdminPluginManifestCheck.Conflicts(IEnumerable<AdminPluginManifest>)
+  nameWithType.vb: AdminPluginManifestCheck.Conflicts(IEnumerable(Of AdminPluginManifest))
+- uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts*
+  name: Conflicts
+  href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Conflicts_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts
+  fullName: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts
+  nameWithType: AdminPluginManifestCheck.Conflicts
 - uid: FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Differences(System.Reflection.Assembly,System.String)
   name: Differences(Assembly, string)
   href: api/FluentCMS.Admin.Plugins.AdminPluginManifestCheck.html#FluentCMS_Admin_Plugins_AdminPluginManifestCheck_Differences_System_Reflection_Assembly_System_String_

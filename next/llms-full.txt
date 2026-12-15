@@ -1734,6 +1734,12 @@ The form also cascades what it knows of the field, `FieldEditorBase.Parts`, null
 
 A `[FieldEditor]` for a core field type, such as `text` or `date`, is allowed: it takes the place of the admin's own editor of that type in every form of a site where the plugin is enabled, not only beside it. Where the plugin is disabled, and while the half is not loaded or when it fails to load, the core editor edits the type. A `[ListCell]` for a core field type takes the core cell's place in the same way, and the core cell stays the fallback; so do the filters of a core type that the half names again in `Configure`.
 
+The operators a half names with `admin.Filters.Add` in `Configure` count only in a site where its plugin is enabled, for a core type and for a type of its own. Name them in `Configure`: operators named later, as from a service that kept the registry, count in every site.
+
+Two halves of an app may each give the editor, the list cell or the filters of one field type. The admin refuses neither: a site uses the one of the first half by its plugin's name, in ordinal order, whose plugin is enabled in it, and the browser's console names the halves and the type once, with a warning. `AdminPluginManifestCheck.Conflicts`, given the manifests of an app's halves, names the same in a test of the app.
+
+A half that fails to load stays failed, and each use of it fails at once with the same error, until the next navigation, which tries again.
+
 A list cell shows the value of such a field in a list. `RatingCell.razor` of the sample derives from `ListCellBase` of `FluentCMS.Admin.Lists`, which gives it `Field` and `Entry`, and `Value`; `[ListCell(fieldType, Populate = true)]` asks the list to read the field populated, for a type the server populates as a reference. The filter operators of the type are registered in `Configure`, as `ReviewsAdminPlugin.cs` of the sample does:
 
 ```csharp

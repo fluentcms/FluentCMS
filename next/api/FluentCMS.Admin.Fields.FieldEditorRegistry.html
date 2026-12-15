@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class FieldEditorRegistry | FluentCMS ">
       
-      <meta name="description" content="The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the editors of the core field types, and the editors of an admin half that is not loaded yet are added with AddLazy and found with FindAsync, which loads the half; a field type without an editor shows its JSON read-only. A half may provide an editor for a core field type, and the core editor is used where the half may not be.">
+      <meta name="description" content="The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the editors of the core field types, and the editors of an admin half that is not loaded yet are added with AddLazy and found with FindAsync, which loads the half; a field type without an editor shows its JSON read-only. A half may provide an editor for a core field type, and the core editor is used where the half may not be. Where two halves of the app provide an editor for one field type, a site uses the one of the first half by name whose plugin is enabled in it.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -107,7 +107,8 @@
   <div class="markdown summary"><p>The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the
 editors of the core field types, and the editors of an admin half that is not loaded yet are added with <code>AddLazy</code>
 and found with <code>FindAsync</code>, which loads the half; a field type without an editor shows its JSON read-only. A half
-may provide an editor for a core field type, and the core editor is used where the half may not be.</p>
+may provide an editor for a core field type, and the core editor is used where the half may not be. Where two halves of
+the app provide an editor for one field type, a site uses the one of the first half by name whose plugin is enabled in it.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -280,7 +281,8 @@ rich text editor, which loads lazily. A type with no such editor has none then.<
   </h3>
 
   <div class="markdown level1 summary"><p>Finds the editor of a field type: an admin half's once <code>FindAsync</code> has loaded it and while the half may be used,
-else the first one registered with <code>AddLazy</code> once loaded, else the one registered with <code>Add</code>.</p>
+else the last one registered with <code>AddLazy</code> once loaded, else the first one registered with <code>AddLazy</code> once
+loaded, else the one registered with <code>Add</code>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -320,8 +322,8 @@ else the first one registered with <code>AddLazy</code> once loaded, else the on
   </h3>
 
   <div class="markdown level1 summary"><p>Finds the editor of a field type, and loads the admin half that provides it first when it is not loaded. Where the half
-may not be used or fails to load, the first editor registered with <code>AddLazy</code> for the type, if another replaced it,
-is loaded in its place.</p>
+may not be used or fails to load, the editor registered with <code>AddLazy</code> for the type, or the first one if another
+replaced it, is loaded in its place. It throws when the half fails to load, after loading the fallback.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -356,7 +358,8 @@ is loaded in its place.</p>
   <h4 class="section">Exceptions</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.exception">Exception</a></dt>
-    <dd><p>The half failed to load; <code>Find</code> then answers the fallback.</p>
+    <dd><p>The half failed to load, the exception of its load also when the fallback failed too; <code>Find</code> then answers the
+fallback, or the editor registered with <code>Add</code>.</p>
 </dd>
   </dl>
 

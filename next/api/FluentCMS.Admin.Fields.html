@@ -127,7 +127,8 @@ its errors, whether it is read-only, and the content locale with its text direct
       <dd><p>The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the
 editors of the core field types, and the editors of an admin half that is not loaded yet are added with <code>AddLazy</code>
 and found with <code>FindAsync</code>, which loads the half; a field type without an editor shows its JSON read-only. A half
-may provide an editor for a core field type, and the core editor is used where the half may not be.</p>
+may provide an editor for a core field type, and the core editor is used where the half may not be. Where two halves of
+the app provide an editor for one field type, a site uses the one of the first half by name whose plugin is enabled in it.</p>
 </dd>
     </dl>
     <dl class="jumplist">

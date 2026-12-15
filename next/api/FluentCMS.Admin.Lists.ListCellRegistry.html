@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class ListCellRegistry | FluentCMS ">
       
-      <meta name="description" content="The list cells by field type, which the generated lists draw their columns with. A field type without a cell of its own is shown by  when its value reads as text, and is offered as no column otherwise. The cells of an admin half that is not loaded yet are added with AddLazy and found with CellForAsync, which loads the half.">
+      <meta name="description" content="The list cells by field type, which the generated lists draw their columns with. A field type without a cell of its own is shown by  when its value reads as text, and is offered as no column otherwise. The cells of an admin half that is not loaded yet are added with AddLazy and found with CellForAsync, which loads the half. Where two halves of the app provide a cell for one field type, a site uses the one of the first half by name whose plugin is enabled in it.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -106,7 +106,9 @@
 
   <div class="markdown summary"><p>The list cells by field type, which the generated lists draw their columns with. A field type without a cell of its own
 is shown by <a class="xref" href="FluentCMS.Admin.Lists.TextListCell.html">TextListCell</a> when its value reads as text, and is offered as no column otherwise. The cells of
-an admin half that is not loaded yet are added with <code>AddLazy</code> and found with <code>CellForAsync</code>, which loads the half.</p>
+an admin half that is not loaded yet are added with <code>AddLazy</code> and found with <code>CellForAsync</code>, which loads the half.
+Where two halves of the app provide a cell for one field type, a site uses the one of the first half by name whose plugin
+is enabled in it.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -238,7 +240,7 @@ an admin half that is not loaded yet are added with <code>AddLazy</code> and fou
   <div class="markdown level1 summary"><p>Registers the cell of a field type that an admin half provides, in place of the one before. A cell registered with
 <code>Add</code>, as the admin's of a core field type, stays as the fallback: the type has it while
 <code class="paramref">isAvailable</code> answers <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>, as when the half's plugin is disabled in the site, and
-while the half is not loaded or failed to load. A type with no such cell has no cell of its own then.</p>
+while the half is not loaded or failed to load, or <a class="xref" href="FluentCMS.Admin.Lists.TextListCell.html">TextListCell</a> for a type with no such cell.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -320,7 +322,8 @@ used, else the one registered for it with <code>Add</code>, else <a class="xref"
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Lists/ListCellRegistry.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The cell of a field type, as <code>CellFor</code> answers it once the admin half that provides it is loaded.</p>
+  <div class="markdown level1 summary"><p>The cell of a field type, as <code>CellFor</code> answers it once the admin half that provides it is loaded. It throws when
+the half fails to load, and <code>CellFor</code> then answers the fallback.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -352,6 +355,12 @@ used, else the one registered for it with <code>Add</code>, else <a class="xref"
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.exception">Exception</a></dt>
+    <dd><p>The half failed to load.</p>
+</dd>
+  </dl>
 
 
 
