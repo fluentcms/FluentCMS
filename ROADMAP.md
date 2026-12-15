@@ -4,7 +4,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## Now
 
-- **After the first release.** `1.0.0` is out, with the public contract frozen ([notes](docs/releases/1.0.0.md)). The work now is the follow-ups of the reviews, which no release blocks on: the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), storage, jobs, events and settings ([#3991](https://github.com/fluentcms/FluentCMS/issues/3991)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), content ([#3996](https://github.com/fluentcms/FluentCMS/issues/3996)), and identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)), and then what "After 1.0.0" lists below.
+- **After 1.1.0.** `1.1.0` is out, with most follow-ups of the reviews of 1.0.0 ([notes](docs/releases/1.1.0.md)). What is left of them, which no release blocks on, is on the lists for the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), and identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)); then comes what "After 1.0.0" lists below.
 
 ## Before 1.0.0
 

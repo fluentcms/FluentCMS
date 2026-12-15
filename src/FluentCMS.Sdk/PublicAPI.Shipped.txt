@@ -94,6 +94,7 @@ FluentCMS.Agents.IMcpClients.ListConsentsAsync(System.Guid userId, System.Thread
 FluentCMS.Agents.IMcpClients.RegisterAsync(FluentCMS.Agents.McpClientRegistration! registration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Agents.McpClientChange!>!
 FluentCMS.Agents.IMcpClients.RejectAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Agents.McpClientChange!>!
 FluentCMS.Agents.IMcpClients.RemoveOpenApprovedAsync(System.DateTimeOffset? registeredFrom, System.DateTimeOffset? registeredBefore, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+FluentCMS.Agents.IMcpClients.RemoveOpenApprovedClientsAsync(System.DateTimeOffset? registeredFrom, System.DateTimeOffset? registeredBefore, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Agents.McpClientRemovalOutcome!>!
 FluentCMS.Agents.IMcpClients.RemoveUnapprovedAsync(System.DateTimeOffset registeredBefore, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 FluentCMS.Agents.IMcpClients.RemoveUnusedAsync(System.DateTimeOffset neverUsedBefore, System.DateTimeOffset unusedBefore, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 FluentCMS.Agents.IMcpClients.RevokeAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Agents.McpClientChange!>!
@@ -205,6 +206,15 @@ FluentCMS.Agents.McpClientRegistrationPolicy.Mode.get -> FluentCMS.Agents.McpCli
 FluentCMS.Agents.McpClientRegistrationPolicy.Mode.init -> void
 FluentCMS.Agents.McpClientRegistrationPolicy.RegistrationsPerHour.get -> int
 FluentCMS.Agents.McpClientRegistrationPolicy.RegistrationsPerHour.init -> void
+FluentCMS.Agents.McpClientRemovalOutcome
+FluentCMS.Agents.McpClientRemovalOutcome.<Clone>$() -> FluentCMS.Agents.McpClientRemovalOutcome!
+FluentCMS.Agents.McpClientRemovalOutcome.Deconstruct(out int Removed, out System.Collections.Generic.IReadOnlyList<System.Guid>! Skipped) -> void
+FluentCMS.Agents.McpClientRemovalOutcome.Equals(FluentCMS.Agents.McpClientRemovalOutcome? other) -> bool
+FluentCMS.Agents.McpClientRemovalOutcome.McpClientRemovalOutcome(int Removed, System.Collections.Generic.IReadOnlyList<System.Guid>! Skipped) -> void
+FluentCMS.Agents.McpClientRemovalOutcome.Removed.get -> int
+FluentCMS.Agents.McpClientRemovalOutcome.Removed.init -> void
+FluentCMS.Agents.McpClientRemovalOutcome.Skipped.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+FluentCMS.Agents.McpClientRemovalOutcome.Skipped.init -> void
 FluentCMS.Agents.McpClientStatus
 FluentCMS.Agents.McpClientStatus.Approved = 1 -> FluentCMS.Agents.McpClientStatus
 FluentCMS.Agents.McpClientStatus.Pending = 0 -> FluentCMS.Agents.McpClientStatus
@@ -1171,6 +1181,8 @@ FluentCMS.Events.CacheInvalidatedEvent.Deconstruct(out System.Collections.Generi
 FluentCMS.Events.CacheInvalidatedEvent.Equals(FluentCMS.Events.CacheInvalidatedEvent? other) -> bool
 FluentCMS.Events.CacheInvalidatedEvent.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Events.CacheInvalidatedEvent.Tags.init -> void
+FluentCMS.Events.CacheInvalidatedEvent.Types.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Events.CacheInvalidatedEvent.Types.init -> void
 FluentCMS.Events.CmsEvent
 FluentCMS.Events.CmsEvent.CmsEvent() -> void
 FluentCMS.Events.CmsEvent.CmsEvent(FluentCMS.Events.CmsEvent! original) -> void
@@ -2906,9 +2918,11 @@ FluentCMS.Security.IProtectedValueSource.WriteAsync(FluentCMS.Security.Protected
 FluentCMS.Security.ProtectedValue
 FluentCMS.Security.ProtectedValue.Column.get -> string!
 FluentCMS.Security.ProtectedValue.Id.get -> string!
+FluentCMS.Security.ProtectedValue.ProtectedValue(string! table, string! id, string! column, string! purpose, System.Collections.Generic.IReadOnlyList<string!>! subPurposes, string! stored) -> void
 FluentCMS.Security.ProtectedValue.ProtectedValue(string! table, string! id, string! column, string! purpose, string! stored) -> void
 FluentCMS.Security.ProtectedValue.Purpose.get -> string!
 FluentCMS.Security.ProtectedValue.Stored.get -> string!
+FluentCMS.Security.ProtectedValue.SubPurposes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Security.ProtectedValue.Table.get -> string!
 FluentCMS.Seeding.ISeedRunner
 FluentCMS.Seeding.ISeedRunner.RunAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -3106,6 +3120,9 @@ override FluentCMS.Agents.McpClientRegistration.ToString() -> string!
 override FluentCMS.Agents.McpClientRegistrationPolicy.Equals(object? obj) -> bool
 override FluentCMS.Agents.McpClientRegistrationPolicy.GetHashCode() -> int
 override FluentCMS.Agents.McpClientRegistrationPolicy.ToString() -> string!
+override FluentCMS.Agents.McpClientRemovalOutcome.Equals(object? obj) -> bool
+override FluentCMS.Agents.McpClientRemovalOutcome.GetHashCode() -> int
+override FluentCMS.Agents.McpClientRemovalOutcome.ToString() -> string!
 override FluentCMS.Agents.McpListRequest.Equals(object? obj) -> bool
 override FluentCMS.Agents.McpListRequest.GetHashCode() -> int
 override FluentCMS.Agents.McpListRequest.ToString() -> string!
@@ -3740,6 +3757,8 @@ static FluentCMS.Agents.McpClientRegistration.operator !=(FluentCMS.Agents.McpCl
 static FluentCMS.Agents.McpClientRegistration.operator ==(FluentCMS.Agents.McpClientRegistration? left, FluentCMS.Agents.McpClientRegistration? right) -> bool
 static FluentCMS.Agents.McpClientRegistrationPolicy.operator !=(FluentCMS.Agents.McpClientRegistrationPolicy? left, FluentCMS.Agents.McpClientRegistrationPolicy? right) -> bool
 static FluentCMS.Agents.McpClientRegistrationPolicy.operator ==(FluentCMS.Agents.McpClientRegistrationPolicy? left, FluentCMS.Agents.McpClientRegistrationPolicy? right) -> bool
+static FluentCMS.Agents.McpClientRemovalOutcome.operator !=(FluentCMS.Agents.McpClientRemovalOutcome? left, FluentCMS.Agents.McpClientRemovalOutcome? right) -> bool
+static FluentCMS.Agents.McpClientRemovalOutcome.operator ==(FluentCMS.Agents.McpClientRemovalOutcome? left, FluentCMS.Agents.McpClientRemovalOutcome? right) -> bool
 static FluentCMS.Agents.McpListRequest.operator !=(FluentCMS.Agents.McpListRequest? left, FluentCMS.Agents.McpListRequest? right) -> bool
 static FluentCMS.Agents.McpListRequest.operator ==(FluentCMS.Agents.McpListRequest? left, FluentCMS.Agents.McpListRequest? right) -> bool
 static FluentCMS.Agents.McpPromptArgument.operator !=(FluentCMS.Agents.McpPromptArgument? left, FluentCMS.Agents.McpPromptArgument? right) -> bool
