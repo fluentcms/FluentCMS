@@ -8,7 +8,8 @@ Each assembly of the admin carries its texts in `.resx` files beside its code, o
 
 | Assembly | Neutral files |
 | --- | --- |
-| `FluentCMS.Admin` | `admin/src/FluentCMS.Admin/Localization/AdminResources.resx`: the shell, the sign-in, the lists and the forms, and the texts of the component library that `LibraryTexts` answers from these keys |
+| `FluentCMS.Admin` | `admin/src/FluentCMS.Admin/Localization/AdminResources.resx`: the shell, the sign-in, the lists, the editors of the fields and the texts the entry form shares with them, and the texts of the component library that `LibraryTexts` answers from these keys |
+| `FluentCMS.Admin.Editor` | `admin/src/FluentCMS.Admin.Editor/EditorResources.resx`: the entry form's own texts, such as its publishing controls, versions, preview, schedule, trash and field actions |
 | `FluentCMS.Admin.Administration` | one file per area, such as `Users/UsersResources.resx` and `Account/AccountResources.resx`, and `Common/CommonResources.resx` |
 | `FluentCMS.Admin.RichText` | `admin/src/FluentCMS.Admin.RichText/RichTextResources.resx` |
 | the first-party admin halves | one file each under `admin/src/plugins/`, such as `FluentCMS.Plugins.Media.Admin/MediaResources.resx` |
