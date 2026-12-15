@@ -32,6 +32,9 @@ internal static partial class PluginLog
     [LoggerMessage(EventId = 39, EventName = "PluginFieldActionValueRefused", Level = LogLevel.Error, Message = "The field action {Type} of the admin half {Name} gave a value that is not one of a {FieldType} field, so the draft is left as it was.")]
     public static partial void FieldActionValueRefused(ILogger logger, string name, string type, string fieldType);
 
+    [LoggerMessage(EventId = 40, EventName = "PluginFieldComponentConflict", Level = LogLevel.Warning, Message = "The admin halves {Halves} each give the {Kind} of the field type {FieldType}; a site uses the one of the first of them whose plugin is enabled in it.")]
+    public static partial void FieldComponentConflict(ILogger logger, string kind, string fieldType, string halves);
+
     [LoggerMessage(EventId = 38, EventName = "PluginFieldsNotRead", Level = LogLevel.Warning, Message = "The fields of the field actions of {Path} could not be read, so they are offered on none.")]
     public static partial void FieldsNotRead(ILogger logger, string path, Exception exception);
 }

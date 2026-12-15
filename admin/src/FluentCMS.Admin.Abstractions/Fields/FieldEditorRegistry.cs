@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.ExceptionServices;
 using FluentCMS.Admin.Plugins;
 
 namespace FluentCMS.Admin.Fields;
@@ -8,7 +9,8 @@ namespace FluentCMS.Admin.Fields;
 /// The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the
 /// editors of the core field types, and the editors of an admin half that is not loaded yet are added with <c>AddLazy</c>
 /// and found with <c>FindAsync</c>, which loads the half; a field type without an editor shows its JSON read-only. A half
-/// may provide an editor for a core field type, and the core editor is used where the half may not be.
+/// may provide an editor for a core field type, and the core editor is used where the half may not be. Where two halves of
+/// the app provide an editor for one field type, a site uses the one of the first half by name whose plugin is enabled in it.
 /// </summary>
 public sealed class FieldEditorRegistry
 {
@@ -18,6 +20,10 @@ public sealed class FieldEditorRegistry
     // The first lazy editor of a type that a later one replaced, such as the admin's own rich text editor, which loads lazily
     // too: the fallback of the later one, as an editor registered with Add is.
     private readonly ConcurrentDictionary<string, LazyFieldComponent> _firstLazy = new(StringComparer.Ordinal);
+
+    // The editors of the app's admin halves, which the admin declares apart from AddLazy, so that the core editors stay their
+    // fallback whatever the order they are registered in.
+    private readonly HalfComponents<LazyFieldComponent> _halves = new(lazy => lazy.Available);
 
     /// <summary>Registers the editor of a field type, in place of one registered before.</summary>
     /// <typeparam name="TEditor">The editor.</typeparam>
@@ -54,19 +60,26 @@ public sealed class FieldEditorRegistry
         });
     }
 
+    // The editor of a half of the app's catalog, in the order of the halves' names.
+    internal void AddHalf(string half, string fieldType, Func<bool> isAvailable, Func<CancellationToken, Task<Type>> load) =>
+        _halves.Add(fieldType, half, new LazyFieldComponent(isAvailable, load, typeof(FieldEditorBase)));
+
     /// <summary>
     /// Finds the editor of a field type: an admin half's once <c>FindAsync</c> has loaded it and while the half may be used,
-    /// else the first one registered with <c>AddLazy</c> once loaded, else the one registered with <c>Add</c>.
+    /// else the last one registered with <c>AddLazy</c> once loaded, else the first one registered with <c>AddLazy</c> once
+    /// loaded, else the one registered with <c>Add</c>.
     /// </summary>
     /// <param name="fieldType">The field type.</param>
     /// <returns>The registration, or <see langword="null"/> when the type has no editor now.</returns>
     public FieldEditorRegistration? Find(string fieldType)
     {
         ArgumentNullException.ThrowIfNull(fieldType);
-        if (_lazy.TryGetValue(fieldType, out var lazy) && lazy.Loaded(out var editor)
-            || _firstLazy.TryGetValue(fieldType, out lazy) && lazy.Loaded(out editor))
+        foreach (var lazy in Lazies(fieldType))
         {
-            return new FieldEditorRegistration(fieldType, editor);
+            if (lazy.Loaded(out var editor))
+            {
+                return new FieldEditorRegistration(fieldType, editor);
+            }
         }
 
         return _editors.GetValueOrDefault(fieldType);
@@ -74,34 +87,56 @@ public sealed class FieldEditorRegistry
 
     /// <summary>
     /// Finds the editor of a field type, and loads the admin half that provides it first when it is not loaded. Where the half
-    /// may not be used or fails to load, the first editor registered with <c>AddLazy</c> for the type, if another replaced it,
-    /// is loaded in its place.
+    /// may not be used or fails to load, the editor registered with <c>AddLazy</c> for the type, or the first one if another
+    /// replaced it, is loaded in its place. It throws when the half fails to load, after loading the fallback.
     /// </summary>
     /// <param name="fieldType">The field type.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>The registration as <c>Find</c> answers it then, or <see langword="null"/> when the type has no editor now.</returns>
-    /// <exception cref="Exception">The half failed to load; <c>Find</c> then answers the fallback.</exception>
+    /// <exception cref="Exception">
+    /// The half failed to load, the exception of its load also when the fallback failed too; <c>Find</c> then answers the
+    /// fallback, or the editor registered with <c>Add</c>.
+    /// </exception>
     public async ValueTask<FieldEditorRegistration?> FindAsync(string fieldType, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fieldType);
-        if (_lazy.TryGetValue(fieldType, out var lazy))
+        ExceptionDispatchInfo? failure = null;
+        foreach (var lazy in Lazies(fieldType))
         {
-            _firstLazy.TryGetValue(fieldType, out var first);
             try
             {
-                if (!await lazy.LoadAsync(cancellationToken) && first is not null)
+                if (await lazy.LoadAsync(cancellationToken))
                 {
-                    await first.LoadAsync(cancellationToken);
+                    break;
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException && first is not null)
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                await first.LoadAsync(cancellationToken);
-                throw;
+                failure ??= ExceptionDispatchInfo.Capture(exception);
             }
         }
 
+        failure?.Throw();
         return Find(fieldType);
+    }
+
+    // The lazy editors of a type, the one that counts first.
+    private IEnumerable<LazyFieldComponent> Lazies(string fieldType)
+    {
+        if (_halves.Current(fieldType) is { } half)
+        {
+            yield return half;
+        }
+
+        if (_lazy.TryGetValue(fieldType, out var lazy))
+        {
+            yield return lazy;
+        }
+
+        if (_firstLazy.TryGetValue(fieldType, out var first))
+        {
+            yield return first;
+        }
     }
 }
 

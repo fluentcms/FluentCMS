@@ -84,6 +84,18 @@ public sealed class AdminPluginManifestTests
     }
 
     [Fact]
+    public void TheFieldTypesThatTwoHalvesGiveAnEditorOrACellForAreNamed()
+    {
+        AdminPluginManifestCheck.Conflicts([Declared]).ShouldBeEmpty();
+
+        AdminPluginManifestCheck.Conflicts([Declared with { Name = "zeta" }, Declared, Declared with { Name = "media", ListCells = [] }]).ShouldBe(
+        [
+            "the field type rating has an editor in each of media, reviews, zeta",
+            "the field type rating has a list cell in each of reviews, zeta",
+        ]);
+    }
+
+    [Fact]
     public void AListOfManifestsIsWrittenAndReadBack()
     {
         IReadOnlyList<AdminPluginManifest> manifests = [Declared, Declared with { Name = "media" }];

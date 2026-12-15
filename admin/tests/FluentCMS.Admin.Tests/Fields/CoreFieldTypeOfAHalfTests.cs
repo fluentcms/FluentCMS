@@ -152,7 +152,95 @@ public sealed class CoreFieldTypeOfAHalfTests
         filters.Find(field)!.Operators.ShouldBe([FilterOperator.Equal]);
     }
 
+    // Two halves of one field type: a site uses the first by name whose plugin is enabled, whatever the order of declaring.
+    [Fact]
+    public async Task TwoHalvesEditorsOfOneTypeAreChosenByTheHalvesNamesInEachSite()
+    {
+        var alpha = true;
+        var editors = new FieldEditorRegistry();
+        editors.AddHalf("beta", "text", () => true, _ => Task.FromResult(typeof(OtherHalfEditor)));
+        editors.AddHalf("alpha", "text", () => alpha, _ => Task.FromResult(typeof(HalfEditor)));
+        editors.Add<TextFieldEditor>("text");
+
+        (await editors.FindAsync("text", Token))!.Editor.ShouldBe(typeof(HalfEditor));
+
+        alpha = false;
+        editors.Find("text")!.Editor.ShouldBe(typeof(TextFieldEditor));
+        (await editors.FindAsync("text", Token))!.Editor.ShouldBe(typeof(OtherHalfEditor));
+
+        alpha = true;
+        editors.Find("text")!.Editor.ShouldBe(typeof(HalfEditor));
+    }
+
+    // The admin's lazy rich text editor stays the fallback when the half is declared first, and a half's failure is the one thrown.
+    [Fact]
+    public async Task ALazyCoreEditorDeclaredAfterTheHalfStaysItsFallbackAndTheHalfsFailureIsThrown()
+    {
+        var coreFails = false;
+        var editors = new FieldEditorRegistry();
+        editors.AddHalf("alpha", "richText", () => true, _ => Task.FromException<Type>(new InvalidOperationException("The half did not load.")));
+        editors.AddLazy("richText", () => true, _ => coreFails ? Task.FromException<Type>(new HttpRequestException("The core did not load.")) : Task.FromResult(typeof(CoreLazyEditor)));
+
+        coreFails = true;
+        (await Should.ThrowAsync<InvalidOperationException>(async () => await editors.FindAsync("richText", Token))).Message.ShouldBe("The half did not load.");
+        editors.Find("richText").ShouldBeNull();
+
+        coreFails = false;
+        await Should.ThrowAsync<InvalidOperationException>(async () => await editors.FindAsync("richText", Token));
+        editors.Find("richText")!.Editor.ShouldBe(typeof(CoreLazyEditor));
+    }
+
+    [Fact]
+    public async Task TwoHalvesCellsOfOneTypeAreChosenByTheHalvesNamesWithTheirOwnPopulate()
+    {
+        var alpha = true;
+        var cells = new ListCellRegistry();
+        cells.AddHalf("alpha", "integer", () => alpha, _ => Task.FromResult(typeof(HalfCell)), populate: true);
+        cells.AddHalf("beta", "integer", () => true, _ => Task.FromResult(typeof(OtherHalfCell)), populate: false);
+        cells.Add<NumberListCell>("integer");
+
+        (await cells.CellForAsync("integer", Token)).ShouldBe(typeof(HalfCell));
+        cells.Populates("integer").ShouldBeTrue();
+
+        alpha = false;
+        cells.CellFor("integer").ShouldBe(typeof(NumberListCell));
+        (await cells.CellForAsync("integer", Token)).ShouldBe(typeof(OtherHalfCell));
+        cells.Populates("integer").ShouldBeFalse();
+    }
+
+    // What a half names while it is configured counts only where it may be used, even with no editor or cell of the type.
+    [Fact]
+    public void AHalfsFiltersOfACoreTypeCountOnlyWhereTheHalfMayBeAndTheFirstHalfByNameWins()
+    {
+        var alpha = false;
+        var beta = false;
+        var filters = new ListFilterRegistry();
+        using (filters.Configuring("beta", () => beta))
+        {
+            filters.Add("text", FilterOperand.Text, FilterOperator.NotEqual);
+        }
+
+        using (filters.Configuring("alpha", () => alpha))
+        {
+            filters.Add("text", FilterOperand.Text, FilterOperator.Equal);
+        }
+
+        var field = new SchemaFieldDescription { Name = "title", Type = "text", Validation = new FieldValidationDescription() };
+
+        filters.Find(field)!.Operators.ShouldContain(FilterOperator.StartsWith);
+
+        beta = true;
+        filters.Find(field)!.Operators.ShouldBe([FilterOperator.NotEqual]);
+
+        alpha = true;
+        filters.Find(field)!.Operators.ShouldBe([FilterOperator.Equal]);
+    }
+
     private sealed class HalfEditor : FieldEditorBase;
+
+    private sealed class OtherHalfEditor : FieldEditorBase;
+
+    private sealed class OtherHalfCell : ListCellBase;
 
     private sealed class CoreLazyEditor : FieldEditorBase;
 

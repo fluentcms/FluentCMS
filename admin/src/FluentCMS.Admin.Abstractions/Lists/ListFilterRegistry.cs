@@ -1,4 +1,5 @@
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Plugins;
 
 namespace FluentCMS.Admin.Lists;
 
@@ -6,7 +7,9 @@ namespace FluentCMS.Admin.Lists;
 /// The filters the generated lists offer, by field type: the operators of the query model each type takes in the admin, and
 /// the operand they compare with. The core field types are in it from the start; an admin half names the operators of its
 /// own field types with <c>Add</c> when it is loaded, which <c>FindAsync</c> does for a type added with <c>AddLazy</c>. A
-/// field type that is in neither is offered no filter.
+/// field type that is in neither is offered no filter. The operators a half names while it is configured count only in a
+/// site where the half's plugin is enabled, and where two halves name them for one field type, the first half by name whose
+/// plugin is enabled counts.
 /// </summary>
 public sealed class ListFilterRegistry
 {
@@ -19,6 +22,11 @@ public sealed class ListFilterRegistry
 
     // The core field types' filters, which a core type keeps where an admin half that names its own may not be used.
     private readonly Dictionary<string, (ListFilterDefinition One, ListFilterDefinition? List)> _core;
+
+    // What the app's admin halves name while the admin configures them, which counts only where the half may be used.
+    private readonly HalfComponents<HalfFilter> _halves = new(filter => filter.IsAvailable());
+
+    private (string Half, Func<bool> IsAvailable)? _configuring;
 
     /// <summary>Initializes a registry that holds the filters of the core field types.</summary>
     public ListFilterRegistry()
@@ -79,7 +87,23 @@ public sealed class ListFilterRegistry
         }
 
         var list = listOperators.Distinct().ToArray();
-        _filters[fieldType] = (new ListFilterDefinition(fieldType, operand, one), list.Length == 0 ? null : new ListFilterDefinition(fieldType, operand, list));
+        var filter = (new ListFilterDefinition(fieldType, operand, one), list.Length == 0 ? null : new ListFilterDefinition(fieldType, operand, list));
+        if (_configuring is { } half)
+        {
+            _halves.Add(fieldType, half.Half, new HalfFilter(half.IsAvailable, filter));
+        }
+        else
+        {
+            _filters[fieldType] = filter;
+        }
+    }
+
+    // While the admin runs the Configure of a half, so that what the half names counts only where it may be used. A half
+    // that keeps the registry and names operators later names them for every site.
+    internal IDisposable Configuring(string half, Func<bool> isAvailable)
+    {
+        _configuring = (half, isAvailable);
+        return new EndConfiguring(this);
     }
 
     /// <summary>
@@ -108,8 +132,18 @@ public sealed class ListFilterRegistry
     public ListFilterDefinition? Find(SchemaFieldDescription field)
     {
         ArgumentNullException.ThrowIfNull(field);
+        if (field.Hidden)
+        {
+            return null;
+        }
+
         var named = _lazy.TryGetValue(field.Type, out var lazy) && !lazy.IsAvailable() ? _core : _filters;
-        if (field.Hidden || !named.TryGetValue(field.Type, out var filter))
+        if (_halves.Current(field.Type) is { } half)
+        {
+            return field.Multiple ? half.Filter.List : half.Filter.One;
+        }
+
+        if (!named.TryGetValue(field.Type, out var filter))
         {
             return null;
         }
@@ -130,6 +164,13 @@ public sealed class ListFilterRegistry
         }
 
         return Find(field);
+    }
+
+    private sealed record HalfFilter(Func<bool> IsAvailable, (ListFilterDefinition One, ListFilterDefinition? List) Filter);
+
+    private sealed class EndConfiguring(ListFilterRegistry filters) : IDisposable
+    {
+        public void Dispose() => filters._configuring = null;
     }
 }
 

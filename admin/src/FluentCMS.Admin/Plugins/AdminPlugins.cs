@@ -39,7 +39,9 @@ internal sealed record PluginWidget(AdminPluginManifest Half, AdminManifestWidge
 // in the site and the user holds its permission, and a half is loaded with its assembly on the first use of one of them,
 // never in a site where its plugin is disabled. Loading runs the half's Configure once, into a provider of the half that
 // falls back to the admin's services. A load that fails is tried again on the next use. The router asks it about core's
-// administration pages too, which load the same way, behind the gate of their area (spec 4.15).
+// administration pages too, which load the same way, behind the gate of their area (spec 4.15). Where two halves give the
+// editor, cell or filters of one field type, a site uses the first of them by name whose plugin is enabled, and a warning
+// names them once.
 internal sealed class AdminPlugins(
     AdminPluginCatalog catalog,
     AdminContext context,
@@ -60,6 +62,7 @@ internal sealed class AdminPlugins(
     private readonly Dictionary<string, LoadedHalf> _loaded = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Exception> _failed = new(StringComparer.Ordinal);
     private readonly Dictionary<Type, string?> _problems = [];
+    private readonly HashSet<(string Kind, string FieldType)> _warned = [];
 
     // The half's route the router last navigated to and the gate it answered then.
     private (string Route, PluginPageGate Gate)? _navigated;
@@ -430,15 +433,17 @@ internal sealed class AdminPlugins(
         return null;
     }
 
-    // The field editors, list cells and filters of the halves, which the registries load on first use.
+    // The field editors, list cells and filters of the halves, which the registries load on first use. The registries keep
+    // them apart from the core's, which stay their fallback whatever the order they are registered in.
     public void Declare(FieldEditorRegistry editors)
     {
         ArgumentNullException.ThrowIfNull(editors);
+        WarnOfConflicts("editor", half => half.FieldEditors);
         foreach (var half in catalog.Halves)
         {
             foreach (var editor in half.FieldEditors)
             {
-                editors.AddLazy(editor.FieldType, () => IsAvailable(half), cancellationToken => CreatableAsync(half, editor.Type, cancellationToken));
+                editors.AddHalf(half.Name, editor.FieldType, () => IsAvailable(half), cancellationToken => CreatableAsync(half, editor.Type, cancellationToken));
             }
         }
     }
@@ -446,23 +451,37 @@ internal sealed class AdminPlugins(
     public void Declare(ListCellRegistry cells)
     {
         ArgumentNullException.ThrowIfNull(cells);
+        WarnOfConflicts("list cell", half => half.ListCells);
         foreach (var half in catalog.Halves)
         {
             foreach (var cell in half.ListCells)
             {
-                cells.AddLazy(cell.FieldType, () => IsAvailable(half), cancellationToken => CreatableAsync(half, cell.Type, cancellationToken), cell.Populate);
+                cells.AddHalf(half.Name, cell.FieldType, () => IsAvailable(half), cancellationToken => CreatableAsync(half, cell.Type, cancellationToken), cell.Populate);
             }
         }
     }
 
+    // A field type's filters load the first half by name that gives it an editor or a cell and may be used, as its editor does.
     public void Declare(ListFilterRegistry filters)
     {
         ArgumentNullException.ThrowIfNull(filters);
-        foreach (var half in catalog.Halves)
+        var byType = catalog.Halves.OrderBy(half => half.Name, StringComparer.Ordinal)
+            .SelectMany(half => half.FieldEditors.Concat(half.ListCells).Select(component => (component.FieldType, Half: half)))
+            .GroupBy(entry => entry.FieldType, entry => entry.Half, StringComparer.Ordinal);
+        foreach (var group in byType)
         {
-            foreach (var fieldType in half.FieldEditors.Concat(half.ListCells).Select(component => component.FieldType).Distinct(StringComparer.Ordinal))
+            var halves = group.Distinct().ToList();
+            filters.AddLazy(group.Key, () => halves.Exists(IsAvailable), cancellationToken => LoadAsync(halves.First(IsAvailable), cancellationToken));
+        }
+    }
+
+    private void WarnOfConflicts(string kind, Func<AdminPluginManifest, IEnumerable<AdminManifestFieldComponent>> components)
+    {
+        foreach (var (fieldType, halves) in HalfConflicts.Of(catalog.Halves, components))
+        {
+            if (_warned.Add((kind, fieldType)))
             {
-                filters.AddLazy(fieldType, () => IsAvailable(half), cancellationToken => LoadAsync(half, cancellationToken));
+                PluginLog.FieldComponentConflict(logger, kind, fieldType, string.Join(", ", halves));
             }
         }
     }
@@ -510,7 +529,12 @@ internal sealed class AdminPlugins(
         var plugin = Activator.CreateInstance(pluginType) as IAdminPlugin
             ?? throw new InvalidOperationException($"{pluginType.FullName} does not implement IAdminPlugin.");
         var collection = new ServiceCollection();
-        plugin.Configure(new AdminPluginBuilder(half.Name, collection, services.GetRequiredService<ListFilterRegistry>()));
+        var filters = services.GetRequiredService<ListFilterRegistry>();
+        using (filters.Configuring(half.Name, () => IsAvailable(half)))
+        {
+            plugin.Configure(new AdminPluginBuilder(half.Name, collection, filters));
+        }
+
         descriptors.FallBackTo(collection, services);
         return new LoadedHalf(half, assembly, collection.BuildServiceProvider());
     }
