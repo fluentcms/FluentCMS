@@ -24,4 +24,9 @@
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="FluentCMS.Admin" />
+    <InternalsVisibleTo Include="FluentCMS.Admin.Tests" />
+  </ItemGroup>
+
 </Project>

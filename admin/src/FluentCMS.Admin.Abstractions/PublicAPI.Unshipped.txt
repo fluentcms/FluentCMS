@@ -19,3 +19,4 @@ FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.get -> bool
 FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.set -> void
 FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources.get -> bool
 FluentCMS.Admin.Plugins.SettingsPageAttribute.AllResources.set -> void
+static FluentCMS.Admin.Plugins.AdminPluginManifestCheck.Conflicts(System.Collections.Generic.IEnumerable<FluentCMS.Admin.Plugins.AdminPluginManifest!>! halves) -> System.Collections.Generic.IReadOnlyList<string!>!

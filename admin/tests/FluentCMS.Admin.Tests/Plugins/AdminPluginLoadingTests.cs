@@ -86,6 +86,25 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         app.FindAll("header .fl-breadcrumb a").Select(item => item.GetAttribute("href")).ShouldBe(link is null ? [] : [link]);
     }
 
+    // Two halves of the rating type: each registry warns once, naming both, and the first by name gives the editor.
+    [Fact]
+    public async Task TwoHalvesOfOneFieldTypeAreNamedOnceInAWarningAndTheFirstByNameIsUsed()
+    {
+        Services.AddSingleton(new AdminPluginCatalog([Sample with { Name = "zeta", Assembly = "Missing" }, Sample], []));
+        Load(enabled: true, catalog: false, plugins: ["reviews", "zeta"]);
+        var editors = Services.GetRequiredService<FieldEditorRegistry>();
+        Services.GetRequiredService<ListCellRegistry>();
+        Plugins.Declare(new FieldEditorRegistry());
+
+        (await editors.FindAsync("rating", Token))!.Editor.ShouldBe(typeof(RatingEditor));
+        log.Entries.Where(entry => entry.Event == "PluginFieldComponentConflict").Select(entry => entry.Message).ShouldBe(
+        [
+            "The admin halves reviews, zeta each give the editor of the field type rating; a site uses the one of the first of them whose plugin is enabled in it.",
+            "The admin halves reviews, zeta each give the list cell of the field type rating; a site uses the one of the first of them whose plugin is enabled in it.",
+        ], ignoreOrder: true);
+        loader.Loads.ShouldBe(1);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

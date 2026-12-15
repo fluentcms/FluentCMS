@@ -138,6 +138,24 @@ public static class AdminPluginManifestCheck
         return differences;
     }
 
+    /// <summary>
+    /// The field types that more than one of an app's admin halves gives an editor, or a list cell, for. The admin does not
+    /// refuse them: a site uses the one of the first half by name whose plugin is enabled in it, and the browser's console
+    /// names them once with a warning.
+    /// </summary>
+    /// <param name="halves">The manifests of the app's halves.</param>
+    /// <returns>One sentence per field type and kind; none when no two halves give the same.</returns>
+    public static IReadOnlyList<string> Conflicts(IEnumerable<AdminPluginManifest> halves)
+    {
+        ArgumentNullException.ThrowIfNull(halves);
+        var all = halves.ToList();
+        return
+        [
+            .. HalfConflicts.Of(all, half => half.FieldEditors).Select(conflict => $"the field type {conflict.FieldType} has an editor in each of {string.Join(", ", conflict.Halves)}"),
+            .. HalfConflicts.Of(all, half => half.ListCells).Select(conflict => $"the field type {conflict.FieldType} has a list cell in each of {string.Join(", ", conflict.Halves)}"),
+        ];
+    }
+
     /// <summary>Fails when a manifest file and the attributes of an assembly disagree.</summary>
     /// <param name="assembly">The assembly of the half.</param>
     /// <param name="manifestJson">The text of the half's <c>fluentcms-admin.json</c>.</param>
