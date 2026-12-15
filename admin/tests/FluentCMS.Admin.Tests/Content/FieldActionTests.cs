@@ -287,6 +287,31 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Input(app, "title").GetAttribute("value").ShouldBe("great");
     }
 
+    // Two menus' values that come in before French has loaded, while the shell still reads its schema: the second replaces
+    // the first, so only it goes in.
+    [Fact]
+    public void ASecondValueReplacesOneThatWaits()
+    {
+        var app = LoadTwoLocales();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holding = 1;
+        Management.HoldPath = path => path.StartsWith("/api/management/v1/schema", StringComparison.Ordinal) && Interlocked.Exchange(ref holding, 0) == 1 ? held.Task : null;
+
+        RunElsewhere(app);
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=fr"));
+        Open(app, "body");
+        app.WaitForAssertion(() => Items(app, "body").ShouldBe(["Elsewhere"]));
+        Run(app, "body", "Elsewhere");
+        app.Settle();
+        holding.ShouldBe(0);
+        held.SetResult();
+
+        app.WaitForAssertion(() => Input(app, "body").GetAttribute("value").ShouldBe("ailleurs"));
+        Input(app, "title").GetAttribute("value").ShouldBe("génial");
+        Toasts(app).ShouldBe([Text("Content.FieldActions.ChangedIn", "Elsewhere", "Body", "fr")]);
+        Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=fr");
+    }
+
     // A draft of French kept from an ended session holds the title: the value replaces it, and the form says so.
     [Fact]
     public async Task AValueThatReplacesTheTextOfAKeptDraftSaysSo()

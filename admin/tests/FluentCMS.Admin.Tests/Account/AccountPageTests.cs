@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
@@ -109,6 +110,37 @@ public sealed class AccountPageTests : AccountTestContext
         app.WaitForAssertion(() => Services.GetRequiredService<ShellTheme>().Mode.ShouldBe(FlTheme.Dark));
         Card(app, "Appearance").QuerySelector(".fl-segmented__item input:checked")!.ParentElement!.TextContent.Trim().ShouldBe("Dark");
         Management.Calls.ShouldNotContain(call => call.Path == "me/preferences" && call.Method != HttpMethod.Get);
+    }
+
+    // Czech sorts Č after C and English with it; the list follows the interface culture of each render, not the first one's.
+    [Fact]
+    public void TheFormatCulturesAreInTheOrderOfTheInterfaceCulture()
+    {
+        var ui = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("cs-CZ");
+        var app = Load();
+        try
+        {
+            var czech = FormatCultures("cs-CZ");
+            var english = FormatCultures("en-US");
+
+            czech.ShouldBe([.. czech.Order(StringComparer.Create(CultureInfo.GetCultureInfo("cs-CZ"), ignoreCase: false))]);
+            english.ShouldBe([.. english.Order(StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false))]);
+            czech.IndexOf("čeština (Česko)").ShouldBeGreaterThan(czech.IndexOf("Cymraeg (Y Deyrnas Unedig)"));
+            english.IndexOf("čeština (Česko)").ShouldBeLessThan(english.IndexOf("Cymraeg (Y Deyrnas Unedig)"));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = ui;
+        }
+
+        List<string> FormatCultures(string culture)
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            app.FindComponent<AccountPreferences>().Render();
+            var dates = app.FindComponents<FlCombobox<string>>().Single(box => box.Instance.AdditionalAttributes?["id"] as string == "account-dates");
+            return [.. dates.Instance.Options.Select(option => option.Label)];
+        }
     }
 
     [Fact]
