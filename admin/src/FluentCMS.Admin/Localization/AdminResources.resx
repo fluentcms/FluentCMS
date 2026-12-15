@@ -1885,8 +1885,14 @@
   <data name="Content.Bulk.Gone" xml:space="preserve">
     <value>{0} were not found and are no longer selected.</value>
   </data>
+  <data name="Content.Bulk.GoneOne" xml:space="preserve">
+    <value>1 was not found and is no longer selected.</value>
+  </data>
   <data name="Content.Bulk.Unconfirmed" xml:space="preserve">
     <value>{0} were sent without an answer and may have been done; check them before acting on them again.</value>
+  </data>
+  <data name="Content.Bulk.UnconfirmedOne" xml:space="preserve">
+    <value>1 was sent without an answer and may have been done; check it before acting on it again.</value>
   </data>
   <data name="Content.Bulk.DidNotStop" xml:space="preserve">
     <value>The action did not stop within {0} seconds of the cancel. What it does from now on is not shown here.</value>
