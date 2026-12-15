@@ -262,7 +262,7 @@
 <li><code>settings remove-area</code> cannot tell a removed plugin from one that is only not loaded in the run; a record of the areas each plugin declared can be added later without a break.</li>
 <li>No command makes a new key of the key ring; after a leaked certificate that still takes a host of your own.</li>
 <li><code>FluentCMS.Client</code> is not in the .NET API of the documentation site, since it has no XML docs yet, and has no package validation.</li>
-<li>The test <code>AHangingReceiverDoesNotDelayAScheduledPublishOnTheSameNode</code> of the webhooks plugin still fails now and then on CI with a 30 second wait on SQLite's write lock; the cause is not found, and what is known is on <a href="https://github.com/fluentcms/FluentCMS/issues/4038">#4038</a>. When it fails, the test now prints the open write transactions with their stacks, the slow commands and the thread pool's counts.</li>
+<li>The test <code>AHangingReceiverDoesNotDelayAScheduledPublishOnTheSameNode</code> of the webhooks plugin still fails now and then on CI with a 30 second wait on SQLite's write lock; the cause is not found, and what is known is on <a href="https://github.com/fluentcms/FluentCMS/issues/4038">#4038</a>. When it fails, the test now prints the open write transactions with their stacks, the slow commands, and the thread pool's counts with each sample that came late.</li>
 </ul>
 
 </article>

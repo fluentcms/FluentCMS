@@ -3252,7 +3252,7 @@ The reference host, `src/FluentCMS.Host`, is FluentCMS as one container: the Del
 Each release pushes the image to `ghcr.io/fluentcms/fluentcms`, for `linux/amd64` and `linux/arm64`, with three kinds of tag: the version, such as `1.0.0`; `preview`, the newest preview; and `latest`, the newest release that is not a preview. Pin a version in production. The commands on this page name the image `fluentcms`, as a local build tags it; use the published name in its place:
 
 ```bash
-docker pull ghcr.io/fluentcms/fluentcms:1.0.0
+docker pull ghcr.io/fluentcms/fluentcms:1.1.0
 ```
 
 The `Publish` workflow builds it once from the tag, with the version of the packages in the host, runs the compose smoke test below on that build, and pushes the digest the smoke test ran: the version and its channel tag name that one digest ([releasing](releasing.md)). A version is never pushed again with another image.
@@ -3577,7 +3577,7 @@ docker compose up -d --build
 
 `docker compose` refuses to start while a value is missing or empty, and names it. The example names the two opt-ins of an evaluation, `FLUENTCMS_ALLOW_GENERATED_SIGNING_KEY` and `FLUENTCMS_ALLOW_UNENCRYPTED_KEY_RING`, commented out, so a copy of it lifts no refusal: the host stops with `FCMS1102` and `FCMS1106` until you mount the certificates of [before production](docker.md#before-production) or, to evaluate, uncomment both. The public origin is `https://localhost` and `AllowedHosts` is `localhost` unless `FLUENTCMS_PUBLIC_ORIGIN` and `FLUENTCMS_ALLOWED_HOSTS` say otherwise. The admin is served at `/admin/`, with its client registered for that origin, unless `FluentCms__Admin__Enabled: "false"` is added to the environment of `cms` ([the admin](docker.md#the-admin)); its sign-in, like every one, waits for https. `GET http://localhost:8080/health/ready` answers `Healthy` once the database, the job runner and the bucket (`media-storage`) answer. PostgreSQL takes its password when it creates its volume, so a changed `FLUENTCMS_POSTGRES_PASSWORD` needs `docker compose down -v`, which deletes the data too.
 
-To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
+To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.1.0` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
 
 ```bash
 docker compose pull
@@ -3591,7 +3591,7 @@ docker compose run --rm -T --no-deps cms fluentcms user create --email ada@examp
 docker compose run --rm -T --no-deps cms fluentcms apikey create --name deploy --class management --role "Super Admin"
 ```
 
-The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.0.0`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
+The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.1.0`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
 
 What to change for production:
 
@@ -5497,6 +5497,12 @@ The releases of FluentCMS, newest first. Each links to its notes, which name eve
 
 Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning. [Releasing](releasing.md) has the details.
 
+## 1.1.0 (15 Dec 2026)
+
+The first minor release after 1.0.0, with the follow-ups of its reviews: fixes in the admin, content, identity, storage, the plugins and the tools, new commands of the `fluentcms` tool, and the admin on `FluentCMS.Components` 1.1.0. Code built against 1.0.0 compiles without a change, and a database of 1.0.0 upgrades in place; the search plugin has one migration.
+
+[Notes](releases/1.1.0.md) and [GitHub release](https://github.com/fluentcms/FluentCMS/releases/tag/v1.1.0).
+
 ## 1.0.0 (11 Dec 2026)
 
 The first release that is not a preview. It has the code of `1.0.0-preview.4` and freezes the public contract: `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions` follow semantic versioning from now on, and a database of `1.0.0-preview.4` upgrades in place. The other packages of the admin and the six admin halves stay a preview.
@@ -5711,7 +5717,7 @@ The stream of the search plugin has one new migration, `AddEntryVersion`, which 
 - `settings remove-area` cannot tell a removed plugin from one that is only not loaded in the run; a record of the areas each plugin declared can be added later without a break.
 - No command makes a new key of the key ring; after a leaked certificate that still takes a host of your own.
 - `FluentCMS.Client` is not in the .NET API of the documentation site, since it has no XML docs yet, and has no package validation.
-- The test `AHangingReceiverDoesNotDelayAScheduledPublishOnTheSameNode` of the webhooks plugin still fails now and then on CI with a 30 second wait on SQLite's write lock; the cause is not found, and what is known is on [#4038](https://github.com/fluentcms/FluentCMS/issues/4038). When it fails, the test now prints the open write transactions with their stacks, the slow commands and the thread pool's counts.
+- The test `AHangingReceiverDoesNotDelayAScheduledPublishOnTheSameNode` of the webhooks plugin still fails now and then on CI with a 30 second wait on SQLite's write lock; the cause is not found, and what is known is on [#4038](https://github.com/fluentcms/FluentCMS/issues/4038). When it fails, the test now prints the open write transactions with their stacks, the slow commands, and the thread pool's counts with each sample that came late.
 
 ---
 
