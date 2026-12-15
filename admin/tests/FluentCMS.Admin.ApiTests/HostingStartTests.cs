@@ -412,6 +412,32 @@ public sealed class HostingStartTests : IAsyncDisposable
         (await reader.ReadToEndAsync(AdminHost.Token)).ShouldBe(Script);
     }
 
+    // In Development with the reload at run time on, as dotnet watch runs a host, a host that maps its static web assets itself
+    // serves the package's files under their base path with the framework's reload, which can label gzip as br there; /admin
+    // maps them without it.
+    [Fact]
+    public async Task TheBrotliCopyIsServedAsBrotliAtAdminWhileTheHostReloadsItsOwnAssetsInDevelopment()
+    {
+        const string Script = "console.log('The admin');";
+        var compressed = Compress(Script);
+        await WriteAsync(Package + "app.js.br", compressed);
+        var settings = Settings(enabled: true);
+        settings["ReloadStaticAssetsAtRuntime"] = "true";
+        var client = await StartAsync(settings, endpoints: [Endpoint(Package + "index.html"), Endpoint(Package + "app.js", Script.Length), BrotliEndpoint(Package + "app.js", compressed.Length)], files: new()
+        {
+            [Package + "index.html"] = """<html><head><base href="/" /></head></html>""",
+            [Package + "app.js"] = Script,
+        }, hostsOwn: HostsOwnFiles.MapStaticAssets, environment: "Development");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/admin/app.js", UriKind.Relative));
+        request.Headers.AcceptEncoding.ParseAdd("br");
+        using var response = await client.SendAsync(request, AdminHost.Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentEncoding.ShouldBe(["br"]);
+        (await response.Content.ReadAsByteArrayAsync(AdminHost.Token)).ShouldBe(compressed);
+    }
+
     // A file of the package's build with no compressed copy is served as it is, whatever encodings the request accepts.
     [Fact]
     public async Task APlainFileOfThePackagesBuildIsServedAsItIs()
@@ -695,7 +721,7 @@ public sealed class HostingStartTests : IAsyncDisposable
 
     // Stops the host a test started before, if any, and starts it again on the same database.
     private async Task<HttpClient> StartAsync(
-        Dictionary<string, string?> settings, LogCapture? logs = null, Action<IServiceCollection>? services = null, string[]? endpoints = null, Dictionary<string, string>? files = null, HostsOwnFiles hostsOwn = HostsOwnFiles.None)
+        Dictionary<string, string?> settings, LogCapture? logs = null, Action<IServiceCollection>? services = null, string[]? endpoints = null, Dictionary<string, string>? files = null, HostsOwnFiles hostsOwn = HostsOwnFiles.None, string environment = "Production")
     {
         await StopAsync();
 
@@ -710,7 +736,7 @@ public sealed class HostingStartTests : IAsyncDisposable
             await File.WriteAllTextAsync(path, content, AdminHost.Token);
         }
 
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production", ContentRootPath = _directory.FullName });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment, ContentRootPath = _directory.FullName });
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(settings);
         if (logs is not null)

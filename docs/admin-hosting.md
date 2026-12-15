@@ -72,7 +72,7 @@ Then sign in: the browser's console shows no `Content-Security-Policy` violation
 
 ## Recipes
 
-Each recipe serves the build for the API at `https://cms.example.com`; put the API's origin of your own in the policy. A recipe marked as run served the unzipped build, with `config.json` and `<base href>` edited, in a container on one machine; the sign-in from another origin is proven by the end-to-end case of the static build, which serves it with a file server of its own. One that was not run needs an account that the project's CI has not, and says so. Report what you find on one that was not run.
+Each recipe serves the build for the API at `https://cms.example.com`; put the API's origin of your own in the policy. A recipe marked as run served the unzipped build, with `config.json` and `<base href>` edited, in a container on one machine. One that was not run needs an account that the project's CI has not, and says so. Report what you find on one that was not run.
 
 ### nginx
 

@@ -50,6 +50,9 @@ public sealed class BulkRunTests : AdminTestContext
     // The answer of the server for each entry, by its number; an entry left out succeeds.
     private Dictionary<int, JsonObject> Outcomes { get; } = [];
 
+    // How many more times the server answers an entry, by its number, as busy past its lock timeout.
+    private Dictionary<int, int> Busy { get; } = [];
+
     // Answers each call before the bulk answer, in turn, while any is left.
     private Queue<Func<HttpResponseMessage>> Failures { get; } = new();
 
@@ -403,6 +406,70 @@ public sealed class BulkRunTests : AdminTestContext
         Close(app);
 
         (await Ended(run)).ShouldNotBeNull().Left.ShouldBe([(Id(3), "Entry 3")]);
+    }
+
+    [Fact]
+    public async Task AnEntryThatWasBusyIsSentOnceMoreAfterTheOtherChunksWithAKeyOfItsOwn()
+    {
+        Busy[7] = 1;
+        Busy[60] = 1;
+        var app = Load();
+
+        var run = Run(app, Publish(120));
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 120 succeeded, 0 failed."));
+        sent.Select(call => Ids(call.Body).Count).ShouldBe([50, 50, 20, 2]);
+        Ids(sent[^1].Body).ShouldBe([Key(7), Key(60)]);
+        sent.Select(call => call.Key).Distinct().Count().ShouldBe(4);
+        time.Waits.ShouldContain(BulkRunner.RetryDelay);
+        ShowAll(app);
+        ResultRow(app, "Entry 7").TextContent.ShouldContain("Published");
+        Dialog(app).QuerySelectorAll("tbody tr").Length.ShouldBe(120);
+
+        // A busy entry is neither done nor failed until it is sent again.
+        announcer.Messages.ShouldBe(["49 of 120 done, 0 failed.", "98 of 120 done, 0 failed.", "118 of 120 done, 0 failed.", "Done: 120 succeeded, 0 failed."]);
+
+        Close(app);
+
+        (await Ended(run)).ShouldNotBeNull().Left.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AnEntryStillBusyWhenSentAgainFailsAndStaysSelected()
+    {
+        Busy[2] = 2;
+        var app = Load();
+
+        var run = Run(app, Publish(3));
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 1 failed."));
+        sent.Select(call => Ids(call.Body).Count).ShouldBe([3, 1]);
+        ResultRow(app, "Entry 2").TextContent.ShouldContain("Another write held what this write needed.");
+        Dialog(app).QuerySelectorAll("tbody tr").Length.ShouldBe(1);
+        announcer.Messages.ShouldBe(["2 of 3 done, 0 failed.", "Done: 2 succeeded, 1 failed."]);
+
+        Close(app);
+
+        (await Ended(run)).ShouldNotBeNull().Left.ShouldBe([(Id(2), "Entry 2")]);
+    }
+
+    [Fact]
+    public async Task ABusyEntryOfARunThatStoppedIsNotSentAgainAndCountsAsFailed()
+    {
+        Busy[2] = 1;
+        cancelFrom = 31;
+        var app = Load();
+
+        var run = Run(app, Publish(120));
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 29 of 120 done, 1 failed."));
+        sent.Count.ShouldBe(1);
+        time.Waits.ShouldNotContain(BulkRunner.RetryDelay);
+        ResultRow(app, "Entry 2").TextContent.ShouldContain("Failed");
+
+        Close(app);
+
+        (await Ended(run)).ShouldNotBeNull().Left.ShouldContain((Id(2), "Entry 2"));
     }
 
     [Fact]
@@ -854,6 +921,7 @@ public sealed class BulkRunTests : AdminTestContext
         {
             var n = int.Parse(id[^12..], System.Globalization.CultureInfo.InvariantCulture);
             var item = n >= cancelFrom ? new JsonObject { ["status"] = "notRun" }
+                : TakeBusy(n) ? Failed(503, "FCMS2411", "Another write held what this write needed.")
                 : Outcomes.TryGetValue(n, out var outcome) ? (JsonObject)outcome.DeepClone()
                 : new JsonObject { ["status"] = "succeeded", ["version"] = 2 };
             item["index"] = index;
@@ -866,6 +934,17 @@ public sealed class BulkRunTests : AdminTestContext
             return (JsonNode)item;
         });
         return Json(new JsonObject { ["items"] = new JsonArray([.. answered]), ["cancelled"] = cancelFrom is not null });
+    }
+
+    private bool TakeBusy(int n)
+    {
+        if (!Busy.TryGetValue(n, out var times) || times == 0)
+        {
+            return false;
+        }
+
+        Busy[n] = times - 1;
+        return true;
     }
 
     private static JsonObject Failed(int status, string code, string detail) => new()
