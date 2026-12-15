@@ -27,7 +27,7 @@ public sealed class PreviewTests(EndToEndHost host) : BrowserTest(host)
         var browser = await OpenBrowserAsync();
         var admin = Host.Origin.GetLeftPart(UriPartial.Authority);
         var tab = await SignedInTabAsync(browser, $"content/showcase/{id:D}");
-        var open = tab.Page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Preview.Open"), Exact = true });
+        var open = tab.Page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.EditorText("Content.Preview.Open"), Exact = true });
         await Expect(open).ToBeVisibleAsync();
         await tab.Page.RouteAsync($"{EndToEndHost.PreviewOrigin}/**", route => route.FulfillAsync(new RouteFulfillOptions
         {
@@ -40,7 +40,7 @@ public sealed class PreviewTests(EndToEndHost host) : BrowserTest(host)
 
         var pane = tab.Page.Locator("#preview-pane");
         await Expect(tab.Page.FrameLocator("#preview-pane iframe").FrameLocator("iframe").Locator("#state")).ToHaveTextAsync("posted");
-        await Expect(pane.Locator(".fl-alert")).ToHaveTextAsync(Repository.AdminText("Content.Preview.Silent"));
+        await Expect(pane.Locator(".fl-alert")).ToHaveTextAsync(Repository.EditorText("Content.Preview.Silent"));
         await Expect(pane).Not.ToHaveAttributeAsync("data-ready", "true");
         browser.PolicyViolations.ShouldBeEmpty();
     }

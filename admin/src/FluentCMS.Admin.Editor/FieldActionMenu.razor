@@ -11,12 +11,13 @@
 @inject AdminPlugins Plugins
 @inject IFlToastService Toasts
 @inject ILogger<FieldActionMenu> Logger
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 
 <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Ellipsis" popovertarget="@menuId" aria-haspopup="menu" OnClick="OpenAsync">
     @L["Content.FieldActions.Menu"]<span class="fl-visually-hidden">@L["Content.FieldActions.Of", FieldLabel]</span>
 </FlButton>
-<FlMenu id="@menuId" Label="@L["Content.FieldActions.Label", FieldLabel]">
+<FlMenu id="@menuId" Label="@Admin["Content.FieldActions.Label", FieldLabel]">
     @if (failed)
     {
         <FlMenuItem Disabled>@L["Content.FieldActions.LoadFailed"]</FlMenuItem>

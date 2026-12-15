@@ -5,7 +5,8 @@
 @implements IDisposable
 @inject ManagementClient Client
 @inject FormatService Format
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 
 <FlDrawer id="versions-panel" Size="FlSize.Large" Title="@L["Content.Versions.Title"]" Open="@Open" OpenChanged="OnOpenChangedAsync">
     <ChildContent>
@@ -13,7 +14,7 @@
         {
             <div role="alert">
                 <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Content.Versions.ReadFailed"]">
-                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="LoadAsync">@L["Shell.Start.TryAgain"]</FlButton></Actions>
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="LoadAsync">@Admin["Shell.Start.TryAgain"]</FlButton></Actions>
                 </FlEmptyState>
             </div>
         }
@@ -195,7 +196,7 @@
 
     private string Number(EntryVersionInfo version) => L["Content.Versions.Version", Key(version.Number)];
 
-    private string Saved(EntryVersionInfo version) => DashboardTime.FullDayAndTime(Format, L, version.CreatedAt);
+    private string Saved(EntryVersionInfo version) => DashboardTime.FullDayAndTime(Format, Admin, version.CreatedAt);
 
     // By kind and name, as the server kept them for the save.
     private string Author(EntryVersionInfo version)

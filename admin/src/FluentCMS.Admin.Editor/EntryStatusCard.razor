@@ -7,7 +7,8 @@
 @inject NavigationManager Navigation
 @inject FormatService Format
 @inject TimeProvider Time
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 @implements IDisposable
 
 <FlCard id="@EntryPanel.IdIn(Panel, "card-status")" Title="@L[Plain ? "Content.Details.Status" : "Content.Details.StatusAndSchedule"]" Footer="@(HasFooter ? Foot : null)">
@@ -228,7 +229,7 @@
     {
         if (entry is null)
         {
-            <FlBadge Tone="FlTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge>
+            <FlBadge Tone="FlTone.Info" Dot>@Admin["Content.Badge.Missing"]</FlBadge>
             return;
         }
 
@@ -252,7 +253,7 @@
     {
         if (entry.Status is { } status)
         {
-            <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge>
+            <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@Admin[$"Content.Status.{status}"]</FlBadge>
         }
     };
 
@@ -263,7 +264,7 @@
             return;
         }
 
-        <text>@Space<FlBadge Tone="@(publish ? FlTone.Pending : FlTone.Danger)" Icon="FlIcons.Clock"><span class="@(named ? null : "fl-visually-hidden")">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
+        <text>@Space<FlBadge Tone="@(publish ? FlTone.Pending : FlTone.Danger)" Icon="FlIcons.Clock"><span class="@(named ? null : "fl-visually-hidden")">@($"{Admin[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
     };
 
     private RenderFragment Foot => __builder =>
@@ -278,7 +279,7 @@
         }
     };
 
-    private DashboardTime Clock => clock ??= new DashboardTime(Format, Time, L);
+    private DashboardTime Clock => clock ??= new DashboardTime(Format, Time, Admin);
 
     private DashboardTime? clock;
 

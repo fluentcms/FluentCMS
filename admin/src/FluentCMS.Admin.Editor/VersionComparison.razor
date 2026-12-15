@@ -8,7 +8,8 @@
 @inject ManagementClient Client
 @inject SiteMetadata Metadata
 @inject IAnnouncer Announcer
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 
 @if (failed)
 {
@@ -185,7 +186,7 @@ else
 
     private string Where(IReadOnlyList<DiffStep> steps) => string.Join(L["Content.Versions.PathSeparator"], steps.Select(step => step.Kind switch
     {
-        DiffStepKind.Block => L["Content.Versions.Block", AdminLabels.Type(step.Block!, L), step.Position].Value,
+        DiffStepKind.Block => L["Content.Versions.Block", AdminLabels.Type(step.Block!, Admin), step.Position].Value,
         DiffStepKind.Item => L["Content.Versions.Item", step.Position].Value,
         DiffStepKind.Paragraph => L["Content.Versions.Paragraph", step.Position].Value,
         _ => step.Field is { } field ? AdminLabels.Field(field) : step.Name,
@@ -235,7 +236,7 @@ else
 
         if ((before ? row.Before : row.After) is not { } value)
         {
-            @L["Content.Form.NoValue"]
+            @Admin["Content.Form.NoValue"]
             return;
         }
 

@@ -5,7 +5,8 @@
 @inject DocumentInterop Document
 @inject FormatService Format
 @inject IFlToastService Toasts
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 
 <FlCard id="card-info" Title="@L["Content.Info.Title"]">
     <div class="fl-stack fl-stack--gap-3">
@@ -33,7 +34,7 @@
                 }
                 <div class="fl-description-list__item"><dt>@L["Content.Info.Version"]</dt><dd>@entry.Version.ToString(CultureInfo.CurrentCulture)</dd></div>
             }
-            <div class="fl-description-list__item"><dt>@L["Content.Info.Type"]</dt><dd>@AdminLabels.Type(Type, L)</dd></div>
+            <div class="fl-description-list__item"><dt>@L["Content.Info.Type"]</dt><dd>@AdminLabels.Type(Type, Admin)</dd></div>
         </dl>
     </div>
 </FlCard>
@@ -60,7 +61,7 @@
 
     private RenderFragment Fact(string key, DateTimeOffset at) => __builder =>
     {
-        <div class="fl-description-list__item"><dt>@L[key]</dt><dd><time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@DashboardTime.FullDayAndTime(Format, L, at)</time></dd></div>
+        <div class="fl-description-list__item"><dt>@L[key]</dt><dd><time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@DashboardTime.FullDayAndTime(Format, Admin, at)</time></dd></div>
     };
 
     // The browser may refuse the clipboard, as outside a secure context, so the toast says which it was.

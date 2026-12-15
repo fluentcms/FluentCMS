@@ -1,7 +1,7 @@
 @* The question before an entry is moved to the trash (decided in slice S3, point 1; admin/design/entry.html#trash-dialog),
    which names the days the type keeps its trash, and says that unsaved changes go when the form has some, with a danger
    button. *@
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
 
 <FlDialog id="trash-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Trash.Title"]" aria-describedby="trash-dialog-text"
           Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnCancel.InvokeAsync())">

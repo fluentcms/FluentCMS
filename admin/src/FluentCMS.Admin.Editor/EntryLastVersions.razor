@@ -6,7 +6,8 @@
 @inject ManagementClient Client
 @inject FormatService Format
 @inject TimeProvider Time
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 
 <FlCard id="card-versions" Title="@L["Content.Versions.Title"]">
     <Actions>
@@ -37,7 +38,7 @@
                             @Saved(who, version.Number)
                             @if (string.Equals(version.Status, EntryStatuses.Published, StringComparison.OrdinalIgnoreCase))
                             {
-                                <span class="fl-timeline__detail"><FlBadge Tone="FlTone.Success" Dot>@L[$"Content.Status.{EntryStatuses.Published}"]</FlBadge></span>
+                                <span class="fl-timeline__detail"><FlBadge Tone="FlTone.Success" Dot>@Admin[$"Content.Status.{EntryStatuses.Published}"]</FlBadge></span>
                             }
                         </p>
                         <span class="fl-timeline__time">
@@ -107,7 +108,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        clock = new DashboardTime(Format, Time, L);
+        clock = new DashboardTime(Format, Time, Admin);
         if (read == (Type, EntryId, Site, Locale, Version))
         {
             return;
