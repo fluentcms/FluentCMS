@@ -4,6 +4,8 @@ Steps for a coding agent, or a person, building a front end that reads published
 
 For a Next.js site, start from the official starter, [fluentcms/starter-nextjs](https://github.com/fluentcms/starter-nextjs): a Next.js 16 app with the App Router that shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and revalidates its cache on a webhook. Take it with "Use this template" on GitHub, or run `npx create-next-app --example https://github.com/fluentcms/starter-nextjs my-site`.
 
+For a Blazor site, start from the official starter, [fluentcms/starter-blazor](https://github.com/fluentcms/starter-blazor): a Blazor Web App on .NET 10 with static server-side rendering only, which reads through `FluentCMS.Client` and shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and evicts its output cache on a webhook. Take it with "Use this template" on GitHub, or clone it.
+
 ## 1. A key for the front end
 
 The Delivery API answers published entries, and only to a caller whose role may read the type. Make a key of the class `delivery` in the host's folder, once the host has started once (or after `dotnet fluentcms migrate`):

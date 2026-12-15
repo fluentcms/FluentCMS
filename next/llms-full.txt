@@ -70,7 +70,7 @@ dotnet new fluentcms-admin -n MyAdmin
 
 A project made by a template references the FluentCMS packages at the version of the templates.
 
-For a public site on a host with the Blog sample (`--sample blog`), the [Next.js starter](https://github.com/fluentcms/starter-nextjs) reads its articles through the Delivery API, with draft preview and revalidation by webhook.
+For a public site on a host with the Blog sample (`--sample blog`), the [Next.js starter](https://github.com/fluentcms/starter-nextjs) and the [Blazor starter](https://github.com/fluentcms/starter-blazor) read its articles through the Delivery API, with draft preview and a cache that a webhook refreshes.
 
 The admin's guides are the [admin overview](https://github.com/fluentcms/FluentCMS/blob/main/docs/admin.md), with the three ways to run the admin, [admin configuration](https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-configuration.md), [writing an admin half](https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-plugins.md) and [translating the admin](https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-translating.md).
 
@@ -546,6 +546,8 @@ Source: [agents/frontend.md](agents/frontend.md)
 Steps for a coding agent, or a person, building a front end that reads published content from a FluentCMS host, with the TypeScript client `@fluentcms/client` or the C# client `FluentCMS.Client`. Both read the Delivery API, `/api/delivery/v1/<type>`, with types generated from the host's schema. The examples use a host `MyCms` made with `dotnet new fluentcms --sample blog`, running in Development; use your own names.
 
 For a Next.js site, start from the official starter, [fluentcms/starter-nextjs](https://github.com/fluentcms/starter-nextjs): a Next.js 16 app with the App Router that shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and revalidates its cache on a webhook. Take it with "Use this template" on GitHub, or run `npx create-next-app --example https://github.com/fluentcms/starter-nextjs my-site`.
+
+For a Blazor site, start from the official starter, [fluentcms/starter-blazor](https://github.com/fluentcms/starter-blazor): a Blazor Web App on .NET 10 with static server-side rendering only, which reads through `FluentCMS.Client` and shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and evicts its output cache on a webhook. Take it with "Use this template" on GitHub, or clone it.
 
 ## 1. A key for the front end
 
@@ -5702,7 +5704,7 @@ The stream of the search plugin has one new migration, `AddEntryVersion`, which 
 ## Known and left
 
 - The follow-ups after 1.0.0 that are still open: the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)), and what the audit fixes left ([#4112](https://github.com/fluentcms/FluentCMS/issues/4112)).
-- Deferred: the frontend starter, now for Next.js only ([#3981](https://github.com/fluentcms/FluentCMS/issues/3981)).
+- The frontend starters are not part of this release: they are template repositories of their own, [fluentcms/starter-nextjs](https://github.com/fluentcms/starter-nextjs) ([#3981](https://github.com/fluentcms/FluentCMS/issues/3981)) and [fluentcms/starter-blazor](https://github.com/fluentcms/starter-blazor) ([#4091](https://github.com/fluentcms/FluentCMS/issues/4091)).
 - `settings remove-area` cannot tell a removed plugin from one that is only not loaded in the run; a record of the areas each plugin declared can be added later without a break.
 - No command makes a new key of the key ring; after a leaked certificate that still takes a host of your own.
 - `FluentCMS.Client` is not in the .NET API of the documentation site, since it has no XML docs yet, and has no package validation.
