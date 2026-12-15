@@ -66,6 +66,65 @@ public sealed class ResourceKeysTests
         ResourceReaders.Stems.Where(stem => !literals.Contains(stem)).ShouldBeEmpty("a stem no code names any more");
     }
 
+    // The entry form's own texts come with its lazy assembly (#3986), so each key of its file is read by its own code, and a
+    // text it shares with FluentCMS.Admin is in AdminResources.resx alone.
+    [Fact]
+    public void EveryKeyOfTheEditorsFileIsReadByTheEditorAndIsNoKeyOfTheAdminsFile()
+    {
+        var code = EditorSources().Select(file => SourceText.WithoutComments(File.ReadAllText(file))).ToList();
+        var literals = code.SelectMany(ResourceReaders.Literals).ToHashSet(StringComparer.Ordinal);
+        var built = code.SelectMany(ResourceReaders.Interpolations).Distinct(StringComparer.Ordinal)
+            .Select(pattern => new Regex($"^{pattern}$", RegexOptions.CultureInvariant)).ToList();
+        var editor = Texts(XDocument.Load(EditorFile)).Keys.ToList();
+
+        editor.ShouldNotBeEmpty();
+        editor.Where(key => !ResourceReaders.IsRead(key, literals, built)).ShouldBeEmpty("a key of EditorResources.resx the editor does not read");
+        editor.Intersect(Texts(XDocument.Load(AdminFile)).Keys, StringComparer.Ordinal).ShouldBeEmpty("a key in both files");
+    }
+
+    // The editor reads its own texts through L, IStringLocalizer<EditorResources>, and the shared ones through Admin,
+    // IStringLocalizer<AdminResources>: a key read through one that its file lacks shows as the key itself.
+    [Fact]
+    public void EveryKeyTheEditorReadsIsInTheFileOfItsLocalizer()
+    {
+        var files = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
+        {
+            ["L"] = Texts(XDocument.Load(EditorFile)).Keys,
+            ["Admin"] = Texts(XDocument.Load(AdminFile)).Keys,
+        };
+        var missing = new List<string>();
+        var read = 0;
+        foreach (var file in EditorSources())
+        {
+            foreach (var (localizer, argument) in ResourceReaders.Indexers(SourceText.WithoutComments(File.ReadAllText(file)), files.Keys))
+            {
+                var keys = files[localizer];
+                var named = ResourceReaders.Literals(argument).ToList();
+                var built = ResourceReaders.Interpolations(argument).ToList();
+                read += named.Count + built.Count;
+                missing.AddRange(named.Where(key => !keys.Contains(key)).Select(key => $"{key} through {localizer} in {Path.GetFileName(file)}"));
+                missing.AddRange(built.Where(pattern => !keys.Any(key => Regex.IsMatch(key, $"^{pattern}$")))
+                    .Select(pattern => $"{pattern} through {localizer} in {Path.GetFileName(file)}"));
+            }
+        }
+
+        read.ShouldBeGreaterThan(200);
+        missing.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheIndexerCheckFindsTheKeysOfEachLocalizer()
+    {
+        const string code = """L["Content.Form.Save"]; Admin[ready ? "Content.Status.draft" : $"Content.Badge.{name}", L[$"A.{x[0]}"]];""";
+
+        ResourceReaders.Indexers(code, ["L", "Admin"]).ShouldBe(
+        [
+            ("L", "\"Content.Form.Save\""),
+            ("Admin", "ready ? \"Content.Status.draft\" : $\"Content.Badge.{name}\", L[$\"A.{x[0]}\"]"),
+            ("L", "$\"A.{x[0]}\""),
+        ]);
+    }
+
     [Fact]
     public void TheReaderCheckTellsAReadKeyFromAnUnreadOne()
     {
@@ -136,6 +195,15 @@ public sealed class ResourceKeysTests
     private static IEnumerable<string> ReaderSources() =>
         new[] { Sources, Path.Combine(FindRoot(), "templates") }
             .SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            .Where(file => Path.GetExtension(file) is ".cs" or ".razor")
+            .Where(file => !file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(segment => segment is "bin" or "obj"));
+
+    private static readonly string EditorFile = Path.Combine(Sources, "FluentCMS.Admin.Editor", "EditorResources.resx");
+
+    private static readonly string AdminFile = Path.Combine(Sources, "FluentCMS.Admin", "Localization", "AdminResources.resx");
+
+    private static IEnumerable<string> EditorSources() =>
+        Directory.EnumerateFiles(Path.Combine(Sources, "FluentCMS.Admin.Editor"), "*", SearchOption.AllDirectories)
             .Where(file => Path.GetExtension(file) is ".cs" or ".razor")
             .Where(file => !file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(segment => segment is "bin" or "obj"));
 
@@ -221,6 +289,23 @@ internal static partial class ResourceReaders
         || built.Any(pattern => pattern.IsMatch(key))
         || Stems.Any(stem => key.Length > stem.Length + 1 && key.StartsWith(stem + ".", StringComparison.Ordinal)
             && !key.AsSpan(stem.Length + 1).Contains('.') && literals.Contains(stem));
+
+    // Each indexer of a localizer named, such as L[...], with the text between its brackets.
+    public static IEnumerable<(string Localizer, string Argument)> Indexers(string code, IEnumerable<string> localizers)
+    {
+        foreach (Match match in Regex.Matches(code, $@"(?<![\w.])({string.Join('|', localizers.Select(Regex.Escape))})\["))
+        {
+            var start = match.Index + match.Length;
+            var depth = 1;
+            var at = start;
+            for (; at < code.Length && depth > 0; at++)
+            {
+                depth += code[at] == '[' ? 1 : code[at] == ']' ? -1 : 0;
+            }
+
+            yield return (match.Groups[1].Value, code[start..(at - 1)]);
+        }
+    }
 
     // A key has at least two segments, so a one-word literal such as "Save" names none.
     public static IEnumerable<string> Literals(string code)

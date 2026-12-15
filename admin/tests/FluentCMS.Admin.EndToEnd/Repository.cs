@@ -24,6 +24,12 @@ internal static class Repository
     public static string AdminText(string key) =>
         AdminTexts.TryGetValue(key, out var text) ? text : throw new KeyNotFoundException($"AdminResources.resx has no key {key}.");
 
+    // The texts of the entry form, which FluentCMS.Admin.Editor carries.
+    public static IReadOnlyDictionary<string, string> EditorTexts { get; } = ReadTexts(Path.Combine(Root, "admin", "src", "FluentCMS.Admin.Editor", "EditorResources.resx"));
+
+    public static string EditorText(string key) =>
+        EditorTexts.TryGetValue(key, out var text) ? text : throw new KeyNotFoundException($"EditorResources.resx has no key {key}.");
+
     public static IReadOnlyDictionary<string, string> MediaTexts { get; } = ReadTexts(Path.Combine(Root, "admin", "src", "plugins", "FluentCMS.Plugins.Media.Admin", "MediaResources.resx"));
 
     public static string MediaText(string key) =>

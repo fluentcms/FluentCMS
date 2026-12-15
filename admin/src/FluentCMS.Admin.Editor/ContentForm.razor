@@ -31,7 +31,8 @@
 @inject DocumentInterop Document
 @inject FormatService Format
 @inject TimeProvider Time
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 @inject FieldActionOffers FieldOffers
 @inject FluentCMS.Admin.Configuration.AdminConfiguration Configuration
 @inject LeaveQuestion Leave
@@ -40,7 +41,7 @@
 {
     case FormState.TypeNotFound:
         <StateCard Icon="FlIcons.Search" Heading="@L["Content.Form.TypeNotFoundHeading"]" Text="@L["Content.Form.TypeNotFound"]">
-            <Actions><FlButton Href="" Icon="FlIcons.House">@L["Shell.Sidebar.Home"]</FlButton></Actions>
+            <Actions><FlButton Href="" Icon="FlIcons.House">@Admin["Shell.Sidebar.Home"]</FlButton></Actions>
         </StateCard>
         break;
     case FormState.EntryNotFound:
@@ -74,11 +75,11 @@
                         <h1 class="fl-page-header__title" tabindex="-1">@Heading</h1>
                         @if (Status is { } status)
                         {
-                            <span class="fl-page-header__state"><FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge></span>
+                            <span class="fl-page-header__state"><FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@Admin[$"Content.Status.{status}"]</FlBadge></span>
                         }
                         else if (read?.IsNewLocale == true)
                         {
-                            <span class="fl-page-header__state"><FlBadge Tone="FlTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge></span>
+                            <span class="fl-page-header__state"><FlBadge Tone="FlTone.Info" Dot>@Admin["Content.Badge.Missing"]</FlBadge></span>
                         }
                     </div>
                     <ul class="fl-page-header__meta">
@@ -87,14 +88,14 @@
                         {
                             <li>@L["Content.Versions.Version", entry.Version]</li>
                         }
-                        <li>@AdminLabels.Type(type!, L)</li>
+                        <li>@AdminLabels.Type(type!, Admin)</li>
                         @if (read?.Entry is { ScheduledPublishAt: { } publishAt })
                         {
-                            <li>@($"{L["Content.Badge.PublishAt"]} {clock!.Moment(publishAt)}")</li>
+                            <li>@($"{Admin["Content.Badge.PublishAt"]} {clock!.Moment(publishAt)}")</li>
                         }
                         @if (read?.Entry is { ScheduledUnpublishAt: { } unpublishAt })
                         {
-                            <li>@($"{L["Content.Badge.UnpublishAt"]} {clock!.Moment(unpublishAt)}")</li>
+                            <li>@($"{Admin["Content.Badge.UnpublishAt"]} {clock!.Moment(unpublishAt)}")</li>
                         }
                     </ul>
                 </div>
@@ -137,7 +138,7 @@
         <div class="fl-stack fl-app-shell__page">
             @if (state == FormState.Loading)
             {
-                <FlEmptyState Busy Announce Size="@(InPanel ? FlSize.Small : FlSize.Medium)" Title="@L["Content.Form.Loading"]" />
+                <FlEmptyState Busy Announce Size="@(InPanel ? FlSize.Small : FlSize.Medium)" Title="@Admin["Content.Form.Loading"]" />
             }
             else if (state == FormState.Ready)
             {
@@ -202,7 +203,7 @@
                 <FlCard aria-labelledby="@IdOf("entry-state-title")" role="alert">
                     <FlEmptyState id="@IdOf("entry-state")" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
                         <Actions>
-                            <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Shell.Start.TryAgain"]</FlButton>
+                            <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@Admin["Shell.Start.TryAgain"]</FlButton>
                             @BackButton(FlButtonVariant.Subtle)
                         </Actions>
                     </FlEmptyState>
@@ -530,16 +531,16 @@
     private string Heading => state switch
     {
         _ when type is null => L["Content.Form.Heading"],
-        _ when IsSingleton => AdminLabels.Type(type, L),
-        _ when entryId is null => L["Content.Form.NewHeading", AdminLabels.Type(type, L)],
+        _ when IsSingleton => AdminLabels.Type(type, Admin),
+        _ when entryId is null => Admin["Content.Form.NewHeading", AdminLabels.Type(type, Admin)],
         _ when read?.Entry is { } entry => AdminLabels.Entry(type, entry),
         _ when namedBy is { } other => AdminLabels.Entry(type, other),
-        _ => AdminLabels.Type(type, L),
+        _ => AdminLabels.Type(type, Admin),
     };
 
     private string ListRoute => ContentRoutes.InLocale(ContentRoutes.Type(Type), Context.NamedLocale);
 
-    private string BackLabel => L["Content.Form.BackTo", type is null ? Type : AdminLabels.Type(type, L)];
+    private string BackLabel => L["Content.Form.BackTo", type is null ? Type : AdminLabels.Type(type, Admin)];
 
     public FormDraft CaptureDraft() => new(Key, read?.EntityTag, Changes());
 
@@ -580,7 +581,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        clock ??= new DashboardTime(Format, Time, L);
+        clock ??= new DashboardTime(Format, Time, Admin);
 
         // The route of an entry this form has just created shows the same entry, which is not read again.
         if (shown == (Type, Id, Locale)
@@ -1059,10 +1060,10 @@
     private List<ApiProblemError> Findings(SchemaFieldDescription field, bool required)
     {
         var value = fields[field.Name];
-        var errors = FieldRules.Check(field, value, L);
+        var errors = FieldRules.Check(field, value, Admin);
         if (required && FormConditions.IsEmpty(value) && FormConditions.Requires(field, fields))
         {
-            errors.Add(FieldRules.Required(field, L));
+            errors.Add(FieldRules.Required(field, Admin));
         }
 
         return errors;
@@ -1645,7 +1646,7 @@
 
     private string ValueText(JsonNode? value) => value switch
     {
-        _ when FormConditions.IsEmpty(value) => L["Content.Form.NoValue"],
+        _ when FormConditions.IsEmpty(value) => Admin["Content.Form.NoValue"],
         JsonValue text when text.TryGetValue<string>(out var words) => words,
         _ => value!.ToJsonString(),
     };
@@ -1811,7 +1812,7 @@
             return;
         }
 
-        <FlButton Variant="variant" Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@ListRoute">@L["Content.Form.BackTo", AdminLabels.Type(shownType, L)]</FlButton>
+        <FlButton Variant="variant" Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@ListRoute">@L["Content.Form.BackTo", AdminLabels.Type(shownType, Admin)]</FlButton>
     };
 
     // Unpublish and discard in the menu of Publish; the status card has them at its foot.
@@ -1932,7 +1933,7 @@
     private string FieldList(FormGroup group)
     {
         var labels = group.Fields.Where(Shows).Select(FieldEditorBase.LabelOf).ToList();
-        return labels.Count == 1 ? labels[0] : L["Content.List.LocaleList", string.Join(", ", labels.SkipLast(1)), labels[^1]];
+        return labels.Count == 1 ? labels[0] : Admin["Content.List.LocaleList", string.Join(", ", labels.SkipLast(1)), labels[^1]];
     }
 
     // A field its condition hides is left out until the condition shows it, and keeps its value meanwhile. The editor draws the
@@ -1973,7 +1974,7 @@
     // The mark of a field with a value per locale, after its label.
     private RenderFragment PerLocale => __builder =>
     {
-        <FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Content.Field.PerLocale"]</span>
+        <FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@Admin["Content.Field.PerLocale"]</span>
     };
 
     private RenderFragment? ActionsOf(SchemaFieldDescription field)
@@ -2226,7 +2227,7 @@
         <p class="fl-cluster fl-cluster--gap-2">
             @if (Status is { } status)
             {
-                <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge>
+                <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@Admin[$"Content.Status.{status}"]</FlBadge>
             }
             <span>@SaveState()</span>
         </p>

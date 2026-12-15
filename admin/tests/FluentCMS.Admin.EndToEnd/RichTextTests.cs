@@ -39,9 +39,9 @@ public sealed class RichTextTests(EndToEndHost host) : BrowserTest(host)
 
         var actions = page.Locator(".fl-page-header__actions");
         await tab.AnswerAsync(
-            () => actions.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Save"), Exact = true }).ClickAsync(),
+            () => actions.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.EditorText("Content.Form.Save"), Exact = true }).ClickAsync(),
             response => response.Request.Method == "PUT" && response.Url.StartsWith(tab.ManagementUrl($"content/article/{id:D}?"), StringComparison.Ordinal) && response.Ok);
-        await actions.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Publish"), Exact = true }).ClickAsync();
+        await actions.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.EditorText("Content.Form.Publish"), Exact = true }).ClickAsync();
         await Expect(page.Locator(".fl-page-header__state")).ToHaveTextAsync(Repository.AdminText("Content.Status.published"));
         browser.PolicyViolations.ShouldBeEmpty();
 

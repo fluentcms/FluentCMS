@@ -67,8 +67,11 @@ public abstract class AdminTestContext : BunitContext
 
     internal FakeManagementServer Management { get; set; } = new();
 
+    // A text of FluentCMS.Admin, or else of the entry form, whose own texts are in FluentCMS.Admin.Editor.
     protected string Text(string key, params object[] arguments) =>
-        Services.GetRequiredService<IStringLocalizer<AdminResources>>()[key, arguments];
+        Services.GetRequiredService<IStringLocalizer<AdminResources>>()[key, arguments] is { ResourceNotFound: false } text
+            ? text
+            : Services.GetRequiredService<IStringLocalizer<FluentCMS.Admin.Editor.EditorResources>>()[key, arguments];
 
     // Call before Start.
     protected void UseInterfaceCulture(string name) => culture = CultureInfo.GetCultureInfo(name);

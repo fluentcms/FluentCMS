@@ -4,7 +4,7 @@
 @inject ManagementClient Client
 @inject AdminContext Context
 @inject IFlToastService Toasts
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
 @implements IDisposable
 
 <FlAlert Tone="FlTone.Info" Icon="FlIcons.Languages" Actions="@(MaySave && Sources.Any() ? CopyButtons : null)">

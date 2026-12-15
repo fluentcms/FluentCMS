@@ -7,7 +7,8 @@
 @inject FormatService Formats
 @inject TimeProvider Time
 @inject IFlToastService Toasts
-@inject IStringLocalizer<AdminResources> L
+@inject IStringLocalizer<EditorResources> L
+@inject IStringLocalizer<AdminResources> Admin
 
 <FlPopover id="@Id" Title="@(Moving is { } moved ? L[$"Content.Schedule.MoveTitle.{moved}"] : L["Content.Schedule.Title"])" Open="@open" OpenChanged="OpenChanged">
     <ChildContent>
@@ -22,7 +23,7 @@
             {
                 <div class="fl-field"><p class="fl-field__help">@L[$"Content.Schedule.Action.{action}"]</p></div>
             }
-            <FlField Label="@L["Content.Schedule.At"]" Required Help="@L["Content.Field.TimeZone", Formats.ZoneId]" Error="@error">
+            <FlField Label="@L["Content.Schedule.At"]" Required Help="@Admin["Content.Field.TimeZone", Formats.ZoneId]" Error="@error">
                 <FlDateInput TValue="DateTime?" @ref="input" id="@($"{Id}-at")" WithTime Min="@Earliest" Value="@at" ValueExpression="@(() => at)"
                              ValueChanged="@((DateTime? value) => (at, error, problem) = (value, null, null))" />
             </FlField>
@@ -189,7 +190,7 @@
             open = false;
             Toasts.Show(new FlToastMessage
             {
-                Title = L[$"Content.Schedule.Done.{sent}", DashboardTime.FullDayAndTime(Formats, L, answer.RunAt), Formats.ZoneId],
+                Title = L[$"Content.Schedule.Done.{sent}", DashboardTime.FullDayAndTime(Formats, Admin, answer.RunAt), Formats.ZoneId],
                 Tone = FlTone.Success,
             });
             await OnScheduled.InvokeAsync(entry);
