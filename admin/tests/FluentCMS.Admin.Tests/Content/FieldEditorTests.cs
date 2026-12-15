@@ -198,6 +198,25 @@ public sealed class FieldEditorTests : AdminTestContext
         editor.Find(".fl-field > .fl-field__actions > .actions").ShouldNotBeNull();
     }
 
+    // A field with a value per locale says so once, in the name of its control or of its group, in every editor.
+    [Theory]
+    [MemberData(nameof(EditedTypes))]
+    public void EveryEditorPutsThePerLocaleMarkInTheNameOfItsField(string type)
+    {
+        Begin();
+        RenderFragment mark = builder => builder.AddMarkupContent(0, "<span class=\"fl-visually-hidden\">(a value per locale)</span>");
+        var editor = RenderEditor(FieldOf(type), parts: new FieldParts { Mark = mark });
+
+        var said = editor.FindAll("*").Where(element => element.Children.Length == 0 && element.TextContent.Contains("a value per locale", StringComparison.Ordinal)).ToList();
+        said.Count.ShouldBe(1, editor.Markup);
+        var named = said[0].Closest("label, .fl-field__label")!;
+        named.ShouldNotBeNull(editor.Markup);
+        named.TextContent.ShouldStartWith(FieldEditorBase.LabelOf(FieldOf(type)));
+        (named.Id is { Length: > 0 } labelId && editor.FindAll($"[aria-labelledby~='{labelId}']").Count == 1
+            || named.GetAttribute("for") is { } control && editor.FindAll($"#{control}").Count == 1
+            || named.QuerySelector("input") is not null).ShouldBeTrue(editor.Markup);
+    }
+
     // As before the rebuild, a text over its maxLength is counted, not cut, so that a longer paste stays whole to be corrected.
     [Theory]
     [InlineData("text")]

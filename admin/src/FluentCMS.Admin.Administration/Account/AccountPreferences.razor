@@ -94,7 +94,7 @@
     private const decimal ExampleNumber = 1234567.89m;
 
     private static IReadOnlyList<FlComboboxOption>? zones;
-    private static IReadOnlyList<FlComboboxOption>? formatCultures;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<FlComboboxOption>> formatCultures = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, string?> saved = [];
     private readonly Dictionary<string, string?> chosen = [];
@@ -145,11 +145,14 @@
     // a neutral culture another client saved, is offered too.
     private IReadOnlyList<FlComboboxOption> Formatted(string member)
     {
-        formatCultures ??= [.. CultureInfo.GetCultures(CultureTypes.SpecificCultures).OrderBy(culture => culture.NativeName, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: false))
-            .Select(culture => new FlComboboxOption(culture.Name, culture.NativeName))];
-        return Shown(member) is { } name && !formatCultures.Any(option => option.Value == name)
-            ? [new FlComboboxOption(name, NativeName(name)), .. formatCultures]
-            : formatCultures;
+        // Kept per interface culture, whose order it follows.
+        var ui = CultureInfo.CurrentUICulture;
+        var cultures = formatCultures.GetOrAdd(ui.Name, _ => [.. CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+            .OrderBy(culture => culture.NativeName, StringComparer.Create(ui, ignoreCase: false))
+            .Select(culture => new FlComboboxOption(culture.Name, culture.NativeName))]);
+        return Shown(member) is { } name && !cultures.Any(option => option.Value == name)
+            ? [new FlComboboxOption(name, NativeName(name)), .. cultures]
+            : cultures;
     }
 
     protected override async Task OnInitializedAsync()

@@ -639,6 +639,26 @@ public sealed class SignInTests : IAsyncDisposable
         Revocations().ShouldBeEmpty();
     }
 
+    // A forged callback that carries the tab's state and a code the server redeems, but for another sign-in, whose identity
+    // token names another nonce: the sign-in is refused and the earlier session is neither revoked nor replaced.
+    [Fact]
+    public async Task ANewSignInAnsweredForAnotherSignInRevokesNothing()
+    {
+        var tab = SignIn();
+        await tab.Session.ReauthenticateAsync("account", Token);
+        var pending = Pending();
+        _authority.Nonce = ProofKey.NewSecret();
+        _authority.IssueCode();
+
+        var again = NewTab();
+        var app = again.Load(CallbackFor(pending.State));
+
+        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The answer of the server could not be accepted."));
+        _authority.Requests.ShouldContain(request => request.Path == "/connect/token");
+        Revocations().ShouldBeEmpty();
+        _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldContain("refresh-1");
+    }
+
     [Fact]
     public async Task ARefusedRefreshKeepsTheUnsavedFormAndGoesToSignInAgain()
     {
