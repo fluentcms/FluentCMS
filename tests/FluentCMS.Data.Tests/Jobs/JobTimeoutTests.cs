@@ -293,13 +293,14 @@ public sealed class JobTimeoutTests : IDisposable
         var executor = instance.GetRequiredService<JobExecutor>();
         var id = await instance.GetRequiredService<IJobScheduler>().EnqueueAsync<TimedJob, ProbePayload>(new ProbePayload("late"), new JobOptions { MaxAttempts = 1 }, Token);
 
-        // A timer made before the claim fires first of those due at the same instant, so the job returns as the cut-off fires.
+        // A timer made before the claim fires first of those due at the same instant, so the job's task ends as the cut-off
+        // fires. The clock moves only once the job has returned that task, since until then the job still runs.
         var gate = new TaskCompletionSource();
         _fixture.Probe.Behavior = (_, _) => gate.Task;
         using var end = _fixture.Clock.CreateTimer(_ => gate.TrySetResult(), null, Limit + JobExecutor.AbandonGrace, Timeout.InfiniteTimeSpan);
 
         var run = StartAsync(executor);
-        await WaitForRunsAsync(1);
+        await Eventually.HoldsAsync(() => executor.Returned == 1);
         _fixture.Clock.Advance(Limit + JobExecutor.AbandonGrace);
         (await run).ShouldBeTrue();
 

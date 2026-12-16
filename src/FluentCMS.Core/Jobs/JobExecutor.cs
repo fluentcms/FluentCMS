@@ -41,6 +41,8 @@ internal sealed class JobExecutor(
 
     private int _abandoned;
 
+    private int _returned;
+
     private enum Invocation
     {
         Ran,
@@ -51,6 +53,9 @@ internal sealed class JobExecutor(
 
     // The invocations this instance abandoned that have not ended yet.
     internal int Abandoned => Volatile.Read(ref _abandoned);
+
+    // The invocations whose job has returned its task to this instance, so that a test can end a job exactly at its cut-off.
+    internal int Returned => Volatile.Read(ref _returned);
 
     // False when the queue has nothing due.
     public async Task<bool> RunNextAsync(
@@ -270,17 +275,27 @@ internal sealed class JobExecutor(
             try
             {
                 // Off the worker's thread, so that a job that blocks before its first await is cut off too.
-                var run = Task.Run(() => registration.Invoke(scope.ServiceProvider, payload, context), CancellationToken.None);
+                Task? returned = null;
+                var run = Task.Run(
+                    () =>
+                    {
+                        var task = registration.Invoke(scope.ServiceProvider, payload, context);
+                        Volatile.Write(ref returned, task);
+                        Interlocked.Increment(ref _returned);
+                        return task;
+                    },
+                    CancellationToken.None);
                 try
                 {
                     await run.WaitAsync(cutOff);
                 }
                 catch (OperationCanceledException) when (cutOff.IsCancellationRequested)
                 {
-                    // A job that ended as the cut-off came keeps its own outcome.
-                    if (run.IsCompleted)
+                    // A job that ended as the cut-off came keeps its own outcome. Its own task is read, because the task of
+                    // Task.Run completes only once the pool thread has caught up with the job's return.
+                    if (run.IsCompleted || Volatile.Read(ref returned) is { IsCompleted: true })
                     {
-                        await run;
+                        await (Volatile.Read(ref returned) ?? run);
                         return Invocation.Ran;
                     }
 

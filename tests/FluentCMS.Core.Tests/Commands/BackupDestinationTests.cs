@@ -1,4 +1,8 @@
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using FluentCMS.Core.Commands;
+using Microsoft.Win32.SafeHandles;
 using Shouldly;
 using Xunit;
 
@@ -213,6 +217,66 @@ public sealed class BackupDestinationTests : IDisposable
         BackupDestination.Check(archive, db, media, Token).Select(file => file.FullName).ShouldBe([kept]);
     }
 
+    [Theory]
+    [InlineData("-wal")]
+    [InlineData("-shm")]
+    public void WindowsPlacesAJournalThatIsBeingDeletedAsMissing(string suffix)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows delete-pending files.");
+        var db = Sentinel(_root, "cms.db");
+        var journal = Sentinel(_root, "cms.db" + suffix);
+        var archive = Path.Combine(_root.CreateSubdirectory("backups").FullName, "backup.zip");
+
+        // What a running SQLite leaves while it deletes a journal that another handle still holds open.
+        using (var open = CreateFileW(journal, 0xC0010000, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero, FileMode.Open, 0, IntPtr.Zero))
+        {
+            open.IsInvalid.ShouldBeFalse();
+            SetFileInformationByHandle(open, 4, [1], 1).ShouldBeTrue();
+
+            BackupDestination.Check(archive, db, null, Token);
+            Refuses(journal, db, null);
+        }
+
+        File.Exists(journal).ShouldBeFalse();
+        File.ReadAllText(db).ShouldBe("cms.db");
+    }
+
+    [Fact]
+    public void WindowsRefusesAJournalItHasNoAccessTo()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Windows access control.");
+            return;
+        }
+
+        var folder = _root.CreateSubdirectory("locked");
+        var db = Sentinel(folder, "cms.db");
+        var journal = new FileInfo(Sentinel(folder, "cms.db-wal"));
+        var archive = Path.Combine(_root.CreateSubdirectory("backups").FullName, "backup.zip");
+        var everyone = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+        var denyAttributes = new FileSystemAccessRule(everyone, FileSystemRights.ReadAttributes | FileSystemRights.Synchronize, AccessControlType.Deny);
+        var denyListing = new FileSystemAccessRule(everyone, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        var fileSecurity = journal.GetAccessControl();
+        var folderSecurity = folder.GetAccessControl();
+        try
+        {
+            fileSecurity.AddAccessRule(denyAttributes);
+            journal.SetAccessControl(fileSecurity);
+            folderSecurity.AddAccessRule(denyListing);
+            folder.SetAccessControl(folderSecurity);
+
+            Refuses(archive, db, null);
+        }
+        finally
+        {
+            folderSecurity.RemoveAccessRule(denyListing);
+            folder.SetAccessControl(folderSecurity);
+            fileSecurity.RemoveAccessRule(denyAttributes);
+            journal.SetAccessControl(fileSecurity);
+        }
+    }
+
     private static string Extended(string path) => path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
 
     private static string Sentinel(DirectoryInfo directory, string name)
@@ -224,4 +288,14 @@ public sealed class BackupDestinationTests : IDisposable
 
     private static void Refuses(string output, string database, DirectoryInfo? media) =>
         Should.Throw<CommandException>(() => BackupDestination.Check(output, database, media, Token)).Code.ShouldBe(TransferCommandErrorCodes.UnsafeBackupDestination);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern SafeFileHandle CreateFileW(string path, uint access, FileShare share, IntPtr security, FileMode mode, uint flags, IntPtr template);
+
+    // FileDispositionInfo without the POSIX flag: the name stays, delete pending, until the last handle closes.
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle file, int infoClass, byte[] info, uint size);
 }
