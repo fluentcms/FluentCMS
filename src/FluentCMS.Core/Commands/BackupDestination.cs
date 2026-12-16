@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
@@ -13,7 +14,7 @@ internal static class BackupDestination
         // Bind it now: binding on its first call loads ntdll exports and overwrites the status it should read.
         if (OperatingSystem.IsWindows())
         {
-            _ = RtlGetLastNtStatus();
+            _ = LastNtStatus();
         }
     }
 
@@ -270,7 +271,12 @@ internal static class BackupDestination
         }
     }
 
-    private static bool IsDeletePending() => Marshal.GetLastPInvokeError() == 5 && RtlGetLastNtStatus() == unchecked((int)0xC0000056);
+    private static bool IsDeletePending() => Marshal.GetLastPInvokeError() == 5 && LastNtStatus() == unchecked((int)0xC0000056);
+
+    // A P/Invoke without the GC transition is bound when its caller is compiled, so only this method calls it, and it is
+    // compiled only on Windows: never inlined into code that compiles on Unix.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int LastNtStatus() => RtlGetLastNtStatus();
 
     [DllImport("libc", EntryPoint = "realpath", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
