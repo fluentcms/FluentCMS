@@ -294,12 +294,20 @@ public sealed class JobTimeoutTests : IDisposable
         var id = await instance.GetRequiredService<IJobScheduler>().EnqueueAsync<TimedJob, ProbePayload>(new ProbePayload("late"), new JobOptions { MaxAttempts = 1 }, Token);
 
         // A timer made before the claim fires first of those due at the same instant, so the job's task ends as the cut-off
-        // fires. The clock moves only once the job has returned that task, since until then the job still runs.
+        // fires. The job is slow to return that task, as a preempted thread is, and the clock moves only once it has,
+        // since until then the job still runs.
         var gate = new TaskCompletionSource();
-        _fixture.Probe.Behavior = (_, _) => gate.Task;
+        using var returning = new ManualResetEventSlim();
+        _fixture.Probe.Behavior = (_, _) =>
+        {
+            returning.Wait(Token);
+            return gate.Task;
+        };
         using var end = _fixture.Clock.CreateTimer(_ => gate.TrySetResult(), null, Limit + JobExecutor.AbandonGrace, Timeout.InfiniteTimeSpan);
 
         var run = StartAsync(executor);
+        await WaitForRunsAsync(1);
+        returning.Set();
         await Eventually.HoldsAsync(() => executor.Returned == 1);
         _fixture.Clock.Advance(Limit + JobExecutor.AbandonGrace);
         (await run).ShouldBeTrue();
