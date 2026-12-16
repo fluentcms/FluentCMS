@@ -384,9 +384,11 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     // suite cannot reach (no case is about the limiter, whose tests are the host's own); and an access token lasts five
     // seconds, so that the admin refreshes it on demand, two and a half seconds after it was issued, at the next call of a
     // test's action; the preview origin of PreviewTests, which no server holds; a mail server of the run's own (SmtpSink),
-    // which takes the invitations the users page sends and keeps none; an AI provider of the run's own (AiProviderStub),
-    // the one endpoint a site may name in its AI settings; and webhooks that may deliver to private networks, so that a
-    // case may save a receiver on this machine (the webhook of SmokeTests stays disabled). The admin at /admin signs in with
+    // which takes the invitations the users page sends and the members' verification mails, and keeps them for a case to
+    // read; an AI provider of the run's own (AiProviderStub), the one endpoint a site may name in its AI settings; webhooks
+    // that may deliver to private networks, so that a case may save a receiver on this machine (the webhook of SmokeTests
+    // stays disabled); and the registration of members with a client of the members pool, a shop that no server holds,
+    // which MemberSessionsTests signs members in through. The admin at /admin signs in with
     // the client the hosting package registers (AdminClientRegistration), as a host's does. The paths and the address Kestrel listens on are where the host finds them, and the run's own servers
     // are reached by the name the host knows this machine by (HostProcess).
     private void Configure()
@@ -424,6 +426,12 @@ public sealed partial class EndToEndHost : IAsyncLifetime
             ["FluentCms__Email__Smtp__From"] = "cms@example.com",
             ["FluentCms__Ai__AllowedEndpoints__0"] = _ai!.Endpoint,
             ["FluentCms__Webhooks__AllowPrivateNetworks"] = "true",
+            ["FluentCms__Members__AllowRegistration"] = "true",
+            [$"FluentCms__Clients__Applications__{ShopClient}__Pool"] = "Members",
+            [$"FluentCms__Clients__Applications__{ShopClient}__DisplayName"] = ShopName,
+            [$"FluentCms__Clients__Applications__{ShopClient}__RedirectUris__0"] = ShopRedirect,
+            [$"FluentCms__Clients__Applications__{ShopClient}__Scopes__0"] = "openid",
+            [$"FluentCms__Clients__Applications__{ShopClient}__Scopes__1"] = "profile",
             ["Kestrel__Endpoints__Https__Url"] = _host.ListenUrl(Origin),
             ["Kestrel__Endpoints__Https__Certificate__Path"] = _host.CertificatePath(certificates.ServerPath),
             ["Kestrel__Endpoints__Https__Certificate__Password"] = certificates.Password,
