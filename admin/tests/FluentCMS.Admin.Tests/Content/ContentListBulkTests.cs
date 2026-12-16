@@ -258,6 +258,43 @@ public sealed class ContentListBulkTests : AdminTestContext
         app.WaitForAssertion(() => app.FindAll(".fl-toolbar--selection").ShouldBeEmpty());
     }
 
+    // The halves' actions are items of the "More actions" menu after the built-in buttons; one that throws on the second entry
+    // shows its failure, and the entry it did not reach stays selected, with focus on the list's heading.
+    [Fact]
+    public void AHalfsActionThatFailsOnAPageSelectionShowsItsProblemAndKeepsTheEntryItDidNotReachSelected()
+    {
+        var throwing = new AdminManifestAction { Type = typeof(ThrowingBulkAction).FullName!, Name = "throw", ContentTypes = ["review"], Permission = "reviews.notes.manage" };
+        Services.AddSingleton(new AdminPluginCatalog([Reviews with { BulkActions = [.. Reviews.BulkActions, throwing] }], []));
+        Services.AddScoped<IAdminAssemblyLoader, SampleLoader>();
+        Management.Grant(MainSite, ["schema.read", "reviews.notes.manage"]);
+        Management.Plugins[MainSite] = [Plugin("reviews", enabled: true)];
+        var app = Load("content/review");
+        Check(app, 0);
+        Check(app, 1);
+
+        app.WaitForAssertion(() => app.FindAll("#bulk-menu button").Count.ShouldBe(2));
+        var group = app.Find(".fl-toolbar--selection .fl-toolbar__group");
+        group.Children.Where(child => child.LocalName == "button").Select(button => button.TextContent.Trim())
+            .ShouldBe([Text("Content.Bulk.Publish"), Text("Content.Bulk.Unpublish"), Text("Content.Bulk.Delete"), Text("Content.Bulk.More")]);
+        app.FindAll("#bulk-menu button").Select(item => (item.TextContent.Trim(), item.GetAttribute("role"))).ShouldBe([("Approve", "menuitem"), ("Throw", "menuitem")]);
+        var selected = Checked(app);
+
+        app.Settle();
+        app.FindAll("#bulk-menu button").Single(item => item.TextContent.Trim() == "Throw").Click();
+        app.WaitForAssertion(() => app.Find("#confirm-bulk-text"));
+        Confirm(app);
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 1 of 2 done, 0 failed."));
+        Titles(app).ShouldContain("The action failed. The browser's console has the cause.");
+        var focused = HeadingFocuses();
+        Close(app);
+
+        app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
+        app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "1")));
+        Checked(app).ShouldBe([selected[1]]);
+        app.WaitForAssertion(() => HeadingFocuses().ShouldBeGreaterThan(focused));
+    }
+
     [Fact]
     public void AConfirmationOpenWhenTheLocaleOrTheTypeChangesClosesAndSendsNothing()
     {
