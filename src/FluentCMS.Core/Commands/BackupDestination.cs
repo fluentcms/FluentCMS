@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
@@ -7,6 +8,15 @@ namespace FluentCMS.Core.Commands;
 internal static class BackupDestination
 {
     private static readonly string[] JournalSuffixes = ["-wal", "-shm", "-journal"];
+
+    static BackupDestination()
+    {
+        // Bind it now: binding on its first call loads ntdll exports and overwrites the status it should read.
+        if (OperatingSystem.IsWindows())
+        {
+            _ = LastNtStatus();
+        }
+    }
 
     public static IEnumerable<FileInfo> Check(string output, string database, DirectoryInfo? media, CancellationToken cancellationToken)
     {
@@ -229,23 +239,44 @@ internal static class BackupDestination
 
     private static string? WindowsPath(string path)
     {
-        // Metadata access only, including for directories; SQLite is never opened by the guard.
-        using var handle = CreateFileW(path, 0, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero, FileMode.Open, 0x02000000, IntPtr.Zero);
-        if (handle.IsInvalid)
+        // A file deleted between the open and the lookup of its name, as a journal of a running SQLite can be, is looked up again.
+        for (var attempt = 1; ; attempt++)
         {
-            return Marshal.GetLastPInvokeError() is 2 or 3 ? null : throw Uncertain(path); // FILE/PATH_NOT_FOUND
-        }
+            // Metadata access only, including for directories; SQLite is never opened by the guard.
+            using var handle = CreateFileW(path, 0, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero, FileMode.Open, 0x02000000, IntPtr.Zero);
+            if (handle.IsInvalid)
+            {
+                // A file being deleted answers ACCESS_DENIED with STATUS_DELETE_PENDING. No file can be created at its name
+                // until it is gone, so it is placed as missing; a true denial is not.
+                return Marshal.GetLastPInvokeError() is 2 or 3 || IsDeletePending() ? null : throw Uncertain(path); // FILE/PATH_NOT_FOUND
+            }
 
-        var buffer = new char[512];
-        var length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
-        if (length >= buffer.Length)
-        {
-            buffer = new char[length];
-            length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
-        }
+            var buffer = new char[512];
+            var length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
+            if (length >= buffer.Length)
+            {
+                buffer = new char[length];
+                length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
+            }
 
-        return length > 0 && length < buffer.Length ? new string(buffer, 0, (int)length) : throw Uncertain(path);
+            if (length > 0 && length < buffer.Length)
+            {
+                return new string(buffer, 0, (int)length);
+            }
+
+            if (attempt == 3 || Marshal.GetLastPInvokeError() is not (2 or 3))
+            {
+                throw Uncertain(path);
+            }
+        }
     }
+
+    private static bool IsDeletePending() => Marshal.GetLastPInvokeError() == 5 && LastNtStatus() == unchecked((int)0xC0000056);
+
+    // A P/Invoke without the GC transition is bound when its caller is compiled, so only this method calls it, and it is
+    // compiled only on Windows: never inlined into code that compiles on Unix.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int LastNtStatus() => RtlGetLastNtStatus();
 
     [DllImport("libc", EntryPoint = "realpath", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
@@ -264,4 +295,10 @@ internal static class BackupDestination
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetFinalPathNameByHandleW(SafeFileHandle file, [Out] char[] buffer, uint size, uint flags);
+
+    // The thread's last NTSTATUS, read straight after CreateFileW fails; if anything overwrote it, the guard refuses as before.
+    [DllImport("ntdll.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [SuppressGCTransition]
+    private static extern int RtlGetLastNtStatus();
 }
