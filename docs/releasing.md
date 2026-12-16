@@ -19,7 +19,7 @@ The previews of 1.0.0 could break the contract between them (spec 10.4, H1), and
 - No project set `PackageValidationBaselineVersion`, since no preview was a promise to keep to.
 - The notes of each preview, `docs/releases/{version}.md`, named each change that broke a plugin or host built on the code before it.
 
-1.0.0 moved the entries of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client` and `FluentCMS.Admin.Abstractions` to `PublicAPI.Shipped.txt` (step 2 of "Cutting a release"), and the three packages with package validation are compared with 1.0.0 since (step 7). A preview of a later version, such as `1.1.0-preview.1`, keeps to the contract of the release before it: it moves no entry, and a change of a shipped member waits for a major version ("Breaking changes", below).
+1.0.0 moved the entries of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client` and `FluentCMS.Admin.Abstractions` to `PublicAPI.Shipped.txt` (step 2 of "Cutting a release"), and the three packages with package validation are compared with the last release since (step 7). A preview of a later version, such as `1.2.0-preview.1`, keeps to the contract of the release before it: it moves no entry, and a change of a shipped member waits for a major version ("Breaking changes", below).
 
 ## The admin packages
 
@@ -32,9 +32,9 @@ A release pushes twelve packages of the admin: `FluentCMS.Admin.Abstractions`, `
 
 ## One version
 
-Every package, the image and `@fluentcms/client` carry one version. `Directory.Build.props` holds its prefix, `VersionPrefix` (1.1.0 since the release of 1.0.0, decision 61), and a release takes the whole version from its tag: the tag `v1.0.0-preview.1` packs every package as `1.0.0-preview.1`. Any other build is a pre-release that no release has: `1.1.0-ci.{run id}.{attempt}` on GitHub Actions, `1.1.0-dev` elsewhere, and `1.1.0-fresh.{time}` from a local run of `eng/fresh-machine.ps1`, so a package of CI can never be taken for a release. `FluentCMS.Templates` names its own version in the projects it makes, the image is built with `--build-arg VERSION`, and the Pack job sets the version of `@fluentcms/client` with `npm version`.
+Every package, the image and `@fluentcms/client` carry one version. `Directory.Build.props` holds its prefix, `VersionPrefix` (1.2.0 since the release of 1.1.0, decision 61), and a release takes the whole version from its tag: the tag `v1.0.0-preview.1` packs every package as `1.0.0-preview.1`. Any other build is a pre-release that no release has: `1.2.0-ci.{run id}.{attempt}` on GitHub Actions, `1.2.0-dev` elsewhere, and `1.2.0-fresh.{time}` from a local run of `eng/fresh-machine.ps1`, so a package of CI can never be taken for a release. `FluentCMS.Templates` names its own version in the projects it makes, the image is built with `--build-arg VERSION`, and the Pack job sets the version of `@fluentcms/client` with `npm version`.
 
-A version with a pre-release part, such as `1.1.0-preview.1`, is a preview, and a version without one, such as `1.0.0`, is a release. The previews of 1.0.0 could break the contract ("Through the previews", above); a preview of a later version keeps to the contract of the release before it. A tag must name a version of the prefix in `Directory.Build.props`, so raise the prefix in a pull request before the tag of a new version, and after a release that is not a preview, so that the builds of CI come after it.
+A version with a pre-release part, such as `1.2.0-preview.1`, is a preview, and a version without one, such as `1.0.0`, is a release. The previews of 1.0.0 could break the contract ("Through the previews", above); a preview of a later version keeps to the contract of the release before it. A tag must name a version of the prefix in `Directory.Build.props`, so raise the prefix in a pull request before the tag of a new version, and after a release that is not a preview, so that the builds of CI come after it.
 
 ## Package metadata
 
