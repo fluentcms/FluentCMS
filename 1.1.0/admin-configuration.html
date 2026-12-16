@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Admin configuration | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Admin configuration | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-configuration.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="admin-configuration">Admin configuration</h1>
+
+<p>At start the admin reads <code>config.json</code> from its own base, with <code>cache: no-store</code>, so one build of the app works against any API host. A host with <code>FluentCMS.Admin.Hosting</code> builds the file from its configuration; on a static host it is a file of the build that the operator edits (<a href="admin-hosting.html">hosting the admin</a>). This page has its members, how a host builds them, what an admin on another origin needs, and the rate limits the admin counts against. The <a href="admin.html">admin overview</a> has the distributions.</p>
+<h2 id="configjson"><code>config.json</code></h2>
+<pre><code class="lang-json">{
+  &quot;apiBaseUrl&quot;: &quot;https://cms.example.com&quot;,
+  &quot;authority&quot;: &quot;https://cms.example.com/&quot;,
+  &quot;clientId&quot;: &quot;fluentcms-admin&quot;,
+  &quot;scopes&quot;: [&quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;, &quot;offline_access&quot;, &quot;management&quot;],
+  &quot;branding&quot;: {
+    &quot;name&quot;: &quot;Example CMS&quot;,
+    &quot;logoUrl&quot;: &quot;images/logo.svg&quot;,
+    &quot;faviconUrl&quot;: &quot;https://static.example.com/favicon.svg&quot;,
+    &quot;accentColor&quot;: &quot;#0f6cbd&quot;
+  },
+  &quot;cultures&quot;: {
+    &quot;offered&quot;: [&quot;en&quot;],
+    &quot;default&quot;: &quot;en&quot;
+  },
+  &quot;previewOrigins&quot;: [&quot;https://www.example.com&quot;]
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>In <code>AdminConfiguration</code></th>
+<th>Rule</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apiBaseUrl</code></td>
+<td><code>ApiBaseUrl</code></td>
+<td>The origin and path base of the API host, such as <code>https://cms.example.com</code> or <code>https://example.com/cms</code>: an absolute <code>http</code> or <code>https</code> URL without user info, query or fragment. A trailing slash is optional; the admin adds one, so that its calls resolve under the path base.</td>
+<td>required</td>
+</tr>
+<tr>
+<td><code>authority</code></td>
+<td><code>Authority</code></td>
+<td>The issuer of the authorization server, a URL by the same rule, kept as written: the admin compares it with the issuer of the discovery document as an exact string. A FluentCMS host writes its issuer with a slash after the host name, <code>https://cms.example.com/</code>, and without one after a path base, <code>https://example.com/cms</code>.</td>
+<td><code>apiBaseUrl</code> as written</td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>ClientId</code></td>
+<td>The OAuth client id, visible ASCII characters without spaces.</td>
+<td><code>fluentcms-admin</code></td>
+</tr>
+<tr>
+<td><code>scopes</code></td>
+<td><code>Scopes</code></td>
+<td>The scopes asked at sign-in, a non-empty array of distinct scope tokens.</td>
+<td><code>[&quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;, &quot;offline_access&quot;, &quot;management&quot;]</code></td>
+</tr>
+<tr>
+<td><code>branding.name</code></td>
+<td><code>Branding.Name</code></td>
+<td>The page title and the name of the shell's logo: text with no control character and no space at its start or end.</td>
+<td><code>FluentCMS</code></td>
+</tr>
+<tr>
+<td><code>branding.logoUrl</code></td>
+<td><code>Branding.LogoUrl</code></td>
+<td>The image of the shell's logo: an absolute <code>http</code> or <code>https</code> URL without user info or fragment, or a path relative to the admin's base, such as <code>images/logo.svg</code>.</td>
+<td>the built-in logo</td>
+</tr>
+<tr>
+<td><code>branding.faviconUrl</code></td>
+<td><code>Branding.FaviconUrl</code></td>
+<td>The favicon, by the rule of <code>logoUrl</code>.</td>
+<td>the built-in favicon</td>
+</tr>
+<tr>
+<td><code>branding.accentColor</code></td>
+<td><code>Branding.AccentColor</code></td>
+<td>A hex color: <code>#rgb</code>, <code>#rgba</code>, <code>#rrggbb</code> or <code>#rrggbbaa</code>.</td>
+<td>the theme's accent</td>
+</tr>
+<tr>
+<td><code>cultures.offered</code></td>
+<td><code>Cultures.Offered</code></td>
+<td>The interface cultures the admin offers, a non-empty array of culture names such as <code>en</code> or <code>fr-CA</code>, each once in any case.</td>
+<td>every culture the admin ships</td>
+</tr>
+<tr>
+<td><code>cultures.default</code></td>
+<td><code>Cultures.Default</code></td>
+<td>The culture the admin starts in when neither the user nor the browser names an offered one; one of <code>offered</code> when that is set.</td>
+<td><code>en</code></td>
+</tr>
+<tr>
+<td><code>previewOrigins</code></td>
+<td><code>PreviewOrigins</code></td>
+<td>The origins the preview frame may load, an array of <code>http</code> or <code>https</code> URLs without a path, such as <code>https://www.example.com</code>, never the admin's own origin.</td>
+<td>none, which turns preview off</td>
+</tr>
+</tbody>
+</table>
+<p>Every URL is ASCII only, with no space, quote, parenthesis, angle bracket, backslash or backtick: write an internationalized host name in its <code>xn--</code> form. A plain <code>http</code> URL of <code>apiBaseUrl</code> or <code>authority</code> on a host that is not loopback is accepted, with a warning in the browser's console. A member set to <code>null</code> counts as not set. A member the admin does not know, also inside <code>branding</code> and <code>cultures</code>, is ignored with a warning in the console, so a newer file works with an older build.</p>
+<p>A missing or invalid member, a member written twice in one object, a file that is not a JSON object, and a file that cannot be read within 15 seconds each show a page that names the problem, before the admin calls the API. Fix the file and reload.</p>
+<p>In the app, the file is the record <code>AdminConfiguration</code> of <code>FluentCMS.Admin.Abstractions</code>, with <code>Branding</code> an <code>AdminBranding</code> and <code>Cultures</code> an <code>AdminCultures</code>. The admin registers it as a singleton only when the file is valid, so a component of an admin half that injects it never sees an invalid one. <code>PreviewEnabled</code> is true when <code>PreviewOrigins</code> holds an origin.</p>
+<p><code>config.json</code> is as trusted as <code>index.html</code>: whoever can write it can point <code>authority</code> anywhere. The checks guard against mistakes, not against an attacker.</p>
+<h2 id="built-by-the-host">Built by the host</h2>
+<p>A host with <code>FluentCMS.Admin.Hosting</code> answers <code>/admin/config.json</code> itself, with <code>Cache-Control: no-store</code>, and never serves the app's sample file. It checks each value at start with the rules above, so a value the admin would refuse stops the host with <code>FCMS1101</code> and the key instead of showing the admin's error page. <a href="host-configuration.html#admin">Host configuration</a> has the defaults of the keys and what else the host serves.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FluentCms:Admin:Enabled</code></td>
+<td>Whether the host serves the admin and registers its client at all; true unless set to false.</td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:ApiBaseUrl</code></td>
+<td><code>apiBaseUrl</code>. Unset, it is <code>FluentCms:PublicOrigin</code> with the path base, or the request's scheme, host and path base in Development.</td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:Branding:Name</code></td>
+<td><code>branding.name</code></td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:Branding:LogoUrl</code></td>
+<td><code>branding.logoUrl</code>; the origin of an absolute URL joins the page's <code>img-src</code>.</td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:Branding:FaviconUrl</code></td>
+<td><code>branding.faviconUrl</code>, as <code>LogoUrl</code></td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:Branding:AccentColor</code></td>
+<td><code>branding.accentColor</code></td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:Cultures:Offered</code></td>
+<td><code>cultures.offered</code>, each culture as an item: <code>FluentCms:Admin:Cultures:Offered:0</code>, <code>:1</code> and so on.</td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:Cultures:Default</code></td>
+<td><code>cultures.default</code></td>
+</tr>
+<tr>
+<td><code>FluentCms:Admin:PreviewOrigins</code></td>
+<td><code>previewOrigins</code>, each origin as an item, and the page's <code>frame-src</code>. The admin's own origin stops the host with <code>FCMS1101</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The other members are not keys of <code>FluentCms:Admin</code>:</p>
+<ul>
+<li><code>authority</code> is the issuer of the host's own authorization server, built from <code>FluentCms:PublicOrigin</code> (or the request in Development).</li>
+<li><code>clientId</code> is <code>FluentCms:Clients:AdminClientId</code>, <code>cms.Clients.AdminClientId</code> in code, <code>fluentcms-admin</code> by default.</li>
+<li><code>scopes</code> are always the five of the table above.</li>
+</ul>
+<p>A host may set the same options in code. A single value from configuration wins over the one the code sets, but a list is not replaced: the items of <code>PreviewOrigins</code> and <code>Cultures:Offered</code> from configuration are added to those the code adds, so preview origins merge, and a culture named both in code and in configuration is named twice, which stops the host with <code>FCMS1101</code>:</p>
+<pre><code class="lang-csharp">builder.Services.AddFluentCms(cms =&gt;
+{
+    cms.UseSqlite(builder.Configuration.GetConnectionString(&quot;cms&quot;));
+    cms.AddAdmin(admin =&gt;
+    {
+        admin.Branding.Name = &quot;Example CMS&quot;;
+        admin.PreviewOrigins.Add(&quot;https://www.example.com&quot;);
+    });
+});
+</code></pre>
+<p>In the environment of a container, the keys are written with double underscores, such as <code>FluentCms__Admin__Branding__Name</code> and <code>FluentCms__Admin__PreviewOrigins__0</code> (<a href="docker.html#the-admin">Run with Docker</a>).</p>
+<h2 id="an-admin-on-another-origin">An admin on another origin</h2>
+<p>An admin served from another origin than the API, such as the prebuilt static build on a static host or an app of <code>dotnet new fluentcms-admin</code> run on its own, needs two settings on the API host. Here for an admin at <code>https://admin.example.com/admin/</code>:</p>
+<pre><code class="lang-json">{
+  &quot;FluentCms&quot;: {
+    &quot;Security&quot;: { &quot;Cors&quot;: { &quot;Management&quot;: { &quot;AllowedOrigins&quot;: [ &quot;https://admin.example.com&quot; ] } } },
+    &quot;Clients&quot;: {
+      &quot;Applications&quot;: {
+        &quot;fluentcms-admin&quot;: {
+          &quot;RedirectUris&quot;: [ &quot;https://admin.example.com/admin/authentication/login-callback&quot; ],
+          &quot;PostLogoutRedirectUris&quot;: [ &quot;https://admin.example.com/admin/&quot; ],
+          &quot;Scopes&quot;: [ &quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;, &quot;offline_access&quot;, &quot;management&quot; ]
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<ul>
+<li><code>FluentCms:Security:Cors:Management:AllowedOrigins</code> lets the admin's origin call <code>/api/management/v1</code>, <code>/connect</code> and <code>/.well-known</code>, where the admin reads the discovery document, with the headers the admin sends and reads (<a href="host-configuration.html#cors">CORS</a>).</li>
+<li><code>FluentCms:Clients:Applications:fluentcms-admin</code> registers the admin's client with the admin's addresses, as the next section says.</li>
+</ul>
+<p>Signed asset URLs are relative to the API's origin, so the admin resolves them against <code>apiBaseUrl</code>, and the page's <code>img-src</code> must allow that origin. The admin's own host sends the page's headers; <a href="admin-hosting.html#what-any-host-must-do">hosting the admin</a> has the policy for a static host.</p>
+<p>A host that also serves the admin at <code>/admin</code> lists that admin's addresses beside these, since a configured client replaces the one the hosting package registers.</p>
+<h2 id="the-client-fluentcms-admin">The client <code>fluentcms-admin</code></h2>
+<p>While <code>FluentCms:Admin:Enabled</code> is true, <code>cms.AddAdmin()</code> registers the admin's client itself, with the addresses of the admin it serves, unless <code>FluentCms:Clients:Applications</code> or <code>cms.Clients.Applications</code> lists a client under <code>cms.Clients.AdminClientId</code>. A listed client wins whole. A host that lists it, for an admin on another origin or for a host that registers its clients itself, gives it:</p>
+<ul>
+<li><strong>No <code>Secret</code>.</strong> The admin is a public client: it runs in the browser and can keep no secret. It signs in with the authorization code flow and PKCE, which the authorization server requires of every client.</li>
+<li><strong>The five scopes</strong>: <code>openid</code>, <code>profile</code>, <code>email</code>, <code>offline_access</code> and <code>management</code>. The host's <code>config.json</code> always asks for the five, and the admin renews its session with the refresh token that <code>offline_access</code> brings.</li>
+<li><strong>The redirect URIs of each admin that signs in with it</strong>: <code>{base}authentication/login-callback</code> among <code>RedirectUris</code> and <code>{base}</code> among <code>PostLogoutRedirectUris</code>, where <code>{base}</code> is the address the admin is served at, with its trailing slash, such as <code>https://cms.example.com/admin/</code> for the admin of the host itself.</li>
+<li><strong>The admin pool.</strong> <code>Pool</code> stays at its default, <code>Admins</code>; a client of the member pool under the admin's id stops the host at start.</li>
+<li><strong>No consent page.</strong> <code>RequireConsent</code> stays at its default, false.</li>
+</ul>
+<p>While the admin is on, the host starts with a listed client that breaks the first three, and its startup report (event id 9131, and <code>GET /api/management/v1/system/diagnostics</code>) names each: <code>admin-client-secret</code> for a <code>Secret</code>, <code>admin-client-scopes</code> with those of <code>profile</code>, <code>email</code> and <code>management</code> it lacks, and <code>admin-client-redirect-uri</code> when its <code>RedirectUris</code> hold none of the admin at <code>/admin</code>. The report never shows the secret. A host that serves no admin of its own, since its admin is on another origin, sets <code>FluentCms:Admin:Enabled</code> to false and gets none of them.</p>
+<p>Decision record <a href="decisions/0007-admin-sign-in-flow.html">0007</a> has the admin's side of the sign-in, and <a href="host-configuration.html#authorization-server">authorization server</a> the server's.</p>
+<h2 id="branding">Branding</h2>
+<p><code>branding</code> names and colours the admin, not the hosted sign-in pages, whose branding is the settings area <code>branding</code> of the instance (<a href="host-configuration.html#hosted-pages">hosted pages</a>).</p>
+<ul>
+<li><code>name</code> is the page title and the name of the shell's logo.</li>
+<li><code>logoUrl</code> is the image of the logo and <code>faviconUrl</code> the favicon. Without them the admin shows its built-in logo and favicon, <code>_content/FluentCMS.Admin/favicon.svg</code>, so a first load asks for no <code>/favicon.ico</code>. An absolute URL on another origin needs that origin in the page's <code>img-src</code>: the host adds it for the keys above, and a static host adds it to its policy.</li>
+<li><code>accentColor</code> is the accent of the theme. The admin sets it as the component library's custom property <code>--fl-color-accent</code> on the document, with two more it derives from it: the color on the accent, black or white, whichever contrasts more (<code>--fl-color-on-accent</code>), and the accent as text in the light and the dark theme (<code>--fl-color-accent-text</code>). The library works out the other steps, such as hover and pressed. An alpha is left out of that choice.</li>
+</ul>
+<p>The admin applies the branding without a <code>&lt;style&gt;</code> element, so the page's <code>Content-Security-Policy</code> needs nothing more for it.</p>
+<h2 id="cultures">Cultures</h2>
+<p><code>cultures.offered</code> limits the interface languages to those named, among the cultures the admin ships: English, and the culture of each translation in the build (<a href="admin-translating.html">translating the admin</a>). A culture the build does not ship is left out; with none left, every shipped culture is offered. Without <code>offered</code>, every shipped culture is.</p>
+<p>At start the admin takes the first of these that is offered: the user's saved language, through the copy the browser keeps, then the browser's language, then <code>cultures.default</code>. A culture matches itself or a parent, so a browser in <code>en-GB</code> gets <code>en</code>. A <code>default</code> that the build does not ship gives the first offered culture. The account page offers a choice of language only when more than one culture is offered (<a href="admin.html#language-and-formats">language and formats</a>).</p>
+<h2 id="preview">Preview</h2>
+<p><code>previewOrigins</code> lists the origins of the front ends whose pages the admin shows in its preview pane, which loads the preview address the API gives for an entry in a frame. Without an origin the form offers no preview. The admin refuses a preview address on an origin the list does not hold, and one on the admin's own origin, since a frame of that origin could reach the admin's session. A host puts the origins in the page's <code>frame-src</code>; a static host puts them in its policy (<a href="admin-hosting.html#what-any-host-must-do">hosting the admin</a>).</p>
+<h2 id="rate-limits">Rate limits</h2>
+<p>An admin served by the API host at <code>/admin</code> counts against the host's rate limits before authentication, per client address, as <a href="host-configuration.html#rate-limits">rate limits</a> describes:</p>
+<ul>
+<li><strong>The app's files</strong>, those under <code>_framework/</code> and <code>_content/</code> with their compressed copies and fingerprinted paths, and the other files of the build, are marked as static files and count under <code>FluentCms:RateLimits:StaticFiles:PermitLimit</code>, 15000 a minute, instead of the coarse limit. A cold load is some 230 files, so the default holds about forty cold loads a minute from one address.</li>
+<li><strong>The page and its configuration</strong>, <code>/admin/</code>, <code>index.html</code>, every client route that answers the page and <code>config.json</code>, count under the coarse limit, <code>FluentCms:RateLimits:PreAuth:PermitLimit</code>, 6000 a minute, with every call the admin makes to the API and the sign-in. The calls of the Management API count under <code>FluentCms:RateLimits:Management:PermitLimit</code> per user as well.</li>
+<li><strong>The sign-in</strong>, every request to <code>/connect</code> and <code>/account</code>: the token exchange after the login page, each refresh of the access token, the sign-out and the hosted pages themselves, count under <code>FluentCms:RateLimits:Auth:PermitLimit</code>, 20 a minute per address, besides the coarse limit. It is the strict limit that guards passwords and tokens, so it is the one an office behind one address meets first, when many users sign in at once or their tabs refresh their tokens.</li>
+</ul>
+<p>Behind one address, such as an office behind a proxy without forwarded headers, every user of the admin shares these. Turn on <code>FluentCms:ReverseProxy:ForwardedHeaders</code> with the proxies you trust, so that each caller is counted by its own address (<a href="reverse-proxy.html">reverse proxy</a>); that is the fix for each of the three. Without it, raise <code>Auth:PermitLimit</code> when sign-ins and refreshes behind one address are refused, knowing that it also lets more password guesses through from that address; <code>StaticFiles:PermitLimit</code> only when more people than that load the admin behind one address after a deploy; and <code>PreAuth:PermitLimit</code> when they work at once through it. A refusal is a 429 with <code>Retry-After</code>. A call of the API that is refused waits its <code>Retry-After</code>, up to 30 seconds, and is sent once more; a second refusal shows a notice.</p>
+<p>An admin on a static host loads its files from that host, so only its calls to the API and the sign-in count against the API host's limits.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-configuration.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

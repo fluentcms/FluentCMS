@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCms-AdminApp | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCms-AdminApp | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../resources/icon.png">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/templates/fluentcms-admin/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcms-adminapp">FluentCms-AdminApp</h1>
+
+<p>The FluentCMS admin as a Blazor WebAssembly app of your own, made with the <code>fluentcms-admin</code> template of the <code>FluentCMS.Templates</code> package:</p>
+<pre><code class="lang-bash">dotnet new install FluentCMS.Templates
+dotnet new fluentcms-admin -n FluentCms-AdminApp
+</code></pre>
+<p>It is the app that <code>FluentCMS.Admin.Hosting</code> carries prebuilt, <code>FluentCMS.Admin.App</code> of the FluentCMS repository, built from packages: the shell, the administration pages, the rich text editor and the six first-party admin halves, of the media, webhooks, MCP, AI assist, multi-site and search plugins. Make it when the admin needs a half the prebuilt build does not have, such as the half of a plugin of your own, or to build and host the admin yourself. The template has no option.</p>
+<h2 id="what-is-here">What is here</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FluentCms-AdminApp.csproj</code></td>
+<td>the package references of the admin and of each half, each half with its <code>BlazorWebAssemblyLazyLoad</code> line, the trimmed publish, and the licence and notices beside <code>index.html</code></td>
+</tr>
+<tr>
+<td><code>Program.cs</code></td>
+<td><code>AddFluentCmsAdmin</code>, which reads <code>config.json</code> and the halves, and the admin's root component</td>
+</tr>
+<tr>
+<td><code>wwwroot/index.html</code></td>
+<td>the page, with its <code>&lt;base href&gt;</code></td>
+</tr>
+<tr>
+<td><code>wwwroot/config.json</code></td>
+<td>where the API is and which client signs in, here a host of <code>dotnet new fluentcms</code> run in Development at <code>https://localhost:5443</code></td>
+</tr>
+<tr>
+<td><code>Properties/launchSettings.json</code></td>
+<td><code>dotnet run</code> and <code>dotnet watch</code> at <code>https://localhost:5201</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="run-it-against-a-local-host">Run it against a local host</h2>
+<p>The app at <code>https://localhost:5201</code> is on another origin than the API host, which then needs two settings (section 6.4 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md#64-an-admin-on-another-origin">admin technical specification</a>): the app's origin under CORS, and the admin's client with the app's addresses. In the <code>appsettings.Development.json</code> of the host:</p>
+<pre><code class="lang-json">{
+  &quot;FluentCms&quot;: {
+    &quot;Security&quot;: { &quot;Cors&quot;: { &quot;Management&quot;: { &quot;AllowedOrigins&quot;: [ &quot;https://localhost:5201&quot; ] } } },
+    &quot;Clients&quot;: {
+      &quot;Applications&quot;: {
+        &quot;fluentcms-admin&quot;: {
+          &quot;DisplayName&quot;: &quot;FluentCMS admin&quot;,
+          &quot;RedirectUris&quot;: [ &quot;https://localhost:5201/authentication/login-callback&quot; ],
+          &quot;PostLogoutRedirectUris&quot;: [ &quot;https://localhost:5201/&quot; ],
+          &quot;Scopes&quot;: [ &quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;, &quot;offline_access&quot;, &quot;management&quot; ]
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<p>A client configured under <code>fluentcms-admin</code> wins whole over the one that <code>FluentCMS.Admin.Hosting</code> registers, so a host that also serves the admin at <code>/admin</code> lists those addresses beside these: <code>https://localhost:5443/admin/authentication/login-callback</code> and <code>https://localhost:5443/admin/</code>. Then run the host, and the app with hot reload:</p>
+<pre><code class="lang-bash">dotnet watch
+</code></pre>
+<p>Sign in at <code>https://localhost:5201/</code> with a user of the host, such as the first administrator that <code>dotnet fluentcms user create</code> makes. Both need https, with the ASP.NET Core development certificate (<code>dotnet dev-certs https --trust</code>).</p>
+<h2 id="add-an-admin-half-of-your-own">Add an admin half of your own</h2>
+<p>Reference the half, a project or the package that its <code>dotnet pack</code> makes, such as the admin half of <code>dotnet new fluentcms-plugin</code>, and list its assembly as lazy, so that the browser downloads it the first time one of its pages is opened:</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;ProjectReference Include=&quot;../Acme.Reviews/src/Acme.Reviews.Admin/Acme.Reviews.Admin.csproj&quot; /&gt;
+  &lt;BlazorWebAssemblyLazyLoad Include=&quot;Acme.Reviews.Admin.wasm&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>The build writes the <code>fluentcms-admin.json</code> of every half it references into <code>fluentcms-admin.plugins.json</code>, which the admin reads at start, and stops when a half is not listed as lazy, naming the line to add. The admin needs no code for the half: in a site where its server plugin is enabled, the sidebar shows its menu items to a user who holds their permissions. A half the admin cannot use, such as one whose admin range does not hold the running admin, is left out and listed on <code>/system/plugins</code>.</p>
+<p>To leave out a first-party half, remove its two lines. The admin shows a half's contributions only in a site where its server plugin is enabled, so a half whose plugin the host does not run shows nothing and only costs its download when a page of it is opened.</p>
+<h2 id="publish">Publish</h2>
+<pre><code class="lang-bash">dotnet publish -c Release
+</code></pre>
+<p>The publish is trimmed, and a trim warning of the app or of a half it references as a project fails it, so that code the trimmer cannot follow is found here rather than in the browser. The admin's halves are not trimmable, so their types stay whole. The warnings of an assembly of a package are one <code>IL2104</code> that names the assembly, which stays a warning; the framework's <code>Microsoft.AspNetCore.Components</code> and <code>Microsoft.JSInterop</code> report one each. The published app is the <code>wwwroot</code> folder of the publish, with a Brotli and a gzip copy beside each file but <code>index.html</code> and <code>config.json</code>.</p>
+<p>The app holds FluentCMS's code, under the MIT licence, and the code of other parties whose notices are in <code>THIRD-PARTY-NOTICES.md</code>. The project copies both files, <code>LICENSE</code> and <code>THIRD-PARTY-NOTICES.md</code>, from the <code>FluentCMS.Admin</code> package of the version it restores into the published app beside <code>index.html</code>, as the prebuilt build has them. Keep them with every copy of the app.</p>
+<h2 id="host-it">Host it</h2>
+<p>As static files, from any static host or CDN: edit <code>config.json</code> and the <code>&lt;base href&gt;</code> of <code>index.html</code> of the published app for where it is served, and have the host fall back to <code>index.html</code>, keep <code>index.html</code> and <code>config.json</code> from every cache and send the admin's headers. The <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-hosting.md">hosting guide</a> has what any host must do and recipes, and the two settings the API host needs, as above with the app's public origin.</p>
+<p>From the API host, at <code>/admin</code>: a host with <code>FluentCMS.Admin.Hosting</code>, such as one of <code>dotnet new fluentcms</code>, serves this app in place of the prebuilt build once it references this project:</p>
+<pre><code class="lang-bash">dotnet add ../MyCms/MyCms.csproj reference FluentCms-AdminApp.csproj
+</code></pre>
+<p>The host's build and publish compile the app, and the host serves its files under <code>/admin</code>, <code>index.html</code> with its base set and <code>config.json</code> from the host's <code>FluentCms:Admin</code> settings, so neither file of <code>wwwroot</code> is edited, and the admin is on the API's origin with no CORS setting and no client to configure. The package tells this app by the <code>fluentcms-admin.plugins.json</code> of its build, so removing the reference serves the prebuilt build again. The icon assemblies of the component library, which only the browser loads, stay out of the host's output. The host must have no files of its own at the app's paths, such as a <code>wwwroot/index.html</code>, a <code>wwwroot/config.json</code> or the <code>_framework/</code> of another WebAssembly project, or its build stops on conflicting assets. <code>dotnet watch</code> on the host rebuilds the app as its files change.</p>
+<p>On Windows a restore leaves out a file of a package whose path passes 260 characters, and some paths of the admin's packages pass 200 under the package folder: with a NuGet cache on a long path, the page loads and each file left out answers 404, and a publish fails with <code>MSB3030</code>. Keep the cache on a short path, with <code>NUGET_PACKAGES</code> if needed.</p>
+<h2 id="more">More</h2>
+<ul>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin.md">Admin overview</a>: the distributions and the first sign-in</li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-configuration.md">Admin configuration</a>: every member of <code>config.json</code>, an admin on another origin and the client <code>fluentcms-admin</code></li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-plugins.md">Writing an admin half</a>: a half of your own, from <code>dotnet new fluentcms-plugin</code></li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-translating.md">Translating the admin</a>: the resource files of a translation and the pseudo-cultures</li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#admin">Host configuration</a>: the <code>FluentCms:Admin</code> settings and what the host serves at <code>/admin</code></li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-hosting.md">Hosting the admin</a>: the static build on another origin</li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">Admin technical specification</a>: the plugin contract of an admin half (section 5) and the distributions (section 6)</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/templates/fluentcms-admin/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

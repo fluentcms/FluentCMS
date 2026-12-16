@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class McpClientRegisteredEvent | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class McpClientRegisteredEvent | FluentCMS ">
+      
+      <meta name="description" content="An MCP client registered itself at the authorization server, or an administrator registered one.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Events.McpClientRegisteredEvent">
+
+
+
+  <h1 id="FluentCMS_Events_McpClientRegisteredEvent" data-uid="FluentCMS.Events.McpClientRegisteredEvent" class="text-break">
+    <span dir="auto">Class McpClientRegisteredEvent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Events.html">Events</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>An MCP client registered itself at the authorization server, or an administrator registered one.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record McpClientRegisteredEvent : CmsEvent, IEquatable&lt;CmsEvent&gt;, IEquatable&lt;McpClientRegisteredEvent&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a></div>
+      <div><span class="xref">McpClientRegisteredEvent</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a>&gt;</div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="FluentCMS.Events.CmsEvent.html#FluentCMS_Events_CmsEvent_EventId">CmsEvent.EventId</a>
+    </div>
+    <div>
+      <a class="xref" href="FluentCMS.Events.CmsEvent.html#FluentCMS_Events_CmsEvent_Source">CmsEvent.Source</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent__ctor_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent__ctor_System_Guid_System_String_System_String_System_String_System_Nullable_System_Guid__System_String_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.#ctor(System.Guid,System.String,System.String,System.String,System.Nullable{System.Guid},System.String)">
+    <span dir="auto">McpClientRegisteredEvent(Guid, string, string, string, Guid?, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>An MCP client registered itself at the authorization server, or an administrator registered one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public McpClientRegisteredEvent(Guid Id, string ClientId, string Name, string Status, Guid? RoleId, string? Ip)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>Id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the client in the store.</p>
+</dd>
+    <dt><code>ClientId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The OAuth client id it was given.</p>
+</dd>
+    <dt><code>Name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name it was registered with.</p>
+</dd>
+    <dt><code>Status</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>Its status after the registration: <code>pending</code>, or <code>approved</code> under the open policy or when an administrator
+registered it.</p>
+</dd>
+    <dt><code>RoleId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd><p>The role the open policy or the administrator gave it; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for a pending client.</p>
+</dd>
+    <dt><code>Ip</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The client address of a client that registered itself, as the host trusts it; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when an
+administrator registered it.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_ClientId_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.ClientId*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_ClientId" data-uid="FluentCMS.Events.McpClientRegisteredEvent.ClientId">
+    <span dir="auto">ClientId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The OAuth client id it was given.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string ClientId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_EqualityContract_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.EqualityContract*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_EqualityContract" data-uid="FluentCMS.Events.McpClientRegisteredEvent.EqualityContract">
+    <span dir="auto">EqualityContract</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected override Type EqualityContract { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Id_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Id*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Id" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Id">
+    <span dir="auto">Id</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The id of the client in the store.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Guid Id { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Ip_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Ip*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Ip" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Ip">
+    <span dir="auto">Ip</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The client address of a client that registered itself, as the host trusts it; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when an
+administrator registered it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? Ip { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Name_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Name*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Name" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Name">
+    <span dir="auto">Name</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The name it was registered with.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Name { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_RoleId_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.RoleId*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_RoleId" data-uid="FluentCMS.Events.McpClientRegisteredEvent.RoleId">
+    <span dir="auto">RoleId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The role the open policy or the administrator gave it; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for a pending client.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Guid? RoleId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Status_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Status*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Status" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Status">
+    <span dir="auto">Status</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Its status after the registration: <code>pending</code>, or <code>approved</code> under the open policy or when an administrator
+registered it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Status { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Deconstruct_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Deconstruct*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Deconstruct_System_Guid__System_String__System_String__System_String__System_Nullable_System_Guid___System_String__" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Deconstruct(System.Guid@,System.String@,System.String@,System.String@,System.Nullable{System.Guid}@,System.String@)">
+    <span dir="auto">Deconstruct(out Guid, out string, out string, out string, out Guid?, out string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Deconstruct(out Guid Id, out string ClientId, out string Name, out string Status, out Guid? RoleId, out string? Ip)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>Id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd></dd>
+    <dt><code>ClientId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Status</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>RoleId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd></dd>
+    <dt><code>Ip</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Equals_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Equals_FluentCMS_Events_CmsEvent_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Equals(FluentCMS.Events.CmsEvent)">
+    <span dir="auto">Equals(CmsEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override sealed bool Equals(CmsEvent? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Equals_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Equals_FluentCMS_Events_McpClientRegisteredEvent_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Equals(FluentCMS.Events.McpClientRegisteredEvent)">
+    <span dir="auto">Equals(McpClientRegisteredEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(McpClientRegisteredEvent? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_Equals_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_Equals_System_Object_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_GetHashCode_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.GetHashCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_GetHashCode" data-uid="FluentCMS.Events.McpClientRegisteredEvent.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_PrintMembers_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.PrintMembers*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_PrintMembers_System_Text_StringBuilder_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.PrintMembers(System.Text.StringBuilder)">
+    <span dir="auto">PrintMembers(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected override bool PrintMembers(StringBuilder builder)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>builder</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.stringbuilder">StringBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_ToString_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.ToString*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_ToString" data-uid="FluentCMS.Events.McpClientRegisteredEvent.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_op_Equality_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.op_Equality*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_op_Equality_FluentCMS_Events_McpClientRegisteredEvent_FluentCMS_Events_McpClientRegisteredEvent_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.op_Equality(FluentCMS.Events.McpClientRegisteredEvent,FluentCMS.Events.McpClientRegisteredEvent)">
+    <span dir="auto">operator ==(McpClientRegisteredEvent?, McpClientRegisteredEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(McpClientRegisteredEvent? left, McpClientRegisteredEvent? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_McpClientRegisteredEvent_op_Inequality_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.op_Inequality*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_McpClientRegisteredEvent_op_Inequality_FluentCMS_Events_McpClientRegisteredEvent_FluentCMS_Events_McpClientRegisteredEvent_" data-uid="FluentCMS.Events.McpClientRegisteredEvent.op_Inequality(FluentCMS.Events.McpClientRegisteredEvent,FluentCMS.Events.McpClientRegisteredEvent)">
+    <span dir="auto">operator !=(McpClientRegisteredEvent?, McpClientRegisteredEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(McpClientRegisteredEvent? left, McpClientRegisteredEvent? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/McpClientEvents.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0001 Use property bags for content tables | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0001 Use property bags for content tables | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0001-storage-spike-outcome.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0001-use-property-bags-for-content-tables">0001 Use property bags for content tables</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted. Confirmed on SQLite by the spike, and on PostgreSQL 15, SQL Server 2019 and SQL Server 2025 by <a href="https://github.com/fluentcms/FluentCMS/issues/2711">#2711</a>; see <a href="#verified-on-the-server-providers">Verified on the server providers</a>.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-02, updated 2026-11-08 with the results of #2711.</p>
+<h2 id="context">Context</h2>
+<p>Q5 in the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend specification</a> chose EF Core shared-type (property bag) entity types over source-generated row classes, subject to a spike. Q7 limits JSON filtering to block-type presence and scalar paths one level deep. <a href="https://github.com/fluentcms/FluentCMS/issues/2681">#2681</a> is that spike, and Q19 reduced it to SQLite.</p>
+<p>The evidence is the 52 tests in <code>tests/FluentCMS.Storage.Spike.Tests</code>, which <a href="https://github.com/fluentcms/FluentCMS/issues/2736">#2736</a> removed once the real storage landed (see <a href="#where-the-evidence-lives-now">Where the evidence lives now</a>). They ran on an in-memory database with EF Core 10.0.14, Microsoft.Data.Sqlite 10.0.14 and the bundled SQLite 3.53.3. The SQL below is asserted by those tests unless it says otherwise.</p>
+<h2 id="decision">Decision</h2>
+<p>We will build the content tables from <code>SchemaModel</code> as shared-type entity types, as Q5 says, and apply the <a href="#changes-to-the-specification">specification changes</a> below before <a href="https://github.com/fluentcms/FluentCMS/issues/2688">#2688</a> builds the real tables.</p>
+<h2 id="evidence">Evidence</h2>
+<h3 id="property-bags">Property bags</h3>
+<p>Nothing in the spike needed a generated class.</p>
+<ul>
+<li><code>cms_article</code>, <code>cms_article_i18n</code>, <code>cms_document</code> and <code>cms_reference</code> are <code>Dictionary&lt;string, object&gt;</code> entity types built from a runtime schema record.</li>
+<li>A dictionary may omit nullable columns; they read back as null. Changing one value updates one column.</li>
+<li>Each schema needs its own model, so <code>IModelCacheKeyFactory</code> is replaced with one keyed on the schema.</li>
+<li>In a fresh process, the first model took about 320 ms, which includes EF start-up. After that, 50 types of 20 fields (103 entity types) took about 150 ms and 200 types took 610 to 710 ms. These are two runs by hand on a development machine, not a test. #2688 targets under one second for 50 types.</li>
+</ul>
+<h3 id="json-filters">JSON filters</h3>
+<p>JSON columns are plain text columns mapped as <code>string</code>. EF's <code>ToJson()</code> does not fit, because a block list is a union with no single shape. Filters use EF function mappings instead: <code>json_each</code> as a keyless table-valued function, and <code>json_extract</code> as a scalar function with text and integer variants.</p>
+<p>Block-type presence:</p>
+<pre><code class="lang-sql">SELECT &quot;c&quot;.&quot;document_id&quot;
+FROM &quot;cms_article&quot; AS &quot;c&quot;
+WHERE EXISTS (
+    SELECT 1
+    FROM json_each(&quot;c&quot;.&quot;sections&quot;) AS &quot;j&quot;
+    WHERE json_extract(&quot;j&quot;.&quot;value&quot;, '$.type') = @blockType)
+</code></pre>
+<p>The other filters differ only in the predicate:</p>
+<table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>SQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scalar path inside a block</td>
+<td><code>... WHERE json_extract(&quot;j&quot;.&quot;value&quot;, '$.type') = @blockType AND json_extract(&quot;j&quot;.&quot;value&quot;, '$.heading') = @heading)</code></td>
+</tr>
+<tr>
+<td>Scalar path on a JSON column</td>
+<td><code>WHERE json_extract(&quot;c&quot;.&quot;metadata&quot;, '$.audience') = @audience</code></td>
+</tr>
+<tr>
+<td>String containment on a path</td>
+<td><code>WHERE instr(json_extract(&quot;c&quot;.&quot;metadata&quot;, '$.audience'), @term) &gt; 0</code></td>
+</tr>
+<tr>
+<td>Array containment on a path</td>
+<td><code>WHERE EXISTS (SELECT 1 FROM json_each(json_extract(&quot;c&quot;.&quot;metadata&quot;, '$.labels')) AS &quot;j&quot; WHERE &quot;j&quot;.&quot;value&quot; = @label)</code></td>
+</tr>
+</tbody>
+</table>
+<p>A small filter AST compiled at runtime to a LINQ expression, as section 4.4 describes, produces the same SQL and composes with ordinary columns:</p>
+<pre><code class="lang-sql">WHERE &quot;c&quot;.&quot;state&quot; = 1 AND &quot;c&quot;.&quot;category&quot; = @Value AND EXISTS (
+    SELECT 1
+    FROM json_each(&quot;c&quot;.&quot;sections&quot;) AS &quot;j&quot;
+    WHERE json_extract(&quot;j&quot;.&quot;value&quot;, '$.type') = @Value1 AND json_extract(&quot;j&quot;.&quot;value&quot;, '$.heading') = @Value2) AND (json_extract(&quot;c&quot;.&quot;metadata&quot;, '$.audience') &lt;&gt; @Value3 OR json_extract(&quot;c&quot;.&quot;metadata&quot;, '$.audience') IS NULL)
+</code></pre>
+<p>What the tests show about these filters on SQLite:</p>
+<ul>
+<li>A block filter is a full table scan (<code>SCAN c</code>).</li>
+<li><code>json_extract</code> returns the JSON value's own type, so comparing a JSON number with the text <code>'12'</code> finds nothing.</li>
+<li><code>instr</code> is case-sensitive.</li>
+<li>One row with malformed JSON makes the whole filter query throw. <code>CHECK (json_valid(col))</code> rejects such a row on insert (extended error code 275).</li>
+</ul>
+<h3 id="partial-unique-index">Partial unique index</h3>
+<p>Supported and enforced. <code>HasFilter(&quot;state = 1&quot;)</code> on a shared-type entity reaches <code>EnsureCreated</code>, the scaffolded migration and the migration script:</p>
+<pre><code class="lang-sql">CREATE UNIQUE INDEX &quot;ux_cms_article_i18n_slug&quot; ON &quot;cms_article_i18n&quot; (&quot;site_id&quot;, &quot;locale&quot;, &quot;slug&quot;) WHERE state = 1
+</code></pre>
+<ul>
+<li>A second published row with the same site, locale and slug fails with <code>DbUpdateException</code> around <code>SqliteException</code> (code 19, extended code 2067).</li>
+<li>Drafts may share a slug, and the same slug is allowed in another locale or site.</li>
+<li>The query plan uses the index (<code>SEARCH c USING INDEX ux_cms_article_i18n_slug (site_id=? AND locale=? AND slug=?)</code>) for a literal <code>state</code>, for <code>EF.Constant</code> and for a bound parameter whose value is 1. It does not use it for a bound value of 0. SQLite therefore does not require an inlined <code>state</code>.</li>
+<li>NULLs are distinct in a unique index, so a null <code>site_id</code> or <code>locale</code> defeats it. Global types with a null <code>site_id</code> work once <code>site_id</code> is left out of the index, and an empty-string <code>locale</code> in <code>cms_reference</code> keeps its key enforced.</li>
+</ul>
+<h3 id="migration-generation">Migration generation</h3>
+<p>It works from the property-bag model, in process and from the CLI.</p>
+<ul>
+<li><code>IMigrationsScaffolder</code>, reached through the design-time services, produces the migration, designer and snapshot. They compile with Roslyn, <code>IMigrator</code> applies them, and <code>HasPendingModelChanges</code> is then false.</li>
+<li><code>dotnet ef migrations add Initial</code> also succeeds, through an <code>IDesignTimeDbContextFactory</code>. This was run by hand; it is not part of the test suite.</li>
+<li>Adding a field to the schema scaffolds a single <code>AddColumn</code>, and existing rows survive it.</li>
+<li><code>ExcludeFromMigrations</code> keeps <code>cms_document</code> and <code>cms_reference</code> out of the content migration. System and content streams apply to one database with their own history tables (<code>cms__migrations</code>, <code>cms_content__migrations</code>), and the union model then reads and writes all four tables.</li>
+</ul>
+<p>Three traps came up:</p>
+<ul>
+<li><strong>Reusing a context silently produces the wrong migration.</strong> Scaffolding on a context that already called <code>HasPendingModelChanges()</code> emits <code>CreateTable</code> for every table. A plain class-based context does the same, so this is EF behaviour and not caused by property bags. A fresh context is correct.</li>
+<li><strong>The generated migration fails this repository's build.</strong> Its composite index columns raise CA1861 under <code>latest-recommended</code> with warnings as errors (six errors for the spike's four tables). The designer and snapshot files are marked <code>&lt;auto-generated /&gt;</code> and are skipped; adding that header to the migration file made the build pass. This was checked by hand.</li>
+<li><strong><code>Migrate()</code> creates <code>__EFMigrationsLock</code> on SQLite.</strong> The table has no <code>cms_</code> prefix and all streams share it.</li>
+</ul>
+<h3 id="projection">Projection</h3>
+<p>Confirmed. A LINQ join over the shared, locale and document rows projects into a typed <code>Article</code>. A projection built at runtime from <code>EF.Property&lt;T&gt;</code> calls, which is what a reflection-based mapper would do, selects only the requested columns:</p>
+<pre><code class="lang-sql">SELECT &quot;c0&quot;.&quot;title&quot; AS &quot;Title&quot;, &quot;c&quot;.&quot;category&quot; AS &quot;Category&quot;
+FROM &quot;cms_article&quot; AS &quot;c&quot;
+INNER JOIN &quot;cms_article_i18n&quot; AS &quot;c0&quot; ON &quot;c&quot;.&quot;document_id&quot; = &quot;c0&quot;.&quot;document_id&quot; AND &quot;c&quot;.&quot;state&quot; = &quot;c0&quot;.&quot;state&quot;
+WHERE &quot;c0&quot;.&quot;locale&quot; = 'en'
+</code></pre>
+<p>It composes with filtering, sorting and paging. A missing locale row projects nulls through a left join. A block list deserializes into typed blocks after the query. A relation path translates to nested <code>EXISTS</code> through <code>cms_reference</code> to the target row in the same state and locale.</p>
+<h3 id="guid-v7-keys">GUID v7 keys</h3>
+<p>Confirmed. A <code>ValueGenerator</code> assigns <code>Guid.CreateVersion7()</code> to <code>id</code> on all four tables when the dictionary omits it. SQLite stores it as 36 characters of text. Text order matches creation order across milliseconds but not within one, and a keyset predicate (<code>&quot;c&quot;.&quot;document_id&quot; &gt; @cursor</code>) translates and pages correctly.</p>
+<h3 id="sqlite-column-types">SQLite column types</h3>
+<ul>
+<li><strong><code>DateTimeOffset</code> supports equality only.</strong> <code>&gt;</code> throws <code>InvalidOperationException</code> and <code>ORDER BY</code> throws <code>NotSupportedException</code>. Converting to UTC ticks stores an integer that compares and sorts correctly across offsets, but drops the offset. A <code>Properties&lt;DateTimeOffset&gt;()</code> convention also covers system columns such as <code>schedule_publish_at</code>.</li>
+<li><strong><code>decimal</code> needs no conversion.</strong> It is stored as text, and EF compares it with <code>ef_compare()</code> and sorts it with <code>COLLATE EF_DECIMAL</code>, which give numeric results.</li>
+<li><strong><code>varchar(n)</code> is not enforced.</strong> The column is <code>TEXT</code> with no length, so the validation pipeline is the only limit.</li>
+</ul>
+<h2 id="changes-to-the-specification">Changes to the specification</h2>
+<p>These were required, and <a href="https://github.com/fluentcms/FluentCMS/pull/2722">#2722</a> applied them to the specification.</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Change</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.3 Model building</td>
+<td>Say the spike validated SQLite only and that #2711 validates the other providers.</td>
+<td>Q19.</td>
+</tr>
+<tr>
+<td>4.3 Tables</td>
+<td>Add the <code>id</code> v7 primary key to the <code>cms_article</code> and <code>cms_article_i18n</code> rows, and <code>site_id</code> to the <code>cms_article_i18n</code> row.</td>
+<td>Appendix A has both and the table does not. An index cannot span tables, so a localized <code>[Unique]</code> field needs <code>site_id</code> beside it.</td>
+</tr>
+<tr>
+<td>4.3 Tables, Appendix A</td>
+<td>Use a non-null sentinel such as <code>''</code> for non-localized values in <code>cms_reference</code>, where Appendix A says <code>locale NULL</code>, and in <code>cms_document</code>.</td>
+<td>A null <code>locale</code> defeats the unique keys of both tables.</td>
+</tr>
+<tr>
+<td>4.3 Column mapping</td>
+<td>Add SQLite: <code>dateTime</code> as UTC ticks in an integer column through a provider convention, including system columns; <code>decimal</code> as text; JSON as text with <code>CHECK (json_valid(col))</code>; <code>varchar(n)</code> as unbounded <code>TEXT</code>.</td>
+<td>The mapping names only PostgreSQL and SQL Server for dates, and scheduling and <code>sort=-publishedOn</code> need comparison and ordering.</td>
+</tr>
+<tr>
+<td>4.3 Indexes</td>
+<td>Scope <code>[Unique]</code> by table: <code>(site_id, locale, field)</code> for localized fields, <code>(site_id, field)</code> for non-localized fields, and without <code>site_id</code> for <code>ContentScope.Global</code> types.</td>
+<td>A shared-row table has no <code>locale</code>, and a global type's <code>site_id</code> is null.</td>
+</tr>
+<tr>
+<td>4.3 JSON dialect</td>
+<td>Make <code>IJsonSqlDialect</code> contribute EF function mappings and LINQ expressions, not SQL text, with one comparison per field type.</td>
+<td>Filters compile to LINQ, and <code>json_extract</code> comparisons depend on the type.</td>
+</tr>
+<tr>
+<td>4.3 Migration streams</td>
+<td>Key the model cache on the schema hash. Always scaffold on a fresh context. Mark generated migrations <code>&lt;auto-generated /&gt;</code>. Accept <code>__EFMigrationsLock</code> as an exception to the prefix rule on SQLite.</td>
+<td>The traps above.</td>
+</tr>
+<tr>
+<td>4.4 Compilation</td>
+<td>Inline <code>state</code> as a literal and bind every user value as a parameter, using a member read on a holder object.</td>
+<td>A bare expression constant becomes a SQL literal. SQLite does not need the inlined <code>state</code>, but it matches the index predicate as written and #2711 can check it on the other providers.</td>
+</tr>
+<tr>
+<td>4.4 Pagination</td>
+<td>State that a v7 <code>document_id</code> gives a stable final sort key, not creation order within a millisecond.</td>
+<td>Measured above.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-verified-at-the-time">Not verified at the time</h2>
+<p>The spike left these to #2711. <a href="#verified-on-the-server-providers">Verified on the server providers</a> has the results.</p>
+<p>PostgreSQL 15:</p>
+<ul>
+<li><code>jsonb</code> operators for block presence and scalar path filters, and GIN indexes.</li>
+<li>Partial unique indexes, including whether a bound <code>state</code> can use them.</li>
+<li>Migration generation, compilation and application, including system migrations.</li>
+<li><code>SKIP LOCKED</code> job claiming.</li>
+<li><code>uuid</code> ordering of v7 values, and the <code>timestamptz</code> and <code>numeric</code> mappings.</li>
+</ul>
+<p>SQL Server 2019 and 2025:</p>
+<ul>
+<li><code>JSON_VALUE</code> and <code>OPENJSON</code> for the same filters.</li>
+<li>2019 versus 2025 JSON behaviour.</li>
+<li>Filtered unique indexes, including whether a bound <code>state</code> can use them.</li>
+<li>Migration generation, compilation and application, including system migrations.</li>
+<li><code>READPAST</code> job claiming.</li>
+<li><code>uniqueidentifier</code> ordering of generated keys, and the <code>datetimeoffset</code> mapping.</li>
+</ul>
+<p>Across providers:</p>
+<ul>
+<li>Whether filters are identical on all providers, as Q7 requires: type comparison, case sensitivity of containment and null handling.</li>
+<li>Whether the function-mapping shape of <code>IJsonSqlDialect</code> fits PostgreSQL's operators.</li>
+<li>Whether the other providers need a migration lock table.</li>
+</ul>
+<p>Also not covered on SQLite:</p>
+<ul>
+<li><code>cms_version</code>, the plugin migration stream and <code>Database:SchemaSync = Auto</code>.</li>
+<li>File databases, concurrent writers, and query performance at volume.</li>
+</ul>
+<h2 id="verified-on-the-server-providers">Verified on the server providers</h2>
+<p>Added for #2711. <code>tests/FluentCMS.Data.Tests</code> runs on the provider that <code>FLUENTCMS_TEST_PROVIDER</code> names, with a container per run through Testcontainers and a database per test: PostgreSQL 15.19, SQL Server 2019 CU32 and SQL Server 2025 CU10. The suite passes on all three and on SQLite, in the <code>Data tests</code> jobs of CI (<a href="https://github.com/fluentcms/FluentCMS/actions/runs/42550863497">run 42550863497</a>). A server run skips the 80 tests of SQLite itself, such as its journal modes and query plans.</p>
+<p>PostgreSQL 15:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jsonb</code> filters and GIN indexes</td>
+<td>Verified. Equality is <code>jsonb</code> containment (<code>@&gt;</code>), which keeps the JSON type, and block presence reads <code>jsonb_array_elements</code>. An <code>[Indexed]</code> JSON field gets a GIN index, which the PostgreSQL migration script carries (<code>Providers/OfflineProviderTests</code>); whether the planner uses it was not measured.</td>
+</tr>
+<tr>
+<td>Partial unique indexes</td>
+<td>Enforced, races included. The compiler inlines <code>state</code> (spec 4.4), so a query names the predicate of the index as written. Plans were not read on PostgreSQL.</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>Verified. Every test database is built by the system migrations, and the content migrations are scaffolded, compiled and applied for PostgreSQL.</td>
+</tr>
+<tr>
+<td><code>SKIP LOCKED</code> claiming</td>
+<td>Verified by the job runner, failure and lease tests, two runners included.</td>
+</tr>
+<tr>
+<td><code>uuid</code>, <code>timestamptz</code> and <code>numeric</code></td>
+<td><code>uuid</code> compares bytewise, so v7 values sort by time across milliseconds, and keyset paging passes. <code>timestamptz</code> keeps microseconds, which led to the second decision below. <code>numeric</code> compares and sorts as the filter and sort tests expect.</td>
+</tr>
+</tbody>
+</table>
+<p>SQL Server 2019 and 2025:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JSON_VALUE</code> and <code>OPENJSON</code></td>
+<td>Verified on both. A whole number compares through <code>TRY_CONVERT(decimal(38,18), ...)</code>, because <code>TRY_CONVERT(bigint, '12.0')</code> is null.</td>
+</tr>
+<tr>
+<td>2019 versus 2025 JSON</td>
+<td><code>nvarchar(max)</code> on both; see <a href="#sql-server-json">SQL Server JSON</a>.</td>
+</tr>
+<tr>
+<td>Filtered unique indexes</td>
+<td>Enforced on both, with <code>IS NOT NULL</code> for a nullable column (spec 4.3). Plans were not read.</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>Verified on both. One SQL Server set serves both versions.</td>
+</tr>
+<tr>
+<td><code>READPAST</code> claiming</td>
+<td>Verified. Under <code>UPDLOCK, READPAST</code> the claim is an ordered seek of <code>ix_cms_job_claim</code> with no sort, so a claimer stops at the first row it can lock (<code>Jobs/JobClaimPlanTests</code>). It keeps both hints with <code>READ_COMMITTED_SNAPSHOT</code> on.</td>
+</tr>
+<tr>
+<td>Reads</td>
+<td><code>READ_COMMITTED_SNAPSHOT</code> is on, so reads take no locks, as on PostgreSQL. The system migrations turn it on (<a href="0005-sql-server-read-committed-snapshot.html">ADR 0005</a>).</td>
+</tr>
+<tr>
+<td><code>uniqueidentifier</code> and <code>datetimeoffset</code></td>
+<td>Generated keys are sequential (<a href="#sql-server-keys">SQL Server keys</a>), and the paging tests take the provider's own id order. <code>datetimeoffset</code> is written in UTC and to the microsecond.</td>
+</tr>
+</tbody>
+</table>
+<p>Across providers:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identical filters</td>
+<td>Verified: the filter and JSON filter tests pass unchanged on all four. Content text columns have a binary collation on SQL Server (spec 4.3), and a negated JSON filter keeps rows that lack the path on PostgreSQL as on SQLite.</td>
+</tr>
+<tr>
+<td><code>IJsonSqlDialect</code> on PostgreSQL</td>
+<td>It fits: the PostgreSQL dialect maps <code>jsonb</code> functions and containment through it.</td>
+</tr>
+<tr>
+<td>A migration lock table</td>
+<td>Not needed. SQL Server takes an application lock (<code>sp_getapplock</code> on <code>__EFMigrationsLock</code>) and PostgreSQL locks the stream's history table, so <code>__EFMigrationsLock</code> is SQLite's alone. Four nodes that migrate at once record one schema history row on every provider.</td>
+</tr>
+</tbody>
+</table>
+<p>On SQLite, the real code covers what the spike did not: <code>cms_version</code>, the plugin streams and schema sync (<code>Content/VersionDiffTests</code>, the plugin test projects, <code>Migrations/SchemaSyncTests</code>), and file databases and concurrent writers (<code>Sqlite/JournalModeTests</code>, <code>Sqlite/WriteContentionTests</code>).</p>
+<p>Still not verified:</p>
+<ul>
+<li>Query performance at volume on any provider, and what the v7 ids that the code sets cost SQL Server's indexes.</li>
+<li>The PostgreSQL and SQL Server migration sets of the webhooks, media and sample plugins in CI. Offline tests check them against their models and the SQLite sets, and the plugin tests run on SQLite. The webhooks and media sets were applied by hand, through the reference host, to PostgreSQL 15.19 and SQL Server 2025 CU10.</li>
+</ul>
+<h3 id="decisions-from-the-provider-runs">Decisions from the provider runs</h3>
+<ul>
+<li><strong><code>jsonb</code> stays, and reads come back in write order.</strong> PostgreSQL rewrites <code>jsonb</code> text: spaces after <code>:</code> and <code>,</code>, and keys in its own order. Rich text now compares as JSON (<code>EntryJson.SameDocument</code>). A provider whose JSON reads back as other text (<code>IStorageConventions.ReordersJson</code>, true on PostgreSQL) has each value put back in the form a write gives it (<code>StoredOrder</code>): a block's <code>type</code> and <code>id</code> first and then its fields in schema order, a reference as <code>id</code> and <code>type</code>, and rich text as <code>RichTextSerializer</code> writes it. A <code>json</code> field keeps the order it is read in.</li>
+<li><strong>A <code>DateTimeOffset</code> is kept to the microsecond on every provider.</strong> <code>timestamptz</code> keeps microseconds, so a value did not round-trip to the tick on PostgreSQL. <code>StorageConventions.Configure</code>, which every context applies, cuts each <code>DateTimeOffset</code> to the microsecond in front of the provider's own converter, on SQLite and SQL Server as well, so a value reads back the same everywhere. Values written with raw SQL, such as leases, go through the same cut (<code>StorageConventions.ToMicroseconds</code>).</li>
+<li><strong>A lease has ended once <code>lease_until &lt;= now</code>.</strong> Npgsql cuts a parameter to the microsecond, so with <code>&lt;</code> a lease stayed taken one tick after it ended. The job queue, the outbox, the distributed lock and the three claim dialects use <code>&lt;=</code>.</li>
+<li><strong>SQL Server has no native <code>json</code> in 1.0</strong>, as <a href="#sql-server-json">SQL Server JSON</a> records.</li>
+<li><strong>SQL Server reads row versions.</strong> Its locking reads deadlocked with writes, so the system migrations turn <code>READ_COMMITTED_SNAPSHOT</code> on, as <a href="0005-sql-server-read-committed-snapshot.html">ADR 0005</a> records.</li>
+</ul>
+<h2 id="sql-server-keys">SQL Server keys</h2>
+<p>Added for <a href="https://github.com/fluentcms/FluentCMS/issues/2879">#2879</a> of the review of 7 Nov 2026 (<a href="https://github.com/fluentcms/FluentCMS/issues/2847">#2847</a>), without a database.</p>
+<p>SQL Server sorts <code>uniqueidentifier</code> by its last six bytes first, and those are random in a v7 value, so v7 keys would land all over a clustered primary key and an <code>ORDER BY id</code> tiebreak would not follow creation. Generated keys therefore come from <code>IStorageConventions.ConfigureKey</code>. SQLite and PostgreSQL keep <code>Guid.CreateVersion7()</code>, and SQL Server uses EF Core's <code>SequentialGuidValueGenerator</code>, which rises within a process. A value generator is not in the model snapshot, so no migration changes.</p>
+<p>Before the switch, the one place in .NET that ordered generated ids by value, the rows of an entry in <code>EntryStore.DocumentsAsync</code>, moved into the query and onto <code>created_at</code>. Keyset cursors compare <code>document_id</code> in SQL. <code>document_id</code> and the other ids that the code sets itself stay v7 on every provider. #2711 ran the suite on SQL Server with them, but did not measure what they cost its indexes.</p>
+<h2 id="sql-server-json">SQL Server JSON</h2>
+<p>Added for <a href="https://github.com/fluentcms/FluentCMS/issues/2711">#2711</a>, after the provider matrix ran the data tests on SQL Server 2019 and 2025.</p>
+<p>SQL Server stores JSON as <code>nvarchar(max)</code> with a <code>CHECK (ISJSON(col) = 1)</code> constraint on every version, 2025 included, and filters go through <code>OPENJSON</code>, which reads the text on both. 1.0 has no option for the native <code>json</code> type of SQL Server 2025: <code>UseSqlServer(nativeJson: true)</code> is removed. The option mapped the JSON columns as <code>json</code> while the one SQL Server system migration set creates <code>nvarchar(max)</code>, so every migrated 2025 database stopped with <code>PendingModelChangesWarning</code>, and nearly all of the 1126 failures of the first 2025 run came from that. A second system migration set, and a second set for every content and plugin stream, would cost more than the type gives a 1.0 that filters one level deep.</p>
+<p>Native <code>json</code> can return later as an opt-in with migration sets of its own, and a way to move an existing database between the two forms.</p>
+<h2 id="where-the-evidence-lives-now">Where the evidence lives now</h2>
+<p>The spike project was a throwaway. #2736 deleted it after the real provider tests in <code>tests/FluentCMS.Data.Tests</code> covered what it proved, and moved the rest there, rewritten against the real code. The spike's tests and the SQL they asserted stay in the git history before that change. Everything above is a record of what was run, not of what is in the tree.</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Tests now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Property bags: round trip, omitted columns, one-column update, per-schema model, a model of 50 types</td>
+<td><code>Storage/ContentRowTests</code>, <code>Storage/ContentModelTests</code>, <code>Storage/ModelCacheTests</code>, <code>Storage/LargeModelTests</code></td>
+</tr>
+<tr>
+<td>JSON filters: block presence, scalar paths, containment, type-aware comparison, one-level paths, malformed JSON</td>
+<td><code>Query/JsonFilterTests</code>, <code>Sqlite/ConventionsTests</code>, <code>Query/FilterTests</code>, <code>Query/CompiledSqlTests</code></td>
+</tr>
+<tr>
+<td>JSON block filter is a full scan</td>
+<td><code>Storage/QueryPlanTests</code></td>
+</tr>
+<tr>
+<td>Partial unique indexes: enforced, scoped by site and locale, global types, empty locale</td>
+<td><code>Storage/ContentRowTests</code>, <code>Storage/ContentModelTests</code>, <code>Storage/SystemModelTests</code></td>
+</tr>
+<tr>
+<td>Query plans of the partial index and of the reference target index</td>
+<td><code>Storage/QueryPlanTests</code></td>
+</tr>
+<tr>
+<td>Migration generation: auto-generated header, fresh context, <code>AddColumn</code> keeping rows, system and content streams, <code>__EFMigrationsLock</code>, the CLI path</td>
+<td><code>Migrations/ContentMigrationGeneratorTests</code>, <code>Migrations/MigrationRunnerTests</code>, <code>Migrations/MigrationsAddCommandTests</code>, <code>Migrations/SchemaSyncTests</code>, <code>Sqlite/SystemMigrationTests</code></td>
+</tr>
+<tr>
+<td>Projection: only the requested columns, relation paths, paging and sorting</td>
+<td><code>Query/CompiledSqlTests</code>, <code>Query/FilterTests</code>, <code>Query/PaginationTests</code>, <code>Query/PopulationTests</code></td>
+</tr>
+<tr>
+<td>GUID v7 keys: generated, stored as 36 characters of text, text order across milliseconds, keyset paging</td>
+<td><code>Storage/SystemModelTests</code>, <code>Storage/ContentRowTests</code>, <code>Query/PaginationTests</code></td>
+</tr>
+<tr>
+<td>SQLite column types: dates compare and sort across offsets, decimals compare and sort numerically, <code>varchar(n)</code> is not enforced</td>
+<td><code>Sqlite/ConventionsTests</code>, <code>Query/FilterTests</code>, <code>Query/PaginationTests</code>, <code>Storage/ContentRowTests</code></td>
+</tr>
+<tr>
+<td>Bundled SQLite is at least 3.45</td>
+<td><code>Sqlite/HostTests</code></td>
+</tr>
+</tbody>
+</table>
+<p>Not carried over, because the real code no longer depends on them: that nulls are distinct in a unique index (the design answers it with <code>''</code> and a global scope, both tested), that a v7 key is not monotonic within one millisecond (the sort key falls back to <code>document_id</code>, tested in <code>Query/PaginationTests</code>), and that a plain <code>DateTimeOffset</code> cannot be compared (the UTC ticks convention is tested instead). The hand-run timings and the <code>dotnet ef</code> run in the records above were never tests.</p>
+<h2 id="consequences">Consequences</h2>
+<p>Attribute-defined and builder-defined types share one code path, and a user's class stays a plain projection. In exchange, column names are strings until the query compiler and mapper are written, and those are built from expression trees, so mistakes surface when a query runs and not at compile time.</p>
+<p>Follow-up work:</p>
+<ul>
+<li>[x] Apply the specification changes above. Done in <a href="https://github.com/fluentcms/FluentCMS/pull/2722">#2722</a> for <a href="https://github.com/fluentcms/FluentCMS/issues/2721">#2721</a>.</li>
+<li>[x] Build on them in <a href="https://github.com/fluentcms/FluentCMS/issues/2688">#2688</a> (model, <a href="https://github.com/fluentcms/FluentCMS/pull/2729">#2729</a>), <a href="https://github.com/fluentcms/FluentCMS/issues/2689">#2689</a> (JSON dialect and SQLite conventions, <a href="https://github.com/fluentcms/FluentCMS/pull/2737">#2737</a>), <a href="https://github.com/fluentcms/FluentCMS/issues/2690">#2690</a> (migration streams, <a href="https://github.com/fluentcms/FluentCMS/pull/2739">#2739</a>) and <a href="https://github.com/fluentcms/FluentCMS/issues/2692">#2692</a> (query compiler, <a href="https://github.com/fluentcms/FluentCMS/pull/2740">#2740</a>).</li>
+<li>[x] Delete <code>tests/FluentCMS.Storage.Spike.Tests</code> once #2688 lands. Done in <a href="https://github.com/fluentcms/FluentCMS/issues/2736">#2736</a>.</li>
+<li>[x] Run the <a href="#not-verified-at-the-time">Not verified</a> list in #2711 and update this record with the results. Done in <a href="#verified-on-the-server-providers">Verified on the server providers</a>.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0001-storage-spike-outcome.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

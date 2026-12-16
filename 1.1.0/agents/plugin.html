@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Scaffold a plugin | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Scaffold a plugin | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/agents/plugin.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="scaffold-a-plugin">Scaffold a plugin</h1>
+
+<p>Steps for a coding agent, or a person, making a FluentCMS plugin with its server half and its admin half, and running it in a host. The examples name the plugin <code>Acme.Reviews</code>, the host <code>MyCms</code> (from <code>dotnet new fluentcms</code>) and the admin app <code>MyAdmin</code> (from <code>dotnet new fluentcms-admin</code>), all in one parent folder; use your own names.</p>
+<h2 id="1-make-the-solution">1. Make the solution</h2>
+<pre><code class="lang-bash">dotnet new fluentcms-plugin -n Acme.Reviews
+cd Acme.Reviews
+dotnet build
+dotnet test
+</code></pre>
+<p>The last segment of the name gives the classes their prefix and the plugin its name: <code>ReviewsPlugin</code>, named <code>reviews</code>, with the tables <code>cms_reviews_*</code>, the settings area <code>reviews</code>, the routes under <code>/api/management/v1/reviews</code> and the admin pages under <code>/reviews</code>. A plugin's name is lower kebab case and at most 32 characters, and an admin half's may not be one of the admin's own first segments, such as <code>content</code>, <code>settings</code> or <code>users</code>. <code>--admin false</code> makes the server half alone.</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/Acme.Reviews</code></td>
+<td>the server half: <code>ReviewsPlugin</code>, its permission and settings (<code>ReviewsContributions.cs</code>), its table (<code>ReviewsModel.cs</code>), its endpoints and a hook</td>
+</tr>
+<tr>
+<td><code>src/Acme.Reviews.Admin</code></td>
+<td>the admin half: <code>ReviewsAdminPlugin</code>, a page with its menu item, a settings page, a widget and the manifest <code>wwwroot/fluentcms-admin.json</code></td>
+</tr>
+<tr>
+<td><code>tests/Acme.Reviews.Tests</code></td>
+<td>tests on <code>FluentCmsTestHost</code>, and the design-time factory of the migrations</td>
+</tr>
+<tr>
+<td><code>tests/Acme.Reviews.Admin.Tests</code></td>
+<td>the manifest test and bUnit tests of the page</td>
+</tr>
+</tbody>
+</table>
+<p>The generated <code>AGENTS.md</code> of the solution lists its rules. The server half references <code>FluentCMS.Sdk</code> and <code>FluentCMS.Plugins.Abstractions</code> only, never <code>FluentCMS.Core</code>; the admin half references <code>FluentCMS.Admin.Abstractions</code> and <code>FluentCMS.Components</code> only, never the server half.</p>
+<h2 id="2-add-a-column-and-its-migrations">2. Add a column and its migrations</h2>
+<p>Add a property to <code>ReviewsNote</code> in <code>src/Acme.Reviews/ReviewsModel.cs</code> and map it in <code>ReviewsModel.Configure</code>:</p>
+<pre><code class="lang-csharp">public int Rating { get; set; }
+</code></pre>
+<pre><code class="lang-csharp">note.Property(item =&gt; item.Rating).HasColumnName(&quot;rating&quot;);
+</code></pre>
+<p>Scaffold the migration once for each provider's set, with the same name. <code>dotnet-ef</code> is a global tool (<code>dotnet tool install --global dotnet-ef</code>):</p>
+<pre><code class="lang-bash">dotnet ef migrations add AddRating --project src/Acme.Reviews --startup-project tests/Acme.Reviews.Tests --output-dir Migrations/Sqlite -- Sqlite
+dotnet ef migrations add AddRating --project src/Acme.Reviews --startup-project tests/Acme.Reviews.Tests --output-dir Migrations/PostgreSql -- PostgreSql
+dotnet ef migrations add AddRating --project src/Acme.Reviews --startup-project tests/Acme.Reviews.Tests --output-dir Migrations/SqlServer -- SqlServer
+dotnet test
+</code></pre>
+<p>Add <code>// &lt;auto-generated /&gt;</code> as the first line of each new migration file (<code>&lt;time&gt;_AddRating.cs</code> in each set); <code>dotnet ef</code> marks only the designer and snapshot files. The tests fail when a set is behind the model. Never edit a migration that has shipped (<a href="../plugin-migrations.html">plugin migrations</a>).</p>
+<h2 id="3-add-to-the-server-half">3. Add to the server half</h2>
+<ul>
+<li><strong>An endpoint</strong>: map it in <code>ReviewsEndpoints.MapReviewsEndpoints</code>, which <code>ReviewsPlugin.Configure</code> puts under <code>/api/management/v1/reviews</code> with the management scope. The group checks the scope only, so each endpoint asks <code>IPermissionChecker.RequireAsync</code> for its permission, as the two endpoints there do.</li>
+<li><strong>A permission</strong>: add a constant and a <code>Permission</code> to <code>ReviewsPermissions</code> in <code>ReviewsContributions.cs</code>. Keep it lower case, dotted and prefixed with the plugin's name, such as <code>reviews.notes.delete</code>.</li>
+<li><strong>A setting</strong>: add a property to <code>ReviewsSettings</code>, with a validation attribute such as <code>[Range]</code>. It is read per site with <code>ISettings&lt;ReviewsSettings&gt;</code>.</li>
+<li><strong>A hook</strong>: implement <code>IBefore{Operation}Hook&lt;T&gt;</code> or <code>IAfter{Operation}Hook&lt;T&gt;</code> of <code>FluentCMS.Hooks</code>, as <code>ReviewsHook</code> does for <code>IAfterPublishHook&lt;ContentDocument&gt;</code>, and register it in <code>ConfigureServices</code>.</li>
+</ul>
+<p>Add a test for each to <code>tests/Acme.Reviews.Tests/ReviewsPluginTests.cs</code>, which shows how a test makes a role with a permission, a key for it, and calls the endpoints.</p>
+<h2 id="4-add-to-the-admin-half">4. Add to the admin half</h2>
+<ul>
+<li>A page is a <code>.razor</code> file with <code>@page &quot;/reviews/...&quot;</code> and <code>[AdminPage]</code> carrying the same route, and a menu item is <code>[AdminMenuItem]</code> on a page.</li>
+<li>After every contribution attribute you add, change or remove, change <code>src/Acme.Reviews.Admin/wwwroot/fluentcms-admin.json</code> with it, then run <code>dotnet test</code>: the manifest test names each difference between the file and the attributes.</li>
+<li>A component reaches the half's services with <code>IAdminPluginServices.ProviderOf(GetType())</code>, as <code>ReviewsPage.razor</code> does, and draws itself with the <code>Fl*</code> components of <code>FluentCMS.Components</code>.</li>
+<li>A record the half reads from the server half is declared in the half, with source-generated JSON, as in <code>ReviewsApi.cs</code>.</li>
+</ul>
+<p><a href="../admin-plugins.html">Writing an admin half</a> has every kind of contribution, such as field editors, list cells, actions and widgets.</p>
+<h2 id="5-run-it-in-a-host">5. Run it in a host</h2>
+<p>From the parent folder, make a host, or use yours, and reference the server half:</p>
+<pre><code class="lang-bash">cd ..
+dotnet new fluentcms -n MyCms
+cd MyCms
+dotnet add reference ../Acme.Reviews/src/Acme.Reviews/Acme.Reviews.csproj
+</code></pre>
+<p>The host discovers the plugin; to fix its place among the plugins, add <code>cms.AddPlugin&lt;ReviewsPlugin&gt;();</code> in <code>CmsSetup.Configure</code>. On SQLite the host applies the plugin's migrations at start; on a server database run <code>dotnet fluentcms migrate --environment Development</code> first. Start the host with <code>dotnet run</code> and check that <code>GET /api/management/v1/plugins</code>, with a management key, lists <code>reviews</code>.</p>
+<p>A key or a user needs a role with <code>reviews.notes.manage</code> to call the endpoints; the role <code>Super Admin</code> has every permission.</p>
+<h2 id="6-run-the-admin-half">6. Run the admin half</h2>
+<p>The prebuilt admin at <code>/admin</code> holds the first-party halves only. For the plugin's half, make an admin app, reference the half with its lazy line, and reference the app from the host:</p>
+<pre><code class="lang-bash">cd ..
+dotnet new fluentcms-admin -n MyAdmin
+</code></pre>
+<p>In <code>MyAdmin/MyAdmin.csproj</code>:</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;ProjectReference Include=&quot;../Acme.Reviews/src/Acme.Reviews.Admin/Acme.Reviews.Admin.csproj&quot; /&gt;
+  &lt;BlazorWebAssemblyLazyLoad Include=&quot;Acme.Reviews.Admin.wasm&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<pre><code class="lang-bash">dotnet build MyAdmin
+cd MyCms
+dotnet add reference ../MyAdmin/MyAdmin.csproj
+dotnet run
+</code></pre>
+<p>The app's build stops when the half has no lazy line, and names the line. The host now serves <code>MyAdmin</code> at <code>https://localhost:5443/admin/</code>, with the plugin's menu item under Content for a user who holds its permission (<a href="../templates/fluentcms-admin/README.html">README of the admin template</a>).</p>
+<h2 id="done-when">Done when</h2>
+<ul>
+<li><code>dotnet build -warnaserror</code> and <code>dotnet test</code> pass in the plugin's solution.</li>
+<li>Each of the three migration sets has the new migration.</li>
+<li>The host starts with the plugin and lists it at <code>GET /api/management/v1/plugins</code>.</li>
+<li>The admin app builds with the half, and the host serves <code>fluentcms-admin.plugins.json</code> at <code>/admin/fluentcms-admin.plugins.json</code> with the half's assembly in it.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/agents/plugin.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

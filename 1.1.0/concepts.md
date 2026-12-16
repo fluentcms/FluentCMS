@@ -1,0 +1,7 @@
+# Concepts
+
+The guides of a concept are still to be written: the content model (content types, components and blocks), drafts, publishing and versions, locales, identity, roles and permissions, and plugins. Until then:
+
+- [Content migrations](content-migrations.md): how a change of a content type in C# reaches the stored content.
+- [Analyzer rules](analyzers.md): what the build checks in a content type.
+- [Design decisions](decisions/README.md): the records of the choices made while FluentCMS was built, and why.
