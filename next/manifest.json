@@ -7478,6 +7478,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/decisions/0013-rendering-plugin.md",
+      "output": {
+        ".html": {
+          "relative_path": "decisions/0013-rendering-plugin.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/decisions/README.md",
       "output": {
         ".html": {

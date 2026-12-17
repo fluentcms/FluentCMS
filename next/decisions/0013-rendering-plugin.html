@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0013 Ship the rendering plugin as a frontend package on FluentCMS.Client | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0013 Ship the rendering plugin as a frontend package on FluentCMS.Client | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0013-ship-the-rendering-plugin-as-a-frontend-package-on-fluentcmsclient">0013 Ship the rendering plugin as a frontend package on FluentCMS.Client</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted. It settles <a href="https://github.com/fluentcms/FluentCMS/issues/4169">#4169</a>.</p>
+<h2 id="date">Date</h2>
+<p>2026-12-17</p>
+<h2 id="context">Context</h2>
+<p>The rendering plugin is the first feature of 1.2.0. The specification makes it a Should: Blazor components and Razor tag helpers for rich text, image URLs and <code>srcset</code>, the SEO head, draft preview, and a sitemap and robots (decision 2 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md">decisions log</a> and its sequencing note, the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/00-scope-tiers-locked-decisions.md">locked decisions</a>). Slug routing and redirects are a Could; templates, themes, layouts and a page builder are Won't. Section 5.7 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a> assumed a plugin in the CMS host whose server pieces reuse the renderers of <code>FluentCMS.Core/RichText</code>.</p>
+<p>What exists to build on:</p>
+<ul>
+<li><strong>Rich text</strong> is stored as ProseMirror JSON with a fixed node and mark set (<code>RichTextNodeTypes</code>, <code>RichTextMarkTypes</code>), and no node holds raw HTML. Every write checks every URL against <code>FluentCms:RichText:LinkSchemes</code>. Core's <code>RichTextRenderer</code> writes HTML and Markdown, escaping everything, and the Delivery API returns either with <code>richText=html</code> or <code>markdown</code>. It writes an <code>inlineBlock</code> as an empty placeholder (<code>data-fcms-block</code>) unless a host plugin registers an <code>IRichTextNodeRenderer</code>, and an <code>entryLink</code> without <code>href</code>, since the Delivery API sets no entry URL resolver. The renderer is public in Core, which a plugin may not reference; the SDK has only its interfaces.</li>
+<li><strong>Images.</strong> The media plugin serves <code>/media/{id}/{fileName}</code> with <code>w</code>, <code>h</code>, <code>fit</code>, <code>q</code>, <code>f=auto</code> and focal points, signed by default (<code>RequireSignedUrls</code>). Host code signs any size with <code>IMediaService.GetImageUrlAsync</code>. A client gets only the signed <code>original</code>, one URL for each preset of the site, and <code>template</code> when URLs are unsigned. With the defaults, a frontend therefore cannot build a <code>srcset</code>.</li>
+<li><strong>SEO.</strong> Nothing in core. The Blog sample has a <code>Seo</code> component of its own (<code>MetaTitle</code>, <code>MetaDescription</code>).</li>
+<li><strong>Draft preview.</strong> A preview token reads the draft of one entry, optionally in one locale, on the Delivery API (<code>Authorization: Preview</code>), and populates relation targets in their published rows. The settings area <code>preview</code> holds a URL template per type, and the admin frames it for origins in <code>PreviewOrigins</code> and speaks version 2 of the <code>fluentcms-preview</code> <code>postMessage</code> protocol.</li>
+<li><strong>Sites and locales.</strong> The multi-site plugin's primary host is data for a frontend. The Delivery API has no route for a site's locales.</li>
+<li><strong>The starters.</strong> <a href="https://github.com/fluentcms/starter-blazor"><code>starter-blazor</code></a> (14 Dec 2026, static server-side rendering on <code>FluentCMS.Client</code>) and <code>starter-nextjs</code> each carry their own rich text renderer from the JSON, image tag, preview endpoints and cookie, and preview bridge. Neither has a sitemap, robots or SEO head. The Blazor starter's renderer, image component and <code>Preview/</code> folder are about 770 lines that each new Blazor site copies.</li>
+<li><strong>The <code>fluentcms</code> template</strong> makes an API host with the admin at <code>/admin</code>; no page of a site is served there.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>We will build the rendering plugin as <strong><code>FluentCMS.Rendering</code></strong>, a Razor class library for a frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It is not an <code>IPlugin</code> and does not run in the CMS host in 1.2.0. Each piece is below, with the options weighed.</p>
+<h3 id="1-where-it-runs-and-the-package">1. Where it runs, and the package</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. In the CMS host, an <code>IPlugin</code> on <code>IContentService</code> and core's renderers</td>
+<td>What section 5.7 assumed; no HTTP hop</td>
+<td>A site on the host's origin shares the admin's origin, whose <code>sessionStorage</code> holds the refresh token, so a script of the site could take it (<a href="../host-configuration.html">host configuration</a> already says to serve nothing else there); preview in the host needs a new SDK seam to validate a preview token; core's renderer is in Core, which a plugin may not reference; no starter, template or user runs a site in the host today</td>
+</tr>
+<tr>
+<td>B. In a frontend app, on <code>FluentCMS.Client</code></td>
+<td>Matches both starters and the 14 Dec 2026 decision; the delivery key stays on the frontend's server; no change to the host's security model</td>
+<td>A second rich text renderer, kept in step with core's</td>
+</tr>
+<tr>
+<td>C. Both now</td>
+<td>Covers every shape</td>
+<td>Two data paths to build and test in one minor, for a shape no one asked for yet</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B.</strong> The components take inputs of the package's own (a rich text <code>JsonElement</code>, an image record with its sources, an SEO record), with adapters from the types of <code>FluentCMS.Client</code>, so an in-host plugin can feed the same components from <code>IContentService</code> later (A, left out below).</p>
+<ul>
+<li><strong>References.</strong> <code>FluentCMS.Client</code> among FluentCMS packages, and the ASP.NET Core framework. No server package. An architecture rule enforces it, as for the client.</li>
+<li><strong>Public API.</strong> The package has <code>PublicAPI.Shipped.txt</code> and <code>Unshipped.txt</code> and package validation, and is under semantic versioning from its first release, as <code>FluentCMS.Client</code> is. Its surface is kept small: the options and the registration, the components, the endpoint mappings and the preview context.</li>
+<li><strong>Render modes.</strong> Static server-side rendering is the supported mode, as in the Blazor starter. Rich text and image components render in any mode, since they need no <code>HttpContext</code>; preview, the head's canonical and the endpoints need a request. WebAssembly is not supported, since the delivery key would reach the browser.</li>
+<li><strong>Routes.</strong> The app declares once how an entry of a type becomes a path, with the fields that needs: <code>options.Routes.Map(&quot;article&quot;, [&quot;slug&quot;], e =&gt; $&quot;/{e.Locale}/articles/{e[&quot;slug&quot;]}&quot;)</code>. Entry links in rich text, the canonical URL, <code>hreflang</code> alternates, the preview redirect and the sitemap all use it. It is not routing: the app keeps its own <code>@page</code> routes.</li>
+<li><strong>The site.</strong> The app configures its public origin and its locales (<code>FluentCms:Rendering:Origin</code>, <code>Locales</code>). Absolute URLs are built from that origin, never from a request's <code>Host</code>. One app serves one site in 1.2.0.</li>
+</ul>
+<h3 id="2-rich-text">2. Rich text</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. <code>richText=html</code> from the Delivery API, written as <code>MarkupString</code></td>
+<td>One renderer; the host's <code>LinkSchemes</code> apply</td>
+<td>Inline blocks are placeholders unless the CMS host carries a renderer for them, which ties the site's markup to the host's deployment; no CSS classes; entry links have no <code>href</code></td>
+</tr>
+<tr>
+<td>B. A component that walks the stored JSON into the render tree</td>
+<td>The app renders custom blocks with its own components and classes; text and attributes are encoded by Blazor; what both starters already do</td>
+<td>A second renderer to keep in step with core's node set</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B</strong>, as <code>CmsRichText</code>:</p>
+<ul>
+<li><strong>The node set</strong> is core's: paragraphs, headings, lists, blockquote, code block (a <code>language-*</code> class only for a name of the same pattern core allows), rule, hard break, <code>media</code> and <code>inlineBlock</code>, and the marks bold, italic, underline, strike, code, <code>link</code> and <code>entryLink</code>. An unknown node renders its children and an unknown mark is ignored, so a newer host does not break an older site. The tests run the documents of core's renderer tests through both and compare the elements they write.</li>
+<li><strong>Sanitizing.</strong> The model holds no HTML and the component writes only elements it knows, through the render tree, so nothing an author typed becomes markup. A URL passes the rule of core's <code>SafeUrl</code> before it is written, with the schemes of <code>Rendering:RichText:LinkSchemes</code>, which defaults to core's <code>http</code>, <code>https</code>, <code>mailto</code> and <code>tel</code>; a link that fails keeps its text. A link with <code>target=&quot;_blank&quot;</code> gets <code>rel=&quot;noopener noreferrer&quot;</code>. No HTML sanitizer is added.</li>
+<li><strong>Custom renderers.</strong> An <code>inlineBlock</code> renders the component registered for its <code>blockType</code> (<code>options.RichText.Block&lt;CalloutBlock&gt;(&quot;callout&quot;)</code>), which receives the block's id, its <code>data</code> as a <code>JsonElement</code> and whether it is inline. A block type with no component renders nothing. Any built-in node type can be replaced the same way (a heading with an anchor, a <code>figure</code> with a caption), the replacement getting the node's attributes and its rendered children. <code>options.RichText.Classes</code> sets a class per element for utility CSS. A parameter of one <code>CmsRichText</code> overrides the options for that use.</li>
+<li><strong>References.</strong> A rich text value holds only ids for entry links and media. <code>RichTextReferences.Find(json)</code> lists them, and a loader resolves them through the client before the page renders: entry links to paths by the routes, with one list read per type (<code>filter[id][in]</code> in batches of 99 ids, with the route's fields), and media nodes to images by the Delivery media route. A link the app cannot resolve keeps its text without <code>href</code>, and a media node without a public asset renders nothing, as in the starters.</li>
+</ul>
+<h3 id="3-image-urls-and-srcset">3. Image URLs and <code>srcset</code></h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Unsigned URLs and <code>template</code></td>
+<td>No backend change</td>
+<td>Off by default and flagged by the startup report: anyone may ask any size within the limits, each one stored as a variant</td>
+</tr>
+<tr>
+<td>B. A preset per width, by a naming convention</td>
+<td>No backend change</td>
+<td>Every site sets up a ladder of presets by hand; a name that breaks the convention breaks <code>srcset</code></td>
+</tr>
+<tr>
+<td>C. The media plugin signs a fixed ladder of widths for each image</td>
+<td>Signed and bounded: the same few variants for every client, cached once; works for the TypeScript client too</td>
+<td>A media setting and an additive member of the Delivery answer</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take C.</strong> A new media setting of the site, <code>responsiveWidths</code> (320, 640, 960, 1280, 1920 by default, each at most <code>maxTransformWidth</code>), gives every image the processor reads <code>urls.sources</code>: one signed URL for each width under the image's own, and the image's own width, each with <code>w</code> and <code>f=auto</code>. It is in the Delivery media answer and wherever a media field is populated. <code>FluentCMS.Client</code>'s <code>MediaUrls</code> gains <code>Sources</code>, an init-only property outside its primary constructor, so the change is additive; <code>@fluentcms/client</code> gains the same.</p>
+<p><code>CmsImage</code> writes <code>src</code> (the largest source up to 1280 pixels), <code>srcset</code>, the <code>sizes</code> the page passes (<code>100vw</code> by default), <code>width</code> and <code>height</code> from the asset so the layout does not shift, <code>alt</code> (the node's, else the asset's; empty for a decorative image the page marks so), <code>loading=&quot;lazy&quot;</code> unless the page asks for <code>eager</code>, and <code>decoding=&quot;async&quot;</code>. With <code>Preset</code> it writes that preset's single URL instead, for a cropped aspect ratio.</p>
+<h3 id="4-the-seo-head">4. The SEO head</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. A standard <code>Seo</code> component type that FluentCMS ships in the schema</td>
+<td>Every site the same; the head fills itself</td>
+<td>A frontend package cannot add to a host's schema, so it would be core or SDK work; it fixes a content model for every site</td>
+</tr>
+<tr>
+<td>B. A convention on field names (<code>seo.metaTitle</code>)</td>
+<td>No parameters to map</td>
+<td>Silent when a name differs</td>
+</tr>
+<tr>
+<td>C. Explicit parameters, which the page maps from its own fields</td>
+<td>Fits any model, the sample's <code>Seo</code> included; nothing silent</td>
+<td>A few lines per page</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take C</strong>, as <code>CmsHead</code> (written through <code>HeadContent</code>): <code>Title</code> with an optional site suffix from the options, <code>Description</code>, the canonical URL from the route and the site's origin, <code>robots</code> (<code>noindex</code> when the page asks and always in preview), Open Graph (<code>og:title</code>, <code>og:description</code>, <code>og:url</code>, <code>og:type</code>, <code>og:locale</code>, and <code>og:image</code> from an image's source nearest 1200 pixels wide) and a Twitter card, and <code>link rel=&quot;alternate&quot; hreflang</code> for each locale the page passes, with <code>x-default</code> for the site's default locale.</p>
+<h3 id="5-draft-preview">5. Draft preview</h3>
+<p>The Blazor starter's flow, which works across origins in today's browsers, moves into the package:</p>
+<ul>
+<li><strong>Start.</strong> <code>MapFluentCmsPreview()</code> maps <code>GET /fluentcms/preview</code> (the path is an option). The type's preview template points there, such as <code>https://www.example.com/fluentcms/preview?type=article&amp;id={id}&amp;locale={locale}&amp;token={token}</code>. The endpoint reads the draft with the token, which proves it for that entry and locale, sets a cookie with the token, type, id and locale (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=None</code>, <code>Partitioned</code>, for the token's remaining lifetime), and redirects to the entry's route built from the draft's own fields, never from the query. A refused token answers 401 with a sentence; a host that does not answer, 502.</li>
+<li><strong>Pages.</strong> <code>IPreviewContext</code> is scoped: <code>IsActive</code>, the entry, and <code>ReadDraftAsync&lt;T&gt;</code> for the page whose route is that entry's. Every other read stays published, with the delivery key; a request never carries both credentials, which the host refuses. The media of a draft's rich text is read with the delivery key, since a token reads no media route, so only public assets show, as on the published page.</li>
+<li><strong>Headers.</strong> A request with the preview cookie skips the output cache (a policy the package gives) and answers <code>Cache-Control: no-store</code>, <code>Referrer-Policy: no-referrer</code>, <code>X-Robots-Tag: noindex</code> and <code>Content-Security-Policy: frame-ancestors</code> with the admin's origin (<code>Rendering:Preview:AdminOrigin</code>). The token is never written to a page or a log.</li>
+<li><strong>Bridge.</strong> <code>PreviewBridge</code> writes a custom element and loads its script, a static web asset of the package, which speaks version 2 of the <code>fluentcms-preview</code> protocol to the admin's origin only: <code>ready</code> when a draft page is shown, <code>navigated</code> when enhanced navigation leaves it, and a reload when the admin says the draft was saved. No message carries the token.</li>
+<li><strong>Exit.</strong> <code>GET /fluentcms/preview/exit</code> ends the cookie and goes to the published page, or the site's root when there is none.</li>
+</ul>
+<p>Live preview of unsaved changes (row 3.23) stays out; the protocol already leaves room for it.</p>
+<h3 id="6-sitemap-and-robots">6. Sitemap and robots</h3>
+<ul>
+<li><strong><code>MapFluentCmsSitemap()</code></strong> maps <code>/sitemap.xml</code>. Each type that the routes mark <code>Sitemap = true</code> is listed in each locale of the site, with the route's fields and <code>updatedAt</code>, paged by cursor. A row whose route fields fell back to another locale is left out, as the Blazor starter leaves out such a translation. Each URL is absolute on the site's origin, with <code>lastmod</code> and <code>xhtml:link</code> alternates for the locales the same entry has and <code>x-default</code>. Past 50,000 URLs it becomes a sitemap index of numbered files. The answer is in the output cache, tagged <code>sitemap</code> and by type, so the app's webhook eviction refreshes it.</li>
+<li><strong><code>MapFluentCmsRobots()</code></strong> maps <code>/robots.txt</code>: <code>Sitemap:</code> with the absolute URL, <code>Disallow:</code> for the preview path, lines the options add, and <code>Disallow: /</code> outside Production unless an option says otherwise.</li>
+<li><strong>Sites and locales</strong> come from the app's configuration, since the Delivery API has no route for them. One app is one site.</li>
+</ul>
+<h3 id="7-the-starters-and-the-template">7. The starters and the template</h3>
+<ul>
+<li><strong><code>starter-blazor</code></strong> replaces its rich text renderer, image component, <code>Preview/</code> folder and bridge script with the package, and gains <code>srcset</code>, the SEO head, a sitemap and robots, in a pull request of that repository after 1.2.0 is published.</li>
+<li><strong><code>starter-nextjs</code></strong> gains <code>urls.sources</code> for <code>srcset</code> through <code>@fluentcms/client</code>; a React counterpart of the package is not planned.</li>
+<li><strong>The <code>fluentcms</code> template</strong> is unchanged: it makes an API host. Its README and the <a href="../frontend.html">frontend guide</a> name the package beside the starters.</li>
+</ul>
+<h3 id="left-out-of-120">Left out of 1.2.0</h3>
+<ul>
+<li>Rendering in the CMS host (option A of 1): an <code>IPlugin</code> that feeds the same components from <code>IContentService</code>, with an SDK seam for preview tokens, decided when someone needs it.</li>
+<li>Slug routing and redirects (Could), and URL patterns per site in the CMS (row 7.16); the routes stay the app's.</li>
+<li>A component for block lists (<code>blocks</code> fields); an app dispatches its blocks by <code>type</code> itself, as the starter does.</li>
+<li>A standard <code>Seo</code> content component, JSON-LD and other structured data.</li>
+<li>Width ladders of a cropped preset, and art direction with <code>&lt;picture&gt;</code>.</li>
+<li>A Delivery route for a site's locales, a Delivery read of several assets by id, and several sites in one app.</li>
+<li>Webhook-driven cache eviction in the package; the starter's endpoint stays the example.</li>
+<li>Blazor WebAssembly, Markdown output, live preview of unsaved changes, and templates, themes, layouts or a page builder (Won't).</li>
+</ul>
+<h2 id="not-taken">Not taken</h2>
+<ul>
+<li><strong>Reusing core's renderer in the frontend</strong> by moving it to a shared package. It would put Core's internal model under semantic versioning for one consumer, and the HTML string it writes still could not hold the app's components.</li>
+<li><strong>An HTML sanitizer library.</strong> No stored node holds HTML, so there is nothing to sanitize; encoding and the URL rule are enough, as on the host.</li>
+<li><strong>The frontend holding the media signing key</strong> to sign any width. A key that signs every transform would sit on every frontend.</li>
+<li><strong>A server-side store for preview sessions.</strong> The token is short-lived and bound to one entry; a cookie that holds it needs no store and no shared state between instances of the app.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>A new package, <code>FluentCMS.Rendering</code>, packed and released with the others, with an architecture rule (only <code>FluentCMS.Client</code> among FluentCMS packages), a test project that renders with the framework's <code>HtmlRenderer</code> and adds no test dependency, and a line in the public API rule of <code>AGENTS.md</code>.</li>
+<li>Two renderers of rich text, core's and the package's, which the shared test documents keep in step. A new node or mark is added to both.</li>
+<li>The media plugin gets <code>responsiveWidths</code> and <code>urls.sources</code>, and both clients an additive member. A site's first requests for each width make variants, bounded by the ladder.</li>
+<li>Decision 2 and row 47 of the decisions log, the locked decisions, section 5.7 of the backend specification and the roadmap say that the rendering plugin is a frontend package in 1.2.0.</li>
+<li>A guide, <code>docs/rendering.md</code>, goes into <code>docs/guides/toc.yml</code>, and the 1.2.0 release notes name the package and the media setting.</li>
+</ul>
+<h2 id="decisions">Decisions</h2>
+<p>The maintainer answered the open questions on 2026-12-17, each as recommended.</p>
+<ol>
+<li><strong>Where it runs in 1.2.0:</strong> in a frontend app only, as <code>FluentCMS.Rendering</code> on <code>FluentCMS.Client</code>. In-host rendering is left for later, on the same components.</li>
+<li><strong>Names:</strong> package and namespace <code>FluentCMS.Rendering</code>; components <code>CmsRichText</code>, <code>CmsImage</code>, <code>CmsHead</code> and <code>PreviewBridge</code>; tag helpers <code>&lt;cms-rich-text&gt;</code>, <code>&lt;cms-img&gt;</code> and <code>&lt;cms-head&gt;</code>; configuration under <code>FluentCms:Rendering</code>.</li>
+<li><strong>Public API:</strong> frozen from 1.2.0 under semantic versioning, with public API files and package validation, as <code>FluentCMS.Client</code>.</li>
+<li><strong>Rich text:</strong> rendered from the stored JSON, not from <code>richText=html</code>.</li>
+<li><strong><code>srcset</code>:</strong> the media plugin signs a ladder of widths, <code>responsiveWidths</code>, answered as <code>urls.sources</code>; both clients gain <code>Sources</code>.</li>
+<li><strong><code>Seo</code> component:</strong> none in 1.2.0; <code>CmsHead</code> takes explicit parameters.</li>
+<li><strong>Sitemap sites and locales:</strong> from the app's configuration, with no new Delivery route.</li>
+<li><strong>Tag helpers:</strong> in 1.2.0, as the last build issue.</li>
+<li><strong><code>starter-blazor</code>:</strong> moves to the package in its own repository after 1.2.0 is published.</li>
+</ol>
+<h2 id="build-issues">Build issues</h2>
+<p>In order; each is one pull request. The documentation of each piece goes with it.</p>
+<ol>
+<li><strong>Sign a width ladder for each image (<code>urls.sources</code>).</strong> The media setting <code>responsiveWidths</code> and its validation, <code>urls.sources</code> in the Delivery media answer and in populated media, tests and the media README. Depends on nothing.</li>
+<li><strong>Add <code>Sources</code> to the media URLs of both clients.</strong> <code>MediaUrls.Sources</code> and a <code>MediaSource</code> record in <code>FluentCMS.Client</code>, with the public API entries, and the same type in <code>@fluentcms/client</code>. Depends on 1.</li>
+<li><strong>Add the <code>FluentCMS.Rendering</code> package.</strong> The Razor class library, <code>AddFluentCmsRendering</code> with the site's origin, locales and routes, public API files, packing, the architecture rule and the test project. Depends on nothing.</li>
+<li><strong>Render rich text from its JSON (<code>CmsRichText</code>).</strong> Core's node and mark set, the URL rule, unknown nodes, block and node components, classes, and the shared test documents with core's renderer. Depends on 3.</li>
+<li><strong>Render images with <code>srcset</code> (<code>CmsImage</code>).</strong> Sources, sizes, dimensions, <code>alt</code>, loading, presets, and adapters from the client's media types. Depends on 2 and 3.</li>
+<li><strong>Resolve the references of rich text.</strong> <code>RichTextReferences.Find</code>, the loader of entry links by the routes and of media nodes by the Delivery media route, and their use in <code>CmsRichText</code>. Depends on 4 and 5.</li>
+<li><strong>Write the SEO head (<code>CmsHead</code>).</strong> Title, description, canonical, robots, Open Graph, Twitter card and <code>hreflang</code> alternates. Depends on 3 and 5.</li>
+<li><strong>Preview drafts in a frontend.</strong> The start and exit endpoints, the cookie, <code>IPreviewContext</code>, the output cache policy and headers, and <code>PreviewBridge</code> with its script. Depends on 3.</li>
+<li><strong>Serve a sitemap and robots.</strong> <code>MapFluentCmsSitemap</code> with paging, alternates, the index past 50,000 URLs and cache tags, and <code>MapFluentCmsRobots</code>. Depends on 3.</li>
+<li><strong>Add Razor tag helpers.</strong> <code>&lt;cms-rich-text&gt;</code>, <code>&lt;cms-img&gt;</code> and <code>&lt;cms-head&gt;</code> over the components. Depends on 4, 5 and 7.</li>
+<li><strong>Write the rendering guide.</strong> <code>docs/rendering.md</code> and its place in the table of contents, the frontend guide and <code>docs/agents/frontend.md</code>, the specification rows this record changes, and the 1.2.0 release notes. Depends on 1 to 10.</li>
+<li><strong>Move <code>starter-blazor</code> to the package</strong> (in <code>fluentcms/starter-blazor</code>, after 1.2.0 is published), and use <code>urls.sources</code> in <code>starter-nextjs</code>. Depends on the release.</li>
+</ol>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
