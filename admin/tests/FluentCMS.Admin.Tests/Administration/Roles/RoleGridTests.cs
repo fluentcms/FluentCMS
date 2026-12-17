@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Administration.Roles;
 using FluentCMS.Admin.Testing;
@@ -79,8 +80,8 @@ public sealed class RoleGridTests : RolesTestContext
         AllInRow(app, "content.article.read").Change(true);
         Tick(app, "content.article.*").HasAttribute("checked").ShouldBeFalse();
         Box(app, "content.article.update").TextContent.ShouldContain("2 grants");
-        AllInRow(app, "content.*.read").Change(true);
-        AllInColumn(app, "content.article.*").Change(true);
+        AllInRow(app, "content.*.read").HasAttribute("aria-disabled").ShouldBeTrue();
+        AllInColumn(app, "content.article.*").HasAttribute("aria-disabled").ShouldBeTrue();
         Save(app);
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
         SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.tag.read", "content.article.update", "content.article.update", "content.article.read", "content.article.create"]);
@@ -130,7 +131,7 @@ public sealed class RoleGridTests : RolesTestContext
         app.WaitForAssertion(() => Box(app, "content.tag.read"));
 
         AllInColumn(app, "content.tag.read").Change(false);
-        AllInRow(app, "content.tag.read").Change(false);
+        AllInRow(app, "content.tag.read").HasAttribute("aria-disabled").ShouldBeTrue();
         Tick(app, "content.tag.read").HasAttribute("checked").ShouldBeTrue();
         Box(app, "content.tag.read").QuerySelector(".fl-checkbox-grid__lock").ShouldNotBeNull();
         AllInColumn(app, "content.tag.read").Change(true);
@@ -175,6 +176,75 @@ public sealed class RoleGridTests : RolesTestContext
         SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.article.read", "content.article.update", "content.article.publish"]);
     }
 
+    // The toast comes from the grid's tick-all, so one that changes a single box of a row says what it left out too (#4166).
+    [Fact]
+    public void ATickAllOfARowThatChangesOneBoxSaysWhatItLeftOut()
+    {
+        Management.Access[MainSite]["types"]!["article"]!["create"] = false;
+        Management.Access[MainSite]["types"]!["article"]!["update"] = false;
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false, Grant("content.article.create")));
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.read"));
+
+        AllInRow(app, "content.article.read").Change(true);
+        app.WaitForAssertion(() => ToastTitles(app).ShouldBe(["1 box was left as it was."]));
+        Tick(app, "content.article.read").HasAttribute("checked").ShouldBeTrue();
+        Tick(app, "content.article.update").HasAttribute("checked").ShouldBeFalse();
+
+        AllInRow(app, "content.article.read").Change(false);
+        app.WaitForAssertion(() => ToastTitles(app).Length.ShouldBe(2));
+        ToastTitles(app).ShouldAllBe(title => title == "1 box was left as it was.");
+        Tick(app, "content.article.read").HasAttribute("checked").ShouldBeFalse();
+        Tick(app, "content.article.create").HasAttribute("checked").ShouldBeTrue();
+    }
+
+    // So does one of a column, and a click on one box shows no toast.
+    [Fact]
+    public void ATickAllOfAColumnThatChangesOneBoxSaysWhatItLeftOutAndOneBoxSaysNothing()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false));
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.tag.read"));
+
+        AllInColumn(app, "content.article.read").Change(true);
+        app.WaitForAssertion(() => ToastTitles(app).ShouldBe(["1 box was left as it was."]));
+        Tick(app, "content.tag.read").HasAttribute("checked").ShouldBeFalse();
+
+        Tick(app, "content.tag.read").Change(true);
+        Tick(app, "content.article.update").Change(true);
+        ToastTitles(app).Length.ShouldBe(1);
+
+        AllInColumn(app, "content.article.read").Change(false);
+        app.WaitForAssertion(() => ToastTitles(app).Length.ShouldBe(2));
+        ToastTitles(app).ShouldAllBe(title => title == "1 box was left as it was.");
+        Tick(app, "content.article.read").HasAttribute("checked").ShouldBeFalse();
+        Tick(app, "content.tag.read").HasAttribute("checked").ShouldBeTrue();
+    }
+
+    // The box of a row or a column with nothing to tick says why (#4166): a type the caller holds nothing of, the row of every
+    // type and the column of every action, whose boxes are patterns, and a column whose one box has several grants. A box with
+    // something to tick has no reason.
+    [Fact]
+    public void TheBoxOfARowOrAColumnWithNothingToTickSaysWhy()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false,
+            Grant("content.article.create", new JsonObject { ["locales"] = new JsonArray("fr") }),
+            Grant("content.article.create", new JsonObject { ["locales"] = new JsonArray("en") })));
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.tag.read"));
+
+        HeadDescribed(app, AllInRow(app, "content.tag.read")).ShouldBe("Not among your permissions");
+        AllInRow(app, "content.tag.read").HasAttribute("aria-disabled").ShouldBeTrue();
+        HeadDescribed(app, AllInRow(app, "content.*.read")).ShouldBe("Each box of it is a pattern, ticked on its own");
+        HeadDescribed(app, AllInColumn(app, "content.article.*")).ShouldBe("Each box of it is a pattern, ticked on its own");
+        HeadDescribed(app, app.Find("main thead input[aria-label='All in Create']"))
+            .ShouldBe("None of its boxes can be ticked with the others");
+
+        HeadDescribed(app, AllInRow(app, "content.article.read")).ShouldBeEmpty();
+        AllInRow(app, "content.article.read").HasAttribute("aria-disabled").ShouldBeFalse();
+        HeadDescribed(app, AllInColumn(app, "content.article.read")).ShouldBeEmpty();
+    }
+
     // A row's box that leaves nothing out shows no toast.
     [Fact]
     public void ATickAllThatLeavesNothingOutSaysNothing()
@@ -200,7 +270,7 @@ public sealed class RoleGridTests : RolesTestContext
 
         AllInRow(app, "content.article.read").Change(true);
         AllInColumn(app, "content.tag.read").Change(true);
-        AllInColumn(app, "content.article.create").Change(true);
+        AllInColumn(app, "content.article.create").HasAttribute("aria-disabled").ShouldBeTrue();
         Save(app);
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
         var atOnce = LastWrite(HttpMethod.Put)["grants"]!.DeepClone();
@@ -388,7 +458,7 @@ public sealed class RoleGridTests : RolesTestContext
         var app = Open($"roles/{Grid:D}");
         app.WaitForAssertion(() => Box(app, "content.tag.delete"));
 
-        app.FindAll("main thead th").Select(header => header.TextContent.Trim()).ShouldBe(["Content type", "Read", "Create", "Update", "Delete", "Every action"]);
+        app.FindAll("main thead th").Select(header => (header.QuerySelector(".fl-checkbox-grid__head > span:last-child") ?? header).TextContent.Trim()).ShouldBe(["Content type", "Read", "Create", "Update", "Delete", "Every action"]);
         Tick(app, "content.tag.delete").HasAttribute("checked").ShouldBeTrue();
         app.FindAll("main [data-box='content.article.delete']").ShouldBeEmpty();
         app.Find("main tbody").TextContent.ShouldContain("Not offered");
@@ -400,6 +470,9 @@ public sealed class RoleGridTests : RolesTestContext
     }
 
     private static string[] ToastTitles(IRenderedComponent<AdminApp> app) => [.. app.FindAll(".fl-toast__title").Select(toast => toast.TextContent.Trim())];
+
+    private static string HeadDescribed(IRenderedComponent<AdminApp> app, IElement box) =>
+        string.Join(" · ", (box.GetAttribute("aria-describedby") ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(id => app.Find($"#{id}").TextContent.Trim()));
 
     private static string[] SentNames(JsonObject sent) => [.. sent["grants"]!.AsArray().Select(grant => (string)grant!["permission"]!)];
 }

@@ -427,6 +427,12 @@
   <data name="Roles.Grid.NotOffered" xml:space="preserve">
     <value>Not offered</value>
   </data>
+  <data name="Roles.Grid.PatternsOnly" xml:space="preserve">
+    <value>Each box of it is a pattern, ticked on its own</value>
+  </data>
+  <data name="Roles.Grid.NoneToTick" xml:space="preserve">
+    <value>None of its boxes can be ticked with the others</value>
+  </data>
   <data name="Roles.Grid.Several" xml:space="preserve">
     <value>{0} grants</value>
   </data>

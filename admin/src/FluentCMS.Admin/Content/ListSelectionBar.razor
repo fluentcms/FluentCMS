@@ -33,7 +33,7 @@
             <FlMenu id="bulk-menu" Label="@L["Content.Bulk.More"]">
                 @foreach (var item in Offered.Where(item => item.Action is not null))
                 {
-                    <FlMenuItem @key="item.Key" Icon="@Icon(item)" OnClick="@(() => AskAsync(item))">@item.Label</FlMenuItem>
+                    <FlMenuItem @key="item.Key" Icon="@Icon(item)" aria-haspopup="dialog" OnClick="@(() => AskAsync(item))">@item.Label</FlMenuItem>
                 }
             </FlMenu>
         }
