@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title> | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content=" | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.2.0.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+
+<p>The second minor release after 1.0.0. It moves the admin to <code>FluentCMS.Components</code> 1.2.0, whose two additions to the checkbox grid the roles page uses, and carries the fixes made since 1.1.0.</p>
+<p>These notes name the changes since 1.1.0: what to do when upgrading first, then what was added and what was fixed.</p>
+<h2 id="upgrading-from-110">Upgrading from 1.1.0</h2>
+<h3 id="database">Database</h3>
+<p>No migration of the system stream or of a plugin's stream changed since 1.1.0, so a database of 1.1.0 upgrades in place with nothing to apply.</p>
+<h3 id="hosts-plugins-and-admin-halves">Hosts, plugins and admin halves</h3>
+<ul>
+<li>Move every FluentCMS package of a host, the <code>fluentcms</code> tool of <code>.config/dotnet-tools.json</code> among them, to <code>1.2.0</code> at once, as for 1.1.0 (<a href="1.1.0.html#hosts-plugins-and-admin-halves">notes of 1.1.0</a>). Install the templates of the release with <code>dotnet new install FluentCMS.Templates@1.2.0</code>.</li>
+<li>The admin and its halves reference <code>FluentCMS.Components</code> at exactly <code>1.2.0</code>, where 1.1.0 had <code>1.1.0</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4166">#4166</a>). A half or an app of <code>dotnet new fluentcms-admin</code> that references the library itself moves to that version; the <code>fluentcms-plugin</code> template references it. The library removed or changed no public member since 1.1.0, so a half needs no change of code.</li>
+</ul>
+<h2 id="additions">Additions</h2>
+<ul>
+<li>The package-validation baselines of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code> and <code>FluentCMS.Admin.Abstractions</code> are 1.1.0, so <code>dotnet pack</code> fails on a member of 1.1.0 that is removed or changed.</li>
+</ul>
+<h2 id="fixes">Fixes</h2>
+<h3 id="admin">Admin</h3>
+<ul>
+<li>On the roles page, the box of a row or a column of the grid that has nothing to tick says why, with a lock, and keeps its focus, where it was disabled with no reason (<a href="https://github.com/fluentcms/FluentCMS/issues/4166">#4166</a>). A content type or an action none of whose permissions you hold says &quot;Not among your permissions&quot;; the row of every content type and the column of every action, whose boxes are patterns ticked one by one, and a row or a column whose boxes you hold all have several grants, have a text of their own.</li>
+<li>On the roles page, a tick or a clear of a row or a column that changes a single box also says how many boxes it left as they were, where only one that changed several boxes did (<a href="https://github.com/fluentcms/FluentCMS/issues/4166">#4166</a>).</li>
+<li>With <code>FluentCMS.Components</code> 1.2.0 the first download of the admin, without its lazy assemblies, measured 3,515,654 B in Brotli, under its budget of 3,600,000 B; the <code>Pack</code> job of CI checks the budget on the commit of the release.</li>
+</ul>
+<h3 id="storage-plugins-and-tools">Storage, plugins and tools</h3>
+<ul>
+<li><code>fluentcms backup</code> of a running host on Windows could refuse with <code>FCMS3254</code> while SQLite deleted its <code>-wal</code> or <code>-shm</code> file (<a href="https://github.com/fluentcms/FluentCMS/issues/4162">#4162</a>).</li>
+<li>A job whose task ended at the instant of its cut-off could be dead-lettered instead of keeping its outcome (<a href="https://github.com/fluentcms/FluentCMS/issues/4162">#4162</a>).</li>
+</ul>
+<h2 id="known-and-left">Known and left</h2>
+<ul>
+<li>The stylesheet of the admin's mockups under <code>admin/design/</code> is still the one of <code>FluentCMS.Components</code> 1.0.0; moving it needs the screenshot comparison its README describes (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>What a screen reader says for the reason of a locked box in a header of the roles grid was not checked; the library's screen reader pass (<a href="https://github.com/fluentcms/FluentCMS.Components/issues/99">fluentcms/FluentCMS.Components#99</a>) and its pass in Safari (<a href="https://github.com/fluentcms/FluentCMS.Components/issues/142">fluentcms/FluentCMS.Components#142</a>) are still open.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.2.0.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
