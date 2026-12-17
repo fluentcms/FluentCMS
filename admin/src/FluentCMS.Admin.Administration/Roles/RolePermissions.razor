@@ -130,21 +130,35 @@
         var boxes = Boxes;
         var columns = boxes.Columns;
         <FlCheckboxGrid id="@($"{id}-grid")" Label="@L["Roles.Grid.Label"]" RowTitle="@L["Roles.Grid.Type"]"
-                        Rows="@GridRows(boxes)" Columns="@GridColumns(columns)" Cells="@GridCells(boxes, columns)" Disabled="@Disabled"
-                        Value="@GridValue(boxes, columns)" ValueExpression="@(() => granted)" ValueChanged="@GridChangedAsync">
+                        Rows="@GridRows(boxes, columns)" Columns="@GridColumns(boxes, columns)" Cells="@GridCells(boxes, columns)" Disabled="@Disabled"
+                        Value="@GridValue(boxes, columns)" ValueExpression="@(() => granted)" ValueChanged="@GridChangedAsync" OnTickAll="@TickedAll">
             <CellAction Context="cell">@CellAction(boxes, cell)</CellAction>
         </FlCheckboxGrid>
     };
 
-    private IReadOnlyList<FlCheckboxGridItem> GridRows(GrantBoxes boxes) =>
-        [new(Every, L["Roles.Grid.EveryType"]), .. boxes.Types.Select(type => new FlCheckboxGridItem(type, TypeLabel(type)))];
+    private IReadOnlyList<FlCheckboxGridItem> GridRows(GrantBoxes boxes, IReadOnlyList<string> columns) =>
+    [
+        new(Every, L["Roles.Grid.EveryType"]) { Locked = L["Roles.Grid.PatternsOnly"].Value },
+        .. boxes.Types.Select(type => new FlCheckboxGridItem(type, TypeLabel(type)) { Locked = NothingToTick(boxes, columns.Select(column => (type, column))) }),
+    ];
 
-    private IReadOnlyList<FlCheckboxGridItem> GridColumns(IReadOnlyList<string> columns) =>
-        [.. columns.Select(operation => new FlCheckboxGridItem(operation, L[$"Roles.Grid.Operation.{operation}"])), new(Every, L["Roles.Grid.EveryAction"])];
+    private IReadOnlyList<FlCheckboxGridItem> GridColumns(GrantBoxes boxes, IReadOnlyList<string> columns) =>
+    [
+        .. columns.Select(operation => new FlCheckboxGridItem(operation, L[$"Roles.Grid.Operation.{operation}"]) { Locked = NothingToTick(boxes, boxes.Types.Select(type => (type, operation))) }),
+        new(Every, L["Roles.Grid.EveryAction"]) { Locked = L["Roles.Grid.PatternsOnly"].Value },
+    ];
+
+    // Why the box of a row or a column has nothing to tick, which the grid shows only then: the caller holds none of its plain
+    // boxes, or those it holds have several grants. The boxes of every type and every action are patterns, each ticked alone.
+    private string NothingToTick(GrantBoxes boxes, IEnumerable<(string Row, string Column)> line)
+    {
+        List<string> offered = [.. line.Where(cell => boxes.Offers(cell.Row, cell.Column)).Select(cell => Permission(cell.Row, cell.Column))];
+        return offered.Count > 0 && offered.All(permission => !Catalogue.Holds(permission, RoleSite)) ? L["Roles.Grants.NotHeld"] : L["Roles.Grid.NoneToTick"];
+    }
 
     private IReadOnlyList<FlCheckboxGridCell> GridCells(GrantBoxes boxes, IReadOnlyList<string> columns) =>
     [
-        .. GridRows(boxes).SelectMany(row => GridColumns(columns).Select(column => GridCell(boxes, row.Key, column.Key))),
+        .. boxes.Types.Prepend(Every).SelectMany(row => columns.Append(Every).Select(column => GridCell(boxes, row, column))),
     ];
 
     private FlCheckboxGridCell GridCell(GrantBoxes boxes, string row, string column)
@@ -181,7 +195,7 @@
     // The grid proposes the whole list. A box of its own proposes one value; a box that ticks or clears a row or a column proposes
     // the plain boxes of it the caller holds, since a pattern of the row or the column of every type or action, a permission the
     // caller's access does not show it holds and a locked grant are boxes ticked alone (#3610; #3986, 13 Dec 2026). So a box of
-    // its own is never mistaken for the box of its row, and a locked grant is cleared one by one.
+    // its own is never mistaken for the box of its row, and a locked grant is cleared one by one; TickedAll says what was left.
     private async Task GridChangedAsync(IReadOnlyList<string>? proposed)
     {
         var boxes = Boxes;
@@ -193,27 +207,14 @@
         List<(string Row, string Column)> taken = [.. cells.Where(cell => before.Contains(Value(cell)) && !after.Contains(Value(cell)))];
 
         // More than one value is a row or a column, which never changes a box ticked alone.
-        var leftOut = 0;
         if (added.Count > 1)
         {
-            leftOut = LeftOut(boxes, cells, added, ticking: true);
             added = [.. added.Where(cell => InSelectAll(cell.Row, cell.Column))];
         }
 
         if (taken.Count > 1)
         {
-            leftOut = LeftOut(boxes, cells, taken, ticking: false);
             taken = [.. taken.Where(cell => InSelectAll(cell.Row, cell.Column))];
-        }
-
-        if (leftOut > 0)
-        {
-            Toasts.Show(new FlToastMessage
-            {
-                Title = leftOut == 1 ? L["Roles.Toast.LeftOutOne"] : L["Roles.Toast.LeftOut", leftOut],
-                Text = L["Roles.Toast.LeftOutWhy"],
-                Tone = FlTone.Info,
-            });
         }
 
         var changed = false;
@@ -235,15 +236,25 @@
 
     private static string Value((string Row, string Column) cell) => $"{cell.Row}:{cell.Column}";
 
-    // The plain boxes of the row or the column that a tick-all changed which it left as they were since the caller does not hold
-    // them: unticked ones for a tick, ticked ones for a clear (#3986). A single value cannot be told from a box of its own
-    // (fluentcms/FluentCMS.Components#328), so it is not counted.
-    private int LeftOut(GrantBoxes boxes, List<(string Row, string Column)> cells, List<(string Row, string Column)> changed, bool ticking)
+    // The plain boxes of the row or the column that a tick-all left as they were since the caller does not hold them: unticked
+    // ones for a tick, ticked ones for a clear (#3986). The grid raises it after the change, and those boxes did not change.
+    private void TickedAll(FlCheckboxGridTickAll tick)
     {
-        var (row, column) = changed[0];
-        bool InLine((string Row, string Column) cell) => changed.All(other => other.Row == row) ? cell.Row == row : changed.All(other => other.Column == column) && cell.Column == column;
-        return cells.Count(cell => InLine(cell) && cell.Row != Every && cell.Column != Every && !Catalogue.Holds(Permission(cell.Row, cell.Column), RoleSite)
-            && boxes.Box(Permission(cell.Row, cell.Column)).State is var state && state != BoxState.Several && (state == BoxState.Granted) != ticking);
+        var boxes = Boxes;
+        IEnumerable<(string Row, string Column)> line = string.IsNullOrEmpty(tick.Row)
+            ? boxes.Types.Select(type => (type, tick.Column))
+            : boxes.Columns.Select(column => (tick.Row, column));
+        var leftOut = line.Count(cell => cell.Row != Every && cell.Column != Every && boxes.Offers(cell.Row, cell.Column) && !Catalogue.Holds(Permission(cell.Row, cell.Column), RoleSite)
+            && boxes.Box(Permission(cell.Row, cell.Column)).State is var state && state != BoxState.Several && (state == BoxState.Granted) != tick.Ticked);
+        if (leftOut > 0)
+        {
+            Toasts.Show(new FlToastMessage
+            {
+                Title = leftOut == 1 ? L["Roles.Toast.LeftOutOne"] : L["Roles.Toast.LeftOut", leftOut],
+                Text = L["Roles.Toast.LeftOutWhy"],
+                Tone = FlTone.Info,
+            });
+        }
     }
 
     // A plain box of a type and an operation that the caller holds: the only boxes a row or a column ticks or clears.
