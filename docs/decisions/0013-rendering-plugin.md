@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, in [#4169](https://github.com/fluentcms/FluentCMS/issues/4169). The open questions below are for the maintainer; the record is accepted once they are answered.
+Accepted. It settles [#4169](https://github.com/fluentcms/FluentCMS/issues/4169).
 
 ## Date
 
@@ -125,20 +125,22 @@ Live preview of unsaved changes (row 3.23) stays out; the protocol already leave
 - A new package, `FluentCMS.Rendering`, packed and released with the others, with an architecture rule (only `FluentCMS.Client` among FluentCMS packages), a test project that renders with the framework's `HtmlRenderer` and adds no test dependency, and a line in the public API rule of `AGENTS.md`.
 - Two renderers of rich text, core's and the package's, which the shared test documents keep in step. A new node or mark is added to both.
 - The media plugin gets `responsiveWidths` and `urls.sources`, and both clients an additive member. A site's first requests for each width make variants, bounded by the ladder.
-- When this record is accepted, decision 2 and row 47 of the decisions log, the locked decisions and section 5.7 of the backend specification are updated to say that the rendering plugin is a frontend package in 1.2.0.
+- Decision 2 and row 47 of the decisions log, the locked decisions, section 5.7 of the backend specification and the roadmap say that the rendering plugin is a frontend package in 1.2.0.
 - A guide, `docs/rendering.md`, goes into `docs/guides/toc.yml`, and the 1.2.0 release notes name the package and the media setting.
 
-## Open questions
+## Decisions
 
-1. **Where does the rendering plugin run in 1.2.0?** Recommended: in a frontend app only, as `FluentCMS.Rendering` on `FluentCMS.Client`; in-host rendering is left for later, on the same components.
-2. **What are the package and its components called?** Recommended: `FluentCMS.Rendering`, namespace `FluentCMS.Rendering`, components `CmsRichText`, `CmsImage`, `CmsHead` and `PreviewBridge`, tag helpers `<cms-rich-text>`, `<cms-img>` and `<cms-head>`, configuration under `FluentCms:Rendering`.
-3. **Is its public API frozen at 1.2.0?** Recommended: yes, under semantic versioning with public API files and package validation from 1.2.0, as `FluentCMS.Client`, with a deliberately small surface, rather than a preview package on a version of its own.
-4. **Does rich text render from the stored JSON in the frontend, or from `richText=html`?** Recommended: from the JSON, with components for custom blocks and the URL rule of the host.
-5. **How does a frontend get `srcset` URLs?** Recommended: the media plugin signs a ladder of widths per image, `responsiveWidths` (320, 640, 960, 1280, 1920 by default), answered as `urls.sources`, and both clients gain `Sources` additively.
-6. **Does FluentCMS ship a standard `Seo` content component?** Recommended: no, not in 1.2.0; `CmsHead` takes explicit parameters that each page maps from its own fields.
-7. **Where do a sitemap's sites and locales come from?** Recommended: the app's configuration, one site per app, with no new Delivery route in 1.2.0.
-8. **Are Razor tag helpers in 1.2.0?** Recommended: yes, as thin wrappers that render the same components, in the last build issue, so they can slip to 1.3.0 without holding the rest.
-9. **When does `starter-blazor` move to the package?** Recommended: in its own repository after 1.2.0 is published, replacing its renderer, image component and preview code; `starter-nextjs` takes `urls.sources` only.
+The maintainer answered the open questions on 2026-12-17, each as recommended.
+
+1. **Where it runs in 1.2.0:** in a frontend app only, as `FluentCMS.Rendering` on `FluentCMS.Client`. In-host rendering is left for later, on the same components.
+2. **Names:** package and namespace `FluentCMS.Rendering`; components `CmsRichText`, `CmsImage`, `CmsHead` and `PreviewBridge`; tag helpers `<cms-rich-text>`, `<cms-img>` and `<cms-head>`; configuration under `FluentCms:Rendering`.
+3. **Public API:** frozen from 1.2.0 under semantic versioning, with public API files and package validation, as `FluentCMS.Client`.
+4. **Rich text:** rendered from the stored JSON, not from `richText=html`.
+5. **`srcset`:** the media plugin signs a ladder of widths, `responsiveWidths`, answered as `urls.sources`; both clients gain `Sources`.
+6. **`Seo` component:** none in 1.2.0; `CmsHead` takes explicit parameters.
+7. **Sitemap sites and locales:** from the app's configuration, with no new Delivery route.
+8. **Tag helpers:** in 1.2.0, as the last build issue.
+9. **`starter-blazor`:** moves to the package in its own repository after 1.2.0 is published.
 
 ## Build issues
 
