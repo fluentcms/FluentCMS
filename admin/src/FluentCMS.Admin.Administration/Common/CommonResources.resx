@@ -132,6 +132,30 @@
   <data name="Common.Sessions.NoTime" xml:space="preserve">
     <value>Sign-in time unknown</value>
   </data>
+  <data name="Common.Sessions.EndAll" xml:space="preserve">
+    <value>End all sessions</value>
+  </data>
+  <data name="Common.Sessions.EndAllTitle" xml:space="preserve">
+    <value>End all sessions?</value>
+  </data>
+  <data name="Common.Sessions.EndAllText" xml:space="preserve">
+    <value>Every session of {0}, in every app, ends at its next request. {0} signs in again to go on there; the account stays active.</value>
+  </data>
+  <data name="Common.Sessions.EndAllTextOwn" xml:space="preserve">
+    <value>Every other session of yours, in every app, ends at its next request. This sign-in stays.</value>
+  </data>
+  <data name="Common.Sessions.EndAllConfirm" xml:space="preserve">
+    <value>End all sessions</value>
+  </data>
+  <data name="Common.Sessions.EndedAll" xml:space="preserve">
+    <value>The sessions of {0} were ended.</value>
+  </data>
+  <data name="Common.Sessions.EndedAllOwn" xml:space="preserve">
+    <value>Your other sessions were ended.</value>
+  </data>
+  <data name="Common.Sessions.EndAllFailed" xml:space="preserve">
+    <value>The sessions could not be ended. Try again.</value>
+  </data>
   <data name="Common.Logins.RemoveTitle" xml:space="preserve">
     <value>Remove the login?</value>
   </data>

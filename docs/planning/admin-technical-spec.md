@@ -663,7 +663,7 @@ Rows 3.16, 4.2 to 4.9, 4.14 (activity queryable), 8.14 (plugin permissions in ro
 
 | Endpoint | Use | Status |
 | --- | --- | --- |
-| `GET /users` (`search`), `GET` and `PATCH /users/{id}`, `POST /users/{id}/deactivate`, `/reactivate`, `PUT` and `DELETE /users/{id}/roles/{roleId}`, `GET /users/{id}/sessions`, `DELETE /users/{id}/sessions/{sessionId}`, `GET /users/{id}/logins`, `DELETE /users/{id}/logins/{provider}`, `POST /users/{id}/two-factor/reset` | users | exist |
+| `GET /users` (`search`), `GET` and `PATCH /users/{id}`, `POST /users/{id}/deactivate`, `/reactivate`, `PUT` and `DELETE /users/{id}/roles/{roleId}`, `GET /users/{id}/sessions`, `DELETE /users/{id}/sessions` and `/sessions/{sessionId}`, `GET /users/{id}/logins`, `DELETE /users/{id}/logins/{provider}`, `POST /users/{id}/two-factor/reset` | users | exist |
 | `GET` and `POST /invitations`, `DELETE /invitations/{id}` | invitations | exist |
 | `GET` and `POST /roles`, `GET`, `PUT` and `DELETE /roles/{id}`, `GET /permissions`, `GET /permissions/row-rules` | roles | exist |
 | `GET` and `POST /api-keys`, `GET` and `DELETE /api-keys/{id}`, `POST /api-keys/{id}/expire`, `/rotate`, `PUT /api-keys/{id}/allowed-addresses` | keys | exist |

@@ -167,6 +167,76 @@ public sealed class UserPageTests : UsersTestContext
     }
 
     [Fact]
+    public void AllSessionsOfAUserAreEndedAfterAQuestionThatNamesIt()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = Created });
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "shop", ["clientName"] = "Shop", ["createdAt"] = Created });
+        var app = Show(Grace);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").Length.ShouldBe(2));
+
+        app.Settle();
+        Button(Card(app, "Sessions"), "End all sessions").Click();
+        Bodies(HttpMethod.Delete, $"users/{Grace:D}/sessions").ShouldBeEmpty();
+        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every session of grace, in every app, ends at its next request.");
+        Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The sessions of grace were ended."));
+        Bodies(HttpMethod.Delete, $"users/{Grace:D}/sessions").ShouldHaveSingleItem();
+        app.WaitForAssertion(() => Card(app, "Sessions").TextContent.ShouldContain("The user is signed in nowhere."));
+        Card(app, "Sessions").QuerySelectorAll("button").ShouldBeEmpty();
+        UserOf(Grace)["deactivatedAt"].ShouldBeNull();
+    }
+
+    // The server keeps the session the caller's request came with, so the action shows while another is listed and says so.
+    [Fact]
+    public void TheCallersOwnUserIsNotOfferedTheEndOfAllSessionsWithThisOneAlone()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = Created });
+        var app = Show(Ada);
+
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
+        Card(app, "Sessions").QuerySelectorAll("button").Select(button => button.TextContent.Trim()).ShouldNotContain("End all sessions");
+    }
+
+    [Fact]
+    public void TheCallersOwnUserEndsItsOtherSessionsAndKeepsThisSignIn()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = Created });
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "shop", ["clientName"] = "Shop", ["createdAt"] = Created });
+        var app = Show(Ada);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").Length.ShouldBe(2));
+
+        app.Settle();
+        Button(Card(app, "Sessions"), "End all sessions").Click();
+        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every other session of yours, in every app, ends at its next request. This sign-in stays.");
+        Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Your other sessions were ended."));
+        Bodies(HttpMethod.Delete, $"users/{Ada:D}/sessions").ShouldHaveSingleItem();
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
+        Card(app, "Sessions").QuerySelectorAll("button").Select(button => button.TextContent.Trim()).ShouldNotContain("End all sessions");
+    }
+
+    [Fact]
+    public void AnEndOfAllSessionsAboveTheCallersReachIsRefusedInTheSessionsCard()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = Created });
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path == $"users/{Grace:D}/sessions" ? Problem(HttpStatusCode.Forbidden, "FCMS3103") : null;
+        var app = Show(Grace);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
+
+        app.Settle();
+        Button(Card(app, "Sessions"), "End all sessions").Click();
+        Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "Sessions"))
+            .ShouldBe("Not changed: the user holds a role that gives a permission you do not hold. A change of a user needs every grant of its roles."));
+        OnRenderer(() => Dialog(app, "sessions-end-all-dialog").Instance.Open).ShouldBeFalse();
+        Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem();
+        Toasts(app).ShouldNotContain("The sessions of grace were ended.");
+    }
+
+    [Fact]
     public void TwoSessionsOfOneAppInOneMinuteShowTheirSecondsAndOthersDoNot()
     {
         Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = "2026-11-02T08:00:10+00:00" });
@@ -184,7 +254,7 @@ public sealed class UserPageTests : UsersTestContext
         times.Count(time => time.Contains(At(9, 30, 0, "T"), StringComparison.Ordinal)).ShouldBe(0);
         times.Count(time => time.Contains(At(9, 30, 0, "t"), StringComparison.Ordinal)).ShouldBe(1);
         times.Count(time => time.Contains(At(8, 0, 20, "T"), StringComparison.Ordinal)).ShouldBe(0);
-        Card(app, "Sessions").QuerySelectorAll("button").Select(button => button.TextContent.Trim()).Distinct().Count().ShouldBe(4);
+        Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item button").Select(button => button.TextContent.Trim()).Distinct().Count().ShouldBe(4);
 
         app.Settle();
         Card(app, "Sessions").QuerySelectorAll("button").First(button => button.TextContent.Contains(At(8, 0, 40, "T"), StringComparison.Ordinal)).Click();

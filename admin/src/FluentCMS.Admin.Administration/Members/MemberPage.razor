@@ -149,6 +149,7 @@ else
                    after one. *@
                 <SessionsCard @key="@($"sessions-{Id}")" @ref="sessions" Texts="@L" Prefix="Members.Sessions" Owner="@L["Members.Detail.Owner"]"
                               Read="@ReadSessionsAsync" End="@((session, token) => Api.RevokeMemberSessionAsync(Id, session, token))"
+                              EndAll="@(token => Api.EndMemberSessionsAsync(Id, token))" Person="@MemberTexts.Named(member, L)"
                               Refusal="@SessionRefusal" ReadsAgain="@(failure => MemberProblems.Has(failure, MemberProblems.SessionNotFound))" />
                 <LoginsCard @key="@($"logins-{Id}")" Texts="@L" Prefix="Members.Logins" Owner="@L["Members.Detail.Owner"]"
                             Read="@ReadLoginsAsync" Remove="@((provider, token) => Api.RemoveMemberLoginAsync(Id, provider, token))"

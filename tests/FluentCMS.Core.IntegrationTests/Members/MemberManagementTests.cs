@@ -37,6 +37,7 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
             (HttpMethod.Post, $"members/{member.Id:D}/reactivate", null),
             (HttpMethod.Get, $"members/{member.Id:D}/sessions", null),
             (HttpMethod.Delete, $"members/{member.Id:D}/sessions/{Guid.NewGuid():D}", null),
+            (HttpMethod.Delete, $"members/{member.Id:D}/sessions", null),
             (HttpMethod.Put, $"members/{member.Id:D}/groups/{fixture.Gold:D}", null),
             (HttpMethod.Delete, $"members/{member.Id:D}/groups/{fixture.Gold:D}", null),
             (HttpMethod.Delete, $"members/{member.Id:D}", null),
@@ -339,6 +340,35 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
         (await fixture.ManageAsync(HttpMethod.Get, $"users/{member.Id:D}")).Status.ShouldBe(HttpStatusCode.NotFound);
         var admin = await fixture.Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
         (await fixture.ManageAsync(HttpMethod.Get, $"members/{admin.Id:D}")).Status.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // Every session and token of the member ends in one call, as one row; ending none is no error and writes none. The member
+    // stays active.
+    [Fact]
+    public async Task AnAdministratorEndsEverySessionOfAMemberAtOnce()
+    {
+        var member = await fixture.Host.CreateMemberAsync(cancellationToken: Token);
+        var path = $"members/{member.Id:D}/sessions";
+        (await fixture.ManageAsync(HttpMethod.Delete, path)).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await fixture.ActivityAsync("member.sessions_ended", member.Id.ToString("D"))).ShouldBeEmpty();
+
+        var first = await fixture.Host.SignInAsync(member);
+        var second = await fixture.Host.SignInAsync(member);
+        using var client = fixture.Bearer(second.AccessToken);
+        (await fixture.ManageAsync(HttpMethod.Get, path)).Json["items"]!.AsArray().Count.ShouldBe(2);
+
+        (await fixture.ManageAsync(HttpMethod.Delete, path)).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await fixture.MembersAsync(HttpMethod.Get, "me", client: client)).Status.ShouldBe(HttpStatusCode.Unauthorized);
+        (await fixture.RefreshAsync(first.RefreshToken!, FluentCmsTestHost.OAuthMemberClientId)).Status.ShouldBe(HttpStatusCode.BadRequest);
+        (await fixture.ManageAsync(HttpMethod.Get, path)).Json["items"]!.AsArray().ShouldBeEmpty();
+        (await fixture.ManageAsync(HttpMethod.Get, $"members/{member.Id:D}")).Json["deactivatedAt"].ShouldBeNull();
+
+        var ended = (await fixture.ActivityAsync("member.sessions_ended", member.Id.ToString("D"))).ShouldHaveSingleItem();
+        ended.ActorType.ShouldBe(PrincipalKind.AdminUser);
+        Details(ended.Details)["reason"].ShouldBe(SessionEndReasons.Revoked);
+        Details(ended.Details).GetValueOrDefault("session").ShouldBeNull();
+
+        (await fixture.ManageAsync(HttpMethod.Delete, $"members/{Guid.NewGuid():D}/sessions")).Status.ShouldBe(HttpStatusCode.NotFound);
     }
 
     // The end of every session of a member is a row of the administrator with its reason only when a session was live

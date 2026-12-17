@@ -39,7 +39,7 @@ public sealed class UsersContractTests
 
         // The search the list sends, the routes that answer no content, and the members of the bodies the pages send.
         Parameters(paths, "users", "get").ShouldContain("search");
-        (string Path, string Method)[] empty = [("users/{id}/sessions/{sessionId}", "delete"), ("users/{id}/logins/{provider}", "delete"), ("invitations/{id}", "delete")];
+        (string Path, string Method)[] empty = [("users/{id}/sessions", "delete"), ("users/{id}/sessions/{sessionId}", "delete"), ("users/{id}/logins/{provider}", "delete"), ("invitations/{id}", "delete")];
         foreach (var (path, method) in empty)
         {
             paths[Prefix + path]?[method]?["responses"]?["204"].ShouldNotBeNull($"{method} {path}");

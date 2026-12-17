@@ -175,6 +175,14 @@ public abstract class UsersTestContext : AdminTestContext
             case ["roles", var role] when method == HttpMethod.Delete:
                 user["roles"]!.AsArray().Remove(user["roles"]!.AsArray().Single(held => (Guid)held!["id"]! == Guid.Parse(role)));
                 break;
+            case ["sessions"] when method == HttpMethod.Delete:
+                // The server keeps the session of the caller's own request, here the first one listed.
+                foreach (var ended in Sessions.Skip(target == Management.UserId ? 1 : 0).ToList())
+                {
+                    Sessions.Remove(ended);
+                }
+
+                return NoContent();
             case ["sessions"]:
                 return Json(new JsonObject { ["items"] = Sessions.DeepClone() });
             case ["logins"]:

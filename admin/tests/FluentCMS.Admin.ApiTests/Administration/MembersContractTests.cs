@@ -47,7 +47,7 @@ public sealed class MembersContractTests
         }
 
         (string Path, string Method)[] empty =
-            [("members/{id}", "delete"), ("members/{id}/sessions/{sessionId}", "delete"), ("members/{id}/logins/{provider}", "delete"), ("member-groups/{id}", "delete")];
+            [("members/{id}", "delete"), ("members/{id}/sessions", "delete"), ("members/{id}/sessions/{sessionId}", "delete"), ("members/{id}/logins/{provider}", "delete"), ("member-groups/{id}", "delete")];
         foreach (var (path, method) in empty)
         {
             paths[Prefix + path]?[method]?["responses"]?["204"].ShouldNotBeNull($"{method} {path}");

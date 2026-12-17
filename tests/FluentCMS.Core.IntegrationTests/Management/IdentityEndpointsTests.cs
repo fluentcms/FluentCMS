@@ -634,6 +634,81 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         ended.Details!.ShouldNotContain(client.DefaultRequestHeaders.Authorization!.Parameter!);
     }
 
+    // Every session of the user ends in one call, as one row; ending none is no error and writes none. The user stays active.
+    [Fact]
+    public async Task EverySessionOfAUserIsEndedAtOnce()
+    {
+        var user = await fixture.Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: TestContext.Current.CancellationToken);
+        var path = $"users/{user.Id:D}/sessions";
+        (await fixture.DeleteAsync(path)).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await SessionsEndedAsync(user.Id)).ShouldBeEmpty();
+
+        using var first = await fixture.Host.AsUserAsync(user);
+        using var second = await fixture.Host.AsUserAsync(user);
+        (await fixture.GetAsync(path)).Json["items"]!.AsArray().Count.ShouldBe(2);
+
+        (await fixture.DeleteAsync(path)).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await fixture.GetAsync("me", first)).Status.ShouldBe(HttpStatusCode.Unauthorized);
+        (await fixture.GetAsync("me", second)).Status.ShouldBe(HttpStatusCode.Unauthorized);
+        (await fixture.GetAsync(path)).Json["items"]!.AsArray().ShouldBeEmpty();
+        (await fixture.GetAsync($"users/{user.Id:D}")).Json["deactivatedAt"].ShouldBeNull();
+
+        var ended = await SessionEndedAsync(user.Id);
+        ended.ActorType.ShouldBe(PrincipalKind.AdminUser);
+        ended.ActorId.ShouldNotBe(user.Id);
+        Details(ended)["reason"].ShouldBe(SessionEndReasons.Revoked);
+        Details(ended).GetValueOrDefault("session").ShouldBeNull();
+
+        var unknown = await fixture.DeleteAsync($"users/{Guid.NewGuid():D}/sessions");
+        unknown.Status.ShouldBe(HttpStatusCode.NotFound);
+        unknown.Json["code"]!.GetValue<string>().ShouldBe("FCMS3046");
+    }
+
+    // Ending them needs users.manage and every grant of the user's roles, as ending one does.
+    [Fact]
+    public async Task EndingEverySessionOfAUserIsRefusedWithoutTheReachOverIt()
+    {
+        var user = await fixture.Host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: TestContext.Current.CancellationToken);
+        using var session = await fixture.Host.AsUserAsync(user);
+        using var outsider = await fixture.ClientWithAsync(CorePermissions.RolesManage);
+        using var manager = await fixture.ClientWithAsync(CorePermissions.UsersManage);
+        using var visitor = fixture.Host.CreateSecureClient();
+        var path = $"users/{user.Id:D}/sessions";
+
+        foreach (var caller in (HttpClient[])[outsider, manager])
+        {
+            var refused = await fixture.DeleteAsync(path, caller);
+            refused.Status.ShouldBe(HttpStatusCode.Forbidden);
+            refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS3103");
+        }
+
+        (await fixture.DeleteAsync(path, visitor)).Status.ShouldBe(HttpStatusCode.Unauthorized);
+        (await fixture.GetAsync("me", session)).Status.ShouldBe(HttpStatusCode.OK);
+        (await SessionsEndedAsync(user.Id)).ShouldBeEmpty();
+    }
+
+    // A caller who ends its own keeps the session its request came with, so the admin it works in stays signed in.
+    [Fact]
+    public async Task ACallerWhoEndsItsOwnSessionsKeepsTheOneItCallsWith()
+    {
+        var user = await fixture.Host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: TestContext.Current.CancellationToken);
+        using var other = await fixture.Host.AsUserAsync(user);
+        using var self = await fixture.Host.AsUserAsync(user);
+        var path = $"users/{user.Id:D}/sessions";
+        (await fixture.GetAsync("me/sessions", self)).Json["items"]!.AsArray().Count.ShouldBe(2);
+
+        (await fixture.DeleteAsync(path, self)).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await fixture.GetAsync("me", self)).Status.ShouldBe(HttpStatusCode.OK);
+        (await fixture.GetAsync("me", other)).Status.ShouldBe(HttpStatusCode.Unauthorized);
+        (await fixture.GetAsync(path, self)).Json["items"]!.AsArray().ShouldHaveSingleItem();
+
+        (await fixture.DeleteAsync(path, self)).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await fixture.GetAsync("me", self)).Status.ShouldBe(HttpStatusCode.OK);
+        var ended = (await SessionsEndedAsync(user.Id)).ShouldHaveSingleItem();
+        ended.ActorId.ShouldBe(user.Id);
+        Details(ended)["reason"].ShouldBe(SessionEndReasons.Revoked);
+    }
+
     // A new security stamp ends every session of the user, and is a row of the administrator with its reason only when a
     // session was live (#3207, #3531): another change of the stamp, a removed login and a deactivation.
     [Fact]

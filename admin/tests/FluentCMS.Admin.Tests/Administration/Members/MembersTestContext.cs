@@ -50,6 +50,9 @@ public abstract class MembersTestContext : AdminTestContext
 
     internal JsonArray Members { get; } = [];
 
+    // The sessions of whichever member is read.
+    internal JsonArray Sessions { get; } = [];
+
     private protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
     internal static JsonObject Role(Guid id, Guid? site, string name) =>
@@ -197,7 +200,12 @@ public abstract class MembersTestContext : AdminTestContext
             case ["groups", var group] when method == HttpMethod.Delete:
                 found["groups"]!.AsArray().Remove(found["groups"]!.AsArray().Single(held => (Guid)held!["id"]! == Guid.Parse(group)));
                 break;
-            case ["sessions"] or ["logins"]:
+            case ["sessions"] when method == HttpMethod.Delete:
+                Sessions.Clear();
+                return NoContent();
+            case ["sessions"]:
+                return Json(new JsonObject { ["items"] = Sessions.DeepClone() });
+            case ["logins"]:
                 return Json(new JsonObject { ["items"] = new JsonArray() });
             default:
                 return null;

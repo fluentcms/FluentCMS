@@ -133,6 +133,7 @@ else
                 @* A new security stamp ends every session of the user, so the card reads them again after one. *@
                 <SessionsCard @key="@($"sessions-{Id}")" @ref="sessions" Texts="@L" Prefix="Users.Sessions" Owner="@user.UserName"
                               Read="@ReadSessionsAsync" End="@((session, token) => Api.RevokeSessionAsync(Id, session, token))"
+                              EndAll="@(token => Api.EndSessionsAsync(Id, token))" KeepsCurrent="@Self"
                               Refusal="@SessionRefusal" ReadsAgain="@(failure => UserProblems.Has(failure, UserProblems.SessionNotFound))" />
                 <LoginsCard @key="@($"logins-{Id}")" Texts="@L" Prefix="Users.Logins" Owner="@user.UserName"
                             Read="@ReadLoginsAsync" Remove="@((provider, token) => Api.RemoveLoginAsync(Id, provider, token))"
