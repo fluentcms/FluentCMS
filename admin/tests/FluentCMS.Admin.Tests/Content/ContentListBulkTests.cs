@@ -276,7 +276,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         var group = app.Find(".fl-toolbar--selection .fl-toolbar__group");
         group.Children.Where(child => child.LocalName == "button").Select(button => button.TextContent.Trim())
             .ShouldBe([Text("Content.Bulk.Publish"), Text("Content.Bulk.Unpublish"), Text("Content.Bulk.Delete"), Text("Content.Bulk.More")]);
-        app.FindAll("#bulk-menu button").Select(item => (item.TextContent.Trim(), item.GetAttribute("role"))).ShouldBe([("Approve", "menuitem"), ("Throw", "menuitem")]);
+        app.FindAll("#bulk-menu button").Select(item => (item.TextContent.Trim(), item.GetAttribute("role"), item.GetAttribute("aria-haspopup"))).ShouldBe([("Approve", "menuitem", "dialog"), ("Throw", "menuitem", "dialog")]);
         var selected = Checked(app);
 
         app.Settle();
