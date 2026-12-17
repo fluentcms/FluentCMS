@@ -39,6 +39,7 @@ internal static class IdentityEndpoints
         users.MapPut("/{id}/roles/{roleId}", AddRoleAsync).Produces<UserInfo>();
         users.MapDelete("/{id}/roles/{roleId}", RemoveRoleAsync).Produces<UserInfo>();
         users.MapGet("/{id}/sessions", SessionsAsync).Produces<ItemList<UserSession>>();
+        users.MapDelete("/{id}/sessions", EndSessionsAsync).Produces(StatusCodes.Status204NoContent);
         users.MapDelete("/{id}/sessions/{sessionId}", RevokeSessionAsync).Produces(StatusCodes.Status204NoContent);
         users.MapGet("/{id}/logins", LoginsAsync).Produces<ItemList<UserLogin>>();
         users.MapDelete("/{id}/logins/{provider}", RemoveLoginAsync).Produces(StatusCodes.Status204NoContent);
@@ -124,6 +125,13 @@ internal static class IdentityEndpoints
     {
         ManagementQuery.Only(httpContext.Request);
         return AdminJson.Items(await users.SessionsAsync(ManagementQuery.RouteId(id, nameof(id)), httpContext.RequestAborted));
+    }
+
+    private static async Task<IResult> EndSessionsAsync(string id, HttpContext httpContext, [FromServices] UserAdministration users)
+    {
+        ManagementQuery.Only(httpContext.Request);
+        await users.EndSessionsAsync(ManagementQuery.RouteId(id, nameof(id)), httpContext.RequestAborted);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> RevokeSessionAsync(string id, string sessionId, HttpContext httpContext, [FromServices] UserAdministration users)

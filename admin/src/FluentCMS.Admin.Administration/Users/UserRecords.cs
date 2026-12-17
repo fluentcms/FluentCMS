@@ -128,6 +128,9 @@ internal static class UsersApi
     public static async Task<IReadOnlyList<UserSessionRecord>> GetSessionsAsync(this IManagementApi api, Guid id, CancellationToken cancellationToken) =>
         (await api.SendAsync(new ApiRequest(HttpMethod.Get, User(id) + "/sessions"), UsersJsonContext.Default.ItemListUserSessionRecord, cancellationToken)).Value.Items;
 
+    public static Task EndSessionsAsync(this IManagementApi api, Guid id, CancellationToken cancellationToken) =>
+        api.SendAsync(new ApiRequest(HttpMethod.Delete, User(id) + "/sessions"), cancellationToken);
+
     public static Task RevokeSessionAsync(this IManagementApi api, Guid id, Guid session, CancellationToken cancellationToken) =>
         api.SendAsync(new ApiRequest(HttpMethod.Delete, $"{User(id)}/sessions/{session:D}"), cancellationToken);
 

@@ -189,6 +189,42 @@ public sealed class MemberPageTests : MembersTestContext
         OnRenderer(() => Dialog(app, "delete-dialog").Instance.Open).ShouldBeFalse();
     }
 
+    [Fact]
+    public void AllSessionsOfAMemberAreEndedAfterAQuestionThatNamesIt()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "shop", ["clientName"] = "Shop", ["createdAt"] = Created });
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "app", ["clientName"] = "App", ["createdAt"] = Created });
+        var app = Show(Ada);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").Length.ShouldBe(2));
+
+        app.Settle();
+        Button(Card(app, "Sessions"), "End all sessions").Click();
+        Bodies(HttpMethod.Delete, $"members/{Ada:D}/sessions").ShouldBeEmpty();
+        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every session of Ada (ada@example.com), in every app, ends at its next request.");
+        Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The sessions of Ada (ada@example.com) were ended."));
+        Bodies(HttpMethod.Delete, $"members/{Ada:D}/sessions").ShouldHaveSingleItem();
+        app.WaitForAssertion(() => Card(app, "Sessions").TextContent.ShouldContain("The member is signed in nowhere."));
+        Card(app, "Sessions").QuerySelectorAll("button").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AFailedEndOfAllSessionsIsTheAlertOfTheSessionsCard()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "shop", ["clientName"] = "Shop", ["createdAt"] = Created });
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path == $"members/{Ada:D}/sessions" ? Problem(HttpStatusCode.InternalServerError, "FCMS0001") : null;
+        var app = Show(Ada);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
+
+        app.Settle();
+        Button(Card(app, "Sessions"), "End all sessions").Click();
+        Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "Sessions")).ShouldBe("The sessions could not be ended. Try again."));
+        Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem();
+    }
+
     private static string[] GroupNames(IRenderedComponent<AdminApp> app) =>
         [.. Card(app, "Groups").QuerySelectorAll(".fl-sortable-list__content .fl-avatar__text > span").Select(item => item.TextContent)];
 

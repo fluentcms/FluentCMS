@@ -166,13 +166,18 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
     }
 
     // Every valid session of the user, with its tokens, so that its access tokens stop at once too. Returns how many ended.
-    public async Task<int> RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    public Task<int> RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        RevokeAllAsync(userId, keep: null, cancellationToken);
+
+    // The same, but for the session keep, as the one the caller's own request came with.
+    public async Task<int> RevokeAllAsync(Guid userId, string? keep, CancellationToken cancellationToken)
     {
         List<string> ids = [];
         await foreach (var authorization in authorizations.FindBySubjectAsync(userId.ToString("D"), cancellationToken))
         {
             if (await authorizations.HasStatusAsync(authorization, Statuses.Valid, cancellationToken)
-                && await authorizations.GetIdAsync(authorization, cancellationToken) is { } id)
+                && await authorizations.GetIdAsync(authorization, cancellationToken) is { } id
+                && !string.Equals(id, keep, StringComparison.OrdinalIgnoreCase))
             {
                 ids.Add(id);
             }

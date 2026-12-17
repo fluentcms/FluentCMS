@@ -3,14 +3,16 @@
    area under Prefix (Heading, Loading, Failed, TryAgain, None, UnknownApp, End, EndWhich, EndWhichStarted, Ended,
    EndFailed) and what each refusal of the server says; a refusal stays in the card's alert until the next action. The
    sign-in time wraps rather than being cut, so that two sessions of one client stay apart at narrow widths, and it has seconds
-   where two sessions of one client would otherwise read the same (#3986). *@
+   where two sessions of one client would otherwise read the same (#3986). With EndAll, "End all sessions" in the header ends
+   every session after a question that names the person (#4168); on the caller's own user the server keeps the session of this
+   tab, so the action shows only while another is listed. *@
 @implements IDisposable
 @inject FormatService Formats
 @inject IFlToastService Toasts
 @inject IStringLocalizer<CommonResources> Common
 @inject IStringLocalizer<AdminResources> Admin
 
-<FlCard Title="@Text("Heading")" aria-busy="@(state == SectionState.Loading ? "true" : null)">
+<FlCard Title="@Text("Heading")" aria-busy="@(state == SectionState.Loading ? "true" : null)" Actions="@EndAllAction">
     @if (problem is not null || ShowsIntro)
     {
         <div class="fl-card__intro fl-stack fl-stack--gap-4">
@@ -67,10 +69,18 @@
 <ConfirmDialog Id="@($"{IdStem}-end-session-dialog")" Open="@(asking is not null)" Title="@Common["Common.Sessions.EndTitle"]"
                Text="@Question" Confirm="@Common["Common.Sessions.EndConfirm"]" Busy="@busy" OnCancel="@(() => asking = null)" OnConfirm="EndAsync" />
 
+@if (EndAll is not null)
+{
+    <ConfirmDialog Id="@($"{IdStem}-end-all-dialog")" Open="@askingAll" Title="@Common["Common.Sessions.EndAllTitle"]"
+                   Text="@(KeepsCurrent ? Common["Common.Sessions.EndAllTextOwn"] : Common["Common.Sessions.EndAllText", Person ?? Owner])"
+                   Confirm="@Common["Common.Sessions.EndAllConfirm"]" Busy="@busy" OnCancel="@(() => askingAll = false)" OnConfirm="EndAllAsync" />
+}
+
 @code {
     private IReadOnlyList<SessionItem> sessions = [];
     private SectionState state = SectionState.Loading;
     private SessionItem? asking;
+    private bool askingAll;
     private string? problem;
     private FlTone problemTone = FlTone.Danger;
     private bool busy;
@@ -97,6 +107,18 @@
 
     [Parameter, EditorRequired]
     public Func<Guid, CancellationToken, Task> End { get; set; } = null!;
+
+    // Ends every session of the owner; without it the card offers no "End all sessions".
+    [Parameter]
+    public Func<CancellationToken, Task>? EndAll { get; set; }
+
+    // The name the question of EndAll gives the owner, where Owner is a word such as "The member"; Owner by default.
+    [Parameter]
+    public string? Person { get; set; }
+
+    // The owner is the caller, whose session of this tab the server keeps when it ends them all.
+    [Parameter]
+    public bool KeepsCurrent { get; set; }
 
     // What a refusal of End says in the card's alert; null for one the card names as a failure.
     [Parameter]
@@ -125,6 +147,10 @@
     private string Question => asking is not { } session ? " "
         : session.CreatedAt is { } created ? Common["Common.Sessions.EndText", Name(session), Moment(session, created), Owner]
         : Common["Common.Sessions.EndTextNoTime", Name(session), Owner];
+
+    private RenderFragment? EndAllAction => EndAll is not null && state == SectionState.Ready && sessions.Count > (KeepsCurrent ? 1 : 0)
+        ? @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.LogOut" aria-haspopup="dialog" Disabled="@busy" OnClick="AskAll">@Common["Common.Sessions.EndAll"]</FlButton>
+        : null;
 
     protected override Task OnInitializedAsync() => ReloadAsync();
 
@@ -162,6 +188,46 @@
     }
 
     private void Ask(SessionItem session) => (asking, problem) = (session, null);
+
+    private void AskAll() => (askingAll, problem) = (true, null);
+
+    private async Task EndAllAsync()
+    {
+        if (busy || !askingAll || EndAll is null)
+        {
+            return;
+        }
+
+        busy = true;
+        var ended = false;
+        try
+        {
+            await EndAll(Closing);
+            ended = true;
+            Toasts.Show(new FlToastMessage
+            {
+                Title = KeepsCurrent ? Common["Common.Sessions.EndedAllOwn"] : Common["Common.Sessions.EndedAll", Person ?? Owner],
+                Tone = FlTone.Success,
+            });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (CommonProblems.IsFailure(failure))
+        {
+            (problem, problemTone) = (Refusal(failure) ?? Common["Common.Sessions.EndAllFailed"], FlTone.Danger);
+        }
+        finally
+        {
+            (busy, askingAll) = (false, false);
+        }
+
+        if (ended)
+        {
+            await ReloadAsync();
+        }
+    }
 
     private async Task EndAsync()
     {

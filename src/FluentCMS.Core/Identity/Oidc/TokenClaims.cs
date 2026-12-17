@@ -115,6 +115,7 @@ internal static class TokenClaims
         Add(identity, CmsClaimTypes.ClientId, token.GetClaim(Claims.ClientId) ?? token.GetPresenters().FirstOrDefault());
         Add(identity, CmsClaimTypes.ClientRole, token.GetClaim(CmsClaimTypes.ClientRole));
         Add(identity, CmsClaimTypes.AuthenticationTime, token.GetClaim(Claims.AuthenticationTime));
+        Add(identity, CmsClaimTypes.Session, token.GetAuthorizationId());
 
         var scopes = token.GetScopes();
         Add(identity, CmsClaimTypes.Scope, scopes.IsDefaultOrEmpty ? null : string.Join(' ', scopes));
