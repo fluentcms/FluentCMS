@@ -15,7 +15,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## After 1.0.0
 
-- **The rendering plugin**: Blazor components and Razor tag helpers for rich text, image URLs, the SEO head, draft preview, a sitemap and robots, in the first minor releases ([locked decisions](docs/planning/specification/00-scope-tiers-locked-decisions.md#locked-decisions), and the sequencing note of the [decisions log](docs/planning/specification/12-decisions-log.md)).
+- **The rendering plugin**: `FluentCMS.Rendering`, Blazor components and Razor tag helpers for a frontend app on `FluentCMS.Client`, for rich text, image URLs, the SEO head, draft preview, a sitemap and robots, in 1.2.0 ([ADR 0013](docs/decisions/0013-rendering-plugin.md), [locked decisions](docs/planning/specification/00-scope-tiers-locked-decisions.md#locked-decisions), and the sequencing note of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Approval workflows**: stages per content type, transitions per role and a required stage before publishing, in the first minor releases (row 6.12 of the [specification](docs/planning/specification/06-publishing-workflow-versioning.md), and the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Live updates over SignalR**, such as document locks and job progress, where the first release polls (decision 16 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Row rules written as JSON**, beside the C# predicates of the first release (decision 32 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
