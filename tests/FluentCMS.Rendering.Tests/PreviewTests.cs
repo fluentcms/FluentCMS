@@ -1,0 +1,667 @@
+using System.Buffers.Text;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using FluentCMS.Client;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Rendering.Tests;
+
+public sealed class PreviewTests : IDisposable
+{
+    private const string AdminOrigin = "https://cms.example.com";
+    private const string DeliveryKey = "delivery-key-0123456789";
+
+    private static readonly Guid Id = Guid.Parse("0b0e2c55-6f2a-4d4e-9d7a-2f5a7d0e1a01");
+    private static readonly DateTimeOffset Now = new(2026, 12, 18, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly FakeHost host = new();
+    private readonly CapturingLogger log = new();
+
+    public void Dispose()
+    {
+        host.Dispose();
+        log.Dispose();
+    }
+
+    [Fact]
+    public async Task StartSetsTheCookieAndRedirectsToTheDraftsRoute()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, status = "draft", locale = "en", slug = "draft-slug" });
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={token}&slug=other");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status303SeeOther);
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/draft-slug");
+        context.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+
+        var request = host.Requests.ShouldHaveSingleItem();
+        request.Uri.ShouldBe($"https://cms.example.com/api/delivery/v1/article/{Id}?fields=slug&status=draft&locale=en");
+        request.Authorization.ShouldBe($"Preview {token}");
+    }
+
+    [Fact]
+    public async Task TheCookieIsHttpOnlySecureSameSiteNonePartitionedAndEndsWithTheToken()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={token}");
+
+        var cookie = context.Response.Headers.SetCookie.ToString();
+        cookie.ShouldStartWith("__Host-fluentcms-preview=");
+        var attributes = cookie.Split("; ").Skip(1).Select(attribute => attribute.ToLowerInvariant()).ToList();
+        attributes.ShouldBe(["max-age=600", "path=/", "secure", "samesite=none", "httponly", "partitioned"], ignoreOrder: true);
+        cookie.ShouldNotContain(token);
+    }
+
+    [Fact]
+    public async Task TheCookieHoldsTheTokenAndTheEntryForThePreviewContext()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        var token = Token(Now.AddMinutes(10));
+        var started = await StartAsync($"type=article&id={Id}&locale=en&token={token}");
+
+        var preview = PreviewContextOf(CookieOf(started), "/en/articles/a");
+
+        preview.IsActive.ShouldBeTrue();
+        preview.Entry.ShouldNotBeNull().Type.ShouldBe("article");
+        preview.Entry.Id.ShouldBe(Id);
+        preview.Entry.Locale.ShouldBe("en");
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "FCMS3028")]
+    [InlineData(HttpStatusCode.Unauthorized, null)]
+    [InlineData(HttpStatusCode.Forbidden, null)]
+    [InlineData(HttpStatusCode.BadRequest, "FCMS3028")]
+    [InlineData(HttpStatusCode.NotFound, "FCMS2001")]
+    public async Task ARefusedTokenAnswers401WithoutACookie(HttpStatusCode status, string? code)
+    {
+        host.Answer = _ => Problem(status, code);
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
+        Body(context).ShouldContain("refused");
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        context.Response.Headers.Location.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("document")]
+    [InlineData("empty")]
+    [InlineData(null)]
+    public async Task AStartOutsideAFrameIsRefused(string? fetchDest)
+    {
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", fetchDest);
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status403Forbidden);
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AnEndedTokenAnswers401WithoutAskingTheHost()
+    {
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddSeconds(-1))}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
+        Body(context).ShouldContain("ended");
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ATokenWithoutAnEndAnswers401()
+    {
+        var token = $"{Part(new { alg = "none" })}.{Part(new { sub = "editor" })}.signature";
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={token}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheCookieLastsNoLongerThanADay()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddDays(30))}");
+
+        context.Response.Headers.SetCookie.ToString().ShouldContain("max-age=86400");
+    }
+
+    [Theory]
+    [InlineData("type=article&id={id}&locale=en&token=short")]
+    [InlineData("type=article&id={id}&locale=en&token=not-a-jwt-but-long-enough")]
+    [InlineData("type=article&id={id}&locale=en&token={token}%0A")]
+    [InlineData("type=article&id=nope&locale=en&token={token}")]
+    [InlineData("type=post&id={id}&locale=en&token={token}")]
+    [InlineData("type=article&id={id}&locale=de&token={token}")]
+    [InlineData("id={id}&locale=en&token={token}")]
+    [InlineData("type=article&id={id}&token={token}")]
+    public async Task AMalformedLinkAnswers400WithoutAskingTheHost(string query)
+    {
+        var context = await StartAsync(query.Replace("{id}", Id.ToString()).Replace("{token}", Token(Now.AddMinutes(10))));
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("//evil.example")]
+    [InlineData("/\\evil.example")]
+    [InlineData("\\evil.example")]
+    [InlineData("\t/evil.example")]
+    public async Task ADraftWhoseRouteLeavesTheSiteIsNotRedirectedTo(string slug)
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug });
+
+        var context = await StartAsync($"type=page&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        context.Response.Headers.Location.ShouldBeEmpty();
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ARedirectOutsideAsciiIsEscaped()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "café" });
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/caf%C3%A9");
+    }
+
+    [Fact]
+    public async Task AHostThatDoesNotAnswerGives502AndTheLogHasNoToken()
+    {
+        host.Answer = _ => throw new HttpRequestException("connection refused");
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={token}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status502BadGateway);
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        log.Messages.ShouldHaveSingleItem().ShouldNotContain(token);
+    }
+
+    [Fact]
+    public async Task AnErrorOfTheHostGives502()
+    {
+        host.Answer = _ => Problem(HttpStatusCode.InternalServerError, null);
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status502BadGateway);
+    }
+
+    [Fact]
+    public async Task ExitEndsTheCookieAndGoesToThePublishedPageWithTheKey()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "published-slug" });
+
+        var context = await ExitAsync("", CookieValue(Token(Now.AddMinutes(10))));
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status303SeeOther);
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/published-slug");
+        var cookie = context.Response.Headers.SetCookie.ToString().ToLowerInvariant();
+        cookie.ShouldStartWith("__host-fluentcms-preview=;");
+        cookie.ShouldContain("expires=thu, 01 jan 1970");
+        cookie.ShouldContain("partitioned");
+        cookie.ShouldContain("samesite=none");
+
+        var request = host.Requests.ShouldHaveSingleItem();
+        request.Uri.ShouldBe($"https://cms.example.com/api/delivery/v1/article/{Id}?fields=slug&locale=en");
+        request.Authorization.ShouldBe($"ApiKey {DeliveryKey}");
+    }
+
+    [Fact]
+    public async Task ExitGoesToTheRootWhenTheEntryIsNotPublished()
+    {
+        host.Answer = _ => Problem(HttpStatusCode.NotFound, "FCMS2001");
+
+        var context = await ExitAsync($"type=article&id={Id}&locale=en", cookie: null);
+
+        context.Response.Headers.Location.ToString().ShouldBe("/");
+        context.Response.Headers.SetCookie.ToString().ShouldStartWith("__Host-fluentcms-preview=;");
+    }
+
+    [Fact]
+    public async Task ExitWithoutAnEntryGoesToTheRoot()
+    {
+        var context = await ExitAsync("", cookie: null);
+
+        context.Response.Headers.Location.ToString().ShouldBe("/");
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheTemplateWithoutItsTokenEndsThePreviewAndShowsThePublishedPage()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "published-slug" });
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en");
+
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/published-slug");
+        context.Response.Headers.SetCookie.ToString().ShouldStartWith("__Host-fluentcms-preview=;");
+        host.Requests.ShouldHaveSingleItem().Authorization.ShouldBe($"ApiKey {DeliveryKey}");
+    }
+
+    [Fact]
+    public async Task TheDraftIsReadWithTheTokenAtItsOwnPath()
+    {
+        var token = Token(Now.AddMinutes(10));
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a", title = "Draft title" });
+
+        var draft = await PreviewContextOf(CookieValue(token), "/en/articles/a").ReadDraftAsync<Article>(cancellationToken: TestContext.Current.CancellationToken);
+
+        draft.ShouldNotBeNull().Title.ShouldBe("Draft title");
+        host.Requests.Count.ShouldBe(2);
+        host.Requests.ShouldAllBe(request => request.Authorization == $"Preview {token}");
+        host.Requests[1].Uri.ShouldBe($"https://cms.example.com/api/delivery/v1/article/{Id}?status=draft&locale=en");
+    }
+
+    [Fact]
+    public async Task TheDraftIsNotShownAtAnotherPath()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+
+        var draft = await PreviewContextOf(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/b").ReadDraftAsync<Article>(cancellationToken: TestContext.Current.CancellationToken);
+
+        draft.ShouldBeNull();
+        host.Requests.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task TheDraftIsNotReadForAnotherType()
+    {
+        var draft = await PreviewContextOf(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/a").ReadDraftAsync<Page>(cancellationToken: TestContext.Current.CancellationToken);
+
+        draft.ShouldBeNull();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ARefusedTokenShowsNoDraft()
+    {
+        host.Answer = _ => Problem(HttpStatusCode.Unauthorized, "FCMS3028");
+
+        var draft = await PreviewContextOf(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/a").ReadDraftAsync<Article>(cancellationToken: TestContext.Current.CancellationToken);
+
+        draft.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not base64!")]
+    [InlineData("e30")]
+    public void AMalformedCookieIsNoPreview(string value)
+    {
+        var preview = PreviewContextOf(value, "/");
+
+        preview.IsActive.ShouldBeFalse();
+        preview.Entry.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task TheBridgeNamesTheEntryAndTheAdminButNotTheToken()
+    {
+        var token = Token(Now.AddMinutes(10));
+
+        var html = await RenderBridgeAsync(CookieValue(token));
+
+        html.ShouldContain($"<fluentcms-preview data-admin-origin=\"{AdminOrigin}\" data-type=\"article\" data-id=\"{Id}\" data-locale=\"en\"></fluentcms-preview>");
+        html.ShouldContain("<script type=\"module\" src=\"_content/FluentCMS.Rendering/preview-bridge.js\"></script>");
+        html.ShouldNotContain(token);
+        html.ShouldNotContain(DeliveryKey);
+    }
+
+    [Fact]
+    public async Task TheBridgeWritesNothingWithoutAPreview()
+    {
+        (await RenderBridgeAsync(cookie: null)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true, "/en/articles/a")]
+    [InlineData(false, "/fluentcms/preview")]
+    [InlineData(false, "/fluentcms/preview/exit")]
+    public async Task APreviewAnswerIsNeverStoredIndexedOrFramedElsewhere(bool withCookie, string path)
+    {
+        var context = await RunPipelineAsync(path, withCookie ? CookieValue(Token(Now.AddMinutes(10))) : null, mapped: true);
+
+        var headers = context.Response.Headers;
+        headers.CacheControl.ToString().ShouldBe("no-store");
+        headers["X-Robots-Tag"].ToString().ShouldBe("noindex");
+        headers["Referrer-Policy"].ToString().ShouldBe("no-referrer");
+        headers.ContentSecurityPolicy.ToArray().ShouldBe(["default-src 'self'", $"frame-ancestors {AdminOrigin}"]);
+        headers.ETag.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAnswerWithoutAPreviewKeepsItsHeaders(bool mapped)
+    {
+        var context = await RunPipelineAsync("/en/articles/a", mapped ? null : CookieValue(Token(Now.AddMinutes(10))), mapped);
+
+        var headers = context.Response.Headers;
+        headers.CacheControl.ToString().ShouldBe("public, max-age=60");
+        headers.ContainsKey("X-Robots-Tag").ShouldBeFalse();
+        headers.ContentSecurityPolicy.ToString().ShouldBe("default-src 'self'");
+    }
+
+    [Fact]
+    public async Task TheCachePolicySkipsTheCacheForARequestWithTheCookie()
+    {
+        var policy = new PreviewCachePolicy();
+        var preview = new OutputCacheContext { HttpContext = HttpContextWith(CookieValue(Token(Now.AddMinutes(10)))) };
+        preview.EnableOutputCaching = preview.AllowCacheLookup = preview.AllowCacheStorage = true;
+        var visitor = new OutputCacheContext { HttpContext = HttpContextWith(null) };
+        visitor.EnableOutputCaching = visitor.AllowCacheLookup = visitor.AllowCacheStorage = true;
+
+        await policy.CacheRequestAsync(preview, TestContext.Current.CancellationToken);
+        await policy.CacheRequestAsync(visitor, TestContext.Current.CancellationToken);
+
+        (preview.EnableOutputCaching, preview.AllowCacheLookup, preview.AllowCacheStorage).ShouldBe((false, false, false));
+        (visitor.EnableOutputCaching, visitor.AllowCacheLookup, visitor.AllowCacheStorage).ShouldBe((true, true, true));
+
+        preview.AllowCacheStorage = true;
+        await policy.ServeResponseAsync(preview, TestContext.Current.CancellationToken);
+        preview.AllowCacheStorage.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("https://CMS.Example.com:443/", "https://cms.example.com")]
+    [InlineData("http://localhost:5001", "http://localhost:5001")]
+    [InlineData("https://bücher.example", "https://xn--bcher-kva.example")]
+    public void TheAdminOriginIsWrittenAsABrowserWritesIt(string adminOrigin, string expected) =>
+        Options(rendering => rendering.Preview.AdminOrigin = adminOrigin).Preview.AdminOrigin.ShouldBe(expected);
+
+    [Theory]
+    [InlineData("cms.example.com", "Preview:AdminOrigin is 'cms.example.com'")]
+    [InlineData("https://cms.example.com/admin", "Preview:AdminOrigin is 'https://cms.example.com/admin'")]
+    [InlineData("https://www.example.com", "Preview:AdminOrigin is the site's own origin")]
+    public void RefusesAnAdminOriginThatIsNotAnotherOrigin(string adminOrigin, string error)
+    {
+        var failure = Should.Throw<OptionsValidationException>(() => Options(rendering => rendering.Preview.AdminOrigin = adminOrigin));
+
+        failure.Failures.ShouldHaveSingleItem().ShouldContain($"FluentCms:Rendering:{error}");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("preview")]
+    [InlineData("/preview/")]
+    [InlineData("//evil.example")]
+    [InlineData("/a/../b")]
+    [InlineData("/pre view")]
+    public void RefusesAPreviewPathThatIsNotALocalPath(string path)
+    {
+        var failure = Should.Throw<OptionsValidationException>(() => Options(rendering => rendering.Preview.Path = path));
+
+        failure.Failures.ShouldHaveSingleItem().ShouldContain("FluentCms:Rendering:Preview:Path");
+    }
+
+    [Fact]
+    public void MappingThePreviewNeedsTheAdminOrigin()
+    {
+        var app = App(adminOrigin: null);
+
+        Should.Throw<InvalidOperationException>(() => app.MapFluentCmsPreview()).Message.ShouldContain("Preview:AdminOrigin is not set");
+    }
+
+    [Fact]
+    public void MappingThePreviewNeedsTheAppsClient()
+    {
+        var app = App(AdminOrigin, client: false);
+
+        Should.Throw<InvalidOperationException>(() => app.MapFluentCmsPreview()).Message.ShouldContain("AddHttpClient<FluentCmsClient>");
+    }
+
+    [Fact]
+    public void MapsTheStartAndExitEndpoints()
+    {
+        var app = App(AdminOrigin);
+
+        app.MapFluentCmsPreview();
+
+        var patterns = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
+            .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().Select(endpoint => endpoint.RoutePattern.RawText);
+        patterns.ShouldBe(["/fluentcms/preview/", "/fluentcms/preview/exit"], ignoreOrder: true);
+    }
+
+    private ServiceProvider Services(Action<RenderingOptions>? configure = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddLogging(logging => logging.AddProvider(log));
+        services.AddSingleton<TimeProvider>(new FixedTime(Now));
+        services.AddFluentCmsRendering(rendering =>
+        {
+            rendering.Origin = "https://www.example.com";
+            rendering.Locales.Add("en");
+            rendering.Locales.Add("fr");
+            rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
+            rendering.Routes.Map("page", ["slug"], entry => entry["slug"]!);
+            rendering.Preview.AdminOrigin = AdminOrigin;
+            configure?.Invoke(rendering);
+        });
+        services.AddHttpClient<FluentCmsClient>(http =>
+        {
+            http.BaseAddress = new Uri("https://cms.example.com/");
+            http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("ApiKey", DeliveryKey);
+        }).ConfigurePrimaryHttpMessageHandler(() => host);
+        services.AddHttpClient(PreviewReader.ClientName).ConfigurePrimaryHttpMessageHandler(() => host);
+        return services.BuildServiceProvider();
+    }
+
+    private RenderingOptions Options(Action<RenderingOptions> configure) =>
+        Services(configure).GetRequiredService<IOptions<RenderingOptions>>().Value;
+
+    private DefaultHttpContext HttpContextWith(string? cookie, string path = "/", string query = "")
+    {
+        var context = new DefaultHttpContext { RequestServices = Services().CreateScope().ServiceProvider };
+        context.Request.Path = path;
+        context.Request.QueryString = new QueryString(query.Length == 0 ? "" : "?" + query);
+        context.Response.Body = new MemoryStream();
+        if (cookie is not null)
+        {
+            context.Request.Headers.Cookie = $"__Host-fluentcms-preview={cookie}";
+        }
+
+        return context;
+    }
+
+    private async Task<HttpContext> StartAsync(string query, string? fetchDest = "iframe")
+    {
+        var context = HttpContextWith(null, "/fluentcms/preview", query);
+        if (fetchDest is not null)
+        {
+            context.Request.Headers["Sec-Fetch-Dest"] = fetchDest;
+        }
+
+        await PreviewEndpointRouteBuilderExtensions.StartAsync(context);
+        return context;
+    }
+
+    private async Task<HttpContext> ExitAsync(string query, string? cookie)
+    {
+        var context = HttpContextWith(cookie, "/fluentcms/preview/exit", query);
+        await PreviewEndpointRouteBuilderExtensions.ExitAsync(context);
+        return context;
+    }
+
+    private IPreviewContext PreviewContextOf(string? cookie, string path)
+    {
+        var context = HttpContextWith(cookie, path);
+        context.RequestServices.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+        return context.RequestServices.GetRequiredService<IPreviewContext>();
+    }
+
+    private async Task<string> RenderBridgeAsync(string? cookie)
+    {
+        var context = HttpContextWith(cookie);
+        context.RequestServices.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+        await using var renderer = new HtmlRenderer(context.RequestServices, context.RequestServices.GetRequiredService<ILoggerFactory>());
+        return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<PreviewBridge>()).ToHtmlString());
+    }
+
+    // The pipeline of the startup filter around an app that writes its own caching and policy headers.
+    private async Task<HttpContext> RunPipelineAsync(string path, string? cookie, bool mapped)
+    {
+        var context = HttpContextWith(cookie, path);
+        var response = new StartingResponseFeature();
+        context.Features.Set<IHttpResponseFeature>(response);
+        context.RequestServices.GetRequiredService<PreviewMapped>().IsMapped = mapped;
+
+        var filter = context.RequestServices.GetServices<IStartupFilter>().OfType<PreviewHeaders>().Single();
+        var app = new ApplicationBuilder(context.RequestServices);
+        filter.Configure(builder => builder.Run(inner =>
+        {
+            inner.Response.Headers.CacheControl = "public, max-age=60";
+            inner.Response.Headers.ETag = "\"1\"";
+            inner.Response.Headers.ContentSecurityPolicy = "default-src 'self'";
+            return Task.CompletedTask;
+        }))(app);
+
+        await app.Build()(context);
+        await response.StartAsync();
+        return context;
+    }
+
+    private static WebApplication App(string? adminOrigin, bool client = true)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddFluentCmsRendering(rendering =>
+        {
+            rendering.Origin = "https://www.example.com";
+            rendering.Locales.Add("en");
+            rendering.Preview.AdminOrigin = adminOrigin;
+        });
+        if (client)
+        {
+            builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new Uri("https://cms.example.com/"));
+        }
+
+        return builder.Build();
+    }
+
+    private static string CookieValue(string token)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(new { token, type = "article", id = Id.ToString("D"), locale = "en" });
+        return Base64Url.EncodeToString(json);
+    }
+
+    private static string CookieOf(HttpContext context)
+    {
+        var cookie = context.Response.Headers.SetCookie.ToString();
+        return cookie[(cookie.IndexOf('=') + 1)..cookie.IndexOf(';')];
+    }
+
+    private static string Token(DateTimeOffset expires) =>
+        $"{Part(new { alg = "RS256", typ = "fcms-preview+jwt" })}.{Part(new { sub = "editor", exp = expires.ToUnixTimeSeconds() })}.c2lnbmF0dXJl";
+
+    private static string Part(object value) => Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(value));
+
+    private static string Body(HttpContext context) => Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
+
+    private static HttpResponseMessage Json(HttpStatusCode status, object value) =>
+        new(status) { Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json") };
+
+    private static HttpResponseMessage Problem(HttpStatusCode status, string? code) =>
+        new(status)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { status = (int)status, title = "Refused", code }), Encoding.UTF8, "application/problem+json"),
+        };
+
+    [ContentType("article")]
+    private sealed class Article : Entry
+    {
+        public string? Slug { get; set; }
+
+        public string? Title { get; set; }
+    }
+
+    [ContentType("page")]
+    private sealed class Page : Entry
+    {
+    }
+
+    private sealed record HostRequest(string Uri, string? Authorization);
+
+    private sealed class FakeHost : HttpMessageHandler
+    {
+        public Func<HttpRequestMessage, HttpResponseMessage> Answer { get; set; } = _ => new HttpResponseMessage(HttpStatusCode.InternalServerError);
+
+        public List<HostRequest> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(new HostRequest(request.RequestUri!.ToString(), request.Headers.Authorization?.ToString()));
+            return Task.FromResult(Answer(request));
+        }
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class StartingResponseFeature : HttpResponseFeature
+    {
+        private readonly List<(Func<object, Task> Callback, object State)> starting = [];
+
+        public override void OnStarting(Func<object, Task> callback, object state) => starting.Add((callback, state));
+
+        public async Task StartAsync()
+        {
+            for (var index = starting.Count - 1; index >= 0; index--)
+            {
+                await starting[index].Callback(starting[index].State);
+            }
+        }
+    }
+
+    private sealed class CapturingLogger : ILoggerProvider, ILogger
+    {
+        public List<string> Messages { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                Messages.Add(formatter(state, exception) + exception);
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+}

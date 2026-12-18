@@ -1,0 +1,74 @@
+using System.Reflection;
+using FluentCMS.Client;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+
+namespace FluentCMS.Rendering;
+
+internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReader reader, IOptions<RenderingOptions> options) : IPreviewContext
+{
+    private PreviewSession? session;
+    private bool read;
+    private Task<string?>? draftPath;
+
+    public bool IsActive => Session is not null;
+
+    public PreviewEntry? Entry => Session?.Entry;
+
+    private PreviewSession? Session
+    {
+        get
+        {
+            if (!read)
+            {
+                session = accessor.HttpContext is { } context ? PreviewCookie.Read(context.Request, options.Value) : null;
+                read = true;
+            }
+
+            return session;
+        }
+    }
+
+    public async Task<T?> ReadDraftAsync<T>(ContentQuery? query = null, CancellationToken cancellationToken = default)
+        where T : Entry
+    {
+        if (Session is not { } current || accessor.HttpContext is not { } context
+            || typeof(T).GetCustomAttribute<ContentTypeAttribute>() is { } attribute && attribute.Name != current.Entry.Type)
+        {
+            return null;
+        }
+
+        // The draft shows only at its own path, which its route builds from the draft's fields; read once a request.
+        draftPath ??= DraftPathAsync(current, cancellationToken);
+        if (await draftPath is not { } path || PathString.FromUriComponent(path) != context.Request.Path)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await reader.DraftClient(current.Token).GetAsync<T>(
+                current.Entry.Type,
+                current.Entry.Id,
+                (query ?? new ContentQuery()) with { Locale = current.Entry.Locale, Status = QueryStatus.Draft },
+                cancellationToken);
+        }
+        catch (FluentCmsProblemException problem) when (PreviewReader.IsRefused(problem))
+        {
+            return null;
+        }
+    }
+
+    // A route that gives no local path for the draft, such as after its slug was saved as one, shows no draft.
+    private async Task<string?> DraftPathAsync(PreviewSession current, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await reader.DraftPathAsync(current, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+}
