@@ -1,0 +1,4 @@
+@if (source is not null)
+{
+    <img src="@source" srcset="@sourceSet" sizes="@(sourceSet is null ? null : Sizes)" width="@width" height="@height" alt="@alt" loading="lazy" decoding="async" @attributes="Attributes" />
+}

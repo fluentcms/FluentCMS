@@ -1,6 +1,7 @@
 namespace FluentCMS.Core.ProseMirror;
 
 // Which URLs rich text may hold and render: one with a scheme of the list, in any case, or one with no scheme at all.
+// FluentCMS.Rendering has a copy of this rule (SafeUrl), which it cannot reference; a change to one is made to both.
 internal sealed class SafeUrl
 {
     public static readonly string[] DefaultSchemes = ["http", "https", "mailto", "tel"];

@@ -1,4 +1,10 @@
 #nullable enable
+FluentCMS.Rendering.CmsRichText
+FluentCMS.Rendering.CmsRichText.CmsRichText() -> void
+FluentCMS.Rendering.CmsRichText.Options.get -> FluentCMS.Rendering.RichTextOptions?
+FluentCMS.Rendering.CmsRichText.Options.set -> void
+FluentCMS.Rendering.CmsRichText.Value.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.CmsRichText.Value.set -> void
 FluentCMS.Rendering.ContentRoute
 FluentCMS.Rendering.ContentRoute.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Rendering.ContentRoute.Sitemap.get -> bool
@@ -12,13 +18,30 @@ FluentCMS.Rendering.RenderingOptions.Origin.get -> string?
 FluentCMS.Rendering.RenderingOptions.Origin.set -> void
 FluentCMS.Rendering.RenderingOptions.RenderingOptions() -> void
 FluentCMS.Rendering.RenderingOptions.Robots.get -> FluentCMS.Rendering.RobotsOptions!
-FluentCMS.Rendering.RenderingOptions.Routes.get -> FluentCMS.Rendering.ContentRoutes!
-FluentCMS.Rendering.RenderingServiceCollectionExtensions
 FluentCMS.Rendering.RobotsEndpointRouteBuilderExtensions
 FluentCMS.Rendering.RobotsOptions
 FluentCMS.Rendering.RobotsOptions.IndexOutsideProduction.get -> bool
 FluentCMS.Rendering.RobotsOptions.IndexOutsideProduction.set -> void
 FluentCMS.Rendering.RobotsOptions.Lines.get -> System.Collections.Generic.IList<string!>!
+FluentCMS.Rendering.RenderingOptions.RichText.get -> FluentCMS.Rendering.RichTextOptions!
+FluentCMS.Rendering.RenderingOptions.Routes.get -> FluentCMS.Rendering.ContentRoutes!
+FluentCMS.Rendering.RenderingServiceCollectionExtensions
+FluentCMS.Rendering.RichTextBlock
+FluentCMS.Rendering.RichTextBlock.Data.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.RichTextBlock.Id.get -> string?
+FluentCMS.Rendering.RichTextBlock.IsInline.get -> bool
+FluentCMS.Rendering.RichTextBlock.Type.get -> string!
+FluentCMS.Rendering.RichTextNode
+FluentCMS.Rendering.RichTextNode.Attributes.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.RichTextNode.Children.get -> Microsoft.AspNetCore.Components.RenderFragment!
+FluentCMS.Rendering.RichTextNode.IsInline.get -> bool
+FluentCMS.Rendering.RichTextNode.Type.get -> string!
+FluentCMS.Rendering.RichTextOptions
+FluentCMS.Rendering.RichTextOptions.Block<TComponent>(string! blockType) -> FluentCMS.Rendering.RichTextOptions!
+FluentCMS.Rendering.RichTextOptions.Classes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+FluentCMS.Rendering.RichTextOptions.LinkSchemes.get -> System.Collections.Generic.IList<string!>!
+FluentCMS.Rendering.RichTextOptions.Node<TComponent>(string! nodeType) -> FluentCMS.Rendering.RichTextOptions!
+FluentCMS.Rendering.RichTextOptions.RichTextOptions() -> void
 FluentCMS.Rendering.RouteEntry
 FluentCMS.Rendering.RouteEntry.Id.get -> System.Guid
 FluentCMS.Rendering.RouteEntry.Locale.get -> string!
@@ -28,3 +51,28 @@ FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions
 static FluentCMS.Rendering.RenderingServiceCollectionExtensions.AddFluentCmsRendering(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<FluentCMS.Rendering.RenderingOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static FluentCMS.Rendering.RobotsEndpointRouteBuilderExtensions.MapFluentCmsRobots(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions.MapFluentCmsSitemap(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+FluentCMS.Rendering.CmsImage
+FluentCMS.Rendering.CmsImage.Alt.get -> string?
+FluentCMS.Rendering.CmsImage.Alt.set -> void
+FluentCMS.Rendering.CmsImage.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Rendering.CmsImage.Attributes.set -> void
+FluentCMS.Rendering.CmsImage.CmsImage() -> void
+FluentCMS.Rendering.CmsImage.Image.get -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.CmsImage.Image.set -> void
+FluentCMS.Rendering.CmsImage.Preset.get -> string?
+FluentCMS.Rendering.CmsImage.Preset.set -> void
+FluentCMS.Rendering.CmsImage.Sizes.get -> string!
+FluentCMS.Rendering.CmsImage.Sizes.set -> void
+FluentCMS.Rendering.ImageAsset
+FluentCMS.Rendering.ImageAsset.Alt.get -> string?
+FluentCMS.Rendering.ImageAsset.Alt.init -> void
+FluentCMS.Rendering.ImageAsset.Height.get -> int?
+FluentCMS.Rendering.ImageAsset.Height.init -> void
+FluentCMS.Rendering.ImageAsset.ImageAsset() -> void
+FluentCMS.Rendering.ImageAsset.Urls.get -> FluentCMS.Client.MediaUrls!
+FluentCMS.Rendering.ImageAsset.Urls.init -> void
+FluentCMS.Rendering.ImageAsset.Width.get -> int?
+FluentCMS.Rendering.ImageAsset.Width.init -> void
+FluentCMS.Rendering.RenderingOptions.MediaUrl.get -> string?
+FluentCMS.Rendering.RenderingOptions.MediaUrl.set -> void
+static FluentCMS.Rendering.ImageAsset.From(FluentCMS.Client.MediaReference? media) -> FluentCMS.Rendering.ImageAsset?
