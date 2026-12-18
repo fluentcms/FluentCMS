@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Rendering;
@@ -17,6 +20,7 @@ public static class RenderingServiceCollectionExtensions
         {
             options.BindConfiguration(RenderingOptions.Section).PostConfigure(RenderingOptionsValidator.Normalize).ValidateOnStart();
             services.AddSingleton<IValidateOptions<RenderingOptions>>(new RenderingOptionsValidator());
+            AddPreview(services);
         }
 
         if (configure is not null)
@@ -25,5 +29,17 @@ public static class RenderingServiceCollectionExtensions
         }
 
         return services;
+    }
+
+    private static void AddPreview(IServiceCollection services)
+    {
+        services.AddHttpContextAccessor();
+        services.AddHttpClient(PreviewReader.ClientName);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<PreviewMapped>();
+        services.AddScoped<PreviewReader>();
+        services.AddScoped<IPreviewContext, PreviewContext>();
+        services.AddTransient<IStartupFilter, PreviewHeaders>();
+        services.Configure<OutputCacheOptions>(cache => cache.AddBasePolicy(new PreviewCachePolicy()));
     }
 }

@@ -299,6 +299,18 @@ public class SitemapTests
             "User-agent: *\nDisallow: /fluentcms/preview\nDisallow: /search\n\nSitemap: https://www.example.com/sitemap.xml\n");
     }
 
+    [Fact]
+    public async Task RobotsDisallowsThePreviewPathOfTheOptions()
+    {
+        await using var site = await Site.StartAsync(new Delivery(), configuration: new()
+        {
+            ["FluentCms:Rendering:Preview:Path"] = "/drafts/preview",
+        });
+
+        (await site.Http.GetStringAsync("/robots.txt", TestContext.Current.CancellationToken)).ShouldBe(
+            "User-agent: *\nDisallow: /drafts/preview\n\nSitemap: https://www.example.com/sitemap.xml\n");
+    }
+
     [Theory]
     [InlineData(false, "User-agent: *\nDisallow: /\n\nSitemap: https://www.example.com/sitemap.xml\n")]
     [InlineData(true, "User-agent: *\nDisallow: /fluentcms/preview\nAllow: /\n\nSitemap: https://www.example.com/sitemap.xml\n")]

@@ -12,10 +12,27 @@ FluentCMS.Rendering.ContentRoute.Sitemap.set -> void
 FluentCMS.Rendering.ContentRoute.Type.get -> string!
 FluentCMS.Rendering.ContentRoutes
 FluentCMS.Rendering.ContentRoutes.Map(string! type, System.Collections.Generic.IReadOnlyList<string!>! fields, System.Func<FluentCMS.Rendering.RouteEntry!, string!>! path) -> FluentCMS.Rendering.ContentRoute!
+FluentCMS.Rendering.IPreviewContext
+FluentCMS.Rendering.IPreviewContext.Entry.get -> FluentCMS.Rendering.PreviewEntry?
+FluentCMS.Rendering.IPreviewContext.IsActive.get -> bool
+FluentCMS.Rendering.IPreviewContext.ReadDraftAsync<T>(FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T?>!
+FluentCMS.Rendering.PreviewBridge
+FluentCMS.Rendering.PreviewBridge.PreviewBridge() -> void
+FluentCMS.Rendering.PreviewEndpointRouteBuilderExtensions
+FluentCMS.Rendering.PreviewEntry
+FluentCMS.Rendering.PreviewEntry.Id.get -> System.Guid
+FluentCMS.Rendering.PreviewEntry.Locale.get -> string!
+FluentCMS.Rendering.PreviewEntry.Type.get -> string!
+FluentCMS.Rendering.PreviewOptions
+FluentCMS.Rendering.PreviewOptions.AdminOrigin.get -> string?
+FluentCMS.Rendering.PreviewOptions.AdminOrigin.set -> void
+FluentCMS.Rendering.PreviewOptions.Path.get -> string!
+FluentCMS.Rendering.PreviewOptions.Path.set -> void
 FluentCMS.Rendering.RenderingOptions
 FluentCMS.Rendering.RenderingOptions.Locales.get -> System.Collections.Generic.IList<string!>!
 FluentCMS.Rendering.RenderingOptions.Origin.get -> string?
 FluentCMS.Rendering.RenderingOptions.Origin.set -> void
+FluentCMS.Rendering.RenderingOptions.Preview.get -> FluentCMS.Rendering.PreviewOptions!
 FluentCMS.Rendering.RenderingOptions.RenderingOptions() -> void
 FluentCMS.Rendering.RenderingOptions.Robots.get -> FluentCMS.Rendering.RobotsOptions!
 FluentCMS.Rendering.RobotsEndpointRouteBuilderExtensions
@@ -48,6 +65,7 @@ FluentCMS.Rendering.RouteEntry.Locale.get -> string!
 FluentCMS.Rendering.RouteEntry.Type.get -> string!
 FluentCMS.Rendering.RouteEntry.this[string! field].get -> string?
 FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions
+static FluentCMS.Rendering.PreviewEndpointRouteBuilderExtensions.MapFluentCmsPreview(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static FluentCMS.Rendering.RenderingServiceCollectionExtensions.AddFluentCmsRendering(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<FluentCMS.Rendering.RenderingOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static FluentCMS.Rendering.RobotsEndpointRouteBuilderExtensions.MapFluentCmsRobots(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions.MapFluentCmsSitemap(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

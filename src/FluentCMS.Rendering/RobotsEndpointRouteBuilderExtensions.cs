@@ -10,9 +10,6 @@ namespace FluentCMS.Rendering;
 
 public static class RobotsEndpointRouteBuilderExtensions
 {
-    // The path of draft preview in decision record 0013, which crawlers are kept out of.
-    private const string PreviewPath = "/fluentcms/preview";
-
     // /robots.txt names the sitemap and keeps crawlers out of draft preview, or out of the whole site outside Production.
     public static IEndpointConventionBuilder MapFluentCmsRobots(this IEndpointRouteBuilder endpoints)
     {
@@ -30,7 +27,7 @@ public static class RobotsEndpointRouteBuilderExtensions
         string[] lines =
         [
             "User-agent: *",
-            .. indexed ? [$"Disallow: {PreviewPath}", .. options.Robots.Lines] : (string[])["Disallow: /"],
+            .. indexed ? [$"Disallow: {context.Request.PathBase.Add(options.Preview.Path).ToUriComponent()}", .. options.Robots.Lines] : (string[])["Disallow: /"],
             "",
             $"Sitemap: {options.Origin}{EndpointResponse.SitemapPath}",
         ];
