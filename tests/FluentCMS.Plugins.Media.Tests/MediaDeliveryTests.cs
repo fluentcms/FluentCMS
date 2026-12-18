@@ -5,6 +5,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Settings;
 using FluentCMS.Core.Sites;
 using FluentCMS.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -99,12 +100,55 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
         emptyLadder["sources"]!.AsArray().ShouldBeEmpty();
     }
 
-    // The ladder is a list of widths from 1 to maxTransformWidth, each given once, ten at most.
+    // A width the route would refuse is skipped: over maxTransformWidth, which a site may lower under the ladder and still
+    // save its settings. There are no sources where w and f pass maxTransformOperations, where the recorded size passes
+    // maxSourcePixels, or where the size is not recorded.
     [Fact]
-    public async Task TheResponsiveWidthsAreCheckedAgainstTheTransformWidthLimit()
+    public async Task TheLadderLeavesOutWhatTheTransformRouteWouldRefuse()
+    {
+        using var admin = await media.AdminAsync();
+        using var anonymous = media.Host.CreateClient();
+        var narrow = await UploadAsync(admin, Bands(40, 20), "narrow.png");
+        var operations = await UploadAsync(admin, Bands(40, 20), "operations.png");
+        var pixels = await UploadAsync(admin, Bands(40, 20), "pixels.png");
+        var unknown = await UploadAsync(admin, Bands(40, 20), "unknown.png");
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(asset => asset.Id == unknown.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(asset => asset.Width, (int?)null).SetProperty(asset => asset.Height, (int?)null), Token);
+        }
+
+        async Task<IEnumerable<int>> WidthsAsync(Guid id) =>
+            (await GetAsync(anonymous, $"{Delivery}/{id:D}"))["urls"]!["sources"]!.AsArray().Select(source => source!["width"]!.GetValue<int>());
+
+        await using (await media.ConfigureAsync(settings =>
+        {
+            settings.ResponsiveWidths = [10, 20, 30];
+            settings.MaxTransformWidth = 25;
+        }))
+        {
+            (await WidthsAsync(narrow.Id)).ShouldBe([10, 20]);
+        }
+
+        await using (await media.ConfigureAsync(settings => settings.MaxTransformOperations = 1))
+        {
+            (await WidthsAsync(operations.Id)).ShouldBeEmpty();
+        }
+
+        await using (await media.ConfigureAsync(settings => settings.MaxSourcePixels = 40 * 20 - 1))
+        {
+            (await WidthsAsync(pixels.Id)).ShouldBeEmpty();
+        }
+
+        (await WidthsAsync(unknown.Id)).ShouldBeEmpty();
+    }
+
+    // The ladder is a list of widths from 1 to 16384, each given once, ten at most; maxTransformWidth does not bound it.
+    [Fact]
+    public async Task TheResponsiveWidthsAreAtMostTenEachOnceAndPositive()
     {
         new MediaSettings().ResponsiveWidths.ShouldBe([320, 640, 960, 1280, 1920]);
-        foreach (var refused in (List<int>[])[[0], [-1], [4097], [320, 320], [.. Enumerable.Range(1, 11)]])
+        foreach (var refused in (List<int>[])[[0], [-1], [16385], [320, 320], [.. Enumerable.Range(1, 11)]])
         {
             var error = (await Should.ThrowAsync<ValidationException>(async () =>
             {
@@ -113,13 +157,8 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
             (error.Path, error.Code).ShouldBe(("responsiveWidths", SettingsErrorCodes.InvalidValue));
         }
 
-        var lowered = (await Should.ThrowAsync<ValidationException>(async () =>
-        {
-            await using var _ = await media.ConfigureAsync(settings => settings.MaxTransformWidth = 1000);
-        })).Errors.ShouldHaveSingleItem();
-        lowered.Path.ShouldBe("responsiveWidths");
-
-        await (await media.ConfigureAsync(settings => settings.ResponsiveWidths = [4096, 1, .. Enumerable.Range(2, 8)])).DisposeAsync();
+        await (await media.ConfigureAsync(settings => settings.MaxTransformWidth = 1000)).DisposeAsync();
+        await (await media.ConfigureAsync(settings => settings.ResponsiveWidths = [16384, 1, .. Enumerable.Range(2, 8)])).DisposeAsync();
     }
 
     [Fact]

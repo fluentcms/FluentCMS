@@ -1027,12 +1027,16 @@ internal sealed class MediaService(
     }
 
     // Each responsive width under the image's own, then its own, narrowest first. A width is left out where the transform
-    // route would refuse it: over the site's limits, the height that follows included, or of a source over MaxSourcePixels.
-    // An image of unknown size has none, since a width over its own would enlarge it.
+    // route would refuse it: over the site's limits, the height that follows included, and there are none when w and f
+    // pass the operation limit or the recorded size passes MaxSourcePixels. An image of unknown size has none, since a
+    // width over its own would enlarge it.
     internal static List<int> Ladder(Asset asset, MediaSettings rules)
     {
         var ladder = rules.ResponsiveWidths ?? [];
-        if (ladder.Count == 0 || asset is not { Width: { } own and > 0, Height: { } height and > 0 } || (long)own * height > rules.MaxSourcePixels)
+        if (ladder.Count == 0
+            || ImageQuery.Operations(new MediaImageOptions { Width = 1, Format = MediaImageFormat.Auto }) > rules.MaxTransformOperations
+            || asset is not { Width: { } own and > 0, Height: { } height and > 0 }
+            || (long)own * height > rules.MaxSourcePixels)
         {
             return [];
         }

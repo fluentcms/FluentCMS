@@ -12,6 +12,10 @@ public sealed class MediaSettings : IValidatableObject
 {
     private const int MaxResponsiveWidths = 10;
 
+    // The bound of maxTransformWidth. A width over the site's own limit is skipped, not refused, so that a site whose limit
+    // is under the default ladder still saves its settings.
+    private const int MaxResponsiveWidth = 16384;
+
     [Range(1, long.MaxValue)]
     public long MaxFileSize { get; set; } = 50L * 1024 * 1024;
 
@@ -67,9 +71,9 @@ public sealed class MediaSettings : IValidatableObject
             yield return new ValidationResult($"There are at most {MaxResponsiveWidths} responsive widths.", [nameof(ResponsiveWidths)]);
         }
 
-        if (widths.Any(width => width < 1 || width > MaxTransformWidth))
+        if (widths.Any(width => width is < 1 or > MaxResponsiveWidth))
         {
-            yield return new ValidationResult($"A responsive width is from 1 to {nameof(MaxTransformWidth)}, {MaxTransformWidth}.", [nameof(ResponsiveWidths)]);
+            yield return new ValidationResult($"A responsive width is from 1 to {MaxResponsiveWidth}.", [nameof(ResponsiveWidths)]);
         }
 
         if (widths.Distinct().Count() != widths.Count)
