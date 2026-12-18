@@ -18,7 +18,7 @@ builder.Services.AddFluentCmsRendering(rendering =>
   "FluentCms": {
     "Rendering": {
       "Origin": "https://www.example.com",
-      "CmsUrl": "https://cms.example.com",
+      "MediaUrl": "https://cms.example.com",
       "Locales": ["en", "fr-CA"]
     }
   }
@@ -26,7 +26,7 @@ builder.Services.AddFluentCmsRendering(rendering =>
 ```
 
 - **`Origin`** is the public origin of the site, an `http` or `https` origin with no path, query or fragment, kept as scheme, host and port (`https://www.example.com/` becomes `https://www.example.com`). Absolute URLs are built from it, never from a request's `Host`.
-- **`CmsUrl`** is the public base URL of the CMS, an `http` or `https` URL that may have a path, with no user, query or fragment. The media URLs of the Delivery API are relative to it, and a visitor's browser loads them from it, so it may differ from the address your `FluentCmsClient` calls inside your network. It is needed to draw images.
+- **`MediaUrl`** is the base URL a visitor's browser loads `/media/...` from, an `http` or `https` URL that may have a path, with no user, query or fragment: the public host of the CMS, a CDN in front of it, or your own `Origin` where the site proxies `/media` to the CMS. It is not the address your `FluentCmsClient` calls the Delivery API at, which may be internal, and it is never taken from the client. It is needed to draw images whose URLs are relative.
 - **`Locales`** are the locales of the site, well-formed BCP 47 tags written in the casing of FluentCMS (`en-us` becomes `en-US`), each once; the first is the default. The locales of configuration and those the code adds are one list, so a locale listed in both is refused as a duplicate.
 - **`Routes`** say once how an entry of a type becomes a path of the site, with the fields the path reads. A route reads only the entry's `Type`, `Id`, `Locale` and the fields it lists, and returns a path that starts with a single `/`. It is not routing: the app keeps its own `@page` routes.
 
@@ -44,7 +44,7 @@ builder.Services.AddFluentCmsRendering(rendering =>
 
 `Article.Cover` is a populated media field of `FluentCMS.Client`. `ImageAsset.From` answers null, and `CmsImage` draws nothing, for no asset, a field that was not populated, a private asset, which has no URLs, and a file that is not an image. An image read another way is an `ImageAsset` with its `MediaUrls`.
 
-- **`src` and `srcset`** come from `urls.sources`, the widths the media plugin signs (`responsiveWidths` of the site): `srcset` lists them all and `src` is the largest of up to 1280 pixels. An image with none, such as an SVG, gets its original as `src` and no `srcset`.
+- **`src` and `srcset`** come from `urls.sources`, the widths the media plugin signs (`responsiveWidths` of the site): `srcset` lists them all and `src` is the widest of up to 1280 pixels, or the narrowest where all are wider. An image with none, such as an SVG, gets its original as `src` and no `srcset`. A URL that is not `http` or `https` is not written.
 - **`Sizes`** says how wide the page draws the image, `100vw` by default.
 - **`width` and `height`** are the asset's, so the layout does not shift when the image loads. Let your CSS size it, such as `img { max-width: 100%; height: auto; }`.
 - **`Alt`** replaces the asset's alternative text, and `Alt=""` marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.

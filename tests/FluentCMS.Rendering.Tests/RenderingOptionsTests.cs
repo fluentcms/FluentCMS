@@ -78,12 +78,12 @@ public class RenderingOptionsTests
     [InlineData("", null)]
     [InlineData("https://cms.example.com/", "https://cms.example.com")]
     [InlineData("HTTP://LocalHost:5000/cms/", "http://localhost:5000/cms")]
-    public void KeepsTheCmsUrlWithItsPathWhenItIsSet(string? cmsUrl, string? expected)
+    public void KeepsTheMediaUrlWithItsPathWhenItIsSet(string? mediaUrl, string? expected)
     {
         var values = Site();
-        values["FluentCms:Rendering:CmsUrl"] = cmsUrl;
+        values["FluentCms:Rendering:MediaUrl"] = mediaUrl;
 
-        Options(values).CmsUrl.ShouldBe(expected);
+        Options(values).MediaUrl.ShouldBe(expected);
     }
 
     [Theory]
@@ -93,14 +93,14 @@ public class RenderingOptionsTests
     [InlineData("https:cms.example.com")]
     [InlineData("https://cms.example.com?a=1")]
     [InlineData("https://user@cms.example.com")]
-    public void RefusesACmsUrlThatIsNotAnHttpUrl(string cmsUrl)
+    public void RefusesAMediaUrlThatIsNotAnHttpUrl(string mediaUrl)
     {
         var values = Site();
-        values["FluentCms:Rendering:CmsUrl"] = cmsUrl;
+        values["FluentCms:Rendering:MediaUrl"] = mediaUrl;
 
         var failure = Should.Throw<OptionsValidationException>(() => Options(values));
 
-        failure.Failures.ShouldHaveSingleItem().ShouldContain($"FluentCms:Rendering:CmsUrl is '{cmsUrl}'");
+        failure.Failures.ShouldHaveSingleItem().ShouldContain($"FluentCms:Rendering:MediaUrl is '{mediaUrl}'");
     }
 
     [Fact]

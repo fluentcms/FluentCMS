@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentCMS.Client;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -32,6 +33,47 @@ public class CmsImageTests
         var html = await Render(new() { ["Image"] = Asset(widths) });
 
         html.ShouldStartWith($"<img src=\"{Cms}/media/1/a%20b.jpg?w={expected}&amp;sig=s\"");
+    }
+
+    [Theory]
+    [InlineData(new[] { 1920, 640, 1280, 320 }, 1280)]
+    [InlineData(new[] { 1920, 1600 }, 1600)]
+    public async Task ChoosesSrcWhateverTheOrderOfTheSources(int[] widths, int expected)
+    {
+        var html = await Render(new() { ["Image"] = Asset(widths) });
+
+        html.ShouldStartWith($"<img src=\"{Cms}/media/1/a%20b.jpg?w={expected}&amp;sig=s\"");
+    }
+
+    [Fact]
+    public async Task TakesSourcesThatAreNullAsNone()
+    {
+        var built = new ImageAsset { Urls = new MediaUrls("/media/1/a.jpg", null, null) { Sources = null! } };
+        var read = new ImageAsset { Urls = JsonSerializer.Deserialize<MediaUrls>("""{"original":"/media/1/a.jpg","sources":null}""", JsonSerializerOptions.Web)! };
+
+        foreach (var image in new[] { built, read })
+        {
+            var html = await Render(new() { ["Image"] = image });
+
+            html.ShouldBe($"<img src=\"{Cms}/media/1/a.jpg\" loading=\"lazy\" decoding=\"async\" />");
+        }
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData(" JavaScript:alert(1)")]
+    [InlineData("data:image/png;base64,AAAA")]
+    [InlineData("file:///etc/passwd")]
+    public async Task DrawsNothingOfAUrlThatIsNotHttp(string url)
+    {
+        var bad = new ImageAsset { Urls = new MediaUrls(url, null, null) };
+        var mixed = new ImageAsset
+        {
+            Urls = new MediaUrls("/media/1/a.jpg", new Dictionary<string, string> { ["hero"] = url }, null) { Sources = [new MediaSource(url, 320)] },
+        };
+
+        (await Render(new() { ["Image"] = bad })).ShouldBeEmpty();
+        (await Render(new() { ["Image"] = mixed, ["Preset"] = "hero" })).ShouldBe($"<img src=\"{Cms}/media/1/a.jpg\" loading=\"lazy\" decoding=\"async\" />");
     }
 
     [Fact]
@@ -111,21 +153,21 @@ public class CmsImageTests
     [InlineData("http://localhost:5000", "media/1/a.jpg", "http://localhost:5000/media/1/a.jpg")]
     [InlineData("https://cms.example.com", "https://cdn.example.com/a.jpg", "https://cdn.example.com/a.jpg")]
     [InlineData(null, "//cdn.example.com/a.jpg", "//cdn.example.com/a.jpg")]
-    public async Task PutsARelativeUrlBelowTheCmsUrl(string? cmsUrl, string url, string expected)
+    public async Task PutsARelativeUrlBelowTheMediaUrl(string? mediaUrl, string url, string expected)
     {
         var image = new ImageAsset { Urls = new MediaUrls(url, null, null) };
 
-        var html = await Render(new() { ["Image"] = image }, cmsUrl);
+        var html = await Render(new() { ["Image"] = image }, mediaUrl);
 
         html.ShouldStartWith($"<img src=\"{expected}\"");
     }
 
     [Fact]
-    public async Task RefusesARelativeUrlWithNoCmsUrl()
+    public async Task RefusesARelativeUrlWithNoMediaUrl()
     {
-        var failure = await Should.ThrowAsync<InvalidOperationException>(() => Render(new() { ["Image"] = Asset(320) }, cmsUrl: null));
+        var failure = await Should.ThrowAsync<InvalidOperationException>(() => Render(new() { ["Image"] = Asset(320) }, mediaUrl: null));
 
-        failure.Message.ShouldContain("FluentCms:Rendering:CmsUrl is not set");
+        failure.Message.ShouldContain("FluentCms:Rendering:MediaUrl is not set");
         failure.Message.ShouldNotContain("sig=");
     }
 
@@ -167,11 +209,11 @@ public class CmsImageTests
         Alt = alt,
     };
 
-    private static async Task<string> Render(Dictionary<string, object?> parameters, string? cmsUrl = Cms)
+    private static async Task<string> Render(Dictionary<string, object?> parameters, string? mediaUrl = Cms)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<IOptions<RenderingOptions>>(Microsoft.Extensions.Options.Options.Create(new RenderingOptions { CmsUrl = cmsUrl }));
+        services.AddSingleton<IOptions<RenderingOptions>>(Microsoft.Extensions.Options.Options.Create(new RenderingOptions { MediaUrl = mediaUrl }));
 
         await using var provider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());

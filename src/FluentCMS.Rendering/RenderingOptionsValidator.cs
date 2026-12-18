@@ -17,13 +17,13 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
         }
 
         // A variable that is set and empty is a setting left out.
-        if (string.IsNullOrEmpty(options.CmsUrl))
+        if (string.IsNullOrEmpty(options.MediaUrl))
         {
-            options.CmsUrl = null;
+            options.MediaUrl = null;
         }
-        else if (TryNormalizeCmsUrl(options.CmsUrl, out var cmsUrl))
+        else if (TryNormalizeMediaUrl(options.MediaUrl, out var mediaUrl))
         {
-            options.CmsUrl = cmsUrl;
+            options.MediaUrl = mediaUrl;
         }
 
         for (var index = 0; index < options.Locales.Count; index++)
@@ -48,9 +48,9 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             errors.Add($"{Section}:Origin is '{options.Origin}'; it must be an http or https origin with no path, query or fragment, such as https://www.example.com.");
         }
 
-        if (options.CmsUrl is not null && !TryNormalizeCmsUrl(options.CmsUrl, out _))
+        if (options.MediaUrl is not null && !TryNormalizeMediaUrl(options.MediaUrl, out _))
         {
-            errors.Add($"{Section}:CmsUrl is '{options.CmsUrl}'; it must be an http or https URL with no user, query or fragment, such as https://cms.example.com.");
+            errors.Add($"{Section}:MediaUrl is '{options.MediaUrl}'; it must be an http or https URL with no user, query or fragment, such as https://cms.example.com.");
         }
 
         if (options.Locales.Count == 0)
@@ -76,9 +76,9 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
     }
 
     // An http or https base URL, which may have a path, kept without its last '/'.
-    private static bool TryNormalizeCmsUrl(string text, out string cmsUrl)
+    private static bool TryNormalizeMediaUrl(string text, out string mediaUrl)
     {
-        cmsUrl = "";
+        mediaUrl = "";
         if (text.Any(character => char.IsControl(character) || char.IsWhiteSpace(character) || character is '\\' or '?' or '#' or '@')
             || !Uri.TryCreate(text, UriKind.Absolute, out var uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
@@ -88,7 +88,7 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             return false;
         }
 
-        cmsUrl = uri.AbsoluteUri.TrimEnd('/');
+        mediaUrl = uri.AbsoluteUri.TrimEnd('/');
         return true;
     }
 

@@ -39,6 +39,6 @@ FluentCMS.Rendering.ImageAsset.Urls.get -> FluentCMS.Client.MediaUrls!
 FluentCMS.Rendering.ImageAsset.Urls.init -> void
 FluentCMS.Rendering.ImageAsset.Width.get -> int?
 FluentCMS.Rendering.ImageAsset.Width.init -> void
-FluentCMS.Rendering.RenderingOptions.CmsUrl.get -> string?
-FluentCMS.Rendering.RenderingOptions.CmsUrl.set -> void
+FluentCMS.Rendering.RenderingOptions.MediaUrl.get -> string?
+FluentCMS.Rendering.RenderingOptions.MediaUrl.set -> void
 static FluentCMS.Rendering.ImageAsset.From(FluentCMS.Client.MediaReference? media) -> FluentCMS.Rendering.ImageAsset?

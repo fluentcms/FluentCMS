@@ -45,25 +45,29 @@ public sealed partial class CmsImage
             return;
         }
 
-        if (Preset is not null && image.Urls.Presets?.GetValueOrDefault(Preset) is { } preset)
+        if (Preset is not null && Resolve(image.Urls.Presets?.GetValueOrDefault(Preset)) is { } preset)
         {
             // The preset may crop, so the asset's dimensions would give the wrong shape.
-            source = Resolve(preset);
+            source = preset;
         }
         else
         {
-            var sources = image.Urls.Sources;
-            var largest = sources.LastOrDefault(candidate => candidate.Width <= LargestSourceWidth) ?? (sources.Count > 0 ? sources[0] : null);
-            var url = largest?.Url ?? image.Urls.Original;
-            if (string.IsNullOrEmpty(url))
+            // Sources is null where a JSON "sources": null or a hand-built asset says so.
+            var sources = (image.Urls.Sources ?? [])
+                .Select(candidate => (Url: Resolve(candidate.Url), candidate.Width))
+                .Where(candidate => candidate.Url is not null)
+                .ToList();
+            source = sources.Where(candidate => candidate.Width <= LargestSourceWidth).OrderByDescending(candidate => candidate.Width).FirstOrDefault().Url
+                ?? sources.OrderBy(candidate => candidate.Width).FirstOrDefault().Url
+                ?? Resolve(image.Urls.Original);
+            if (source is null)
             {
                 return;
             }
 
-            source = Resolve(url);
             if (sources.Count > 0)
             {
-                sourceSet = string.Join(", ", sources.Select(candidate => string.Create(CultureInfo.InvariantCulture, $"{Resolve(candidate.Url)} {candidate.Width}w")));
+                sourceSet = string.Join(", ", sources.Select(candidate => string.Create(CultureInfo.InvariantCulture, $"{candidate.Url} {candidate.Width}w")));
             }
 
             if (image is { Width: > 0, Height: > 0 })
@@ -76,5 +80,5 @@ public sealed partial class CmsImage
         alt = Alt ?? (string.IsNullOrWhiteSpace(image.Alt) ? null : image.Alt);
     }
 
-    private string Resolve(string url) => MediaUrl.Resolve(Options.Value.CmsUrl, url);
+    private string? Resolve(string? url) => MediaAddress.Resolve(Options.Value.MediaUrl, url);
 }
