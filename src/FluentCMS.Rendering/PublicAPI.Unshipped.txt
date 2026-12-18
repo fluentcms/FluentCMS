@@ -1,4 +1,10 @@
 #nullable enable
+FluentCMS.Rendering.CmsRichText
+FluentCMS.Rendering.CmsRichText.CmsRichText() -> void
+FluentCMS.Rendering.CmsRichText.Options.get -> FluentCMS.Rendering.RichTextOptions?
+FluentCMS.Rendering.CmsRichText.Options.set -> void
+FluentCMS.Rendering.CmsRichText.Value.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.CmsRichText.Value.set -> void
 FluentCMS.Rendering.ContentRoute
 FluentCMS.Rendering.ContentRoute.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Rendering.ContentRoute.Type.get -> string!
@@ -9,8 +15,25 @@ FluentCMS.Rendering.RenderingOptions.Locales.get -> System.Collections.Generic.I
 FluentCMS.Rendering.RenderingOptions.Origin.get -> string?
 FluentCMS.Rendering.RenderingOptions.Origin.set -> void
 FluentCMS.Rendering.RenderingOptions.RenderingOptions() -> void
+FluentCMS.Rendering.RenderingOptions.RichText.get -> FluentCMS.Rendering.RichTextOptions!
 FluentCMS.Rendering.RenderingOptions.Routes.get -> FluentCMS.Rendering.ContentRoutes!
 FluentCMS.Rendering.RenderingServiceCollectionExtensions
+FluentCMS.Rendering.RichTextBlock
+FluentCMS.Rendering.RichTextBlock.Data.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.RichTextBlock.Id.get -> string?
+FluentCMS.Rendering.RichTextBlock.IsInline.get -> bool
+FluentCMS.Rendering.RichTextBlock.Type.get -> string!
+FluentCMS.Rendering.RichTextNode
+FluentCMS.Rendering.RichTextNode.Attributes.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.RichTextNode.Children.get -> Microsoft.AspNetCore.Components.RenderFragment!
+FluentCMS.Rendering.RichTextNode.IsInline.get -> bool
+FluentCMS.Rendering.RichTextNode.Type.get -> string!
+FluentCMS.Rendering.RichTextOptions
+FluentCMS.Rendering.RichTextOptions.Block<TComponent>(string! blockType) -> FluentCMS.Rendering.RichTextOptions!
+FluentCMS.Rendering.RichTextOptions.Classes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+FluentCMS.Rendering.RichTextOptions.LinkSchemes.get -> System.Collections.Generic.IList<string!>!
+FluentCMS.Rendering.RichTextOptions.Node<TComponent>(string! nodeType) -> FluentCMS.Rendering.RichTextOptions!
+FluentCMS.Rendering.RichTextOptions.RichTextOptions() -> void
 FluentCMS.Rendering.RouteEntry
 FluentCMS.Rendering.RouteEntry.Id.get -> System.Guid
 FluentCMS.Rendering.RouteEntry.Locale.get -> string!

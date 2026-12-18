@@ -14,4 +14,6 @@ public sealed class RenderingOptions
     public IList<string> Locales { get; } = [];
 
     public ContentRoutes Routes { get; } = new();
+
+    public RichTextOptions RichText { get; } = new();
 }

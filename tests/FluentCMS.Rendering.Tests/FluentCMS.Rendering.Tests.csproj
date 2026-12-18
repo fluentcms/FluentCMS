@@ -7,6 +7,13 @@
     <PackageReference Include="Shouldly" />
   </ItemGroup>
 
+  <!-- The documents of core's rich text renderer tests and the HTML core writes for them, which CmsRichText must match
+       (ADR 0013). Read from core's tests, so a change to one renderer's output shows in both test projects. -->
+  <ItemGroup>
+    <None Include="../FluentCMS.Core.Tests/ProseMirror/Snapshots/*.json" LinkBase="RichText" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../FluentCMS.Core.Tests/ProseMirror/Snapshots/*.html" Exclude="../FluentCMS.Core.Tests/ProseMirror/Snapshots/*.resolved.html" LinkBase="RichText" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/FluentCMS.Rendering/FluentCMS.Rendering.csproj" />
   </ItemGroup>
