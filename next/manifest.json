@@ -5241,6 +5241,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Media.MediaSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Media.MediaSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Media.MediaSource",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Media.MediaSource.yml\" sourcestartlinenumber=\"1\">A transform URL of an image at one width, relative to the base of the CMS.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Media.MediaUpload.yml",
       "output": {
         ".html": {

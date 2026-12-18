@@ -42554,6 +42554,153 @@ references:
   fullName.vb: FluentCMS.Media.MediaRefList.<>
   nameWithType: MediaRefList.operator !=
   nameWithType.vb: MediaRefList.<>
+- uid: FluentCMS.Media.MediaSource
+  name: MediaSource
+  href: api/FluentCMS.Media.MediaSource.html
+  commentId: T:FluentCMS.Media.MediaSource
+  fullName: FluentCMS.Media.MediaSource
+  nameWithType: MediaSource
+- uid: FluentCMS.Media.MediaSource.#ctor(System.String,System.Int32)
+  name: MediaSource(string, int)
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource__ctor_System_String_System_Int32_
+  commentId: M:FluentCMS.Media.MediaSource.#ctor(System.String,System.Int32)
+  name.vb: New(String, Integer)
+  fullName: FluentCMS.Media.MediaSource.MediaSource(string, int)
+  fullName.vb: FluentCMS.Media.MediaSource.New(String, Integer)
+  nameWithType: MediaSource.MediaSource(string, int)
+  nameWithType.vb: MediaSource.New(String, Integer)
+- uid: FluentCMS.Media.MediaSource.#ctor*
+  name: MediaSource
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource__ctor_
+  commentId: Overload:FluentCMS.Media.MediaSource.#ctor
+  name.vb: New
+  fullName: FluentCMS.Media.MediaSource.MediaSource
+  fullName.vb: FluentCMS.Media.MediaSource.New
+  nameWithType: MediaSource.MediaSource
+  nameWithType.vb: MediaSource.New
+- uid: FluentCMS.Media.MediaSource.Deconstruct(System.String@,System.Int32@)
+  name: Deconstruct(out string, out int)
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Deconstruct_System_String__System_Int32__
+  commentId: M:FluentCMS.Media.MediaSource.Deconstruct(System.String@,System.Int32@)
+  name.vb: Deconstruct(String, Integer)
+  fullName: FluentCMS.Media.MediaSource.Deconstruct(out string, out int)
+  fullName.vb: FluentCMS.Media.MediaSource.Deconstruct(String, Integer)
+  nameWithType: MediaSource.Deconstruct(out string, out int)
+  nameWithType.vb: MediaSource.Deconstruct(String, Integer)
+- uid: FluentCMS.Media.MediaSource.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Deconstruct_
+  commentId: Overload:FluentCMS.Media.MediaSource.Deconstruct
+  fullName: FluentCMS.Media.MediaSource.Deconstruct
+  nameWithType: MediaSource.Deconstruct
+- uid: FluentCMS.Media.MediaSource.Equals(FluentCMS.Media.MediaSource)
+  name: Equals(MediaSource?)
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Equals_FluentCMS_Media_MediaSource_
+  commentId: M:FluentCMS.Media.MediaSource.Equals(FluentCMS.Media.MediaSource)
+  name.vb: Equals(MediaSource)
+  fullName: FluentCMS.Media.MediaSource.Equals(FluentCMS.Media.MediaSource?)
+  fullName.vb: FluentCMS.Media.MediaSource.Equals(FluentCMS.Media.MediaSource)
+  nameWithType: MediaSource.Equals(MediaSource?)
+  nameWithType.vb: MediaSource.Equals(MediaSource)
+- uid: FluentCMS.Media.MediaSource.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Equals_System_Object_
+  commentId: M:FluentCMS.Media.MediaSource.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Media.MediaSource.Equals(object?)
+  fullName.vb: FluentCMS.Media.MediaSource.Equals(Object)
+  nameWithType: MediaSource.Equals(object?)
+  nameWithType.vb: MediaSource.Equals(Object)
+- uid: FluentCMS.Media.MediaSource.Equals*
+  name: Equals
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Equals_
+  commentId: Overload:FluentCMS.Media.MediaSource.Equals
+  fullName: FluentCMS.Media.MediaSource.Equals
+  nameWithType: MediaSource.Equals
+- uid: FluentCMS.Media.MediaSource.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_GetHashCode
+  commentId: M:FluentCMS.Media.MediaSource.GetHashCode
+  fullName: FluentCMS.Media.MediaSource.GetHashCode()
+  nameWithType: MediaSource.GetHashCode()
+- uid: FluentCMS.Media.MediaSource.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_GetHashCode_
+  commentId: Overload:FluentCMS.Media.MediaSource.GetHashCode
+  fullName: FluentCMS.Media.MediaSource.GetHashCode
+  nameWithType: MediaSource.GetHashCode
+- uid: FluentCMS.Media.MediaSource.ToString
+  name: ToString()
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_ToString
+  commentId: M:FluentCMS.Media.MediaSource.ToString
+  fullName: FluentCMS.Media.MediaSource.ToString()
+  nameWithType: MediaSource.ToString()
+- uid: FluentCMS.Media.MediaSource.ToString*
+  name: ToString
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_ToString_
+  commentId: Overload:FluentCMS.Media.MediaSource.ToString
+  fullName: FluentCMS.Media.MediaSource.ToString
+  nameWithType: MediaSource.ToString
+- uid: FluentCMS.Media.MediaSource.Url
+  name: Url
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Url
+  commentId: P:FluentCMS.Media.MediaSource.Url
+  fullName: FluentCMS.Media.MediaSource.Url
+  nameWithType: MediaSource.Url
+- uid: FluentCMS.Media.MediaSource.Url*
+  name: Url
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Url_
+  commentId: Overload:FluentCMS.Media.MediaSource.Url
+  fullName: FluentCMS.Media.MediaSource.Url
+  nameWithType: MediaSource.Url
+- uid: FluentCMS.Media.MediaSource.Width
+  name: Width
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Width
+  commentId: P:FluentCMS.Media.MediaSource.Width
+  fullName: FluentCMS.Media.MediaSource.Width
+  nameWithType: MediaSource.Width
+- uid: FluentCMS.Media.MediaSource.Width*
+  name: Width
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_Width_
+  commentId: Overload:FluentCMS.Media.MediaSource.Width
+  fullName: FluentCMS.Media.MediaSource.Width
+  nameWithType: MediaSource.Width
+- uid: FluentCMS.Media.MediaSource.op_Equality(FluentCMS.Media.MediaSource,FluentCMS.Media.MediaSource)
+  name: operator ==(MediaSource?, MediaSource?)
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_op_Equality_FluentCMS_Media_MediaSource_FluentCMS_Media_MediaSource_
+  commentId: M:FluentCMS.Media.MediaSource.op_Equality(FluentCMS.Media.MediaSource,FluentCMS.Media.MediaSource)
+  name.vb: =(MediaSource, MediaSource)
+  fullName: FluentCMS.Media.MediaSource.operator ==(FluentCMS.Media.MediaSource?, FluentCMS.Media.MediaSource?)
+  fullName.vb: FluentCMS.Media.MediaSource.=(FluentCMS.Media.MediaSource, FluentCMS.Media.MediaSource)
+  nameWithType: MediaSource.operator ==(MediaSource?, MediaSource?)
+  nameWithType.vb: MediaSource.=(MediaSource, MediaSource)
+- uid: FluentCMS.Media.MediaSource.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_op_Equality_
+  commentId: Overload:FluentCMS.Media.MediaSource.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Media.MediaSource.operator ==
+  fullName.vb: FluentCMS.Media.MediaSource.=
+  nameWithType: MediaSource.operator ==
+  nameWithType.vb: MediaSource.=
+- uid: FluentCMS.Media.MediaSource.op_Inequality(FluentCMS.Media.MediaSource,FluentCMS.Media.MediaSource)
+  name: operator !=(MediaSource?, MediaSource?)
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_op_Inequality_FluentCMS_Media_MediaSource_FluentCMS_Media_MediaSource_
+  commentId: M:FluentCMS.Media.MediaSource.op_Inequality(FluentCMS.Media.MediaSource,FluentCMS.Media.MediaSource)
+  name.vb: <>(MediaSource, MediaSource)
+  fullName: FluentCMS.Media.MediaSource.operator !=(FluentCMS.Media.MediaSource?, FluentCMS.Media.MediaSource?)
+  fullName.vb: FluentCMS.Media.MediaSource.<>(FluentCMS.Media.MediaSource, FluentCMS.Media.MediaSource)
+  nameWithType: MediaSource.operator !=(MediaSource?, MediaSource?)
+  nameWithType.vb: MediaSource.<>(MediaSource, MediaSource)
+- uid: FluentCMS.Media.MediaSource.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Media.MediaSource.html#FluentCMS_Media_MediaSource_op_Inequality_
+  commentId: Overload:FluentCMS.Media.MediaSource.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Media.MediaSource.operator !=
+  fullName.vb: FluentCMS.Media.MediaSource.<>
+  nameWithType: MediaSource.operator !=
+  nameWithType.vb: MediaSource.<>
 - uid: FluentCMS.Media.MediaUpload
   name: MediaUpload
   href: api/FluentCMS.Media.MediaUpload.html
@@ -42947,6 +43094,18 @@ references:
   commentId: Overload:FluentCMS.Media.MediaUrls.Presets
   fullName: FluentCMS.Media.MediaUrls.Presets
   nameWithType: MediaUrls.Presets
+- uid: FluentCMS.Media.MediaUrls.Sources
+  name: Sources
+  href: api/FluentCMS.Media.MediaUrls.html#FluentCMS_Media_MediaUrls_Sources
+  commentId: P:FluentCMS.Media.MediaUrls.Sources
+  fullName: FluentCMS.Media.MediaUrls.Sources
+  nameWithType: MediaUrls.Sources
+- uid: FluentCMS.Media.MediaUrls.Sources*
+  name: Sources
+  href: api/FluentCMS.Media.MediaUrls.html#FluentCMS_Media_MediaUrls_Sources_
+  commentId: Overload:FluentCMS.Media.MediaUrls.Sources
+  fullName: FluentCMS.Media.MediaUrls.Sources
+  nameWithType: MediaUrls.Sources
 - uid: FluentCMS.Media.MediaUrls.Template
   name: Template
   href: api/FluentCMS.Media.MediaUrls.html#FluentCMS_Media_MediaUrls_Template
