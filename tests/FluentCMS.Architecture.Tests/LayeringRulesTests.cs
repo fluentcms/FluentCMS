@@ -26,6 +26,7 @@ public class LayeringRulesTests
     private const string CliNamespace = "FluentCMS.Cli";
     private const string CliProject = "FluentCMS.Cli";
     private const string ClientProject = "FluentCMS.Client";
+    private const string RenderingProject = "FluentCMS.Rendering";
     private const string TestingNamespace = "FluentCMS.Testing";
     private const string McpPlugin = "FluentCMS.Plugins.Mcp";
     private const string MultiSitePlugin = "FluentCMS.Plugins.MultiSite";
@@ -177,6 +178,20 @@ public class LayeringRulesTests
         client.PackageReferences.ShouldBe([new PackageDependency("Microsoft.CodeAnalysis.PublicApiAnalyzers", DevelopmentOnly: true)]);
         Assembly.Load(ClientProject).GetReferencedAssemblies().Select(reference => reference.Name)
             .Where(name => name!.StartsWith("FluentCMS.", StringComparison.Ordinal))
+            .ShouldBeEmpty();
+    }
+
+    // ADR 0013: the rendering package runs in a frontend app and reads the Delivery API through the client, so among the
+    // FluentCMS packages it references the client alone, in its project and in its assembly, and no server package.
+    [Fact]
+    public void TheRenderingPackageReferencesOnlyTheClientAmongFluentCmsPackages()
+    {
+        var rendering = ProjectFile.SourceProjects.Single(project => project.Name == RenderingProject);
+
+        FluentCmsReferences(rendering).ShouldBe([ClientProject]);
+        Assembly.Load(RenderingProject).GetReferencedAssemblies().Select(reference => reference.Name!)
+            .Where(name => name.StartsWith("FluentCMS.", StringComparison.Ordinal))
+            .Except([ClientProject])
             .ShouldBeEmpty();
     }
 
