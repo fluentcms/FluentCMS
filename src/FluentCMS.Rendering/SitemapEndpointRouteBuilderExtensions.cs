@@ -1,0 +1,80 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace FluentCMS.Rendering;
+
+public static class SitemapEndpointRouteBuilderExtensions
+{
+    // /sitemap.xml lists the entries of the types whose route has Sitemap set, read with the app's FluentCmsClient; past
+    // 50,000 URLs it is an index of /sitemap-1.xml and on. The answers are in the output cache for six hours, or for what
+    // the app sets on the endpoints, tagged "sitemap" and with the name of each listed type.
+    public static IEndpointConventionBuilder MapFluentCmsSitemap(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+
+        var source = new SitemapSource(endpoints.ServiceProvider);
+        var group = endpoints.MapGroup("");
+        group.MapMethods(EndpointResponse.SitemapPath, EndpointResponse.Reads, context => WriteSitemapAsync(context, source, file: null));
+        group.MapMethods("/sitemap-{file:int}.xml", EndpointResponse.Reads, context =>
+            WriteSitemapAsync(context, source, int.Parse((string)context.Request.RouteValues["file"]!, CultureInfo.InvariantCulture)));
+
+        // Neither the query nor the Host header changes the answer, so neither makes another copy.
+        group.CacheOutput(policy => policy.Expire(SitemapSource.DefaultLifetime).SetVaryByQuery(Array.Empty<string>()).SetVaryByHost(false));
+        return group;
+    }
+
+    private static async Task WriteSitemapAsync(HttpContext context, SitemapSource source, int? file)
+    {
+        var options = context.RequestServices.GetRequiredService<IOptions<RenderingOptions>>().Value;
+        var cache = context.Features.Get<IOutputCacheFeature>()?.Context;
+
+        // The names a webhook of the CMS carries, so that the app's eviction of a type refreshes the sitemap.
+        foreach (var tag in SitemapSource.Tags(options))
+        {
+            cache?.Tags.Add(tag);
+        }
+
+        var snapshot = await source.GetAsync(cache?.ResponseExpirationTimeSpan ?? SitemapSource.DefaultLifetime, context.RequestAborted);
+        var urls = snapshot.Urls;
+        var limit = options.SitemapUrlLimit;
+        var files = urls.Count > limit ? (urls.Count + limit - 1) / limit : 0;
+
+        byte[] body;
+        if (file is not { } number)
+        {
+            body = files == 0
+                ? Sitemap.WriteUrls(urls)
+                : Sitemap.WriteIndex(Enumerable.Range(1, files).Select(index => string.Create(CultureInfo.InvariantCulture, $"{options.Origin}/sitemap-{index}.xml")));
+        }
+        else if (number >= 1 && number <= files)
+        {
+            body = Sitemap.WriteUrls(urls.Skip((number - 1) * limit).Take(limit));
+        }
+        else
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        // A copy lasts no longer than the list it is made from, and none is kept of a list evicted while it was read.
+        if (cache is not null)
+        {
+            var remaining = snapshot.Expires - DateTimeOffset.UtcNow;
+            if (remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
+            {
+                cache.ResponseExpirationTimeSpan = remaining;
+            }
+            else
+            {
+                cache.AllowCacheStorage = false;
+            }
+        }
+
+        await EndpointResponse.WriteAsync(context, "application/xml; charset=utf-8", body);
+    }
+}
