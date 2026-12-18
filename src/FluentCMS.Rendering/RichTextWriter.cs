@@ -9,12 +9,19 @@ namespace FluentCMS.Rendering;
 
 // Walks stored rich text into the render tree, element for element as core's HtmlRenderer writes it, so that both stay in
 // step (the shared documents of the tests). Text and attributes go through the render tree, which encodes them; nothing
-// the document holds is written as markup. Entry links have no href and media render nothing until #4179 resolves them.
-internal sealed partial class RichTextWriter(RichTextOptions options)
+// the document holds is written as markup. An entry link gets its href and a media node its image from the references
+// the app loaded; without them a link keeps its text and a media node renders nothing.
+internal sealed partial class RichTextWriter(RichTextOptions options, ResolvedReferences? references)
 {
     public const string Doc = "doc";
     public const string Text = "text";
     public const string InlineBlock = "inlineBlock";
+    public const string Media = "media";
+    public const string EntryLink = "entryLink";
+
+    // Core's JsonDepth.Max: a stored value is no deeper, so a node deeper than that is not content and renders nothing,
+    // which also keeps a document parsed with a raised MaxDepth from overflowing the stack.
+    public const int MaxDepth = 128;
 
     private const string Paragraph = "paragraph";
     private const string Heading = "heading";
@@ -25,7 +32,6 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
     private const string CodeBlock = "codeBlock";
     private const string HorizontalRule = "horizontalRule";
     private const string HardBreak = "hardBreak";
-    private const string Media = "media";
 
     private static readonly HashSet<string> knownNodes =
     [
@@ -33,6 +39,10 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
     ];
 
     private static readonly JsonElement emptyObject = JsonDocument.Parse("{}").RootElement.Clone();
+
+    // Built for each writer, so a change to LinkSchemes after a render is honoured.
+    private readonly SafeUrl links = options.Links;
+    private int depth;
 
     public void Write(RenderTreeBuilder builder, JsonElement document)
     {
@@ -55,7 +65,9 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
         }
     }
 
-    private void Block(RenderTreeBuilder builder, JsonElement node)
+    private void Block(RenderTreeBuilder builder, JsonElement node) => Nested(() => WriteBlock(builder, node));
+
+    private void WriteBlock(RenderTreeBuilder builder, JsonElement node)
     {
         var type = TypeOf(node);
         if (Custom(builder, node, type, inline: false))
@@ -106,6 +118,11 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
                 break;
             case HorizontalRule:
                 Open(builder, "hr");
+                builder.CloseElement();
+                break;
+            case Media when ImageOf(node) is { } image:
+                Open(builder, "figure");
+                WriteImage(builder, node, image);
                 builder.CloseElement();
                 break;
             case var _ when !knownNodes.Contains(type) || type == Heading:
@@ -187,7 +204,9 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
         }
     }
 
-    private void Inline(RenderTreeBuilder builder, JsonElement node)
+    private void Inline(RenderTreeBuilder builder, JsonElement node) => Nested(() => WriteInline(builder, node));
+
+    private void WriteInline(RenderTreeBuilder builder, JsonElement node)
     {
         var type = TypeOf(node);
         if (type == Text)
@@ -210,11 +229,61 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
             Open(builder, "br");
             builder.CloseElement();
         }
+        else if (type == Media && ImageOf(node) is { } image)
+        {
+            WriteImage(builder, node, image);
+        }
         else if (!knownNodes.Contains(type))
         {
             UnknownChildren(builder, node, inline: true);
         }
     }
+
+    private void Nested(Action write)
+    {
+        if (depth >= MaxDepth)
+        {
+            return;
+        }
+
+        depth++;
+        try
+        {
+            write();
+        }
+        finally
+        {
+            depth--;
+        }
+    }
+
+    // core's <img> of a media node, drawn by CmsImage from the loaded asset with its srcset: the node's alt, else the asset's.
+    private void WriteImage(RenderTreeBuilder builder, JsonElement node, ImageAsset image)
+    {
+        var attributes = Attributes(node);
+        builder.OpenComponent<CmsImage>(24);
+        builder.AddComponentParameter(25, nameof(CmsImage.Image), image);
+        if (String(attributes, "alt") is { Length: > 0 } alt)
+        {
+            builder.AddComponentParameter(26, nameof(CmsImage.Alt), alt);
+        }
+
+        if (String(attributes, "title") is { Length: > 0 } title)
+        {
+            builder.AddComponentParameter(27, "title", title);
+        }
+
+        builder.AddComponentParameter(28, "data-media-id", IdOf(attributes, "mediaId")!.Value.ToString());
+        if (options.ClassOf("img") is { } value)
+        {
+            builder.AddComponentParameter(29, "class", value);
+        }
+
+        builder.CloseComponent();
+    }
+
+    private ImageAsset? ImageOf(JsonElement node) =>
+        references is not null && IdOf(Attributes(node), "mediaId") is { } id ? references.ImageOf(id) : null;
 
     // A node of a type this version does not know, from a newer host, renders its children.
     private void UnknownChildren(RenderTreeBuilder builder, JsonElement node, bool inline)
@@ -240,7 +309,7 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
             "strike" => "s",
             "code" => "code",
             "link" => "a",
-            "entryLink" => "entry",
+            EntryLink => "entry",
             _ => null,
         };
 
@@ -250,7 +319,7 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
             case null:
                 return false;
             case "a":
-                if (String(attributes, "href") is not { } href || !options.Links.IsSafe(href))
+                if (String(attributes, "href") is not { } href || !links.IsSafe(href))
                 {
                     return false;
                 }
@@ -272,14 +341,21 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
                 return true;
             case "entry":
                 builder.OpenElement(14, "a");
-                if (String(attributes, "entryType") is { } entryType)
+                var entryType = String(attributes, "entryType");
+                var entryId = IdOf(attributes, "entryId");
+                if (entryType is not null && entryId is { } id && references?.PathOf(entryType, id) is { } path && links.IsSafe(path))
+                {
+                    builder.AddAttribute(30, "href", path);
+                }
+
+                if (entryType is not null)
                 {
                     builder.AddAttribute(15, "data-entry-type", entryType);
                 }
 
-                if (String(attributes, "entryId") is { } entryId)
+                if (entryId is { } normalised)
                 {
-                    builder.AddAttribute(16, "data-entry-id", entryId);
+                    builder.AddAttribute(16, "data-entry-id", normalised.ToString());
                 }
 
                 Class(builder, "a");
@@ -311,8 +387,24 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
             return false;
         }
 
+        // The children render when the component does, after this walk, so they continue at this node's depth.
+        var at = depth;
+        void Rendered(RenderTreeBuilder children)
+        {
+            var outer = depth;
+            depth = at;
+            try
+            {
+                Children(children, node, type, inline);
+            }
+            finally
+            {
+                depth = outer;
+            }
+        }
+
         builder.OpenComponent(19, component);
-        builder.AddComponentParameter(20, "Node", new RichTextNode(type, Attributes(node), inline, children => Children(children, node, type, inline)));
+        builder.AddComponentParameter(20, "Node", new RichTextNode(type, Attributes(node), inline, Rendered, type == Media ? ImageOf(node) : null));
         builder.CloseComponent();
         return true;
     }
@@ -330,6 +422,9 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
                 break;
             case CodeBlock:
                 builder.AddContent(21, string.Concat(Content(node).Select(child => String(child, "text"))));
+                break;
+            case Media when ImageOf(node) is { } image:
+                WriteImage(builder, node, image);
                 break;
             case var _ when !knownNodes.Contains(type):
                 UnknownChildren(builder, node, inline);
@@ -351,12 +446,12 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
         }
     }
 
-    private static List<JsonElement> Content(JsonElement node) =>
+    internal static List<JsonElement> Content(JsonElement node) =>
         node.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array
             ? [.. content.EnumerateArray().Where(child => child.ValueKind == JsonValueKind.Object)]
             : [];
 
-    private static List<JsonElement> Marks(JsonElement node) =>
+    internal static List<JsonElement> Marks(JsonElement node) =>
         node.TryGetProperty("marks", out var marks) && marks.ValueKind == JsonValueKind.Array
             ? [.. marks.EnumerateArray().Where(mark => mark.ValueKind == JsonValueKind.Object).OrderBy(Rank)]
             : [];
@@ -386,15 +481,19 @@ internal sealed partial class RichTextWriter(RichTextOptions options)
             && leftAttributes.All(attribute => rightAttributes.TryGetProperty(attribute.Name, out var other) && other.GetRawText() == attribute.Value.GetRawText());
     }
 
-    private static string TypeOf(JsonElement node) => String(node, "type") ?? "";
+    internal static string TypeOf(JsonElement node) => String(node, "type") ?? "";
 
-    private static JsonElement Attributes(JsonElement node) =>
+    internal static JsonElement Attributes(JsonElement node) =>
         node.TryGetProperty("attrs", out var attributes) && attributes.ValueKind == JsonValueKind.Object ? attributes : emptyObject;
 
-    private static string? String(JsonElement element, string name) =>
+    internal static string? String(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    // An id as core stores it, a GUID in its 36-character form; the value written back is in core's lower case.
+    internal static Guid? IdOf(JsonElement attributes, string name) =>
+        String(attributes, name) is { } text && Guid.TryParseExact(text, "D", out var id) ? id : null;
 
     private static int? HeadingLevel(JsonElement node) =>
         Attributes(node).TryGetProperty("level", out var level) && level.ValueKind == JsonValueKind.Number

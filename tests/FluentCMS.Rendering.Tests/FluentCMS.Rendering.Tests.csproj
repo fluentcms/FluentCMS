@@ -11,7 +11,7 @@
        (ADR 0013). Read from core's tests, so a change to one renderer's output shows in both test projects. -->
   <ItemGroup>
     <None Include="../FluentCMS.Core.Tests/ProseMirror/Snapshots/*.json" LinkBase="RichText" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../FluentCMS.Core.Tests/ProseMirror/Snapshots/*.html" Exclude="../FluentCMS.Core.Tests/ProseMirror/Snapshots/*.resolved.html" LinkBase="RichText" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../FluentCMS.Core.Tests/ProseMirror/Snapshots/*.html" LinkBase="RichText" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

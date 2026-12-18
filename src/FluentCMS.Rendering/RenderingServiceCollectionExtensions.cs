@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Rendering;
@@ -17,6 +18,7 @@ public static class RenderingServiceCollectionExtensions
         {
             options.BindConfiguration(RenderingOptions.Section).PostConfigure(RenderingOptionsValidator.Normalize).ValidateOnStart();
             services.AddSingleton<IValidateOptions<RenderingOptions>>(new RenderingOptionsValidator());
+            services.AddTransient(provider => new RichTextLoader(provider, provider.GetRequiredService<IOptions<RenderingOptions>>(), provider.GetRequiredService<ILogger<RichTextLoader>>()));
         }
 
         if (configure is not null)

@@ -65,3 +65,15 @@ FluentCMS.Rendering.ImageAsset.Width.init -> void
 FluentCMS.Rendering.RenderingOptions.MediaUrl.get -> string?
 FluentCMS.Rendering.RenderingOptions.MediaUrl.set -> void
 static FluentCMS.Rendering.ImageAsset.From(FluentCMS.Client.MediaReference? media) -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.CmsRichText.References.get -> FluentCMS.Rendering.ResolvedReferences?
+FluentCMS.Rendering.CmsRichText.References.set -> void
+FluentCMS.Rendering.ResolvedReferences
+FluentCMS.Rendering.ResolvedReferences.ImageOf(System.Guid id) -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.ResolvedReferences.PathOf(string! type, System.Guid id) -> string?
+FluentCMS.Rendering.RichTextLoader
+FluentCMS.Rendering.RichTextLoader.LoadAsync(FluentCMS.Rendering.RichTextReferences! references, string? locale = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Rendering.ResolvedReferences!>!
+FluentCMS.Rendering.RichTextNode.Image.get -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.RichTextReferences
+FluentCMS.Rendering.RichTextReferences.Entries.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlySet<System.Guid>!>!
+FluentCMS.Rendering.RichTextReferences.Media.get -> System.Collections.Generic.IReadOnlySet<System.Guid>!
+static FluentCMS.Rendering.RichTextReferences.Find(params System.Collections.Generic.IEnumerable<System.Text.Json.JsonElement>! values) -> FluentCMS.Rendering.RichTextReferences!

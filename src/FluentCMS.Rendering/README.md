@@ -42,12 +42,13 @@ builder.Services.AddFluentCmsRendering(rendering =>
 
 It writes the elements FluentCMS's own renderer writes for the same document: paragraphs, headings, lists, block quotes, code blocks, rules, line breaks, and the marks bold, italic, underline, strike, code and links. Text and attributes go through the render tree, which encodes them, and nothing the document holds is written as markup. It needs no `HttpContext`, so it renders in any render mode.
 
-- **Links** pass the URL rule of the host: a URL with no scheme, or with a scheme of `FluentCms:Rendering:RichText:LinkSchemes`, which takes the place of `http`, `https`, `mailto` and `tel`. A link that fails the rule keeps its text. A link that opens in a new tab gets `rel="noopener noreferrer"`. Schemes that run script or reach local content, such as `javascript` and `data`, are refused at start.
-- **Entry links and media.** An entry link is written as `<a>` with `data-entry-type` and `data-entry-id` and no `href`, and a media node renders nothing, until the package resolves them.
+- **Links** pass the URL rule of the host: a URL with no scheme, or with a scheme of `FluentCms:Rendering:RichText:LinkSchemes`, which takes the place of `http`, `https`, `mailto` and `tel`. A link that fails the rule keeps its text. A link that opens in a new tab gets `rel="noopener noreferrer"`. Schemes that run script or reach local content, such as `javascript` and `data`, are refused at start, and dropped from options given to one `CmsRichText`.
+- **Entry links and media** get their `href` and their image from the references the page loads (below). An entry link is an `<a>` with `data-entry-type` and `data-entry-id`, and has no `href` when it is not loaded; a media node is drawn by `CmsImage`, in a `<figure>` between blocks, and renders nothing when it is not loaded.
 - **Unknown content.** A node of a type this version does not know renders its children, and an unknown mark is ignored, so content of a newer host still renders.
 - **Inline blocks** render the component registered for their type, which takes the block as its parameter `Block`, a `RichTextBlock` with the block's `Type`, `Id`, `Data` (an object) and `IsInline`. A block of a type with no component renders nothing.
-- **Built-in nodes** can be replaced by a component, which takes the node as its parameter `Node`, a `RichTextNode` with the node's `Type`, `Attributes` (an object, as stored), `IsInline` and its rendered `Children`. A URL in the attributes has not been checked.
-- **Classes** set a class for each element by its name: `p`, `h1` to `h6`, `ul`, `ol`, `li`, `blockquote`, `pre`, `hr`, `br`, `a`, `strong`, `em`, `u`, `s` and `code` (inline code; a code block takes the class of `pre`).
+- **Built-in nodes** can be replaced by a component, which takes the node as its parameter `Node`, a `RichTextNode` with the node's `Type`, `Attributes` (an object, as stored), `IsInline` and its rendered `Children`. A URL in the attributes has not been checked. A component that replaces `media` gets the loaded `Image`, an `ImageAsset`, and the `<img>` of `CmsImage` as `Children`, for a figure with a caption.
+- **Classes** set a class for each element by its name: `p`, `h1` to `h6`, `ul`, `ol`, `li`, `blockquote`, `pre`, `hr`, `br`, `a`, `strong`, `em`, `u`, `s`, `code` (inline code; a code block takes the class of `pre`), `figure` and `img` (of a media node).
+- **Depth.** A node nested deeper than 128 levels, the most FluentCMS stores, renders nothing.
 
 ```csharp
 builder.Services.AddFluentCmsRendering(rendering =>
@@ -67,7 +68,39 @@ builder.Services.AddFluentCmsRendering(rendering =>
 }
 ```
 
-A component without that parameter is refused when it is registered. `LinkSchemes` and `Classes` are read from `FluentCms:Rendering:RichText` too. `Options` of one `CmsRichText` takes the place of the app's rich text options for that use.
+A component without that parameter is refused when it is registered. `LinkSchemes` and `Classes` are read from `FluentCms:Rendering:RichText` too. `Options` of one `CmsRichText` takes the place of the app's rich text options for that use, and a change to its `LinkSchemes` applies from the next render.
+
+### Entry links and media
+
+A rich text value holds only ids for its entry links and media nodes. `RichTextReferences.Find` lists them, of one value or of every rich text field of the page, and `RichTextLoader`, which `AddFluentCmsRendering` registers, reads them through the app's `FluentCmsClient` before the page renders:
+
+```csharp
+builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new Uri("https://cms.internal"));
+```
+
+```razor
+@inject FluentCmsClient Cms
+@inject RichTextLoader Loader
+
+<CmsRichText Value="article.Body" References="references" />
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Article article = default!;
+    private ResolvedReferences? references;
+
+    protected override async Task OnInitializedAsync()
+    {
+        article = await Cms.GetByAsync<Article>("slug", Slug, new ContentQuery { Locale = "en" });
+        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body), "en");
+    }
+}
+```
+
+- **Entry links** are read published, in the locale given (the site's default when left out), with one list read per type for every 99 ids, which asks only the fields of the type's route, and get the path the route gives. A link to a type with no route is not read. A link to an entry that is not published in the locale, whose route fields are empty or read from another locale, whose route gives no path of the site, or whose type cannot be read keeps its text without `href`; a read that fails is logged as a warning and the page still renders.
+- **Media nodes** are read from the Delivery media route, `GET /api/delivery/v1/media/{id}`, one read per asset. A node whose asset is private, is not an image or cannot be read renders nothing. Images need `MediaUrl`, as `CmsImage` does.
+- `ResolvedReferences.PathOf(type, id)` gives the path of a linked entry and `ImageOf(id)` its image, for markup of the app's own.
 
 ## Images
 

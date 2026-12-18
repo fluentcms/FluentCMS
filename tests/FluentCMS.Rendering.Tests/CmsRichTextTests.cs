@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
@@ -15,22 +16,37 @@ namespace FluentCMS.Rendering.Tests;
 
 public partial class CmsRichTextTests
 {
+    private static readonly string Snapshots = Path.Combine(AppContext.BaseDirectory, "RichText");
+
+    public static TheoryData<string> Documents() =>
+        [.. Directory.GetFiles(Snapshots, "*.json").Select(file => Path.GetFileNameWithoutExtension(file)).Order(StringComparer.Ordinal)];
+
     // Core's documents and the HTML core writes for them, linked from FluentCMS.Core.Tests. Both renderers write the same
-    // elements and attributes; what differs on purpose is taken out of core's: a media node, which core writes without a
-    // src and the package renders only once it is resolved (#4179), and the placeholder of an inline block, which the
-    // package replaces with the block's component or nothing.
+    // elements and attributes; what differs on purpose is taken out of core's: a media node, which core writes as a bare
+    // <img> and the package draws with CmsImage once it is loaded, and the placeholder of an inline block, which the package
+    // replaces with the block's component or nothing.
     [Theory]
-    [InlineData("article")]
-    [InlineData("marks")]
+    [MemberData(nameof(Documents))]
     public async Task WritesTheElementsCoreWritesForItsDocuments(string document)
     {
-        var core = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "RichText", $"{document}.html"));
-        core = MediaElement().Replace(core, "");
-        core = BlockPlaceholder().Replace(core, "");
+        var html = await RenderAsync(Snapshot(document));
 
-        var html = await RenderAsync(Json(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "RichText", $"{document}.json"))));
+        Canonical(html).ShouldBe(Canonical(Core($"{document}.html")));
+    }
 
-        Canonical(html).ShouldBe(Canonical(core));
+    // Core's resolved snapshot links an entry at /{type}/{id}, as a route of the app does here.
+    [Theory]
+    [MemberData(nameof(Documents))]
+    public async Task WritesTheEntryLinksCoreWritesOnceResolved(string document)
+    {
+        var value = Snapshot(document);
+        var paths = RichTextReferences.Find(value).Entries
+            .SelectMany(pair => pair.Value.Select(id => (pair.Key, id)))
+            .ToDictionary(link => link, link => $"/{link.Key}/{link.id}");
+
+        var html = await RenderAsync(value, references: new ResolvedReferences(paths, new Dictionary<Guid, ImageAsset>()));
+
+        Canonical(html).ShouldBe(Canonical(Core($"{document}.resolved.html")));
     }
 
     [Fact]
@@ -223,6 +239,99 @@ public partial class CmsRichTextTests
     }
 
     [Fact]
+    public async Task OptionsGivenToOneUseNeverAllowAForbiddenScheme()
+    {
+        var own = new RichTextOptions();
+        own.LinkSchemes.Add("JavaScript");
+        own.LinkSchemes.Add("data");
+        own.LinkSchemes.Add("sms");
+
+        (await RenderAsync(Linked("javascript:alert(1)"), own)).ShouldBe("<p>text</p>");
+        (await RenderAsync(Linked("data:text/html,x"), own)).ShouldBe("<p>text</p>");
+        (await RenderAsync(Linked("sms:1"), own)).ShouldBe("<p><a href=\"sms:1\">text</a></p>");
+    }
+
+    [Fact]
+    public async Task AChangeToTheLinkSchemesAfterARenderIsHonoured()
+    {
+        var own = new RichTextOptions();
+        own.LinkSchemes.Add("https");
+        (await RenderAsync(Linked("sms:1"), own)).ShouldBe("<p>text</p>");
+
+        own.LinkSchemes.Add("sms");
+
+        (await RenderAsync(Linked("sms:1"), own)).ShouldBe("<p><a href=\"sms:1\">text</a></p>");
+    }
+
+    [Fact]
+    public async Task GivesAnEntryLinkTheHrefOfItsPathAndCoresFormOfItsId()
+    {
+        var html = await RenderAsync(Json($$$"""
+            {"type":"doc","content":[{"type":"paragraph","content":[
+              {"type":"text","marks":[{"type":"entryLink","attrs":{"entryType":"article","entryId":"{{{First.ToString().ToUpperInvariant()}}}"}}],"text":"found"},
+              {"type":"text","marks":[{"type":"entryLink","attrs":{"entryType":"article","entryId":"{{{Second}}}"}}],"text":"missing"},
+              {"type":"text","marks":[{"type":"entryLink","attrs":{"entryType":"article","entryId":"not-an-id"}}],"text":"broken"}
+            ]}]}
+            """), references: Resolved(paths: new() { [("article", First)] = "/en/articles/a?b=\"c\"" }));
+
+        html.ShouldBe(
+            $"<p><a href=\"/en/articles/a?b=&quot;c&quot;\" data-entry-type=\"article\" data-entry-id=\"{First}\">found</a>" +
+            $"<a data-entry-type=\"article\" data-entry-id=\"{Second}\">missing</a>" +
+            "<a data-entry-type=\"article\">broken</a></p>");
+    }
+
+    [Fact]
+    public async Task DrawsALoadedMediaNodeWithCmsImageAndNothingForOneNotLoaded()
+    {
+        var html = await RenderAsync(Json($$$"""
+            {"type":"doc","content":[
+              {"type":"media","attrs":{"mediaId":"{{{First}}}","alt":"Node alt","title":"T\""}},
+              {"type":"paragraph","content":[{"type":"text","text":"a "},{"type":"media","attrs":{"mediaId":"{{{First}}}"}}]},
+              {"type":"media","attrs":{"mediaId":"{{{Second}}}"}}
+            ]}
+            """), references: Resolved(images: new() { [First] = Asset() }), configure: rendering =>
+            {
+                rendering.RichText.Classes["figure"] = "figure";
+                rendering.RichText.Classes["img"] = "image";
+            });
+
+        var image = "src=\"https://cms.example.com/media/1/a.jpg?w=640\" srcset=\"https://cms.example.com/media/1/a.jpg?w=320 320w, https://cms.example.com/media/1/a.jpg?w=640 640w\" sizes=\"100vw\" width=\"640\" height=\"480\"";
+        html.ShouldBe(
+            $"<figure class=\"figure\"><img {image} alt=\"Node alt\" loading=\"lazy\" decoding=\"async\" title=\"T&quot;\" data-media-id=\"{First}\" class=\"image\" /></figure>\n" +
+            $"<p>a <img {image} alt=\"Asset alt\" loading=\"lazy\" decoding=\"async\" data-media-id=\"{First}\" class=\"image\" /></p>\n");
+    }
+
+    [Fact]
+    public async Task AComponentReplacingAMediaNodeGetsItsImage()
+    {
+        var html = await RenderAsync(Json($$$"""
+            {"type":"doc","content":[{"type":"media","attrs":{"mediaId":"{{{First}}}"}},{"type":"media","attrs":{"mediaId":"{{{Second}}}"}}]}
+            """), references: Resolved(images: new() { [First] = Asset() }), configure: rendering => rendering.RichText.Node<Captioned>("media"));
+
+        html.ShouldStartWith("<figure><img src=\"https://cms.example.com/media/1/a.jpg?w=640\"");
+        html.ShouldContain($"data-media-id=\"{First}\" /><figcaption>Asset alt</figcaption></figure>");
+        html.ShouldEndWith("<figure><figcaption></figcaption></figure>");
+    }
+
+    [Theory]
+    [InlineData(126, true)]
+    [InlineData(127, false)]
+    public async Task RendersNothingPastCoresDepthLimit(int depth, bool rendered)
+    {
+        var html = await RenderAsync(Nested(depth, """{"type":"text","text":"deep"}"""));
+
+        html.Contains("deep", StringComparison.Ordinal).ShouldBe(rendered);
+    }
+
+    [Fact]
+    public async Task RendersADocumentTooDeepToWalkWithoutOverflowing()
+    {
+        var html = await RenderAsync(Nested(5_000, """{"type":"text","text":"deep"}"""), configure: rendering => rendering.RichText.Node<Passthrough>("blockquote"));
+
+        html.ShouldNotContain("deep");
+    }
+
+    [Fact]
     public void RefusesAComponentThatCannotBeRegistered()
     {
         var options = new RichTextOptions().Block<Callout>("callout");
@@ -236,12 +345,51 @@ public partial class CmsRichTextTests
         Should.Throw<ArgumentException>(() => options.Node<AnchoredHeading>("inlineBlock"));
     }
 
+    private static readonly Guid First = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid Second = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+    // A paragraph holding the node, inside blockquotes nested to the depth; the paragraph is one deeper and the node two.
+    internal static JsonElement Nested(int depth, string node)
+    {
+        var json = new StringBuilder();
+        json.Append("""{"type":"doc","content":[""");
+        for (var level = 0; level < depth; level++)
+        {
+            json.Append("""{"type":"blockquote","content":[""");
+        }
+
+        json.Append("""{"type":"paragraph","content":[""").Append(node).Append("]}");
+        json.Insert(json.Length, "]}", depth);
+        json.Append("]}");
+        return JsonDocument.Parse(json.ToString(), new JsonDocumentOptions { MaxDepth = 4 * depth + 16 }).RootElement.Clone();
+    }
+
     private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
+
+    private static JsonElement Snapshot(string document) => Json(File.ReadAllText(Path.Combine(Snapshots, $"{document}.json")));
+
+    private static string Core(string file)
+    {
+        var core = File.ReadAllText(Path.Combine(Snapshots, file));
+        core = MediaElement().Replace(core, "");
+        return BlockPlaceholder().Replace(core, "");
+    }
+
+    private static ImageAsset Asset() => new()
+    {
+        Urls = new FluentCMS.Client.MediaUrls("/media/1/a.jpg", null, null) { Sources = [new("/media/1/a.jpg?w=320", 320), new("/media/1/a.jpg?w=640", 640)] },
+        Width = 640,
+        Height = 480,
+        Alt = "Asset alt",
+    };
+
+    private static ResolvedReferences Resolved(Dictionary<(string, Guid), string>? paths = null, Dictionary<Guid, ImageAsset>? images = null) =>
+        new(paths ?? [], images ?? []);
 
     private static JsonElement Linked(string href) =>
         Json($$$"""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","marks":[{"type":"link","attrs":{"href":{{{JsonSerializer.Serialize(href)}}}}}],"text":"text"}]}]}""");
 
-    private static async Task<string> RenderAsync(JsonElement value, RichTextOptions? options = null, Action<RenderingOptions>? configure = null)
+    internal static async Task<string> RenderAsync(JsonElement value, RichTextOptions? options = null, Action<RenderingOptions>? configure = null, ResolvedReferences? references = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
@@ -249,13 +397,14 @@ public partial class CmsRichTextTests
         services.AddFluentCmsRendering(rendering =>
         {
             rendering.Origin = "https://www.example.com";
+            rendering.MediaUrl = "https://cms.example.com";
             rendering.Locales.Add("en");
             configure?.Invoke(rendering);
         });
 
         await using var provider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
-        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(CmsRichText.Value)] = value, [nameof(CmsRichText.Options)] = options });
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(CmsRichText.Value)] = value, [nameof(CmsRichText.Options)] = options, [nameof(CmsRichText.References)] = references });
 
         return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<CmsRichText>(parameters)).ToHtmlString());
     }
@@ -313,6 +462,31 @@ public partial class CmsRichTextTests
             builder.AddContent(2, Block.Data.TryGetProperty("text", out var text) ? text.GetString() : null);
             builder.CloseElement();
         }
+    }
+
+    private sealed class Captioned : ComponentBase
+    {
+        [Parameter]
+        public RichTextNode Node { get; set; } = default!;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "figure");
+            builder.AddContent(1, Node.Children);
+            builder.OpenElement(2, "figcaption");
+            builder.AddContent(3, Node.Image?.Alt);
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+    }
+
+    // Renders the children of each node it replaces, so the walk continues in the children's own render.
+    private sealed class Passthrough : ComponentBase
+    {
+        [Parameter]
+        public RichTextNode Node { get; set; } = default!;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, Node.Children);
     }
 
     private sealed class AnchoredHeading : ComponentBase
