@@ -94,7 +94,7 @@
 <h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
 
 <p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
-<p>This version holds the site's settings, renders rich text and images, and serves the sitemap and robots. The other components and endpoints of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as the SEO head and draft preview, are added before 1.2.0 is released.</p>
+<p>This version holds the site's settings, renders rich text and images, serves the sitemap and robots, and previews drafts. The other components of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as the SEO head, are added before 1.2.0 is released.</p>
 <h2 id="the-site">The site</h2>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -118,6 +118,54 @@
 <li><strong><code>Routes</code></strong> say once how an entry of a type becomes a path of the site, with the fields the path reads. A route reads only the entry's <code>Type</code>, <code>Id</code>, <code>Locale</code> and the fields it lists, and returns a path that starts with a single <code>/</code>. It is not routing: the app keeps its own <code>@page</code> routes.</li>
 </ul>
 <p><code>AddFluentCmsRendering</code> binds the section <code>FluentCms:Rendering</code> and then applies the code, and the app does not start when <code>Origin</code> is missing or not an origin, or <code>Locales</code> is empty, malformed or lists a locale twice; the error names each key.</p>
+<h2 id="draft-preview">Draft preview</h2>
+<p>The admin shows a draft in a frame of the site. The site maps the preview endpoints, and the type's preview template in the admin's settings area <code>preview</code> points to the start endpoint:</p>
+<pre><code class="lang-csharp">builder.Services.AddHttpClient&lt;FluentCmsClient&gt;(http =&gt;
+{
+    http.BaseAddress = new Uri(&quot;https://cms.example.com/&quot;);
+    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(&quot;ApiKey&quot;, builder.Configuration[&quot;FluentCms:Key&quot;]);
+});
+app.MapFluentCmsPreview();
+</code></pre>
+<pre><code class="lang-json">{ &quot;FluentCms&quot;: { &quot;Rendering&quot;: { &quot;Preview&quot;: { &quot;AdminOrigin&quot;: &quot;https://cms.example.com&quot; } } } }
+</code></pre>
+<pre><code class="lang-text">https://www.example.com/fluentcms/preview?type=article&amp;id={id}&amp;locale={locale}&amp;token={token}
+</code></pre>
+<p>The template of a type that is not localized, the default of the SDK, has no <code>{locale}</code>, which the host refuses there; such a link is read in the site's default locale, the first of <code>Locales</code>.</p>
+<ul>
+<li><strong><code>Preview:AdminOrigin</code></strong> is the origin of the admin, which <code>MapFluentCmsPreview</code> needs; the app does not start when it is not an <code>http</code> or <code>https</code> origin or is the site's own <code>Origin</code>, since the admin keeps its refresh token on its origin. <strong><code>Preview:Path</code></strong> is where the endpoints are mapped, <code>/fluentcms/preview</code> by default; the admin's <code>PreviewOrigins</code> lists the site's origin.</li>
+<li><strong>Start</strong>, <code>GET {Path}</code>, answers only a navigation of a frame (<code>Sec-Fetch-Dest: iframe</code>), since the admin opens it in its preview pane; any other gets 403. It reads the draft with the token, on a client of its own at the address of the app's <code>FluentCmsClient</code> that carries the token and never the app's key, which proves the token for that entry and locale. It then sets the cookie <code>__Host-fluentcms-preview</code> (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=None</code>, <code>Partitioned</code>, <code>Path=/</code>, for the token's remaining life and at most a day) with the token, type, id and locale, and redirects with 303 to the path the type's route builds from the draft's own fields, never from the query, below the request's <code>PathBase</code>. A malformed link, a type without a route or a locale outside the site's answers 400, a token that has ended or that the host refuses 401, a host that does not answer 502, and a route that throws or does not give a local path 400. The template without its token, as the admin opens the published page, ends the preview as exit does.</li>
+<li><strong>Exit</strong>, <code>GET {Path}/exit</code>, ends the cookie and goes to the published page of the entry the query or the cookie names, read with the app's key, or to the site's root below the <code>PathBase</code> when there is none.</li>
+<li><strong>Pages.</strong> <code>IPreviewContext</code> is scoped: <code>IsActive</code> and <code>Entry</code> come from the cookie, and <code>ReadDraftAsync&lt;T&gt;</code> reads the draft with the token only at the path of the draft's route and for a <code>T</code> of its type, and is null otherwise or when the host refuses the token. Every other read stays published, with the key. A token reads no media route, so the media of a draft's rich text is read with the key, and only public assets show.</li>
+</ul>
+<pre><code class="lang-razor">@inject IPreviewContext Preview
+@inject FluentCmsClient Cms
+
+@if (article is not null)
+{
+    @if (draft) { &lt;PreviewBridge /&gt; }
+    &lt;h1&gt;@article.Title&lt;/h1&gt;
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = &quot;&quot;;
+    private Article? article;
+    private bool draft;
+
+    protected override async Task OnInitializedAsync()
+    {
+        article = await Preview.ReadDraftAsync&lt;Article&gt;();
+        draft = article is not null;
+        article ??= await Cms.GetByAsync&lt;Article&gt;(&quot;slug&quot;, Slug, new ContentQuery { Locale = &quot;en&quot; });
+    }
+}
+</code></pre>
+<ul>
+<li><strong>Headers.</strong> An answer to a request with the preview cookie, or to the endpoints, has <code>Cache-Control: no-store</code>, <code>Referrer-Policy: no-referrer</code>, <code>X-Robots-Tag: noindex</code> and <code>Content-Security-Policy: frame-ancestors</code> with the admin's origin, beside any policy of the app, whatever the page wrote. The package adds a base policy of the output cache that stores no such answer and gives such a request a key of its own, so it never gets a page the cache stored, whatever policy the page has. A CDN in front of the site must pass a request with the cookie to the app. A cache of the app's own, such as <code>HybridCache</code>, <code>IMemoryCache</code> or the <code>&lt;cache&gt;</code> tag helper, must not keep what <code>ReadDraftAsync</code> returns or a page built from it.</li>
+<li><strong><code>PreviewBridge</code></strong> writes the custom element <code>fluentcms-preview</code> with the entry and the admin's origin, and its module <code>_content/FluentCMS.Rendering/preview-bridge.js</code>. Put it in the page that shows the draft. It speaks version 2 of the admin's <code>fluentcms-preview</code> protocol to the admin's origin only: <code>ready</code> when the draft is shown and on the admin's <code>hello</code>, a reload on <code>refresh</code>, and <code>navigated</code> when an enhanced navigation leaves the page. No message carries the token. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one.</li>
+<li><strong>The token</strong> is never written to a page, a cookie the page can read or a log of the package. The start URL holds it in its query, so whatever records request URLs records it too: the &quot;Request starting&quot; line of <code>Microsoft.AspNetCore.Hosting.Diagnostics</code> at <code>Information</code> (keep <code>Microsoft.AspNetCore.Hosting</code> at <code>Warning</code> in production, as the templates of ASP.NET Core do), the access logs of a reverse proxy or a CDN, and the request telemetry of classic Application Insights.</li>
+<li><strong>Cookies.</strong> The preview works in a browser that keeps partitioned (CHIPS) or third-party cookies in a frame of another site. A <code>CookiePolicy</code> whose <code>MinimumSameSitePolicy</code> is stricter than <code>None</code> rewrites the cookie and breaks the preview.</li>
+</ul>
 <h2 id="rich-text">Rich text</h2>
 <p><code>CmsRichText</code> renders a rich text value as the Delivery API returns it, the stored JSON document, as a <code>JsonElement</code>:</p>
 <pre><code class="lang-razor">&lt;CmsRichText Value=&quot;article.Body&quot; /&gt;
@@ -185,7 +233,7 @@ app.MapFluentCmsRobots();
 <li><code>app.MapFluentCmsSitemap().CacheOutput(policy =&gt; policy.Expire(TimeSpan.FromHours(1)))</code> sets another duration.</li>
 <li>A very large site may still meet the rate limit of its key, 600 requests a minute by default (<a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits">rate limits</a>).</li>
 </ul>
-<p><strong><code>MapFluentCmsRobots</code></strong> maps <code>/robots.txt</code>, which names the sitemap and disallows <code>/fluentcms/preview</code>. Outside the <code>Production</code> environment it disallows the whole site.</p>
+<p><strong><code>MapFluentCmsRobots</code></strong> maps <code>/robots.txt</code>, which names the sitemap and disallows the preview path, <code>Preview:Path</code> below the request's <code>PathBase</code>. Outside the <code>Production</code> environment it disallows the whole site.</p>
 <ul>
 <li><code>FluentCms:Rendering:Robots:Lines</code> are written after the lines for every user agent, such as <code>Disallow: /search</code>.</li>
 <li><code>FluentCms:Rendering:Robots:IndexOutsideProduction</code> set to <code>true</code> writes the production file in every environment.</li>
