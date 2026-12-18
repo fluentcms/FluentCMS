@@ -1,0 +1,19 @@
+#nullable enable
+FluentCMS.Rendering.ContentRoute
+FluentCMS.Rendering.ContentRoute.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Rendering.ContentRoute.Type.get -> string!
+FluentCMS.Rendering.ContentRoutes
+FluentCMS.Rendering.ContentRoutes.Map(string! type, System.Collections.Generic.IReadOnlyList<string!>! fields, System.Func<FluentCMS.Rendering.RouteEntry!, string!>! path) -> FluentCMS.Rendering.ContentRoute!
+FluentCMS.Rendering.RenderingOptions
+FluentCMS.Rendering.RenderingOptions.Locales.get -> System.Collections.Generic.IList<string!>!
+FluentCMS.Rendering.RenderingOptions.Origin.get -> string?
+FluentCMS.Rendering.RenderingOptions.Origin.set -> void
+FluentCMS.Rendering.RenderingOptions.RenderingOptions() -> void
+FluentCMS.Rendering.RenderingOptions.Routes.get -> FluentCMS.Rendering.ContentRoutes!
+FluentCMS.Rendering.RenderingServiceCollectionExtensions
+FluentCMS.Rendering.RouteEntry
+FluentCMS.Rendering.RouteEntry.Id.get -> System.Guid
+FluentCMS.Rendering.RouteEntry.Locale.get -> string!
+FluentCMS.Rendering.RouteEntry.Type.get -> string!
+FluentCMS.Rendering.RouteEntry.this[string! field].get -> string?
+static FluentCMS.Rendering.RenderingServiceCollectionExtensions.AddFluentCmsRendering(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<FluentCMS.Rendering.RenderingOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

@@ -20,6 +20,7 @@ on:
       - "templates/*/README.md"
       - src/FluentCMS.Cli/README.md
       - src/FluentCMS.Client/README.md
+      - src/FluentCMS.Rendering/README.md
       - src/FluentCMS.Testing/README.md
       - src/FluentCMS.Analyzers/README.md
       - "src/plugins/*/README.md"
@@ -46,6 +47,7 @@ on:
       - "templates/*/README.md"
       - src/FluentCMS.Cli/README.md
       - src/FluentCMS.Client/README.md
+      - src/FluentCMS.Rendering/README.md
       - src/FluentCMS.Testing/README.md
       - src/FluentCMS.Analyzers/README.md
       - "src/plugins/*/README.md"
