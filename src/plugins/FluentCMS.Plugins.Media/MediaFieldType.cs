@@ -166,6 +166,20 @@ internal sealed class MediaFieldType : IFieldType
                             ["additionalProperties"] = new JsonObject { ["type"] = "string" },
                         },
                         ["template"] = Text("A transform URL with {w}, {h}, {fit}, {q} and {f} to fill in, only where unsigned URLs are served."),
+                        ["sources"] = new JsonObject
+                        {
+                            ["type"] = "array",
+                            ["description"] = "For a srcset: the signed transform URL of each responsive width of the site under the image's own, and of its own, narrowest first.",
+                            ["items"] = new JsonObject
+                            {
+                                ["type"] = "object",
+                                ["properties"] = new JsonObject
+                                {
+                                    ["url"] = new JsonObject { ["type"] = "string" },
+                                    ["width"] = new JsonObject { ["type"] = "integer" },
+                                },
+                            },
+                        },
                     },
                 },
             },

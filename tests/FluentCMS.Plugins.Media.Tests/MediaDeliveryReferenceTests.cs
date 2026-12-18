@@ -57,6 +57,7 @@ public sealed class MediaDeliveryReferenceTests(PublicStoryHost media) : IClassF
         var urls = (await GetAsync(anonymous, $"/api/delivery/v1/media/{hero:D}"))["urls"]!;
         var original = urls["original"]!.GetValue<string>();
         var card = urls["presets"]!["card"]!.GetValue<string>();
+        var sources = urls["sources"]!.ToJsonString();
 
         foreach (var client in new[] { anonymous, deliveryKey, withMediaRead })
         {
@@ -65,9 +66,11 @@ public sealed class MediaDeliveryReferenceTests(PublicStoryHost media) : IClassF
             Urls(entry["hero"]).ShouldBe((original, card));
             entry["gallery"]!.AsArray().Select(item => Urls(item)).ShouldBe([(original, card)]);
             Urls(entry["sections"]![0]!["image"]).ShouldBe((original, card));
+            entry["hero"]!["urls"]!["sources"]!.ToJsonString().ShouldBe(sources);
             entry["body"]!.GetValue<string>().ShouldContain($"<img src=\"{WebUtility.HtmlEncode(original)}\" alt=\"\" data-media-id=\"{hero:D}\">");
         }
 
+        urls["sources"]!.AsArray().Select(source => source!["width"]!.GetValue<int>()).ShouldBe([8]);
         (await GetAsync(anonymous, $"{Delivery}/{id:D}"))["hero"]!.AsObject().Select(pair => pair.Key).ShouldBe(["id", "type"]);
     }
 

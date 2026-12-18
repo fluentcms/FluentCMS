@@ -618,7 +618,7 @@ internal sealed class MediaService(
             ?? throw AssetNotFound(id);
         if (!asset.IsPrivate)
         {
-            return new MediaDelivery(Info(asset, operation.Locale), await UrlsAsync(asset, cancellationToken));
+            return new MediaDelivery(Info(asset, operation.Locale), await UrlsAsync(asset, await settings.GetAsync(site, cancellationToken), cancellationToken));
         }
 
         FolderReach reach;
@@ -993,13 +993,15 @@ internal sealed class MediaService(
     }
 
     // The original of a public asset, signed without an expiry, and for an image the processor reads, the presets of the
-    // site and, where unsigned URLs are served, a template; each carries v from the checksum, so a replace gives new URLs.
-    // A caller that resolves many assets reads the preset names once.
-    internal async Task<MediaUrls> UrlsAsync(Asset asset, CancellationToken cancellationToken, IReadOnlyList<string>? presetNames = null)
+    // site, the sources of its width ladder and, where unsigned URLs are served, a template; each carries v from the
+    // checksum, so a replace gives new URLs. The ladder is that of the site the asset is read through, whose limits the
+    // transform route applies. A caller that resolves many assets reads the preset names and the settings once.
+    internal async Task<MediaUrls> UrlsAsync(Asset asset, MediaSettings rules, CancellationToken cancellationToken, IReadOnlyList<string>? presetNames = null)
     {
         var version = MediaOriginals.VersionOf(asset.Checksum);
         var original = await MediaOriginals.UrlAsync(signing, asset.Id, asset.FileName, null, cancellationToken, version: version);
         Dictionary<string, string> presets = new(StringComparer.Ordinal);
+        List<MediaSource> sources = [];
         string? template = null;
         if (processor.CanDecode(asset.MimeType))
         {
@@ -1010,13 +1012,34 @@ internal sealed class MediaService(
                 presets[name] = await GetImageUrlAsync(info, new MediaImageOptions { Preset = name }, cancellationToken);
             }
 
+            foreach (var width in Ladder(asset, rules))
+            {
+                sources.Add(new MediaSource(await GetImageUrlAsync(info, new MediaImageOptions { Width = width, Format = MediaImageFormat.Auto }, cancellationToken), width));
+            }
+
             if (!options.Value.RequireSignedUrls)
             {
                 template = $"/media/{asset.Id:D}/{Uri.EscapeDataString(asset.FileName)}?{ImageQuery.Width}={{w}}&{ImageQuery.Height}={{h}}&{ImageQuery.Fit}={{fit}}&{ImageQuery.Quality}={{q}}&{ImageQuery.Format}={{f}}&{ImageQuery.Version}={Uri.EscapeDataString(version)}";
             }
         }
 
-        return new MediaUrls(original, presets, template);
+        return new MediaUrls(original, presets, template) { Sources = sources };
+    }
+
+    // Each responsive width under the image's own, then its own, narrowest first. A width is left out where the transform
+    // route would refuse it: over the site's limits, the height that follows included, or of a source over MaxSourcePixels.
+    // An image of unknown size has none, since a width over its own would enlarge it.
+    internal static List<int> Ladder(Asset asset, MediaSettings rules)
+    {
+        var ladder = rules.ResponsiveWidths ?? [];
+        if (ladder.Count == 0 || asset is not { Width: { } own and > 0, Height: { } height and > 0 } || (long)own * height > rules.MaxSourcePixels)
+        {
+            return [];
+        }
+
+        return [.. ladder.Where(width => width > 0 && width < own).Append(own).Distinct().Order()
+            .Where(width => MediaTransforms.SizeOf(new ImageTransform { Width = width, MimeType = asset.MimeType }, own, height) is var (w, h)
+                && w <= rules.MaxTransformWidth && h <= rules.MaxTransformHeight)];
     }
 
     internal Task<List<string>> PresetNamesAsync(Guid site, CancellationToken cancellationToken) =>
