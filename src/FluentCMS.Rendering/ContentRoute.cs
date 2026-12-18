@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace FluentCMS.Rendering;
 
 public sealed class ContentRoute
@@ -23,12 +25,60 @@ public sealed class ContentRoute
     internal string PathOf(RouteEntry entry)
     {
         var result = path(entry);
-        if (string.IsNullOrEmpty(result) || result[0] != '/' || (result.Length > 1 && result[1] is '/' or '\\')
-            || result.Any(character => char.IsControl(character) || char.IsWhiteSpace(character)))
+        if (!IsLocalPath(result))
         {
             throw new InvalidOperationException($"The route of '{Type}' gave '{result}' for the entry {entry.Id}; a path starts with a single '/'.");
         }
 
         return result;
     }
+
+    // The path of a row the Delivery API answered, or of an entry serialised as one: null when a field the route reads is
+    // empty, or was read from a fallback locale, unless that is allowed, since the row is then no page of its locale.
+    internal string? PathOf(JsonElement row, Guid id, string locale, bool allowFallbacks = false)
+    {
+        var hasFallbacks = row.TryGetProperty("fallbacks", out var fallbacks) && fallbacks.ValueKind == JsonValueKind.Object;
+        Dictionary<string, string?> values = new(StringComparer.Ordinal);
+        foreach (var field in Fields)
+        {
+            var value = ValueOf(row, field);
+            if (string.IsNullOrEmpty(value) || (!allowFallbacks && hasFallbacks && fallbacks.TryGetProperty(field.Split('.')[0], out _)))
+            {
+                return null;
+            }
+
+            values[field] = value;
+        }
+
+        return PathOf(new RouteEntry(Type, id, locale, values));
+    }
+
+    // A field of a row by its path, such as slug or seo.slug; a relation or a media field is read as its id.
+    internal static string? ValueOf(JsonElement row, string field)
+    {
+        var value = row;
+        foreach (var part in field.Split('.'))
+        {
+            if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(part, out value))
+            {
+                return null;
+            }
+        }
+
+        if (value.ValueKind == JsonValueKind.Object && !value.TryGetProperty("id", out value))
+        {
+            return null;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
+            _ => null,
+        };
+    }
+
+    internal static bool IsLocalPath(string? path) =>
+        !string.IsNullOrEmpty(path) && path[0] == '/' && !(path.Length > 1 && path[1] is '/' or '\\')
+        && !path.Any(character => char.IsControl(character) || char.IsWhiteSpace(character));
 }

@@ -17,6 +17,9 @@ public sealed class RenderingOptions
     // The locales of the site, the first being its default.
     public IList<string> Locales { get; } = [];
 
+    // Written after the title of CmsHead as it is, such as " | Example".
+    public string? TitleSuffix { get; set; }
+
     public ContentRoutes Routes { get; } = new();
 
     public PreviewOptions Preview { get; } = new();

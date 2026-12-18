@@ -147,23 +147,14 @@ internal static partial class Sitemap
         return locations.Select(location => new Url(location.Key, location.Max(translation => translation.LastModified), alternates));
     }
 
-    // Null for a row that is no page of the locale: a field of its route is empty or was read from another locale.
+    // Null for a row that is no page of the locale.
     private static Translation? TranslationOf(ContentRoute route, Guid id, string locale, JsonElement row, string origin)
     {
-        var hasFallbacks = row.TryGetProperty("fallbacks", out var fallbacks) && fallbacks.ValueKind == JsonValueKind.Object;
-        Dictionary<string, string?> values = new(StringComparer.Ordinal);
-        foreach (var field in route.Fields)
+        if (route.PathOf(row, id, locale) is not { } path)
         {
-            var value = row.TryGetProperty(field, out var found) ? Text(found) : null;
-            if (string.IsNullOrEmpty(value) || (hasFallbacks && fallbacks.TryGetProperty(field, out _)))
-            {
-                return null;
-            }
-
-            values[field] = value;
+            return null;
         }
 
-        var path = route.PathOf(new RouteEntry(route.Type, id, locale, values));
         DateTimeOffset? modified = row.TryGetProperty("updatedAt", out var updatedAt) && updatedAt.ValueKind == JsonValueKind.String
             ? updatedAt.GetDateTimeOffset()
             : null;
@@ -171,15 +162,6 @@ internal static partial class Sitemap
         // Percent-encoded, as the protocol asks of a URL.
         return new Translation(locale, new Uri(origin + path).AbsoluteUri, modified);
     }
-
-    // A relation or a media field is read as a reference, whose value is its id.
-    private static string? Text(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.String => value.GetString(),
-        JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
-        JsonValueKind.Object when value.TryGetProperty("id", out var id) => Text(id),
-        _ => null,
-    };
 
     private static async IAsyncEnumerable<JsonElement> RowsAsync(FluentCmsClient client, ContentRoute route, string locale, Action<FluentCmsProblemException> notFound, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

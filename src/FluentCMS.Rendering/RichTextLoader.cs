@@ -223,26 +223,13 @@ public sealed partial class RichTextLoader
 
     private LogLevel LevelOf(string key) => state.Warned.TryAdd(key, 0) ? LogLevel.Warning : LogLevel.Debug;
 
-    // Null for a row that is no page of the locale, as in the sitemap: a field of its route is empty or was read from
-    // another locale. A route that gives a path outside the site leaves the link without one.
+    // Null for a row that is no page of the locale, as in the sitemap. A route that gives a path outside the site leaves
+    // the link without one.
     private string? PathOf(ContentRoute route, Guid id, string locale, JsonElement row)
     {
-        var hasFallbacks = row.TryGetProperty("fallbacks", out var fallbacks) && fallbacks.ValueKind == JsonValueKind.Object;
-        Dictionary<string, string?> values = new(StringComparer.Ordinal);
-        foreach (var field in route.Fields)
-        {
-            var value = ValueOf(row, field);
-            if (string.IsNullOrEmpty(value) || (hasFallbacks && fallbacks.TryGetProperty(field.Split('.')[0], out _)))
-            {
-                return null;
-            }
-
-            values[field] = value;
-        }
-
         try
         {
-            return route.PathOf(new RouteEntry(route.Type, id, locale, values));
+            return route.PathOf(row, id, locale);
         }
         catch (InvalidOperationException exception)
         {
@@ -274,29 +261,6 @@ public sealed partial class RichTextLoader
             ? null
             : ImageAsset.From(new MediaReference(id) { MimeType = media.MimeType, Width = media.Width, Height = media.Height, Alt = media.Alt, Urls = media.Urls });
     }
-
-    // A field of the route by its path, such as slug or seo.slug; a relation or a media field is read as its id.
-    private static string? ValueOf(JsonElement row, string path)
-    {
-        var value = row;
-        foreach (var part in path.Split('.'))
-        {
-            if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(part, out value))
-            {
-                return null;
-            }
-        }
-
-        return Text(value);
-    }
-
-    private static string? Text(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.String => value.GetString(),
-        JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
-        JsonValueKind.Object when value.TryGetProperty("id", out var id) => Text(id),
-        _ => null,
-    };
 
     // The host answered with a problem, with what the client cannot read, or not at all; the page still renders, with the
     // links it could resolve.

@@ -88,7 +88,8 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
             throw new FluentCmsProblemException(HttpStatusCode.NotFound, "entry", null, "The host answered another entry.", [], null);
         }
 
-        var fields = route.Fields.ToDictionary(field => field, field => ValueOf(row.Fields, field), StringComparer.Ordinal);
+        var values = JsonSerializer.SerializeToElement(row, JsonSerializerOptions.Web);
+        var fields = route.Fields.ToDictionary(field => field, field => ContentRoute.ValueOf(values, field), StringComparer.Ordinal);
         try
         {
             return route.PathOf(new RouteEntry(entry.Type, entry.Id, entry.Locale, fields));
@@ -97,31 +98,6 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         {
             throw new PreviewRouteException(exception);
         }
-    }
-
-    // A field of the route by its path, such as slug or seo.slug; a value that is not a string, a number or a boolean is none.
-    private static string? ValueOf(Dictionary<string, JsonElement>? fields, string path)
-    {
-        var parts = path.Split('.');
-        if (fields is null || !fields.TryGetValue(parts[0], out var value))
-        {
-            return null;
-        }
-
-        foreach (var part in parts.Skip(1))
-        {
-            if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(part, out value))
-            {
-                return null;
-            }
-        }
-
-        return value.ValueKind switch
-        {
-            JsonValueKind.String => value.GetString(),
-            JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
-            _ => null,
-        };
     }
 
     private static InvalidOperationException MissingClient() =>

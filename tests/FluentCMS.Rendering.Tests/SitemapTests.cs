@@ -325,13 +325,27 @@ public class SitemapTests
         (await site.Http.GetStringAsync("/robots.txt", TestContext.Current.CancellationToken)).ShouldBe(expected);
     }
 
+    [Fact]
+    public async Task ReadsARouteFieldOfAComponent()
+    {
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+        var cms = new Delivery()
+            .List("article", "en", [new { id = first, seo = new { slug = "boats" } }, new { id = second, seo = new { slug = "" } }])
+            .List("article", "fr", [new { id = first, seo = new { slug = "boats" }, fallbacks = new { seo = "en" } }]);
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["seo.slug"], entry => $"/{entry.Locale}/{entry["seo.slug"]}").Sitemap = true);
+
+        var urls = await site.UrlsAsync();
+
+        urls.ShouldHaveSingleItem().Element(Ns + "loc")!.Value.ShouldBe("https://www.example.com/en/boats");
+    }
+
     private static object Row(Guid id, string slug, string? updatedAt = null) => new { id, slug, updatedAt };
 
     private static (string, string)[] Alternates(XElement url) =>
         [.. url.Elements(Xhtml + "link").Select(link => ((string)link.Attribute("hreflang")!, (string)link.Attribute("href")!))];
 
     // The list route of the Delivery API: the pages of a type in a locale, or a singleton's entry. Anything else is a 404.
-    private sealed class Delivery : HttpMessageHandler
+    internal sealed class Delivery : HttpMessageHandler
     {
         private readonly Dictionary<string, object[]> answers = [];
 

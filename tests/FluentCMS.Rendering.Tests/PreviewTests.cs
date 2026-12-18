@@ -54,6 +54,17 @@ public sealed class PreviewTests : IDisposable
     }
 
     [Fact]
+    public async Task ARouteReadsTheIdOfARelationOfTheDraft()
+    {
+        var author = Guid.NewGuid();
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, author = new { id = author, type = "author" } });
+
+        var context = await StartAsync($"type=bylined&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.Headers.Location.ToString().ShouldBe($"/by/{author}");
+    }
+
+    [Fact]
     public async Task TheCookieIsHttpOnlySecureSameSiteNonePartitionedAndEndsWithTheToken()
     {
         host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
@@ -600,6 +611,7 @@ public sealed class PreviewTests : IDisposable
             rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
             rendering.Routes.Map("page", ["slug"], entry => entry["slug"]!);
             rendering.Routes.Map("root", ["slug"], entry => $"/{entry["slug"]}");
+            rendering.Routes.Map("bylined", ["author"], entry => $"/by/{entry["author"]}");
             rendering.Routes.Map("broken", ["slug"], entry => throw new FormatException(entry["slug"]));
             rendering.Preview.AdminOrigin = AdminOrigin;
             configure?.Invoke(rendering);
