@@ -104,7 +104,20 @@ public sealed record MediaDelivery(MediaAsset Asset, MediaUrls? Urls);
 /// For such an image where the instance serves unsigned URLs, a transform URL whose <c>{w}</c>, <c>{h}</c>, <c>{fit}</c>,
 /// <c>{q}</c> and <c>{f}</c> a client fills in or leaves out with their parameter; otherwise <see langword="null"/>.
 /// </param>
-public sealed record MediaUrls(string Original, IReadOnlyDictionary<string, string> Presets, string? Template);
+public sealed record MediaUrls(string Original, IReadOnlyDictionary<string, string> Presets, string? Template)
+{
+    /// <summary>
+    /// For an image the image processor reads and whose width is known, a transform URL with <c>w</c> and <c>f=auto</c> for
+    /// each of the site's responsive widths under the image's own width, and one at its own width, narrowest first, for a
+    /// <c>srcset</c>; otherwise empty.
+    /// </summary>
+    public IReadOnlyList<MediaSource> Sources { get; init; } = [];
+}
+
+/// <summary>A transform URL of an image at one width, relative to the base of the CMS.</summary>
+/// <param name="Url">The URL, signed when the instance requires signed URLs.</param>
+/// <param name="Width">The width in pixels of the image it serves.</param>
+public sealed record MediaSource(string Url, int Width);
 
 /// <summary>Files to store as new assets.</summary>
 /// <param name="FolderId">The folder they go to, or <see langword="null"/> for the root.</param>

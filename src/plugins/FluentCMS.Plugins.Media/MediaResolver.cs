@@ -2,6 +2,7 @@ using FluentCMS.Authorization;
 using FluentCMS.Content;
 using FluentCMS.Media;
 using FluentCMS.Plugins;
+using FluentCMS.Settings;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,7 @@ internal sealed class MediaResolver(
     IOperationContextAccessor operations,
     MediaLibraries libraries,
     MediaService media,
+    ISettings<MediaSettings> settings,
     IPluginState plugins) : IMediaResolver
 {
     public async Task<IReadOnlyDictionary<Guid, MediaDelivery>> ResolveAsync(IReadOnlyCollection<Guid> ids, string? locale, CancellationToken cancellationToken = default)
@@ -46,11 +48,13 @@ internal sealed class MediaResolver(
             .Where(shown)
             .ToList();
 
-        var presets = assets.Any(asset => !asset.IsPrivate) ? await media.PresetNamesAsync(library.Value, cancellationToken) : [];
+        var anyPublic = assets.Any(asset => !asset.IsPrivate);
+        var presets = anyPublic ? await media.PresetNamesAsync(library.Value, cancellationToken) : [];
+        var rules = anyPublic ? await settings.GetAsync(site, cancellationToken) : null;
         Dictionary<Guid, MediaDelivery> resolved = [];
         foreach (var asset in assets)
         {
-            var urls = asset.IsPrivate ? null : await media.UrlsAsync(asset, cancellationToken, presets);
+            var urls = asset.IsPrivate ? null : await media.UrlsAsync(asset, rules!, cancellationToken, presets);
             resolved[asset.Id] = new MediaDelivery(MediaService.Info(asset, locale ?? operation.Locale), urls);
         }
 
@@ -127,7 +131,13 @@ internal sealed class MediaReferenceResolver(IMediaResolver media, PluginDbConte
                 presets[name] = url;
             }
 
-            urls = new ContentDocument { ["original"] = given.Original, ["presets"] = presets, ["template"] = given.Template };
+            urls = new ContentDocument
+            {
+                ["original"] = given.Original,
+                ["presets"] = presets,
+                ["template"] = given.Template,
+                ["sources"] = given.Sources.Select(source => new ContentDocument { ["url"] = source.Url, ["width"] = source.Width }).ToList(),
+            };
         }
 
         return new ContentDocument
