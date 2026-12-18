@@ -94,7 +94,7 @@
 <h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
 
 <p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
-<p>This version holds the site's settings, renders rich text and images, serves the sitemap and robots, and previews drafts. The other components of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as the SEO head, are added before 1.2.0 is released.</p>
+<p>This version holds the site's settings, renders rich text, images and the SEO head, serves the sitemap and robots, and previews drafts. The Razor tag helpers of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a> are added before 1.2.0 is released.</p>
 <h2 id="the-site">The site</h2>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -115,7 +115,7 @@
 <li><strong><code>Origin</code></strong> is the public origin of the site, an <code>http</code> or <code>https</code> origin with no path, query or fragment, kept as scheme, host and port (<code>https://www.example.com/</code> becomes <code>https://www.example.com</code>). Absolute URLs are built from it, never from a request's <code>Host</code>.</li>
 <li><strong><code>MediaUrl</code></strong> is the base URL a visitor's browser loads <code>/media/...</code> from, an <code>http</code> or <code>https</code> URL that may have a path, with no user, query or fragment: the public host of the CMS, a CDN in front of it, or your own <code>Origin</code> where the site proxies <code>/media</code> to the CMS. It is not the address your <code>FluentCmsClient</code> calls the Delivery API at, which may be internal, and it is never taken from the client. It is needed to draw images whose URLs are relative.</li>
 <li><strong><code>Locales</code></strong> are the locales of the site, well-formed BCP 47 tags written in the casing of FluentCMS (<code>en-us</code> becomes <code>en-US</code>), each once; the first is the default. The locales of configuration and those the code adds are one list, so a locale listed in both is refused as a duplicate.</li>
-<li><strong><code>Routes</code></strong> say once how an entry of a type becomes a path of the site, with the fields the path reads. A route reads only the entry's <code>Type</code>, <code>Id</code>, <code>Locale</code> and the fields it lists, and returns a path that starts with a single <code>/</code>. It is not routing: the app keeps its own <code>@page</code> routes.</li>
+<li><strong><code>Routes</code></strong> say once how an entry of a type becomes a path of the site, with the fields the path reads. A route reads only the entry's <code>Type</code>, <code>Id</code>, <code>Locale</code> and the fields it lists, and returns a path that starts with a single <code>/</code>. A field is the entry's own or a component's, such as <code>seo.slug</code>, not a related entry's such as <code>category.slug</code>; a relation or a media field gives its id. It is not routing: the app keeps its own <code>@page</code> routes.</li>
 </ul>
 <p><code>AddFluentCmsRendering</code> binds the section <code>FluentCms:Rendering</code> and then applies the code, and the app does not start when <code>Origin</code> is missing or not an origin, or <code>Locales</code> is empty, malformed or lists a locale twice; the error names each key.</p>
 <h2 id="draft-preview">Draft preview</h2>
@@ -266,6 +266,23 @@ app.MapFluentCmsRobots();
 <ul>
 <li><code>FluentCms:Rendering:Robots:Lines</code> are written after the lines for every user agent, such as <code>Disallow: /search</code>.</li>
 <li><code>FluentCms:Rendering:Robots:IndexOutsideProduction</code> set to <code>true</code> writes the production file in every environment.</li>
+</ul>
+<h2 id="seo-head">SEO head</h2>
+<p><code>CmsHead</code> writes the head of a page from what the page gives it, mapped from its own fields. The app's root component needs <code>&lt;HeadOutlet /&gt;</code> in its <code>&lt;head&gt;</code>.</p>
+<pre><code class="lang-razor">&lt;CmsHead Title=&quot;@Article.Title&quot; Description=&quot;@Article.Seo?.MetaDescription&quot; Image=&quot;ImageAsset.From(Article.Hero)&quot;
+         Entry=&quot;Article&quot; Translations=&quot;translations&quot; OpenGraphType=&quot;article&quot; /&gt;
+
+&lt;CmsHead Title=&quot;Blog&quot; Path=&quot;@($&quot;/{Locale}/blog&quot;)&quot; Locale=&quot;@Locale&quot; /&gt;
+</code></pre>
+<ul>
+<li><strong>It writes</strong> the title, <code>description</code>, <code>robots</code>, the canonical link, <code>hreflang</code> alternates, <code>og:type</code> (<code>website</code> unless <code>OpenGraphType</code> says another), <code>og:title</code>, <code>og:description</code>, <code>og:url</code>, <code>og:locale</code> and its alternates, <code>og:image</code> with its size and alternative text, and <code>twitter:card</code>. What has no value is left out.</li>
+<li><strong>Title</strong> is followed by <code>FluentCms:Rendering:TitleSuffix</code>, such as <code>&quot; | Example&quot;</code>, in <code>&lt;title&gt;</code>; <code>og:title</code> has no suffix.</li>
+<li><strong>Canonical</strong> is <code>Origin</code> and the path the route of <code>Entry</code> gives, or <code>Path</code> where the page has no routed entry or wants another one. <code>Origin</code> has no path, so a site under a base path such as <code>/shop</code> includes it in the paths its routes give and in <code>Path</code>. An entry with an empty field of its route has none. The type is the <code>[ContentType]</code> of the entry's class, and it needs a route.</li>
+<li><strong>Alternates.</strong> <code>Translations</code> are the same entry read in the other locales of the site, which costs the page one read for each locale. They are written as the sitemap writes them: when the entry has more than one address, with <code>x-default</code> for the default locale. A translation whose route field was read from a fallback locale is left out, which the classes of <code>fluentcms generate csharp</code> tell by their <code>Fallbacks</code>.</li>
+<li><strong><code>Locale</code></strong> is the locale of the page where the entry does not say it: a page with no entry, or a type that is not localized, whose alternates are every locale of the site. A route field must be read for the alternates and the canonical URL, so keep it in the <code>Fields</code> of the read. With several locales, an entry of a type that is not localized and no <code>Locale</code> has a canonical URL only when the route gives every locale the same path; otherwise neither it nor the alternates are written.</li>
+<li><strong><code>Image</code></strong> is drawn from its source nearest 1200 pixels wide.</li>
+<li><strong><code>NoIndex</code></strong> writes <code>&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;</code>, which a <a href="#draft-preview">draft preview</a> always has.</li>
+<li>Blazor keeps the head of one <code>HeadContent</code> of a page, so another on the same page takes the place of this one. Put head elements of every page in the root's <code>&lt;head&gt;</code>.</li>
 </ul>
 
 </article>
