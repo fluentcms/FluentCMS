@@ -17,3 +17,28 @@ FluentCMS.Rendering.RouteEntry.Locale.get -> string!
 FluentCMS.Rendering.RouteEntry.Type.get -> string!
 FluentCMS.Rendering.RouteEntry.this[string! field].get -> string?
 static FluentCMS.Rendering.RenderingServiceCollectionExtensions.AddFluentCmsRendering(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<FluentCMS.Rendering.RenderingOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+FluentCMS.Rendering.CmsImage
+FluentCMS.Rendering.CmsImage.Alt.get -> string?
+FluentCMS.Rendering.CmsImage.Alt.set -> void
+FluentCMS.Rendering.CmsImage.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Rendering.CmsImage.Attributes.set -> void
+FluentCMS.Rendering.CmsImage.CmsImage() -> void
+FluentCMS.Rendering.CmsImage.Image.get -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.CmsImage.Image.set -> void
+FluentCMS.Rendering.CmsImage.Preset.get -> string?
+FluentCMS.Rendering.CmsImage.Preset.set -> void
+FluentCMS.Rendering.CmsImage.Sizes.get -> string!
+FluentCMS.Rendering.CmsImage.Sizes.set -> void
+FluentCMS.Rendering.ImageAsset
+FluentCMS.Rendering.ImageAsset.Alt.get -> string?
+FluentCMS.Rendering.ImageAsset.Alt.init -> void
+FluentCMS.Rendering.ImageAsset.Height.get -> int?
+FluentCMS.Rendering.ImageAsset.Height.init -> void
+FluentCMS.Rendering.ImageAsset.ImageAsset() -> void
+FluentCMS.Rendering.ImageAsset.Urls.get -> FluentCMS.Client.MediaUrls!
+FluentCMS.Rendering.ImageAsset.Urls.init -> void
+FluentCMS.Rendering.ImageAsset.Width.get -> int?
+FluentCMS.Rendering.ImageAsset.Width.init -> void
+FluentCMS.Rendering.RenderingOptions.CmsUrl.get -> string?
+FluentCMS.Rendering.RenderingOptions.CmsUrl.set -> void
+static FluentCMS.Rendering.ImageAsset.From(FluentCMS.Client.MediaReference? media) -> FluentCMS.Rendering.ImageAsset?

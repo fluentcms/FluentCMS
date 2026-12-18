@@ -16,6 +16,16 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             options.Origin = origin;
         }
 
+        // A variable that is set and empty is a setting left out.
+        if (string.IsNullOrEmpty(options.CmsUrl))
+        {
+            options.CmsUrl = null;
+        }
+        else if (TryNormalizeCmsUrl(options.CmsUrl, out var cmsUrl))
+        {
+            options.CmsUrl = cmsUrl;
+        }
+
         for (var index = 0; index < options.Locales.Count; index++)
         {
             if (LocaleTag.TryNormalize(options.Locales[index], out var locale))
@@ -38,6 +48,11 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             errors.Add($"{Section}:Origin is '{options.Origin}'; it must be an http or https origin with no path, query or fragment, such as https://www.example.com.");
         }
 
+        if (options.CmsUrl is not null && !TryNormalizeCmsUrl(options.CmsUrl, out _))
+        {
+            errors.Add($"{Section}:CmsUrl is '{options.CmsUrl}'; it must be an http or https URL with no user, query or fragment, such as https://cms.example.com.");
+        }
+
         if (options.Locales.Count == 0)
         {
             errors.Add($"{Section}:Locales is empty; it lists the locales of the site, the default first, such as en.");
@@ -58,6 +73,23 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
         }
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
+    }
+
+    // An http or https base URL, which may have a path, kept without its last '/'.
+    private static bool TryNormalizeCmsUrl(string text, out string cmsUrl)
+    {
+        cmsUrl = "";
+        if (text.Any(character => char.IsControl(character) || char.IsWhiteSpace(character) || character is '\\' or '?' or '#' or '@')
+            || !Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !text.StartsWith($"{uri.Scheme}://", StringComparison.OrdinalIgnoreCase)
+            || uri.Host.Length == 0)
+        {
+            return false;
+        }
+
+        cmsUrl = uri.AbsoluteUri.TrimEnd('/');
+        return true;
     }
 
     // An http or https origin, with at most a '/' after its authority. Whitespace, control characters and backslashes are

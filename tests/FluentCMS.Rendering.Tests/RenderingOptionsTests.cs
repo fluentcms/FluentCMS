@@ -73,6 +73,36 @@ public class RenderingOptionsTests
     public void KeepsTheOriginAsSchemeHostAndPort(string origin, string expected) =>
         Options(Site(origin: origin)).Origin.ShouldBe(expected);
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("https://cms.example.com/", "https://cms.example.com")]
+    [InlineData("HTTP://LocalHost:5000/cms/", "http://localhost:5000/cms")]
+    public void KeepsTheCmsUrlWithItsPathWhenItIsSet(string? cmsUrl, string? expected)
+    {
+        var values = Site();
+        values["FluentCms:Rendering:CmsUrl"] = cmsUrl;
+
+        Options(values).CmsUrl.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("cms.example.com")]
+    [InlineData("/cms")]
+    [InlineData("ftp://cms.example.com")]
+    [InlineData("https:cms.example.com")]
+    [InlineData("https://cms.example.com?a=1")]
+    [InlineData("https://user@cms.example.com")]
+    public void RefusesACmsUrlThatIsNotAnHttpUrl(string cmsUrl)
+    {
+        var values = Site();
+        values["FluentCms:Rendering:CmsUrl"] = cmsUrl;
+
+        var failure = Should.Throw<OptionsValidationException>(() => Options(values));
+
+        failure.Failures.ShouldHaveSingleItem().ShouldContain($"FluentCms:Rendering:CmsUrl is '{cmsUrl}'");
+    }
+
     [Fact]
     public void WritesTheLocalesInTheCasingOfCore()
     {
