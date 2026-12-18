@@ -4,6 +4,8 @@ using FluentCMS.Schema;
 
 namespace FluentCMS.Core.ProseMirror;
 
+// CmsRichText of FluentCMS.Rendering writes the same elements (RichTextWriter), checked against the snapshots of this
+// renderer; a node or mark added here is added there.
 internal sealed partial class HtmlRenderer(
     IReadOnlyDictionary<string, IRichTextNodeRenderer> nodeRenderers,
     RichTextRenderOptions options,

@@ -72,6 +72,19 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             }
         }
 
+        for (var index = 0; index < options.RichText.LinkSchemes.Count; index++)
+        {
+            var scheme = options.RichText.LinkSchemes[index];
+            if (!SafeUrl.IsScheme(scheme))
+            {
+                errors.Add($"{Section}:RichText:LinkSchemes:{index} is '{scheme}', which is not a URL scheme; give it without the colon, such as sms.");
+            }
+            else if (SafeUrl.ForbiddenSchemes.Contains(scheme, StringComparer.OrdinalIgnoreCase))
+            {
+                errors.Add($"{Section}:RichText:LinkSchemes:{index} is '{scheme}', which can run script or reach local content and is never allowed.");
+            }
+        }
+
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
 
