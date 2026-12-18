@@ -101,7 +101,13 @@ public sealed class MediaReference(Guid id)
 
 public sealed record MediaFocalPoint(double X, double Y);
 
-public sealed record MediaUrls(string? Original, IReadOnlyDictionary<string, string>? Presets, string? Template);
+public sealed record MediaUrls(string? Original, IReadOnlyDictionary<string, string>? Presets, string? Template)
+{
+    // Transform URLs of an image at the site's responsive widths, narrowest first, for a srcset.
+    public IReadOnlyList<MediaSource> Sources { get; init; } = [];
+}
+
+public sealed record MediaSource(string Url, int Width);
 
 public sealed record EntryPage<T>(IReadOnlyList<T> Items, int? Total, int? Page, int? PageSize, string? NextCursor);
 

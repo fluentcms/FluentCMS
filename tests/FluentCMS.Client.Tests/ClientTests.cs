@@ -102,6 +102,17 @@ public sealed class ClientTests(BlogFixture blog) : IClassFixture<BlogFixture>
         byId.Author.Id.ShouldBe(welcome.Author.Id);
     }
 
+    // The seeded images are 16 pixels wide, under every responsive width, so each has one source at its own width.
+    [Fact]
+    public async Task APopulatedImageOfTheTestHostHasItsSources()
+    {
+        var welcome = await blog.Delivery.GetByAsync<Article>("slug", BlogSeeder.WelcomeSlug, new ContentQuery { Populate = ["sections"] }, Token);
+
+        var source = welcome.Sections!.First().ShouldBeOfType<HeroBlock>().Image!.Urls!.Sources.ShouldHaveSingleItem();
+        source.Width.ShouldBe(16);
+        source.Url.ShouldContain("w=16&f=auto");
+    }
+
     // The same list as @fluentcms/client's tests, which hold that client to the same query strings: every case on a field of
     // the Blog sample is sent to the Delivery API, and the query its content service is given is the one the case names.
     [Fact]

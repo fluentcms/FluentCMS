@@ -32,6 +32,8 @@ export type {
   Input,
   InputValue,
   MediaReference,
+  MediaSource,
+  MediaUrls,
   PublishResult,
   PublishWarning,
   Reference,

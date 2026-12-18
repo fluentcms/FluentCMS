@@ -34,7 +34,20 @@ export interface MediaReference extends Reference<"media"> {
   caption?: string | null;
   credit?: string | null;
   focalPoint?: { x: number; y: number } | null;
-  urls?: { original?: string; presets?: Record<string, string>; template?: string } | null;
+  urls?: MediaUrls | null;
+}
+
+export interface MediaUrls {
+  original?: string;
+  presets?: Record<string, string>;
+  template?: string;
+  // Transform URLs of an image at the site's responsive widths, narrowest first, for a srcset.
+  sources?: MediaSource[];
+}
+
+export interface MediaSource {
+  url: string;
+  width: number;
 }
 
 export interface RichTextMark {

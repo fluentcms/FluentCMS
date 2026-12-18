@@ -1,1 +1,17 @@
 #nullable enable
+FluentCMS.Client.MediaSource
+FluentCMS.Client.MediaSource.<Clone>$() -> FluentCMS.Client.MediaSource!
+FluentCMS.Client.MediaSource.Deconstruct(out string! Url, out int Width) -> void
+FluentCMS.Client.MediaSource.Equals(FluentCMS.Client.MediaSource? other) -> bool
+FluentCMS.Client.MediaSource.MediaSource(string! Url, int Width) -> void
+FluentCMS.Client.MediaSource.Url.get -> string!
+FluentCMS.Client.MediaSource.Url.init -> void
+FluentCMS.Client.MediaSource.Width.get -> int
+FluentCMS.Client.MediaSource.Width.init -> void
+FluentCMS.Client.MediaUrls.Sources.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Client.MediaSource!>!
+FluentCMS.Client.MediaUrls.Sources.init -> void
+override FluentCMS.Client.MediaSource.Equals(object? obj) -> bool
+override FluentCMS.Client.MediaSource.GetHashCode() -> int
+override FluentCMS.Client.MediaSource.ToString() -> string!
+static FluentCMS.Client.MediaSource.operator !=(FluentCMS.Client.MediaSource? left, FluentCMS.Client.MediaSource? right) -> bool
+static FluentCMS.Client.MediaSource.operator ==(FluentCMS.Client.MediaSource? left, FluentCMS.Client.MediaSource? right) -> bool
