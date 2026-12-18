@@ -46,7 +46,7 @@ public class CmsHeadTests
             ["Translations"] = new[] { Article("de", "boote"), Article("en", "boats") },
         });
 
-        Regex.Matches(html, "hreflang=\"([^\"]+)\" href=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value)).ShouldBe(
+        Alternates(html).ShouldBe(
         [
             ("en", $"{Origin}/en/articles/boats"),
             ("fr-CA", $"{Origin}/fr-CA/articles/bateaux"),
@@ -78,6 +78,75 @@ public class CmsHeadTests
         html.ShouldContain($"hreflang=\"en\" href=\"{Origin}/en/articles/boats\"");
         html.ShouldContain($"hreflang=\"fr-CA\" href=\"{Origin}/fr-CA/articles/boats\"");
         html.ShouldContain($"hreflang=\"x-default\" href=\"{Origin}/en/articles/boats\"");
+    }
+
+    [Fact]
+    public async Task WritesNoCanonicalWhenTheLocaleOfAnEntryThatIsNotLocalizedIsNotGiven()
+    {
+        var html = await Render(new() { ["Entry"] = Article("", "boats") });
+
+        html.ShouldNotContain("canonical");
+        html.ShouldNotContain("og:url");
+        html.ShouldNotContain("hreflang");
+        html.ShouldNotContain("og:locale");
+    }
+
+    [Fact]
+    public async Task WritesTheCanonicalThatEveryLocaleGivesWhenNoneIsGiven()
+    {
+        var html = await Render(new() { ["Entry"] = new Page { Id = Id, Locale = "", Seo = new("boats"), Parent = new(Id) } });
+
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/{Id}/boats\" />");
+        html.ShouldNotContain("hreflang");
+    }
+
+    [Fact]
+    public async Task WritesNoXDefaultWhenTheDefaultLocaleHasNoAddress()
+    {
+        var html = await Render(
+            new() { ["Entry"] = Article("fr-CA", "bateaux"), ["Translations"] = new[] { Article("en", ""), Article("de", "boote") } },
+            locales: ["en", "fr-CA", "de"]);
+
+        Alternates(html).ShouldBe([("fr-CA", $"{Origin}/fr-CA/articles/bateaux"), ("de", $"{Origin}/de/articles/boote")]);
+    }
+
+    [Fact]
+    public async Task LeavesThePageOutOfItsAlternatesWhenItsOwnEntryFellBack()
+    {
+        var french = Article("fr-CA", "boats");
+        french.Fallbacks = new() { Slug = "en" };
+
+        var html = await Render(
+            new() { ["Entry"] = french, ["Translations"] = new[] { Article("en", "boats"), Article("de", "boote") } },
+            locales: ["en", "fr-CA", "de"]);
+
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/fr-CA/articles/boats\" />");
+        Alternates(html).ShouldBe(
+        [
+            ("en", $"{Origin}/en/articles/boats"),
+            ("de", $"{Origin}/de/articles/boote"),
+            ("x-default", $"{Origin}/en/articles/boats"),
+        ]);
+    }
+
+    [Fact]
+    public async Task ReadsTheIdOfTheClientsRelationAndMedia()
+    {
+        var entry = new Linked { Id = Id, Locale = "en", Author = new Relation<ArticleEntry>(Id), Cover = new MediaReference(Id) };
+
+        var html = await Render(new() { ["Entry"] = entry });
+
+        html.ShouldContain($"href=\"{Origin}/{Id}/{Id}\"");
+    }
+
+    [Fact]
+    public async Task ReadsEachEntryOnce()
+    {
+        var entry = new Counted { Id = Id, Locale = "" };
+
+        await Render(new() { ["Entry"] = entry, ["Locale"] = "en" });
+
+        entry.Reads.ShouldBe(1);
     }
 
     [Fact]
@@ -177,6 +246,9 @@ public class CmsHeadTests
         html.ShouldNotContain("<script>");
     }
 
+    private static IEnumerable<(string, string)> Alternates(string html) =>
+        Regex.Matches(html, "hreflang=\"([^\"]+)\" href=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value));
+
     private static ArticleEntry Article(string locale, string slug) => new() { Id = Id, Locale = locale, Slug = slug };
 
     private static ImageAsset Image(int[] widths) => new()
@@ -187,13 +259,19 @@ public class CmsHeadTests
         Alt = "Boats",
     };
 
-    private static async Task<string> Render(Dictionary<string, object?> parameters, string? suffix = null)
+    private static async Task<string> Render(Dictionary<string, object?> parameters, string? suffix = null, string[]? locales = null)
     {
         var options = new RenderingOptions { Origin = Origin, MediaUrl = "https://cms.example.com", TitleSuffix = suffix };
-        options.Locales.Add("en");
-        options.Locales.Add("fr-CA");
+        foreach (var locale in locales ?? ["en", "fr-CA"])
+        {
+            options.Locales.Add(locale);
+        }
+
         options.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
         options.Routes.Map("page", ["seo.slug", "parent"], entry => $"/{entry["parent"]}/{entry["seo.slug"]}");
+
+        options.Routes.Map("linked", ["author", "cover"], entry => $"/{entry["author"]}/{entry["cover"]}");
+        options.Routes.Map("counted", ["slug"], entry => $"/{entry.Locale}/{entry["slug"]}");
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -257,6 +335,30 @@ public class CmsHeadTests
     private sealed record PageSeo(string Slug);
 
     private sealed record Reference(Guid Id);
+
+    [ContentType("linked")]
+    private sealed class Linked : Entry
+    {
+        public Relation<ArticleEntry>? Author { get; set; }
+
+        public MediaReference? Cover { get; set; }
+    }
+
+    [ContentType("counted")]
+    private sealed class Counted : Entry
+    {
+        [JsonIgnore]
+        public int Reads { get; private set; }
+
+        public string Slug
+        {
+            get
+            {
+                Reads++;
+                return "boats";
+            }
+        }
+    }
 
     [ContentType("unrouted")]
     private sealed class Unrouted : Entry;

@@ -18,6 +18,9 @@ public sealed partial class CmsHead
         MaxDepth = 256,
     };
 
+    // Each entry is serialised once for a render, however many locales and reads it has.
+    private readonly Dictionary<Entry, JsonElement> rows = new(ReferenceEqualityComparer.Instance);
+
     private string? canonical;
     private string? locale;
     private List<(string Language, string Location)> alternates = [];
@@ -62,6 +65,7 @@ public sealed partial class CmsHead
     {
         var site = Options.Value;
         locale = PageLocale(site);
+        rows.Clear();
 
         var path = Path;
         if (path is not null && !ContentRoute.IsLocalPath(path))
@@ -69,13 +73,21 @@ public sealed partial class CmsHead
             throw new InvalidOperationException($"The Path of CmsHead is '{path}'; a path starts with a single '/'.");
         }
 
-        if (path is null && Entry is not null && site.Locales.Count > 0)
+        // With several locales and none given, an entry has a canonical URL only when every locale gives it the same one:
+        // a guess could contradict its own hreflang, so where they differ neither is written.
+        var ambiguous = false;
+        if (path is null && Entry is not null)
         {
-            path = PathOf(site, Entry, locale ?? site.Locales[0]).Path;
+            var paths = (locale is null ? site.Locales : [locale])
+                .Select(language => PathOf(site, Entry, language).Path)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            ambiguous = paths.Count > 1;
+            path = paths.Count == 1 ? paths[0] : null;
         }
 
         canonical = path is null ? null : Absolute(site, path);
-        alternates = AlternatesOf(site);
+        alternates = ambiguous ? [] : AlternatesOf(site);
         otherLocales = [.. alternates.Select(alternate => alternate.Language).Where(language => language != "x-default" && language != locale)];
         image = OpenGraphImageOf(site);
     }
@@ -124,14 +136,18 @@ public sealed partial class CmsHead
     }
 
     // The path the entry's route gives in a locale; null when a field the route reads is empty.
-    private static (string? Path, bool FellBack) PathOf(RenderingOptions site, Entry entry, string language)
+    private (string? Path, bool FellBack) PathOf(RenderingOptions site, Entry entry, string language)
     {
         var type = entry.GetType().GetCustomAttribute<ContentTypeAttribute>()?.Name
             ?? throw new InvalidOperationException($"{entry.GetType().Name} has no [ContentType] attribute, so CmsHead cannot tell its route.");
         var route = site.Routes.Find(type)
             ?? throw new InvalidOperationException($"The type '{type}' has no route; map one, or give CmsHead a Path and no Entry.");
 
-        var row = JsonSerializer.SerializeToElement(entry, entry.GetType(), Json);
+        if (!rows.TryGetValue(entry, out var row))
+        {
+            rows[entry] = row = JsonSerializer.SerializeToElement(entry, entry.GetType(), Json);
+        }
+
         var fellBack = false;
         Dictionary<string, string?> values = new(StringComparer.Ordinal);
         foreach (var field in route.Fields)
