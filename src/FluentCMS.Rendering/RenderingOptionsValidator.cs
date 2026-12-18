@@ -16,6 +16,16 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             options.Origin = origin;
         }
 
+        // A variable that is set and empty is a setting left out.
+        if (string.IsNullOrEmpty(options.MediaUrl))
+        {
+            options.MediaUrl = null;
+        }
+        else if (TryNormalizeMediaUrl(options.MediaUrl, out var mediaUrl))
+        {
+            options.MediaUrl = mediaUrl;
+        }
+
         for (var index = 0; index < options.Locales.Count; index++)
         {
             if (LocaleTag.TryNormalize(options.Locales[index], out var locale))
@@ -36,6 +46,11 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
         else if (!TryNormalizeOrigin(options.Origin, out _))
         {
             errors.Add($"{Section}:Origin is '{options.Origin}'; it must be an http or https origin with no path, query or fragment, such as https://www.example.com.");
+        }
+
+        if (options.MediaUrl is not null && !TryNormalizeMediaUrl(options.MediaUrl, out _))
+        {
+            errors.Add($"{Section}:MediaUrl is '{options.MediaUrl}'; it must be an http or https URL with no user, query or fragment, such as https://cms.example.com.");
         }
 
         if (options.Locales.Count == 0)
@@ -71,6 +86,23 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
         }
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
+    }
+
+    // An http or https base URL, which may have a path, kept without its last '/'.
+    private static bool TryNormalizeMediaUrl(string text, out string mediaUrl)
+    {
+        mediaUrl = "";
+        if (text.Any(character => char.IsControl(character) || char.IsWhiteSpace(character) || character is '\\' or '?' or '#' or '@')
+            || !Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !text.StartsWith($"{uri.Scheme}://", StringComparison.OrdinalIgnoreCase)
+            || uri.Host.Length == 0)
+        {
+            return false;
+        }
+
+        mediaUrl = uri.AbsoluteUri.TrimEnd('/');
+        return true;
     }
 
     // An http or https origin, with at most a '/' after its authority. Whitespace, control characters and backslashes are
