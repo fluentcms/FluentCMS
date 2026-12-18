@@ -14,4 +14,9 @@ public sealed class RenderingOptions
     public IList<string> Locales { get; } = [];
 
     public ContentRoutes Routes { get; } = new();
+
+    public RobotsOptions Robots { get; } = new();
+
+    // Lowered by the tests of the sitemap index.
+    internal int SitemapUrlLimit { get; set; } = Sitemap.UrlLimit;
 }
