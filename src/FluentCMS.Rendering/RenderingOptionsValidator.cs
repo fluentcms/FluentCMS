@@ -1,9 +1,10 @@
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Rendering;
 
 // Checked at start, so that a site with no origin or a malformed locale stops the app instead of writing wrong URLs.
-internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOptions>
+internal sealed partial class RenderingOptionsValidator : IValidateOptions<RenderingOptions>
 {
     private const string Section = RenderingOptions.Section;
 
@@ -32,6 +33,15 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             {
                 options.Locales[index] = locale;
             }
+        }
+
+        if (TryNormalizeAdminOrigin(options.Preview.AdminOrigin, out var adminOrigin))
+        {
+            options.Preview.AdminOrigin = adminOrigin;
+        }
+        else if (string.IsNullOrEmpty(options.Preview.AdminOrigin))
+        {
+            options.Preview.AdminOrigin = null;
         }
     }
 
@@ -85,8 +95,52 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
             }
         }
 
+        ValidatePreview(options.Preview, options.Origin, errors);
+
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
+
+    // The admin keeps its refresh token on its own origin, so a site there could take it: the two origins differ.
+    private static void ValidatePreview(PreviewOptions preview, string? origin, List<string> errors)
+    {
+        if (preview.Path is null || !PreviewPath().IsMatch(preview.Path) || preview.Path.Split('/').Any(segment => segment is "." or ".."))
+        {
+            errors.Add($"{Section}:Preview:Path is '{preview.Path}'; it must be a path of letters, digits and -._~ segments, such as /fluentcms/preview.");
+        }
+
+        if (preview.AdminOrigin is null)
+        {
+            return;
+        }
+
+        if (!TryNormalizeAdminOrigin(preview.AdminOrigin, out var adminOrigin))
+        {
+            errors.Add($"{Section}:Preview:AdminOrigin is '{preview.AdminOrigin}'; it must be the http or https origin of the admin with no path, query or fragment, such as https://cms.example.com.");
+        }
+        else if (TryNormalizeAdminOrigin(origin, out var siteOrigin) && adminOrigin == siteOrigin)
+        {
+            errors.Add($"{Section}:Preview:AdminOrigin is the site's own origin; serve the site and the admin on different origins.");
+        }
+    }
+
+    // An origin as a browser writes it in a message's origin and in frame-ancestors: the host in its ASCII (punycode) form.
+    internal static bool TryNormalizeAdminOrigin(string? text, out string origin)
+    {
+        origin = "";
+        if (!TryNormalizeOrigin(text, out var normalized))
+        {
+            return false;
+        }
+
+        var uri = new Uri(normalized);
+        var host = uri.HostNameType == UriHostNameType.IPv6 ? uri.Host : uri.IdnHost;
+        origin = uri.IsDefaultPort ? $"{uri.Scheme}://{host}" : $"{uri.Scheme}://{host}:{uri.Port}";
+        return true;
+    }
+
+    // \z, not $, which also matches before a final line feed.
+    [GeneratedRegex(@"\A(?:/[A-Za-z0-9._~-]+)+\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PreviewPath();
 
     // An http or https base URL, which may have a path, kept without its last '/'.
     private static bool TryNormalizeMediaUrl(string text, out string mediaUrl)

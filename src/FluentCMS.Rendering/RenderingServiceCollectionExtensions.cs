@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -24,6 +27,7 @@ public static class RenderingServiceCollectionExtensions
                 provider.GetRequiredService<IOptions<RenderingOptions>>(),
                 provider.GetRequiredService<RichTextLoaderState>(),
                 provider.GetRequiredService<ILogger<RichTextLoader>>()));
+            AddPreview(services);
         }
 
         if (configure is not null)
@@ -32,5 +36,17 @@ public static class RenderingServiceCollectionExtensions
         }
 
         return services;
+    }
+
+    private static void AddPreview(IServiceCollection services)
+    {
+        services.AddHttpContextAccessor();
+        services.AddHttpClient(PreviewReader.ClientName);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<PreviewMapped>();
+        services.AddScoped<PreviewReader>();
+        services.AddScoped<IPreviewContext, PreviewContext>();
+        services.AddTransient<IStartupFilter, PreviewHeaders>();
+        services.Configure<OutputCacheOptions>(cache => cache.AddBasePolicy(new PreviewCachePolicy()));
     }
 }
