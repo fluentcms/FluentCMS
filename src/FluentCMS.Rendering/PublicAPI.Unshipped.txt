@@ -14,6 +14,7 @@ FluentCMS.Rendering.RenderingOptions.RenderingOptions() -> void
 FluentCMS.Rendering.RenderingOptions.Robots.get -> FluentCMS.Rendering.RobotsOptions!
 FluentCMS.Rendering.RenderingOptions.Routes.get -> FluentCMS.Rendering.ContentRoutes!
 FluentCMS.Rendering.RenderingServiceCollectionExtensions
+FluentCMS.Rendering.RobotsEndpointRouteBuilderExtensions
 FluentCMS.Rendering.RobotsOptions
 FluentCMS.Rendering.RobotsOptions.IndexOutsideProduction.get -> bool
 FluentCMS.Rendering.RobotsOptions.IndexOutsideProduction.set -> void
@@ -25,5 +26,5 @@ FluentCMS.Rendering.RouteEntry.Type.get -> string!
 FluentCMS.Rendering.RouteEntry.this[string! field].get -> string?
 FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions
 static FluentCMS.Rendering.RenderingServiceCollectionExtensions.AddFluentCmsRendering(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<FluentCMS.Rendering.RenderingOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions.MapFluentCmsRobots(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static FluentCMS.Rendering.RobotsEndpointRouteBuilderExtensions.MapFluentCmsRobots(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions.MapFluentCmsSitemap(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

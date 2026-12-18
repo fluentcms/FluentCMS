@@ -1,68 +1,46 @@
 using System.Globalization;
-using System.Text;
-using FluentCMS.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Rendering;
 
 public static class SitemapEndpointRouteBuilderExtensions
 {
-    private const string SitemapPath = "/sitemap.xml";
-    private const string SitemapTag = "sitemap";
-
-    // The path of draft preview in decision record 0013, which crawlers are kept out of.
-    private const string PreviewPath = "/fluentcms/preview";
-
-    private static readonly string[] Reads = [HttpMethods.Get, HttpMethods.Head];
-
     // /sitemap.xml lists the entries of the types whose route has Sitemap set, read with the app's FluentCmsClient; past
-    // 50,000 URLs it is an index of /sitemap-1.xml and on. The answers are in the output cache, tagged "sitemap" and with
-    // the name of each listed type.
+    // 50,000 URLs it is an index of /sitemap-1.xml and on. The answers are in the output cache for six hours, or for what
+    // the app sets on the endpoints, tagged "sitemap" and with the name of each listed type.
     public static IEndpointConventionBuilder MapFluentCmsSitemap(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
+        var source = new SitemapSource(endpoints.ServiceProvider);
         var group = endpoints.MapGroup("");
-        group.MapMethods(SitemapPath, Reads, context => WriteSitemapAsync(context, file: null));
-        group.MapMethods("/sitemap-{file:int}.xml", Reads, context =>
-            WriteSitemapAsync(context, int.Parse((string)context.Request.RouteValues["file"]!, CultureInfo.InvariantCulture)));
+        group.MapMethods(EndpointResponse.SitemapPath, EndpointResponse.Reads, context => WriteSitemapAsync(context, source, file: null));
+        group.MapMethods("/sitemap-{file:int}.xml", EndpointResponse.Reads, context =>
+            WriteSitemapAsync(context, source, int.Parse((string)context.Request.RouteValues["file"]!, CultureInfo.InvariantCulture)));
 
         // Neither the query nor the Host header changes the answer, so neither makes another copy.
-        group.CacheOutput(policy => policy.SetVaryByQuery(Array.Empty<string>()).SetVaryByHost(false).Tag(SitemapTag));
+        group.CacheOutput(policy => policy.Expire(SitemapSource.DefaultLifetime).SetVaryByQuery(Array.Empty<string>()).SetVaryByHost(false));
         return group;
     }
 
-    // /robots.txt names the sitemap and keeps crawlers out of draft preview, or out of the whole site outside Production.
-    public static IEndpointConventionBuilder MapFluentCmsRobots(this IEndpointRouteBuilder endpoints)
+    private static async Task WriteSitemapAsync(HttpContext context, SitemapSource source, int? file)
     {
-        ArgumentNullException.ThrowIfNull(endpoints);
-
-        return endpoints.MapMethods("/robots.txt", Reads, WriteRobotsAsync);
-    }
-
-    private static async Task WriteSitemapAsync(HttpContext context, int? file)
-    {
-        var services = context.RequestServices;
-        var options = services.GetRequiredService<IOptions<RenderingOptions>>().Value;
+        var options = context.RequestServices.GetRequiredService<IOptions<RenderingOptions>>().Value;
+        var cache = context.Features.Get<IOutputCacheFeature>()?.Context;
 
         // The names a webhook of the CMS carries, so that the app's eviction of a type refreshes the sitemap.
-        if (context.Features.Get<IOutputCacheFeature>()?.Context is { } cache)
+        foreach (var tag in SitemapSource.Tags(options))
         {
-            foreach (var route in options.Routes.All.Where(route => route.Sitemap))
-            {
-                cache.Tags.Add(route.Type);
-            }
+            cache?.Tags.Add(tag);
         }
 
-        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Sitemap));
-        var urls = await Sitemap.ReadAsync(services.GetRequiredService<FluentCmsClient>(), options, logger, context.RequestAborted);
+        var snapshot = await source.GetAsync(cache?.ResponseExpirationTimeSpan ?? SitemapSource.DefaultLifetime, context.RequestAborted);
+        var urls = snapshot.Urls;
         var limit = options.SitemapUrlLimit;
         var files = urls.Count > limit ? (urls.Count + limit - 1) / limit : 0;
 
@@ -83,30 +61,20 @@ public static class SitemapEndpointRouteBuilderExtensions
             return;
         }
 
-        await WriteAsync(context, "application/xml; charset=utf-8", body);
-    }
+        // A copy lasts no longer than the list it is made from, and none is kept of a list evicted while it was read.
+        if (cache is not null)
+        {
+            var remaining = snapshot.Expires - DateTimeOffset.UtcNow;
+            if (remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
+            {
+                cache.ResponseExpirationTimeSpan = remaining;
+            }
+            else
+            {
+                cache.AllowCacheStorage = false;
+            }
+        }
 
-    private static Task WriteRobotsAsync(HttpContext context)
-    {
-        var options = context.RequestServices.GetRequiredService<IOptions<RenderingOptions>>().Value;
-        var indexed = options.Robots.IndexOutsideProduction || context.RequestServices.GetRequiredService<IHostEnvironment>().IsProduction();
-
-        // The added lines are left out with the rest, since a group of their own would let a crawler back in.
-        string[] lines =
-        [
-            "User-agent: *",
-            .. indexed ? [$"Disallow: {PreviewPath}", .. options.Robots.Lines] : (string[])["Disallow: /"],
-            "",
-            $"Sitemap: {options.Origin}{SitemapPath}",
-        ];
-
-        return WriteAsync(context, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(string.Join('\n', lines) + "\n"));
-    }
-
-    private static async Task WriteAsync(HttpContext context, string contentType, byte[] body)
-    {
-        context.Response.ContentType = contentType;
-        context.Response.ContentLength = body.Length;
-        await context.Response.Body.WriteAsync(body, context.RequestAborted);
+        await EndpointResponse.WriteAsync(context, "application/xml; charset=utf-8", body);
     }
 }

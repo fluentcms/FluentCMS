@@ -50,10 +50,11 @@ app.MapFluentCmsRobots();
 
 - Each URL has `lastmod` and, when the entry has another address in another locale, `xhtml:link` alternates with `x-default` for the default locale. An address that locales share is listed once.
 - A row with a field of its route that is empty, or that was read from a fallback locale, is left out.
-- A singleton with no entry in a locale is left out and logged, as is a type the Delivery API answers 404 for, such as a misspelled one or one the key does not read. Any other refusal fails the request.
+- A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.
 - Past 50,000 URLs `/sitemap.xml` is a sitemap index of `/sitemap-1.xml`, `/sitemap-2.xml` and on.
-- The answers are kept in the output cache, when the app has one, tagged `sitemap` and with the name of each listed type, so that the app's webhook evicts them with `EvictByTagAsync`.
-- A file that is not in the cache reads every listed entry again, 100 in a request. A large site may meet the rate limit of its key, 600 requests a minute by default ([rate limits](https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits)).
+- With an output cache (`AddOutputCache`), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged `sitemap` and with the name of each listed type, so that the app's webhook refreshes them with `EvictByTagAsync`. Without an output cache, every request reads them again.
+- `app.MapFluentCmsSitemap().CacheOutput(policy => policy.Expire(TimeSpan.FromHours(1)))` sets another duration.
+- A very large site may still meet the rate limit of its key, 600 requests a minute by default ([rate limits](https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits)).
 
 **`MapFluentCmsRobots`** maps `/robots.txt`, which names the sitemap and disallows `/fluentcms/preview`. Outside the `Production` environment it disallows the whole site.
 

@@ -10,8 +10,8 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Rendering;
 
-// The published entries of the routed types as sitemap URLs, read from the Delivery API on every request the output cache
-// does not answer, and the XML of the sitemap and of its index.
+// The published entries of the routed types as sitemap URLs, read from the Delivery API, and the XML of the sitemap and
+// of its index.
 internal static partial class Sitemap
 {
     // The most URLs a file may hold by the sitemap protocol.
@@ -19,6 +19,7 @@ internal static partial class Sitemap
 
     private const int PageSize = 100;
     private const string NotFoundCode = "FCMS3104";
+    private const string LimitExceededCode = "FCMS2207";
     private const string Namespace = "http://www.sitemaps.org/schemas/sitemap/0.9";
     private const string AlternateNamespace = "http://www.w3.org/1999/xhtml";
 
@@ -32,9 +33,10 @@ internal static partial class Sitemap
         foreach (var route in options.Routes.All.Where(route => route.Sitemap))
         {
             Dictionary<Guid, List<Translation>> entries = [];
+            List<(string Locale, FluentCmsProblemException Problem)> notFound = [];
             foreach (var locale in options.Locales)
             {
-                await foreach (var row in RowsAsync(client, route, locale, logger, cancellationToken))
+                await foreach (var row in RowsAsync(client, route, locale, problem => notFound.Add((locale, problem)), cancellationToken))
                 {
                     var id = row.GetProperty("id").GetGuid();
                     if (TranslationOf(route, id, locale, row, options.Origin!) is not { } translation)
@@ -52,6 +54,20 @@ internal static partial class Sitemap
                     {
                         translations.Add(translation);
                     }
+                }
+            }
+
+            // A singleton that is not translated answers 404 in some locales; a type that is misspelled or that the key does
+            // not read answers it in all of them.
+            if (notFound.Count == options.Locales.Count)
+            {
+                LogTypeNotFound(logger, notFound[0].Problem, route.Type);
+            }
+            else
+            {
+                foreach (var (locale, problem) in notFound)
+                {
+                    LogNotFound(logger, problem, route.Type, locale);
                 }
             }
 
@@ -165,7 +181,7 @@ internal static partial class Sitemap
         _ => null,
     };
 
-    private static async IAsyncEnumerable<JsonElement> RowsAsync(FluentCmsClient client, ContentRoute route, string locale, ILogger logger, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private static async IAsyncEnumerable<JsonElement> RowsAsync(FluentCmsClient client, ContentRoute route, string locale, Action<FluentCmsProblemException> notFound, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var query = new ContentQuery { Locale = locale, Fields = [.. route.Fields.Append("updatedAt").Distinct(StringComparer.Ordinal)] };
         Read read;
@@ -176,8 +192,7 @@ internal static partial class Sitemap
         }
         catch (FluentCmsProblemException problem) when (problem.Status == HttpStatusCode.NotFound && problem.Code == NotFoundCode)
         {
-            // A singleton with no entry in the locale, and also a type that does not exist or that the key does not read.
-            LogNotFound(logger, problem, route.Type, locale);
+            notFound(problem);
             yield break;
         }
 
@@ -188,6 +203,7 @@ internal static partial class Sitemap
             yield break;
         }
 
+        int? pageSize = PageSize;
         while (true)
         {
             foreach (var item in read.Values!["items"].EnumerateArray())
@@ -200,11 +216,24 @@ internal static partial class Sitemap
                 yield break;
             }
 
-            read = await client.GetSingletonAsync<Read>(route.Type, query with { Cursor = next.GetString(), PageSize = PageSize }, cancellationToken);
+            var page = query with { Cursor = next.GetString(), PageSize = pageSize };
+            try
+            {
+                read = await client.GetSingletonAsync<Read>(route.Type, page, cancellationToken);
+            }
+            catch (FluentCmsProblemException problem) when (pageSize is not null && problem.Code == LimitExceededCode && problem.Errors.Any(error => error.Path == "pageSize"))
+            {
+                // The host allows less than 100 an answer, so the rest is read in its default page size.
+                pageSize = null;
+                read = await client.GetSingletonAsync<Read>(route.Type, page with { PageSize = null }, cancellationToken);
+            }
         }
     }
 
-    [LoggerMessage(LogLevel.Warning, "The sitemap has no entry of '{Type}' in the locale '{Locale}': the Delivery API found none.")]
+    [LoggerMessage(LogLevel.Error, "The sitemap has no entry of '{Type}': the Delivery API found none in any locale. Check the name of the type and what the delivery key reads.")]
+    private static partial void LogTypeNotFound(ILogger logger, Exception exception, string type);
+
+    [LoggerMessage(LogLevel.Debug, "The sitemap has no entry of '{Type}' in the locale '{Locale}'.")]
     private static partial void LogNotFound(ILogger logger, Exception exception, string type, string locale);
 
     // The client reads an answer into an Entry: the entry of a singleton, or a page, whose members are all extension data.
