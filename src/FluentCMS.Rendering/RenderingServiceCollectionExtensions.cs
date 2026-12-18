@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Rendering;
@@ -20,6 +21,12 @@ public static class RenderingServiceCollectionExtensions
         {
             options.BindConfiguration(RenderingOptions.Section).PostConfigure(RenderingOptionsValidator.Normalize).ValidateOnStart();
             services.AddSingleton<IValidateOptions<RenderingOptions>>(new RenderingOptionsValidator());
+            services.AddSingleton<RichTextLoaderState>();
+            services.AddTransient(provider => new RichTextLoader(
+                provider,
+                provider.GetRequiredService<IOptions<RenderingOptions>>(),
+                provider.GetRequiredService<RichTextLoaderState>(),
+                provider.GetRequiredService<ILogger<RichTextLoader>>()));
             AddPreview(services);
         }
 

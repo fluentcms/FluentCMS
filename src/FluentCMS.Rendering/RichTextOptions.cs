@@ -9,14 +9,14 @@ public sealed partial class RichTextOptions
 {
     private readonly Dictionary<string, Type> blocks = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Type> nodes = new(StringComparer.Ordinal);
-    private SafeUrl? links;
 
     // The URL schemes a link may have, in place of http, https, mailto and tel; a URL with no scheme is always allowed.
-    // The same rule as the host's FluentCms:RichText:LinkSchemes, and a link that fails it keeps its text.
+    // The same rule as the host's FluentCms:RichText:LinkSchemes, and a link that fails it keeps its text. A scheme that
+    // runs script or reaches local content, such as javascript, is never allowed, here or in options given to one use.
     public IList<string> LinkSchemes { get; } = [];
 
     // A class for each HTML element the component writes, by element name: p, h1 to h6, ul, ol, li, blockquote, pre, hr,
-    // br, a, strong, em, u, s and code (inline code; a code block takes the class of pre).
+    // br, a, strong, em, u, s, code (inline code; a code block takes the class of pre), figure and img (of a media node).
     public IDictionary<string, string> Classes { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     // The component of an inline block of a type. It takes the block as its parameter Block, a RichTextBlock; an inline
@@ -48,7 +48,7 @@ public sealed partial class RichTextOptions
         return this;
     }
 
-    internal SafeUrl Links => links ??= LinkSchemes.Count == 0 ? SafeUrl.Default : new SafeUrl(LinkSchemes);
+    internal SafeUrl Links => LinkSchemes.Count == 0 ? SafeUrl.Default : new SafeUrl(LinkSchemes);
 
     internal Type? BlockComponent(string blockType) => blocks.GetValueOrDefault(blockType);
 
