@@ -15,6 +15,9 @@ public sealed class ContentRoute
 
     public IReadOnlyList<string> Fields { get; }
 
+    // Whether the entries of the type are listed in the sitemap.
+    public bool Sitemap { get; set; }
+
     // A path that is not local to the site would send a link or a redirect elsewhere, so it is refused. Browsers drop tabs
     // and line breaks from a URL, so "/\t/host" would become "//host": no whitespace or control character is allowed.
     internal string PathOf(RouteEntry entry)
