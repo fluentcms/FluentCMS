@@ -2,20 +2,13 @@ using Microsoft.AspNetCore.OutputCaching;
 
 namespace FluentCMS.Rendering;
 
-public static class PreviewOutputCachePolicyBuilderExtensions
-{
-    // A request with the preview cookie is neither answered from the output cache nor stored in it. Add it last to each
-    // policy of a page that may show a draft; the package adds it as a base policy too, which alone stops only the storing,
-    // since a page's own policy runs after the base policies and enables the lookup again.
-    public static OutputCachePolicyBuilder SkipFluentCmsPreview(this OutputCachePolicyBuilder policy)
-    {
-        ArgumentNullException.ThrowIfNull(policy);
-        return policy.AddPolicy<PreviewCachePolicy>();
-    }
-}
-
+// A base policy of the output cache. A request with the preview cookie stores nothing, and its key carries a value of its
+// own, so it never finds a published page either, even when a page's own policy, which runs after the base policies,
+// enables the cache again.
 internal sealed class PreviewCachePolicy : IOutputCachePolicy
 {
+    public const string VaryKey = "fluentcms-preview";
+
     public ValueTask CacheRequestAsync(OutputCacheContext context, CancellationToken cancellation)
     {
         if (PreviewCookie.IsPresent(context.HttpContext.Request))
@@ -23,6 +16,7 @@ internal sealed class PreviewCachePolicy : IOutputCachePolicy
             context.EnableOutputCaching = false;
             context.AllowCacheLookup = false;
             context.AllowCacheStorage = false;
+            context.CacheVaryByRules.VaryByValues[VaryKey] = "1";
         }
 
         return ValueTask.CompletedTask;

@@ -66,7 +66,7 @@ internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReade
         {
             return await reader.DraftPathAsync(current, cancellationToken);
         }
-        catch (InvalidOperationException)
+        catch (PreviewReader.PreviewRouteException)
         {
             return null;
         }

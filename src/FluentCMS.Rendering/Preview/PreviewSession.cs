@@ -39,8 +39,12 @@ internal sealed partial class PreviewSession(string token, PreviewEntry entry)
         return new PreviewSession(token, new PreviewEntry(type, entry, siteLocale));
     }
 
+    // The template of a type that is not localized has no {locale}, and the host ignores the locale of such a read, so a
+    // link without one is of the site's default locale.
     public static string? SiteLocale(string? locale, RenderingOptions options) =>
-        LocaleTag.TryNormalize(locale, out var normalized) && options.Locales.Contains(normalized, StringComparer.Ordinal) ? normalized : null;
+        string.IsNullOrEmpty(locale) ? options.Locales.FirstOrDefault()
+        : LocaleTag.TryNormalize(locale, out var normalized) && options.Locales.Contains(normalized, StringComparer.Ordinal) ? normalized
+        : null;
 
     // The value as base64url of a JSON object, so no character needs escaping in the cookie; null when it would not fit.
     public string? ToCookie()

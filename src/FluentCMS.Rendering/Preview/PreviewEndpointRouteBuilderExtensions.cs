@@ -90,7 +90,7 @@ public static partial class PreviewEndpointRouteBuilderExtensions
             await RefuseAsync(context, StatusCodes.Status502BadGateway, "The FluentCMS host could not check the preview. Try again in a moment.");
             return;
         }
-        catch (InvalidOperationException)
+        catch (PreviewReader.PreviewRouteException)
         {
             // The route refused what it built from the draft's fields, such as a slug that would leave the site.
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "The draft has no path on this site, so it cannot be previewed here.");
@@ -129,19 +129,24 @@ public static partial class PreviewEndpointRouteBuilderExtensions
     private static Task RefuseAsync(HttpContext context, int status, string message)
     {
         context.Response.StatusCode = status;
-        context.Response.Headers.CacheControl = "no-store";
+        Secure(context);
         context.Response.ContentType = "text/plain; charset=utf-8";
         return context.Response.WriteAsync(message, context.RequestAborted);
     }
 
-    // A relative Location, so no Host header makes it absolute; the route's path is local, and a character outside ASCII
-    // is escaped, since a header holds ASCII only.
+    // A relative Location, so no Host header makes it absolute: the route's path is local to the site, below the app's
+    // PathBase, and a character outside ASCII is escaped, since a header holds ASCII only.
     private static void Redirect(HttpContext context, string path)
     {
         context.Response.StatusCode = StatusCodes.Status303SeeOther;
-        context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers.Location = Ascii(path);
+        Secure(context);
+        context.Response.Headers.Location = context.Request.PathBase.ToUriComponent() + Ascii(path);
     }
+
+    // The headers of a preview, also where the middleware did not see the endpoints' path, as under a PathBase that the
+    // app's own middleware sets.
+    private static void Secure(HttpContext context) =>
+        PreviewHeaders.Apply(context.Response.Headers, context.RequestServices.GetRequiredService<IOptions<RenderingOptions>>().Value.Preview.AdminOrigin!);
 
     private static string Ascii(string path)
     {

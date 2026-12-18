@@ -43,6 +43,10 @@ internal sealed class PreviewHeaders(PreviewMapped mapped, IOptions<RenderingOpt
         headers.Remove(HeaderNames.LastModified);
         headers["Referrer-Policy"] = "no-referrer";
         headers["X-Robots-Tag"] = "noindex";
-        headers.Append(HeaderNames.ContentSecurityPolicy, $"frame-ancestors {adminOrigin}");
+        var frameAncestors = $"frame-ancestors {adminOrigin}";
+        if (!headers.ContentSecurityPolicy.Contains(frameAncestors))
+        {
+            headers.Append(HeaderNames.ContentSecurityPolicy, frameAncestors);
+        }
     }
 }

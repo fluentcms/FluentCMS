@@ -12,8 +12,8 @@ using Xunit;
 
 namespace FluentCMS.Rendering.Tests;
 
-// The output cache of a real app on a loopback port: a draft answer is never stored, and with SkipFluentCmsPreview a
-// request with the preview cookie is never answered from the cache either.
+// The output cache of a real app on a loopback port: a request with the preview cookie is never answered from the cache
+// and its answer never stored, whatever policy the page has.
 public sealed class PreviewCacheTests : IAsyncLifetime
 {
     private const string Cookie = "__Host-fluentcms-preview=anything";
@@ -27,7 +27,7 @@ public sealed class PreviewCacheTests : IAsyncLifetime
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        builder.Services.AddOutputCache(cache => cache.AddPolicy("pages", policy => policy.SkipFluentCmsPreview()));
+        builder.Services.AddOutputCache(cache => cache.AddPolicy("pages", policy => policy.Expire(TimeSpan.FromHours(1))));
         builder.Services.AddFluentCmsRendering(rendering =>
         {
             rendering.Origin = "https://www.example.com";
@@ -39,7 +39,7 @@ public sealed class PreviewCacheTests : IAsyncLifetime
         app = builder.Build();
         app.UseOutputCache();
         app.MapFluentCmsPreview();
-        app.MapGet("/skipping", Render).CacheOutput("pages");
+        app.MapGet("/named", Render).CacheOutput("pages");
         app.MapGet("/default", Render).CacheOutput();
         await app.StartAsync();
 
@@ -53,21 +53,24 @@ public sealed class PreviewCacheTests : IAsyncLifetime
         await app.DisposeAsync();
     }
 
-    [Fact]
-    public async Task APreviewIsNeitherServedFromTheCacheNorStored()
+    [Theory]
+    [InlineData("/named")]
+    [InlineData("/default")]
+    public async Task APreviewIsNeitherServedFromTheCacheNorStored(string path)
     {
-        (await GetAsync("/skipping", preview: false)).Body.ShouldBe("1");
+        (await GetAsync(path, preview: false)).Body.ShouldBe("1");
 
-        var draft = await GetAsync("/skipping", preview: true);
+        var draft = await GetAsync(path, preview: true);
         draft.Body.ShouldBe("2");
         draft.CacheControl.ShouldBe("no-store");
         draft.Robots.ShouldBe("noindex");
+        (await GetAsync(path, preview: true)).Body.ShouldBe("3");
 
-        (await GetAsync("/skipping", preview: false)).Body.ShouldBe("1");
+        (await GetAsync(path, preview: false)).Body.ShouldBe("1");
     }
 
     [Fact]
-    public async Task WithoutThePolicyADraftIsStillNeverStored()
+    public async Task ADraftIsNeverStored()
     {
         (await GetAsync("/default", preview: true)).Body.ShouldBe("1");
 

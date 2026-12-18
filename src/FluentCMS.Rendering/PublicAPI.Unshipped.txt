@@ -20,7 +20,6 @@ FluentCMS.Rendering.PreviewOptions.AdminOrigin.get -> string?
 FluentCMS.Rendering.PreviewOptions.AdminOrigin.set -> void
 FluentCMS.Rendering.PreviewOptions.Path.get -> string!
 FluentCMS.Rendering.PreviewOptions.Path.set -> void
-FluentCMS.Rendering.PreviewOutputCachePolicyBuilderExtensions
 FluentCMS.Rendering.RenderingOptions
 FluentCMS.Rendering.RenderingOptions.Locales.get -> System.Collections.Generic.IList<string!>!
 FluentCMS.Rendering.RenderingOptions.Origin.get -> string?
@@ -35,5 +34,4 @@ FluentCMS.Rendering.RouteEntry.Locale.get -> string!
 FluentCMS.Rendering.RouteEntry.Type.get -> string!
 FluentCMS.Rendering.RouteEntry.this[string! field].get -> string?
 static FluentCMS.Rendering.PreviewEndpointRouteBuilderExtensions.MapFluentCmsPreview(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
-static FluentCMS.Rendering.PreviewOutputCachePolicyBuilderExtensions.SkipFluentCmsPreview(this Microsoft.AspNetCore.OutputCaching.OutputCachePolicyBuilder! policy) -> Microsoft.AspNetCore.OutputCaching.OutputCachePolicyBuilder!
 static FluentCMS.Rendering.RenderingServiceCollectionExtensions.AddFluentCmsRendering(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<FluentCMS.Rendering.RenderingOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

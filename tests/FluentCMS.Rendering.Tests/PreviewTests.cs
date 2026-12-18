@@ -154,7 +154,7 @@ public sealed class PreviewTests : IDisposable
     [InlineData("type=post&id={id}&locale=en&token={token}")]
     [InlineData("type=article&id={id}&locale=de&token={token}")]
     [InlineData("id={id}&locale=en&token={token}")]
-    [InlineData("type=article&id={id}&token={token}")]
+    [InlineData("type=article&id={id}&locale=&token={token}%00")]
     public async Task AMalformedLinkAnswers400WithoutAskingTheHost(string query)
     {
         var context = await StartAsync(query.Replace("{id}", Id.ToString()).Replace("{token}", Token(Now.AddMinutes(10))));
@@ -178,6 +178,62 @@ public sealed class PreviewTests : IDisposable
         context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         context.Response.Headers.Location.ShouldBeEmpty();
         context.Response.Headers.SetCookie.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ARouteThatThrowsAnswers400()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+
+        var context = await StartAsync($"type=broken&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ALinkWithoutALocaleIsOfTheSitesDefaultLocale()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+
+        var context = await StartAsync($"type=article&id={Id}&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status303SeeOther);
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/a");
+        host.Requests.ShouldHaveSingleItem().Uri.ShouldEndWith("locale=en");
+    }
+
+    [Fact]
+    public async Task TheRedirectStaysBelowThePathBase()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+
+        var context = HttpContextWith(null, "/fluentcms/preview", $"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+        context.Request.PathBase = "/site";
+        context.Request.Headers["Sec-Fetch-Dest"] = "iframe";
+        await PreviewEndpointRouteBuilderExtensions.StartAsync(context);
+
+        context.Response.Headers.Location.ToString().ShouldBe("/site/en/articles/a");
+    }
+
+    [Fact]
+    public async Task ExitGoesToTheRootBelowThePathBase()
+    {
+        var context = HttpContextWith(null, "/fluentcms/preview/exit");
+        context.Request.PathBase = "/site";
+        await PreviewEndpointRouteBuilderExtensions.ExitAsync(context);
+
+        context.Response.Headers.Location.ToString().ShouldBe("/site/");
+    }
+
+    [Fact]
+    public async Task TheEndpointsWriteThePreviewHeadersThemselves()
+    {
+        var context = await ExitAsync("", cookie: null);
+
+        context.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+        context.Response.Headers["X-Robots-Tag"].ToString().ShouldBe("noindex");
+        context.Response.Headers.ContentSecurityPolicy.ToString().ShouldBe($"frame-ancestors {AdminOrigin}");
     }
 
     [Fact]
@@ -245,6 +301,17 @@ public sealed class PreviewTests : IDisposable
     }
 
     [Fact]
+    public async Task ExitWithoutALocaleReadsTheDefaultLocale()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "published-slug" });
+
+        var context = await ExitAsync($"type=article&id={Id}", cookie: null);
+
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/published-slug");
+        host.Requests.ShouldHaveSingleItem().Uri.ShouldEndWith("locale=en");
+    }
+
+    [Fact]
     public async Task ExitWithoutAnEntryGoesToTheRoot()
     {
         var context = await ExitAsync("", cookie: null);
@@ -297,6 +364,17 @@ public sealed class PreviewTests : IDisposable
 
         draft.ShouldBeNull();
         host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ARouteThatThrowsShowsNoDraft()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        var cookie = Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(new { token = Token(Now.AddMinutes(10)), type = "broken", id = Id.ToString("D"), locale = "en" }));
+
+        var draft = await PreviewContextOf(cookie, "/a").ReadDraftAsync<Entry>(cancellationToken: TestContext.Current.CancellationToken);
+
+        draft.ShouldBeNull();
     }
 
     [Fact]
@@ -382,6 +460,8 @@ public sealed class PreviewTests : IDisposable
         await policy.CacheRequestAsync(visitor, TestContext.Current.CancellationToken);
 
         (preview.EnableOutputCaching, preview.AllowCacheLookup, preview.AllowCacheStorage).ShouldBe((false, false, false));
+        preview.CacheVaryByRules.VaryByValues["fluentcms-preview"].ShouldBe("1");
+        visitor.CacheVaryByRules.VaryByValues.ShouldBeEmpty();
         (visitor.EnableOutputCaching, visitor.AllowCacheLookup, visitor.AllowCacheStorage).ShouldBe((true, true, true));
 
         preview.AllowCacheStorage = true;
@@ -462,6 +542,7 @@ public sealed class PreviewTests : IDisposable
             rendering.Locales.Add("fr");
             rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
             rendering.Routes.Map("page", ["slug"], entry => entry["slug"]!);
+            rendering.Routes.Map("broken", ["slug"], entry => throw new FormatException(entry["slug"]));
             rendering.Preview.AdminOrigin = AdminOrigin;
             configure?.Invoke(rendering);
         });

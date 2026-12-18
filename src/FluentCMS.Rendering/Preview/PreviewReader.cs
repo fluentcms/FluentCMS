@@ -66,7 +66,7 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         {
             return await PathAsync(cms, entry, null, cancellationToken);
         }
-        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or InvalidOperationException && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or PreviewRouteException && !cancellationToken.IsCancellationRequested)
         {
             return null;
         }
@@ -88,7 +88,14 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         }
 
         var fields = route.Fields.ToDictionary(field => field, field => ValueOf(row.Fields, field), StringComparer.Ordinal);
-        return route.PathOf(new RouteEntry(entry.Type, entry.Id, entry.Locale, fields));
+        try
+        {
+            return route.PathOf(new RouteEntry(entry.Type, entry.Id, entry.Locale, fields));
+        }
+        catch (Exception exception)
+        {
+            throw new PreviewRouteException(exception);
+        }
     }
 
     // A field of the route by its path, such as slug or seo.slug; a value that is not a string, a number or a boolean is none.
@@ -118,6 +125,9 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
 
     private static InvalidOperationException MissingClient() =>
         new("Preview reads the draft from the host of the app's FluentCmsClient: register it with AddHttpClient<FluentCmsClient> and set its BaseAddress.");
+
+    // The app's route failed or gave no local path for the entry's fields, which an author may have saved so.
+    public sealed class PreviewRouteException(Exception inner) : Exception("The route gave no path of the site for the entry.", inner);
 
     private sealed class RouteRow : Entry
     {
