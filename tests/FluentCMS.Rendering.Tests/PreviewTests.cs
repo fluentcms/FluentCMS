@@ -203,27 +203,81 @@ public sealed class PreviewTests : IDisposable
         host.Requests.ShouldHaveSingleItem().Uri.ShouldEndWith("locale=en");
     }
 
-    [Fact]
-    public async Task TheRedirectStaysBelowThePathBase()
+    [Theory]
+    [InlineData("/site", "/site/evil.com")]
+    [InlineData("/site/", "/site/evil.com")]
+    [InlineData("/", "/evil.com")]
+    public async Task TheRedirectOfTheStartStaysBelowThePathBase(string pathBase, string expected)
     {
-        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "evil.com" });
 
-        var context = HttpContextWith(null, "/fluentcms/preview", $"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
-        context.Request.PathBase = "/site";
+        var context = HttpContextWith(null, "/fluentcms/preview", $"type=root&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+        context.Request.PathBase = pathBase;
         context.Request.Headers["Sec-Fetch-Dest"] = "iframe";
         await PreviewEndpointRouteBuilderExtensions.StartAsync(context);
 
-        context.Response.Headers.Location.ToString().ShouldBe("/site/en/articles/a");
+        context.Response.Headers.Location.ToString().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("/site", "/site/evil.com")]
+    [InlineData("/site/", "/site/evil.com")]
+    [InlineData("/", "/evil.com")]
+    public async Task TheRedirectOfExitStaysBelowThePathBase(string pathBase, string expected)
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "evil.com" });
+
+        var context = HttpContextWith(null, "/fluentcms/preview/exit", $"type=root&id={Id}&locale=en");
+        context.Request.PathBase = pathBase;
+        await PreviewEndpointRouteBuilderExtensions.ExitAsync(context);
+
+        context.Response.Headers.Location.ToString().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("/site", "/site/")]
+    [InlineData("/site/", "/site/")]
+    [InlineData("/", "/")]
+    public async Task ExitGoesToTheRootBelowThePathBase(string pathBase, string expected)
+    {
+        var context = HttpContextWith(null, "/fluentcms/preview/exit");
+        context.Request.PathBase = pathBase;
+        await PreviewEndpointRouteBuilderExtensions.ExitAsync(context);
+
+        context.Response.Headers.Location.ToString().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("", "/en/a", "/en/a")]
+    [InlineData("/", "/en/a", "/en/a")]
+    [InlineData("/site/", "/en/a", "/site/en/a")]
+    [InlineData("//", "/evil.com", "/")]
+    [InlineData("", "/caf\u00e9", "/caf%C3%A9")]
+    [InlineData("", "/a\\b", "/a%5Cb")]
+    public void ALocationNeverNamesAnotherHost(string pathBase, string path, string expected) =>
+        PreviewEndpointRouteBuilderExtensions.LocationOf(new PathString(pathBase.Length == 0 ? null : pathBase), path).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("{\"id\": 5}")]
+    public async Task AMalformedAnswerOfTheHostGives502(string body)
+    {
+        host.Answer = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status502BadGateway);
+        context.Response.Headers["X-Robots-Tag"].ToString().ShouldBe("noindex");
     }
 
     [Fact]
-    public async Task ExitGoesToTheRootBelowThePathBase()
+    public async Task ExitAfterAMalformedAnswerGoesToTheRoot()
     {
-        var context = HttpContextWith(null, "/fluentcms/preview/exit");
-        context.Request.PathBase = "/site";
-        await PreviewEndpointRouteBuilderExtensions.ExitAsync(context);
+        host.Answer = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("not json", Encoding.UTF8, "application/json") };
 
-        context.Response.Headers.Location.ToString().ShouldBe("/site/");
+        var context = await ExitAsync($"type=article&id={Id}&locale=en", cookie: null);
+
+        context.Response.Headers.Location.ToString().ShouldBe("/");
     }
 
     [Fact]
@@ -460,7 +514,10 @@ public sealed class PreviewTests : IDisposable
         await policy.CacheRequestAsync(visitor, TestContext.Current.CancellationToken);
 
         (preview.EnableOutputCaching, preview.AllowCacheLookup, preview.AllowCacheStorage).ShouldBe((false, false, false));
-        preview.CacheVaryByRules.VaryByValues["fluentcms-preview"].ShouldBe("1");
+        var token = Token(Now.AddMinutes(10));
+        preview.CacheVaryByRules.VaryByValues["fluentcms-preview"].ShouldBe(PreviewCachePolicy.VaryValue(CookieValue(token)));
+        preview.CacheVaryByRules.VaryByValues["fluentcms-preview"].ShouldNotContain(token);
+        PreviewCachePolicy.VaryValue(CookieValue(Token(Now.AddMinutes(11)))).ShouldNotBe(PreviewCachePolicy.VaryValue(CookieValue(token)));
         visitor.CacheVaryByRules.VaryByValues.ShouldBeEmpty();
         (visitor.EnableOutputCaching, visitor.AllowCacheLookup, visitor.AllowCacheStorage).ShouldBe((true, true, true));
 
@@ -542,6 +599,7 @@ public sealed class PreviewTests : IDisposable
             rendering.Locales.Add("fr");
             rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
             rendering.Routes.Map("page", ["slug"], entry => entry["slug"]!);
+            rendering.Routes.Map("root", ["slug"], entry => $"/{entry["slug"]}");
             rendering.Routes.Map("broken", ["slug"], entry => throw new FormatException(entry["slug"]));
             rendering.Preview.AdminOrigin = AdminOrigin;
             configure?.Invoke(rendering);

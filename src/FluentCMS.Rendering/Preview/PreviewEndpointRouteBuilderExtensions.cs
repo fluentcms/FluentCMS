@@ -1,4 +1,4 @@
-using System.Text;
+using System.Text.Json;
 using FluentCMS.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -84,7 +84,8 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         {
             path = await context.RequestServices.GetRequiredService<PreviewReader>().DraftPathAsync(session, context.RequestAborted);
         }
-        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException && !context.RequestAborted.IsCancellationRequested)
+        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or JsonException or NotSupportedException
+            && !context.RequestAborted.IsCancellationRequested)
         {
             HostFailed(context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PreviewEndpointRouteBuilderExtensions)), CauseOf(exception));
             await RefuseAsync(context, StatusCodes.Status502BadGateway, "The FluentCMS host could not check the preview. Try again in a moment.");
@@ -134,46 +135,28 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         return context.Response.WriteAsync(message, context.RequestAborted);
     }
 
-    // A relative Location, so no Host header makes it absolute: the route's path is local to the site, below the app's
-    // PathBase, and a character outside ASCII is escaped, since a header holds ASCII only.
+    // A relative Location, so no Host header makes it absolute: the route's path below the app's PathBase, joined before it
+    // is escaped, since a header holds ASCII only. A PathBase of '/', which a proxy's X-Forwarded-Prefix may set, joined
+    // by hand would make //host of a slug; whatever the join gives, a Location that a browser reads as another host is '/'.
+    internal static string LocationOf(PathString pathBase, string path)
+    {
+        var location = pathBase.Add(PathString.FromUriComponent(path)).ToUriComponent();
+        return location.Length == 0 || location[0] != '/' || location.StartsWith("//", StringComparison.Ordinal) || location.StartsWith("/\\", StringComparison.Ordinal)
+            ? "/"
+            : location;
+    }
+
     private static void Redirect(HttpContext context, string path)
     {
         context.Response.StatusCode = StatusCodes.Status303SeeOther;
         Secure(context);
-        context.Response.Headers.Location = context.Request.PathBase.ToUriComponent() + Ascii(path);
+        context.Response.Headers.Location = LocationOf(context.Request.PathBase, path);
     }
 
     // The headers of a preview, also where the middleware did not see the endpoints' path, as under a PathBase that the
     // app's own middleware sets.
     private static void Secure(HttpContext context) =>
         PreviewHeaders.Apply(context.Response.Headers, context.RequestServices.GetRequiredService<IOptions<RenderingOptions>>().Value.Preview.AdminOrigin!);
-
-    private static string Ascii(string path)
-    {
-        if (path.All(char.IsAscii))
-        {
-            return path;
-        }
-
-        var builder = new StringBuilder(path.Length * 2);
-        Span<byte> bytes = stackalloc byte[4];
-        foreach (var rune in path.EnumerateRunes())
-        {
-            if (rune.IsAscii)
-            {
-                builder.Append((char)rune.Value);
-                continue;
-            }
-
-            var length = rune.EncodeToUtf8(bytes);
-            foreach (var value in bytes[..length])
-            {
-                builder.Append('%').Append(value.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-            }
-        }
-
-        return builder.ToString();
-    }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Preview: the FluentCMS host could not check the token: {Cause}.")]
     private static partial void HostFailed(ILogger logger, string cause);

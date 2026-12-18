@@ -66,7 +66,8 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         {
             return await PathAsync(cms, entry, null, cancellationToken);
         }
-        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or PreviewRouteException && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or JsonException or NotSupportedException or PreviewRouteException
+            && !cancellationToken.IsCancellationRequested)
         {
             return null;
         }
