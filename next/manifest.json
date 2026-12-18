@@ -7838,6 +7838,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "src/FluentCMS.Rendering/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "src/FluentCMS.Rendering/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "src/FluentCMS.Testing/README.md",
       "output": {
         ".html": {
