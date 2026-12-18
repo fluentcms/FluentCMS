@@ -35,6 +35,7 @@ public sealed class WireTests
         handler.Request!.RequestUri!.ToString().ShouldBe($"https://cms.example.com/cms/api/delivery/v1/article/{Guid.Empty}?populate=hero&locale=fr");
         article.Hero!.Urls!.Original.ShouldBe("https://cdn.example.com/hero.png");
         article.Hero.Urls.Presets!["thumb"].ShouldBe("https://cdn.example.com/hero-thumb.png");
+        article.Hero.Urls.Sources.ShouldBeEmpty();
         article.Hero.Alt.ShouldBe("A banner");
         article.Hero.Width.ShouldBe(16);
         article.Fallbacks!.Body.ShouldBe("en");
@@ -42,6 +43,22 @@ public sealed class WireTests
         article.Sections![0].ShouldBeOfType<HeroBlock>().Heading.ShouldBe("Hi");
         article.Sections[1].GetType().ShouldBe(typeof(Block));
         article.Sections[1].Id.ShouldBe("b2");
+    }
+
+    [Fact]
+    public async Task TheSourcesOfAPopulatedImageAreReadInTheirOrder()
+    {
+        var handler = new Recording(HttpStatusCode.OK, "application/json", $$"""
+            {
+              "id": "{{Guid.Empty}}",
+              "hero": { "id": "{{AssetId}}", "type": "media", "urls": { "original": "/media/a/original/hero.png?sig=1", "presets": {}, "template": null, "sources": [ { "url": "/media/a/hero.png?w=320&f=auto&sig=2", "width": 320 }, { "url": "/media/a/hero.png?w=600&f=auto&sig=3", "width": 600 } ] } }
+            }
+            """);
+        var client = new FluentCmsClient(new HttpClient(handler) { BaseAddress = new Uri("https://cms.example.com/") });
+
+        var article = await client.GetAsync<Article>(Guid.Empty, new ContentQuery { Populate = ["hero"] }, Token);
+
+        article.Hero!.Urls!.Sources.ShouldBe([new MediaSource("/media/a/hero.png?w=320&f=auto&sig=2", 320), new MediaSource("/media/a/hero.png?w=600&f=auto&sig=3", 600)]);
     }
 
     [Fact]

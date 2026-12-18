@@ -67,6 +67,18 @@ test("a write sends the fields with the locale and the version, without the syst
   ]);
 });
 
+test("the sources of a populated image are read, and an answer without them has none", async () => {
+  const sources = [{ url: "/media/a/hero.png?w=320&f=auto&sig=2", width: 320 }, { url: "/media/a/hero.png?w=600&f=auto&sig=3", width: 600 }];
+  const urls = { original: "/media/a/original/hero.png?sig=1", presets: {} };
+  const read = async (answer: object) => {
+    const { fetch } = answering(200, { id: "1", hero: { id: "2", type: "media", urls: answer } });
+    return (await createClient({ baseUrl: "https://cms.example.com/", fetch }).article.get("1", { populate: ["hero"] })).hero?.urls;
+  };
+
+  assert.deepEqual((await read({ ...urls, sources }))?.sources, sources);
+  assert.equal((await read(urls))?.sources, undefined);
+});
+
 test("a problem of the API surfaces with its FCMS code", async () => {
   const { fetch } = answering(400, {
     type: "urn:fluentcms:error:FCMS2202",
