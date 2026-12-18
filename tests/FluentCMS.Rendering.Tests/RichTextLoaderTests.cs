@@ -140,37 +140,88 @@ public class RichTextLoaderTests
     }
 
     [Fact]
-    public async Task ReadsABatchInTheHostsPageSizeWhenItAllowsFewer()
+    public async Task ReadsTheRestOfABatchInTheHostsPageSizeWhenItAllowsFewer()
     {
-        var server = new Server(request => request.RequestUri!.Query.Contains("pageSize", StringComparison.Ordinal)
-            ? Problem(HttpStatusCode.BadRequest, """{"code":"FCMS2207","errors":[{"path":"pageSize","code":"FCMS2207","message":"At most 50."}]}""")
-            : Page([Row(First, ("slug", "one"))]));
+        var server = new Server(request => request.RequestUri!.Query switch
+        {
+            var query when query.Contains("pageSize", StringComparison.Ordinal) => Problem(HttpStatusCode.BadRequest, """{"code":"FCMS2207","errors":[{"path":"pageSize","code":"FCMS2207","message":"At most 50."}]}"""),
+            var query when query.Contains("cursor=next", StringComparison.Ordinal) => Page([Row(Second, ("slug", "two"))]),
+            _ => Page([Row(First, ("slug", "one"))], "next"),
+        });
 
-        var resolved = await LoadAsync(server, References(("article", [First])));
+        await using var provider = Provider(server);
+        var resolved = await LoadAsync(provider, References(("article", [First, Second])));
+        await LoadAsync(provider, References(("article", [First])));
 
-        server.Requests.Count.ShouldBe(2);
+        server.Requests.Select(request => request.RequestUri!.Query.Contains("pageSize", StringComparison.Ordinal)).ShouldBe([true, false, false, false]);
         resolved.PathOf("article", First).ShouldBe("/en/articles/one");
+        resolved.PathOf("article", Second).ShouldBe("/en/articles/two");
     }
 
     [Fact]
-    public async Task ReadsTheEntryOfASingleton()
+    public async Task ShrinksTheBatchWhileTheHostRefusesItsFilter()
     {
-        var server = new Server(_ => Json200(Row(First, ("slug", "home")).ToJsonString()));
+        var articles = Enumerable.Range(0, 150).Select(index => new Guid(index, 0, 0, new byte[8])).ToList();
+        var server = new Server(request => Ids(request) is { Count: > 40 }
+            ? Problem(HttpStatusCode.BadRequest, """{"code":"FCMS2207","errors":[{"path":"filter","code":"FCMS2207","message":"Too many nodes."}]}""")
+            : Page(Ids(request).Select(id => Row(id, ("slug", $"s{articles.IndexOf(id)}")))));
 
-        (await LoadAsync(server, References(("article", [First])))).PathOf("article", First).ShouldBe("/en/articles/home");
+        var resolved = await LoadAsync(server, References(("article", articles)));
+
+        articles.ShouldAllBe(id => resolved.PathOf("article", id) == $"/en/articles/s{articles.IndexOf(id)}");
+        server.Requests.Select(request => Ids(request).Count).Take(3).ShouldBe([99, 49, 24]);
+        server.Requests.Count.ShouldBe(2 + 7);
+    }
+
+    // Core refuses a filter, a sort or a page size on a singleton's list route with FCMS2201, as this fake does.
+    [Fact]
+    public async Task ReadsASingletonWholeAndRemembersItIsOne()
+    {
+        var server = new Server(request => request.RequestUri!.Query.Contains("filter[", StringComparison.Ordinal) || request.RequestUri!.Query.Contains("pageSize", StringComparison.Ordinal)
+            ? Problem(HttpStatusCode.BadRequest, """{"code":"FCMS2201","errors":[{"path":"filter[id][in]","code":"FCMS2201","message":"'filter[id][in]' does not apply to a single entry."},{"path":"pageSize","code":"FCMS2201","message":"'pageSize' does not apply to a single entry."}]}""")
+            : Json200(Row(First, ("slug", "home")).ToJsonString()));
+
+        await using var provider = Provider(server);
+        var resolved = await LoadAsync(provider, References(("article", [First, Second])));
+        var again = await LoadAsync(provider, References(("article", [Second])));
+
+        server.Requests.Select(request => Uri.UnescapeDataString(request.RequestUri!.Query)).ShouldBe([$"?filter[id][in]={First},{Second}&pageSize=2&fields=slug&locale=en", "?fields=slug&locale=en", "?fields=slug&locale=en"]);
+        resolved.PathOf("article", First).ShouldBe("/en/articles/home");
+        resolved.PathOf("article", Second).ShouldBeNull();
+        again.PathOf("article", First).ShouldBeNull();
     }
 
     [Fact]
     public async Task KeepsRenderingWhenATypeCannotBeRead()
     {
-        var server = new Server(request => request.RequestUri!.AbsolutePath.EndsWith("/page", StringComparison.Ordinal)
-            ? Problem(HttpStatusCode.NotFound, """{"code":"FCMS3104"}""")
-            : Page([Row(First, ("slug", "one"))]));
+        var server = new Server(request => request.RequestUri!.AbsolutePath switch
+        {
+            var path when path.EndsWith("/page", StringComparison.Ordinal) => Problem(HttpStatusCode.NotFound, """{"code":"FCMS3104"}"""),
+            var path when path.EndsWith("/broken", StringComparison.Ordinal) => Json200("not json"),
+            var path when path.EndsWith("/odd", StringComparison.Ordinal) => Json200("""{"items":[1,"x",null,[]],"nextCursor":7}"""),
+            _ => Page([Row(First, ("slug", "one"))]),
+        });
 
-        var resolved = await LoadAsync(server, References(("article", [First]), ("page", [Second])));
+        var resolved = await LoadAsync(server, References(("article", [First]), ("page", [Second]), ("broken", [Second]), ("odd", [Second])));
 
         resolved.PathOf("article", First).ShouldBe("/en/articles/one");
         resolved.PathOf("page", Second).ShouldBeNull();
+        resolved.PathOf("broken", Second).ShouldBeNull();
+        resolved.PathOf("odd", Second).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task WarnsOnceOfATypeThatCannotBeRead()
+    {
+        var server = new Server(_ => Problem(HttpStatusCode.NotFound, """{"code":"FCMS3104"}"""));
+        var log = new Log();
+
+        await using var provider = Provider(server, log);
+        await LoadAsync(provider, References(("article", [First])));
+        await LoadAsync(provider, References(("article", [First])));
+        await LoadAsync(provider, References(("page", [First])));
+
+        log.Entries.ShouldBe([(LogLevel.Warning, "article"), (LogLevel.Debug, "article"), (LogLevel.Warning, "page")]);
     }
 
     [Fact]
@@ -212,10 +263,10 @@ public class RichTextLoaderTests
     [Fact]
     public async Task NeedsTheAppsClientOnlyForSomethingToRead()
     {
-        var empty = await LoadAsync(null, RichTextReferences.Find(Json("""{"type":"doc","content":[]}""")));
+        var empty = await LoadAsync((Server?)null, RichTextReferences.Find(Json("""{"type":"doc","content":[]}""")));
         empty.PathOf("article", First).ShouldBeNull();
 
-        (await Should.ThrowAsync<InvalidOperationException>(() => LoadAsync(null, References(("article", [First])))))
+        (await Should.ThrowAsync<InvalidOperationException>(() => LoadAsync((Server?)null, References(("article", [First])))))
             .Message.ShouldContain("AddHttpClient<FluentCmsClient>");
     }
 
@@ -260,9 +311,24 @@ public class RichTextLoaderTests
 
     private static async Task<ResolvedReferences> LoadAsync(Server? server, RichTextReferences references, string? locale = null)
     {
+        await using var provider = Provider(server);
+        return await LoadAsync(provider, references, locale);
+    }
+
+    private static Task<ResolvedReferences> LoadAsync(ServiceProvider provider, RichTextReferences references, string? locale = null) =>
+        provider.GetRequiredService<RichTextLoader>().LoadAsync(references, locale);
+
+    private static ServiceProvider Provider(Server? server, Log? log = null)
+    {
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-        services.AddLogging();
+        services.AddLogging(logging =>
+        {
+            if (log is not null)
+            {
+                logging.SetMinimumLevel(LogLevel.Debug).AddProvider(log);
+            }
+        });
         services.AddFluentCmsRendering(rendering =>
         {
             rendering.Origin = "https://www.example.com";
@@ -270,6 +336,8 @@ public class RichTextLoaderTests
             rendering.Locales.Add("fr");
             rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
             rendering.Routes.Map("page", ["seo.slug"], entry => $"/{entry.Locale}/{entry["seo.slug"]}");
+            rendering.Routes.Map("broken", ["slug"], entry => $"/broken/{entry["slug"]}");
+            rendering.Routes.Map("odd", ["slug"], entry => $"/odd/{entry["slug"]}");
         });
 
         if (server is not null)
@@ -277,8 +345,7 @@ public class RichTextLoaderTests
             services.AddSingleton(new FluentCmsClient(new HttpClient(server) { BaseAddress = new Uri("https://cms.test/") }));
         }
 
-        await using var provider = services.BuildServiceProvider();
-        return await provider.GetRequiredService<RichTextLoader>().LoadAsync(references, locale);
+        return services.BuildServiceProvider();
     }
 
     private static List<Guid> Ids(HttpRequestMessage request)
@@ -326,6 +393,36 @@ public class RichTextLoaderTests
             }
 
             return Task.FromResult(answer(request));
+        }
+    }
+
+    private sealed class Log : ILoggerProvider
+    {
+        public List<(LogLevel Level, string? Type)> Entries { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Logger(Log log, string category) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (category == typeof(RichTextLoader).FullName && state is IReadOnlyList<KeyValuePair<string, object?>> values)
+                {
+                    lock (log.Entries)
+                    {
+                        log.Entries.Add((logLevel, values.FirstOrDefault(value => value.Key == "Type").Value as string));
+                    }
+                }
+            }
         }
     }
 }
