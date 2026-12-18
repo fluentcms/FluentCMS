@@ -94,7 +94,7 @@
 <h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
 
 <p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
-<p>This version holds the site's settings. The components and endpoints of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as rich text, images, the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.</p>
+<p>This version holds the site's settings and renders rich text. The other components and endpoints of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as images, the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.</p>
 <h2 id="the-site">The site</h2>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -116,6 +116,34 @@
 <li><strong><code>Routes</code></strong> say once how an entry of a type becomes a path of the site, with the fields the path reads. A route reads only the entry's <code>Type</code>, <code>Id</code>, <code>Locale</code> and the fields it lists, and returns a path that starts with a single <code>/</code>. It is not routing: the app keeps its own <code>@page</code> routes.</li>
 </ul>
 <p><code>AddFluentCmsRendering</code> binds the section <code>FluentCms:Rendering</code> and then applies the code, and the app does not start when <code>Origin</code> is missing or not an origin, or <code>Locales</code> is empty, malformed or lists a locale twice; the error names each key.</p>
+<h2 id="rich-text">Rich text</h2>
+<p><code>CmsRichText</code> renders a rich text value as the Delivery API returns it, the stored JSON document, as a <code>JsonElement</code>:</p>
+<pre><code class="lang-razor">&lt;CmsRichText Value=&quot;article.Body&quot; /&gt;
+</code></pre>
+<p>It writes the elements FluentCMS's own renderer writes for the same document: paragraphs, headings, lists, block quotes, code blocks, rules, line breaks, and the marks bold, italic, underline, strike, code and links. Text and attributes go through the render tree, which encodes them, and nothing the document holds is written as markup. It needs no <code>HttpContext</code>, so it renders in any render mode.</p>
+<ul>
+<li><strong>Links</strong> pass the URL rule of the host: a URL with no scheme, or with a scheme of <code>FluentCms:Rendering:RichText:LinkSchemes</code>, which takes the place of <code>http</code>, <code>https</code>, <code>mailto</code> and <code>tel</code>. A link that fails the rule keeps its text. A link that opens in a new tab gets <code>rel=&quot;noopener noreferrer&quot;</code>. Schemes that run script or reach local content, such as <code>javascript</code> and <code>data</code>, are refused at start.</li>
+<li><strong>Entry links and media.</strong> An entry link is written as <code>&lt;a&gt;</code> with <code>data-entry-type</code> and <code>data-entry-id</code> and no <code>href</code>, and a media node renders nothing, until the package resolves them.</li>
+<li><strong>Unknown content.</strong> A node of a type this version does not know renders its children, and an unknown mark is ignored, so content of a newer host still renders.</li>
+<li><strong>Inline blocks</strong> render the component registered for their type, which takes the block as its parameter <code>Block</code>, a <code>RichTextBlock</code> with the block's <code>Type</code>, <code>Id</code>, <code>Data</code> (an object) and <code>IsInline</code>. A block of a type with no component renders nothing.</li>
+<li><strong>Built-in nodes</strong> can be replaced by a component, which takes the node as its parameter <code>Node</code>, a <code>RichTextNode</code> with the node's <code>Type</code>, <code>Attributes</code> (an object, as stored), <code>IsInline</code> and its rendered <code>Children</code>. A URL in the attributes has not been checked.</li>
+<li><strong>Classes</strong> set a class for each element by its name: <code>p</code>, <code>h1</code> to <code>h6</code>, <code>ul</code>, <code>ol</code>, <code>li</code>, <code>blockquote</code>, <code>pre</code>, <code>hr</code>, <code>br</code>, <code>a</code>, <code>strong</code>, <code>em</code>, <code>u</code>, <code>s</code> and <code>code</code> (inline code; a code block takes the class of <code>pre</code>).</li>
+</ul>
+<pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
+{
+    rendering.RichText.Block&lt;CalloutBlock&gt;(&quot;callout&quot;);
+    rendering.RichText.Node&lt;AnchoredHeading&gt;(&quot;heading&quot;);
+    rendering.RichText.Classes[&quot;h2&quot;] = &quot;text-2xl font-semibold&quot;;
+});
+</code></pre>
+<pre><code class="lang-razor">@* CalloutBlock.razor *@
+&lt;aside class=&quot;callout&quot;&gt;@Block.Data.GetProperty(&quot;text&quot;).GetString()&lt;/aside&gt;
+
+@code {
+    [Parameter] public RichTextBlock Block { get; set; } = default!;
+}
+</code></pre>
+<p>A component without that parameter is refused when it is registered. <code>LinkSchemes</code> and <code>Classes</code> are read from <code>FluentCms:Rendering:RichText</code> too. <code>Options</code> of one <code>CmsRichText</code> takes the place of the app's rich text options for that use.</p>
 
 </article>
 
