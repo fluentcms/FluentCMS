@@ -94,7 +94,7 @@
 <h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
 
 <p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
-<p>This version holds the site's settings and renders rich text. The other components and endpoints of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as images, the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.</p>
+<p>This version holds the site's settings and renders rich text and images. The other components and endpoints of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.</p>
 <h2 id="the-site">The site</h2>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -105,6 +105,7 @@
   &quot;FluentCms&quot;: {
     &quot;Rendering&quot;: {
       &quot;Origin&quot;: &quot;https://www.example.com&quot;,
+      &quot;MediaUrl&quot;: &quot;https://cms.example.com&quot;,
       &quot;Locales&quot;: [&quot;en&quot;, &quot;fr-CA&quot;]
     }
   }
@@ -112,6 +113,7 @@
 </code></pre>
 <ul>
 <li><strong><code>Origin</code></strong> is the public origin of the site, an <code>http</code> or <code>https</code> origin with no path, query or fragment, kept as scheme, host and port (<code>https://www.example.com/</code> becomes <code>https://www.example.com</code>). Absolute URLs are built from it, never from a request's <code>Host</code>.</li>
+<li><strong><code>MediaUrl</code></strong> is the base URL a visitor's browser loads <code>/media/...</code> from, an <code>http</code> or <code>https</code> URL that may have a path, with no user, query or fragment: the public host of the CMS, a CDN in front of it, or your own <code>Origin</code> where the site proxies <code>/media</code> to the CMS. It is not the address your <code>FluentCmsClient</code> calls the Delivery API at, which may be internal, and it is never taken from the client. It is needed to draw images whose URLs are relative.</li>
 <li><strong><code>Locales</code></strong> are the locales of the site, well-formed BCP 47 tags written in the casing of FluentCMS (<code>en-us</code> becomes <code>en-US</code>), each once; the first is the default. The locales of configuration and those the code adds are one list, so a locale listed in both is refused as a duplicate.</li>
 <li><strong><code>Routes</code></strong> say once how an entry of a type becomes a path of the site, with the fields the path reads. A route reads only the entry's <code>Type</code>, <code>Id</code>, <code>Locale</code> and the fields it lists, and returns a path that starts with a single <code>/</code>. It is not routing: the app keeps its own <code>@page</code> routes.</li>
 </ul>
@@ -144,6 +146,22 @@
 }
 </code></pre>
 <p>A component without that parameter is refused when it is registered. <code>LinkSchemes</code> and <code>Classes</code> are read from <code>FluentCms:Rendering:RichText</code> too. <code>Options</code> of one <code>CmsRichText</code> takes the place of the app's rich text options for that use.</p>
+<h2 id="images">Images</h2>
+<pre><code class="lang-razor">@using FluentCMS.Rendering
+
+&lt;CmsImage Image=&quot;ImageAsset.From(Article.Cover)&quot; Sizes=&quot;(min-width: 60rem) 50vw, 100vw&quot; /&gt;
+&lt;CmsImage Image=&quot;ImageAsset.From(Article.Cover)&quot; loading=&quot;eager&quot; class=&quot;hero&quot; /&gt;
+&lt;CmsImage Image=&quot;ImageAsset.From(Article.Avatar)&quot; Preset=&quot;avatar&quot; Alt=&quot;&quot; width=&quot;64&quot; height=&quot;64&quot; /&gt;
+</code></pre>
+<p><code>Article.Cover</code> is a populated media field of <code>FluentCMS.Client</code>. <code>ImageAsset.From</code> answers null, and <code>CmsImage</code> draws nothing, for no asset, a field that was not populated, a private asset, which has no URLs, and a file that is not an image. An image read another way is an <code>ImageAsset</code> with its <code>MediaUrls</code>.</p>
+<ul>
+<li><strong><code>src</code> and <code>srcset</code></strong> come from <code>urls.sources</code>, the widths the media plugin signs (<code>responsiveWidths</code> of the site): <code>srcset</code> lists them all and <code>src</code> is the widest of up to 1280 pixels, or the narrowest where all are wider. An image with none, such as an SVG, gets its original as <code>src</code> and no <code>srcset</code>. A URL that is not <code>http</code> or <code>https</code> is not written.</li>
+<li><strong><code>Sizes</code></strong> says how wide the page draws the image, <code>100vw</code> by default.</li>
+<li><strong><code>width</code> and <code>height</code></strong> are the asset's, so the layout does not shift when the image loads. Let your CSS size it, such as <code>img { max-width: 100%; height: auto; }</code>.</li>
+<li><strong><code>Alt</code></strong> replaces the asset's alternative text, and <code>Alt=&quot;&quot;</code> marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.</li>
+<li><strong><code>Preset</code></strong> writes that preset's one URL, for a cropped aspect ratio, without <code>srcset</code>, <code>width</code> or <code>height</code>: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.</li>
+<li>The image is <code>loading=&quot;lazy&quot;</code> and <code>decoding=&quot;async&quot;</code>. Any other attribute is written on the <code>&lt;img&gt;</code>, and replaces the component's own of the same name.</li>
+</ul>
 
 </article>
 
