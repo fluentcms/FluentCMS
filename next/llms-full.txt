@@ -828,12 +828,13 @@ The template of a type that is not localized, the default of the SDK, has no `{l
 
 It writes the elements FluentCMS's own renderer writes for the same document: paragraphs, headings, lists, block quotes, code blocks, rules, line breaks, and the marks bold, italic, underline, strike, code and links. Text and attributes go through the render tree, which encodes them, and nothing the document holds is written as markup. It needs no `HttpContext`, so it renders in any render mode.
 
-- **Links** pass the URL rule of the host: a URL with no scheme, or with a scheme of `FluentCms:Rendering:RichText:LinkSchemes`, which takes the place of `http`, `https`, `mailto` and `tel`. A link that fails the rule keeps its text. A link that opens in a new tab gets `rel="noopener noreferrer"`. Schemes that run script or reach local content, such as `javascript` and `data`, are refused at start.
-- **Entry links and media.** An entry link is written as `<a>` with `data-entry-type` and `data-entry-id` and no `href`, and a media node renders nothing, until the package resolves them.
+- **Links** pass the URL rule of the host: a URL with no scheme, or with a scheme of `FluentCms:Rendering:RichText:LinkSchemes`, which takes the place of `http`, `https`, `mailto` and `tel`. A link that fails the rule keeps its text. A link that opens in a new tab gets `rel="noopener noreferrer"`. Schemes that run script or reach local content, such as `javascript` and `data`, are refused at start, and dropped from options given to one `CmsRichText`.
+- **Entry links and media** get their `href` and their image from the references the page loads (below). An entry link is an `<a>` with `data-entry-type` and `data-entry-id`, and has no `href` when it is not loaded; a media node is drawn by `CmsImage`, in a `<figure>` between blocks, and renders nothing when it is not loaded.
 - **Unknown content.** A node of a type this version does not know renders its children, and an unknown mark is ignored, so content of a newer host still renders.
 - **Inline blocks** render the component registered for their type, which takes the block as its parameter `Block`, a `RichTextBlock` with the block's `Type`, `Id`, `Data` (an object) and `IsInline`. A block of a type with no component renders nothing.
-- **Built-in nodes** can be replaced by a component, which takes the node as its parameter `Node`, a `RichTextNode` with the node's `Type`, `Attributes` (an object, as stored), `IsInline` and its rendered `Children`. A URL in the attributes has not been checked.
-- **Classes** set a class for each element by its name: `p`, `h1` to `h6`, `ul`, `ol`, `li`, `blockquote`, `pre`, `hr`, `br`, `a`, `strong`, `em`, `u`, `s` and `code` (inline code; a code block takes the class of `pre`).
+- **Built-in nodes** can be replaced by a component, which takes the node as its parameter `Node`, a `RichTextNode` with the node's `Type`, `Attributes` (an object, as stored), `IsInline` and its rendered `Children`. A URL in the attributes has not been checked. A component that replaces `media` gets the loaded `Image`, an `ImageAsset`, and the `<img>` of `CmsImage` as `Children`, for a figure with a caption.
+- **Classes** set a class for each element by its name: `p`, `h1` to `h6`, `ul`, `ol`, `li`, `blockquote`, `pre`, `hr`, `br`, `a`, `strong`, `em`, `u`, `s`, `code` (inline code; a code block takes the class of `pre`), `figure` and `img` (of a media node).
+- **Depth.** A node nested deeper than 128 levels, the most FluentCMS stores, renders nothing.
 
 ```csharp
 builder.Services.AddFluentCmsRendering(rendering =>
@@ -853,7 +854,40 @@ builder.Services.AddFluentCmsRendering(rendering =>
 }
 ```
 
-A component without that parameter is refused when it is registered. `LinkSchemes` and `Classes` are read from `FluentCms:Rendering:RichText` too. `Options` of one `CmsRichText` takes the place of the app's rich text options for that use.
+A component without that parameter is refused when it is registered. `LinkSchemes` and `Classes` are read from `FluentCms:Rendering:RichText` too. `Options` of one `CmsRichText` takes the place of the app's rich text options for that use, and a change to its `LinkSchemes` applies from the next render.
+
+### Entry links and media
+
+A rich text value holds only ids for its entry links and media nodes. `RichTextReferences.Find` lists them, of one value or of every rich text field of the page, and `RichTextLoader`, which `AddFluentCmsRendering` registers, reads them through the app's `FluentCmsClient` before the page renders:
+
+```csharp
+builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new Uri("https://cms.internal"));
+```
+
+```razor
+@inject FluentCmsClient Cms
+@inject RichTextLoader Loader
+
+<CmsRichText Value="article.Body" References="references" />
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Article article = default!;
+    private ResolvedReferences? references;
+
+    protected override async Task OnInitializedAsync()
+    {
+        article = await Cms.GetByAsync<Article>("slug", Slug, new ContentQuery { Locale = "en" });
+        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body), "en");
+    }
+}
+```
+
+- **Entry links** are read published, in the locale given (the site's default when left out), with one list read per type for every 99 ids, which asks only the fields of the type's route, and get the path the route gives. A host whose `MaxPageSize` is under the batch is read in its default page size, and one whose `MaxFilterNodes` refuses the batch in smaller batches. A singleton, whose route refuses a filter, is read whole; the loader learns once which routed types are singletons. A link to a type with no route is not read. A link to an entry that is not published in the locale, whose route fields are empty or read from another locale, whose route gives no path of the site, or whose type cannot be read keeps its text without `href`; a read that fails is logged as a warning the first time for its type and at `Debug` after, and the page still renders.
+- **Query length.** A batch of 99 ids makes a query string of about 3.7 KB. A server or proxy between the app and the CMS must take it: IIS allows 2,048 characters by default (`requestFiltering/requestLimits/@maxQueryString`), so raise that limit where the CMS runs behind IIS.
+- **Media nodes** are read from the Delivery media route, `GET /api/delivery/v1/media/{id}`, one read per asset. A node whose asset is private, is not an image or cannot be read renders nothing. Images need `MediaUrl`, as `CmsImage` does.
+- `ResolvedReferences.PathOf(type, id)` gives the path of a linked entry and `ImageOf(id)` its image, for markup of the app's own.
 
 ## Images
 
@@ -5754,6 +5788,7 @@ No migration of the system stream or of a plugin's stream changed since 1.1.0, s
 - `FluentCMS.Rendering`, a new package for an ASP.NET Core frontend that reads the Delivery API through `FluentCMS.Client`, starts with `AddFluentCmsRendering`: the site's origin and locales from `FluentCms:Rendering`, validated at start, and a route per content type ([#4176](https://github.com/fluentcms/FluentCMS/issues/4176), [decision record 0013](decisions/0013-rendering-plugin.md)). Its public API is under semantic versioning from 1.2.0.
 - `CmsRichText` of `FluentCMS.Rendering` renders a rich text value from its stored JSON, writing the elements core's renderer writes: links pass the URL rule of the host, with the schemes of `FluentCms:Rendering:RichText:LinkSchemes`; an inline block renders the component the app registers for its type; a component may replace any built-in node; and `Classes` sets a class per element ([#4177](https://github.com/fluentcms/FluentCMS/issues/4177)).
 - `FluentCMS.Rendering` draws an image of the media library with `CmsImage`: `srcset` from `urls.sources`, `sizes`, `width` and `height`, `alt`, lazy loading and presets, from a media field of the client with `ImageAsset.From`, with the URLs below the new setting `FluentCms:Rendering:MediaUrl` ([#4178](https://github.com/fluentcms/FluentCMS/issues/4178)).
+- `CmsRichText` gives an entry link the `href` of its route and draws a media node with `CmsImage`, from the references a page lists with `RichTextReferences.Find` and reads with `RichTextLoader`: one Delivery list read per type for the published entries, and the Delivery media route for each asset ([#4179](https://github.com/fluentcms/FluentCMS/issues/4179)). It renders nothing past 128 levels of nodes, drops a forbidden link scheme from options given to one use, and writes `data-entry-id` in core's form.
 - `FluentCMS.Rendering` serves a sitemap and robots with `MapFluentCmsSitemap` and `MapFluentCmsRobots`: the published entries of each route with `Sitemap` set, in each locale with `hreflang` alternates, split into an index past 50,000 URLs, and a `robots.txt` that names it ([#4182](https://github.com/fluentcms/FluentCMS/issues/4182)).
 - An administrator ends every session of a user or a member at once, with `DELETE /api/management/v1/users/{id}/sessions` and `DELETE /api/management/v1/members/{id}/sessions` and with "End all sessions" on the user and member pages of the admin; the account stays active, and a caller who ends its own keeps the session it calls with ([#4168](https://github.com/fluentcms/FluentCMS/issues/4168)).
 - The media plugin signs a ladder of widths for each image, so a frontend builds a `srcset` without the signing key: `urls.sources` of `GET /api/delivery/v1/media/{id}` and of a populated media field has a transform URL with `w` and `f=auto` for each width of the new site setting `responsiveWidths` (320, 640, 960, 1280 and 1920 by default) under the image's own width, and one at its own width ([#4174](https://github.com/fluentcms/FluentCMS/issues/4174)). In `FluentCMS.Sdk`, `MediaUrls` gains `Sources`, of the new `MediaSource`.

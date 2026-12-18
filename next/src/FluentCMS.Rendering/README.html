@@ -172,12 +172,13 @@ app.MapFluentCmsPreview();
 </code></pre>
 <p>It writes the elements FluentCMS's own renderer writes for the same document: paragraphs, headings, lists, block quotes, code blocks, rules, line breaks, and the marks bold, italic, underline, strike, code and links. Text and attributes go through the render tree, which encodes them, and nothing the document holds is written as markup. It needs no <code>HttpContext</code>, so it renders in any render mode.</p>
 <ul>
-<li><strong>Links</strong> pass the URL rule of the host: a URL with no scheme, or with a scheme of <code>FluentCms:Rendering:RichText:LinkSchemes</code>, which takes the place of <code>http</code>, <code>https</code>, <code>mailto</code> and <code>tel</code>. A link that fails the rule keeps its text. A link that opens in a new tab gets <code>rel=&quot;noopener noreferrer&quot;</code>. Schemes that run script or reach local content, such as <code>javascript</code> and <code>data</code>, are refused at start.</li>
-<li><strong>Entry links and media.</strong> An entry link is written as <code>&lt;a&gt;</code> with <code>data-entry-type</code> and <code>data-entry-id</code> and no <code>href</code>, and a media node renders nothing, until the package resolves them.</li>
+<li><strong>Links</strong> pass the URL rule of the host: a URL with no scheme, or with a scheme of <code>FluentCms:Rendering:RichText:LinkSchemes</code>, which takes the place of <code>http</code>, <code>https</code>, <code>mailto</code> and <code>tel</code>. A link that fails the rule keeps its text. A link that opens in a new tab gets <code>rel=&quot;noopener noreferrer&quot;</code>. Schemes that run script or reach local content, such as <code>javascript</code> and <code>data</code>, are refused at start, and dropped from options given to one <code>CmsRichText</code>.</li>
+<li><strong>Entry links and media</strong> get their <code>href</code> and their image from the references the page loads (below). An entry link is an <code>&lt;a&gt;</code> with <code>data-entry-type</code> and <code>data-entry-id</code>, and has no <code>href</code> when it is not loaded; a media node is drawn by <code>CmsImage</code>, in a <code>&lt;figure&gt;</code> between blocks, and renders nothing when it is not loaded.</li>
 <li><strong>Unknown content.</strong> A node of a type this version does not know renders its children, and an unknown mark is ignored, so content of a newer host still renders.</li>
 <li><strong>Inline blocks</strong> render the component registered for their type, which takes the block as its parameter <code>Block</code>, a <code>RichTextBlock</code> with the block's <code>Type</code>, <code>Id</code>, <code>Data</code> (an object) and <code>IsInline</code>. A block of a type with no component renders nothing.</li>
-<li><strong>Built-in nodes</strong> can be replaced by a component, which takes the node as its parameter <code>Node</code>, a <code>RichTextNode</code> with the node's <code>Type</code>, <code>Attributes</code> (an object, as stored), <code>IsInline</code> and its rendered <code>Children</code>. A URL in the attributes has not been checked.</li>
-<li><strong>Classes</strong> set a class for each element by its name: <code>p</code>, <code>h1</code> to <code>h6</code>, <code>ul</code>, <code>ol</code>, <code>li</code>, <code>blockquote</code>, <code>pre</code>, <code>hr</code>, <code>br</code>, <code>a</code>, <code>strong</code>, <code>em</code>, <code>u</code>, <code>s</code> and <code>code</code> (inline code; a code block takes the class of <code>pre</code>).</li>
+<li><strong>Built-in nodes</strong> can be replaced by a component, which takes the node as its parameter <code>Node</code>, a <code>RichTextNode</code> with the node's <code>Type</code>, <code>Attributes</code> (an object, as stored), <code>IsInline</code> and its rendered <code>Children</code>. A URL in the attributes has not been checked. A component that replaces <code>media</code> gets the loaded <code>Image</code>, an <code>ImageAsset</code>, and the <code>&lt;img&gt;</code> of <code>CmsImage</code> as <code>Children</code>, for a figure with a caption.</li>
+<li><strong>Classes</strong> set a class for each element by its name: <code>p</code>, <code>h1</code> to <code>h6</code>, <code>ul</code>, <code>ol</code>, <code>li</code>, <code>blockquote</code>, <code>pre</code>, <code>hr</code>, <code>br</code>, <code>a</code>, <code>strong</code>, <code>em</code>, <code>u</code>, <code>s</code>, <code>code</code> (inline code; a code block takes the class of <code>pre</code>), <code>figure</code> and <code>img</code> (of a media node).</li>
+<li><strong>Depth.</strong> A node nested deeper than 128 levels, the most FluentCMS stores, renders nothing.</li>
 </ul>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -193,7 +194,35 @@ app.MapFluentCmsPreview();
     [Parameter] public RichTextBlock Block { get; set; } = default!;
 }
 </code></pre>
-<p>A component without that parameter is refused when it is registered. <code>LinkSchemes</code> and <code>Classes</code> are read from <code>FluentCms:Rendering:RichText</code> too. <code>Options</code> of one <code>CmsRichText</code> takes the place of the app's rich text options for that use.</p>
+<p>A component without that parameter is refused when it is registered. <code>LinkSchemes</code> and <code>Classes</code> are read from <code>FluentCms:Rendering:RichText</code> too. <code>Options</code> of one <code>CmsRichText</code> takes the place of the app's rich text options for that use, and a change to its <code>LinkSchemes</code> applies from the next render.</p>
+<h3 id="entry-links-and-media">Entry links and media</h3>
+<p>A rich text value holds only ids for its entry links and media nodes. <code>RichTextReferences.Find</code> lists them, of one value or of every rich text field of the page, and <code>RichTextLoader</code>, which <code>AddFluentCmsRendering</code> registers, reads them through the app's <code>FluentCmsClient</code> before the page renders:</p>
+<pre><code class="lang-csharp">builder.Services.AddHttpClient&lt;FluentCmsClient&gt;(http =&gt; http.BaseAddress = new Uri(&quot;https://cms.internal&quot;));
+</code></pre>
+<pre><code class="lang-razor">@inject FluentCmsClient Cms
+@inject RichTextLoader Loader
+
+&lt;CmsRichText Value=&quot;article.Body&quot; References=&quot;references&quot; /&gt;
+
+@code {
+    [Parameter] public string Slug { get; set; } = &quot;&quot;;
+
+    private Article article = default!;
+    private ResolvedReferences? references;
+
+    protected override async Task OnInitializedAsync()
+    {
+        article = await Cms.GetByAsync&lt;Article&gt;(&quot;slug&quot;, Slug, new ContentQuery { Locale = &quot;en&quot; });
+        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body), &quot;en&quot;);
+    }
+}
+</code></pre>
+<ul>
+<li><strong>Entry links</strong> are read published, in the locale given (the site's default when left out), with one list read per type for every 99 ids, which asks only the fields of the type's route, and get the path the route gives. A host whose <code>MaxPageSize</code> is under the batch is read in its default page size, and one whose <code>MaxFilterNodes</code> refuses the batch in smaller batches. A singleton, whose route refuses a filter, is read whole; the loader learns once which routed types are singletons. A link to a type with no route is not read. A link to an entry that is not published in the locale, whose route fields are empty or read from another locale, whose route gives no path of the site, or whose type cannot be read keeps its text without <code>href</code>; a read that fails is logged as a warning the first time for its type and at <code>Debug</code> after, and the page still renders.</li>
+<li><strong>Query length.</strong> A batch of 99 ids makes a query string of about 3.7 KB. A server or proxy between the app and the CMS must take it: IIS allows 2,048 characters by default (<code>requestFiltering/requestLimits/@maxQueryString</code>), so raise that limit where the CMS runs behind IIS.</li>
+<li><strong>Media nodes</strong> are read from the Delivery media route, <code>GET /api/delivery/v1/media/{id}</code>, one read per asset. A node whose asset is private, is not an image or cannot be read renders nothing. Images need <code>MediaUrl</code>, as <code>CmsImage</code> does.</li>
+<li><code>ResolvedReferences.PathOf(type, id)</code> gives the path of a linked entry and <code>ImageOf(id)</code> its image, for markup of the app's own.</li>
+</ul>
 <h2 id="images">Images</h2>
 <pre><code class="lang-razor">@using FluentCMS.Rendering
 
