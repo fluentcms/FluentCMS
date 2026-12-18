@@ -19,6 +19,11 @@ public sealed class CmsRichText : ComponentBase
     [Parameter]
     public RichTextOptions? Options { get; set; }
 
+    // The paths of its entry links and the images of its media nodes, from RichTextLoader. Without them an entry link keeps
+    // its text and a media node renders nothing.
+    [Parameter]
+    public ResolvedReferences? References { get; set; }
+
     protected override void BuildRenderTree(RenderTreeBuilder builder) =>
-        new RichTextWriter(Options ?? Rendering.Value.RichText).Write(builder, Value);
+        new RichTextWriter(Options ?? Rendering.Value.RichText, References).Write(builder, Value);
 }

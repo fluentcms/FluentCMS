@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace FluentCMS.Rendering;
 
 public sealed class ContentRoute
@@ -15,6 +17,9 @@ public sealed class ContentRoute
 
     public IReadOnlyList<string> Fields { get; }
 
+    // Whether the entries of the type are listed in the sitemap.
+    public bool Sitemap { get; set; }
+
     // A path that is not local to the site would send a link or a redirect elsewhere, so it is refused. Browsers drop tabs
     // and line breaks from a URL, so "/\t/host" would become "//host": no whitespace or control character is allowed.
     internal string PathOf(RouteEntry entry)
@@ -26,6 +31,51 @@ public sealed class ContentRoute
         }
 
         return result;
+    }
+
+    // The path of a row the Delivery API answered, or of an entry serialised as one: null when a field the route reads is
+    // empty, or was read from a fallback locale, unless that is allowed, since the row is then no page of its locale.
+    internal string? PathOf(JsonElement row, Guid id, string locale, bool allowFallbacks = false)
+    {
+        var hasFallbacks = row.TryGetProperty("fallbacks", out var fallbacks) && fallbacks.ValueKind == JsonValueKind.Object;
+        Dictionary<string, string?> values = new(StringComparer.Ordinal);
+        foreach (var field in Fields)
+        {
+            var value = ValueOf(row, field);
+            if (string.IsNullOrEmpty(value) || (!allowFallbacks && hasFallbacks && fallbacks.TryGetProperty(field.Split('.')[0], out _)))
+            {
+                return null;
+            }
+
+            values[field] = value;
+        }
+
+        return PathOf(new RouteEntry(Type, id, locale, values));
+    }
+
+    // A field of a row by its path, such as slug or seo.slug; a relation or a media field is read as its id.
+    internal static string? ValueOf(JsonElement row, string field)
+    {
+        var value = row;
+        foreach (var part in field.Split('.'))
+        {
+            if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(part, out value))
+            {
+                return null;
+            }
+        }
+
+        if (value.ValueKind == JsonValueKind.Object && !value.TryGetProperty("id", out value))
+        {
+            return null;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
+            _ => null,
+        };
     }
 
     internal static bool IsLocalPath(string? path) =>

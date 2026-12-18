@@ -22,5 +22,12 @@ public sealed class RenderingOptions
 
     public ContentRoutes Routes { get; } = new();
 
+    public PreviewOptions Preview { get; } = new();
+
     public RichTextOptions RichText { get; } = new();
+
+    public RobotsOptions Robots { get; } = new();
+
+    // Lowered by the tests of the sitemap index.
+    internal int SitemapUrlLimit { get; set; } = Sitemap.UrlLimit;
 }

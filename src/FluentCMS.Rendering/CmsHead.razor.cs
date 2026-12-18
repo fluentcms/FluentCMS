@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentCMS.Client;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Rendering;
@@ -22,6 +23,7 @@ public sealed partial class CmsHead
     private readonly Dictionary<Entry, JsonElement> rows = new(ReferenceEqualityComparer.Instance);
 
     private string? canonical;
+    private bool noIndex;
     private string? locale;
     private List<(string Language, string Location)> alternates = [];
     private List<string> otherLocales = [];
@@ -29,6 +31,10 @@ public sealed partial class CmsHead
 
     [Inject]
     private IOptions<RenderingOptions> Options { get; set; } = default!;
+
+    // The preview is looked up and not injected, so the component renders where none is registered.
+    [Inject]
+    private IServiceProvider Services { get; set; } = default!;
 
     [Parameter]
     public string? Title { get; set; }
@@ -65,6 +71,7 @@ public sealed partial class CmsHead
     {
         var site = Options.Value;
         locale = PageLocale(site);
+        noIndex = NoIndex || Services.GetService<IPreviewContext>() is { IsActive: true };
         rows.Clear();
 
         var path = Path;
@@ -79,7 +86,7 @@ public sealed partial class CmsHead
         if (path is null && Entry is not null)
         {
             var paths = (locale is null ? site.Locales : [locale])
-                .Select(language => PathOf(site, Entry, language).Path)
+                .Select(language => PathOf(site, Entry, language))
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
             ambiguous = paths.Count > 1;
@@ -116,7 +123,7 @@ public sealed partial class CmsHead
         {
             // An entry of a type that is not localized is the same in every locale.
             var translation = Entry is { Locale: "" } ? Entry : translations.Find(candidate => candidate.Locale == language);
-            if (translation is not null && PathOf(site, translation, language) is { Path: { } path, FellBack: false })
+            if (translation is not null && PathOf(site, translation, language, allowFallbacks: false) is { } path)
             {
                 found.Add((language, Absolute(site, path)));
             }
@@ -136,7 +143,7 @@ public sealed partial class CmsHead
     }
 
     // The path the entry's route gives in a locale; null when a field the route reads is empty.
-    private (string? Path, bool FellBack) PathOf(RenderingOptions site, Entry entry, string language)
+    private string? PathOf(RenderingOptions site, Entry entry, string language, bool allowFallbacks = true)
     {
         var type = entry.GetType().GetCustomAttribute<ContentTypeAttribute>()?.Name
             ?? throw new InvalidOperationException($"{entry.GetType().Name} has no [ContentType] attribute, so CmsHead cannot tell its route.");
@@ -148,45 +155,7 @@ public sealed partial class CmsHead
             rows[entry] = row = JsonSerializer.SerializeToElement(entry, entry.GetType(), Json);
         }
 
-        var fellBack = false;
-        Dictionary<string, string?> values = new(StringComparer.Ordinal);
-        foreach (var field in route.Fields)
-        {
-            var parts = field.Split('.');
-            if (ValueOf(row, parts) is not { Length: > 0 } value)
-            {
-                return (null, false);
-            }
-
-            fellBack |= ValueOf(row, ["fallbacks", parts[0]]) is not null;
-            values[field] = value;
-        }
-
-        return (route.PathOf(new RouteEntry(type, entry.Id, language, values)), fellBack);
-    }
-
-    // A field by its path, such as slug or seo.slug; a relation or a media field is its id.
-    private static string? ValueOf(JsonElement value, string[] parts)
-    {
-        foreach (var part in parts)
-        {
-            if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(part, out value))
-            {
-                return null;
-            }
-        }
-
-        if (value.ValueKind == JsonValueKind.Object && !value.TryGetProperty("id", out value))
-        {
-            return null;
-        }
-
-        return value.ValueKind switch
-        {
-            JsonValueKind.String => value.GetString(),
-            JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
-            _ => null,
-        };
+        return route.PathOf(row, entry.Id, language, allowFallbacks);
     }
 
     // Percent-encoded as the sitemap writes it.

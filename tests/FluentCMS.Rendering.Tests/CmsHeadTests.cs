@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using FluentCMS.Client;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using Shouldly;
@@ -246,6 +248,54 @@ public class CmsHeadTests
         html.ShouldNotContain("<script>");
     }
 
+    [Fact]
+    public async Task WritesTheSameAlternatesAsTheSitemapForTheSameRows()
+    {
+        var author = new { id = Guid.NewGuid(), type = "author" };
+        object[] rows =
+        [
+            new { id = Id, seo = new { slug = "boats" }, author },
+            new { id = Id, seo = new { slug = "été" }, author },
+            new { id = Id, seo = new { slug = "boats" }, author, fallbacks = new { seo = "en" } },
+        ];
+        string[] locales = ["en", "fr-CA", "de"];
+        var options = Site(locales: locales);
+        options.Routes.Map("doc", ["seo.slug", "author"], entry => $"/{entry.Locale}/{entry["author"]}/{entry["seo.slug"]}").Sitemap = true;
+        var cms = new SitemapTests.Delivery();
+        for (var index = 0; index < locales.Length; index++)
+        {
+            cms.List("doc", locales[index], [rows[index]]);
+        }
+
+        using var http = new HttpClient(cms) { BaseAddress = new Uri("http://cms.test") };
+        var urls = await Sitemap.ReadAsync(new FluentCmsClient(http), options, NullLogger.Instance, TestContext.Current.CancellationToken);
+        var entries = rows.Select((row, index) =>
+        {
+            var entry = JsonSerializer.SerializeToElement(row).Deserialize<Doc>(JsonSerializerOptions.Web)!;
+            entry.Locale = locales[index];
+            return entry;
+        }).ToList();
+        var html = await Render(new() { ["Entry"] = entries[0], ["Translations"] = entries.Skip(1).ToList() }, options: options);
+
+        urls.Count.ShouldBe(2);
+        foreach (var url in urls)
+        {
+            Alternates(html).ShouldBe(url.Alternates);
+        }
+
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{urls[0].Location}\" />");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WritesNoIndexInPreview(bool active)
+    {
+        var html = await Render(new() { ["Entry"] = Article("en", "boats") }, preview: new Preview(active));
+
+        html.Contains("<meta name=\"robots\" content=\"noindex\">", StringComparison.Ordinal).ShouldBe(active);
+    }
+
     private static IEnumerable<(string, string)> Alternates(string html) =>
         Regex.Matches(html, "hreflang=\"([^\"]+)\" href=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value));
 
@@ -259,7 +309,7 @@ public class CmsHeadTests
         Alt = "Boats",
     };
 
-    private static async Task<string> Render(Dictionary<string, object?> parameters, string? suffix = null, string[]? locales = null)
+    private static RenderingOptions Site(string? suffix = null, string[]? locales = null)
     {
         var options = new RenderingOptions { Origin = Origin, MediaUrl = "https://cms.example.com", TitleSuffix = suffix };
         foreach (var locale in locales ?? ["en", "fr-CA"])
@@ -272,11 +322,21 @@ public class CmsHeadTests
 
         options.Routes.Map("linked", ["author", "cover"], entry => $"/{entry["author"]}/{entry["cover"]}");
         options.Routes.Map("counted", ["slug"], entry => $"/{entry.Locale}/{entry["slug"]}");
+        return options;
+    }
 
+    private static async Task<string> Render(
+        Dictionary<string, object?> parameters, string? suffix = null, string[]? locales = null, RenderingOptions? options = null, IPreviewContext? preview = null)
+    {
+        options ??= Site(suffix, locales);
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IOptions<RenderingOptions>>(Microsoft.Extensions.Options.Options.Create(options));
         services.AddSingleton<IJSRuntime, NoScript>();
+        if (preview is not null)
+        {
+            services.AddSingleton(preview);
+        }
 
         await using var provider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
@@ -358,6 +418,26 @@ public class CmsHeadTests
                 return "boats";
             }
         }
+    }
+
+    [ContentType("doc")]
+    private sealed class Doc : Entry
+    {
+        public PageSeo? Seo { get; set; }
+
+        public Relation<ArticleEntry>? Author { get; set; }
+
+        public Dictionary<string, string>? Fallbacks { get; set; }
+    }
+
+    private sealed class Preview(bool active) : IPreviewContext
+    {
+        public bool IsActive => active;
+
+        public PreviewEntry? Entry => null;
+
+        public Task<T?> ReadDraftAsync<T>(ContentQuery? query = null, CancellationToken cancellationToken = default)
+            where T : Entry => throw new NotSupportedException();
     }
 
     [ContentType("unrouted")]

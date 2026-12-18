@@ -11,7 +11,9 @@ internal sealed class SafeUrl
 
     private readonly HashSet<string> schemes;
 
-    public SafeUrl(IEnumerable<string> schemes) => this.schemes = new HashSet<string>(schemes, StringComparer.OrdinalIgnoreCase);
+    // Options given to one CmsRichText skip the start-up validator, so a scheme that is not one or that is forbidden is dropped.
+    public SafeUrl(IEnumerable<string> schemes) =>
+        this.schemes = new HashSet<string>(schemes.Where(scheme => IsScheme(scheme) && !ForbiddenSchemes.Contains(scheme, StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
 
     public static SafeUrl Default { get; } = new(DefaultSchemes);
 
