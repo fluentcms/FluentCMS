@@ -1,0 +1,542 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
+using FluentCMS.Client;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Rendering.Tests;
+
+public class SitemapTests
+{
+    private static readonly XNamespace Ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+    private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
+
+    private static readonly Guid First = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e");
+    private static readonly Guid Second = Guid.Parse("7c9e6679-7425-40de-944b-e07fc1f90ae7");
+
+    [Fact]
+    public async Task ListsEachEntryInEachLocaleWithItsAlternates()
+    {
+        var cms = new Delivery()
+            .List("article", "en", [Row(First, "hello", "2026-12-01T10:30:00+02:00"), Row(Second, "only-english")])
+            .List("article", "fr", [Row(First, "bonjour", "2026-12-03T00:00:00Z")]);
+        await using var site = await Site.StartAsync(cms);
+
+        var urls = await site.UrlsAsync();
+
+        urls.Select(url => url.Element(Ns + "loc")!.Value).ShouldBe(
+        [
+            "https://www.example.com/en/articles/hello",
+            "https://www.example.com/fr/articles/bonjour",
+            "https://www.example.com/en/articles/only-english",
+        ]);
+        urls[0].Element(Ns + "lastmod")!.Value.ShouldBe("2026-12-01T08:30:00Z");
+        urls[1].Element(Ns + "lastmod")!.Value.ShouldBe("2026-12-03T00:00:00Z");
+        Alternates(urls[0]).ShouldBe(
+        [
+            ("en", "https://www.example.com/en/articles/hello"),
+            ("fr", "https://www.example.com/fr/articles/bonjour"),
+            ("x-default", "https://www.example.com/en/articles/hello"),
+        ]);
+        Alternates(urls[1]).ShouldBe(Alternates(urls[0]));
+        Alternates(urls[2]).ShouldBeEmpty();
+        urls[2].Element(Ns + "lastmod").ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ReadsTheRouteFieldsAndPagesByTheCursor()
+    {
+        var cms = new Delivery()
+            .List("article", "en", [Row(First, "one")], [Row(Second, "two")])
+            .List("article", "fr");
+        await using var site = await Site.StartAsync(cms);
+
+        (await site.UrlsAsync()).Count.ShouldBe(2);
+
+        cms.Requests.ShouldBe(
+        [
+            "article?fields=slug,updatedAt&locale=en",
+            "article?pageSize=100&cursor=1&fields=slug,updatedAt&locale=en",
+            "article?fields=slug,updatedAt&locale=fr",
+        ]);
+    }
+
+    [Fact]
+    public async Task LeavesOutARowWhoseRouteFieldFellBackOrIsEmpty()
+    {
+        var cms = new Delivery()
+            .List("article", "en", [Row(First, "hello"), Row(Second, "")])
+            .List("article", "fr", [new { id = First, slug = "hello", fallbacks = new { slug = "en" } }]);
+        await using var site = await Site.StartAsync(cms);
+
+        var urls = await site.UrlsAsync();
+
+        urls.ShouldHaveSingleItem().Element(Ns + "loc")!.Value.ShouldBe("https://www.example.com/en/articles/hello");
+        Alternates(urls[0]).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ListsAnAddressThatLocalesShareOnce()
+    {
+        var cms = new Delivery()
+            .List("article", "en", [Row(First, "hello")])
+            .List("article", "fr", [Row(First, "bonjour")]);
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", [], entry => "/about").Sitemap = true);
+
+        var url = (await site.UrlsAsync()).ShouldHaveSingleItem();
+
+        url.Element(Ns + "loc")!.Value.ShouldBe("https://www.example.com/about");
+        Alternates(url).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ListsASingletonAndSkipsALocaleItHasNoEntryIn()
+    {
+        var cms = new Delivery().Singleton("home", "en", new { id = First, updatedAt = "2026-12-01T00:00:00Z", publishedAt = "2026-11-30T00:00:00Z" });
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("home", ["publishedAt"], entry => "/").Sitemap = true);
+
+        var url = (await site.UrlsAsync()).ShouldHaveSingleItem();
+
+        url.Element(Ns + "loc")!.Value.ShouldBe("https://www.example.com/");
+        url.Element(Ns + "lastmod")!.Value.ShouldBe("2026-12-01T00:00:00Z");
+    }
+
+    [Fact]
+    public async Task ListsOnlyTheTypesWhoseRouteAsksForIt()
+    {
+        var cms = new Delivery();
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["slug"], entry => "/"));
+
+        (await site.UrlsAsync()).ShouldBeEmpty();
+        cms.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task EscapesTheAddresses()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "a&b<c>\"d\"é")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms);
+
+        var xml = await site.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+
+        xml.ShouldContain("<loc>https://www.example.com/en/articles/a&amp;b%3Cc%3E%22d%22%C3%A9</loc>");
+        XDocument.Parse(xml).Root!.Name.ShouldBe(Ns + "urlset");
+    }
+
+    [Fact]
+    public async Task SplitsIntoAnIndexOfNumberedFilesPastTheLimit()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two"), Row(Guid.NewGuid(), "three")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, limit: 2);
+
+        var index = XDocument.Parse(await site.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken)).Root!;
+
+        index.Name.ShouldBe(Ns + "sitemapindex");
+        index.Elements(Ns + "sitemap").Select(file => file.Element(Ns + "loc")!.Value)
+            .ShouldBe(["https://www.example.com/sitemap-1.xml", "https://www.example.com/sitemap-2.xml"]);
+        (await site.UrlsAsync("/sitemap-1.xml")).Count.ShouldBe(2);
+        (await site.UrlsAsync("/sitemap-2.xml")).ShouldHaveSingleItem().Element(Ns + "loc")!.Value.ShouldEndWith("/three");
+        (await site.StatusAsync("/sitemap-3.xml")).ShouldBe(HttpStatusCode.NotFound);
+        (await site.StatusAsync("/sitemap-0.xml")).ShouldBe(HttpStatusCode.NotFound);
+        cms.Requests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ReadsOnceForRequestsThatArriveTogether()
+    {
+        var cms = new Delivery { Gate = new() }.List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, limit: 1);
+
+        var index = site.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+        await cms.Started.Task;
+        var file = site.Http.GetStringAsync("/sitemap-1.xml", TestContext.Current.CancellationToken);
+        cms.Gate!.SetResult();
+        await Task.WhenAll(index, file);
+
+        cms.Requests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task KeepsNoCopyOfAListEvictedWhileItWasRead()
+    {
+        var cms = new Delivery { Gate = new() }.List("article", "en", [Row(First, "one")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms);
+
+        var first = site.UrlsAsync();
+        await cms.Started.Task;
+        await site.EvictAsync("article");
+        cms.Gate!.SetResult();
+        (await first).ShouldHaveSingleItem();
+
+        await site.UrlsAsync();
+        cms.Requests.Count.ShouldBe(4);
+    }
+
+    [Theory]
+    [InlineData(null, 6)]
+    [InlineData(1, 1)]
+    public async Task KeepsTheAnswerForSixHoursUnlessTheAppSetsAnotherDuration(int? set, int hours)
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        var store = new Recording();
+        await using var site = await Site.StartAsync(cms, store: store, expire: set is { } value ? TimeSpan.FromHours(value) : null);
+
+        await site.UrlsAsync();
+
+        // The list's marker and the answer.
+        store.Durations.Count.ShouldBe(2);
+        store.Durations.ShouldAllBe(duration => duration > TimeSpan.FromHours(hours) - TimeSpan.FromMinutes(1) && duration <= TimeSpan.FromHours(hours));
+    }
+
+    [Fact]
+    public async Task ReadsTheRestInTheHostsPageSizeWhenItRefusesAHundred()
+    {
+        var cms = new Delivery { MaxPageSize = 50 }
+            .List("article", "en", [Row(First, "one")], [Row(Second, "two")], [Row(Guid.NewGuid(), "three")])
+            .List("article", "fr");
+        await using var site = await Site.StartAsync(cms);
+
+        (await site.UrlsAsync()).Count.ShouldBe(3);
+
+        cms.Requests.ShouldBe(
+        [
+            "article?fields=slug,updatedAt&locale=en",
+            "article?pageSize=100&cursor=1&fields=slug,updatedAt&locale=en",
+            "article?cursor=1&fields=slug,updatedAt&locale=en",
+            "article?cursor=2&fields=slug,updatedAt&locale=en",
+            "article?fields=slug,updatedAt&locale=fr",
+        ]);
+    }
+
+    [Fact]
+    public async Task LogsATypeThatNoLocaleAnswersAsAnErrorAndAMissingTranslationForDebugging()
+    {
+        var cms = new Delivery().Singleton("home", "en", new { id = First });
+        await using var site = await Site.StartAsync(cms, routes =>
+        {
+            routes.Map("home", [], entry => "/").Sitemap = true;
+            routes.Map("artcle", [], entry => $"/{entry.Id}").Sitemap = true;
+        });
+
+        (await site.UrlsAsync()).ShouldHaveSingleItem();
+
+        site.Logs.Count.ShouldBe(2);
+        site.Logs.ShouldContain(log => log.Level == LogLevel.Debug && log.Message.Contains("'home' in the locale 'fr'"));
+        site.Logs.ShouldContain(log => log.Level == LogLevel.Error && log.Message.Contains("'artcle'"));
+    }
+
+    [Fact]
+    public async Task HasNoNumberedFileUnderTheLimit()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, limit: 2);
+
+        (await site.UrlsAsync()).Count.ShouldBe(2);
+        (await site.StatusAsync("/sitemap-1.xml")).ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task KeepsTheAnswerInTheOutputCacheUntilATypeIsEvicted()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms);
+
+        await site.UrlsAsync();
+        await site.UrlsAsync("/sitemap.xml?again=1");
+        cms.Requests.Count.ShouldBe(2);
+
+        foreach (var tag in (string[])["article", "sitemap"])
+        {
+            await site.EvictAsync(tag);
+            var before = cms.Requests.Count;
+            await site.UrlsAsync();
+            cms.Requests.Count.ShouldBe(before + 2);
+        }
+    }
+
+    [Fact]
+    public async Task AnswersWithoutTheOutputCache()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, outputCache: false);
+
+        (await site.UrlsAsync()).ShouldHaveSingleItem();
+        (await site.UrlsAsync()).ShouldHaveSingleItem();
+        cms.Requests.Count.ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task FailsWhenTheDeliveryApiRefuses()
+    {
+        var cms = new Delivery { Refusal = HttpStatusCode.Unauthorized };
+        await using var site = await Site.StartAsync(cms);
+
+        (await site.StatusAsync("/sitemap.xml")).ShouldBe(HttpStatusCode.InternalServerError);
+    }
+
+    [Fact]
+    public async Task WritesRobotsInProduction()
+    {
+        await using var site = await Site.StartAsync(new Delivery(), configuration: new()
+        {
+            ["FluentCms:Rendering:Robots:Lines:0"] = "Disallow: /search",
+        });
+
+        using var response = await site.Http.GetAsync("/robots.txt", TestContext.Current.CancellationToken);
+
+        response.Content.Headers.ContentType!.ToString().ShouldBe("text/plain; charset=utf-8");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe(
+            "User-agent: *\nDisallow: /fluentcms/preview\nDisallow: /search\n\nSitemap: https://www.example.com/sitemap.xml\n");
+    }
+
+    [Theory]
+    [InlineData(false, "User-agent: *\nDisallow: /\n\nSitemap: https://www.example.com/sitemap.xml\n")]
+    [InlineData(true, "User-agent: *\nDisallow: /fluentcms/preview\nAllow: /\n\nSitemap: https://www.example.com/sitemap.xml\n")]
+    public async Task DisallowsTheSiteOutsideProductionUnlessAnOptionSaysOtherwise(bool index, string expected)
+    {
+        await using var site = await Site.StartAsync(new Delivery(), environment: "Staging", configuration: new()
+        {
+            ["FluentCms:Rendering:Robots:IndexOutsideProduction"] = index.ToString(),
+            ["FluentCms:Rendering:Robots:Lines:0"] = "Allow: /",
+        });
+
+        (await site.Http.GetStringAsync("/robots.txt", TestContext.Current.CancellationToken)).ShouldBe(expected);
+    }
+
+    private static object Row(Guid id, string slug, string? updatedAt = null) => new { id, slug, updatedAt };
+
+    private static (string, string)[] Alternates(XElement url) =>
+        [.. url.Elements(Xhtml + "link").Select(link => ((string)link.Attribute("hreflang")!, (string)link.Attribute("href")!))];
+
+    // The list route of the Delivery API: the pages of a type in a locale, or a singleton's entry. Anything else is a 404.
+    private sealed class Delivery : HttpMessageHandler
+    {
+        private readonly Dictionary<string, object[]> answers = [];
+
+        public List<string> Requests { get; } = [];
+
+        public HttpStatusCode? Refusal { get; init; }
+
+        public int MaxPageSize { get; init; } = 100;
+
+        // Holds every answer until it is set.
+        public TaskCompletionSource? Gate { get; init; }
+
+        public TaskCompletionSource Started { get; } = new();
+
+        public Delivery List(string type, string locale, params object[][] pages)
+        {
+            answers[$"{type}/{locale}"] = pages.Length == 0
+                ? [new { items = Array.Empty<object>() }]
+                : [.. pages.Select((items, index) => new { items, pageSize = 100, nextCursor = index + 1 < pages.Length ? $"{index + 1}" : null })];
+            return this;
+        }
+
+        public Delivery Singleton(string type, string locale, object entry)
+        {
+            answers[$"{type}/{locale}"] = [entry];
+            return this;
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var type = request.RequestUri!.Segments[^1];
+            var query = QueryHelpers.ParseQuery(request.RequestUri.Query);
+            lock (Requests)
+            {
+                Requests.Add($"{type}{request.RequestUri.Query}");
+            }
+
+            Started.TrySetResult();
+            if (Gate is { } gate)
+            {
+                await gate.Task;
+            }
+
+            if (Refusal is { } status)
+            {
+                return Answer(status, new { code = "FCMS3101" });
+            }
+
+            if (query.TryGetValue("pageSize", out var size) && int.Parse(size.ToString(), System.Globalization.CultureInfo.InvariantCulture) > MaxPageSize)
+            {
+                return Answer(HttpStatusCode.BadRequest, new { code = "FCMS2207", errors = new[] { new { path = "pageSize", code = "FCMS2207" } } });
+            }
+
+            var page = query.TryGetValue("cursor", out var cursor) ? int.Parse(cursor.ToString(), System.Globalization.CultureInfo.InvariantCulture) : 0;
+            return answers.TryGetValue($"{type}/{query["locale"]}", out var pages)
+                ? Answer(HttpStatusCode.OK, pages[page])
+                : Answer(HttpStatusCode.NotFound, new { code = "FCMS3104" });
+        }
+
+        private static HttpResponseMessage Answer(HttpStatusCode status, object body) =>
+            new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
+    }
+
+    // An output cache store that keeps nothing to read back but the sitemap's marker, and records every duration.
+    private sealed class Recording : IOutputCacheStore
+    {
+        private readonly Dictionary<string, byte[]> values = [];
+
+        public List<TimeSpan> Durations { get; } = [];
+
+        public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken)
+        {
+            lock (values)
+            {
+                return ValueTask.FromResult(values.GetValueOrDefault(key));
+            }
+        }
+
+        public ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken)
+        {
+            lock (values)
+            {
+                values[key] = value;
+                Durations.Add(validFor);
+            }
+
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask EvictByTagAsync(string tag, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
+    // The warnings and errors of the package, and its debug messages.
+    private sealed class Capture(List<(LogLevel Level, string Message)> logs) : ILoggerProvider, ILogger
+    {
+        public ILogger CreateLogger(string categoryName) => categoryName == "FluentCMS.Rendering.Sitemap" ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            lock (logs)
+            {
+                logs.Add((logLevel, formatter(state, exception)));
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    // A frontend app on a loopback port, with the site https://www.example.com in en and fr.
+    private sealed class Site : IAsyncDisposable
+    {
+        private readonly WebApplication app;
+
+        private Site(WebApplication app, List<(LogLevel Level, string Message)> logs)
+        {
+            this.app = app;
+            Logs = logs;
+            Http = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+        }
+
+        public HttpClient Http { get; }
+
+        public List<(LogLevel Level, string Message)> Logs { get; }
+
+        public async Task EvictAsync(string tag) =>
+            await app.Services.GetRequiredService<IOutputCacheStore>().EvictByTagAsync(tag, TestContext.Current.CancellationToken);
+
+        public static async Task<Site> StartAsync(
+            Delivery cms,
+            Action<ContentRoutes>? routes = null,
+            int? limit = null,
+            bool outputCache = true,
+            string environment = "Production",
+            Dictionary<string, string?>? configuration = null,
+            IOutputCacheStore? store = null,
+            TimeSpan? expire = null)
+        {
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
+            builder.Configuration.Sources.Clear();
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>(configuration ?? [])
+            {
+                ["FluentCms:Rendering:Origin"] = "https://www.example.com",
+                ["FluentCms:Rendering:Locales:0"] = "en",
+                ["FluentCms:Rendering:Locales:1"] = "fr",
+            });
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+            List<(LogLevel Level, string Message)> logs = [];
+            builder.Logging.ClearProviders();
+            builder.Logging.SetMinimumLevel(LogLevel.Debug).AddProvider(new Capture(logs));
+            builder.Services.AddSingleton(new FluentCmsClient(new HttpClient(cms) { BaseAddress = new Uri("http://cms.test") }));
+            builder.Services.AddFluentCmsRendering(rendering =>
+            {
+                if (routes is null)
+                {
+                    rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}").Sitemap = true;
+                }
+                else
+                {
+                    routes(rendering.Routes);
+                }
+
+                rendering.SitemapUrlLimit = limit ?? rendering.SitemapUrlLimit;
+            });
+            if (store is not null)
+            {
+                builder.Services.AddSingleton(store);
+            }
+
+            if (outputCache)
+            {
+                builder.Services.AddOutputCache();
+            }
+
+            var app = builder.Build();
+            if (outputCache)
+            {
+                app.UseOutputCache();
+            }
+
+            var sitemap = app.MapFluentCmsSitemap();
+            if (expire is { } duration)
+            {
+                sitemap.CacheOutput(policy => policy.Expire(duration));
+            }
+
+            app.MapFluentCmsRobots();
+            await app.StartAsync(TestContext.Current.CancellationToken);
+            return new Site(app, logs);
+        }
+
+        public async Task<List<XElement>> UrlsAsync(string path = "/sitemap.xml")
+        {
+            using var response = await Http.GetAsync(path, TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            response.Content.Headers.ContentType!.ToString().ShouldBe("application/xml; charset=utf-8");
+            var root = XDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Root!;
+            root.Name.ShouldBe(Ns + "urlset");
+            return [.. root.Elements(Ns + "url")];
+        }
+
+        public async Task<HttpStatusCode> StatusAsync(string path)
+        {
+            using var response = await Http.GetAsync(path, TestContext.Current.CancellationToken);
+            return response.StatusCode;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Http.Dispose();
+            await app.DisposeAsync();
+        }
+    }
+}

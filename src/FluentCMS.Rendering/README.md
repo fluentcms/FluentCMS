@@ -2,7 +2,7 @@
 
 Renders [FluentCMS](https://github.com/fluentcms/FluentCMS) content in an ASP.NET Core frontend app that reads the Delivery API through `FluentCMS.Client`. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.
 
-This version holds the site's settings and renders rich text and images. The other components and endpoints of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md), such as the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.
+This version holds the site's settings, renders rich text and images, and serves the sitemap and robots. The other components and endpoints of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md), such as the SEO head and draft preview, are added before 1.2.0 is released.
 
 ## The site
 
@@ -120,3 +120,34 @@ builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new U
 - **`Alt`** replaces the asset's alternative text, and `Alt=""` marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.
 - **`Preset`** writes that preset's one URL, for a cropped aspect ratio, without `srcset`, `width` or `height`: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.
 - The image is `loading="lazy"` and `decoding="async"`. Any other attribute is written on the `<img>`, and replaces the component's own of the same name.
+
+## Sitemap and robots
+
+```csharp
+builder.Services.AddHttpClient<FluentCmsClient>(http => { /* the host's address and a delivery key */ });
+builder.Services.AddOutputCache();
+builder.Services.AddFluentCmsRendering(rendering =>
+{
+    rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}").Sitemap = true;
+});
+
+var app = builder.Build();
+app.UseOutputCache();
+app.MapFluentCmsSitemap();
+app.MapFluentCmsRobots();
+```
+
+**`MapFluentCmsSitemap`** maps `/sitemap.xml`, the published entries of the routed types whose `Sitemap` is `true`, in each locale of the site, read through the app's `FluentCmsClient`.
+
+- Each URL has `lastmod` and, when the entry has another address in another locale, `xhtml:link` alternates with `x-default` for the default locale. An address that locales share is listed once.
+- A row with a field of its route that is empty, or that was read from a fallback locale, is left out.
+- A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.
+- Past 50,000 URLs `/sitemap.xml` is a sitemap index of `/sitemap-1.xml`, `/sitemap-2.xml` and on.
+- With an output cache (`AddOutputCache`), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged `sitemap` and with the name of each listed type, so that the app's webhook refreshes them with `EvictByTagAsync`. Without an output cache, every request reads them again.
+- `app.MapFluentCmsSitemap().CacheOutput(policy => policy.Expire(TimeSpan.FromHours(1)))` sets another duration.
+- A very large site may still meet the rate limit of its key, 600 requests a minute by default ([rate limits](https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits)).
+
+**`MapFluentCmsRobots`** maps `/robots.txt`, which names the sitemap and disallows `/fluentcms/preview`. Outside the `Production` environment it disallows the whole site.
+
+- `FluentCms:Rendering:Robots:Lines` are written after the lines for every user agent, such as `Disallow: /search`.
+- `FluentCms:Rendering:Robots:IndexOutsideProduction` set to `true` writes the production file in every environment.
