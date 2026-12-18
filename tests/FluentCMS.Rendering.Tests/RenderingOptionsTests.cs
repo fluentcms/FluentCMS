@@ -26,7 +26,7 @@ public class RenderingOptionsTests
             rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
         });
 
-        options.Origin.ShouldBe("https://site.example.com/");
+        options.Origin.ShouldBe("https://site.example.com");
         options.Routes.Find("article").ShouldNotBeNull().Fields.ShouldBe(["slug"]);
     }
 
@@ -52,6 +52,12 @@ public class RenderingOptionsTests
     [InlineData("https://www.example.com?a=1", "Origin is 'https://www.example.com?a=1'")]
     [InlineData("https://www.example.com#top", "Origin is 'https://www.example.com#top'")]
     [InlineData("https://user@www.example.com", "Origin is 'https://user@www.example.com'")]
+    [InlineData("https://www.example.com/.", "Origin is 'https://www.example.com/.'")]
+    [InlineData("https://www.example.com//", "Origin is 'https://www.example.com//'")]
+    [InlineData("https://www.example.com\\", "Origin is 'https://www.example.com\\'")]
+    [InlineData("https://www.example.com ", "Origin is 'https://www.example.com '")]
+    [InlineData(" https://www.example.com", "Origin is ' https://www.example.com'")]
+    [InlineData("https://www.example.com\t", "Origin is 'https://www.example.com\t'")]
     public void RefusesAnOriginThatIsNotAnHttpOrigin(string? origin, string error)
     {
         var failure = Should.Throw<OptionsValidationException>(() => Options(Site(origin: origin)));
@@ -60,11 +66,20 @@ public class RenderingOptionsTests
     }
 
     [Theory]
-    [InlineData("http://localhost:5000")]
-    [InlineData("https://www.example.com")]
-    [InlineData("https://www.example.com/")]
-    public void TakesAnHttpOrigin(string origin) =>
-        Options(Site(origin: origin)).Origin.ShouldBe(origin);
+    [InlineData("http://localhost:5000", "http://localhost:5000")]
+    [InlineData("https://www.example.com", "https://www.example.com")]
+    [InlineData("https://www.example.com/", "https://www.example.com")]
+    [InlineData("HTTPS://WWW.Example.COM:443", "https://www.example.com")]
+    public void KeepsTheOriginAsSchemeHostAndPort(string origin, string expected) =>
+        Options(Site(origin: origin)).Origin.ShouldBe(expected);
+
+    [Fact]
+    public void WritesTheLocalesInTheCasingOfCore()
+    {
+        var options = Options(Site(locales: ["EN-us", "zh-hant-tw"]), rendering => rendering.Locales.Add("FR"));
+
+        options.Locales.ShouldBe(["en-US", "zh-Hant-TW", "fr"]);
+    }
 
     [Fact]
     public void RefusesASiteWithNoLocale()
@@ -91,7 +106,7 @@ public class RenderingOptionsTests
     {
         var failure = Should.Throw<OptionsValidationException>(() => Options(Site(locales: ["en", "fr", "EN"])));
 
-        failure.Failures.ShouldHaveSingleItem().ShouldContain("FluentCms:Rendering:Locales:2 is 'EN', which the list has already.");
+        failure.Failures.ShouldHaveSingleItem().ShouldContain("FluentCms:Rendering:Locales:2 is 'en', which the list has already.");
     }
 
     [Fact]

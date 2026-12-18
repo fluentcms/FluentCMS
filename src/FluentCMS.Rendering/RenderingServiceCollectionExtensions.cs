@@ -5,7 +5,7 @@ namespace FluentCMS.Rendering;
 
 public static class RenderingServiceCollectionExtensions
 {
-    // Binds FluentCms:Rendering, then applies configure, and validates the result at start.
+    // Binds FluentCms:Rendering, then applies configure, normalises the origin and the locales, and validates the result at start.
     public static IServiceCollection AddFluentCmsRendering(this IServiceCollection services, Action<RenderingOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -15,7 +15,7 @@ public static class RenderingServiceCollectionExtensions
         // A second call only configures, so the section's locales are not bound twice.
         if (!services.Any(service => service.ServiceType == typeof(IValidateOptions<RenderingOptions>) && service.ImplementationInstance is RenderingOptionsValidator))
         {
-            options.BindConfiguration(RenderingOptions.Section).ValidateOnStart();
+            options.BindConfiguration(RenderingOptions.Section).PostConfigure(RenderingOptionsValidator.Normalize).ValidateOnStart();
             services.AddSingleton<IValidateOptions<RenderingOptions>>(new RenderingOptionsValidator());
         }
 

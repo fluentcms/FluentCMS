@@ -7,6 +7,24 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
 {
     private const string Section = RenderingOptions.Section;
 
+    // After binding and the app's code: the origin as scheme://host[:port] and the locales in core's casing, so URLs are
+    // joined from the origin without a double slash and locales compare with those the Delivery API answers.
+    public static void Normalize(RenderingOptions options)
+    {
+        if (TryNormalizeOrigin(options.Origin, out var origin))
+        {
+            options.Origin = origin;
+        }
+
+        for (var index = 0; index < options.Locales.Count; index++)
+        {
+            if (LocaleTag.TryNormalize(options.Locales[index], out var locale))
+            {
+                options.Locales[index] = locale;
+            }
+        }
+    }
+
     public ValidateOptionsResult Validate(string? name, RenderingOptions options)
     {
         List<string> errors = [];
@@ -15,7 +33,7 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
         {
             errors.Add($"{Section}:Origin is not set; it is the public origin of the site, such as https://www.example.com.");
         }
-        else if (!IsOrigin(options.Origin))
+        else if (!TryNormalizeOrigin(options.Origin, out _))
         {
             errors.Add($"{Section}:Origin is '{options.Origin}'; it must be an http or https origin with no path, query or fragment, such as https://www.example.com.");
         }
@@ -29,7 +47,7 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
         for (var index = 0; index < options.Locales.Count; index++)
         {
             var locale = options.Locales[index];
-            if (!LocaleTag.IsWellFormed(locale))
+            if (!LocaleTag.TryNormalize(locale, out _))
             {
                 errors.Add($"{Section}:Locales:{index} is '{locale}'; it must be a well-formed BCP 47 language tag, such as en or fr-CA.");
             }
@@ -42,11 +60,29 @@ internal sealed class RenderingOptionsValidator : IValidateOptions<RenderingOpti
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
 
-    internal static bool IsOrigin(string text) =>
-        text.AsSpan().IndexOfAny("?#@") < 0
-        && Uri.TryCreate(text, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-        && uri.Host.Length > 0
-        && text.StartsWith(uri.Scheme + "://", StringComparison.OrdinalIgnoreCase)
-        && uri.AbsolutePath == "/";
+    // An http or https origin, with at most a '/' after its authority. Whitespace, control characters and backslashes are
+    // refused rather than trimmed or read as slashes.
+    internal static bool TryNormalizeOrigin(string? text, out string origin)
+    {
+        origin = "";
+        if (string.IsNullOrEmpty(text) || text.Any(character => char.IsControl(character) || char.IsWhiteSpace(character) || character is '\\' or '?' or '#' or '@'))
+        {
+            return false;
+        }
+
+        var authorityAt = text.IndexOf("://", StringComparison.Ordinal);
+        var pathAt = authorityAt < 0 ? -1 : text.IndexOf('/', authorityAt + 3);
+        if (authorityAt < 0 || (pathAt >= 0 && pathAt != text.Length - 1))
+        {
+            return false;
+        }
+
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) || uri.Host.Length == 0)
+        {
+            return false;
+        }
+
+        origin = uri.GetLeftPart(UriPartial.Authority);
+        return true;
+    }
 }

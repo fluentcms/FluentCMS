@@ -15,11 +15,13 @@ public sealed class ContentRoute
 
     public IReadOnlyList<string> Fields { get; }
 
-    // A path that is not local to the site would send a link or a redirect elsewhere, so it is refused.
+    // A path that is not local to the site would send a link or a redirect elsewhere, so it is refused. Browsers drop tabs
+    // and line breaks from a URL, so "/\t/host" would become "//host": no whitespace or control character is allowed.
     internal string PathOf(RouteEntry entry)
     {
         var result = path(entry);
-        if (string.IsNullOrEmpty(result) || result[0] != '/' || (result.Length > 1 && result[1] is '/' or '\\'))
+        if (string.IsNullOrEmpty(result) || result[0] != '/' || (result.Length > 1 && result[1] is '/' or '\\')
+            || result.Any(character => char.IsControl(character) || char.IsWhiteSpace(character)))
         {
             throw new InvalidOperationException($"The route of '{Type}' gave '{result}' for the entry {entry.Id}; a path starts with a single '/'.");
         }

@@ -61,6 +61,11 @@ public class ContentRoutesTests
     [InlineData("//evil.example.com/hello")]
     [InlineData("/\\evil.example.com")]
     [InlineData("https://evil.example.com/hello")]
+    [InlineData("/\t/evil.example.com")]
+    [InlineData("/\r/evil.example.com")]
+    [InlineData("/\n/evil.example.com")]
+    [InlineData(" /articles/hello")]
+    [InlineData("/articles/hello world")]
     public void RefusesAPathThatIsNotLocal(string path)
     {
         var route = new RenderingOptions().Routes.Map("article", [], entry => path);
