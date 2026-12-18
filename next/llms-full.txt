@@ -731,7 +731,7 @@ Source: [src/FluentCMS.Rendering/README.md](src/FluentCMS.Rendering/README.md)
 
 Renders [FluentCMS](https://github.com/fluentcms/FluentCMS) content in an ASP.NET Core frontend app that reads the Delivery API through `FluentCMS.Client`. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.
 
-This version holds the site's settings and renders rich text and images. The other components and endpoints of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md), such as the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.
+This version holds the site's settings, renders rich text and images, and serves the sitemap and robots. The other components and endpoints of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md), such as the SEO head and draft preview, are added before 1.2.0 is released.
 
 ## The site
 
@@ -816,6 +816,37 @@ A component without that parameter is refused when it is registered. `LinkScheme
 - **`Alt`** replaces the asset's alternative text, and `Alt=""` marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.
 - **`Preset`** writes that preset's one URL, for a cropped aspect ratio, without `srcset`, `width` or `height`: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.
 - The image is `loading="lazy"` and `decoding="async"`. Any other attribute is written on the `<img>`, and replaces the component's own of the same name.
+
+## Sitemap and robots
+
+```csharp
+builder.Services.AddHttpClient<FluentCmsClient>(http => { /* the host's address and a delivery key */ });
+builder.Services.AddOutputCache();
+builder.Services.AddFluentCmsRendering(rendering =>
+{
+    rendering.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}").Sitemap = true;
+});
+
+var app = builder.Build();
+app.UseOutputCache();
+app.MapFluentCmsSitemap();
+app.MapFluentCmsRobots();
+```
+
+**`MapFluentCmsSitemap`** maps `/sitemap.xml`, the published entries of the routed types whose `Sitemap` is `true`, in each locale of the site, read through the app's `FluentCmsClient`.
+
+- Each URL has `lastmod` and, when the entry has another address in another locale, `xhtml:link` alternates with `x-default` for the default locale. An address that locales share is listed once.
+- A row with a field of its route that is empty, or that was read from a fallback locale, is left out.
+- A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.
+- Past 50,000 URLs `/sitemap.xml` is a sitemap index of `/sitemap-1.xml`, `/sitemap-2.xml` and on.
+- With an output cache (`AddOutputCache`), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged `sitemap` and with the name of each listed type, so that the app's webhook refreshes them with `EvictByTagAsync`. Without an output cache, every request reads them again.
+- `app.MapFluentCmsSitemap().CacheOutput(policy => policy.Expire(TimeSpan.FromHours(1)))` sets another duration.
+- A very large site may still meet the rate limit of its key, 600 requests a minute by default ([rate limits](https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits)).
+
+**`MapFluentCmsRobots`** maps `/robots.txt`, which names the sitemap and disallows `/fluentcms/preview`. Outside the `Production` environment it disallows the whole site.
+
+- `FluentCms:Rendering:Robots:Lines` are written after the lines for every user agent, such as `Disallow: /search`.
+- `FluentCms:Rendering:Robots:IndexOutsideProduction` set to `true` writes the production file in every environment.
 
 ---
 
@@ -5666,6 +5697,7 @@ No migration of the system stream or of a plugin's stream changed since 1.1.0, s
 - `FluentCMS.Rendering`, a new package for an ASP.NET Core frontend that reads the Delivery API through `FluentCMS.Client`, starts with `AddFluentCmsRendering`: the site's origin and locales from `FluentCms:Rendering`, validated at start, and a route per content type ([#4176](https://github.com/fluentcms/FluentCMS/issues/4176), [decision record 0013](decisions/0013-rendering-plugin.md)). Its public API is under semantic versioning from 1.2.0.
 - `CmsRichText` of `FluentCMS.Rendering` renders a rich text value from its stored JSON, writing the elements core's renderer writes: links pass the URL rule of the host, with the schemes of `FluentCms:Rendering:RichText:LinkSchemes`; an inline block renders the component the app registers for its type; a component may replace any built-in node; and `Classes` sets a class per element ([#4177](https://github.com/fluentcms/FluentCMS/issues/4177)).
 - `FluentCMS.Rendering` draws an image of the media library with `CmsImage`: `srcset` from `urls.sources`, `sizes`, `width` and `height`, `alt`, lazy loading and presets, from a media field of the client with `ImageAsset.From`, with the URLs below the new setting `FluentCms:Rendering:MediaUrl` ([#4178](https://github.com/fluentcms/FluentCMS/issues/4178)).
+- `FluentCMS.Rendering` serves a sitemap and robots with `MapFluentCmsSitemap` and `MapFluentCmsRobots`: the published entries of each route with `Sitemap` set, in each locale with `hreflang` alternates, split into an index past 50,000 URLs, and a `robots.txt` that names it ([#4182](https://github.com/fluentcms/FluentCMS/issues/4182)).
 - An administrator ends every session of a user or a member at once, with `DELETE /api/management/v1/users/{id}/sessions` and `DELETE /api/management/v1/members/{id}/sessions` and with "End all sessions" on the user and member pages of the admin; the account stays active, and a caller who ends its own keeps the session it calls with ([#4168](https://github.com/fluentcms/FluentCMS/issues/4168)).
 - The media plugin signs a ladder of widths for each image, so a frontend builds a `srcset` without the signing key: `urls.sources` of `GET /api/delivery/v1/media/{id}` and of a populated media field has a transform URL with `w` and `f=auto` for each width of the new site setting `responsiveWidths` (320, 640, 960, 1280 and 1920 by default) under the image's own width, and one at its own width ([#4174](https://github.com/fluentcms/FluentCMS/issues/4174)). In `FluentCMS.Sdk`, `MediaUrls` gains `Sources`, of the new `MediaSource`.
 - `MediaUrls` of `FluentCMS.Client` gains `Sources`, of the new `MediaSource`, and the `urls` of a populated asset in `@fluentcms/client` gain `sources`, so a frontend on either client reads the widths of a `srcset` ([#4175](https://github.com/fluentcms/FluentCMS/issues/4175)).

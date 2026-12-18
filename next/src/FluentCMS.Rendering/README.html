@@ -94,7 +94,7 @@
 <h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
 
 <p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
-<p>This version holds the site's settings and renders rich text and images. The other components and endpoints of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.</p>
+<p>This version holds the site's settings, renders rich text and images, and serves the sitemap and robots. The other components and endpoints of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a>, such as the SEO head and draft preview, are added before 1.2.0 is released.</p>
 <h2 id="the-site">The site</h2>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -161,6 +161,34 @@
 <li><strong><code>Alt</code></strong> replaces the asset's alternative text, and <code>Alt=&quot;&quot;</code> marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.</li>
 <li><strong><code>Preset</code></strong> writes that preset's one URL, for a cropped aspect ratio, without <code>srcset</code>, <code>width</code> or <code>height</code>: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.</li>
 <li>The image is <code>loading=&quot;lazy&quot;</code> and <code>decoding=&quot;async&quot;</code>. Any other attribute is written on the <code>&lt;img&gt;</code>, and replaces the component's own of the same name.</li>
+</ul>
+<h2 id="sitemap-and-robots">Sitemap and robots</h2>
+<pre><code class="lang-csharp">builder.Services.AddHttpClient&lt;FluentCmsClient&gt;(http =&gt; { /* the host's address and a delivery key */ });
+builder.Services.AddOutputCache();
+builder.Services.AddFluentCmsRendering(rendering =&gt;
+{
+    rendering.Routes.Map(&quot;article&quot;, [&quot;slug&quot;], entry =&gt; $&quot;/{entry.Locale}/articles/{entry[&quot;slug&quot;]}&quot;).Sitemap = true;
+});
+
+var app = builder.Build();
+app.UseOutputCache();
+app.MapFluentCmsSitemap();
+app.MapFluentCmsRobots();
+</code></pre>
+<p><strong><code>MapFluentCmsSitemap</code></strong> maps <code>/sitemap.xml</code>, the published entries of the routed types whose <code>Sitemap</code> is <code>true</code>, in each locale of the site, read through the app's <code>FluentCmsClient</code>.</p>
+<ul>
+<li>Each URL has <code>lastmod</code> and, when the entry has another address in another locale, <code>xhtml:link</code> alternates with <code>x-default</code> for the default locale. An address that locales share is listed once.</li>
+<li>A row with a field of its route that is empty, or that was read from a fallback locale, is left out.</li>
+<li>A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.</li>
+<li>Past 50,000 URLs <code>/sitemap.xml</code> is a sitemap index of <code>/sitemap-1.xml</code>, <code>/sitemap-2.xml</code> and on.</li>
+<li>With an output cache (<code>AddOutputCache</code>), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged <code>sitemap</code> and with the name of each listed type, so that the app's webhook refreshes them with <code>EvictByTagAsync</code>. Without an output cache, every request reads them again.</li>
+<li><code>app.MapFluentCmsSitemap().CacheOutput(policy =&gt; policy.Expire(TimeSpan.FromHours(1)))</code> sets another duration.</li>
+<li>A very large site may still meet the rate limit of its key, 600 requests a minute by default (<a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits">rate limits</a>).</li>
+</ul>
+<p><strong><code>MapFluentCmsRobots</code></strong> maps <code>/robots.txt</code>, which names the sitemap and disallows <code>/fluentcms/preview</code>. Outside the <code>Production</code> environment it disallows the whole site.</p>
+<ul>
+<li><code>FluentCms:Rendering:Robots:Lines</code> are written after the lines for every user agent, such as <code>Disallow: /search</code>.</li>
+<li><code>FluentCms:Rendering:Robots:IndexOutsideProduction</code> set to <code>true</code> writes the production file in every environment.</li>
 </ul>
 
 </article>
