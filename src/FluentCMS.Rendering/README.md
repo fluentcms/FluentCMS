@@ -2,7 +2,7 @@
 
 Renders [FluentCMS](https://github.com/fluentcms/FluentCMS) content in an ASP.NET Core frontend app that reads the Delivery API through `FluentCMS.Client`. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.
 
-This version holds the site's settings and renders rich text and images. The other components and endpoints of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md), such as the SEO head, draft preview and the sitemap, are added before 1.2.0 is released.
+This version holds the site's settings and renders rich text, images and the SEO head. The other components and endpoints of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md), such as draft preview and the sitemap, are added before 1.2.0 is released.
 
 ## The site
 
@@ -87,3 +87,23 @@ A component without that parameter is refused when it is registered. `LinkScheme
 - **`Alt`** replaces the asset's alternative text, and `Alt=""` marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.
 - **`Preset`** writes that preset's one URL, for a cropped aspect ratio, without `srcset`, `width` or `height`: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.
 - The image is `loading="lazy"` and `decoding="async"`. Any other attribute is written on the `<img>`, and replaces the component's own of the same name.
+
+## SEO head
+
+`CmsHead` writes the head of a page from what the page gives it, mapped from its own fields. The app's root component needs `<HeadOutlet />` in its `<head>`.
+
+```razor
+<CmsHead Title="@Article.Title" Description="@Article.Seo?.MetaDescription" Image="ImageAsset.From(Article.Hero)"
+         Entry="Article" Translations="translations" OpenGraphType="article" />
+
+<CmsHead Title="Blog" Path="@($"/{Locale}/blog")" Locale="@Locale" />
+```
+
+- **It writes** the title, `description`, `robots`, the canonical link, `hreflang` alternates, `og:type` (`website` unless `OpenGraphType` says another), `og:title`, `og:description`, `og:url`, `og:locale` and its alternates, `og:image` with its size and alternative text, and `twitter:card`. What has no value is left out.
+- **Title** is followed by `FluentCms:Rendering:TitleSuffix`, such as `" | Example"`, in `<title>`; `og:title` has no suffix.
+- **Canonical** is `Origin` and the path the route of `Entry` gives, or `Path` where the page has no routed entry or wants another one. An entry with an empty field of its route has none. The type is the `[ContentType]` of the entry's class, and it needs a route.
+- **Alternates.** `Translations` are the same entry read in the other locales of the site. They are written as the sitemap writes them: when the entry has more than one address, with `x-default` for the default locale. A translation whose route field was read from a fallback locale is left out, which the classes of `fluentcms generate csharp` tell by their `Fallbacks`.
+- **`Locale`** is the locale of the page where the entry does not say it: a page with no entry, or a type that is not localized, whose alternates are every locale of the site. A route field must be read for the alternates and the canonical URL, so keep it in the `Fields` of the read.
+- **`Image`** is drawn from its source nearest 1200 pixels wide.
+- **`NoIndex`** writes `<meta name="robots" content="noindex">`.
+- Blazor keeps the head of one `HeadContent` of a page, so another on the same page takes the place of this one. Put head elements of every page in the root's `<head>`.

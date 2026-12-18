@@ -65,3 +65,25 @@ FluentCMS.Rendering.ImageAsset.Width.init -> void
 FluentCMS.Rendering.RenderingOptions.MediaUrl.get -> string?
 FluentCMS.Rendering.RenderingOptions.MediaUrl.set -> void
 static FluentCMS.Rendering.ImageAsset.From(FluentCMS.Client.MediaReference? media) -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.CmsHead
+FluentCMS.Rendering.CmsHead.CmsHead() -> void
+FluentCMS.Rendering.CmsHead.Description.get -> string?
+FluentCMS.Rendering.CmsHead.Description.set -> void
+FluentCMS.Rendering.CmsHead.Entry.get -> FluentCMS.Client.Entry?
+FluentCMS.Rendering.CmsHead.Entry.set -> void
+FluentCMS.Rendering.CmsHead.Image.get -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.CmsHead.Image.set -> void
+FluentCMS.Rendering.CmsHead.Locale.get -> string?
+FluentCMS.Rendering.CmsHead.Locale.set -> void
+FluentCMS.Rendering.CmsHead.NoIndex.get -> bool
+FluentCMS.Rendering.CmsHead.NoIndex.set -> void
+FluentCMS.Rendering.CmsHead.OpenGraphType.get -> string!
+FluentCMS.Rendering.CmsHead.OpenGraphType.set -> void
+FluentCMS.Rendering.CmsHead.Path.get -> string?
+FluentCMS.Rendering.CmsHead.Path.set -> void
+FluentCMS.Rendering.CmsHead.Title.get -> string?
+FluentCMS.Rendering.CmsHead.Title.set -> void
+FluentCMS.Rendering.CmsHead.Translations.get -> System.Collections.Generic.IEnumerable<FluentCMS.Client.Entry!>?
+FluentCMS.Rendering.CmsHead.Translations.set -> void
+FluentCMS.Rendering.RenderingOptions.TitleSuffix.get -> string?
+FluentCMS.Rendering.RenderingOptions.TitleSuffix.set -> void

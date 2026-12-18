@@ -1,0 +1,263 @@
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using FluentCMS.Client;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.JSInterop;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Rendering.Tests;
+
+public class CmsHeadTests
+{
+    private const string Origin = "https://www.example.com";
+
+    private static readonly Guid Id = Guid.Parse("5b0f1d0a-2f0e-4c3e-9c55-0a3f1a6c2b11");
+
+    [Fact]
+    public async Task WritesTheHeadOfAnEntry()
+    {
+        var html = await Render(new() { ["Title"] = "Boats", ["Description"] = "All boats", ["Entry"] = Article("en", "boats") }, suffix: " | Example");
+
+        html.ShouldContain("<title>Boats | Example</title>");
+        html.ShouldContain("<meta name=\"description\" content=\"All boats\" />");
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/en/articles/boats\" />");
+        html.ShouldContain("<meta property=\"og:title\" content=\"Boats\" />");
+        html.ShouldContain("<meta property=\"og:description\" content=\"All boats\" />");
+        html.ShouldContain($"<meta property=\"og:url\" content=\"{Origin}/en/articles/boats\" />");
+        html.ShouldContain("<meta property=\"og:type\" content=\"website\" />");
+        html.ShouldContain("<meta property=\"og:locale\" content=\"en\" />");
+        html.ShouldContain("<meta name=\"twitter:card\" content=\"summary\" />");
+        html.ShouldNotContain("hreflang");
+        html.ShouldNotContain("robots");
+    }
+
+    [Fact]
+    public async Task WritesTheAlternatesOfTheTranslationsInTheSitesOrder()
+    {
+        var html = await Render(new()
+        {
+            ["Entry"] = Article("fr-CA", "bateaux"),
+            ["Translations"] = new[] { Article("de", "boote"), Article("en", "boats") },
+        });
+
+        Regex.Matches(html, "hreflang=\"([^\"]+)\" href=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value)).ShouldBe(
+        [
+            ("en", $"{Origin}/en/articles/boats"),
+            ("fr-CA", $"{Origin}/fr-CA/articles/bateaux"),
+            ("x-default", $"{Origin}/en/articles/boats"),
+        ]);
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/fr-CA/articles/bateaux\" />");
+        html.ShouldContain("<meta property=\"og:locale\" content=\"fr_CA\" />");
+        html.ShouldContain("<meta property=\"og:locale:alternate\" content=\"en\" />");
+        html.ShouldNotContain("boote");
+    }
+
+    [Fact]
+    public async Task LeavesOutATranslationWhoseRouteFieldFellBack()
+    {
+        var french = Article("fr-CA", "boats");
+        french.Fallbacks = new() { Slug = "en" };
+
+        var html = await Render(new() { ["Entry"] = Article("en", "boats"), ["Translations"] = new[] { french } });
+
+        html.ShouldNotContain("hreflang");
+    }
+
+    [Fact]
+    public async Task WritesEveryLocaleOfAnEntryThatIsNotLocalized()
+    {
+        var html = await Render(new() { ["Entry"] = Article("", "boats"), ["Locale"] = "fr-ca" });
+
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/fr-CA/articles/boats\" />");
+        html.ShouldContain($"hreflang=\"en\" href=\"{Origin}/en/articles/boats\"");
+        html.ShouldContain($"hreflang=\"fr-CA\" href=\"{Origin}/fr-CA/articles/boats\"");
+        html.ShouldContain($"hreflang=\"x-default\" href=\"{Origin}/en/articles/boats\"");
+    }
+
+    [Fact]
+    public async Task PercentEncodesTheUrlAsTheSitemapDoes()
+    {
+        var html = await Render(new() { ["Entry"] = Article("en", "été") });
+
+        html.ShouldContain($"href=\"{Origin}/en/articles/%C3%A9t%C3%A9\"");
+    }
+
+    [Fact]
+    public async Task WritesNoCanonicalForAnEntryWithAnEmptyRouteField()
+    {
+        var html = await Render(new() { ["Entry"] = Article("en", "") });
+
+        html.ShouldNotContain("canonical");
+        html.ShouldNotContain("og:url");
+    }
+
+    [Fact]
+    public async Task ReadsADottedFieldAndTheIdOfAReference()
+    {
+        var html = await Render(new() { ["Entry"] = new Page { Id = Id, Locale = "en", Seo = new("boats"), Parent = new(Id) } });
+
+        html.ShouldContain($"href=\"{Origin}/{Id}/boats\"");
+    }
+
+    [Fact]
+    public async Task TakesThePathOfAPageWithNoEntry()
+    {
+        var html = await Render(new() { ["Path"] = "/blog", ["NoIndex"] = true, ["OpenGraphType"] = "article" });
+
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/blog\" />");
+        html.ShouldContain("<meta name=\"robots\" content=\"noindex\">");
+        html.ShouldContain("<meta property=\"og:type\" content=\"article\" />");
+        html.ShouldNotContain("og:locale");
+        html.ShouldNotContain("<title>");
+    }
+
+    [Theory]
+    [InlineData("//evil.example.com")]
+    [InlineData("https://evil.example.com")]
+    [InlineData("blog")]
+    public async Task RefusesAPathThatIsNotOfTheSite(string path)
+    {
+        await Should.ThrowAsync<InvalidOperationException>(() => Render(new() { ["Path"] = path }));
+    }
+
+    [Fact]
+    public async Task RefusesAnEntryOfATypeWithNoRoute()
+    {
+        var failure = await Should.ThrowAsync<InvalidOperationException>(() => Render(new() { ["Entry"] = new Unrouted() }));
+
+        failure.Message.ShouldContain("'unrouted' has no route");
+    }
+
+    [Theory]
+    [InlineData(new[] { 320, 960, 1280, 1920 }, 1280, 720)]
+    [InlineData(new[] { 1120, 1280 }, 1280, 720)]
+    [InlineData(new[] { 320, 640 }, 640, 360)]
+    public async Task TakesTheImageSourceNearest1200(int[] widths, int width, int height)
+    {
+        var html = await Render(new() { ["Image"] = Image(widths) });
+
+        html.ShouldContain($"<meta property=\"og:image\" content=\"https://cms.example.com/media/1/a.jpg?w={width}\" />");
+        html.ShouldContain($"<meta property=\"og:image:width\" content=\"{width}\" />");
+        html.ShouldContain($"<meta property=\"og:image:height\" content=\"{height}\" />");
+        html.ShouldContain("<meta property=\"og:image:alt\" content=\"Boats\" />");
+        html.ShouldContain("<meta name=\"twitter:card\" content=\"summary_large_image\" />");
+    }
+
+    [Theory]
+    [InlineData("//cdn.example.com/a.jpg", "https://cdn.example.com/a.jpg")]
+    [InlineData("/media/1/a.jpg", "https://cms.example.com/media/1/a.jpg")]
+    public async Task WritesTheOriginalAsAnAbsoluteUrl(string url, string expected)
+    {
+        var html = await Render(new() { ["Image"] = new ImageAsset { Urls = new MediaUrls(url, null, null) } });
+
+        html.ShouldContain($"<meta property=\"og:image\" content=\"{expected}\" />");
+        html.ShouldNotContain("og:image:width");
+    }
+
+    [Fact]
+    public async Task DrawsNoImageOfAUrlThatIsNotHttp()
+    {
+        var html = await Render(new() { ["Image"] = new ImageAsset { Urls = new MediaUrls("javascript:alert(1)", null, null) } });
+
+        html.ShouldNotContain("og:image");
+        html.ShouldContain("content=\"summary\"");
+    }
+
+    [Fact]
+    public async Task EncodesWhatThePageGives()
+    {
+        var html = await Render(new() { ["Title"] = "</title><script>", ["Description"] = "\"><script>", ["OpenGraphType"] = "\"><script>" });
+
+        html.ShouldNotContain("<script>");
+    }
+
+    private static ArticleEntry Article(string locale, string slug) => new() { Id = Id, Locale = locale, Slug = slug };
+
+    private static ImageAsset Image(int[] widths) => new()
+    {
+        Urls = new MediaUrls("/media/1/a.jpg", null, null) { Sources = [.. widths.Select(width => new MediaSource($"/media/1/a.jpg?w={width}", width))] },
+        Width = 1920,
+        Height = 1080,
+        Alt = "Boats",
+    };
+
+    private static async Task<string> Render(Dictionary<string, object?> parameters, string? suffix = null)
+    {
+        var options = new RenderingOptions { Origin = Origin, MediaUrl = "https://cms.example.com", TitleSuffix = suffix };
+        options.Locales.Add("en");
+        options.Locales.Add("fr-CA");
+        options.Routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
+        options.Routes.Map("page", ["seo.slug", "parent"], entry => $"/{entry["parent"]}/{entry["seo.slug"]}");
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IOptions<RenderingOptions>>(Microsoft.Extensions.Options.Options.Create(options));
+        services.AddSingleton<IJSRuntime, NoScript>();
+
+        await using var provider = services.BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+
+        return await renderer.Dispatcher.InvokeAsync(async () =>
+            (await renderer.RenderComponentAsync<Host>(ParameterView.FromDictionary(new Dictionary<string, object?> { ["Head"] = parameters }))).ToHtmlString());
+    }
+
+    // The head of a page as the app's root writes it.
+    private sealed class Host : ComponentBase
+    {
+        [Parameter]
+        public Dictionary<string, object?> Head { get; set; } = [];
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<CmsHead>(1);
+            builder.AddMultipleAttributes(2, Head!);
+            builder.CloseComponent();
+        }
+    }
+
+    private sealed class NoScript : IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException();
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => throw new NotSupportedException();
+    }
+
+    [ContentType("article")]
+    private sealed class ArticleEntry : Entry
+    {
+        [JsonPropertyName("slug")]
+        public string Slug { get; set; } = "";
+
+        [JsonPropertyName("fallbacks")]
+        public ArticleFallbacks? Fallbacks { get; set; }
+    }
+
+    private sealed class ArticleFallbacks
+    {
+        [JsonPropertyName("slug")]
+        public string? Slug { get; set; }
+    }
+
+    [ContentType("page")]
+    private sealed class Page : Entry
+    {
+        public PageSeo? Seo { get; set; }
+
+        public Reference? Parent { get; set; }
+    }
+
+    private sealed record PageSeo(string Slug);
+
+    private sealed record Reference(Guid Id);
+
+    [ContentType("unrouted")]
+    private sealed class Unrouted : Entry;
+}

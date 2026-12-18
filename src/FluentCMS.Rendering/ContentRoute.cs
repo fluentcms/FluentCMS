@@ -20,12 +20,15 @@ public sealed class ContentRoute
     internal string PathOf(RouteEntry entry)
     {
         var result = path(entry);
-        if (string.IsNullOrEmpty(result) || result[0] != '/' || (result.Length > 1 && result[1] is '/' or '\\')
-            || result.Any(character => char.IsControl(character) || char.IsWhiteSpace(character)))
+        if (!IsLocalPath(result))
         {
             throw new InvalidOperationException($"The route of '{Type}' gave '{result}' for the entry {entry.Id}; a path starts with a single '/'.");
         }
 
         return result;
     }
+
+    internal static bool IsLocalPath(string? path) =>
+        !string.IsNullOrEmpty(path) && path[0] == '/' && !(path.Length > 1 && path[1] is '/' or '\\')
+        && !path.Any(character => char.IsControl(character) || char.IsWhiteSpace(character));
 }
