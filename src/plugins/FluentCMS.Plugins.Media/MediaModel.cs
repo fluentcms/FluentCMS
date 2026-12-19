@@ -32,6 +32,10 @@ internal sealed class Asset
 
     public int? Height { get; set; }
 
+    // The frames of an image as the processor reads them, which the transform route counts against MaxSourcePixels; null
+    // where it was not read, as for an image stored before frames were recorded, until MediaDimensionsJob reads it.
+    public int? Frames { get; set; }
+
     // Seconds of audio or video, which no upload reads yet.
     public double? Duration { get; set; }
 
@@ -155,6 +159,7 @@ internal sealed class MediaModel : IPluginModelContributor
             asset.Property(item => item.Checksum).HasColumnName("checksum").HasMaxLength(64).IsRequired();
             asset.Property(item => item.Width).HasColumnName("width");
             asset.Property(item => item.Height).HasColumnName("height");
+            asset.Property(item => item.Frames).HasColumnName("frames");
             asset.Property(item => item.Duration).HasColumnName("duration");
             asset.Property(item => item.Title).HasColumnName("title").HasMaxLength(TitleMaxLength);
             asset.Property(item => item.Alt).HasColumnName("alt").IsRequired();

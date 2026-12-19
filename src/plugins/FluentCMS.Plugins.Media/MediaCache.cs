@@ -3,9 +3,11 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FluentCMS.Events;
 using FluentCMS.Media;
+using FluentCMS.Sites;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
@@ -13,9 +15,10 @@ using Microsoft.Net.Http.Headers;
 namespace FluentCMS.Plugins.Media;
 
 // The output cache tags of GET /api/delivery/v1/media/{id}: one per asset, which the events that change what the route
-// answers evict through the outbox, and one per site for its presets, whose URLs the answers carry, which a preset's change
-// evicts. Each eviction raises CacheInvalidatedEvent with its tags, as core's does, for a CDN to purge the same. An upload
-// evicts nothing, since only a 200 is kept. Site is core's tag of the site, which core's policy adds to the stored copy.
+// answers evict through the outbox, and one per library for its presets and sources, whose URLs the answers carry,
+// which a change to a preset or to the media settings evicts (MediaSettingsEviction). Each eviction raises
+// CacheInvalidatedEvent with its tags, as core's does, for a CDN to purge the same. An upload evicts nothing, since
+// only a 200 is kept. Site is core's tag of the site, which core's policy adds to the stored copy.
 internal sealed class MediaCache(IOutputCacheStore store, IEventBus events, IOptions<DeliveryCacheControl> delivery)
     : IOutboxEventHandler<MediaAssetUpdatedEvent>,
       IOutboxEventHandler<MediaAssetMovedEvent>,
@@ -52,6 +55,31 @@ internal sealed class MediaCache(IOutputCacheStore store, IEventBus events, IOpt
     }
 
     private ValueTask EvictAsync(MediaAssetEvent message, CancellationToken cancellationToken) => EvictAsync([Asset(message.AssetId)], cancellationToken);
+}
+
+// The limits and responsiveWidths of the media settings decide which presets and sources an answer lists, so a change to
+// them, or a reset, evicts the presets' tag of the libraries whose answers read them, through the outbox: the library of
+// the site for a site's settings, and every library with an asset for the instance's, which the sites inherit. With a
+// shared library that tag is every site's, so a change in one site evicts the copies of all.
+internal sealed class MediaSettingsEviction(MediaCache cache, MediaLibraries libraries, PluginDbContext<MediaPlugin> database)
+    : IOutboxEventHandler<SettingsChangedEvent>
+{
+    public async ValueTask HandleAsync(SettingsChangedEvent message, EventDelivery delivery, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(message.Area, MediaSettings.Area, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var site = message.Source.SiteId;
+        List<Guid> reached = site == Guid.Empty
+            ? await database.Set<Asset>().AsNoTracking().Where(asset => asset.DeletedAt == null).Select(asset => asset.SiteId).Distinct().ToListAsync(cancellationToken)
+            : [(await libraries.OfAsync(new SiteId(site), cancellationToken)).Value];
+        if (reached.Count > 0)
+        {
+            await cache.EvictAsync([.. reached.Select(MediaCache.Presets)], cancellationToken);
+        }
+    }
 }
 
 // The answer of the Delivery route, with the cache headers of a content read (4.10): an ETag that hashes the body, no
