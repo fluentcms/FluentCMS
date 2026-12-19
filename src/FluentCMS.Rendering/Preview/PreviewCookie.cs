@@ -6,7 +6,9 @@ namespace FluentCMS.Rendering;
 // cookie where third-party cookies are blocked. Both need Secure, which browsers also take from http://localhost.
 internal static class PreviewCookie
 {
-    public static bool IsPresent(HttpRequest request) => request.Cookies.ContainsKey(PreviewSession.CookieName);
+    // A cookie of the name that is not of the shape the start sets, such as one a script wrote, is no preview: it neither
+    // skips the cache nor changes the headers.
+    public static bool IsPresent(HttpRequest request, RenderingOptions options) => Read(request, options) is not null;
 
     public static PreviewSession? Read(HttpRequest request, RenderingOptions options) =>
         PreviewSession.FromCookie(request.Cookies[PreviewSession.CookieName], options);

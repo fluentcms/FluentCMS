@@ -12,11 +12,11 @@ using Xunit;
 
 namespace FluentCMS.Rendering.Tests;
 
-// The output cache of a real app on a loopback port: a request with the preview cookie is never answered from the cache
-// and its answer never stored, whatever policy the page has.
+// The output cache of a real app on a loopback port: a request with a well-formed preview cookie is never answered from
+// the cache and its answer never stored, whatever policy the page has.
 public sealed class PreviewCacheTests : IAsyncLifetime
 {
-    private const string Cookie = "__Host-fluentcms-preview=anything";
+    private static readonly string Cookie = $"__Host-fluentcms-preview={CookieValue()}";
 
     private WebApplication app = default!;
     private HttpClient http = default!;
@@ -32,6 +32,7 @@ public sealed class PreviewCacheTests : IAsyncLifetime
         {
             rendering.Origin = "https://www.example.com";
             rendering.Locales.Add("en");
+            rendering.Routes.Map("article", ["slug"], entry => $"/articles/{entry["slug"]}");
             rendering.Preview.AdminOrigin = "https://cms.example.com";
         });
         builder.Services.AddHttpClient<FluentCmsClient>(client => client.BaseAddress = new Uri("https://cms.example.com/"));
@@ -78,6 +79,17 @@ public sealed class PreviewCacheTests : IAsyncLifetime
         (await GetAsync("/default", preview: false)).Body.ShouldBe("2");
     }
 
+    [Fact]
+    public async Task AMalformedCookieGetsThePublishedPageOfTheCache()
+    {
+        (await GetAsync("/default", preview: false)).Body.ShouldBe("1");
+
+        var answer = await GetAsync("/default", preview: false, cookie: "__Host-fluentcms-preview=anything");
+
+        answer.Body.ShouldBe("1");
+        answer.Robots.ShouldBeNull();
+    }
+
     [Theory]
     [InlineData("/fluentcms/preview")]
     [InlineData("/FluentCMS/Preview/")]
@@ -95,12 +107,19 @@ public sealed class PreviewCacheTests : IAsyncLifetime
 
     private string Render() => Interlocked.Increment(ref rendered).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private async Task<(string Body, string? CacheControl, string? Robots)> GetAsync(string path, bool preview)
+    private static string CookieValue()
+    {
+        static string Part(object value) => System.Buffers.Text.Base64Url.EncodeToString(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(value));
+        var token = $"{Part(new { alg = "RS256" })}.{Part(new { sub = "editor", exp = 4102444800 })}.c2lnbmF0dXJl";
+        return Part(new { token, type = "article", id = Guid.NewGuid().ToString("D"), locale = "en" });
+    }
+
+    private async Task<(string Body, string? CacheControl, string? Robots)> GetAsync(string path, bool preview, string? cookie = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        if (preview)
+        if ((preview ? Cookie : cookie) is { } value)
         {
-            request.Headers.Add("Cookie", Cookie);
+            request.Headers.Add("Cookie", value);
         }
 
         using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);

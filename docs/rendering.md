@@ -328,17 +328,17 @@ In the CMS host and its admin:
 
 In the app:
 
-1. Set `FluentCms:Rendering:Preview:AdminOrigin` to the admin's origin. The app does not start when it is the site's own origin.
-2. Map the endpoints with `app.MapFluentCmsPreview()`: `GET /fluentcms/preview` starts and `GET /fluentcms/preview/exit` ends, which goes to the published page. `Preview:Path` moves them.
+1. Set `FluentCms:Rendering:Preview:AdminOrigin` to the admin's origin. `MapFluentCmsPreview` throws at start-up when it is not set, and the app does not start when it is the site's own origin.
+2. Map the endpoints with `app.MapFluentCmsPreview()`: `GET /fluentcms/preview` starts and `GET /fluentcms/preview/exit` ends, which goes to the published page. A start without `token`, as the admin opens the published page, ends the preview as exit does. `Preview:Path` moves them.
 3. In the page of each previewed type, call `ReadDraftAsync<T>` before the published read, and render `<PreviewBridge />` when it gave a draft, as the [page above](#a-page) does. The bridge speaks the admin's `fluentcms-preview` protocol, so the pane reloads the page when the draft is saved.
 
-`ReadDraftAsync` answers the draft only on the page at the draft's route and for a `T` of its type, and null elsewhere. Every other read of the page stays published, with the delivery key.
+`ReadDraftAsync` answers the draft only on the page at the draft's route and for a `T` of its type, and null elsewhere or when the host refuses the token. A 400 of the host that is not the token's, such as for a field of the page's query that the type does not have, is thrown as for a published read, not turned into null. `PreviewBridge` writes nothing on any other page, so it may also stand in the layout. Every other read of the page stays published, with the delivery key.
 
 ### Security
 
 - The start answers only a navigation of a frame (`Sec-Fetch-Dest: iframe`), and redirects to the path the route builds from the draft's own fields, never from the query.
 - The cookie `__Host-fluentcms-preview` is `HttpOnly`, `Secure`, `SameSite=None` and `Partitioned`, for the token's remaining life. The preview works in a browser that keeps partitioned or third-party cookies in a frame of another site. A `CookiePolicy` whose `MinimumSameSitePolicy` is stricter than `None` breaks it.
-- An answer to a request with the cookie has `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Content-Security-Policy: frame-ancestors` with the admin's origin, and the output cache never stores it or serves it a stored page. A CDN in front of the site must pass a request with the cookie to the app, and a cache of the app's own, such as `HybridCache` or the `<cache>` tag helper, must not keep a draft.
+- An answer to a request with a well-formed preview cookie has `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Content-Security-Policy: frame-ancestors` with the admin's origin, and the output cache never stores it or serves it a stored page. A CDN in front of the site must pass a request with the cookie to the app, and a cache of the app's own, such as `HybridCache` or the `<cache>` tag helper, must not keep a draft.
 - The token is never written to a page, a readable cookie or a log of the package. The start URL holds it in its query, so whatever records request URLs records it too: keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.
 - A draft's rich text images are read with the delivery key, since a token reads no media route, so only public assets show; its entry links go to published entries.
 
@@ -346,7 +346,7 @@ In the app:
 
 `MapFluentCmsSitemap` maps `/sitemap.xml`: the published entries of each type whose route has `Sitemap = true`, in each locale of the site, read through the app's client. Each URL is absolute on `Origin`, with `lastmod` and `xhtml:link` alternates for the locales the entry has, with `x-default`. A row whose route field is empty or was read from a fallback locale is left out. Past 50,000 URLs it becomes an index of `/sitemap-1.xml`, `/sitemap-2.xml` and on.
 
-`MapFluentCmsRobots` maps `/robots.txt`, which names the sitemap and disallows the preview path, and disallows the whole site outside the `Production` environment:
+`MapFluentCmsRobots` maps `/robots.txt`, which names the sitemap when the app maps it and disallows the preview path, and disallows the whole site outside the `Production` environment:
 
 ```json
 {
@@ -448,7 +448,6 @@ What 1.2.0 does not do, and what to know:
 - **Images.** No width ladder for a cropped preset and no art direction with `<picture>`. An animated image counts every frame against `maxSourcePixels`, which the asset does not record, so a large animation can get sources the transform route refuses.
 - **Preview.** No live preview of unsaved changes. The token is in the start URL, so it can reach access logs for its short life. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one. Only public images of a draft's rich text show.
 - **Head.** `og:locale` writes a language with no region as it is, such as `en`, which some consumers ignore. An entry whose route field was read from a fallback locale has a canonical URL at its own path, which the sitemap leaves out.
-- **Robots.** `/robots.txt` names `/sitemap.xml` even when the app maps no sitemap.
 - **Sitemap.** Files are split by URL count only, not by the 50 MB limit of the protocol.
 - **References.** `ResolvedReferences` has no public constructor, so a test or a loader of the app's own cannot build one.
 - **Tag helpers.** `alt="@x"` with a null `x` marks the image decorative (above).

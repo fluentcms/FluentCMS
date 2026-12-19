@@ -14,6 +14,10 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
 {
     public const string ClientName = "FluentCMS.Rendering.Preview";
 
+    private const string OutsideTokenCode = "FCMS3028";
+    private const string InvalidTokenCode = "FCMS3029";
+    private const string ExpiredTokenCode = "FCMS3030";
+
     // The name AddHttpClient<FluentCmsClient> registers the app's client under.
     private const string AppClientName = nameof(FluentCmsClient);
 
@@ -73,11 +77,17 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         }
     }
 
-    // The host answers 401 for a token that is invalid or has ended, 403 for one without the read, and 400 or 404 with a
-    // code of the API for a read outside its entry or an entry that is gone. A 400 or 404 without a code is not the API.
+    // The host answers 401 for a token that is invalid or has ended, 403 for one without the read or a read outside its
+    // entry, and 404 with a code of the API for an entry that is gone. A 400 is the app's own query, such as a field of a
+    // route that the type does not have, unless it carries a code of the preview token. A 404 without a code is not the API.
     public static bool IsRefused(FluentCmsProblemException problem) =>
         problem.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-        || (problem.Status is HttpStatusCode.BadRequest or HttpStatusCode.NotFound && problem.Code is not null);
+        || (problem.Status is HttpStatusCode.NotFound && problem.Code is not null)
+        || (problem.Status is HttpStatusCode.BadRequest && problem.Code is OutsideTokenCode or InvalidTokenCode or ExpiredTokenCode);
+
+    // The host refused the query the app built, which no other token would change.
+    public static bool IsQueryRefused(FluentCmsProblemException problem) =>
+        problem.Status is HttpStatusCode.BadRequest && !IsRefused(problem);
 
     private async Task<string> PathAsync(FluentCmsClient cms, PreviewEntry entry, QueryStatus? status, CancellationToken cancellationToken)
     {
