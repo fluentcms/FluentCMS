@@ -237,6 +237,8 @@ internal static class BackupDestination
         }
     }
 
+    // It calls a P/Invoke without the GC transition, bound when it is compiled: never inlined into code that compiles on Unix.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static string? WindowsPath(string path)
     {
         // A file deleted between the open and the lookup of its name, as a journal of a running SQLite can be, is looked up again.
@@ -244,11 +246,16 @@ internal static class BackupDestination
         {
             // Metadata access only, including for directories; SQLite is never opened by the guard.
             using var handle = CreateFileW(path, 0, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero, FileMode.Open, 0x02000000, IntPtr.Zero);
+
+            // Read before any managed call: a method's first call can run the runtime on this thread, to compile it or count
+            // its calls, and that resets the thread's NTSTATUS. Only the Win32 error is kept for a P/Invoke.
+            var status = RtlGetLastNtStatus();
             if (handle.IsInvalid)
             {
                 // A file being deleted answers ACCESS_DENIED with STATUS_DELETE_PENDING. No file can be created at its name
                 // until it is gone, so it is placed as missing; a true denial is not.
-                return Marshal.GetLastPInvokeError() is 2 or 3 || IsDeletePending() ? null : throw Uncertain(path); // FILE/PATH_NOT_FOUND
+                var error = Marshal.GetLastPInvokeError();
+                return error is 2 or 3 || (error == 5 && status == unchecked((int)0xC0000056)) ? null : throw Uncertain(path); // FILE/PATH_NOT_FOUND
             }
 
             var buffer = new char[512];
@@ -271,10 +278,8 @@ internal static class BackupDestination
         }
     }
 
-    private static bool IsDeletePending() => Marshal.GetLastPInvokeError() == 5 && LastNtStatus() == unchecked((int)0xC0000056);
-
-    // A P/Invoke without the GC transition is bound when its caller is compiled, so only this method calls it, and it is
-    // compiled only on Windows: never inlined into code that compiles on Unix.
+    // A P/Invoke without the GC transition is bound when its caller is compiled, so the static constructor binds it through
+    // this method, which is compiled only on Windows: never inlined into code that compiles on Unix.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int LastNtStatus() => RtlGetLastNtStatus();
 
@@ -296,7 +301,7 @@ internal static class BackupDestination
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetFinalPathNameByHandleW(SafeFileHandle file, [Out] char[] buffer, uint size, uint flags);
 
-    // The thread's last NTSTATUS, read straight after CreateFileW fails; if anything overwrote it, the guard refuses as before.
+    // The thread's last NTSTATUS, read straight after CreateFileW returns; if anything overwrote it, the guard refuses as before.
     [DllImport("ntdll.dll", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [SuppressGCTransition]
