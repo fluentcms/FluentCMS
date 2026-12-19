@@ -84,6 +84,12 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         {
             path = await context.RequestServices.GetRequiredService<PreviewReader>().DraftPathAsync(session, context.RequestAborted);
         }
+        catch (FluentCmsProblemException problem) when (PreviewReader.IsQueryRefused(problem) && !context.RequestAborted.IsCancellationRequested)
+        {
+            QueryRefused(context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PreviewEndpointRouteBuilderExtensions)), session.Entry.Type, CauseOf(problem));
+            await RefuseAsync(context, StatusCodes.Status500InternalServerError, "The site could not read the draft. Its log names the cause.");
+            return;
+        }
         catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or JsonException or NotSupportedException
             && !context.RequestAborted.IsCancellationRequested)
         {
@@ -160,6 +166,9 @@ public static partial class PreviewEndpointRouteBuilderExtensions
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Preview: the FluentCMS host could not check the token: {Cause}.")]
     private static partial void HostFailed(ILogger logger, string cause);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Preview: the FluentCMS host refused the app's read of the draft of '{Type}', not the token: {Cause}. Check the fields of the type's route.")]
+    private static partial void QueryRefused(ILogger logger, string type, string cause);
 
     // What went wrong, for the log: never the token and never the request's query.
     private static string CauseOf(Exception exception) => exception switch

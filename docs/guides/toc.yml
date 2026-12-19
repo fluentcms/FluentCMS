@@ -27,6 +27,8 @@
     href: ../../clients/typescript/README.md
   - name: C# client
     href: ../../src/FluentCMS.Client/README.md
+  - name: Render content in .NET
+    href: ../rendering.md
   - name: Rendering package
     href: ../../src/FluentCMS.Rendering/README.md
 - name: .NET developers

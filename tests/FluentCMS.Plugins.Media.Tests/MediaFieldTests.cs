@@ -319,6 +319,26 @@ public sealed class MediaFieldTests(StoryHost media) : IClassFixture<StoryHost>
         small.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    // An item of urls.sources is an object of url and width, both required and nothing else, as populate writes it.
+    [Fact]
+    public async Task TheSchemaOfASourceHoldsWhatPopulateWrites()
+    {
+        using var admin = await media.AdminAsync();
+        var hero = await AssetAsync(admin, "sourced.png", Transforms.Bands(40, 20));
+        var id = Id(await CreateAsync(admin, Story(hero)));
+        var field = media.Services.GetRequiredService<SchemaModel>().FindContentType("story").ShouldNotBeNull().FindField("hero").ShouldNotBeNull();
+
+        var sources = (await GetAsync(admin, $"{Stories}/{id:D}?populate=hero"))["hero"]!["urls"]!["sources"]!.AsArray();
+        var item = new MediaFieldType().OpenApiSchema(field)["anyOf"]![2]!["properties"]!["urls"]!["properties"]!["sources"]!["items"]!;
+
+        item["required"]!.AsArray().Select(name => name!.GetValue<string>()).ShouldBe(["url", "width"]);
+        item["additionalProperties"]!.GetValue<bool>().ShouldBeFalse();
+        item["properties"]!["width"]!["minimum"]!.GetValue<int>().ShouldBe(1);
+        var source = sources.ShouldHaveSingleItem()!.AsObject();
+        source.Select(pair => pair.Key).ShouldBe(["url", "width"], ignoreOrder: true);
+        (source["url"]!.GetValueKind(), source["width"]!.GetValue<int>()).ShouldBe((System.Text.Json.JsonValueKind.String, 40));
+    }
+
     [Fact]
     public async Task AnAssetTheCallerCannotReadPopulatesAsNullAndAPrivateOneWithoutAUrl()
     {

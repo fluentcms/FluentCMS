@@ -18,6 +18,11 @@ public static class SitemapEndpointRouteBuilderExtensions
         ArgumentNullException.ThrowIfNull(endpoints);
 
         var source = new SitemapSource(endpoints.ServiceProvider);
+        if (endpoints.ServiceProvider.GetService<SitemapMapped>() is { } mapped)
+        {
+            mapped.IsMapped = true;
+        }
+
         var group = endpoints.MapGroup("");
         group.MapMethods(EndpointResponse.SitemapPath, EndpointResponse.Reads, context => WriteSitemapAsync(context, source, file: null));
         group.MapMethods("/sitemap-{file:int}.xml", EndpointResponse.Reads, context =>
@@ -77,4 +82,10 @@ public static class SitemapEndpointRouteBuilderExtensions
 
         await EndpointResponse.WriteAsync(context, "application/xml; charset=utf-8", body);
     }
+}
+
+// Set when the sitemap is mapped: robots.txt names it only then.
+internal sealed class SitemapMapped
+{
+    public bool IsMapped { get; set; }
 }

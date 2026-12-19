@@ -6,6 +6,8 @@ For a Next.js site, start from the official starter, [fluentcms/starter-nextjs](
 
 For a Blazor site, start from the official starter, [fluentcms/starter-blazor](https://github.com/fluentcms/starter-blazor): a Blazor Web App on .NET 10 with static server-side rendering only, which reads through `FluentCMS.Client` and shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and evicts its output cache on a webhook. Take it with "Use this template" on GitHub, or clone it.
 
+For a .NET site of your own, Blazor or Razor Pages and MVC, add `FluentCMS.Rendering` beside the client: it renders rich text with its links and images, images with `srcset`, the SEO head, draft preview, and a sitemap and robots. It needs `FluentCms:Rendering:Origin`, `MediaUrl` and `Locales`, and a route for each type the site shows ([Render content in a .NET frontend](../rendering.md)).
+
 ## 1. A key for the front end
 
 The Delivery API answers published entries, and only to a caller whose role may read the type. Make a key of the class `delivery` in the host's folder, once the host has started once (or after `dotnet fluentcms migrate`):
@@ -138,7 +140,7 @@ FLUENTCMS_KEY=<key> dotnet run --project ../CmsReader
 
 - **Locales.** A localized type is read in the site's default locale unless the query names `locale`, and an entry says in `fallbacks` which fields came from another locale.
 - **Relations.** A relation answers its id unless the query names it in `populate`.
-- **Drafts.** A preview of a draft uses a key of the class `preview`, or a preview token that the Management API mints for one entry ([host configuration](../host-configuration.md)).
+- **Drafts.** A preview of a draft uses a key of the class `preview`, or a preview token that the Management API mints for one entry ([host configuration](../host-configuration.md)). On .NET, `FluentCMS.Rendering` maps the endpoints the admin's preview pane opens ([Preview drafts](../rendering.md#preview-drafts)).
 
 ## Done when
 

@@ -4,6 +4,9 @@ using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Settings;
 using FluentCMS.Core.Sites;
+using FluentCMS.Events;
+using FluentCMS.Media;
+using FluentCMS.Sites;
 using FluentCMS.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -159,6 +162,90 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
 
         await (await media.ConfigureAsync(settings => settings.MaxTransformWidth = 1000)).DisposeAsync();
         await (await media.ConfigureAsync(settings => settings.ResponsiveWidths = [16384, 1, .. Enumerable.Range(2, 8)])).DisposeAsync();
+    }
+
+    // An upload records the frames of an animation. The route counts every frame against maxSourcePixels, so an animation
+    // over it has no sources and no presets, as the route refuses them; a static image of the same size has both.
+    [Fact]
+    public async Task AnAnimationWhoseFramesPassTheSourceLimitHasNoSourcesOrPresets()
+    {
+        using var admin = await media.AdminAsync();
+        using var anonymous = media.Host.CreateClient();
+        var preset = Unique("frames");
+        (await admin.PutAsJsonAsync(new Uri($"{Root}/presets/{preset}", UriKind.Relative), new { width = 10 }, Token)).Dispose();
+        var animation = await UploadAsync(admin, AnimatedGif(20, 10, 4), "animation.gif");
+        var still = await UploadAsync(admin, AnimatedGif(20, 10, 1), "still.gif");
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            var frames = await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().AsNoTracking()
+                .Where(asset => asset.Id == animation.Id || asset.Id == still.Id).OrderBy(asset => asset.FileName).Select(asset => asset.Frames).ToListAsync(Token);
+            frames.ShouldBe([4, 1]);
+        }
+
+        JsonNode animated, plain;
+        HttpStatusCode refused;
+        await using (await media.ConfigureAsync(settings =>
+        {
+            settings.ResponsiveWidths = [10];
+            settings.MaxSourcePixels = (20 * 10 * 4) - 1;
+        }))
+        {
+            animated = (await GetAsync(anonymous, $"{Delivery}/{animation.Id:D}"))["urls"]!;
+            plain = (await GetAsync(anonymous, $"{Delivery}/{still.Id:D}"))["urls"]!;
+            using var transform = await FetchAsync(anonymous, await UrlAsync(media, animation, new MediaImageOptions { Width = 10, Format = MediaImageFormat.Auto }));
+            refused = transform.StatusCode;
+        }
+
+        refused.ShouldNotBe(HttpStatusCode.OK);
+        animated["sources"]!.AsArray().ShouldBeEmpty();
+        animated["presets"]!.AsObject().ShouldBeEmpty();
+        plain["sources"]!.AsArray().Select(source => source!["width"]!.GetValue<int>()).ShouldBe([10, 20]);
+        plain["presets"]!.AsObject().ContainsKey(preset).ShouldBeTrue();
+    }
+
+    // A change to the media settings evicts the copies whose sources and presets it may change, through the outbox: of the
+    // library of the site for the site's settings, and of every library for the instance's, which the sites inherit. A
+    // change to another area evicts nothing.
+    [Fact]
+    public async Task AChangeToTheMediaSettingsEvictsTheCopiesOfTheLibrary()
+    {
+        using var admin = await media.AdminAsync();
+        using var anonymous = media.Host.CreateClient();
+        var asset = await UploadAsync(admin, Bands(40, 20), "settings.png");
+
+        async Task<IEnumerable<int>> WidthsAsync() =>
+            (await GetAsync(anonymous, $"{Delivery}/{asset.Id:D}"))["urls"]!["sources"]!.AsArray().Select(source => source!["width"]!.GetValue<int>());
+
+        (await WidthsAsync()).ShouldBe([40]);
+        await using (await media.ConfigureAsync(settings => settings.ResponsiveWidths = [10, 20]))
+        {
+            await media.DrainOutboxAsync();
+            (await WidthsAsync()).ShouldBe([10, 20, 40]);
+        }
+
+        await media.DrainOutboxAsync();
+        (await WidthsAsync()).ShouldBe([40]);
+
+        // The copy keeps a width the row no longer has until an eviction reaches it.
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(row => row.Id == asset.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.Width, 30).SetProperty(row => row.Height, 15), Token);
+        }
+
+        await EvictAsync("seo");
+        (await WidthsAsync()).ShouldBe([40]);
+        await EvictAsync(MediaSettings.Area);
+        (await WidthsAsync()).ShouldBe([30]);
+    }
+
+    // The handler as the outbox runs it, for a change of the instance's settings in the area given.
+    private async Task EvictAsync(string area)
+    {
+        await using var scope = media.Services.CreateAsyncScope();
+        var operation = new OperationContext(Principal.System, Origin.Job, new SiteId(DefaultSite.Id), "", null, Guid.NewGuid().ToString("N"), media.Host.Time.GetUtcNow());
+        var message = new SettingsChangedEvent(area) { Source = EventSource.From(operation) with { SiteId = Guid.Empty } };
+        await ActivatorUtilities.CreateInstance<MediaSettingsEviction>(scope.ServiceProvider).HandleAsync(message, new EventDelivery(Guid.CreateVersion7(), 1), Token);
     }
 
     [Fact]

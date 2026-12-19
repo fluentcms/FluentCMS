@@ -129,6 +129,7 @@ internal sealed class MediaService(
                     Checksum = file.Checksum,
                     Width = file.Dimensions?.Width,
                     Height = file.Dimensions?.Height,
+                    Frames = file.Dimensions?.Frames,
                     CreatedAt = now,
                     CreatedBy = actor,
                     UpdatedAt = now,
@@ -567,6 +568,7 @@ internal sealed class MediaService(
                 asset.Checksum = prepared.Checksum;
                 asset.Width = prepared.Dimensions?.Width;
                 asset.Height = prepared.Dimensions?.Height;
+                asset.Frames = prepared.Dimensions?.Frames;
                 asset.Duration = null;
                 asset.UpdatedAt = time.GetUtcNow();
                 asset.UpdatedBy = operation.AuditPrincipal.Id;
@@ -995,7 +997,9 @@ internal sealed class MediaService(
     // The original of a public asset, signed without an expiry, and for an image the processor reads, the presets of the
     // site, the sources of its width ladder and, where unsigned URLs are served, a template; each carries v from the
     // checksum, so a replace gives new URLs. The ladder is that of the site the asset is read through, whose limits the
-    // transform route applies. A caller that resolves many assets reads the preset names and the settings once.
+    // transform route applies; an image whose recorded pixels, every frame counted, pass MaxSourcePixels has neither
+    // presets nor sources, which the route would refuse. A caller that resolves many assets reads the preset names and the
+    // settings once.
     internal async Task<MediaUrls> UrlsAsync(Asset asset, MediaSettings rules, CancellationToken cancellationToken, IReadOnlyList<string>? presetNames = null)
     {
         var version = MediaOriginals.VersionOf(asset.Checksum);
@@ -1006,7 +1010,7 @@ internal sealed class MediaService(
         if (processor.CanDecode(asset.MimeType))
         {
             var info = Info(asset, "");
-            var names = presetNames ?? await PresetNamesAsync(asset.SiteId, cancellationToken);
+            IReadOnlyList<string> names = TooLarge(asset, rules) ? [] : presetNames ?? await PresetNamesAsync(asset.SiteId, cancellationToken);
             foreach (var name in names.Order(StringComparer.Ordinal))
             {
                 presets[name] = await GetImageUrlAsync(info, new MediaImageOptions { Preset = name }, cancellationToken);
@@ -1036,7 +1040,7 @@ internal sealed class MediaService(
         if (ladder.Count == 0
             || ImageQuery.Operations(new MediaImageOptions { Width = 1, Format = MediaImageFormat.Auto }) > rules.MaxTransformOperations
             || asset is not { Width: { } own and > 0, Height: { } height and > 0 }
-            || (long)own * height > rules.MaxSourcePixels)
+            || TooLarge(asset, rules))
         {
             return [];
         }
@@ -1045,6 +1049,12 @@ internal sealed class MediaService(
             .Where(width => MediaTransforms.SizeOf(new ImageTransform { Width = width, MimeType = asset.MimeType }, own, height) is var (w, h)
                 && w <= rules.MaxTransformWidth && h <= rules.MaxTransformHeight)];
     }
+
+    // Whether the recorded size, times the frames, passes MaxSourcePixels, as the transform route counts it. Frames not yet
+    // read count as one. Compared by division, so that no product overflows.
+    internal static bool TooLarge(Asset asset, MediaSettings rules) =>
+        asset is { Width: { } width and > 0, Height: { } height and > 0 }
+        && (long)width * height > rules.MaxSourcePixels / Math.Max(1, asset.Frames ?? 1);
 
     internal Task<List<string>> PresetNamesAsync(Guid site, CancellationToken cancellationToken) =>
         database.Set<Preset>().AsNoTracking().Where(preset => preset.SiteId == site).Select(preset => preset.Name).ToListAsync(cancellationToken);
@@ -1223,10 +1233,10 @@ internal sealed class MediaService(
         }
     }
 
-    // The size of an image as it is shown, after its EXIF orientation, as the processor reads it and its transforms make it;
-    // for a type the processor does not read, or bytes it does not take or throws on, the size the header states, so that
-    // a processor never fails an upload that the checks passed.
-    internal static async Task<(int Width, int Height)?> DimensionsAsync(IImageProcessor processor, Stream content, MediaType type, CancellationToken cancellationToken)
+    // The size of an image as it is shown, after its EXIF orientation, as the processor reads it and its transforms make it,
+    // with its frames; for a type the processor does not read, or bytes it does not take or throws on, the size the header
+    // states and no frames, so that a processor never fails an upload that the checks passed.
+    internal static async Task<(int Width, int Height, int? Frames)?> DimensionsAsync(IImageProcessor processor, Stream content, MediaType type, CancellationToken cancellationToken)
     {
         if (processor.CanDecode(type.MimeType))
         {
@@ -1235,7 +1245,7 @@ internal sealed class MediaService(
             {
                 if (await processor.IdentifyAsync(content, cancellationToken) is { Width: > 0, Height: > 0 } header)
                 {
-                    return (header.Width, header.Height);
+                    return (header.Width, header.Height, Math.Max(1, header.FrameCount));
                 }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -1244,7 +1254,7 @@ internal sealed class MediaService(
             }
         }
 
-        return await ImageSize.ReadAsync(content, type, cancellationToken);
+        return await ImageSize.ReadAsync(content, type, cancellationToken) is { } stated ? (stated.Width, stated.Height, null) : null;
     }
 
     private async Task ForgetAsync(string key)
@@ -1357,7 +1367,7 @@ internal sealed class MediaService(
 
     // A file that passed the checks of an upload. Received is the SHA-256 of the bytes as they came, which differs from
     // Checksum, that of the bytes to store, only for an SVG that sanitising changed.
-    internal sealed record Upload(string FileName, MediaType Type, Stream Content, long Size, string Checksum, string Received, (int Width, int Height)? Dimensions) : IAsyncDisposable
+    internal sealed record Upload(string FileName, MediaType Type, Stream Content, long Size, string Checksum, string Received, (int Width, int Height, int? Frames)? Dimensions) : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => Content.DisposeAsync();
     }

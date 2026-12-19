@@ -22,6 +22,7 @@ public static class RenderingServiceCollectionExtensions
             options.BindConfiguration(RenderingOptions.Section).PostConfigure(RenderingOptionsValidator.Normalize).ValidateOnStart();
             services.AddSingleton<IValidateOptions<RenderingOptions>>(new RenderingOptionsValidator());
             services.AddSingleton<RichTextLoaderState>();
+            services.AddSingleton<SitemapMapped>();
             services.AddTransient(provider => new RichTextLoader(
                 provider,
                 provider.GetRequiredService<IOptions<RenderingOptions>>(),

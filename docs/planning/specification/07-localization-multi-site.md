@@ -19,7 +19,7 @@ Localization is per field, with one row per locale sharing a document ID, so per
 | 13 | Site switcher and per-site admin | Must | Users see only the sites they have roles in; settings pages are per site with instance-wide defaults. |
 | 14 | Translation workflow | Should | Mark locales as needing translation when the source changes, assign translators, track outdated translations. |
 | 15 | Per-site media folders and storage | Should | Optional site-scoped media roots and a different storage provider per site. |
-| 16 | Locale-specific slugs and URL rules | Should | Slug per locale with uniqueness per locale and site; URL pattern per site for the rendering and preview plugins. |
+| 16 | Locale-specific slugs and URL rules | Should | Slug per locale with uniqueness per locale and site; URL pattern per site for the rendering and preview plugins. In 1.2.0 the routes are the frontend app's, declared in `FluentCMS.Rendering`, not patterns stored per site ([ADR 0013](../../decisions/0013-rendering-plugin.md)). |
 | 17 | Export and import for translation | Should | XLIFF and JSON export of localizable fields per entry or in bulk, with re-import. |
 | 18 | Cross-site copy | Should | Copy or move an entry between sites with relation remapping. |
 | 19 | AI translation | Could | Draft translations through the AI assist plugin with glossary and style guide, always as a draft for review. |

@@ -15,7 +15,7 @@ namespace FluentCMS.Plugins.Media.Migrations.Sqlite
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("FluentCMS.Plugins.Media.Asset", b =>
                 {
@@ -77,6 +77,10 @@ namespace FluentCMS.Plugins.Media.Migrations.Sqlite
                     b.Property<Guid?>("FolderId")
                         .HasColumnType("TEXT")
                         .HasColumnName("folder_id");
+
+                    b.Property<int?>("Frames")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("frames");
 
                     b.Property<int?>("Height")
                         .HasColumnType("INTEGER")

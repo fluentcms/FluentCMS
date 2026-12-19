@@ -29,7 +29,8 @@ public sealed class PublicBlogHost : BlogHost
 }
 
 // A caller without the management scope reads media on /graphql as the Delivery API shows it, by the media plugin's rule:
-// a public asset of the site's library, and never a private or deleted one. A managing caller resolves by its folder grants.
+// a public asset of the site's library, and never a private or deleted one. A media field is a JSON scalar, so its urls,
+// sources included, are those of REST. A managing caller resolves by its folder grants.
 // The rule itself, with an asset of another library and a site where the plugin is disabled, is the media plugin's tests'.
 public sealed class GraphQLMediaTests(PublicBlogHost blog) : IClassFixture<PublicBlogHost>
 {
@@ -49,7 +50,9 @@ public sealed class GraphQLMediaTests(PublicBlogHost blog) : IClassFixture<Publi
         using var anonymous = blog.Anonymous();
         using var deliveryKey = await blog.KeyAsync(ApiKeyClass.Delivery, "content.article.read");
         using var withMediaRead = await blog.KeyAsync(ApiKeyClass.Delivery, "content.article.read", "media.read");
-        var original = (await GraphQLQueryTests.RestAsync(anonymous, $"/api/delivery/v1/media/{hero:D}"))["urls"]!["original"]!.GetValue<string>();
+        var delivered = (await GraphQLQueryTests.RestAsync(anonymous, $"/api/delivery/v1/media/{hero:D}"))["urls"]!;
+        var original = delivered["original"]!.GetValue<string>();
+        delivered["sources"]!.AsArray().Select(source => source!["width"]!.GetValue<int>()).ShouldBe([16]);
 
         foreach (var client in new[] { anonymous, deliveryKey, withMediaRead })
         {
@@ -57,6 +60,7 @@ public sealed class GraphQLMediaTests(PublicBlogHost blog) : IClassFixture<Publi
             var rest = await GraphQLQueryTests.RestAsync(client, $"{Articles}/{id:D}?populate=hero,sections&richText=html");
 
             entry["hero"]!["urls"]!["original"]!.GetValue<string>().ShouldBe(original);
+            JsonNode.DeepEquals(entry["hero"]!["urls"]!["sources"], delivered["sources"]).ShouldBeTrue();
             JsonNode.DeepEquals(entry["hero"], rest["hero"]).ShouldBeTrue();
             JsonNode.DeepEquals(entry["sections"]![0]!["image"], rest["sections"]![0]!["image"]).ShouldBeTrue();
             entry["body"]!.GetValue<string>().ShouldBe(rest["body"]!.GetValue<string>());

@@ -825,6 +825,7 @@ internal sealed class MediaTransfer(
             asset.Checksum = file.Checksum;
             asset.Width = file.Width;
             asset.Height = file.Height;
+            asset.Frames = file.Frames;
             asset.Duration = file.Duration;
             asset.Title = Title;
             asset.Alt = fields.Alt;
@@ -843,10 +844,10 @@ internal sealed class MediaTransfer(
 
     // The file an asset takes, where it is stored, whether the instance wrote it and what is known of it. The checks of an
     // upload find no duration, so a file they passed has none, as after a replace through the service.
-    private sealed record StoredFile(string FileName, string Provider, string Key, bool Owned, string MimeType, long Size, string Checksum, int? Width, int? Height, double? Duration)
+    private sealed record StoredFile(string FileName, string Provider, string Key, bool Owned, string MimeType, long Size, string Checksum, int? Width, int? Height, int? Frames, double? Duration)
     {
         public StoredFile(string provider, string key, MediaService.Upload file, bool owned)
-            : this(file.FileName, provider, key, owned, file.Type.MimeType, file.Size, file.Checksum, file.Dimensions?.Width, file.Dimensions?.Height, null)
+            : this(file.FileName, provider, key, owned, file.Type.MimeType, file.Size, file.Checksum, file.Dimensions?.Width, file.Dimensions?.Height, file.Dimensions?.Frames, null)
         {
         }
 
@@ -854,7 +855,7 @@ internal sealed class MediaTransfer(
         public Asset? Owner { get; init; }
 
         public static StoredFile Of(Asset asset) =>
-            new(asset.FileName, asset.StorageProvider, asset.StorageKey, asset.OwnsFile, asset.MimeType, asset.Size, asset.Checksum, asset.Width, asset.Height, asset.Duration);
+            new(asset.FileName, asset.StorageProvider, asset.StorageKey, asset.OwnsFile, asset.MimeType, asset.Size, asset.Checksum, asset.Width, asset.Height, asset.Frames, asset.Duration);
     }
 
     // The checked file at a key a line names, and the asset of this instance that owns it, as read before the check.

@@ -7,9 +7,11 @@ namespace FluentCMS.Plugins.Media;
 // "media" (settings.media.manage). An SVG is governed by Svg alone, since it can carry script; the allow-list holds the
 // other types the plugin reads from bytes. A transform over a limit is refused before the image is read; MaxSourcePixels
 // counts every frame of an animation.
-[Settings("media")]
+[Settings(Area)]
 public sealed class MediaSettings : IValidatableObject
 {
+    internal const string Area = "media";
+
     private const int MaxResponsiveWidths = 10;
 
     // The bound of maxTransformWidth. A width over the site's own limit is skipped, not refused, so that a site whose limit

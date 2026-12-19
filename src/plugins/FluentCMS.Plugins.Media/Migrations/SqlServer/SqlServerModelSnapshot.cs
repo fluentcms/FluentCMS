@@ -17,7 +17,7 @@ namespace FluentCMS.Plugins.Media.Migrations.SqlServer
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -82,6 +82,10 @@ namespace FluentCMS.Plugins.Media.Migrations.SqlServer
                     b.Property<Guid?>("FolderId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("folder_id");
+
+                    b.Property<int?>("Frames")
+                        .HasColumnType("int")
+                        .HasColumnName("frames");
 
                     b.Property<int?>("Height")
                         .HasColumnType("int")
