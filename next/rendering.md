@@ -301,7 +301,7 @@ The media plugin signs a ladder of widths for each image, the site's media setti
 - the title with the suffix, `description`, and `robots` when `NoIndex` is set or a draft is previewed;
 - the canonical URL, `Origin` and the path the route of `Entry` gives, or `Path` for a page with no routed entry;
 - `hreflang` alternates from `Translations`, the same entry read in the site's other locales, with `x-default` for the default locale, as the sitemap writes them;
-- Open Graph (`og:title`, `og:description`, `og:url`, `og:type`, `og:locale` and its alternates, and `og:image` from the source nearest 1200 pixels wide) and a Twitter card.
+- Open Graph (`og:title`, `og:description`, `og:url`, `og:type`, `og:locale` and its alternates for locales with a region, and `og:image` from the source nearest 1200 pixels wide) and a Twitter card.
 
 A page with no entry gives a path and its locale:
 
@@ -447,7 +447,7 @@ What 1.2.0 does not do, and what to know:
 - **Content shapes.** No component for block list fields, no standard SEO content type, no JSON-LD or other structured data.
 - **Images.** No width ladder for a cropped preset and no art direction with `<picture>`. An animated image counts every frame against `maxSourcePixels`, which the asset does not record, so a large animation can get sources the transform route refuses.
 - **Preview.** No live preview of unsaved changes. The token is in the start URL, so it can reach access logs for its short life. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one. Only public images of a draft's rich text show.
-- **Head.** `og:locale` writes a language with no region as it is, such as `en`, which some consumers ignore. An entry whose route field was read from a fallback locale has a canonical URL at its own path, which the sitemap leaves out.
+- **Head.** `og:locale` and its alternates need a locale with a region, such as `en-US`; none is written for a bare `en`, which consumers such as Facebook ignore. An entry whose route field was read from a fallback locale has a canonical URL at its own path, which the sitemap leaves out.
 - **Sitemap.** Files are split by URL count only, not by the 50 MB limit of the protocol.
 - **References.** `ResolvedReferences` has no public constructor, so a test or a loader of the app's own cannot build one.
 - **Tag helpers.** `alt="@x"` with a null `x` marks the image decorative (above).

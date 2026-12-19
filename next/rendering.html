@@ -352,7 +352,7 @@ else
 <li>the title with the suffix, <code>description</code>, and <code>robots</code> when <code>NoIndex</code> is set or a draft is previewed;</li>
 <li>the canonical URL, <code>Origin</code> and the path the route of <code>Entry</code> gives, or <code>Path</code> for a page with no routed entry;</li>
 <li><code>hreflang</code> alternates from <code>Translations</code>, the same entry read in the site's other locales, with <code>x-default</code> for the default locale, as the sitemap writes them;</li>
-<li>Open Graph (<code>og:title</code>, <code>og:description</code>, <code>og:url</code>, <code>og:type</code>, <code>og:locale</code> and its alternates, and <code>og:image</code> from the source nearest 1200 pixels wide) and a Twitter card.</li>
+<li>Open Graph (<code>og:title</code>, <code>og:description</code>, <code>og:url</code>, <code>og:type</code>, <code>og:locale</code> and its alternates for locales with a region, and <code>og:image</code> from the source nearest 1200 pixels wide) and a Twitter card.</li>
 </ul>
 <p>A page with no entry gives a path and its locale:</p>
 <pre><code class="lang-razor">&lt;CmsHead Title=&quot;Blog&quot; Path=&quot;@($&quot;/{Locale}/blog&quot;)&quot; Locale=&quot;@Locale&quot; /&gt;
@@ -474,7 +474,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
 <li><strong>Content shapes.</strong> No component for block list fields, no standard SEO content type, no JSON-LD or other structured data.</li>
 <li><strong>Images.</strong> No width ladder for a cropped preset and no art direction with <code>&lt;picture&gt;</code>. An animated image counts every frame against <code>maxSourcePixels</code>, which the asset does not record, so a large animation can get sources the transform route refuses.</li>
 <li><strong>Preview.</strong> No live preview of unsaved changes. The token is in the start URL, so it can reach access logs for its short life. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one. Only public images of a draft's rich text show.</li>
-<li><strong>Head.</strong> <code>og:locale</code> writes a language with no region as it is, such as <code>en</code>, which some consumers ignore. An entry whose route field was read from a fallback locale has a canonical URL at its own path, which the sitemap leaves out.</li>
+<li><strong>Head.</strong> <code>og:locale</code> and its alternates need a locale with a region, such as <code>en-US</code>; none is written for a bare <code>en</code>, which consumers such as Facebook ignore. An entry whose route field was read from a fallback locale has a canonical URL at its own path, which the sitemap leaves out.</li>
 <li><strong>Sitemap.</strong> Files are split by URL count only, not by the 50 MB limit of the protocol.</li>
 <li><strong>References.</strong> <code>ResolvedReferences</code> has no public constructor, so a test or a loader of the app's own cannot build one.</li>
 <li><strong>Tag helpers.</strong> <code>alt=&quot;@x&quot;</code> with a null <code>x</code> marks the image decorative (above).</li>
