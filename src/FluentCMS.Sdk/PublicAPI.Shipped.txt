@@ -2122,6 +2122,15 @@ FluentCMS.Media.MediaRefList.GetEnumerator() -> System.Collections.Generic.IEnum
 FluentCMS.Media.MediaRefList.MediaRefList() -> void
 FluentCMS.Media.MediaRefList.MediaRefList(System.Collections.Generic.IEnumerable<FluentCMS.Media.MediaRef>! items) -> void
 FluentCMS.Media.MediaRefList.this[int index].get -> FluentCMS.Media.MediaRef
+FluentCMS.Media.MediaSource
+FluentCMS.Media.MediaSource.<Clone>$() -> FluentCMS.Media.MediaSource!
+FluentCMS.Media.MediaSource.Deconstruct(out string! Url, out int Width) -> void
+FluentCMS.Media.MediaSource.Equals(FluentCMS.Media.MediaSource? other) -> bool
+FluentCMS.Media.MediaSource.MediaSource(string! Url, int Width) -> void
+FluentCMS.Media.MediaSource.Url.get -> string!
+FluentCMS.Media.MediaSource.Url.init -> void
+FluentCMS.Media.MediaSource.Width.get -> int
+FluentCMS.Media.MediaSource.Width.init -> void
 FluentCMS.Media.MediaUpload
 FluentCMS.Media.MediaUpload.<Clone>$() -> FluentCMS.Media.MediaUpload!
 FluentCMS.Media.MediaUpload.Deconstruct(out System.Guid? FolderId, out System.Collections.Generic.IReadOnlyList<FluentCMS.Media.MediaUploadFile!>! Files) -> void
@@ -2149,6 +2158,8 @@ FluentCMS.Media.MediaUrls.Original.get -> string!
 FluentCMS.Media.MediaUrls.Original.init -> void
 FluentCMS.Media.MediaUrls.Presets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 FluentCMS.Media.MediaUrls.Presets.init -> void
+FluentCMS.Media.MediaUrls.Sources.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Media.MediaSource!>!
+FluentCMS.Media.MediaUrls.Sources.init -> void
 FluentCMS.Media.MediaUrls.Template.get -> string?
 FluentCMS.Media.MediaUrls.Template.init -> void
 FluentCMS.Plugins.FluentCmsPluginAttribute
@@ -3585,6 +3596,9 @@ override FluentCMS.Media.MediaRef.ToString() -> string!
 override FluentCMS.Media.MediaRefList.Equals(object? obj) -> bool
 override FluentCMS.Media.MediaRefList.GetHashCode() -> int
 override FluentCMS.Media.MediaRefList.ToString() -> string!
+override FluentCMS.Media.MediaSource.Equals(object? obj) -> bool
+override FluentCMS.Media.MediaSource.GetHashCode() -> int
+override FluentCMS.Media.MediaSource.ToString() -> string!
 override FluentCMS.Media.MediaUpload.Equals(object? obj) -> bool
 override FluentCMS.Media.MediaUpload.GetHashCode() -> int
 override FluentCMS.Media.MediaUpload.ToString() -> string!
@@ -4037,6 +4051,8 @@ static FluentCMS.Media.MediaRef.operator ==(FluentCMS.Media.MediaRef left, Fluen
 static FluentCMS.Media.MediaRefList.Create(System.ReadOnlySpan<FluentCMS.Media.MediaRef> items) -> FluentCMS.Media.MediaRefList!
 static FluentCMS.Media.MediaRefList.operator !=(FluentCMS.Media.MediaRefList? left, FluentCMS.Media.MediaRefList? right) -> bool
 static FluentCMS.Media.MediaRefList.operator ==(FluentCMS.Media.MediaRefList? left, FluentCMS.Media.MediaRefList? right) -> bool
+static FluentCMS.Media.MediaSource.operator !=(FluentCMS.Media.MediaSource? left, FluentCMS.Media.MediaSource? right) -> bool
+static FluentCMS.Media.MediaSource.operator ==(FluentCMS.Media.MediaSource? left, FluentCMS.Media.MediaSource? right) -> bool
 static FluentCMS.Media.MediaUpload.operator !=(FluentCMS.Media.MediaUpload? left, FluentCMS.Media.MediaUpload? right) -> bool
 static FluentCMS.Media.MediaUpload.operator ==(FluentCMS.Media.MediaUpload? left, FluentCMS.Media.MediaUpload? right) -> bool
 static FluentCMS.Media.MediaUploadFile.operator !=(FluentCMS.Media.MediaUploadFile? left, FluentCMS.Media.MediaUploadFile? right) -> bool
