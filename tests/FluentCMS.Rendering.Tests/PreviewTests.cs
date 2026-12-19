@@ -356,14 +356,18 @@ public sealed class PreviewTests : IDisposable
         log.Messages.ShouldHaveSingleItem().ShouldNotContain(token);
     }
 
-    [Fact]
-    public async Task AnErrorOfTheHostGives502()
+    // A 400 without a code is not the API's answer to the app's query, such as a proxy's.
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    public async Task AnErrorOfTheHostGives502(HttpStatusCode status)
     {
-        host.Answer = _ => Problem(HttpStatusCode.InternalServerError, null);
+        host.Answer = _ => Problem(status, null);
 
         var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
 
         context.Response.StatusCode.ShouldBe(StatusCodes.Status502BadGateway);
+        log.Messages.ShouldHaveSingleItem().ShouldContain($"could not check the token: the host answered {(int)status}");
     }
 
     [Fact]

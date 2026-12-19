@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -169,6 +170,9 @@ public sealed class RealHost : IAsyncLifetime
             rendering.Routes.Map("note", ["slug"], entry => $"/notes/{entry["slug"]}");
         });
 
+        builder.Services.AddRazorComponents();
+        builder.Services.AddSingleton<StreamGate>();
+
         var app = builder.Build();
         app.MapFluentCmsSitemap();
         app.MapFluentCmsRobots();
@@ -182,6 +186,8 @@ public sealed class RealHost : IAsyncLifetime
             var bridge = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<PreviewBridge>()).ToHtmlString());
             return Results.Text($"{draft?.Title ?? "published"}|{bridge}");
         });
+
+        app.MapGet("/streamed/notes/{slug}", () => new RazorComponentResult<StreamedNote>());
 
         await app.StartAsync(Token);
         return new Frontend(app, logs);

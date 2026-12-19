@@ -193,7 +193,8 @@ public class SitemapTests
 
         await site.UrlsAsync();
 
-        // The list's marker and the answer.
+        // The list's marker and the answer, which the output cache stores after it has sent it.
+        await store.BothStored.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         store.Durations.Count.ShouldBe(2);
         store.Durations.ShouldAllBe(duration => duration > TimeSpan.FromHours(hours) - TimeSpan.FromMinutes(1) && duration <= TimeSpan.FromHours(hours));
     }
@@ -422,8 +423,11 @@ public class SitemapTests
     private sealed class Recording : IOutputCacheStore
     {
         private readonly Dictionary<string, byte[]> values = [];
+        private readonly TaskCompletionSource both = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public List<TimeSpan> Durations { get; } = [];
+
+        public Task BothStored => both.Task;
 
         public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken)
         {
@@ -439,6 +443,10 @@ public class SitemapTests
             {
                 values[key] = value;
                 Durations.Add(validFor);
+                if (Durations.Count == 2)
+                {
+                    both.TrySetResult();
+                }
             }
 
             return ValueTask.CompletedTask;

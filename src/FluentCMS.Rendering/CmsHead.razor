@@ -35,13 +35,13 @@
     {
         <meta property="og:url" content="@canonical" />
     }
-    @if (locale is not null)
+    @if (openGraphLocale is not null)
     {
-        <meta property="og:locale" content="@OpenGraphLocale(locale)" />
+        <meta property="og:locale" content="@openGraphLocale" />
     }
     @foreach (var other in otherLocales)
     {
-        <meta property="og:locale:alternate" content="@OpenGraphLocale(other)" />
+        <meta property="og:locale:alternate" content="@other" />
     }
     @if (image is not null)
     {
