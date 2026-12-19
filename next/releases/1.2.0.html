@@ -95,12 +95,15 @@
 <p>The second minor release after 1.0.0. It brings <code>FluentCMS.Rendering</code>, a package that renders FluentCMS content in a .NET frontend, with the signed image widths it builds <code>srcset</code> from; moves the admin to <code>FluentCMS.Components</code> 1.2.0, whose two additions to the checkbox grid the roles page uses; and carries the fixes made since 1.1.0.</p>
 <p>These notes name the changes since 1.1.0: what to do when upgrading first, then what was added and what was fixed.</p>
 <h2 id="upgrading-from-110">Upgrading from 1.1.0</h2>
+<p>Nothing in the public contract was removed or changed, so code built against 1.1.0 compiles without a change.</p>
 <h3 id="database">Database</h3>
 <p>No migration of the system stream changed since 1.1.0. The media plugin's stream adds <code>AssetFrames</code>, in each of its three sets, which adds the nullable column <code>frames</code> to <code>cms_media_asset</code>; the host applies it at start, or <code>fluentcms migrate</code> does. The job <code>media.dimensions.backfill</code> then reads the frames of the images stored before, once per database, under the plugin's new value <code>media.dimensions.frames</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4199">#4199</a>).</p>
 <h3 id="hosts-plugins-and-admin-halves">Hosts, plugins and admin halves</h3>
 <ul>
 <li>Move every FluentCMS package of a host, the <code>fluentcms</code> tool of <code>.config/dotnet-tools.json</code> among them, to <code>1.2.0</code> at once, as for 1.1.0 (<a href="1.1.0.html#hosts-plugins-and-admin-halves">notes of 1.1.0</a>). Install the templates of the release with <code>dotnet new install FluentCMS.Templates@1.2.0</code>.</li>
 <li>The admin and its halves reference <code>FluentCMS.Components</code> at exactly <code>1.2.0</code>, where 1.1.0 had <code>1.1.0</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4166">#4166</a>). A half or an app of <code>dotnet new fluentcms-admin</code> that references the library itself moves to that version; the <code>fluentcms-plugin</code> template references it. The library removed or changed no public member since 1.1.0, so a half needs no change of code.</li>
+<li><code>fluentcms seed</code> refuses with <code>FCMS3303</code> while a migration is pending, a content or plugin migration included: a script that seeds runs <code>fluentcms migrate</code> first (<a href="https://github.com/fluentcms/FluentCMS/issues/4203">#4203</a>).</li>
+<li>Answers of the APIs gain members. The <code>urls</code> of an image that can be transformed gain <code>sources</code>, with no change of settings, and the first request for each of those widths stores a variant; an empty <code>responsiveWidths</code> signs none (<a href="https://github.com/fluentcms/FluentCMS/issues/4174">#4174</a>). A read with <code>fields</code> keeps the <code>locale</code> of each entry (<a href="https://github.com/fluentcms/FluentCMS/issues/4203">#4203</a>).</li>
 </ul>
 <h2 id="additions">Additions</h2>
 <h3 id="rendering-in-a-net-frontend">Rendering in a .NET frontend</h3>
@@ -141,9 +144,12 @@
 </ul>
 <h2 id="known-and-left">Known and left</h2>
 <ul>
+<li>The token of a draft preview travels in the start URL of <code>FluentCMS.Rendering</code>, so it can reach access logs for its short life; the <a href="../src/FluentCMS.Rendering/README.html">README</a> says what records it. What else the reviews of the package left, all additive or for later, is on <a href="https://github.com/fluentcms/FluentCMS/issues/4185">#4185</a>.</li>
 <li>The stylesheet of the admin's mockups under <code>admin/design/</code> is still the one of <code>FluentCMS.Components</code> 1.0.0; moving it needs the screenshot comparison its README describes (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
 <li>What a screen reader says for the reason of a locked box in a header of the roles grid was not checked; the library's screen reader pass (<a href="https://github.com/fluentcms/FluentCMS.Components/issues/99">fluentcms/FluentCMS.Components#99</a>) and its pass in Safari (<a href="https://github.com/fluentcms/FluentCMS.Components/issues/142">fluentcms/FluentCMS.Components#142</a>) are still open.</li>
 </ul>
+<h2 id="what-comes-next">What comes next</h2>
+<p>Approval workflows, for 1.3.0: stages for each content type, transitions for each role and a required stage before publishing, built as a first-party plugin on a publish gate in core (<a href="../decisions/0014-approval-workflows.html">decision record 0014</a>, <a href="https://github.com/fluentcms/FluentCMS/blob/main/ROADMAP.md#after-100">roadmap</a>).</p>
 
 </article>
 
