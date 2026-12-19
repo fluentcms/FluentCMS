@@ -96,7 +96,7 @@
 <p>These notes name the changes since 1.1.0: what to do when upgrading first, then what was added and what was fixed.</p>
 <h2 id="upgrading-from-110">Upgrading from 1.1.0</h2>
 <h3 id="database">Database</h3>
-<p>No migration of the system stream or of a plugin's stream changed since 1.1.0, so a database of 1.1.0 upgrades in place with nothing to apply.</p>
+<p>No migration of the system stream changed since 1.1.0. The media plugin's stream adds <code>AssetFrames</code>, in each of its three sets, which adds the nullable column <code>frames</code> to <code>cms_media_asset</code>; the host applies it at start, or <code>fluentcms migrate</code> does. The job <code>media.dimensions.backfill</code> then reads the frames of the images stored before, once per database, under the plugin's new value <code>media.dimensions.frames</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4199">#4199</a>).</p>
 <h3 id="hosts-plugins-and-admin-halves">Hosts, plugins and admin halves</h3>
 <ul>
 <li>Move every FluentCMS package of a host, the <code>fluentcms</code> tool of <code>.config/dotnet-tools.json</code> among them, to <code>1.2.0</code> at once, as for 1.1.0 (<a href="1.1.0.html#hosts-plugins-and-admin-halves">notes of 1.1.0</a>). Install the templates of the release with <code>dotnet new install FluentCMS.Templates@1.2.0</code>.</li>
@@ -130,6 +130,7 @@
 <ul>
 <li><code>fluentcms backup</code> of a running host on Windows could refuse with <code>FCMS3254</code> while SQLite deleted its <code>-wal</code> or <code>-shm</code> file (<a href="https://github.com/fluentcms/FluentCMS/issues/4162">#4162</a>). It could still refuse at times, since the guard read the status of the failed open after a call that can reset it (<a href="https://github.com/fluentcms/FluentCMS/issues/4195">#4195</a>).</li>
 <li>A job whose task ended at the instant of its cut-off could be dead-lettered instead of keeping its outcome (<a href="https://github.com/fluentcms/FluentCMS/issues/4162">#4162</a>).</li>
+<li>The media plugin records the frames of an image, so an animation whose frames together pass <code>maxSourcePixels</code> gets no <code>urls.sources</code> and no <code>urls.presets</code>, which the transform route refuses, and neither does a still image over it. A change to the media settings of a site, or to the instance's, evicts the Delivery copies of the media it shapes, where a copy kept its old sources until it expired. The items of <code>sources</code> in the media field's JSON schema require <code>url</code> and <code>width</code> and allow nothing else (<a href="https://github.com/fluentcms/FluentCMS/issues/4199">#4199</a>).</li>
 </ul>
 <h2 id="known-and-left">Known and left</h2>
 <ul>
