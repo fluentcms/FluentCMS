@@ -128,3 +128,50 @@ FluentCMS.Rendering.CmsHead.Translations.get -> System.Collections.Generic.IEnum
 FluentCMS.Rendering.CmsHead.Translations.set -> void
 FluentCMS.Rendering.RenderingOptions.TitleSuffix.get -> string?
 FluentCMS.Rendering.RenderingOptions.TitleSuffix.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper
+FluentCMS.Rendering.CmsHeadTagHelper.CmsHeadTagHelper() -> void
+FluentCMS.Rendering.CmsHeadTagHelper.Description.get -> string?
+FluentCMS.Rendering.CmsHeadTagHelper.Description.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.Entry.get -> FluentCMS.Client.Entry?
+FluentCMS.Rendering.CmsHeadTagHelper.Entry.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.Image.get -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.CmsHeadTagHelper.Image.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.Locale.get -> string?
+FluentCMS.Rendering.CmsHeadTagHelper.Locale.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.NoIndex.get -> bool
+FluentCMS.Rendering.CmsHeadTagHelper.NoIndex.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.OpenGraphType.get -> string?
+FluentCMS.Rendering.CmsHeadTagHelper.OpenGraphType.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.Path.get -> string?
+FluentCMS.Rendering.CmsHeadTagHelper.Path.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.Title.get -> string?
+FluentCMS.Rendering.CmsHeadTagHelper.Title.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.Translations.get -> System.Collections.Generic.IEnumerable<FluentCMS.Client.Entry!>?
+FluentCMS.Rendering.CmsHeadTagHelper.Translations.set -> void
+FluentCMS.Rendering.CmsHeadTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+FluentCMS.Rendering.CmsHeadTagHelper.ViewContext.set -> void
+FluentCMS.Rendering.CmsImageTagHelper
+FluentCMS.Rendering.CmsImageTagHelper.Alt.get -> string?
+FluentCMS.Rendering.CmsImageTagHelper.Alt.set -> void
+FluentCMS.Rendering.CmsImageTagHelper.CmsImageTagHelper() -> void
+FluentCMS.Rendering.CmsImageTagHelper.Image.get -> FluentCMS.Rendering.ImageAsset?
+FluentCMS.Rendering.CmsImageTagHelper.Image.set -> void
+FluentCMS.Rendering.CmsImageTagHelper.Preset.get -> string?
+FluentCMS.Rendering.CmsImageTagHelper.Preset.set -> void
+FluentCMS.Rendering.CmsImageTagHelper.Sizes.get -> string?
+FluentCMS.Rendering.CmsImageTagHelper.Sizes.set -> void
+FluentCMS.Rendering.CmsImageTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+FluentCMS.Rendering.CmsImageTagHelper.ViewContext.set -> void
+FluentCMS.Rendering.CmsRichTextTagHelper
+FluentCMS.Rendering.CmsRichTextTagHelper.CmsRichTextTagHelper() -> void
+FluentCMS.Rendering.CmsRichTextTagHelper.Options.get -> FluentCMS.Rendering.RichTextOptions?
+FluentCMS.Rendering.CmsRichTextTagHelper.Options.set -> void
+FluentCMS.Rendering.CmsRichTextTagHelper.References.get -> FluentCMS.Rendering.ResolvedReferences?
+FluentCMS.Rendering.CmsRichTextTagHelper.References.set -> void
+FluentCMS.Rendering.CmsRichTextTagHelper.Value.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.CmsRichTextTagHelper.Value.set -> void
+FluentCMS.Rendering.CmsRichTextTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+FluentCMS.Rendering.CmsRichTextTagHelper.ViewContext.set -> void
+override FluentCMS.Rendering.CmsHeadTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+override FluentCMS.Rendering.CmsImageTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+override FluentCMS.Rendering.CmsRichTextTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
