@@ -311,6 +311,15 @@ public class SitemapTests
             "User-agent: *\nDisallow: /drafts/preview\n\nSitemap: https://www.example.com/sitemap.xml\n");
     }
 
+    [Fact]
+    public async Task RobotsNamesNoSitemapThatTheAppDoesNotMap()
+    {
+        await using var site = await Site.StartAsync(new Delivery(), sitemap: false);
+
+        (await site.Http.GetStringAsync("/robots.txt", TestContext.Current.CancellationToken)).ShouldBe("User-agent: *\nDisallow: /fluentcms/preview\n");
+        (await site.StatusAsync("/sitemap.xml")).ShouldBe(HttpStatusCode.NotFound);
+    }
+
     [Theory]
     [InlineData(false, "User-agent: *\nDisallow: /\n\nSitemap: https://www.example.com/sitemap.xml\n")]
     [InlineData(true, "User-agent: *\nDisallow: /fluentcms/preview\nAllow: /\n\nSitemap: https://www.example.com/sitemap.xml\n")]
@@ -488,7 +497,8 @@ public class SitemapTests
             string environment = "Production",
             Dictionary<string, string?>? configuration = null,
             IOutputCacheStore? store = null,
-            TimeSpan? expire = null)
+            TimeSpan? expire = null,
+            bool sitemap = true)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
             builder.Configuration.Sources.Clear();
@@ -532,10 +542,13 @@ public class SitemapTests
                 app.UseOutputCache();
             }
 
-            var sitemap = app.MapFluentCmsSitemap();
-            if (expire is { } duration)
+            if (sitemap)
             {
-                sitemap.CacheOutput(policy => policy.Expire(duration));
+                var endpoints = app.MapFluentCmsSitemap();
+                if (expire is { } duration)
+                {
+                    endpoints.CacheOutput(policy => policy.Expire(duration));
+                }
             }
 
             app.MapFluentCmsRobots();

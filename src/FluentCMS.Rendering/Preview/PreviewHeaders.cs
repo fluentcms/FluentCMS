@@ -6,9 +6,9 @@ using Microsoft.Net.Http.Headers;
 
 namespace FluentCMS.Rendering;
 
-// The headers of a preview, on every answer to a request with the preview cookie or to the preview endpoints: an error
-// page, a static asset and a page of the output cache included. Set first in the pipeline and as the answer starts, after
-// whatever the app wrote, so a draft is never stored, indexed or framed by another origin.
+// The headers of a preview, on every answer to a request with a well-formed preview cookie or to the preview endpoints:
+// an error page, a static asset and a page of the output cache included. Set first in the pipeline and as the answer
+// starts, after whatever the app wrote, so a draft is never stored, indexed or framed by another origin.
 internal sealed class PreviewHeaders(PreviewMapped mapped, IOptions<RenderingOptions> options) : IStartupFilter
 {
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
@@ -32,7 +32,7 @@ internal sealed class PreviewHeaders(PreviewMapped mapped, IOptions<RenderingOpt
     };
 
     public static bool IsPreview(HttpRequest request, RenderingOptions options) =>
-        PreviewCookie.IsPresent(request) || request.Path.StartsWithSegments(options.Preview.Path);
+        PreviewCookie.IsPresent(request, options) || request.Path.StartsWithSegments(options.Preview.Path);
 
     // The app's own policy, if any, stays: a second Content-Security-Policy is enforced with it.
     public static void Apply(IHeaderDictionary headers, string adminOrigin)

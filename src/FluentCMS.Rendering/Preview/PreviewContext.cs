@@ -32,15 +32,9 @@ internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReade
     public async Task<T?> ReadDraftAsync<T>(ContentQuery? query = null, CancellationToken cancellationToken = default)
         where T : Entry
     {
-        if (Session is not { } current || accessor.HttpContext is not { } context
-            || typeof(T).GetCustomAttribute<ContentTypeAttribute>() is { } attribute && attribute.Name != current.Entry.Type)
-        {
-            return null;
-        }
-
-        // The draft shows only at its own path, which its route builds from the draft's fields; read once a request.
-        draftPath ??= DraftPathAsync(current, cancellationToken);
-        if (await draftPath is not { } path || PathString.FromUriComponent(path) != context.Request.Path)
+        if (Session is not { } current
+            || typeof(T).GetCustomAttribute<ContentTypeAttribute>() is { } attribute && attribute.Name != current.Entry.Type
+            || !await IsDraftPageAsync(cancellationToken))
         {
             return null;
         }
@@ -57,6 +51,19 @@ internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReade
         {
             return null;
         }
+    }
+
+    // The draft shows only at its own path, which its route builds from the draft's fields with the token, so a token the
+    // host refuses shows it nowhere; read once a request.
+    internal async Task<bool> IsDraftPageAsync(CancellationToken cancellationToken)
+    {
+        if (Session is not { } current || accessor.HttpContext is not { } context)
+        {
+            return false;
+        }
+
+        draftPath ??= DraftPathAsync(current, cancellationToken);
+        return await draftPath is { } path && PathString.FromUriComponent(path) == context.Request.Path;
     }
 
     // A route that gives no local path for the draft, such as after its slug was saved as one, shows no draft.
