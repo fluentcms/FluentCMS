@@ -94,7 +94,7 @@
 <h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
 
 <p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
-<p>This version holds the site's settings, renders rich text, images and the SEO head, serves the sitemap and robots, and previews drafts. The Razor tag helpers of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md">design</a> are added before 1.2.0 is released.</p>
+<p>This version holds the site's settings, renders rich text, images and the SEO head, with components and with <a href="#razor-pages-and-views">Razor tag helpers</a>, serves the sitemap and robots, and previews drafts.</p>
 <h2 id="the-site">The site</h2>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -238,6 +238,45 @@ app.MapFluentCmsPreview();
 <li><strong><code>Alt</code></strong> replaces the asset's alternative text, and <code>Alt=&quot;&quot;</code> marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.</li>
 <li><strong><code>Preset</code></strong> writes that preset's one URL, for a cropped aspect ratio, without <code>srcset</code>, <code>width</code> or <code>height</code>: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.</li>
 <li>The image is <code>loading=&quot;lazy&quot;</code> and <code>decoding=&quot;async&quot;</code>. Any other attribute is written on the <code>&lt;img&gt;</code>, and replaces the component's own of the same name.</li>
+</ul>
+<h2 id="razor-pages-and-views">Razor pages and views</h2>
+<p>Razor Pages and MVC views write the same markup with tag helpers, which render the components above:</p>
+<pre><code class="lang-cshtml">@using FluentCMS.Rendering
+@addTagHelper *, FluentCMS.Rendering
+
+&lt;cms-head title=&quot;@Model.Article.Title&quot; image=&quot;ImageAsset.From(Model.Article.Hero)&quot; entry=&quot;Model.Article&quot;
+          translations=&quot;Model.Translations&quot; open-graph-type=&quot;article&quot; /&gt;
+
+&lt;cms-img image=&quot;ImageAsset.From(Model.Article.Cover)&quot; sizes=&quot;50vw&quot; class=&quot;hero&quot; /&gt;
+&lt;cms-rich-text value=&quot;Model.Article.Body&quot; references=&quot;Model.References&quot; /&gt;
+</code></pre>
+<p>The two lines at the top can go in <code>_ViewImports.cshtml</code>. The app registers <code>AddRazorPages</code> or <code>AddControllersWithViews</code>, and <code>AddFluentCmsRendering</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Attributes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;cms-rich-text&gt;</code></td>
+<td><code>value</code>, <code>options</code>, <code>references</code></td>
+</tr>
+<tr>
+<td><code>&lt;cms-img&gt;</code></td>
+<td><code>image</code>, <code>sizes</code>, <code>alt</code>, <code>preset</code>, and any other attribute of the <code>&lt;img&gt;</code></td>
+</tr>
+<tr>
+<td><code>&lt;cms-head&gt;</code></td>
+<td><code>title</code>, <code>description</code>, <code>image</code>, <code>entry</code>, <code>translations</code>, <code>path</code>, <code>locale</code>, <code>no-index</code>, <code>open-graph-type</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The element</strong> is not written, so <code>&lt;cms-rich-text&gt;</code> and <code>&lt;cms-head&gt;</code> drop an attribute they do not list, such as a <code>class</code>: put it on an element around them.</li>
+<li><strong>Null values.</strong> Razor gives a string attribute an empty string where its <code>@</code> expression is null. An empty <code>sizes</code>, <code>path</code> or <code>open-graph-type</code> counts as not given, but an empty <code>alt</code> marks the image decorative, so for a text that may be missing write <code>alt=&quot;@(caption ?? Model.Article.Cover?.Alt)&quot;</code>.</li>
+<li><strong><code>&lt;cms-head&gt;</code></strong> writes the head where it stands, so put it inside <code>&lt;head&gt;</code>, in the layout or in a section of it, once for a page, and without a <code>&lt;title&gt;</code> of the layout's own when it has a <code>title</code>. It needs no <code>&lt;HeadOutlet /&gt;</code>.</li>
 </ul>
 <h2 id="sitemap-and-robots">Sitemap and robots</h2>
 <pre><code class="lang-csharp">builder.Services.AddHttpClient&lt;FluentCmsClient&gt;(http =&gt; { /* the host's address and a delivery key */ });

@@ -731,7 +731,7 @@ Source: [src/FluentCMS.Rendering/README.md](src/FluentCMS.Rendering/README.md)
 
 Renders [FluentCMS](https://github.com/fluentcms/FluentCMS) content in an ASP.NET Core frontend app that reads the Delivery API through `FluentCMS.Client`. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.
 
-This version holds the site's settings, renders rich text, images and the SEO head, serves the sitemap and robots, and previews drafts. The Razor tag helpers of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md) are added before 1.2.0 is released.
+This version holds the site's settings, renders rich text, images and the SEO head, with components and with [Razor tag helpers](src/FluentCMS.Rendering/README.md#razor-pages-and-views), serves the sitemap and robots, and previews drafts.
 
 ## The site
 
@@ -907,6 +907,33 @@ builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new U
 - **`Alt`** replaces the asset's alternative text, and `Alt=""` marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.
 - **`Preset`** writes that preset's one URL, for a cropped aspect ratio, without `srcset`, `width` or `height`: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.
 - The image is `loading="lazy"` and `decoding="async"`. Any other attribute is written on the `<img>`, and replaces the component's own of the same name.
+
+## Razor pages and views
+
+Razor Pages and MVC views write the same markup with tag helpers, which render the components above:
+
+```cshtml
+@using FluentCMS.Rendering
+@addTagHelper *, FluentCMS.Rendering
+
+<cms-head title="@Model.Article.Title" image="ImageAsset.From(Model.Article.Hero)" entry="Model.Article"
+          translations="Model.Translations" open-graph-type="article" />
+
+<cms-img image="ImageAsset.From(Model.Article.Cover)" sizes="50vw" class="hero" />
+<cms-rich-text value="Model.Article.Body" references="Model.References" />
+```
+
+The two lines at the top can go in `_ViewImports.cshtml`. The app registers `AddRazorPages` or `AddControllersWithViews`, and `AddFluentCmsRendering`.
+
+| Element | Attributes |
+| --- | --- |
+| `<cms-rich-text>` | `value`, `options`, `references` |
+| `<cms-img>` | `image`, `sizes`, `alt`, `preset`, and any other attribute of the `<img>` |
+| `<cms-head>` | `title`, `description`, `image`, `entry`, `translations`, `path`, `locale`, `no-index`, `open-graph-type` |
+
+- **The element** is not written, so `<cms-rich-text>` and `<cms-head>` drop an attribute they do not list, such as a `class`: put it on an element around them.
+- **Null values.** Razor gives a string attribute an empty string where its `@` expression is null. An empty `sizes`, `path` or `open-graph-type` counts as not given, but an empty `alt` marks the image decorative, so for a text that may be missing write `alt="@(caption ?? Model.Article.Cover?.Alt)"`.
+- **`<cms-head>`** writes the head where it stands, so put it inside `<head>`, in the layout or in a section of it, once for a page, and without a `<title>` of the layout's own when it has a `title`. It needs no `<HeadOutlet />`.
 
 ## Sitemap and robots
 
@@ -5811,6 +5838,7 @@ No migration of the system stream or of a plugin's stream changed since 1.1.0, s
 - `CmsRichText` gives an entry link the `href` of its route and draws a media node with `CmsImage`, from the references a page lists with `RichTextReferences.Find` and reads with `RichTextLoader`: one Delivery list read per type for the published entries, and the Delivery media route for each asset ([#4179](https://github.com/fluentcms/FluentCMS/issues/4179)). It renders nothing past 128 levels of nodes, drops a forbidden link scheme from options given to one use, and writes `data-entry-id` in core's form.
 - `FluentCMS.Rendering` serves a sitemap and robots with `MapFluentCmsSitemap` and `MapFluentCmsRobots`: the published entries of each route with `Sitemap` set, in each locale with `hreflang` alternates, split into an index past 50,000 URLs, and a `robots.txt` that names it ([#4182](https://github.com/fluentcms/FluentCMS/issues/4182)).
 - `CmsHead` of `FluentCMS.Rendering` writes the SEO head of a page from explicit parameters: title with `FluentCms:Rendering:TitleSuffix`, description, robots, canonical URL and `hreflang` alternates from the content routes, Open Graph and a Twitter card ([#4180](https://github.com/fluentcms/FluentCMS/issues/4180)).
+- `FluentCMS.Rendering` has the Razor tag helpers `<cms-rich-text>`, `<cms-img>` and `<cms-head>` for Razor Pages and MVC views, which render `CmsRichText`, `CmsImage` and `CmsHead` with their parameters as attributes ([#4183](https://github.com/fluentcms/FluentCMS/issues/4183)).
 - An administrator ends every session of a user or a member at once, with `DELETE /api/management/v1/users/{id}/sessions` and `DELETE /api/management/v1/members/{id}/sessions` and with "End all sessions" on the user and member pages of the admin; the account stays active, and a caller who ends its own keeps the session it calls with ([#4168](https://github.com/fluentcms/FluentCMS/issues/4168)).
 - The media plugin signs a ladder of widths for each image, so a frontend builds a `srcset` without the signing key: `urls.sources` of `GET /api/delivery/v1/media/{id}` and of a populated media field has a transform URL with `w` and `f=auto` for each width of the new site setting `responsiveWidths` (320, 640, 960, 1280 and 1920 by default) under the image's own width, and one at its own width ([#4174](https://github.com/fluentcms/FluentCMS/issues/4174)). In `FluentCMS.Sdk`, `MediaUrls` gains `Sources`, of the new `MediaSource`.
 - `MediaUrls` of `FluentCMS.Client` gains `Sources`, of the new `MediaSource`, and the `urls` of a populated asset in `@fluentcms/client` gain `sources`, so a frontend on either client reads the widths of a `srcset` ([#4175](https://github.com/fluentcms/FluentCMS/issues/4175)).
