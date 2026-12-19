@@ -1,4 +1,5 @@
 using FluentCMS.Core.Seeding;
+using FluentCMS.Core.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Core.Commands;
@@ -37,6 +38,13 @@ internal sealed class SeedCommand : HostCommand
         if (only is not null && !names.Contains(only, StringComparer.Ordinal))
         {
             throw new CommandException(CommandErrorCodes.UnknownSeeder, $"this host adds no seeder named '{only}'; its seeders are {string.Join(", ", names)}", CommandExitCodes.BadUsage);
+        }
+
+        // A command runs before any start, so a new database has no tables until it is migrated.
+        var pending = await context.Services.GetRequiredService<MigrationRunner>().GetPendingMigrationsAsync(cancellationToken);
+        if (pending.Count > 0)
+        {
+            throw new CommandException(CommandErrorCodes.MigrationsPending, $"{MigrateCommand.Count(pending.Count)} pending; run 'fluentcms migrate' to apply them, then seed");
         }
 
         var run = await runner.RunAsync(only, cancellationToken);

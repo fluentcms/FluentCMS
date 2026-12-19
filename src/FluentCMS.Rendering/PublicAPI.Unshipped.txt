@@ -3,7 +3,7 @@ FluentCMS.Rendering.CmsRichText
 FluentCMS.Rendering.CmsRichText.CmsRichText() -> void
 FluentCMS.Rendering.CmsRichText.Options.get -> FluentCMS.Rendering.RichTextOptions?
 FluentCMS.Rendering.CmsRichText.Options.set -> void
-FluentCMS.Rendering.CmsRichText.Value.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.CmsRichText.Value.get -> System.Text.Json.JsonElement?
 FluentCMS.Rendering.CmsRichText.Value.set -> void
 FluentCMS.Rendering.ContentRoute
 FluentCMS.Rendering.ContentRoute.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -106,6 +106,7 @@ FluentCMS.Rendering.RichTextReferences
 FluentCMS.Rendering.RichTextReferences.Entries.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlySet<System.Guid>!>!
 FluentCMS.Rendering.RichTextReferences.Media.get -> System.Collections.Generic.IReadOnlySet<System.Guid>!
 static FluentCMS.Rendering.RichTextReferences.Find(params System.Collections.Generic.IEnumerable<System.Text.Json.JsonElement>! values) -> FluentCMS.Rendering.RichTextReferences!
+static FluentCMS.Rendering.RichTextReferences.Find(params System.Collections.Generic.IEnumerable<System.Text.Json.JsonElement?>! values) -> FluentCMS.Rendering.RichTextReferences!
 FluentCMS.Rendering.CmsHead
 FluentCMS.Rendering.CmsHead.CmsHead() -> void
 FluentCMS.Rendering.CmsHead.Description.get -> string?
@@ -168,7 +169,7 @@ FluentCMS.Rendering.CmsRichTextTagHelper.Options.get -> FluentCMS.Rendering.Rich
 FluentCMS.Rendering.CmsRichTextTagHelper.Options.set -> void
 FluentCMS.Rendering.CmsRichTextTagHelper.References.get -> FluentCMS.Rendering.ResolvedReferences?
 FluentCMS.Rendering.CmsRichTextTagHelper.References.set -> void
-FluentCMS.Rendering.CmsRichTextTagHelper.Value.get -> System.Text.Json.JsonElement
+FluentCMS.Rendering.CmsRichTextTagHelper.Value.get -> System.Text.Json.JsonElement?
 FluentCMS.Rendering.CmsRichTextTagHelper.Value.set -> void
 FluentCMS.Rendering.CmsRichTextTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
 FluentCMS.Rendering.CmsRichTextTagHelper.ViewContext.set -> void

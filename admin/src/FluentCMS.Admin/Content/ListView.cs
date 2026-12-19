@@ -152,7 +152,7 @@ internal sealed class ListView
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     // fields= names the label, the slug under it and the shown columns, system members included, since a read with fields= has only what it
-    // names, and the pending schedules with the status; populate= names the relations among them, and the fields whose
+    // names with the id and locale, and the pending schedules with the status; populate= names the relations among them, and the fields whose
     // half's cell asks for it (ListCellAttribute.Populate), such as media, so that a page needs no read per row (spec 2.7). A list that shows nothing else still names
     // the id, since a read without fields= has every field. Under locale=all the engine lists each entry once by its row in the
     // first locale the caller may read, and answers every locale of it.

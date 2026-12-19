@@ -344,7 +344,7 @@ public class TagHelperTests
     }
 }
 
-public sealed record RichTextModel(JsonElement Value, RichTextOptions? Options, ResolvedReferences? References);
+public sealed record RichTextModel(JsonElement? Value, RichTextOptions? Options, ResolvedReferences? References);
 
 public sealed record ImageModel(ImageAsset? Image, string? Sizes = null, string? Alt = null, string? Preset = null, string? Class = null, string? Caption = null);
 
