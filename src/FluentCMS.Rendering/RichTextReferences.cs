@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace FluentCMS.Rendering;
@@ -16,7 +17,9 @@ public sealed class RichTextReferences
 
     public IReadOnlySet<Guid> Media { get; }
 
-    // Several values at once, such as every rich text field of a page, are read with one load.
+    // Several values at once, such as every rich text field of a page, are read with one load. Preferred, so that Find() of
+    // no value is not ambiguous with the overload below.
+    [OverloadResolutionPriority(1)]
     public static RichTextReferences Find(params IEnumerable<JsonElement> values)
     {
         ArgumentNullException.ThrowIfNull(values);

@@ -65,6 +65,8 @@ public partial class CmsRichTextTests
         (await RenderAsync(body)).ShouldContain("link");
         RichTextReferences.Find(summary).Entries.ShouldBeEmpty();
         RichTextReferences.Find(body, summary).Entries["article"].ShouldBe([entry]);
+        RichTextReferences.Find().Entries.ShouldBeEmpty();
+        RichTextReferences.Find(new List<JsonElement> { body!.Value }).Entries["article"].ShouldBe([entry]);
     }
 
     [Fact]

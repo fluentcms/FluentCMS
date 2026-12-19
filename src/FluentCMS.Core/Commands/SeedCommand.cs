@@ -40,11 +40,11 @@ internal sealed class SeedCommand : HostCommand
             throw new CommandException(CommandErrorCodes.UnknownSeeder, $"this host adds no seeder named '{only}'; its seeders are {string.Join(", ", names)}", CommandExitCodes.BadUsage);
         }
 
-        // A command runs before the start that migrates, so a new database has no tables until 'fluentcms migrate' or a start.
+        // A command runs before any start, so a new database has no tables until it is migrated.
         var pending = await context.Services.GetRequiredService<MigrationRunner>().GetPendingMigrationsAsync(cancellationToken);
         if (pending.Count > 0)
         {
-            throw new CommandException(CommandErrorCodes.MigrationsPending, $"{MigrateCommand.Count(pending.Count)} pending; run 'fluentcms migrate' to apply them, or start the host, which migrates and seeds");
+            throw new CommandException(CommandErrorCodes.MigrationsPending, $"{MigrateCommand.Count(pending.Count)} pending; run 'fluentcms migrate' to apply them, then seed");
         }
 
         var run = await runner.RunAsync(only, cancellationToken);
