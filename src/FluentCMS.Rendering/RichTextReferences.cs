@@ -34,6 +34,14 @@ public sealed class RichTextReferences
         return new(entries.ToDictionary(pair => pair.Key, IReadOnlySet<Guid> (pair) => pair.Value, StringComparer.Ordinal), media);
     }
 
+    // The fields of a generated class, whose rich text is null when empty.
+    public static RichTextReferences Find(params IEnumerable<JsonElement?> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        return Find(values.OfType<JsonElement>());
+    }
+
     // As CmsRichText walks the value: what it would not render past the depth limit is not a reference either.
     private static void Visit(JsonElement node, int depth, Dictionary<string, HashSet<Guid>> entries, HashSet<Guid> media)
     {

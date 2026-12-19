@@ -158,7 +158,7 @@ public sealed class EntrySchedulesTests(ManagementFixture fixture) : IClassFixtu
         await ScheduleAsync(id, "unpublish", withdrawn);
 
         var selected = await fixture.GetAsync($"page/{id}?fields=title,scheduledUnpublishAt");
-        selected.Json.AsObject().Select(pair => pair.Key).ShouldBe(["id", "title", "scheduledUnpublishAt"], ignoreOrder: true);
+        selected.Json.AsObject().Select(pair => pair.Key).ShouldBe(["id", "locale", "title", "scheduledUnpublishAt"], ignoreOrder: true);
         selected.Json["scheduledUnpublishAt"]!.GetValue<string>().ShouldBe(withdrawn);
 
         var read = (await fixture.GetAsync($"page/{id}")).Json.AsObject();

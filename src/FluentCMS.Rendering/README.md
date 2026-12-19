@@ -91,7 +91,7 @@ The template of a type that is not localized, the default of the SDK, has no `{l
 
 ## Rich text
 
-`CmsRichText` renders a rich text value as the Delivery API returns it, the stored JSON document, as a `JsonElement`:
+`CmsRichText` renders a rich text value as the Delivery API returns it, the stored JSON document, as a `JsonElement`. The `JsonElement?` of a class made by `fluentcms generate csharp` is taken as it is, and null renders nothing; `RichTextReferences.Find` and `<cms-rich-text>` take it too:
 
 ```razor
 <CmsRichText Value="article.Body" />

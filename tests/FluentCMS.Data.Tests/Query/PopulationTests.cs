@@ -100,7 +100,7 @@ public sealed class PopulationTests : IDisposable
         managed.Keys.Take(9).ShouldBe(["id", "status", "locale", "version", "createdAt", "updatedAt", "publishedAt", "scheduledPublishAt", "scheduledUnpublishAt"]);
         managed["scheduledPublishAt"].ShouldBeNull();
         managed["scheduledUnpublishAt"].ShouldBe(at);
-        selected.Keys.ShouldBe(["id", "scheduledUnpublishAt", "title"], ignoreOrder: true);
+        selected.Keys.ShouldBe(["id", "locale", "scheduledUnpublishAt", "title"], ignoreOrder: true);
     }
 
     [Fact]
@@ -443,11 +443,11 @@ public sealed class PopulationTests : IDisposable
     }
 
     [Fact]
-    public async Task FieldSelectionKeepsTheIdAndWhatIsNamed()
+    public async Task FieldSelectionKeepsTheIdTheLocaleAndWhatIsNamed()
     {
         var entry = await Entry("fields=title,seo.metaTitle,publishedAt");
 
-        entry.Keys.ShouldBe(["id", "publishedAt", "title", "seo"]);
+        entry.Keys.ShouldBe(["id", "locale", "publishedAt", "title", "seo"]);
         Doc(entry["seo"]).Keys.ShouldBe(["metaTitle"]);
     }
 
@@ -456,7 +456,7 @@ public sealed class PopulationTests : IDisposable
     {
         var entry = await Entry("fields=title,author.name,tags&populate=author,tags");
 
-        entry.Keys.ShouldBe(["id", "title", "author", "tags"]);
+        entry.Keys.ShouldBe(["id", "locale", "title", "author", "tags"]);
         Doc(entry["author"]).Keys.ShouldBe(["id", "type", "name"]);
         entry["tags"].ShouldBeAssignableTo<IReadOnlyList<ContentDocument>>()![0].Keys.ShouldBe(["id", "type", "name"]);
     }

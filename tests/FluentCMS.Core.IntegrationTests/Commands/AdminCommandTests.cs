@@ -368,6 +368,30 @@ public sealed class AdminCommandTests(AdminCommandFixture fixture) : IClassFixtu
         fixture.Probe.Seeded.ShouldBe(1);
     }
 
+    // A command runs before the host starts, which is when it migrates, so a new database has no tables yet (#4203).
+    [Fact]
+    public async Task SeedOnADatabaseThatIsNotMigratedAsksForTheMigrations()
+    {
+        var probe = new JobProbe();
+        await using var host = new FluentCmsTestHost()
+            .WithServices(services => services.AddSingleton(probe))
+            .Configure(cms => cms.Seeding.Add<ProbeSeeder>());
+
+        var refused = await host.RunCommandAsync("seed");
+
+        refused.ExitCode.ShouldBe(1, refused.Output);
+        refused.Error.ShouldStartWith("FCMS3303: ");
+        refused.Error.ShouldContain("run 'fluentcms migrate'");
+        probe.Seeded.ShouldBe(0);
+
+        var migrated = await host.RunCommandAsync("migrate");
+        migrated.ExitCode.ShouldBe(0, migrated.Error);
+        var seeded = await host.RunCommandAsync("seed");
+        seeded.ExitCode.ShouldBe(0, seeded.Error);
+        seeded.Output.ShouldContain($"Applied {ProbeSeeder.SeederName} at version 1.");
+        probe.Seeded.ShouldBe(1);
+    }
+
     private Task<TestCommandResult> RunAsync(params string[] args) => RunAsync(CommandInput.None, args);
 
     private async Task<TestCommandResult> RunAsync(CommandInput input, params string[] args)

@@ -100,7 +100,10 @@ internal sealed class EntryPlan
         List<OutputNode> nodes = [];
         foreach (var system in SystemField.Fields)
         {
-            var wanted = select.Whole ? isRoot && (system.Default || select.EverySystemField) : select.Includes(system.Name);
+            // A selection keeps the locale of the entry beside its id, which a frontend needs for its alternates (#4203).
+            var wanted = select.Whole
+                ? isRoot && (system.Default || select.EverySystemField)
+                : select.Includes(system.Name) || (isRoot && system.Name == "locale");
             if (wanted && system.Name != "id" && (query.Management || !system.Management) && query.Access.CanReadField(type, system.Name))
             {
                 nodes.Add(new ValueOutput(system.Name, AddColumn(system.ReadFrom(row, query.State)), value => value));

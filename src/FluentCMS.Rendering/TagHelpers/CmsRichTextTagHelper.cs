@@ -9,7 +9,7 @@ namespace FluentCMS.Rendering;
 [HtmlTargetElement("cms-rich-text")]
 public sealed class CmsRichTextTagHelper : TagHelper
 {
-    public JsonElement Value { get; set; }
+    public JsonElement? Value { get; set; }
 
     public RichTextOptions? Options { get; set; }
 

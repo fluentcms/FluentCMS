@@ -136,7 +136,8 @@ public sealed class FallbackTests : IDisposable
     {
         var entry = (await ReadAsync("locale=fr-CA&fields=title")).Single();
 
-        entry.Keys.ShouldBe(["id", "title"]);
+        entry.Keys.ShouldBe(["id", "locale", "title"]);
+        entry["locale"].ShouldBe("fr-CA");
     }
 
     [Fact]

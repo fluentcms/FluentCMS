@@ -92,7 +92,7 @@ public sealed class DeliveryApiTests(DeliveryFixture fixture) : IClassFixture<De
     public async Task FieldsSelectAndPopulateInlines()
     {
         var (_, selected) = await fixture.GetAsync("article?fields=title,slug");
-        Item(selected, Welcome).AsObject().Select(pair => pair.Key).ShouldBe(["id", "title", "slug"]);
+        Item(selected, Welcome).AsObject().Select(pair => pair.Key).ShouldBe(["id", "locale", "title", "slug"]);
 
         var (_, populated) = await fixture.GetAsync("article?populate=author,tags");
         var welcome = Item(populated, Welcome);
@@ -128,6 +128,19 @@ public sealed class DeliveryApiTests(DeliveryFixture fixture) : IClassFixture<De
 
         status.ShouldBe(HttpStatusCode.OK);
         byId["title"]!.GetValue<string>().ShouldBe("Welcome to FluentCMS");
+    }
+
+    [Fact]
+    public async Task ASelectionKeepsTheLocaleOfTheEntry()
+    {
+        var (_, list) = await fixture.GetAsync("article?locale=fr&fields=slug");
+        var id = list["items"]![0]!["id"]!.GetValue<string>();
+        var (_, byId) = await fixture.GetAsync($"article/{id}?locale=fr&fields=slug");
+        var (_, bySlug) = await fixture.GetAsync($"article/by/slug/{Welcome}?fields=title");
+
+        list["items"]!.AsArray().ShouldAllBe(item => item!["locale"]!.GetValue<string>() == "fr");
+        byId["locale"]!.GetValue<string>().ShouldBe("fr");
+        bySlug["locale"]!.GetValue<string>().ShouldBe("en");
     }
 
     // by/ checks the field before the query runs, so publishedOn's bad date is never parsed, and a field the principal
@@ -261,7 +274,7 @@ public sealed class DeliveryApiTests(DeliveryFixture fixture) : IClassFixture<De
         var (_, selected) = await fixture.GetAsync("article?locale=all&fields=title");
         selected["items"]!.AsArray()
             .SelectMany(item => item!["locales"]!.AsObject().Select(pair => pair.Value!))
-            .ShouldAllBe(entry => entry.AsObject().Count == 2 && entry.AsObject().ContainsKey("id") && entry.AsObject().ContainsKey("title"));
+            .ShouldAllBe(entry => entry.AsObject().Count == 3 && entry.AsObject().ContainsKey("id") && entry.AsObject().ContainsKey("locale") && entry.AsObject().ContainsKey("title"));
     }
 
     [Fact]

@@ -49,6 +49,24 @@ public partial class CmsRichTextTests
         Canonical(html).ShouldBe(Canonical(Core($"{document}.resolved.html")));
     }
 
+    // A generated class types rich text as JsonElement?, null for an empty field.
+    [Fact]
+    public async Task ANullValueRendersNothingAndRefersToNothing()
+    {
+        var entry = Guid.NewGuid();
+        JsonElement? body = Json($$$"""
+            {"type":"doc","content":[{"type":"paragraph","content":[
+              {"type":"text","marks":[{"type":"entryLink","attrs":{"entryType":"article","entryId":"{{{entry}}}"}}],"text":"link"}
+            ]}]}
+            """);
+        JsonElement? summary = null;
+
+        (await RenderAsync(summary)).ShouldBeEmpty();
+        (await RenderAsync(body)).ShouldContain("link");
+        RichTextReferences.Find(summary).Entries.ShouldBeEmpty();
+        RichTextReferences.Find(body, summary).Entries["article"].ShouldBe([entry]);
+    }
+
     [Fact]
     public async Task EncodesTextAndAttributes()
     {
@@ -389,7 +407,7 @@ public partial class CmsRichTextTests
     private static JsonElement Linked(string href) =>
         Json($$$"""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","marks":[{"type":"link","attrs":{"href":{{{JsonSerializer.Serialize(href)}}}}}],"text":"text"}]}]}""");
 
-    internal static async Task<string> RenderAsync(JsonElement value, RichTextOptions? options = null, Action<RenderingOptions>? configure = null, ResolvedReferences? references = null)
+    internal static async Task<string> RenderAsync(JsonElement? value, RichTextOptions? options = null, Action<RenderingOptions>? configure = null, ResolvedReferences? references = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
