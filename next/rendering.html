@@ -234,7 +234,7 @@ else
     &lt;article&gt;
         &lt;h1&gt;@article.Title&lt;/h1&gt;
         &lt;CmsImage Image=&quot;ImageAsset.From(article.Hero)&quot; Sizes=&quot;(min-width: 60rem) 60rem, 100vw&quot; loading=&quot;eager&quot; /&gt;
-        &lt;CmsRichText Value=&quot;article.Body.GetValueOrDefault()&quot; References=&quot;references&quot; /&gt;
+        &lt;CmsRichText Value=&quot;article.Body&quot; References=&quot;references&quot; /&gt;
     &lt;/article&gt;
 }
 
@@ -266,7 +266,7 @@ else
             return;
         }
 
-        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body.GetValueOrDefault()), Locale);
+        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body), Locale);
 
         foreach (var other in Site.Value.Locales.Where(locale =&gt; locale != Locale))
         {
@@ -281,7 +281,7 @@ else
     }
 }
 </code></pre>
-<p><code>fluentcms generate csharp</code> types a rich text field as <code>JsonElement?</code>, and <code>CmsRichText</code> and <code>RichTextReferences.Find</code> take a <code>JsonElement</code>, so the page passes <code>GetValueOrDefault()</code>, which renders nothing for an empty field. The page uses <code>@inject IOptions&lt;RenderingOptions&gt;</code>, so <code>_Imports.razor</code> also has <code>@using Microsoft.Extensions.Options</code>.</p>
+<p><code>fluentcms generate csharp</code> types a rich text field as <code>JsonElement?</code>, which <code>CmsRichText</code> and <code>RichTextReferences.Find</code> take as it is; an empty field renders nothing. The page uses <code>@inject IOptions&lt;RenderingOptions&gt;</code>, so <code>_Imports.razor</code> also has <code>@using Microsoft.Extensions.Options</code>.</p>
 <h2 id="rich-text">Rich text</h2>
 <p><code>CmsRichText</code> renders a rich text value from the JSON the Delivery API returns, with the elements FluentCMS's own renderer writes: paragraphs, headings, lists, block quotes, code blocks, rules, line breaks, images, and the marks bold, italic, underline, strike, code and links. Nothing the document holds is written as markup: text and attributes are encoded, and a link's URL passes the host's rule, with the schemes of <code>FluentCms:Rendering:RichText:LinkSchemes</code> (<code>http</code>, <code>https</code>, <code>mailto</code> and <code>tel</code> by default). A link that fails keeps its text, and a link that opens a new tab gets <code>rel=&quot;noopener noreferrer&quot;</code>. A node of a type this version does not know renders its children, so content of a newer host still renders.</p>
 <p>The app shapes the output with components and classes:</p>
@@ -357,7 +357,7 @@ else
 <p>A page with no entry gives a path and its locale:</p>
 <pre><code class="lang-razor">&lt;CmsHead Title=&quot;Blog&quot; Path=&quot;@($&quot;/{Locale}/blog&quot;)&quot; Locale=&quot;@Locale&quot; /&gt;
 </code></pre>
-<p>Read the entry and its translations whole, without <code>Fields</code>: a read with <code>Fields</code> answers no <code>locale</code>, so the head can tell neither the page's locale nor which translation is which, and writes no alternates. Blazor keeps one <code>HeadContent</code> for a page, so a second one on the same page replaces the head; put elements every page shares in the root's <code>&lt;head&gt;</code>.</p>
+<p>The entry and its translations may be read with <code>Fields</code> that name the route's fields: such a read still has the entry's <code>locale</code>, by which the head tells the page's locale and which translation is which. Blazor keeps one <code>HeadContent</code> for a page, so a second one on the same page replaces the head; put elements every page shares in the root's <code>&lt;head&gt;</code>.</p>
 <h2 id="preview-drafts">Preview drafts</h2>
 <p>The admin shows a draft in a frame of the site. The start endpoint proves the admin's preview token by reading the draft with it, keeps the token in a cookie and redirects to the draft's route; the page then reads the draft with <code>IPreviewContext</code>.</p>
 <p>In the CMS host and its admin:</p>
@@ -428,7 +428,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
             return NotFound();
         }
 
-        References = await loader.LoadAsync(RichTextReferences.Find(Article.Body.GetValueOrDefault()), locale);
+        References = await loader.LoadAsync(RichTextReferences.Find(Article.Body), locale);
         return Page();
     }
 }
@@ -447,7 +447,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
     &lt;article&gt;
         &lt;h1&gt;@Model.Article.Title&lt;/h1&gt;
         &lt;cms-img image=&quot;ImageAsset.From(Model.Article.Hero)&quot; sizes=&quot;(min-width: 60rem) 60rem, 100vw&quot; class=&quot;hero&quot; /&gt;
-        &lt;cms-rich-text value=&quot;Model.Article.Body.GetValueOrDefault()&quot; references=&quot;Model.References&quot; /&gt;
+        &lt;cms-rich-text value=&quot;Model.Article.Body&quot; references=&quot;Model.References&quot; /&gt;
     &lt;/article&gt;
 &lt;/body&gt;
 &lt;/html&gt;

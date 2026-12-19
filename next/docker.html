@@ -396,7 +396,7 @@ docker start fluentcms
 </tr>
 <tr>
 <td><code>fluentcms seed [--name &lt;seeder&gt;]</code></td>
-<td>runs the seeders that are not applied at their version</td>
+<td>runs the seeders that are not applied at their version; on a database with a pending migration, such as a new one, it refuses (<code>FCMS3303</code>) until the database is migrated</td>
 </tr>
 <tr>
 <td><code>fluentcms settings reprotect</code></td>

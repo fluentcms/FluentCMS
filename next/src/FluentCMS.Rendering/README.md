@@ -91,7 +91,7 @@ The template of a type that is not localized, the default of the SDK, has no `{l
 
 ## Rich text
 
-`CmsRichText` renders a rich text value as the Delivery API returns it, the stored JSON document, as a `JsonElement`:
+`CmsRichText` renders a rich text value as the Delivery API returns it, the stored JSON document, as a `JsonElement`. The `JsonElement?` of a class made by `fluentcms generate csharp` is taken as it is, and null renders nothing; `RichTextReferences.Find` and `<cms-rich-text>` take it too:
 
 ```razor
 <CmsRichText Value="article.Body" />
@@ -252,7 +252,7 @@ app.MapFluentCmsRobots();
 - **Title** is followed by `FluentCms:Rendering:TitleSuffix`, such as `" | Example"`, in `<title>`; `og:title` has no suffix.
 - **Canonical** is `Origin` and the path the route of `Entry` gives, or `Path` where the page has no routed entry or wants another one. `Origin` has no path, so a site under a base path such as `/shop` includes it in the paths its routes give and in `Path`. An entry with an empty field of its route has none. The type is the `[ContentType]` of the entry's class, and it needs a route.
 - **Alternates.** `Translations` are the same entry read in the other locales of the site, which costs the page one read for each locale. They are written as the sitemap writes them: when the entry has more than one address, with `x-default` for the default locale. A translation whose route field was read from a fallback locale is left out, which the classes of `fluentcms generate csharp` tell by their `Fallbacks`.
-- **`Locale`** is the locale of the page where the entry does not say it: a page with no entry, or a type that is not localized, whose alternates are every locale of the site. A route field must be read for the alternates and the canonical URL, and a read with `Fields` answers no `locale`, by which the head tells the page's locale and matches each translation to its own, so read the entry and its translations without `Fields`. With several locales, an entry of a type that is not localized and no `Locale` has a canonical URL only when the route gives every locale the same path; otherwise neither it nor the alternates are written.
+- **`Locale`** is the locale of the page where the entry does not say it: a page with no entry, or a type that is not localized, whose alternates are every locale of the site. A route field must be read for the alternates and the canonical URL, so keep it in the `Fields` of the read; a read with `Fields` still answers the entry's `locale`, by which the head tells the page's locale and matches each translation to its own. With several locales, an entry of a type that is not localized and no `Locale` has a canonical URL only when the route gives every locale the same path; otherwise neither it nor the alternates are written.
 - **`Image`** is drawn from its source nearest 1200 pixels wide.
 - **`NoIndex`** writes `<meta name="robots" content="noindex">`, which a [draft preview](#draft-preview) always has.
 - Blazor keeps the head of one `HeadContent` of a page, so another on the same page takes the place of this one. Put head elements of every page in the root's `<head>`.

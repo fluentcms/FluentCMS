@@ -900,7 +900,7 @@ else
     <article>
         <h1>@article.Title</h1>
         <CmsImage Image="ImageAsset.From(article.Hero)" Sizes="(min-width: 60rem) 60rem, 100vw" loading="eager" />
-        <CmsRichText Value="article.Body.GetValueOrDefault()" References="references" />
+        <CmsRichText Value="article.Body" References="references" />
     </article>
 }
 
@@ -932,7 +932,7 @@ else
             return;
         }
 
-        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body.GetValueOrDefault()), Locale);
+        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body), Locale);
 
         foreach (var other in Site.Value.Locales.Where(locale => locale != Locale))
         {
@@ -948,7 +948,7 @@ else
 }
 ```
 
-`fluentcms generate csharp` types a rich text field as `JsonElement?`, and `CmsRichText` and `RichTextReferences.Find` take a `JsonElement`, so the page passes `GetValueOrDefault()`, which renders nothing for an empty field. The page uses `@inject IOptions<RenderingOptions>`, so `_Imports.razor` also has `@using Microsoft.Extensions.Options`.
+`fluentcms generate csharp` types a rich text field as `JsonElement?`, which `CmsRichText` and `RichTextReferences.Find` take as it is; an empty field renders nothing. The page uses `@inject IOptions<RenderingOptions>`, so `_Imports.razor` also has `@using Microsoft.Extensions.Options`.
 
 ## Rich text
 
@@ -1041,7 +1041,7 @@ A page with no entry gives a path and its locale:
 <CmsHead Title="Blog" Path="@($"/{Locale}/blog")" Locale="@Locale" />
 ```
 
-Read the entry and its translations whole, without `Fields`: a read with `Fields` answers no `locale`, so the head can tell neither the page's locale nor which translation is which, and writes no alternates. Blazor keeps one `HeadContent` for a page, so a second one on the same page replaces the head; put elements every page shares in the root's `<head>`.
+The entry and its translations may be read with `Fields` that name the route's fields: such a read still has the entry's `locale`, by which the head tells the page's locale and which translation is which. Blazor keeps one `HeadContent` for a page, so a second one on the same page replaces the head; put elements every page shares in the root's `<head>`.
 
 ## Preview drafts
 
@@ -1128,7 +1128,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
             return NotFound();
         }
 
-        References = await loader.LoadAsync(RichTextReferences.Find(Article.Body.GetValueOrDefault()), locale);
+        References = await loader.LoadAsync(RichTextReferences.Find(Article.Body), locale);
         return Page();
     }
 }
@@ -1149,7 +1149,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
     <article>
         <h1>@Model.Article.Title</h1>
         <cms-img image="ImageAsset.From(Model.Article.Hero)" sizes="(min-width: 60rem) 60rem, 100vw" class="hero" />
-        <cms-rich-text value="Model.Article.Body.GetValueOrDefault()" references="Model.References" />
+        <cms-rich-text value="Model.Article.Body" references="Model.References" />
     </article>
 </body>
 </html>
@@ -1284,7 +1284,7 @@ The template of a type that is not localized, the default of the SDK, has no `{l
 
 ## Rich text
 
-`CmsRichText` renders a rich text value as the Delivery API returns it, the stored JSON document, as a `JsonElement`:
+`CmsRichText` renders a rich text value as the Delivery API returns it, the stored JSON document, as a `JsonElement`. The `JsonElement?` of a class made by `fluentcms generate csharp` is taken as it is, and null renders nothing; `RichTextReferences.Find` and `<cms-rich-text>` take it too:
 
 ```razor
 <CmsRichText Value="article.Body" />
@@ -1445,7 +1445,7 @@ app.MapFluentCmsRobots();
 - **Title** is followed by `FluentCms:Rendering:TitleSuffix`, such as `" | Example"`, in `<title>`; `og:title` has no suffix.
 - **Canonical** is `Origin` and the path the route of `Entry` gives, or `Path` where the page has no routed entry or wants another one. `Origin` has no path, so a site under a base path such as `/shop` includes it in the paths its routes give and in `Path`. An entry with an empty field of its route has none. The type is the `[ContentType]` of the entry's class, and it needs a route.
 - **Alternates.** `Translations` are the same entry read in the other locales of the site, which costs the page one read for each locale. They are written as the sitemap writes them: when the entry has more than one address, with `x-default` for the default locale. A translation whose route field was read from a fallback locale is left out, which the classes of `fluentcms generate csharp` tell by their `Fallbacks`.
-- **`Locale`** is the locale of the page where the entry does not say it: a page with no entry, or a type that is not localized, whose alternates are every locale of the site. A route field must be read for the alternates and the canonical URL, and a read with `Fields` answers no `locale`, by which the head tells the page's locale and matches each translation to its own, so read the entry and its translations without `Fields`. With several locales, an entry of a type that is not localized and no `Locale` has a canonical URL only when the route gives every locale the same path; otherwise neither it nor the alternates are written.
+- **`Locale`** is the locale of the page where the entry does not say it: a page with no entry, or a type that is not localized, whose alternates are every locale of the site. A route field must be read for the alternates and the canonical URL, so keep it in the `Fields` of the read; a read with `Fields` still answers the entry's `locale`, by which the head tells the page's locale and matches each translation to its own. With several locales, an entry of a type that is not localized and no `Locale` has a canonical URL only when the route gives every locale the same path; otherwise neither it nor the alternates are written.
 - **`Image`** is drawn from its source nearest 1200 pixels wide.
 - **`NoIndex`** writes `<meta name="robots" content="noindex">`, which a [draft preview](src/FluentCMS.Rendering/README.md#draft-preview) always has.
 - Blazor keeps the head of one `HeadContent` of a page, so another on the same page takes the place of this one. Put head elements of every page in the root's `<head>`.
@@ -4229,7 +4229,7 @@ The same image runs the commands that administer the instance, as the system, wi
 | `fluentcms user add-role --email <address> --role <name> [--site <slug>]` | gives a role |
 | `fluentcms jobs list [--queue <name>] [--status <status>]`, `fluentcms jobs retry <id>` | lists the newest jobs, queues a dead-lettered one again |
 | `fluentcms jobs run <name> [--inline]` | queues a run of a recurring job, or runs it in the command's process with one attempt |
-| `fluentcms seed [--name <seeder>]` | runs the seeders that are not applied at their version |
+| `fluentcms seed [--name <seeder>]` | runs the seeders that are not applied at their version; on a database with a pending migration, such as a new one, it refuses (`FCMS3303`) until the database is migrated |
 | `fluentcms settings reprotect` | protects every stored secret setting again under the default key of the key ring and names that key's id, before an older ring key or certificate is retired (see [before production](docker.md#before-production)); a row it cannot unprotect and a protected value under a key the class does not read as a secret are left as they are and named (`FCMS3308`), and every row of an area no settings class registers is left with every value unchanged and named, failing only when it still needs an older key |
 | `fluentcms settings remove-area <area> [--yes]` | lists the stored rows of a settings area no settings class registers, by scope and never a value, and removes them with `--yes`, so that `settings reprotect` no longer names them; changes nothing without `--yes` (`FCMS3393`), refuses a registered area (`FCMS3392`) and rolls back when the rows changed in between (`FCMS3394`); read the listing first, since a plugin that is only not loaded looks the same as a removed one (see [replacing the key ring certificate](host-configuration.md#replacing-the-key-ring-certificate)) |
 | `fluentcms clients list-stale`, `fluentcms clients remove-stale <client-id> [--yes]` | lists the OAuth clients the host registered from `FluentCms:Clients` and no longer lists, such as the admin's client under an old `AdminClientId`, and removes one with its sessions, consents and tokens with `--yes`; changes nothing without `--yes` (`FCMS3398`) and refuses a client the configuration lists (`FCMS3395`) or one registered some other way (`FCMS3397`) (see [authorization server](host-configuration.md#authorization-server)) |
@@ -6308,6 +6308,7 @@ No migration of the system stream changed since 1.1.0. The media plugin's stream
 - **Draft preview.** `MapFluentCmsPreview` maps the start and exit endpoints that a type's preview template points to. The start proves the admin's preview token by reading the draft, keeps it in a partitioned `HttpOnly` cookie for the token's remaining life and redirects to the draft's route; `IPreviewContext` reads the draft for the page at that route. A preview answer is never cached, indexed or framed by an origin other than `FluentCms:Rendering:Preview:AdminOrigin`, and `PreviewBridge` speaks the admin's `fluentcms-preview` protocol ([#4181](https://github.com/fluentcms/FluentCMS/issues/4181)).
 - **Sitemap and robots.** `MapFluentCmsSitemap` serves the published entries of each route with `Sitemap` set, in each locale with `hreflang` alternates, split into an index past 50,000 URLs and kept in the output cache under tags; `MapFluentCmsRobots` serves a `robots.txt` that names it when it is mapped ([#4182](https://github.com/fluentcms/FluentCMS/issues/4182)).
 - **Tag helpers.** `<cms-rich-text>`, `<cms-img>` and `<cms-head>` render the components in Razor Pages and MVC views, with their parameters as attributes ([#4183](https://github.com/fluentcms/FluentCMS/issues/4183)).
+- **Generated classes and selections.** `CmsRichText.Value`, `<cms-rich-text value>` and `RichTextReferences.Find` take the `JsonElement?` that `fluentcms generate csharp` gives a rich text field, and a null value renders nothing. A Delivery or Management read with `fields` keeps the `locale` of each entry beside its `id`, whatever it names, where it answered only the fields named and `id`, so `CmsHead` finds the alternates of translations read with `Fields`; a populated entry is unchanged ([#4203](https://github.com/fluentcms/FluentCMS/issues/4203)).
 - **Tested on a real host.** The rich text loader, the sitemap and preview are tested against a real host, and four behaviours of the package changed before its API froze: `robots.txt` names the sitemap only where `MapFluentCmsSitemap` is mapped, the preview start answers 500 and logs the type, rather than "token refused", for a read the host refuses for the app's own query, `PreviewBridge` writes nothing outside the draft's page, and a preview cookie that is not of the start's shape neither skips the output cache nor changes the headers ([#4198](https://github.com/fluentcms/FluentCMS/issues/4198)).
 
 What the package leaves out of 1.2.0, such as several sites in one app, Blazor WebAssembly, block list components and live preview, is listed in the [limits of the guide](rendering.md#limits). `fluentcms/starter-blazor` moves to the package, and `fluentcms/starter-nextjs` to `urls.sources`, in their own repositories after this release.
@@ -6328,6 +6329,7 @@ What the package leaves out of 1.2.0, such as several sites in one app, Blazor W
 
 ### Storage, plugins and tools
 
+- `fluentcms seed` on a new database, before `fluentcms migrate` or the first start, failed with `FCMS3302` on a missing table. It now refuses with `FCMS3303` and asks for `fluentcms migrate` whenever a migration is pending, including when only a content or plugin migration is ([#4203](https://github.com/fluentcms/FluentCMS/issues/4203)).
 - `fluentcms backup` of a running host on Windows could refuse with `FCMS3254` while SQLite deleted its `-wal` or `-shm` file ([#4162](https://github.com/fluentcms/FluentCMS/issues/4162)). It could still refuse at times, since the guard read the status of the failed open after a call that can reset it ([#4195](https://github.com/fluentcms/FluentCMS/issues/4195)).
 - A job whose task ended at the instant of its cut-off could be dead-lettered instead of keeping its outcome ([#4162](https://github.com/fluentcms/FluentCMS/issues/4162)).
 - The media plugin records the frames of an image, so an animation whose frames together pass `maxSourcePixels` gets no `urls.sources` and no `urls.presets`, which the transform route refuses, and neither does a still image over it. A change to the media settings of a site, or to the instance's, evicts the Delivery copies of the media it shapes, where a copy kept its old sources until it expired. The items of `sources` in the media field's JSON schema require `url` and `width` and allow nothing else ([#4199](https://github.com/fluentcms/FluentCMS/issues/4199)).

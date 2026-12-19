@@ -168,7 +168,7 @@ else
     <article>
         <h1>@article.Title</h1>
         <CmsImage Image="ImageAsset.From(article.Hero)" Sizes="(min-width: 60rem) 60rem, 100vw" loading="eager" />
-        <CmsRichText Value="article.Body.GetValueOrDefault()" References="references" />
+        <CmsRichText Value="article.Body" References="references" />
     </article>
 }
 
@@ -200,7 +200,7 @@ else
             return;
         }
 
-        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body.GetValueOrDefault()), Locale);
+        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body), Locale);
 
         foreach (var other in Site.Value.Locales.Where(locale => locale != Locale))
         {
@@ -216,7 +216,7 @@ else
 }
 ```
 
-`fluentcms generate csharp` types a rich text field as `JsonElement?`, and `CmsRichText` and `RichTextReferences.Find` take a `JsonElement`, so the page passes `GetValueOrDefault()`, which renders nothing for an empty field. The page uses `@inject IOptions<RenderingOptions>`, so `_Imports.razor` also has `@using Microsoft.Extensions.Options`.
+`fluentcms generate csharp` types a rich text field as `JsonElement?`, which `CmsRichText` and `RichTextReferences.Find` take as it is; an empty field renders nothing. The page uses `@inject IOptions<RenderingOptions>`, so `_Imports.razor` also has `@using Microsoft.Extensions.Options`.
 
 ## Rich text
 
@@ -309,7 +309,7 @@ A page with no entry gives a path and its locale:
 <CmsHead Title="Blog" Path="@($"/{Locale}/blog")" Locale="@Locale" />
 ```
 
-Read the entry and its translations whole, without `Fields`: a read with `Fields` answers no `locale`, so the head can tell neither the page's locale nor which translation is which, and writes no alternates. Blazor keeps one `HeadContent` for a page, so a second one on the same page replaces the head; put elements every page shares in the root's `<head>`.
+The entry and its translations may be read with `Fields` that name the route's fields: such a read still has the entry's `locale`, by which the head tells the page's locale and which translation is which. Blazor keeps one `HeadContent` for a page, so a second one on the same page replaces the head; put elements every page shares in the root's `<head>`.
 
 ## Preview drafts
 
@@ -396,7 +396,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
             return NotFound();
         }
 
-        References = await loader.LoadAsync(RichTextReferences.Find(Article.Body.GetValueOrDefault()), locale);
+        References = await loader.LoadAsync(RichTextReferences.Find(Article.Body), locale);
         return Page();
     }
 }
@@ -417,7 +417,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
     <article>
         <h1>@Model.Article.Title</h1>
         <cms-img image="ImageAsset.From(Model.Article.Hero)" sizes="(min-width: 60rem) 60rem, 100vw" class="hero" />
-        <cms-rich-text value="Model.Article.Body.GetValueOrDefault()" references="Model.References" />
+        <cms-rich-text value="Model.Article.Body" references="Model.References" />
     </article>
 </body>
 </html>
