@@ -5,9 +5,9 @@
   <PropertyGroup>
     <Description>Renders FluentCMS content in an ASP.NET Core frontend that reads the Delivery API through FluentCMS.Client: the site's origin, locales and the routes of its content types.</Description>
     <PackageTags>$(PackageTags) rendering blazor aspnetcore</PackageTags>
-    <!-- Frozen from 1.2.0, as FluentCMS.Client is. No release of the package exists yet, so there is no baseline to compare
-         with; once 1.2.0 ships, PackageValidationBaselineVersion names it (step 7 of docs/releasing.md). -->
+    <!-- Frozen from 1.2.0, its first release, as FluentCMS.Client is. -->
     <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.2.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <ItemGroup>
