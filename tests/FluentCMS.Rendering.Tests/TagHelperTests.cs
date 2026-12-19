@@ -187,6 +187,39 @@ public class TagHelperTests
         view.ShouldContain("<title>Second</title>");
     }
 
+    // A request of a draft preview: CmsHead takes noindex from the request's IPreviewContext, which the view's page did not ask.
+    [Fact]
+    public async Task HeadOfAPreviewIsNotIndexed()
+    {
+        var model = new HeadModel(Title: "Boats", Path: "/boats");
+
+        var preview = await RenderView("Head", model, PreviewCookie());
+        var published = await RenderView("Head", model, cookie: null);
+
+        preview.ShouldContain("content=\"noindex\"");
+        published.ShouldNotContain("noindex");
+    }
+
+    [Fact]
+    public async Task HeadWritesInTheHeadOfTheLayoutFromASection()
+    {
+        var view = await RenderView("HeadInLayout", model: null);
+
+        var head = view[view.IndexOf("<head>", StringComparison.Ordinal)..view.IndexOf("</head>", StringComparison.Ordinal)];
+        head.ShouldContain("<title>Boats</title>");
+        head.ShouldContain("href=\"https://www.example.com/boats\"");
+        var body = view[view.IndexOf("<body>", StringComparison.Ordinal)..];
+        body.ShouldContain("<p>Harbour</p>");
+        body.ShouldNotContain("<title>");
+    }
+
+    private static string PreviewCookie()
+    {
+        static string Part(object value) => System.Buffers.Text.Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(value));
+        var token = $"{Part(new { alg = "RS256" })}.{Part(new { sub = "editor", exp = 4102444800 })}.c2lnbmF0dXJl";
+        return Part(new { token, type = "article", id = Id.ToString("D"), locale = "en" });
+    }
+
     private static ImageAsset Image() => new()
     {
         Urls = new MediaUrls("/media/1/a.jpg", new Dictionary<string, string> { ["hero"] = "/media/1/a.jpg?preset=hero&sig=s" }, null)
@@ -217,12 +250,12 @@ public class TagHelperTests
             await RenderComponent<HeadPage>(scope.ServiceProvider, new() { ["Head"] = parameters }));
     }
 
-    private static async Task<string> RenderView(string view, object? model)
+    private static async Task<string> RenderView(string view, object? model, string? cookie = null)
     {
         await using var app = App();
         await using var scope = app.Services.CreateAsyncScope();
 
-        return await RenderView(scope.ServiceProvider, view, model);
+        return await RenderView(scope.ServiceProvider, view, model, cookie);
     }
 
     private static WebApplication App()
@@ -240,11 +273,17 @@ public class TagHelperTests
         return builder.Build();
     }
 
-    private static async Task<string> RenderView(IServiceProvider services, string view, object? model)
+    private static async Task<string> RenderView(IServiceProvider services, string view, object? model, string? cookie = null)
     {
         var context = new DefaultHttpContext { RequestServices = services };
         context.Request.Scheme = "https";
         context.Request.Host = new HostString("www.example.com");
+        if (cookie is not null)
+        {
+            context.Request.Headers.Cookie = $"__Host-fluentcms-preview={cookie}";
+        }
+
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
         var found = services.GetRequiredService<IRazorViewEngine>().GetView(null, $"/TagHelpers/{view}.cshtml", isMainPage: true);
         found.EnsureSuccessful(null);
 

@@ -112,6 +112,38 @@ public sealed class PreviewTests : IDisposable
         context.Response.Headers.Location.ShouldBeEmpty();
     }
 
+    // A field of the route that the type does not have is the app's mistake: no other token would be accepted.
+    [Fact]
+    public async Task AQueryTheHostRefusesIsLoggedAsTheAppsAndNotAsTheToken()
+    {
+        host.Answer = _ => Problem(HttpStatusCode.BadRequest, "FCMS2202");
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={token}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status500InternalServerError);
+        Body(context).ShouldNotContain("refused");
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        var message = log.Messages.ShouldHaveSingleItem();
+        message.ShouldContain("'article', not the token");
+        message.ShouldContain("400 (FCMS2202)");
+        message.ShouldNotContain(token);
+    }
+
+    [Fact]
+    public async Task AQueryTheHostRefusesFailsTheDraftReadRatherThanHidingTheDraft()
+    {
+        host.Answer = request => request.RequestUri!.Query.Contains("nope", StringComparison.Ordinal)
+            ? Problem(HttpStatusCode.BadRequest, "FCMS2202")
+            : Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        var preview = PreviewContextOf(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/a");
+
+        var problem = await Should.ThrowAsync<FluentCmsProblemException>(() =>
+            preview.ReadDraftAsync<Article>(new ContentQuery { Fields = ["nope"] }, TestContext.Current.CancellationToken));
+
+        problem.Code.ShouldBe("FCMS2202");
+    }
+
     [Theory]
     [InlineData("document")]
     [InlineData("empty")]
@@ -467,9 +499,10 @@ public sealed class PreviewTests : IDisposable
     [Fact]
     public async Task TheBridgeNamesTheEntryAndTheAdminButNotTheToken()
     {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
         var token = Token(Now.AddMinutes(10));
 
-        var html = await RenderBridgeAsync(CookieValue(token));
+        var html = await RenderBridgeAsync(CookieValue(token), "/en/articles/a");
 
         html.ShouldContain($"<fluentcms-preview data-admin-origin=\"{AdminOrigin}\" data-type=\"article\" data-id=\"{Id}\" data-locale=\"en\"></fluentcms-preview>");
         html.ShouldContain("<script type=\"module\" src=\"_content/FluentCMS.Rendering/preview-bridge.js\"></script>");
@@ -481,6 +514,41 @@ public sealed class PreviewTests : IDisposable
     public async Task TheBridgeWritesNothingWithoutAPreview()
     {
         (await RenderBridgeAsync(cookie: null)).ShouldBeEmpty();
+    }
+
+    // The admin hears "ready" only from the page that shows the draft, not from every page the visitor opens in the frame.
+    [Fact]
+    public async Task TheBridgeWritesNothingOnAnotherPageOfThePreview()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+
+        (await RenderBridgeAsync(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/other")).ShouldBeEmpty();
+        host.Requests.ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task TheBridgeWritesNothingWhenTheDraftIsNotShown(HttpStatusCode status)
+    {
+        host.Answer = _ => Problem(status, status == HttpStatusCode.Unauthorized ? "FCMS3029" : null);
+
+        (await RenderBridgeAsync(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/a")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheBridgeAndThePageReadThePathOfTheDraftOnce()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a", title = "Draft" });
+        var context = HttpContextWith(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/a");
+        context.RequestServices.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+
+        var draft = await context.RequestServices.GetRequiredService<IPreviewContext>().ReadDraftAsync<Article>(cancellationToken: TestContext.Current.CancellationToken);
+        var html = await RenderBridgeAsync(context);
+
+        draft.ShouldNotBeNull().Title.ShouldBe("Draft");
+        html.ShouldStartWith("<fluentcms-preview ");
+        host.Requests.Count.ShouldBe(2);
     }
 
     [Theory]
@@ -510,6 +578,26 @@ public sealed class PreviewTests : IDisposable
         headers.CacheControl.ToString().ShouldBe("public, max-age=60");
         headers.ContainsKey("X-Robots-Tag").ShouldBeFalse();
         headers.ContentSecurityPolicy.ToString().ShouldBe("default-src 'self'");
+    }
+
+    // A cookie of the name that the start did not set, such as one a script of the site wrote, is no preview.
+    [Theory]
+    [InlineData("not base64!")]
+    [InlineData("e30")]
+    public async Task AMalformedCookieChangesNeitherTheHeadersNorTheCache(string cookie)
+    {
+        var context = await RunPipelineAsync("/en/articles/a", cookie, mapped: true);
+
+        context.Response.Headers.CacheControl.ToString().ShouldBe("public, max-age=60");
+        context.Response.Headers.ContainsKey("X-Robots-Tag").ShouldBeFalse();
+
+        var cache = new OutputCacheContext { HttpContext = HttpContextWith(cookie) };
+        cache.EnableOutputCaching = cache.AllowCacheLookup = cache.AllowCacheStorage = true;
+        await new PreviewCachePolicy().CacheRequestAsync(cache, TestContext.Current.CancellationToken);
+        await new PreviewCachePolicy().ServeResponseAsync(cache, TestContext.Current.CancellationToken);
+
+        (cache.EnableOutputCaching, cache.AllowCacheLookup, cache.AllowCacheStorage).ShouldBe((true, true, true));
+        cache.CacheVaryByRules.VaryByValues.ShouldBeEmpty();
     }
 
     [Fact]
@@ -668,10 +756,15 @@ public sealed class PreviewTests : IDisposable
         return context.RequestServices.GetRequiredService<IPreviewContext>();
     }
 
-    private async Task<string> RenderBridgeAsync(string? cookie)
+    private async Task<string> RenderBridgeAsync(string? cookie, string path = "/")
     {
-        var context = HttpContextWith(cookie);
+        var context = HttpContextWith(cookie, path);
         context.RequestServices.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+        return await RenderBridgeAsync(context);
+    }
+
+    private static async Task<string> RenderBridgeAsync(HttpContext context)
+    {
         await using var renderer = new HtmlRenderer(context.RequestServices, context.RequestServices.GetRequiredService<ILoggerFactory>());
         return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<PreviewBridge>()).ToHtmlString());
     }
