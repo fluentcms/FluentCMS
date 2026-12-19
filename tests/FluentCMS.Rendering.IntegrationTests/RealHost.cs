@@ -143,6 +143,9 @@ public sealed class RealHost : IAsyncLifetime
         builder.Logging.ClearProviders();
         builder.Logging.SetMinimumLevel(LogLevel.Warning).AddProvider(new Capture(logs));
 
+        // Razor components bring data protection, which warns where no key encryptor exists, as on Linux.
+        builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error);
+
         var server = (TestServer)Cms.Services.GetRequiredService<IServer>();
         builder.Services.AddSingleton<TimeProvider>(Cms.Time);
         builder.Services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(server.CreateHandler));
