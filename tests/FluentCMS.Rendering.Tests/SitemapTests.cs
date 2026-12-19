@@ -188,13 +188,13 @@ public class SitemapTests
     public async Task KeepsTheAnswerForSixHoursUnlessTheAppSetsAnotherDuration(int? set, int hours)
     {
         var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
-        var store = new Recording();
+        using var store = new Recording();
         await using var site = await Site.StartAsync(cms, store: store, expire: set is { } value ? TimeSpan.FromHours(value) : null);
 
         await site.UrlsAsync();
 
         // The list's marker and the answer, which the output cache stores after it has sent it.
-        await store.BothStored.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await store.WrittenAsync(2);
         store.Durations.Count.ShouldBe(2);
         store.Durations.ShouldAllBe(duration => duration > TimeSpan.FromHours(hours) - TimeSpan.FromMinutes(1) && duration <= TimeSpan.FromHours(hours));
     }
@@ -250,9 +250,13 @@ public class SitemapTests
     public async Task KeepsTheAnswerInTheOutputCacheUntilATypeIsEvicted()
     {
         var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
-        await using var site = await Site.StartAsync(cms);
+        using var store = new Recording();
+        await using var site = await Site.StartAsync(cms, store: store);
 
+        // Each read of the list writes its marker and the answer, which is stored after it is sent: an eviction before
+        // that would leave it in the cache.
         await site.UrlsAsync();
+        await store.WrittenAsync(2);
         await site.UrlsAsync("/sitemap.xml?again=1");
         cms.Requests.Count.ShouldBe(2);
 
@@ -262,6 +266,7 @@ public class SitemapTests
             var before = cms.Requests.Count;
             await site.UrlsAsync();
             cms.Requests.Count.ShouldBe(before + 2);
+            await store.WrittenAsync(2);
         }
     }
 
@@ -419,40 +424,46 @@ public class SitemapTests
             new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
     }
 
-    // An output cache store that keeps nothing to read back but the sitemap's marker, and records every duration.
-    private sealed class Recording : IOutputCacheStore
+    // The framework's store in memory, which records every duration and lets a test wait for its writes.
+    private sealed class Recording : IOutputCacheStore, IDisposable
     {
-        private readonly Dictionary<string, byte[]> values = [];
-        private readonly TaskCompletionSource both = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly ServiceProvider services = new ServiceCollection().AddOptions().AddOutputCache().BuildServiceProvider();
+        private readonly SemaphoreSlim written = new(0);
+        private readonly IOutputCacheStore inner;
+
+        public Recording() => inner = services.GetRequiredService<IOutputCacheStore>();
 
         public List<TimeSpan> Durations { get; } = [];
 
-        public Task BothStored => both.Task;
-
-        public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken)
+        // Waits for that many writes more.
+        public async Task WrittenAsync(int writes)
         {
-            lock (values)
+            for (; writes > 0; writes--)
             {
-                return ValueTask.FromResult(values.GetValueOrDefault(key));
+                (await written.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)).ShouldBeTrue();
             }
         }
 
-        public ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken)
+        public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken) => inner.GetAsync(key, cancellationToken);
+
+        public async ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken)
         {
-            lock (values)
+            await inner.SetAsync(key, value, tags, validFor, cancellationToken);
+            lock (Durations)
             {
-                values[key] = value;
                 Durations.Add(validFor);
-                if (Durations.Count == 2)
-                {
-                    both.TrySetResult();
-                }
             }
 
-            return ValueTask.CompletedTask;
+            written.Release();
         }
 
-        public ValueTask EvictByTagAsync(string tag, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public ValueTask EvictByTagAsync(string tag, CancellationToken cancellationToken) => inner.EvictByTagAsync(tag, cancellationToken);
+
+        public void Dispose()
+        {
+            written.Dispose();
+            services.Dispose();
+        }
     }
 
     // The warnings and errors of the package, and its debug messages.
