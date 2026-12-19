@@ -2,7 +2,7 @@
 
 Renders [FluentCMS](https://github.com/fluentcms/FluentCMS) content in an ASP.NET Core frontend app that reads the Delivery API through `FluentCMS.Client`. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.
 
-This version holds the site's settings, renders rich text, images and the SEO head, serves the sitemap and robots, and previews drafts. The Razor tag helpers of the [design](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0013-rendering-plugin.md) are added before 1.2.0 is released.
+This version holds the site's settings, renders rich text, images and the SEO head, with components and with [Razor tag helpers](#razor-pages-and-views), serves the sitemap and robots, and previews drafts.
 
 ## The site
 
@@ -178,6 +178,33 @@ builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new U
 - **`Alt`** replaces the asset's alternative text, and `Alt=""` marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.
 - **`Preset`** writes that preset's one URL, for a cropped aspect ratio, without `srcset`, `width` or `height`: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.
 - The image is `loading="lazy"` and `decoding="async"`. Any other attribute is written on the `<img>`, and replaces the component's own of the same name.
+
+## Razor pages and views
+
+Razor Pages and MVC views write the same markup with tag helpers, which render the components above:
+
+```cshtml
+@using FluentCMS.Rendering
+@addTagHelper *, FluentCMS.Rendering
+
+<cms-head title="@Model.Article.Title" image="ImageAsset.From(Model.Article.Hero)" entry="Model.Article"
+          translations="Model.Translations" open-graph-type="article" />
+
+<cms-img image="ImageAsset.From(Model.Article.Cover)" sizes="50vw" class="hero" />
+<cms-rich-text value="Model.Article.Body" references="Model.References" />
+```
+
+The two lines at the top can go in `_ViewImports.cshtml`. The app registers `AddRazorPages` or `AddControllersWithViews`, and `AddFluentCmsRendering`.
+
+| Element | Attributes |
+| --- | --- |
+| `<cms-rich-text>` | `value`, `options`, `references` |
+| `<cms-img>` | `image`, `sizes`, `alt`, `preset`, and any other attribute of the `<img>` |
+| `<cms-head>` | `title`, `description`, `image`, `entry`, `translations`, `path`, `locale`, `no-index`, `open-graph-type` |
+
+- **The element** is not written, so `<cms-rich-text>` and `<cms-head>` drop an attribute they do not list, such as a `class`: put it on an element around them.
+- **Null values.** Razor gives a string attribute an empty string where its `@` expression is null. An empty `sizes`, `path` or `open-graph-type` counts as not given, but an empty `alt` marks the image decorative, so for a text that may be missing write `alt="@(caption ?? Model.Article.Cover?.Alt)"`.
+- **`<cms-head>`** writes the head where it stands, so put it inside `<head>`, in the layout or in a section of it, once for a page, and without a `<title>` of the layout's own when it has a `title`. It needs no `<HeadOutlet />`.
 
 ## Sitemap and robots
 
