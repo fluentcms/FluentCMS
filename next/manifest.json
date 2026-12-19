@@ -7502,6 +7502,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/decisions/0014-approval-workflows.md",
+      "output": {
+        ".html": {
+          "relative_path": "decisions/0014-approval-workflows.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/decisions/README.md",
       "output": {
         ".html": {

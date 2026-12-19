@@ -4,6 +4,25 @@ This folder holds short architecture decision records (ADRs) for choices made wh
 
 Write an ADR only for a choice that is not already settled in the [decisions log](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md) or in section 10.1 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md). If the plan already answers the question, follow the plan; if you think it is wrong, open an issue instead of an ADR that contradicts it.
 
+## Records
+
+| Record | Status |
+| --- | --- |
+| [0001 Use property bags for content tables](0001-storage-spike-outcome.md) | Accepted |
+| [0002 Give blocks stable ids assigned by the service](0002-stable-block-ids.md) | Accepted |
+| [0003 Put the plugin contracts that need EF Core or ASP.NET Core in FluentCMS.Plugins.Abstractions](0003-plugin-contribution-contracts.md) | Accepted |
+| [0004 Limit a grant to media folders with a resources constraint that the plugin evaluates](0004-folder-limited-media-grants.md) | Accepted |
+| [0005 Turn on READ_COMMITTED_SNAPSHOT in SQL Server databases with a system migration](0005-sql-server-read-committed-snapshot.md) | Accepted |
+| [0006 One GraphQL schema per instance, with permissions enforced at execution](0006-one-graphql-schema-per-instance.md) | Accepted |
+| [0007 The admin's own code flow with PKCE, without the framework's authentication package](0007-admin-sign-in-flow.md) | Accepted |
+| [0008 Rotate the token keys through dated states in `cms_signing_key`, with validation-only certificates and a separate revocation](0008-token-key-rotation.md) | Accepted |
+| [0009 Give plugins a key-value store with compare-and-set in `cms_plugin_store`](0009-plugin-store.md) | Accepted |
+| [0010 Build the admin on FluentCMS.Components, with no wrapper layer](0010-admin-on-fluentcms-components.md) | Accepted |
+| [0011 Keep SQL Server's content text as nvarchar under a binary collation](0011-sql-server-keeps-utf16-text-order.md) | Accepted |
+| [0012 Count a password failure before the check, and say when to retry a busy consent lock](0012-count-password-failures-first.md) | Accepted |
+| [0013 Ship the rendering plugin as a frontend package on FluentCMS.Client](0013-rendering-plugin.md) | Accepted |
+| [0014 Build approval workflows as a first-party plugin on a publish gate in core](0014-approval-workflows.md) | Accepted |
+
 ## Proposing a decision
 
 1. Open an issue labelled `type:adr` describing the choice and the options.

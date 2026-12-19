@@ -95,6 +95,73 @@
 
 <p>This folder holds short architecture decision records (ADRs) for choices made while implementing FluentCMS.</p>
 <p>Write an ADR only for a choice that is not already settled in the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md">decisions log</a> or in section 10.1 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a>. If the plan already answers the question, follow the plan; if you think it is wrong, open an issue instead of an ADR that contradicts it.</p>
+<h2 id="records">Records</h2>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="0001-storage-spike-outcome.html">0001 Use property bags for content tables</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0002-stable-block-ids.html">0002 Give blocks stable ids assigned by the service</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0003-plugin-contribution-contracts.html">0003 Put the plugin contracts that need EF Core or ASP.NET Core in FluentCMS.Plugins.Abstractions</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0004-folder-limited-media-grants.html">0004 Limit a grant to media folders with a resources constraint that the plugin evaluates</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0005-sql-server-read-committed-snapshot.html">0005 Turn on READ_COMMITTED_SNAPSHOT in SQL Server databases with a system migration</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0006-one-graphql-schema-per-instance.html">0006 One GraphQL schema per instance, with permissions enforced at execution</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0007-admin-sign-in-flow.html">0007 The admin's own code flow with PKCE, without the framework's authentication package</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0008-token-key-rotation.html">0008 Rotate the token keys through dated states in <code>cms_signing_key</code>, with validation-only certificates and a separate revocation</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0009-plugin-store.html">0009 Give plugins a key-value store with compare-and-set in <code>cms_plugin_store</code></a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0010-admin-on-fluentcms-components.html">0010 Build the admin on FluentCMS.Components, with no wrapper layer</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0011-sql-server-keeps-utf16-text-order.html">0011 Keep SQL Server's content text as nvarchar under a binary collation</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0012-count-password-failures-first.html">0012 Count a password failure before the check, and say when to retry a busy consent lock</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0013-rendering-plugin.html">0013 Ship the rendering plugin as a frontend package on FluentCMS.Client</a></td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0014-approval-workflows.html">0014 Build approval workflows as a first-party plugin on a publish gate in core</a></td>
+<td>Accepted</td>
+</tr>
+</tbody>
+</table>
 <h2 id="proposing-a-decision">Proposing a decision</h2>
 <ol>
 <li>Open an issue labelled <code>type:adr</code> describing the choice and the options.</li>
