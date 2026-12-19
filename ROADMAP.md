@@ -4,7 +4,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## Now
 
-- **After 1.1.0.** `1.1.0` is out, with most follow-ups of the reviews of 1.0.0 ([notes](docs/releases/1.1.0.md)). What is left of them, which no release blocks on, is on the lists for the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), and identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)); then comes what "After 1.0.0" lists below.
+- **After 1.2.0.** `1.2.0` is out, with `FluentCMS.Rendering` ([notes](docs/releases/1.2.0.md)). Next come approval workflows, for 1.3.0 ([ADR 0014](docs/decisions/0014-approval-workflows.md)). What is left of the follow-ups of the reviews, which no release blocks on, is on the lists for the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)) and rendering ([#4185](https://github.com/fluentcms/FluentCMS/issues/4185)).
 
 ## Before 1.0.0
 
@@ -15,7 +15,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## After 1.0.0
 
-- **The rendering plugin**: `FluentCMS.Rendering`, Blazor components and Razor tag helpers for a frontend app on `FluentCMS.Client`, for rich text, image URLs, the SEO head, draft preview, a sitemap and robots, in 1.2.0 ([ADR 0013](docs/decisions/0013-rendering-plugin.md), [locked decisions](docs/planning/specification/00-scope-tiers-locked-decisions.md#locked-decisions), and the sequencing note of the [decisions log](docs/planning/specification/12-decisions-log.md)).
+- **The rendering plugin**, shipped in 1.2.0: `FluentCMS.Rendering`, Blazor components and Razor tag helpers for a frontend app on `FluentCMS.Client`, for rich text, image URLs, the SEO head, draft preview, a sitemap and robots ([ADR 0013](docs/decisions/0013-rendering-plugin.md), [locked decisions](docs/planning/specification/00-scope-tiers-locked-decisions.md#locked-decisions), and the sequencing note of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Approval workflows**: stages per content type, transitions per role and a required stage before publishing, in the first minor releases (row 6.12 of the [specification](docs/planning/specification/06-publishing-workflow-versioning.md), and the [decisions log](docs/planning/specification/12-decisions-log.md)). The design is settled in [ADR 0014](docs/decisions/0014-approval-workflows.md): a first-party plugin on a publish gate in core, for 1.3.0.
 - **Live updates over SignalR**, such as document locks and job progress, where the first release polls (decision 16 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Row rules written as JSON**, beside the C# predicates of the first release (decision 32 of the [decisions log](docs/planning/specification/12-decisions-log.md)).

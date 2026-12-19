@@ -4,7 +4,13 @@ The releases of FluentCMS, newest first. Each links to its notes, which name eve
 
 ## Versions
 
-Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning. [Releasing](docs/releasing.md) has the details.
+Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning, and from 1.2.0 `FluentCMS.Rendering` does too. [Releasing](docs/releasing.md) has the details.
+
+## 1.2.0 (19 Dec 2026)
+
+The second minor release after 1.0.0, with `FluentCMS.Rendering`, a new package that renders FluentCMS content in a .NET frontend: rich text, images with `srcset`, the SEO head, draft preview, a sitemap and robots. An administrator ends every session of a user or a member at once, the admin is on `FluentCMS.Components` 1.2.0, and fixes since 1.1.0 are in. Code built against 1.1.0 compiles without a change, and a database of 1.1.0 upgrades in place; the media plugin has one migration.
+
+[Notes](docs/releases/1.2.0.md) and [GitHub release](https://github.com/fluentcms/FluentCMS/releases/tag/v1.2.0).
 
 ## 1.1.0 (15 Dec 2026)
 

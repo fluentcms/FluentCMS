@@ -238,6 +238,15 @@ FluentCMS.Client.MediaReference.Urls.get -> FluentCMS.Client.MediaUrls?
 FluentCMS.Client.MediaReference.Urls.init -> void
 FluentCMS.Client.MediaReference.Width.get -> int?
 FluentCMS.Client.MediaReference.Width.init -> void
+FluentCMS.Client.MediaSource
+FluentCMS.Client.MediaSource.<Clone>$() -> FluentCMS.Client.MediaSource!
+FluentCMS.Client.MediaSource.Deconstruct(out string! Url, out int Width) -> void
+FluentCMS.Client.MediaSource.Equals(FluentCMS.Client.MediaSource? other) -> bool
+FluentCMS.Client.MediaSource.MediaSource(string! Url, int Width) -> void
+FluentCMS.Client.MediaSource.Url.get -> string!
+FluentCMS.Client.MediaSource.Url.init -> void
+FluentCMS.Client.MediaSource.Width.get -> int
+FluentCMS.Client.MediaSource.Width.init -> void
 FluentCMS.Client.MediaUrls
 FluentCMS.Client.MediaUrls.<Clone>$() -> FluentCMS.Client.MediaUrls!
 FluentCMS.Client.MediaUrls.Deconstruct(out string? Original, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Presets, out string? Template) -> void
@@ -247,6 +256,8 @@ FluentCMS.Client.MediaUrls.Original.get -> string?
 FluentCMS.Client.MediaUrls.Original.init -> void
 FluentCMS.Client.MediaUrls.Presets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
 FluentCMS.Client.MediaUrls.Presets.init -> void
+FluentCMS.Client.MediaUrls.Sources.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Client.MediaSource!>!
+FluentCMS.Client.MediaUrls.Sources.init -> void
 FluentCMS.Client.MediaUrls.Template.get -> string?
 FluentCMS.Client.MediaUrls.Template.init -> void
 FluentCMS.Client.Not
@@ -401,6 +412,9 @@ override FluentCMS.Client.FieldFilter.ToString() -> string!
 override FluentCMS.Client.MediaFocalPoint.Equals(object? obj) -> bool
 override FluentCMS.Client.MediaFocalPoint.GetHashCode() -> int
 override FluentCMS.Client.MediaFocalPoint.ToString() -> string!
+override FluentCMS.Client.MediaSource.Equals(object? obj) -> bool
+override FluentCMS.Client.MediaSource.GetHashCode() -> int
+override FluentCMS.Client.MediaSource.ToString() -> string!
 override FluentCMS.Client.MediaUrls.Equals(object? obj) -> bool
 override FluentCMS.Client.MediaUrls.GetHashCode() -> int
 override FluentCMS.Client.MediaUrls.ToString() -> string!
@@ -444,6 +458,8 @@ static FluentCMS.Client.FieldFilter.operator !=(FluentCMS.Client.FieldFilter? le
 static FluentCMS.Client.FieldFilter.operator ==(FluentCMS.Client.FieldFilter? left, FluentCMS.Client.FieldFilter? right) -> bool
 static FluentCMS.Client.MediaFocalPoint.operator !=(FluentCMS.Client.MediaFocalPoint? left, FluentCMS.Client.MediaFocalPoint? right) -> bool
 static FluentCMS.Client.MediaFocalPoint.operator ==(FluentCMS.Client.MediaFocalPoint? left, FluentCMS.Client.MediaFocalPoint? right) -> bool
+static FluentCMS.Client.MediaSource.operator !=(FluentCMS.Client.MediaSource? left, FluentCMS.Client.MediaSource? right) -> bool
+static FluentCMS.Client.MediaSource.operator ==(FluentCMS.Client.MediaSource? left, FluentCMS.Client.MediaSource? right) -> bool
 static FluentCMS.Client.MediaUrls.operator !=(FluentCMS.Client.MediaUrls? left, FluentCMS.Client.MediaUrls? right) -> bool
 static FluentCMS.Client.MediaUrls.operator ==(FluentCMS.Client.MediaUrls? left, FluentCMS.Client.MediaUrls? right) -> bool
 static FluentCMS.Client.Not.operator !=(FluentCMS.Client.Not? left, FluentCMS.Client.Not? right) -> bool
