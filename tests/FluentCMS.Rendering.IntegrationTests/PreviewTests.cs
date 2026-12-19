@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
@@ -31,6 +32,57 @@ public sealed class PreviewTests(RealHost host)
         (await PageAsync(http, "/notes/elsewhere", cookie)).ShouldBe("published|");
         (await PageAsync(http, $"/notes/{RealHost.NoteSlug}", cookie: null)).ShouldBe("published|");
         frontend.Logs.ShouldBeEmpty();
+    }
+
+    // The draft page is an ordinary page of the app, answered to the cookie the start set.
+    [Fact]
+    public async Task TheDraftPageIsNeverStoredOrIndexed()
+    {
+        await using var frontend = await host.StartFrontendAsync();
+        using var http = frontend.CreateClient();
+        var token = await host.MintPreviewTokenAsync("note", host.NoteId);
+        using var start = await StartAsync(http, $"type=note&id={host.NoteId}&token={token}");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, start.Headers.Location);
+        request.Headers.Add("Cookie", $"{CookieName}={CookieOf(start)}");
+        using var draft = await http.SendAsync(request, RealHost.Token);
+
+        (await draft.Content.ReadAsStringAsync(RealHost.Token)).ShouldStartWith("Draft hours|");
+        draft.Headers.GetValues("X-Robots-Tag").ShouldBe(["noindex"]);
+        draft.Headers.CacheControl!.NoStore.ShouldBeTrue();
+    }
+
+    // Under [StreamRendering] the bridge and its script reach the page in a streamed update, which blazor.web.js puts into
+    // the document node by node, so the module runs.
+    [Fact]
+    public async Task AStreamingPageSendsTheBridgeInAStreamedUpdate()
+    {
+        await using var frontend = await host.StartFrontendAsync(routes => routes.Map("note", ["slug"], entry => $"/streamed/notes/{entry["slug"]}"));
+        using var http = frontend.CreateClient();
+        var token = await host.MintPreviewTokenAsync("note", host.NoteId);
+        using var start = await StartAsync(http, $"type=note&id={host.NoteId}&token={token}");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, start.Headers.Location);
+        request.Headers.Add("Cookie", $"{CookieName}={CookieOf(start)}");
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, RealHost.Token).WaitAsync(TimeSpan.FromSeconds(30), RealHost.Token);
+        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(RealHost.Token));
+        var initial = "";
+        var buffer = new char[4096];
+        while (!initial.Contains("loading", StringComparison.Ordinal))
+        {
+            var read = await reader.ReadAsync(buffer, RealHost.Token);
+            read.ShouldBeGreaterThan(0);
+            initial += new string(buffer, 0, read);
+        }
+
+        frontend.Services.GetRequiredService<StreamGate>().Open();
+        var update = await reader.ReadToEndAsync(RealHost.Token);
+
+        initial.ShouldNotContain("fluentcms-preview");
+        update.ShouldStartWith("<blazor-ssr><template blazor-component-id=");
+        update.ShouldContain("Draft hours");
+        update.ShouldContain("<fluentcms-preview data-admin-origin=");
+        update.ShouldContain("<script type=\"module\" src=\"_content/FluentCMS.Rendering/preview-bridge.js\"></script>");
     }
 
     [Fact]

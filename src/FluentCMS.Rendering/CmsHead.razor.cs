@@ -25,6 +25,7 @@ public sealed partial class CmsHead
     private string? canonical;
     private bool noIndex;
     private string? locale;
+    private string? openGraphLocale;
     private List<(string Language, string Location)> alternates = [];
     private List<string> otherLocales = [];
     private OpenGraphImage? image;
@@ -95,7 +96,10 @@ public sealed partial class CmsHead
 
         canonical = path is null ? null : Absolute(site, path);
         alternates = ambiguous ? [] : AlternatesOf(site);
-        otherLocales = [.. alternates.Select(alternate => alternate.Language).Where(language => language != "x-default" && language != locale)];
+        openGraphLocale = locale is null ? null : OpenGraphLocale(locale);
+        otherLocales = [.. alternates.Where(alternate => alternate.Language != "x-default" && alternate.Language != locale)
+            .Select(alternate => OpenGraphLocale(alternate.Language))
+            .OfType<string>()];
         image = OpenGraphImageOf(site);
     }
 
@@ -196,12 +200,12 @@ public sealed partial class CmsHead
             : new OpenGraphImage(url, null, null);
     }
 
-    // Open Graph writes a locale as language_TERRITORY.
-    private static string OpenGraphLocale(string tag)
+    // Open Graph writes a locale as language_TERRITORY, and a consumer ignores one without the territory.
+    private static string? OpenGraphLocale(string tag)
     {
         var parts = tag.Split('-');
         var region = parts.Skip(1).TakeWhile(part => part.Length > 1).FirstOrDefault(part => part.Length == 2 || (part.Length == 3 && part.All(char.IsAsciiDigit)));
-        return region is null ? parts[0] : $"{parts[0]}_{region}";
+        return region is null ? null : $"{parts[0]}_{region}";
     }
 
     private sealed record OpenGraphImage(string Url, int? Width, int? Height);

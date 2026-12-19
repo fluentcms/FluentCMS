@@ -85,9 +85,10 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         || (problem.Status is HttpStatusCode.NotFound && problem.Code is not null)
         || (problem.Status is HttpStatusCode.BadRequest && problem.Code is OutsideTokenCode or InvalidTokenCode or ExpiredTokenCode);
 
-    // The host refused the query the app built, which no other token would change.
+    // The host refused the query the app built, which no other token would change. A 400 without a code is not the API,
+    // such as a proxy's.
     public static bool IsQueryRefused(FluentCmsProblemException problem) =>
-        problem.Status is HttpStatusCode.BadRequest && !IsRefused(problem);
+        problem.Status is HttpStatusCode.BadRequest && problem.Code is not null && !IsRefused(problem);
 
     private async Task<string> PathAsync(FluentCmsClient cms, PreviewEntry entry, QueryStatus? status, CancellationToken cancellationToken)
     {

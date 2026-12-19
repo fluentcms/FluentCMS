@@ -33,7 +33,7 @@ public class CmsHeadTests
         html.ShouldContain("<meta property=\"og:description\" content=\"All boats\" />");
         html.ShouldContain($"<meta property=\"og:url\" content=\"{Origin}/en/articles/boats\" />");
         html.ShouldContain("<meta property=\"og:type\" content=\"website\" />");
-        html.ShouldContain("<meta property=\"og:locale\" content=\"en\" />");
+        html.ShouldNotContain("og:locale");
         html.ShouldContain("<meta name=\"twitter:card\" content=\"summary\" />");
         html.ShouldNotContain("hreflang");
         html.ShouldNotContain("robots");
@@ -56,8 +56,41 @@ public class CmsHeadTests
         ]);
         html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/fr-CA/articles/bateaux\" />");
         html.ShouldContain("<meta property=\"og:locale\" content=\"fr_CA\" />");
-        html.ShouldContain("<meta property=\"og:locale:alternate\" content=\"en\" />");
+        html.ShouldNotContain("og:locale:alternate");
         html.ShouldNotContain("boote");
+    }
+
+    // Facebook ignores a locale without a territory, so none is written for one.
+    [Fact]
+    public async Task WritesTheOpenGraphLocalesOfTheAlternatesThatHaveARegion()
+    {
+        var html = await Render(
+            new() { ["Entry"] = Article("en", "boats"), ["Translations"] = new[] { Article("fr-CA", "bateaux"), Article("de", "boote") } },
+            locales: ["en", "fr-CA", "de"]);
+
+        Alternates(html).Count().ShouldBe(4);
+        html.ShouldNotContain("property=\"og:locale\"");
+        html.Split("og:locale:alternate").Length.ShouldBe(2);
+        html.ShouldContain("<meta property=\"og:locale:alternate\" content=\"fr_CA\" />");
+    }
+
+    [Theory]
+    [InlineData("zh-Hant-TW", "zh_TW")]
+    [InlineData("es-419", "es_419")]
+    [InlineData("sr-Latn", null)]
+    [InlineData("en", null)]
+    public async Task WritesTheOpenGraphLocaleAsLanguageAndRegion(string locale, string? expected)
+    {
+        var html = await Render(new() { ["Locale"] = locale });
+
+        if (expected is null)
+        {
+            html.ShouldNotContain("og:locale");
+        }
+        else
+        {
+            html.ShouldContain($"<meta property=\"og:locale\" content=\"{expected}\" />");
+        }
     }
 
     [Fact]
