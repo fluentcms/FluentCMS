@@ -66,6 +66,54 @@ internal static class Transforms
     public static byte[] Gif() =>
         [.. "GIF89a"u8, 0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x2C, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00, 0x3B];
 
+    // A GIF of the frames given, each white and of the size given. Each pixel is a clear code then the colour, so that the
+    // codes stay three bits wide.
+    public static byte[] AnimatedGif(int width, int height, int frames)
+    {
+        List<byte> gif = [.. "GIF89a"u8, (byte)width, (byte)(width >> 8), (byte)height, (byte)(height >> 8), 0x80, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00];
+        for (var frame = 0; frame < frames; frame++)
+        {
+            gif.AddRange([0x21, 0xF9, 0x04, 0x00, 0x0A, 0x00, 0x00, 0x00]);
+            gif.AddRange([0x2C, 0x00, 0x00, 0x00, 0x00, (byte)width, (byte)(width >> 8), (byte)height, (byte)(height >> 8), 0x00, 0x02]);
+            List<byte> data = [];
+            int buffer = 0, bits = 0;
+            void Write(int code)
+            {
+                buffer |= code << bits;
+                bits += 3;
+                while (bits >= 8)
+                {
+                    data.Add((byte)buffer);
+                    buffer >>= 8;
+                    bits -= 8;
+                }
+            }
+
+            for (var pixel = 0; pixel < width * height; pixel++)
+            {
+                Write(4);
+                Write(0);
+            }
+
+            Write(5);
+            if (bits > 0)
+            {
+                data.Add((byte)buffer);
+            }
+
+            foreach (var block in data.Chunk(255))
+            {
+                gif.Add((byte)block.Length);
+                gif.AddRange(block);
+            }
+
+            gif.Add(0x00);
+        }
+
+        gif.Add(0x3B);
+        return [.. gif];
+    }
+
     public static async Task<MediaAsset> UploadAsync(HttpClient admin, byte[] bytes, string name = "photo.png")
     {
         var items = await UploadedAsync(admin, null, (name, bytes));

@@ -21,8 +21,8 @@ using static FluentCMS.Plugins.Media.Tests.Transforms;
 
 namespace FluentCMS.Plugins.Media.Tests;
 
-// The width and height of an image are those it is shown at, after its EXIF orientation, as the processor reads them, and
-// MediaDimensionsJob gives them to the images stored before.
+// The width and height of an image are those it is shown at, after its EXIF orientation, as the processor reads them, with
+// its frames, and MediaDimensionsJob gives them to the images stored before.
 public sealed class MediaDimensionsTests(MediaHost media) : IClassFixture<MediaHost>
 {
     [Fact]
@@ -46,8 +46,8 @@ public sealed class MediaDimensionsTests(MediaHost media) : IClassFixture<MediaH
     }
 
     // Three JPEGs stored with the size of their header, one of them with its type in capitals as a database may hold it, and
-    // one stored right. A run reads one image and enqueues the next until a run finds none and marks the check done; nothing
-    // but the size changes, and a run after that reads nothing.
+    // one stored right, all without frames. A run reads one image and enqueues the next until a run finds none and marks the
+    // check done; nothing but the size and the frames changes, and a run after that reads nothing.
     [Fact]
     public async Task TheBackfillGivesImagesStoredBeforeTheSizeTheyAreShownAtAndNothingElse()
     {
@@ -62,6 +62,7 @@ public sealed class MediaDimensionsTests(MediaHost media) : IClassFixture<MediaH
         await StoreAsync(first.Id, 400, 100);
         await StoreAsync(second.Id, 200, 50);
         await StoreAsync(capitals.Id, 300, 60, "IMAGE/JPEG");
+        await StoreAsync(plain.Id, 40, 20);
         var before = await RowsAsync(first.Id, second.Id, capitals.Id, plain.Id);
         (await DeliveredAsync(anonymous, first.Id)).ShouldBe((400, 100));
         await StateAsync("");
@@ -71,6 +72,7 @@ public sealed class MediaDimensionsTests(MediaHost media) : IClassFixture<MediaH
 
         var after = await RowsAsync(first.Id, second.Id, capitals.Id, plain.Id);
         after.Select(asset => (asset.Width ?? 0, asset.Height ?? 0)).ShouldBe([(100, 400), (50, 200), (60, 300), (40, 20)]);
+        after.Select(asset => asset.Frames).ShouldBe([1, 1, 1, 1]);
         after.Select(asset => (asset.Version, asset.UpdatedAt, asset.UpdatedBy)).ShouldBe(before.Select(asset => (asset.Version, asset.UpdatedAt, asset.UpdatedBy)));
         (await StateAsync()).ShouldBe(MediaDimensionsJob.Done);
         (await DeliveredAsync(anonymous, first.Id)).ShouldBe((100, 400));
@@ -83,6 +85,37 @@ public sealed class MediaDimensionsTests(MediaHost media) : IClassFixture<MediaH
         await RunJobsAsync();
 
         (await RowsAsync(second.Id)).Single().Width.ShouldBe(200);
+    }
+
+    // An animation stored before frames were recorded has sources the route refuses until the run records its frames, which
+    // evicts its copy; a static image whose size is right is recorded without an eviction.
+    [Fact]
+    public async Task TheBackfillRecordsTheFramesOfAnAnimationAndEvictsItsCopy()
+    {
+        await StartedAsync();
+        using var admin = await media.AdminAsync();
+        using var anonymous = media.Host.CreateClient();
+        var animation = await UploadAsync(admin, AnimatedGif(20, 10, 4), "animation.gif");
+        await StoreAsync(animation.Id, 20, 10, "image/gif");
+        await StateAsync("");
+
+        async Task<int> SourcesAsync()
+        {
+            using var response = await anonymous.GetAsync(new Uri($"/api/delivery/v1/media/{animation.Id:D}", UriKind.Relative), Token);
+            return (await JsonAsync(response))["urls"]!["sources"]!.AsArray().Count;
+        }
+
+        await using (await media.ConfigureAsync(settings => settings.MaxSourcePixels = (20 * 10 * 4) - 1))
+        {
+            await media.DrainOutboxAsync();
+            var before = await SourcesAsync();
+            await ExecuteAsync();
+            var after = await SourcesAsync();
+
+            (before, after).ShouldBe((1, 0));
+        }
+
+        (await RowsAsync(animation.Id)).Single().Frames.ShouldBe(4);
     }
 
     // A start enqueues a chain only when none claimed the check within the lease, as one that failed for good, and never
@@ -386,12 +419,13 @@ public sealed class MediaDimensionsTests(MediaHost media) : IClassFixture<MediaH
         return state?.Value;
     }
 
-    // The size an image had before it was read through the processor: that of its header, before the orientation.
+    // The size an image had before it was read through the processor: that of its header, before the orientation, and no
+    // frames.
     private async Task StoreAsync(Guid id, int width, int height, string mimeType = "image/jpeg")
     {
         await using var scope = media.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(asset => asset.Id == id)
-            .ExecuteUpdateAsync(set => set.SetProperty(asset => asset.Width, width).SetProperty(asset => asset.Height, height).SetProperty(asset => asset.MimeType, mimeType), Token);
+            .ExecuteUpdateAsync(set => set.SetProperty(asset => asset.Width, width).SetProperty(asset => asset.Height, height).SetProperty(asset => asset.MimeType, mimeType).SetProperty(asset => asset.Frames, (int?)null), Token);
     }
 
     private async Task<List<Asset>> RowsAsync(params Guid[] ids)

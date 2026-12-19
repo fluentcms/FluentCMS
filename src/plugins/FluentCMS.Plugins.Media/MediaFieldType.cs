@@ -175,9 +175,11 @@ internal sealed class MediaFieldType : IFieldType
                                 ["type"] = "object",
                                 ["properties"] = new JsonObject
                                 {
-                                    ["url"] = new JsonObject { ["type"] = "string" },
-                                    ["width"] = new JsonObject { ["type"] = "integer" },
+                                    ["url"] = new JsonObject { ["type"] = "string", ["description"] = "The signed transform URL, relative to the base of the CMS." },
+                                    ["width"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["description"] = "The width in pixels of the image it serves." },
                                 },
+                                ["required"] = new JsonArray("url", "width"),
+                                ["additionalProperties"] = false,
                             },
                         },
                     },

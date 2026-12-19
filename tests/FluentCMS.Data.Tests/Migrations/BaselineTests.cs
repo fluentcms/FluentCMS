@@ -52,7 +52,7 @@ public sealed partial class BaselineTests : IDisposable
 
     // What a migration after the baseline adds, which the chain never made: the baselines shipped in 1.0.0, and a change of a
     // model since is a migration of its own.
-    private static readonly (string Table, string Column)[] ColumnsAddedAfterTheBaseline = [("cms_search_entry", "version")];
+    private static readonly (string Table, string Column)[] ColumnsAddedAfterTheBaseline = [("cms_search_entry", "version"), ("cms_media_asset", "frames")];
 
     // Indexes added the same way, by the prefix of their catalog lines.
     private static readonly string[] IndexesAddedToTheBaseline = ["index:cms_media_asset.ix_cms_media_asset_site_owns_file:", "index:cms_webhooks_delivery.ix_cms_webhooks_delivery_queued:", "index:cms_job.ix_cms_job_status_completed:", "index:cms_outbox.ix_cms_outbox_failed:", "index:cms_outbox.ix_cms_outbox_handler_pending:", "index:cms_outbox.ix_cms_outbox_failed_available_at:", "index:cms_outbox.ix_cms_outbox_failed_handler:", "index:cms_signing_key.uq_cms_signing_key_use_sequence:"];
@@ -533,8 +533,11 @@ public sealed partial class BaselineTests : IDisposable
     private static string BaselineOf<TContext>(IServiceProvider services)
         where TContext : DbContext
     {
+        // The first of the stream; a change of the model since 1.0.0 is a migration after it.
         using var scope = services.CreateScope();
-        return scope.ServiceProvider.GetRequiredService<TContext>().Database.GetMigrations().ShouldHaveSingleItem();
+        var baseline = scope.ServiceProvider.GetRequiredService<TContext>().Database.GetMigrations().First();
+        baseline.ShouldEndWith("_Initial");
+        return baseline;
     }
 
     private static List<string> WithoutWhatTheModelDoesNotSay(List<string> catalog)
