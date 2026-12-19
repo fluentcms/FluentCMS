@@ -25,8 +25,8 @@ public sealed class PreviewBridge : ComponentBase
     [Inject]
     private IHttpContextAccessor Accessor { get; set; } = default!;
 
-    // The path of the draft is read once a request, with ReadDraftAsync of the page wherever the bridge stands. A host that
-    // fails it leaves the bridge out rather than the page.
+    // The draft's path is read once a request and shared with the page's ReadDraftAsync, wherever the bridge stands. A host
+    // that fails the read leaves the bridge out rather than failing the page.
     protected override async Task OnInitializedAsync()
     {
         if (Preview.Entry is not { } entry || Options.Value.Preview.AdminOrigin is null)
