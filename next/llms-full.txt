@@ -5856,7 +5856,7 @@ No migration of the system stream or of a plugin's stream changed since 1.1.0, s
 
 ### Storage, plugins and tools
 
-- `fluentcms backup` of a running host on Windows could refuse with `FCMS3254` while SQLite deleted its `-wal` or `-shm` file ([#4162](https://github.com/fluentcms/FluentCMS/issues/4162)).
+- `fluentcms backup` of a running host on Windows could refuse with `FCMS3254` while SQLite deleted its `-wal` or `-shm` file ([#4162](https://github.com/fluentcms/FluentCMS/issues/4162)). It could still refuse at times, since the guard read the status of the failed open after a call that can reset it ([#4195](https://github.com/fluentcms/FluentCMS/issues/4195)).
 - A job whose task ended at the instant of its cut-off could be dead-lettered instead of keeping its outcome ([#4162](https://github.com/fluentcms/FluentCMS/issues/4162)).
 
 ## Known and left

@@ -127,7 +127,7 @@
 </ul>
 <h3 id="storage-plugins-and-tools">Storage, plugins and tools</h3>
 <ul>
-<li><code>fluentcms backup</code> of a running host on Windows could refuse with <code>FCMS3254</code> while SQLite deleted its <code>-wal</code> or <code>-shm</code> file (<a href="https://github.com/fluentcms/FluentCMS/issues/4162">#4162</a>).</li>
+<li><code>fluentcms backup</code> of a running host on Windows could refuse with <code>FCMS3254</code> while SQLite deleted its <code>-wal</code> or <code>-shm</code> file (<a href="https://github.com/fluentcms/FluentCMS/issues/4162">#4162</a>). It could still refuse at times, since the guard read the status of the failed open after a call that can reset it (<a href="https://github.com/fluentcms/FluentCMS/issues/4195">#4195</a>).</li>
 <li>A job whose task ended at the instant of its cut-off could be dead-lettered instead of keeping its outcome (<a href="https://github.com/fluentcms/FluentCMS/issues/4162">#4162</a>).</li>
 </ul>
 <h2 id="known-and-left">Known and left</h2>
