@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0010 Build the admin on FluentCMS.Components, with no wrapper layer | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0010 Build the admin on FluentCMS.Components, with no wrapper layer | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0010-admin-on-fluentcms-components.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0010-build-the-admin-on-fluentcmscomponents-with-no-wrapper-layer">0010 Build the admin on FluentCMS.Components, with no wrapper layer</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted. It replaces decision 26 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md">decisions log</a> and section 2.3 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a> as it stood until this record.</p>
+<h2 id="date">Date</h2>
+<p>2026-12-02</p>
+<h2 id="context">Context</h2>
+<p><a href="https://github.com/fluentcms/FluentCMS/issues/3744">#3744</a>, part of the rebuild tracked in <a href="https://github.com/fluentcms/FluentCMS/issues/3743">#3743</a>.</p>
+<p>What the admin did before:</p>
+<ul>
+<li><strong>Decision 26</strong> put the admin on Fluent UI Blazor, wrapped behind FluentCMS components so that the library could be swapped. <code>FluentCMS.Admin.Components</code> held the wrapped set (<code>CmsButton</code>, <code>CmsDataGrid</code> and the rest) with its theme tokens in <code>cms.css</code>, and an architecture test kept every other admin assembly from compiling against the library.</li>
+<li><strong>The look was the library's.</strong> The wrappers hid the library's parameters, not its design: the admin could not be drawn in a design of its own without fighting the library's web components, their shadow roots and their script. The wrapped set was used 863 times in 115 Razor files (measured on 26 November 2026).</li>
+<li><strong>The cost of the seam.</strong> Each wrapper was a second public contract to keep under semver, with its own tests.</li>
+</ul>
+<p>What changed: the admin got a design of its own, and the components that draw it became a library of their own, <a href="https://github.com/fluentcms/FluentCMS.Components">FluentCMS.Components</a>. It has its own repository, tests and releases, renders native HTML with one stylesheet and one small script, works in static rendering, interactive server and WebAssembly, and has no dependency but the framework's. <a href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/planning/implementation-plan.md#9-rebuilding-the-fluentcms-admin">Section 9 of its plan</a> describes the rebuild of the admin on it.</p>
+<h2 id="decision">Decision</h2>
+<p>We will build the admin's views on <code>FluentCMS.Components</code> directly, and remove <code>FluentCMS.Admin.Components</code> and Fluent UI Blazor.</p>
+<ul>
+<li><strong>One user interface library, no wrappers.</strong> The shell, administration, the rich text editor and every admin half reference <code>FluentCMS.Components</code> and use its <code>Fl*</code> components and the classes of its stylesheet. The swap that the wrappers promised is given up: the library is FluentCMS's own, and a wrapper around it would repeat its contract.</li>
+<li><strong>An exact version.</strong> <code>Directory.Packages.props</code> pins the package as <code>[x.y.z]</code>, a preview until the library's <code>1.0.0</code>. The pin moves in a pull request of its own, at the end of a slice of the rebuild or when a needed fix is published.</li>
+<li><strong>A local checkout on request.</strong> <code>-p:FluentCmsComponentsSource=&lt;path&gt;</code> swaps the package reference for a project reference to that checkout, so that a change of the library can be tried in the admin before it is published. Without the property the build uses the package, and CI never sets it.</li>
+<li><strong>The seams.</strong> The app links the library's stylesheet before its own and puts <code>fl-root</code> on the body. <code>AddFluentCmsComponents</code> registers the services. The library's own words (<code>FlText</code>) are answered from the admin's resource files through <code>IFlTextProvider</code>, so a translation of the admin covers them. Toasts and results that are only read go through <code>IFlToastService</code>, drawn by one <code>FlToastRegion</code> in the shell; the admin keeps no live regions of its own beside it. The accent of <code>config.json</code> is set as <code>--fl-color-accent</code>. The library's script is a JavaScript initializer that the framework loads; no admin type loads it.</li>
+<li><strong>What stays the admin's.</strong> A CMS concept is built in the admin, on the library's components and classes: the field editors, the rich text editor and its toolbar, the relation and media pickers, status and publishing, grants, the unsaved-changes guard.</li>
+<li><strong>A gap in the library.</strong> What a generic component library can use is asked for in an issue of that repository, and the admin uses a stand-in until a preview carries it. The stand-ins are listed in the tracking issue of the rebuild and, after it, in the area's follow-up list.</li>
+<li><strong>The design comes first.</strong> A screen follows the library's reference screens and design system. A screen they do not show is drawn first, as static HTML on the library's stylesheet. The admin's own stylesheets hold only what the library declines as host CSS, such as the rich text surface and a media thumbnail.</li>
+<li><strong>The architecture rule.</strong> The rules about the wrapped set are replaced by one: an admin assembly references no user interface library but <code>FluentCMS.Components</code>. The other rules of section 3.3 of the specification hold.</li>
+<li><strong>Browsers.</strong> The library needs the last two releases of Chrome, Edge, Firefox and Safari and carries no polyfill (<a href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/setting-up-a-host.md#what-you-need">its guide for a host</a>; <a href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/decisions/0003-script-policy.md">its record 0003</a> lists the features). That is the admin's target of section 1.3 already; it is now a floor, since an older browser loses the placement of menus and the commands of dialogs at once.</li>
+</ul>
+<h2 id="not-taken">Not taken</h2>
+<ul>
+<li><strong>Keeping the wrappers over the new library.</strong> A second name for each component, a second contract, and no library left to swap to.</li>
+<li><strong>Both layers side by side on <code>main</code>.</strong> Two stylesheets, two scripts and two sets of overlays in one app, for the length of the rebuild. The two layers meet only on the feature branch of the rebuild, and <code>main</code> gets the result.</li>
+<li><strong>A floating version of the package.</strong> A preview may break its contract, and a build that changes without a commit cannot be bisected.</li>
+<li><strong>Moving CMS concepts into the library.</strong> It stays generic: nothing in it knows an entry, a field or a grant.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li><strong>A breaking change for the author of an admin half</strong>, before <code>1.0.0</code>: <code>FluentCMS.Admin.Components</code> is no longer published, a half references <code>FluentCMS.Components</code>, and its pages are written with <code>Fl*</code>. The release notes carry a table from each <code>Cms*</code> component to the nearest <code>Fl*</code> one, and the plugin template and guide follow.</li>
+<li><strong>Two repositories to release.</strong> A fix of a component needs a published preview before <code>main</code> of FluentCMS can use it; the source property covers the time between.</li>
+<li><strong>The admin's tests get lighter.</strong> The library tests its components in three render modes and three browser engines; the admin tests its own logic and a smoke flow for each area. Which of the admin's former gates return is decided after the rebuild.</li>
+<li><strong>The first download shrinks</strong>, and its budget is measured again at the end of the rebuild.</li>
+<li><strong>The component gallery</strong> at <code>/system/components</code> goes; the library's gallery replaces it.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0010-admin-on-fluentcms-components.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

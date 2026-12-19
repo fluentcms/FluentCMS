@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace FluentCMS.Admin.Api | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace FluentCMS.Admin.Api | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Admin.Api">
+
+  <h1 id="FluentCMS_Admin_Api" data-uid="FluentCMS.Admin.Api" class="text-break">Namespace FluentCMS.Admin.Api</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiContent.html">ApiContent</a></dt>
+      <dd><p>A body of an <a class="xref" href="FluentCMS.Admin.Api.ApiRequest.html">ApiRequest</a> that is not JSON, such as the <code>multipart/form-data</code> of an upload, which the
+caller writes. It is held in memory, so a request sent again after a 429 sends it again.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiEvent.html">ApiEvent</a></dt>
+      <dd><p>One server-sent event: its name and its data.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiProblem.html">ApiProblem</a></dt>
+      <dd><p>A problem (RFC 9457) the Management API answered. Callers branch on <a class="xref" href="FluentCMS.Admin.Api.ApiProblem.html#FluentCMS_Admin_Api_ApiProblem_Status">Status</a> and <a class="xref" href="FluentCMS.Admin.Api.ApiProblem.html#FluentCMS_Admin_Api_ApiProblem_Code">Code</a> only;
+<a class="xref" href="FluentCMS.Admin.Api.ApiProblem.html#FluentCMS_Admin_Api_ApiProblem_Title">Title</a> and <a class="xref" href="FluentCMS.Admin.Api.ApiProblem.html#FluentCMS_Admin_Api_ApiProblem_Detail">Detail</a> are for people.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiProblemError.html">ApiProblemError</a></dt>
+      <dd><p>One validation error of an <a class="xref" href="FluentCMS.Admin.Api.ApiProblem.html">ApiProblem</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiProblemException.html">ApiProblemException</a></dt>
+      <dd><p>The Management API did not answer with a success; <a class="xref" href="FluentCMS.Admin.Api.ApiProblemException.html#FluentCMS_Admin_Api_ApiProblemException_Problem">Problem</a> says what it answered.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiRequest.html">ApiRequest</a></dt>
+      <dd><p>A request to the Management API. Sending the same instance again, as a retry after a network error does, sends the
+same <a class="xref" href="FluentCMS.Admin.Api.ApiRequest.html#FluentCMS_Admin_Api_ApiRequest_IdempotencyKey">IdempotencyKey</a>, so that the server answers what it answered the first time.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiResponse.html">ApiResponse</a></dt>
+      <dd><p>A successful answer of the Management API.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ApiResponse-1.html">ApiResponse&lt;T&gt;</a></dt>
+      <dd><p>A successful answer of the Management API with the record it holds.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ConditionDescription.html">ConditionDescription</a></dt>
+      <dd><p>A condition on the sibling fields of an entry, which a form evaluates to show or require a field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ContentEntry.html">ContentEntry</a></dt>
+      <dd><p>An entry of the content group in one locale: the system members typed, and the fields of its type as the JSON document
+a form edits, since the admin is generic over content types.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ContentEntryConverter.html">ContentEntryConverter</a></dt>
+      <dd><p>Reads and writes a <a class="xref" href="FluentCMS.Admin.Api.ContentEntry.html">ContentEntry</a> as the API does: one object, the system members beside the fields.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ContentPage.html">ContentPage</a></dt>
+      <dd><p>A page of a content list, from <code>GET /content/{type}</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.FieldDisplayDescription.html">FieldDisplayDescription</a></dt>
+      <dd><p>The hints of a <a class="xref" href="FluentCMS.Admin.Api.SchemaFieldDescription.html">SchemaFieldDescription</a> for the admin's form.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.FieldRelationDescription.html">FieldRelationDescription</a></dt>
+      <dd><p>The target of a relation field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.FieldValidationDescription.html">FieldValidationDescription</a></dt>
+      <dd><p>The declarative rules of a <a class="xref" href="FluentCMS.Admin.Api.SchemaFieldDescription.html">SchemaFieldDescription</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ItemList-1.html">ItemList&lt;T&gt;</a></dt>
+      <dd><p>An answer that is a list without paging, as <code>{ &quot;items&quot;: [...] }</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.MeResponse.html">MeResponse</a></dt>
+      <dd><p>The caller, from <code>GET /me</code>. A key or a service account has <a class="xref" href="FluentCMS.Admin.Api.MeResponse.html#FluentCMS_Admin_Api_MeResponse_Id">Id</a>, <a class="xref" href="FluentCMS.Admin.Api.MeResponse.html#FluentCMS_Admin_Api_MeResponse_Kind">Kind</a> and <a class="xref" href="FluentCMS.Admin.Api.MeResponse.html#FluentCMS_Admin_Api_MeResponse_Name">Name</a> only.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.MyAccessInfo.html">MyAccessInfo</a></dt>
+      <dd><p>What the caller may do in the site of the request, from <code>GET /me/access</code>. It shows only the caller's own reach: the
+types it may read, and no other principal's grants.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.MySiteInfo.html">MySiteInfo</a></dt>
+      <dd><p>A site the caller may work in, from <code>GET /me/sites</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.MySiteLocale.html">MySiteLocale</a></dt>
+      <dd><p>A locale of a site, as <a class="xref" href="FluentCMS.Admin.Api.MySiteInfo.html#FluentCMS_Admin_Api_MySiteInfo_Locales">Locales</a> lists it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.PluginContributionsInfo.html">PluginContributionsInfo</a></dt>
+      <dd><p>What a plugin adds to the instance.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.PluginEndpointInfo.html">PluginEndpointInfo</a></dt>
+      <dd><p>An endpoint a plugin maps.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.PluginInfo.html">PluginInfo</a></dt>
+      <dd><p>A plugin of the instance, from <code>GET /plugins</code>, which gates the contributions of its admin half.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.PluginSiteInfo.html">PluginSiteInfo</a></dt>
+      <dd><p>Whether a plugin is enabled in one site.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.ReverseRelationDescription.html">ReverseRelationDescription</a></dt>
+      <dd><p>The reverse side of a relation that points to a type.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.SchemaDescription.html">SchemaDescription</a></dt>
+      <dd><p>The schema as the caller may see it, from <code>GET /schema</code>, which drives the generated lists and forms.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.SchemaFieldDescription.html">SchemaFieldDescription</a></dt>
+      <dd><p>A field of a <a class="xref" href="FluentCMS.Admin.Api.SchemaTypeDescription.html">SchemaTypeDescription</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.SchemaTypeDescription.html">SchemaTypeDescription</a></dt>
+      <dd><p>A content type, component or block of a <a class="xref" href="FluentCMS.Admin.Api.SchemaDescription.html">SchemaDescription</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.TypeAccessInfo.html">TypeAccessInfo</a></dt>
+      <dd><p>What the caller may do with the entries of one type, as <a class="xref" href="FluentCMS.Admin.Api.MyAccessInfo.html#FluentCMS_Admin_Api_MyAccessInfo_Types">Types</a> lists it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.UserRoleInfo.html">UserRoleInfo</a></dt>
+      <dd><p>A role of a user, as <a class="xref" href="FluentCMS.Admin.Api.MeResponse.html#FluentCMS_Admin_Api_MeResponse_Roles">Roles</a> lists it.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.IManagementApi.html">IManagementApi</a></dt>
+      <dd><p>The admin's one pipeline to the Management API. It sends the caller's token, the shell's site and the view's content
+locale, waits once on a 429, and turns every answer that is not a success into an <a class="xref" href="FluentCMS.Admin.Api.ApiProblemException.html">ApiProblemException</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Api.IManagementEvents.html">IManagementEvents</a></dt>
+      <dd><p>The admin's pipeline to the Management API, as <a class="xref" href="FluentCMS.Admin.Api.IManagementApi.html">IManagementApi</a>, for a route that answers server-sent events
+(<code>text/event-stream</code>), such as an AI action: the request sends the caller's token, the shell's site and the view's
+content locale, and its events are read as they arrive.</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

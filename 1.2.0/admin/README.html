@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Admin | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Admin | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/admin/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="admin">Admin</h1>
+
+<p>The Blazor WebAssembly admin of FluentCMS, a pure client of the Management API. The <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a> has the design. The guides for its users are in <code>docs/</code>: the <a href="../admin.html">overview</a>, <a href="../admin-configuration.html">configuration</a>, <a href="../admin-hosting.html">hosting</a>, <a href="../admin-plugins.html">writing an admin half</a> and <a href="../admin-translating.html">translating</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/FluentCMS.Admin.Abstractions</code></td>
+<td>The contract of an admin half, tracked by the public API analyzer</td>
+</tr>
+<tr>
+<td><code>src/FluentCMS.Admin</code></td>
+<td>The shell, sign-in, the API client and the logic of the core areas</td>
+</tr>
+<tr>
+<td><code>src/FluentCMS.Admin.Administration</code></td>
+<td>The logic of the administration pages, one area a folder, loaded lazily</td>
+</tr>
+<tr>
+<td><code>src/FluentCMS.Admin.Editor</code></td>
+<td>The entry form, with its version history, preview, schedule and field actions, loaded lazily</td>
+</tr>
+<tr>
+<td><code>src/FluentCMS.Admin.RichText</code></td>
+<td>The rich text editor's bundle and resources, loaded lazily</td>
+</tr>
+<tr>
+<td><code>src/FluentCMS.Admin.App</code></td>
+<td>The standalone app, published trimmed; not a package</td>
+</tr>
+<tr>
+<td><code>src/FluentCMS.Admin.Hosting</code></td>
+<td>Serves the app from an ASP.NET Core host</td>
+</tr>
+<tr>
+<td><code>src/plugins/FluentCMS.Plugins.{Media,Webhooks,Mcp,AiAssist,MultiSite,Search}.Admin</code></td>
+<td>The admin halves of the first-party plugins, loaded lazily</td>
+</tr>
+<tr>
+<td><code>tests/FluentCMS.Admin.Tests</code></td>
+<td>Component tests on bUnit, in the fast checks</td>
+</tr>
+<tr>
+<td><code>tests/FluentCMS.Admin.ApiTests</code></td>
+<td>The admin's client against <code>FluentCmsTestHost</code>, in full CI</td>
+</tr>
+<tr>
+<td><code>tests/FluentCMS.Admin.EndToEnd</code></td>
+<td>The browser harness against the reference host, with its smoke cases, in full CI</td>
+</tr>
+<tr>
+<td><code>tests/FluentCMS.Plugins.*.Admin.Tests</code></td>
+<td>The tests of each half, with its manifest test</td>
+</tr>
+</tbody>
+</table>
+<p>The view layer is built on <a href="https://github.com/fluentcms/FluentCMS.Components">FluentCMS.Components</a>, the <code>Fl*</code> components, with no wrapper layer: the shell, administration, the entry form, the rich text editor and the halves reference the library directly. The admin's own stylesheet, <code>src/FluentCMS.Admin/wwwroot/fluentcms-admin.css</code>, holds only what the library lacks. <code>design/</code> has the static mockups of the screens, and <a href="https://github.com/fluentcms/FluentCMS/issues/3743">#3743</a> the record of the rebuild.</p>
+<p>The library is the package <code>FluentCMS.Components</code> at the exact version of <code>Directory.Packages.props</code>. To build against a checkout of it instead, pass its path: <code>dotnet build -p:FluentCmsComponentsSource=&lt;path&gt;</code> swaps the package for a reference to <code>&lt;path&gt;/src/FluentCMS.Components/FluentCMS.Components.csproj</code>, in the root <code>Directory.Build.targets</code> alone.</p>
+<p>A lane registers its services in <code>AddAdminServices</code> of <code>AdminHostBuilderExtensions</code>, which runs only with a valid <code>config.json</code> and hands it the <code>AdminConfiguration</code>. Localization, accessibility and the component library register before it, in <code>AddAdminStartup</code>, since the configuration error page needs them too: <code>AddFluentCmsComponents()</code> with <code>LibraryTexts</code> as the library's <code>IFlTextProvider</code>, which answers a <code>FlText</code> key from the admin's resources and null where the admin has no text, so the library's English stays.</p>
+<p><code>AdminApp</code> renders the router inside <code>SignInGate</code>, which shows it only to a signed-in tab or on a route under <code>authentication/</code>, such as the callback <code>authentication/login-callback</code>. The sign-in is the admin's own code flow with PKCE (spec 2.4, decision record <a href="../decisions/0007-admin-sign-in-flow.html">0007</a>): <code>AdminSession</code>, which the shell uses through the internal <code>IAdminSession</code> for the signed-in user, sign-in and sign-out, is also the API client's token source, and <code>TokenRefreshHandler</code> refreshes it once on a 401. A form keeps its unsaved changes across the end of a session through <code>IFormDraftStore</code> of the Abstractions. The admin halves the app references are loaded by <code>AdminPlugins</code> of <code>Plugins/</code>, from the manifests the build gathers into <code>fluentcms-admin.plugins.json</code> (spec 2.6).</p>
+<p>The shell is <code>Shell/AdminLayout</code>, the library's <code>FlAppShell</code> with the user menu in its header: with a signed-in user, <code>AdminContext</code> reads <code>/me</code>, <code>/me/sites</code> and, for the site, <code>/me/access</code>, <code>/schema</code> and <code>/plugins</code>, and the layout shows the page once they are read. <code>AdminContext</code> is the <code>IAdminContext</code> and <code>IAdminAccess</code> of the Abstractions, and <code>ShellSite</code> is the site and locale the API client sends. Without a user, at an address under <code>authentication/</code> other than the callback, the layout shows the brand and the page only, and calls no API. The callback has a layout of its own (<code>SignInLayout</code>) and is drawn outside the shell: it shows &quot;Signing in&quot; until the page of the route it returns to is drawn, so the layout, and with it the first reads, start with that page. The app's <code>index.html</code> links the library's stylesheet and sets <code>fl-root</code> on <code>&lt;body&gt;</code>; <code>BrandingHead</code> sets the accent of <code>config.json</code> as <code>--fl-color-accent</code> with the color on it, and <code>ShellTheme</code> carries light or dark to the library's <code>data-fl-theme</code> on the document element.</p>
+<p>The admin has no live region of its own: the layout draws one <code>FlToastRegion</code>, the only pair, and <code>IAnnouncer</code> sends a result that is only read through <code>IFlToastService.Announce</code>. The region draws three toasts at most: a fourth takes the oldest away, so errors that stay until closed do not stack without end.</p>
+<p><code>Shell/AdministrationAreas</code> declares each area of administration once: its route, its sidebar entry and its permission, for the instance where every call of the area is instance-only, which <code>IAdminAccess.AllowsForInstance</code> answers. A route the user may not open answers the no-access state and loads nothing. The logic of an area stays in its folder of <code>FluentCMS.Admin.Administration</code>, which the shell loads on the first visit of one of its routes (spec 2.6, 4.15), and its tests in <code>tests/FluentCMS.Admin.Tests/Administration/{Area}/</code>.</p>
+<p>The browser libraries are trimmable and the app publishes trimmed, so a trim warning in a FluentCMS assembly fails <code>dotnet build -warnaserror</code> (the trim analyzer) and the publish. In a FluentCMS component, the framework's <code>Router</code> (IL2111, and IL2110 with <code>NotFoundPage</code>), <code>LayoutView</code> (IL2110, IL2111) and <code>DynamicComponent</code> (IL2111) raise such warnings; <code>RouteView</code>, <code>CascadingValue</code>, <code>ErrorBoundary</code>, <code>NavLink</code>, <code>PageTitle</code> and <code>HeadOutlet</code> do not. The component that hosts one of the three carries <code>@attribute [UnconditionalSuppressMessage(&quot;Trimming&quot;, &quot;IL2110&quot;, Justification = ...)]</code> and the same for <code>IL2111</code>, with the reason, and then both pass. The trimmer also drops a page of a trimmable library that nothing references, so <code>Router</code> does not find it at run time although the build passes: <code>AdminApp</code> keeps each page with a <code>DynamicDependency</code> on its constructor.</p>
+<p>Each assembly carries its texts in <code>.resx</code> files beside the code; a translation adds a file per culture beside each, which <code>ResourceKeysTests</code> compares with the neutral one (spec 4.17). <code>LocalizationTests</code> renders the shell and the routable pages of <code>FluentCMS.Admin</code> under the pseudo-cultures <code>en-XA</code> and <code>ar-XB</code>, with <code>PseudoCulture</code> of <code>tests/Shared</code>, so a text of the library the admin does not answer from its resources fails there. A build with <code>-p:FluentCmsAdminPseudoCultures=true</code> gives the app the pseudo-cultures in the browser: no package or release carries them.</p>
+<p>A component test renders on bUnit through <code>AdminTestContext</code>, which tells the library where it runs (<code>SetRendererInfo</code>) once the test has registered its services. The end-to-end project is a harness, the fixture that publishes and runs the reference host and the sign-in on the hosted page, with its smoke flows (<code>SmokeTests</code>: the shell, lists, the entry editor, administration and the plugins' pages) and the preview's check of the sender's window (<code>PreviewTests</code>). The accessibility sweep, the keyboard loop and the right-to-left and pseudo-culture runs in the browser are not rebuilt (#3743).</p>
+<p>The admin's rules of spec 3.3 are in <code>tests/FluentCMS.Architecture.Tests/AdminRulesTests.cs</code>. A type that uses JavaScript interop must be on its list of spec 3.1; a new admin project under <code>admin/src/</code> needs a reference from the architecture tests, which a test there asks for. An admin assembly references no user interface library but <code>FluentCMS.Components</code>. The <code>Pack</code> job of full CI fails when the compressed first download of the app grows past its budget (spec 7).</p>
+<p>The reference host serves the app at <code>/admin</code> through <code>FluentCMS.Admin.Hosting</code> unless <code>FluentCms:Admin:Enabled</code> is false, with <code>config.json</code> built from <code>FluentCms:Admin</code> (<a href="../host-configuration.html#admin">host configuration</a>). Two loops run it locally against the reference host in Development, whose <code>appsettings.Development.json</code> turns the admin on and registers the client for both: <code>dotnet watch --project src/FluentCMS.Host</code> serves the referenced app at <code>https://localhost:5001/admin/</code>, and <code>dotnet watch --project admin/src/FluentCMS.Admin.App</code> serves the app alone at <code>https://localhost:5201/</code>, with the sample <code>wwwroot/config.json</code> pointing at the host run with <code>dotnet run --project src/FluentCMS.Host</code>. Each release attaches the app's publish as a static build for any static host, <code>fluentcms-admin-{version}.zip</code>, which <a href="../admin-hosting.html">hosting the admin</a> says how to serve, and <code>FluentCMS.Admin.Hosting</code> carries the same files for a host made of packages, which serves them at <code>/admin</code> with no project of the app.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/admin/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>The admin | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="The admin | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="the-admin">The admin</h1>
+
+<p>The admin of FluentCMS is a Blazor WebAssembly app that runs in the browser and is a pure client of the Management API: it reaches the instance only over HTTP, through the API, the authorization server and the hosted sign-in pages. Editors manage content and media in it, and administrators manage users, roles, keys, members, sites, settings, plugins and jobs. The admin halves of plugins add pages, menu items, field editors and more to it, each loaded the first time it is used.</p>
+<p>This page says which distribution to take and how to sign in the first time. The other guides:</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="admin-configuration.html">Admin configuration</a></td>
+<td><code>config.json</code>, how a host builds it from <code>FluentCms:Admin</code>, an admin on another origin, the client <code>fluentcms-admin</code>, branding, cultures, preview and the rate limits</td>
+</tr>
+<tr>
+<td><a href="admin-plugins.html">Writing an admin half</a></td>
+<td>the admin half of a plugin, from <code>dotnet new fluentcms-plugin</code></td>
+</tr>
+<tr>
+<td><a href="admin-translating.html">Translating the admin</a></td>
+<td>the resource files of a translation, the test of the keys and the pseudo-cultures</td>
+</tr>
+<tr>
+<td><a href="admin-accessibility.html">Accessibility of the admin</a></td>
+<td>what CI checks and does not check against WCAG 2.2, and the script and result table of the screen reader pass</td>
+</tr>
+<tr>
+<td><a href="admin-hosting.html">Hosting the admin</a></td>
+<td>the prebuilt static build on a static host or a CDN, with recipes</td>
+</tr>
+<tr>
+<td><a href="host-configuration.html#admin">Host configuration</a></td>
+<td>every key of <code>FluentCms:Admin</code>, what the host serves at <code>/admin</code> and the headers of the page</td>
+</tr>
+<tr>
+<td><a href="docker.html#the-admin">Run with Docker</a></td>
+<td>the admin in the reference image</td>
+</tr>
+</tbody>
+</table>
+<h2 id="distributions">Distributions</h2>
+<p>All three are the same app, built from the same packages. They differ in who builds it, which admin halves it holds and where it is served from.</p>
+<table>
+<thead>
+<tr>
+<th>Distribution</th>
+<th>For</th>
+<th>Admin halves</th>
+<th>Served from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The admin of the API host</td>
+<td>most setups: the reference image, or a host of <code>dotnet new fluentcms</code></td>
+<td>the first-party ones</td>
+<td>the API host at <code>/admin</code></td>
+</tr>
+<tr>
+<td>The prebuilt static build</td>
+<td>the first-party admin on a static host or a CDN</td>
+<td>the first-party ones</td>
+<td>any static host, on an origin of its own</td>
+</tr>
+<tr>
+<td>An admin app of your own</td>
+<td>a team with admin halves of its own plugins</td>
+<td>the first-party ones and the team's</td>
+<td>the API host at <code>/admin</code>, or a static host</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The admin of the API host.</strong> <code>FluentCMS.Admin.Hosting</code> serves the admin from an ASP.NET Core host at <code>/admin</code>, with its <code>config.json</code> built from the host's configuration and its client registered by the host, so the admin is on the API's origin and needs no CORS setting. The reference image holds it (<a href="docker.html#the-admin">Run with Docker</a>), and <code>dotnet new fluentcms</code> adds it unless <code>--admin false</code> is given, with the prebuilt build that the package carries (<a href="templates/fluentcms/README.html#the-admin">the template's README</a>).</p>
+<p><strong>The prebuilt static build.</strong> Each release attaches <code>fluentcms-admin-{version}.zip</code>: the published app with the first-party halves. Unzip it, edit <code>config.json</code> and the <code>&lt;base href&gt;</code> of <code>index.html</code>, and serve it with the headers and caching that <a href="admin-hosting.html">hosting the admin</a> describes. The API host then needs the two settings of <a href="admin-configuration.html#an-admin-on-another-origin">an admin on another origin</a>.</p>
+<p><strong>An admin app of your own.</strong> <code>dotnet new fluentcms-admin</code> writes the app as a project of your own, with the administration pages, the rich text editor and the six first-party halves as package references. Add the halves of your own plugins to it (<a href="admin-plugins.html#use-the-half-in-an-admin-app">writing an admin half</a>), then either reference its project from a host with <code>FluentCMS.Admin.Hosting</code>, which then serves it at <code>/admin</code> in place of the prebuilt build, or publish it and host it as static files (<a href="templates/fluentcms-admin/README.html">the template's README</a>).</p>
+<p>A project made by a template references the FluentCMS packages, the admin's among them, at the version of the templates.</p>
+<h2 id="the-first-sign-in">The first sign-in</h2>
+<p>The admin has no users of its own: it signs in the users of the instance, through the hosted login page of the API host, with the authorization code flow and PKCE (<a href="decisions/0007-admin-sign-in-flow.html">decision record 0007</a>). So the first step is the instance's first administrator, which <a href="docker.html#the-first-administrator">Run with Docker</a> makes with <code>fluentcms user create</code>, and the template's README with <code>dotnet fluentcms user create</code>.</p>
+<p>With the admin served by the host, as it is unless <code>FluentCms:Admin:Enabled</code> is false (<a href="host-configuration.html#admin">host configuration</a>):</p>
+<ol>
+<li>Open <code>{public origin}/admin/</code>, such as <code>https://cms.example.com/admin/</code>, under <code>FluentCms:ReverseProxy:PathBase</code> when it is set. A host of <code>dotnet new fluentcms</code> run in Development is at <code>https://localhost:5443/admin/</code>.</li>
+<li>The admin sends the browser to the host's login page. Sign in as the first administrator, with the second factor there when the user has one.</li>
+<li>The login page sends the browser back to <code>/admin/authentication/login-callback</code>, and the admin opens the address it was first opened at, the start page here.</li>
+</ol>
+<p>The hosted pages answer https only, so the admin needs https too, with the development certificate on a local machine (<code>dotnet dev-certs https --trust</code>). Outside Development the host needs <code>FluentCms:PublicOrigin</code> for the admin, and stops without it: with <code>FCMS1105</code>, or with <code>FCMS1101</code> where <code>FluentCms:Security:AllowRequestOrigin</code> lifts that one.</p>
+<p>An admin on another origin signs in the same way once the API host lists its origin and its addresses (<a href="admin-configuration.html#an-admin-on-another-origin">admin configuration</a>). A <code>config.json</code> that is missing or wrong shows a page that names the member before the admin calls the API.</p>
+<h2 id="supported-browsers">Supported browsers</h2>
+<p>The admin is built for the last two versions of Chrome, Edge, Firefox and Safari, on desktop and tablet. A phone gets a readable layout that no test covers (decision AQ12 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md#11-decisions-on-the-open-questions">admin technical specification</a>).</p>
+<p>The repository's end-to-end tests drive the admin in Chromium, against a publish of the reference host and against its image, with a few smoke flows: sign-in and sign-out, a list, an entry, the administration pages and the plugins' pages. The same flows run every night in Firefox and in WebKit, Safari's engine, too.</p>
+<p>The view layer was rebuilt on <a href="https://github.com/fluentcms/FluentCMS.Components">FluentCMS.Components</a>, and some gates of the admin before it are not rebuilt (<a href="https://github.com/fluentcms/FluentCMS/issues/3743">#3743</a>): the axe-core sweep of every view, the loop by the keyboard alone, the runs right to left and under the pseudo-cultures, and cases at the width of a tablet.</p>
+<h2 id="language-and-formats">Language and formats</h2>
+<p>English is the only interface language the admin ships at present; the resources are ready for translations (<a href="admin-translating.html">translating the admin</a>). Which languages an instance offers is <code>cultures</code> of <code>config.json</code> (<a href="admin-configuration.html#cultures">admin configuration</a>).</p>
+<p>Each user sets the rest on the account page of the admin, which the user menu links to: <code>account</code> under the admin's base, such as <code>/admin/account</code>, and not the hosted pages at <code>/account</code> of the API host. Its Appearance card holds the theme, and its Language and formats card the interface language when more than one is offered, the time zone, and the cultures whose conventions dates and times, and numbers, follow, each of the last three with an &quot;As the browser&quot; choice.</p>
+<p>The theme is kept in the browser and applies as soon as it is chosen; it is not saved on the server. The other choices are saved with the second card's button. A new interface language reloads the admin in it; the formats apply at once to the next text a page formats.</p>
+<p>The saved preferences are stored on the server, so they follow the user to another browser. The browser keeps a copy of the language for the next start, so a new device starts once in the browser's language and reloads in the user's after the sign-in. An API key or a service account has no preferences, and keeps the browser's language and formats.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
