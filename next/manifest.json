@@ -7684,6 +7684,16 @@
       "version": ""
     },
     {
+      "type": "Conceptual",
+      "source_relative_path": "docs/rendering.md",
+      "output": {
+        ".html": {
+          "relative_path": "rendering.html"
+        }
+      },
+      "version": ""
+    },
+    {
       "type": "Resource",
       "source_relative_path": "docs/resources/admin-content-list-dark.png",
       "output": {

@@ -28,6 +28,7 @@ Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.m
 - [Scaffold a frontend](agents/frontend.md): Steps for a coding agent, or a person, building a front end that reads published content from a FluentCMS host, with the TypeScript client `@fluentcms/client` or the C# client `FluentCMS.Client`.
 - [TypeScript client](clients/typescript/README.md): A minimal typed client for FluentCMS, a headless CMS for .NET.
 - [C# client](src/FluentCMS.Client/README.md): A minimal typed HTTP client for FluentCMS.
+- [Render content in .NET](rendering.md): `FluentCMS.Rendering` renders FluentCMS content in an ASP.NET Core frontend that reads the Delivery API through `FluentCMS.Client`: rich text with its links and images, images with `srcset`, the SEO head, draft preview, and a sitemap and robots.
 - [Rendering package](src/FluentCMS.Rendering/README.md): Renders FluentCMS content in an ASP.NET Core frontend app that reads the Delivery API through `FluentCMS.Client`.
 
 ## .NET developers

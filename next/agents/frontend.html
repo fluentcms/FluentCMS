@@ -96,6 +96,7 @@
 <p>Steps for a coding agent, or a person, building a front end that reads published content from a FluentCMS host, with the TypeScript client <code>@fluentcms/client</code> or the C# client <code>FluentCMS.Client</code>. Both read the Delivery API, <code>/api/delivery/v1/&lt;type&gt;</code>, with types generated from the host's schema. The examples use a host <code>MyCms</code> made with <code>dotnet new fluentcms --sample blog</code>, running in Development; use your own names.</p>
 <p>For a Next.js site, start from the official starter, <a href="https://github.com/fluentcms/starter-nextjs">fluentcms/starter-nextjs</a>: a Next.js 16 app with the App Router that shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and revalidates its cache on a webhook. Take it with &quot;Use this template&quot; on GitHub, or run <code>npx create-next-app --example https://github.com/fluentcms/starter-nextjs my-site</code>.</p>
 <p>For a Blazor site, start from the official starter, <a href="https://github.com/fluentcms/starter-blazor">fluentcms/starter-blazor</a>: a Blazor Web App on .NET 10 with static server-side rendering only, which reads through <code>FluentCMS.Client</code> and shows the Blog sample's articles in two locales, previews drafts in the admin's preview pane and evicts its output cache on a webhook. Take it with &quot;Use this template&quot; on GitHub, or clone it.</p>
+<p>For a .NET site of your own, Blazor or Razor Pages and MVC, add <code>FluentCMS.Rendering</code> beside the client: it renders rich text with its links and images, images with <code>srcset</code>, the SEO head, draft preview, and a sitemap and robots. It needs <code>FluentCms:Rendering:Origin</code>, <code>MediaUrl</code> and <code>Locales</code>, and a route for each type the site shows (<a href="../rendering.html">Render content in a .NET frontend</a>).</p>
 <h2 id="1-a-key-for-the-front-end">1. A key for the front end</h2>
 <p>The Delivery API answers published entries, and only to a caller whose role may read the type. Make a key of the class <code>delivery</code> in the host's folder, once the host has started once (or after <code>dotnet fluentcms migrate</code>):</p>
 <pre><code class="lang-bash">dotnet tool restore
@@ -192,7 +193,7 @@ Console.WriteLine(welcome.Title);
 <ul>
 <li><strong>Locales.</strong> A localized type is read in the site's default locale unless the query names <code>locale</code>, and an entry says in <code>fallbacks</code> which fields came from another locale.</li>
 <li><strong>Relations.</strong> A relation answers its id unless the query names it in <code>populate</code>.</li>
-<li><strong>Drafts.</strong> A preview of a draft uses a key of the class <code>preview</code>, or a preview token that the Management API mints for one entry (<a href="../host-configuration.html">host configuration</a>).</li>
+<li><strong>Drafts.</strong> A preview of a draft uses a key of the class <code>preview</code>, or a preview token that the Management API mints for one entry (<a href="../host-configuration.html">host configuration</a>). On .NET, <code>FluentCMS.Rendering</code> maps the endpoints the admin's preview pane opens (<a href="../rendering.html#preview-drafts">Preview drafts</a>).</li>
 </ul>
 <h2 id="done-when">Done when</h2>
 <ul>
