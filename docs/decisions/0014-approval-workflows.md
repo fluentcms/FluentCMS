@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It settles [#4206](https://github.com/fluentcms/FluentCMS/issues/4206).
+Accepted. It settles [#4206](https://github.com/fluentcms/FluentCMS/issues/4206).
 
 ## Date
 
@@ -16,8 +16,8 @@ What exists to build on (section 4.5 of the [backend technical specification](ht
 
 - **Publishing.** Status is per `(document, locale)` on `cms_document`: `Draft`, `Published`, `Modified`, `Unpublished` (`EntryStatus`). `IContentService.PublishAsync` copies the draft rows to the published rows under `content.{type}.publish`, reads the draft again before it copies and refuses a draft that moved (412). Every save, discard and version restore writes a version and moves `draft_version`; a save that changes a shared field also moves the draft version of every other locale of the entry, and raises no event for them (#3265). The code is in `src/FluentCMS.Core/Content/ContentService.Publishing.cs`, `ContentService.Bulk.cs` and `EntryStore.cs`.
 - **Scheduling.** `cms_schedule` holds a pending publish or unpublish per locale with the draft version it was made for. The jobs `content.schedule.publish` and `.unpublish` (`ScheduledJobs.cs`) run as the system principal with the scheduler as `OperationContext.Actor`, read the scheduler's roles again and apply the checks of a schedule in full; a refusal fails the schedule for good. A save of the draft ends a pending scheduled publish of its locale with `FCMS2409`.
-- **Hooks.** `IBeforePublishHook<T>` can cancel a publish with a code (`HookContext.Cancel`), answered 422 unless the code is catalogued. There is no hook on scheduling, and a hook in a scheduled job sees the system principal, not the scheduler.
-- **Events.** The entry events of `FluentCMS.Sdk/Events/EntryEvent.cs`, dispatched after commit, in process and through `cms_outbox`. The activity log writes a row per event through `AddActivity`, which a plugin calls for its own events. The webhooks plugin maps a fixed list of event types to names (`WebhookEvents.cs`), so it can deliver only events whose types it can reference, which are the SDK's.
+- **Hooks.** `IBeforePublishHook<T>` can cancel a publish with a code (`HookContext.Cancel`), answered 422 unless the code is catalogued. There is no hook on scheduling. In a scheduled job the hook's principal is the system; the scheduler is there as `Operation.Actor`, but built from its id alone, without claims (`JobExecutor.cs`), so a hook cannot check the scheduler's permissions.
+- **Events.** The entry events of `FluentCMS.Sdk/Events/EntryEvent.cs`, dispatched after commit, in process and through `cms_outbox`. The activity log writes a row per event through `AddActivity`, which a plugin calls for its own events. The webhooks plugin maps a fixed list of event types to names in the pattern `content.*` (`WebhookEvents.cs`), so it can deliver only events whose types it can reference, which are the SDK's.
 - **Authorization.** `IAuthorizationEvaluator` in `src/FluentCMS.Core/Authorization` is the one reader of `cms_role_permission`. A plugin declares permissions through `IPermissionProvider`, may name `Editor` or `Author` as default holders, and checks them with `IPermissionChecker.AllowsAsync(permission, site)`, which takes a site and no locale. A grant's row rule applies to content permissions only.
 - **Agent-safe publishing (row 6.11).** Nothing in core treats `Origin.Mcp` differently: the MCP plugin exposes publish as a separate tool, and the origin is on every version and activity row.
 - **Plugins.** A plugin references `FluentCMS.Sdk` and `FluentCMS.Plugins.Abstractions` only, keeps its tables under `cms_{plugin}_` in a `PluginDbContext<T>` with a migration set per provider, adds Management endpoints with `MapManagement`, jobs, outbox handlers, settings areas, MCP tools (`IMcpToolProvider`) and transfer sections (`ITransferContributor`), and is enabled or disabled per site (`cms_plugin_site`). `IEmailSender` is an SDK slot. The SDK has no way to read users: no name, email or role membership of a user id.
@@ -25,14 +25,14 @@ What exists to build on (section 4.5 of the [backend technical specification](ht
 
 ## Decision
 
-We will build approval workflows as **`FluentCMS.Plugins.Workflows`**, a first-party plugin, on three small seams that core and the SDK gain: a **publish gate** that core asks wherever an entry can be published, a read-only **user directory**, and the **entry panel** of the admin. Rules stay enforced once, in core's content service and the plugin's own service; the HTTP, MCP and GraphQL layers carry identity and intent only. Each part is below, with the options weighed; the open choices are listed at the end with a recommendation each.
+We will build approval workflows as **`FluentCMS.Plugins.Workflows`**, a first-party plugin, on three small seams that core and the SDK gain: a **publish gate** that core asks wherever an entry can be published, a read-only **user directory**, and the **entry panel** of the admin. Rules stay enforced once, in core's content service and the plugin's own service; the HTTP, MCP and GraphQL layers carry identity and intent only. Each part is below, with the options weighed; the choices as settled are listed at the end.
 
 ### 1. Where workflow state lives
 
 | Option | For | Against |
 | --- | --- | --- |
 | A. In core: system tables, `IContentService` members, core endpoints and admin pages | No seam; publishing and stages in one transaction | Against decisions 13 and 47; a migration of system tables in each of the three providers; every host carries it, used or not; a second engine to keep beside publishing in the busiest code of core (`ContentService.Publishing.cs`) |
-| B. A plugin on today's SDK only, gating with `IBeforePublishHook` | No change to core | A schedule cannot be refused when it is made, only failed when it runs; in the scheduled job the hook sees the system principal, so a bypass cannot be checked against the scheduler; the admin and clients learn of the gate only by a refused publish; the plugin cannot read a user's email to notify, nor reach the entry editor |
+| B. A plugin on today's SDK only, gating with `IBeforePublishHook` | No change to core | A schedule cannot be refused when it is made, only failed when it runs; in the scheduled job the hook sees the scheduler only as an actor without claims, so a bypass cannot be checked against the scheduler's permissions; the admin and clients learn of the gate only by a refused publish; the plugin cannot read a user's email to notify, nor reach the entry editor |
 | C. A plugin, on a publish gate, a user directory and an entry panel added to the SDK and the admin contract | Matches the core split; core keeps one rule (a closed gate refuses a publish) and enforces it on every path, the scheduled job included; the seams are generic, so another plugin (a legal check, a release) can use the gate | Three additive public surfaces, frozen once shipped |
 
 **We take C.**
@@ -52,9 +52,9 @@ public interface IPublishGate
 ```
 
 - **Where core asks it.** In `PublishAsync`, after the permission check and before the before-publish hooks; per item of a bulk publish; when a publish is scheduled or rescheduled (`ScheduleAsync`), so that a schedule that would fail is refused at once; and in the job `content.schedule.publish`, for the version the schedule holds. Not on unpublish, discard, restore or trash, and not on an import (`Origin.Import` keeps the states of its package), so nothing that withdraws content waits for a review.
-- **What core does with a closed gate.** It refuses with a new code, `FCMS2413` (409, `Publishing needs a review`), carrying the gate's own code and message, unless the principal holds the gate's bypass permission in the site and asked to bypass (choice 6). In the scheduled job core checks the bypass permission against the scheduler's roles as they are now, as it already does for `content.{type}.publish`, so a bypass cannot outlive the role that gave it. The system principal, outside a scheduled job, bypasses, and the bypass is recorded.
+- **What core does with a closed gate.** It refuses with a new code, `FCMS2413` (409, `Publishing needs a review`), carrying the gate's own code and message, unless the principal holds the gate's bypass permission in the site and asked to bypass (choice 6). A bypassed schedule keeps the bypass in its job's payload (12); in the scheduled job core checks the bypass permission against the scheduler's roles as they are now, as it already does for `content.{type}.publish`, so a bypass cannot outlive the role that gave it. The system principal, outside a scheduled job, bypasses, and the bypass is recorded.
 - **Per-site enablement.** A gate of a plugin disabled in the operation's site is not asked, as its hooks are skipped (4.13).
-- **Version, not flag.** A gate answers about the draft version it is given. Because a publish refuses a draft that moved since it was read, and a scheduled publish publishes only its version, a gate that opens for version `n` can never let version `n + 1` through.
+- **Version, not flag.** A gate answers about the draft version it is given. A publish refuses a draft that another request moved since it was read, and a scheduled publish publishes only its version, so a gate that opens for version `n` does not let another writer's version `n + 1` through. One path does publish `n + 1`: a before-publish hook that changes the entry, which the publish writes over the draft and publishes (`ContentService.Publishing.cs`). The gate is not asked again for it, since a hook is code the host installed; the state is stale right after, so the next publish of that locale needs a new review.
 - **Reads.** The Management read of one entry answers `publishGate` (`{ open, code, message, canBypass }`) for the caller and the locale read, so the admin and a client know before they try; a list does not, to keep a read of a page of entries free of a call per entry (choice 12).
 
 ### 3. The user directory (SDK)
@@ -79,21 +79,21 @@ cms.AddPlugin<WorkflowsPlugin>(w =>
         .Stage("review", "In review")
         .Stage("approved", "Approved", s => s.RequiredForPublish())
         .Transition("submit", "draft", "review", t => t.ForAuthors().AllowAgents())
-        .Transition("approve", "review", "approved", t => t.NotBySubmitter())
+        .Transition("approve", "review", "approved", t => t.FourEyes())
         .Transition("reject", "review", "draft", t => t.CommentRequired())
         .OnEdit("draft")
         .ForTypes("article", "page"));
 });
 ```
 
-- **Rules checked at startup** (`FCMS18xx`, stopping the host as a bad schema does): names are lower kebab case, stage and transition names unique, one stage `RequiredForPublish` at most, `OnEdit` and every transition's ends are stages, the types exist, and no type is in two workflows.
+- **Rules checked at startup** (`FCMS18xx`, stopping the host as a bad schema does): names are lower kebab case, stage and transition names unique, one stage `RequiredForPublish` at most, `OnEdit` and every transition's ends are stages, the types exist, no type is in two workflows, and no transition is named `assign` or `bypass`, which are kept for the permissions of 6.
 - **Attachment per site.** The settings area `workflows` (`settings.workflows.manage`) holds, per type, the workflow it uses in a site or `none`, with the code's `ForTypes` as the instance default. A type of `ContentScope.Global` takes the instance's value, since every site shares its entries.
 - **Entries in flight when a definition changes.** A stage keeps its former names (`.Stage("review", "In review", s => s.FormerNames("in-review"))`), as a field does; a state that names a stage the workflow no longer has, under any name, is read as the workflow's first stage and rewritten so the first time it is read, with an activity row. An approval is never carried into a stage it was not given in. A workflow taken off a type in a site leaves its rows as history and gates nothing; put back, every entry starts at the first stage.
 
 ### 5. State, approvals and the state machine
 
 - **Per locale.** State is kept per `(document, locale)`, as `cms_document` keeps status, so French can be in review while English is published; a type that is not localized has the one locale `""`. Fields shared by every locale are reviewed in whichever locale publishes them, which is how they are published today (4.5, "Shared fields").
-- **A stage holds the version it was entered at.** Approval is of a draft version. A state whose version is not the entry's current draft version is stale: it reads as the workflow's `OnEdit` stage (the first by default), and the gate is closed. This covers a save, a discard, a version restore, and the shared-field change through another locale that moves the version without an event. The plugin also rewrites the state when it hears `EntryDraftSavedEvent`, `EntryDraftDiscardedEvent` or `EntryVersionRestoredEvent`, so that queues filtered by stage stay right, but the gate never depends on that handler having run.
+- **A stage holds the version it was entered at.** Approval is of a draft version. A state whose version is not the entry's current draft version is stale: it reads as the workflow's `OnEdit` stage (the first by default), and the gate is closed. This covers a save, a discard, a version restore, the shared-field change through another locale that moves the version without an event, and a before-publish hook that changed what it published (2). The plugin also rewrites the state when it hears `EntryDraftSavedEvent`, `EntryDraftDiscardedEvent` or `EntryVersionRestoredEvent`, so that queues filtered by stage stay right, but the gate never depends on that handler having run.
 - **Publishing does not move the stage.** After a publish, the approved version is what is published; the next save makes it stale and the entry starts again. An entry whose state is at the required stage for the current draft version may be published again, or scheduled, without a new review.
 - **No state is the first stage.** An entry that has never moved is at the first stage, with no row. That is also the upgrade path: adding the plugin or attaching a workflow unpublishes nothing and changes no read of the Delivery API; the next publish of each entry needs the review.
 - **Transitions** are explicit and named. A transition carries the draft version the caller acted on (`expectedVersion`) and is refused with `FCMS18xx` (409) when the draft moved, so a reviewer approves the text they read. A transition into the stage the entry is in is refused. An unpublish, a trash or a purge does not move the stage; a purge deletes the entry's rows, and a site's deletion its site's rows.
@@ -105,9 +105,9 @@ cms.AddPlugin<WorkflowsPlugin>(w =>
 | A. A transition names roles | Reads like the specification ("per-role transitions") | Roles are data, per site, renamed and deleted at run time; a second permission model beside grants |
 | B. A transition is a permission, granted to roles as any other | Additive grants as decision 31 says; site limits, default roles and the roles editor work as they do; the permission is known at startup because definitions are code | One permission per transition in the roles editor |
 
-**We take B.** Each workflow declares `workflows.{workflow}.{transition}` and `workflows.{workflow}.assign`, with `Author` given the transitions marked `ForAuthors()` and `Editor` all of them by default, and `workflows.{workflow}.bypass`, given to no built-in role (Super Admin holds `*`). A transition also needs a content permission on the entry, checked by reading or writing it through `IContentService` as the caller: `content.{type}.update` to leave the first stage and `content.{type}.read` for any other, so the row rule and the locale limit of the caller's content grant decide which entries and locales it may move. `NotBySubmitter()` refuses the transition to the principal that made the transition before it, which is the four-eyes rule; it is on by default for a transition into the required stage.
+**We take B.** Each workflow declares `workflows.{workflow}.{transition}` and `workflows.{workflow}.assign`, with `Author` given the transitions marked `ForAuthors()` and `Editor` all of them by default, and `workflows.{workflow}.bypass`, given to no built-in role (Super Admin holds `*`). A transition also needs a content permission on the entry, checked by reading or writing it through `IContentService` as the caller: `content.{type}.update` to leave the first stage and `content.{type}.read` for any other, so the row rule and the locale limit of the caller's content grant decide which entries and locales it may move. `FourEyes()` refuses the transition to the principal that made the transition into the current stage and to the author of the current draft version, the last to save it; it is on by default for a transition into the required stage.
 
-**Who may skip a stage.** A definition may have a transition that skips one (`draft` to `approved`), given to whom the host wants. Publishing past a closed gate needs `workflows.{workflow}.bypass` and an explicit request, a `BypassGate` member of the options of publish and of `ScheduleRequest` in the SDK, and `bypassGate=true` on the REST publish and schedule (choice 6). The bypass is an activity row and a field of `EntryPublishedEvent`'s activity details, never silent.
+**Who may skip a stage.** A definition may have a transition that skips one (`draft` to `approved`), given to whom the host wants. Publishing past a closed gate needs `workflows.{workflow}.bypass` and an explicit request: `BypassGate` on `PublishOptions`, `ScheduleRequest` and `BulkRequest` in the SDK, and `bypassGate=true` on the REST publish, bulk publish and schedule (choice 6). The bypass is an activity row and a field of `EntryPublishedEvent`'s activity details, never silent.
 
 **Scheduled publishing.** A schedule of a publish is refused while the gate is closed for the draft version, unless bypassed as above; at its time the job asks the gate again for that version, with the scheduler's permissions. A schedule pending when a workflow is attached to its type therefore fails at its time with `FCMS2413`, which the activity log and the admin's failed schedules show.
 
@@ -116,16 +116,16 @@ cms.AddPlugin<WorkflowsPlugin>(w =>
 - **Assignees.** Admin users only, per `(document, locale)`, set on a transition or with `workflows.{workflow}.assign`. An assignee must hold the permission of a transition out of the stage in the entry's site and locale, checked through `IUserDirectory`. An entry with no assignee is in the queue of everyone who holds such a transition. Assignment is kept until the stage changes. Roles as assignees are left out: "anyone who may approve" is what the unassigned queue already is.
 - **Comments.** A transition may carry a comment, plain text of at most 2000 characters, required when the transition says so. Comments are in the transition history, shown to whoever may read the entry in that locale; they are not content, not in versions, and not in transfer packages.
 - **In the admin.** `cms_workflows_notification` holds a row per recipient: an assignment, a transition of an entry the user is assigned to or submitted, and a rejection of a user's submission. The admin half shows a dashboard widget, "My reviews", with the count of what waits for the user, and a page with the queue and the notifications, which mark read. The admin polls, as decision 16 says, when the widget or the page is shown.
-- **Email.** A job of the plugin on the `mail` queue sends one message per notification through `IEmailSender`, naming the entry by its type, its label and a link to it in the admin, and never quoting its fields beyond the label. A user turns email off for themselves on the plugin's page; the settings area `workflows` turns it off for a site. With no assignee the message goes to the holders of a transition out of the stage, at most 50 per transition, and only the in-admin notification when there are more.
+- **Email.** By default email goes only to assignees and to the submitter of the entry's current review. A job of the plugin on the `mail` queue sends one message per such notification through `IEmailSender`, naming the entry by its type, its label and a link to it in the admin, and never quoting its fields beyond the label. A user turns email off for themselves on the plugin's page; the settings area `workflows` turns it off for a site. With no assignee, the holders of a transition out of the stage get an in-admin notification, at most 50 per transition, and no email; the queue shows the entry to all of them.
 
 ### 8. Events, webhooks and the activity log
 
 The plugin raises, through `IEventBus`, events whose types are in the SDK (`FluentCMS.Events`), so that the webhooks plugin, which cannot reference another plugin, can deliver them, and so that a host or another plugin can handle them:
 
-- `EntryStageChangedEvent(Type, EntryId, Locale, Version, Workflow, Transition, FromStage, ToStage)`, webhook name `entry.stage_changed`;
-- `EntryAssignedEvent(Type, EntryId, Locale, Version, Workflow, AssigneeIds)`, webhook name `entry.assigned`.
+- `EntryStageChangedEvent(Type, EntryId, Locale, Version, Workflow, Transition, FromStage, ToStage)`, webhook name `content.stage_changed`;
+- `EntryAssignedEvent(Type, EntryId, Locale, Version, Workflow, AssigneeIds)`, webhook name `content.assigned`.
 
-Neither carries the comment or an email address. The plugin adds `activity.workflows.stage_changed` and `activity.workflows.assigned` with `AddActivity`, and core writes the bypass of a gate as `content.publish_gate_bypassed`.
+Neither carries the comment or an email address. The plugin adds `workflows.stage_changed` and `workflows.assigned` with `AddActivity`, which names their outbox handlers `activity.workflows.*`, and core writes the bypass of a gate as `content.publish_gate_bypassed`.
 
 ### 9. APIs
 
@@ -138,8 +138,9 @@ Neither carries the comment or an email address. The plugin adds `activity.workf
   - `GET /workflows/notifications` and `POST /workflows/notifications/read`;
   - `PUT /workflows/me/preferences` for the email opt-out.
 - **Core**: `FCMS2413`, `bypassGate` on publish, bulk publish and schedule, and `publishGate` on the read of one entry.
-- **SDK**: `IPublishGate` and its records, `BypassGate` on `LocaleWriteOptions` and `ScheduleRequest`, `IUserDirectory`, the two events, and their public API entries. `IContentService` gains no workflow member: transitions are the plugin's service, which host code resolves as `IWorkflowService` from the plugin's package.
-- **MCP.** The plugin adds tools through `IMcpToolProvider`: `workflow_state` to read an entry's stage and history, and `workflow_transition` limited to transitions marked `AllowAgents()`, which by default no transition into the required stage may be. The MCP `publish` tool goes through `PublishAsync`, so the gate holds for agents with no change to the MCP plugin. Row 9.19: a workflow may name `AgentDraftStage`, into which a draft saved with `Origin.Mcp` is moved by the plugin's handler, its history naming the agent's client and origin.
+- **Publish options.** `LocaleWriteOptions` is shared by publish, discard and version restore, so publish gets a type of its own: `PublishOptions` (`Locale`, `ExpectedVersion`, `BypassGate`), taken by a new overload of `PublishAsync` on `IContentService` and `IContentService<T>`. The overload is a member with a default implementation, which calls the existing one and refuses `BypassGate`, so the shipped interfaces stay compatible; core implements it. `ScheduleRequest` and `BulkRequest` gain `BypassGate` as an init-only property.
+- **SDK**: `IPublishGate` and its records, `PublishOptions` and the `PublishAsync` overloads, `BypassGate` on `ScheduleRequest` and `BulkRequest`, `IUserDirectory`, the two events, and their public API entries. `IContentService` gains no workflow member: transitions are the plugin's service, which host code resolves as `IWorkflowService` from the plugin's package.
+- **MCP.** The plugin adds tools through `IMcpToolProvider`: `workflow_state` to read an entry's stage and history, and `workflow_transition` limited to transitions marked `AllowAgents()`, which by default no transition into the required stage may be. The MCP `publish` tool goes through `PublishAsync`, so the gate holds for agents with no change to the MCP plugin. Row 9.19: a workflow may name `AgentDraftStage`, into which a draft saved with `Origin.Mcp` is moved by the plugin's handler, its history naming the agent's client and origin. Reviewers see what the versions already hold: the origin, the client and the message the agent wrote. The prompt the agent was given is left out on purpose: it is typed into the agent's own client, and the host never receives it.
 - **GraphQL.** Publishing through a mutation meets the gate, since it calls the content service. No workflow queries or mutations in the first release ([ADR 0006](0006-one-graphql-schema-per-instance.md) keeps one schema per instance, and the GraphQL plugin cannot reference this one).
 - **Clients.** `FluentCMS.Client` and `@fluentcms/client` need nothing to see `FCMS2413`, which they surface as any problem; they gain `bypassGate` on publish and the `publishGate` of a read, additive members. Workflow calls stay out of both clients in the first release, since what calls them is the admin and the tool.
 
@@ -168,7 +169,7 @@ Neither carries the comment or an email address. The plugin adds `activity.workf
   - `cms_workflows_transition (id, document_id, locale, site_id, workflow, transition, from_stage, to_stage, version, actor_kind, actor_id, actor_name, origin, client_id, comment, occurred_at)`, the history, kept with the entry and removed by its purge;
   - `cms_workflows_notification (id, user_id, site_id, kind, document_id, locale, transition_id, created_at, read_at, emailed_at)`, with a retention job (90 days by default);
   - `cms_workflows_preference (user_id, email)`.
-- **No system table changes.** Core gains code (the gate's calls, `FCMS2413`, `publishGate`, `IUserDirectory`) and no migration.
+- **No system table changes.** Core gains code (the gate's calls, `FCMS2413`, `publishGate`, `IUserDirectory`) and no migration. A bypassed schedule must remember the bypass for its run, and `cms_schedule` has no column for it, so it goes into the payload of its job: `ScheduledPayload`, internal to core and stored as JSON in `cms_job.payload`, gains `BypassGate`. The schedule and its job are written in one transaction, a reschedule writes a new job from its own request, and the job reads the schedule and its payload together, so the bypass is always that of the request that set the time. A job adapter that keeps jobs elsewhere keeps the payload with them.
 - **Purge, trash and sites.** The plugin removes an entry's rows on `EntryPurgedEvent` and a site's rows on `SiteDeletedEvent`, taking `HoldSiteAsync` where it adds rows. Trash keeps them, so a restored entry is where it was.
 - **Transfer.** Left out of the first release, as plugin data of the other first-party plugins is (the roadmap's P11 item): an imported entry keeps the states of its package and starts at the first stage of its workflow. An `ITransferContributor` for state and history can follow without a change to the SDK.
 
@@ -181,6 +182,8 @@ Neither carries the comment or an email address. The plugin adds `activity.workf
 - Roles or groups as assignees, due dates and reminders on a stage (row 6.22 is a Could), mentions and threaded comments (row 3.29 is a Could).
 - Live updates of the queue over SignalR (decision 16).
 - Gating unpublish, and approval for permission changes (row 4.26, a Could).
+- The prompt an agent was given, which row 9.19 asks reviewers to see: the host never receives it (9).
+- Email to everyone who may act on an unassigned entry; they get the in-admin notification.
 
 ## Not taken
 
@@ -193,40 +196,40 @@ Neither carries the comment or an email address. The plugin adds `activity.workf
 
 - A new first-party plugin, `FluentCMS.Plugins.Workflows`, with an admin half, packed and released with the others and added to the reference host, with an architecture rule like the other plugins'.
 - Core asks every registered gate on every publish path, scheduled runs included; a host without a gate pays one empty loop. The single-entry read pays one call per gate.
-- Three additive public surfaces: `IPublishGate`, `IUserDirectory` and the workflow events in `FluentCMS.Sdk`, `BypassGate` on `LocaleWriteOptions` and `ScheduleRequest` beside them, and the entry panel in `FluentCMS.Admin.Abstractions`, each in its `PublicAPI.Unshipped.txt` and under semantic versioning once 1.3.0 ships. The clients gain two additive members.
+- Three additive public surfaces: `IPublishGate`, `IUserDirectory` and the workflow events in `FluentCMS.Sdk`, `PublishOptions` and `BypassGate` on `ScheduleRequest` and `BulkRequest` beside them, and the entry panel in `FluentCMS.Admin.Abstractions`, each in its `PublicAPI.Unshipped.txt` and under semantic versioning once 1.3.0 ships. The clients gain two additive members.
 - New codes: `FCMS2413` in core and a range `FCMS1800` to `FCMS1839` for the plugin, in `ErrorCodeRegistry`.
 - The webhooks plugin gains two event names. The MCP plugin needs no change.
-- Rows 6.12 and 9.19 of the specification, section 4.5 and the plugin list of the backend specification, the admin specification's contribution kinds, decision 47's plugin list and the roadmap name the plugin when this record is accepted. A guide, `docs/workflows.md`, goes into `docs/guides/toc.yml`, and the 1.3.0 release notes name the plugin and the new SDK members.
+- Rows 6.12 and 9.19 of the specification, section 4.5 and the plugin list of the backend specification, the admin specification's contribution kinds, decision 47's plugin list and the roadmap name the plugin, in the guide's build issue. A guide, `docs/workflows.md`, goes into `docs/guides/toc.yml`, and the 1.3.0 release notes name the plugin and the new SDK members.
 
-## Open choices
+## Decisions
 
-Each is for the maintainer to decide; the recommendation is the option the sections above describe.
+The fifteen choices were settled in the review of [#4207](https://github.com/fluentcms/FluentCMS/pull/4207) on 2026-12-19, each as recommended, four with a change that the sections above include.
 
-1. **Where it lives** (1): core; a plugin on today's hooks only; or a plugin on a publish gate, a user directory and an entry panel. *Recommended: the plugin on the three seams.*
-2. **Names** (1, 12): package `FluentCMS.Plugins.Workflows`, plugin name `workflows`, tables `cms_workflows_`, permissions `workflows.{workflow}.{transition}`, settings area `workflows`, codes `FCMS1800` to `FCMS1839`. *Recommended as listed.*
-3. **How a workflow is defined** (4): in C#; in the admin; or stages and transitions in C# with the attachment to types per site in a settings area. *Recommended: C# definitions, attached per site in the admin.*
-4. **State per entry or per locale** (5). *Recommended: per locale, as status is.*
-5. **What an approval holds** (5): a flag on the stage, or the draft version it was given for, any change of the draft making it stale. *Recommended: the version.*
-6. **Bypassing the gate** (2, 6): the publish permission alone; a bypass permission that applies silently; or a bypass permission plus an explicit `bypassGate` on the request, recorded. *Recommended: the permission plus the explicit request.*
-7. **Transitions and roles** (6): transitions naming roles, or a permission per transition granted through roles, with the content permission on the entry also required and the four-eyes rule on by default into the required stage. *Recommended: a permission per transition.*
-8. **Scheduled publishing** (6): schedule at any time and gate only at the run; or refuse a schedule while the gate is closed and ask again at the run with the scheduler's permissions, failing schedules made before a workflow was attached. *Recommended: the second.*
-9. **Assignees and notifications** (7): users only, the unassigned queue for everyone who may act, in-admin notifications polled, and email per notification with a per-user and per-site opt-out. *Recommended as listed.*
-10. **Events** (8): events of the plugin's own, or event types in the SDK that the webhooks plugin delivers. *Recommended: in the SDK.*
-11. **The admin** (10): a page of the plugin only, or a new entry panel contribution kind and a gate-aware editor. *Recommended: the entry panel and the gate in the editor.*
-12. **The gate on reads** (2): only a refused publish, or `publishGate` on the single-entry Management read. *Recommended: on the single-entry read, not on lists.*
-13. **Surfaces in the first release** (9): MCP tools for state and agent-allowed transitions with `AgentDraftStage` for row 9.19; no GraphQL, client or tool calls for workflows. *Recommended as listed.*
-14. **Row 6.13** (11): with the first release, or later with tasks shaped in the data now. *Recommended: later, in 1.4.0 or after, with tasks in the data now.*
-15. **Transfer** (12): state and history in packages now, or later with the other plugins' data. *Recommended: later.*
+1. **Where it lives:** a first-party plugin on three seams: a publish gate in core, a user directory in the SDK and an entry panel in the admin contract.
+2. **Names:** package `FluentCMS.Plugins.Workflows`, plugin `workflows`, tables `cms_workflows_`, permissions `workflows.{workflow}.{transition}`, `.assign` and `.bypass`, settings area `workflows`, codes `FCMS1800` to `FCMS1839` and core's `FCMS2413`. `assign` and `bypass` are kept: no transition may take either name.
+3. **How a workflow is defined:** stages and transitions in C#; which workflow a type uses is set per site in the settings area.
+4. **State:** per locale, as status is.
+5. **What an approval holds:** the draft version it was given for; any change of the draft makes it stale.
+6. **Bypassing the gate:** the bypass permission and an explicit `bypassGate` on the request, recorded in the activity log.
+7. **Transitions and roles:** a permission per transition, granted through roles, with the content permission on the entry also required. The four-eyes rule, on by default into the required stage, refuses both the principal that made the transition into the stage and the author of the current draft version.
+8. **Scheduled publishing:** a schedule is refused while the gate is closed, and the gate is asked again at the run with the scheduler's permissions; a schedule made before a workflow was attached fails at its run.
+9. **Assignees and notifications:** users only; the unassigned queue for everyone who may act, with in-admin notifications to them; email by default only to assignees and submitters, with a per-user and a per-site opt-out; the admin polls.
+10. **Events:** event types in the SDK, delivered by the webhooks plugin as `content.stage_changed` and `content.assigned`.
+11. **The admin:** a new entry panel contribution kind, and an editor that reads the gate.
+12. **The gate on reads:** `publishGate` on the single-entry Management read, not on lists.
+13. **Surfaces in the first release:** MCP tools for state and agent-allowed transitions, and `AgentDraftStage` for row 9.19; reviewers see an agent draft's origin, client and message, and not the prompt, which the host never receives. No GraphQL, client or tool calls for workflows.
+14. **Row 6.13:** later, in 1.4.0 or after, with tasks shaped in the data now.
+15. **Transfer:** workflow state and history in packages later, with the other plugins' data.
 
 ## Build issues
 
 In order; each is one pull request with its documentation and tests. All target **1.3.0** but the last, whose release is decided with row 6.13.
 
-1. **Add the publish gate.** `IPublishGate`, its records and `BypassGate` on `LocaleWriteOptions` and `ScheduleRequest` in the SDK; core asks the gates in publish, bulk publish, schedule and the scheduled job (with the scheduler's permissions), refuses with `FCMS2413`, records a bypass, answers `publishGate` on the read of one entry, and takes `bypassGate` on REST; tests with a gate in the test host on SQLite, and the scheduled path on the three providers. Depends on nothing.
+1. **Add the publish gate.** `IPublishGate` and its records, `PublishOptions` with the `PublishAsync` overloads, and `BypassGate` on `ScheduleRequest` and `BulkRequest` in the SDK; core asks the gates in publish, bulk publish, schedule and the scheduled job (with the scheduler's permissions, and the bypass kept in the job's payload), refuses with `FCMS2413`, records a bypass, answers `publishGate` on the read of one entry, and takes `bypassGate` on REST; tests with a gate in the test host on SQLite, and the scheduled path on the three providers. Depends on nothing.
 2. **Add the user directory.** `IUserDirectory` in the SDK and core's implementation over `cms_user` and `cms_user_role`, with tests of deactivated users, site-scoped roles and locale limits. Depends on nothing.
 3. **Add the entry panel to the admin contract.** `[EntryPanel]`, `EntryPanelBase`, `entryPanels` in the manifest and its check, the editor's slot, and the editor's use of `publishGate` (disabled controls, message, bypass with confirmation); an entry of the sample half. Depends on 1.
-4. **Add the workflows plugin with definitions and state.** The project, `WorkflowsPlugin` and its builder, startup validation, the settings area, permissions with default roles, the tables and `Initial` migrations for the three providers, the gate, transitions with `expectedVersion`, the four-eyes rule, stale state, former stage names, purge and site deletion, the Management endpoints for definitions, an entry's state and transitions, and the SDK events with their activity rows. Depends on 1.
-5. **Add assignees, the queue and notifications.** Assignees and their checks, the queue endpoint, `cms_workflows_notification` and its retention, the email job and preferences. Depends on 2 and 4.
+4. **Add the workflows plugin with definitions and state.** The project, `WorkflowsPlugin` and its builder, startup validation, the settings area, permissions with default roles, the tables and `Initial` migrations for the three providers, the gate, transitions with `expectedVersion`, the kept names `assign` and `bypass`, the four-eyes rule, stale state, former stage names, purge and site deletion, the Management endpoints for definitions, an entry's state and transitions, and the SDK events with their activity rows. Depends on 1.
+5. **Add assignees, the queue and notifications.** Assignees and their checks, the queue endpoint, `cms_workflows_notification` and its retention, the email job to assignees and submitters, and preferences. Depends on 2 and 4.
 6. **Write the workflows admin half.** The entry panel, the queue page, the "My reviews" widget and the settings page. Depends on 3, 4 and 5.
 7. **Connect agents and webhooks.** The MCP tools of the plugin and `AgentDraftStage` (row 9.19); the two event names in the webhooks plugin; `bypassGate` and `publishGate` in both clients. Depends on 4.
 8. **Write the workflows guide.** `docs/workflows.md` and its place in the table of contents, the plugin's README, the specification rows and sections this record changes, the reference host, and the 1.3.0 release notes. Depends on 1 to 7.
