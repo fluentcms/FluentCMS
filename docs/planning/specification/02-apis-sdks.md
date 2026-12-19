@@ -6,7 +6,7 @@ Two HTTP surfaces over one in-process service: a public, cacheable Delivery API 
 | --- | --- | --- | --- |
 | 1 | Delivery API (REST) | Must | Read-only, published content by default, browser-safe read key, designed for CDN caching. One endpoint family per content type plus media. |
 | 2 | Management API (REST) | Must | Authenticated CRUD for content (drafts and published), media, schema introspection, users, roles, API keys, settings, jobs, webhooks, plugins. Complete enough to drive the admin. |
-| 3 | In-process typed content service | Must | `IContentService<TArticle>` with the same query model, access rules and hooks as HTTP. Used by the host's own code and the rendering plugin; the HTTP layer is thin over it. |
+| 3 | In-process typed content service | Must | `IContentService<TArticle>` with the same query model, access rules and hooks as HTTP. Used by the host's own code; the HTTP layer is thin over it. The rendering plugin of 1.2.0 is a frontend package that reads the Delivery API through `FluentCMS.Client` instead ([ADR 0013](../../decisions/0013-rendering-plugin.md)). |
 | 4 | Query model: filtering | Must | Operators eq, ne, in, nin, lt/lte/gt/gte, between, contains, startsWith, null, and/or/not; filters on relation paths and block fields; same grammar in REST, GraphQL and the in-process API. |
 | 5 | Query model: sort, pagination, selection, population | Must | Multi-field sort; offset and page pagination with totals; field selection; relation population by depth with a server-side cap. |
 | 6 | Status and locale parameters | Must | \`status=published |

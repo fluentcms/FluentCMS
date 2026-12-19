@@ -28,7 +28,7 @@ The schema is C# code and the single source of truth; everything else (storage, 
 | 22 | Database-first mapping | Could | Expose existing tables as content types (Directus pattern). Limited by composite keys and views. |
 | 23 | Field-level encryption | Could | At-rest encryption for marked fields. |
 | 24 | UI-only runtime schema builder | Won't | Schema lives in code; any designer must round-trip to C# (see 20). |
-| 25 | Admin-chosen templates, themes, layouts, page builder | Won't | Headless-first. Rendering helpers and slug routing come as an optional plugin (see category 3); templates, themes and page builder stay out. |
+| 25 | Admin-chosen templates, themes, layouts, page builder | Won't | Headless-first. Rendering helpers ship in 1.2.0 as `FluentCMS.Rendering`, a package for a frontend app on `FluentCMS.Client` ([ADR 0013](../../decisions/0013-rendering-plugin.md)); slug routing stays a Could; templates, themes and page builder stay out. |
 | 26 | Document/NoSQL storage | Won't | Relational via EF Core only. |
 
 ## Decisions this category forces
