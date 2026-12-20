@@ -4,7 +4,7 @@
 #   docker buildx build -f src/FluentCMS.Host/Dockerfile --platform linux/amd64,linux/arm64 -t fluentcms .
 
 # The SDK runs on the build machine and compiles for the target, so no emulation is needed for the other architecture.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 ARG TARGETARCH
 WORKDIR /src
 
