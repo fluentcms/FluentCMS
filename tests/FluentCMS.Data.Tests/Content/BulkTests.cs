@@ -128,6 +128,9 @@ public sealed class BulkTests : IDisposable
 
         public ValueTask<WritableFields> WritableFieldsAsync(OperationContext context, SchemaType type, ContentOperation operation, Guid? entry, AccessTarget target, CancellationToken cancellationToken = default) =>
             inner.WritableFieldsAsync(context, type, operation, entry, target, cancellationToken);
+
+        public ValueTask<IReadOnlyList<Guid>> RolesHoldingAsync(string permission, AccessTarget target, CancellationToken cancellationToken = default) =>
+            inner.RolesHoldingAsync(permission, target, cancellationToken);
     }
 
     // Takes the article tables away once a write has committed, so that reading it back fails.

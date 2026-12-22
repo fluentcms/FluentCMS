@@ -367,5 +367,8 @@ public class SchemaIntrospectionTests
 
         public ValueTask<WritableFields> WritableFieldsAsync(OperationContext context, SchemaType type, ContentOperation operation, Guid? entry, AccessTarget target, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public ValueTask<IReadOnlyList<Guid>> RolesHoldingAsync(string permission, AccessTarget target, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }
