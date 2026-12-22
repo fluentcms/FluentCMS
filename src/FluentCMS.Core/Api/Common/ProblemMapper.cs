@@ -7,6 +7,7 @@ using FluentCMS.Core.Plugins;
 using FluentCMS.Core.ProseMirror;
 using FluentCMS.Hooks;
 using FluentCMS.Plugins;
+using FluentCMS.Publishing;
 using FluentCMS.Settings;
 using Microsoft.AspNetCore.Http;
 
@@ -45,6 +46,7 @@ internal static class ProblemMapper
         EntryNotFoundException notFound => Known(ApiErrorCodes.NotFound, notFound.Message),
         PluginDisabledException disabled => Known(PluginErrorCodes.PluginDisabled, disabled.Message),
         VersionConflictException conflict => Known(ApiErrorCodes.VersionConflict, conflict.Message) with { Current = conflict.Current },
+        PublishGateClosedException closed => GateClosed(closed.Message, closed.GateCode),
         EntryBusyException busy => Known(ContentErrorCodes.EntryBusy, busy.Message) with { RetryAfter = EntryBusyException.RetryAfterSeconds },
         ValidationException validation => FromValidation(validation, codes ?? ErrorCodeCatalogue.Core),
         HookRejectedException rejected => Refused(rejected.Code, rejected.Message, "Rejected by a hook", codes ?? ErrorCodeCatalogue.Core),
@@ -63,6 +65,11 @@ internal static class ProblemMapper
         ArgumentNullException.ThrowIfNull(problem);
 
         var catalogue = codes ?? ErrorCodeCatalogue.Core;
+        if (problem is { Code: ContentErrorCodes.PublishGateClosed, Errors: [var gate, ..] })
+        {
+            return GateClosed(problem.Message, gate.Code);
+        }
+
         if (problem.Errors.Count > 0)
         {
             return FromErrors(problem.Errors, catalogue);
@@ -81,6 +88,9 @@ internal static class ProblemMapper
         var info = ErrorCodeRegistry.Find(code)!;
         return new ApiProblem(info.Status, info.Code, info.Title, detail);
     }
+
+    private static ApiProblem GateClosed(string message, string gateCode) =>
+        Known(ContentErrorCodes.PublishGateClosed, message) with { Errors = [new ProblemError("", gateCode, message)] };
 
     // The engine does not say whether the principal is signed in, so the request does: a client that is not should sign in.
     private static ApiProblem Denied(string detail, bool authenticated) =>

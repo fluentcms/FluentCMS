@@ -41,6 +41,7 @@ internal sealed partial class ContentService(
     LocaleFallbackReader fallback,
     ILocaleResolver locales,
     HookPipeline hooks,
+    PublishGates gates,
     ValidationPipeline validation,
     EntryStore store,
     EntryCanonicalizer canonicalizer,
@@ -157,7 +158,7 @@ internal sealed partial class ContentService(
         var row = await InTransactionAsync(
             async () =>
             {
-                var sent = WithoutFallbacks(entry);
+                var sent = WithoutReadKeys(write.Type, entry);
                 var writable = await evaluator.WritableFieldsAsync(write.Operation, write.Type, ContentOperation.Create, null, write.Target, cancellationToken);
                 Reject(write, sent, writable);
 
@@ -833,7 +834,7 @@ internal sealed partial class ContentService(
                 var writable = await evaluator.WritableFieldsAsync(write.Operation, type, ContentOperation.Update, id, target, cancellationToken);
                 var draft = await store.ReadDraftAsync(type, document, cancellationToken);
                 var (stored, rows) = draft;
-                var sent = WithoutFallbacks(changes);
+                var sent = WithoutReadKeys(type, changes);
                 if (echoes)
                 {
                     sent = await WithoutFallbackEchoesAsync(write, id, sent, stored, cancellationToken);
@@ -1069,15 +1070,21 @@ internal sealed partial class ContentService(
     };
 
     // What a read adds is no value to write.
-    private static ContentDocument WithoutFallbacks(ContentDocument changes)
+    private static ContentDocument WithoutReadKeys(SchemaType type, ContentDocument changes)
     {
-        if (!changes.ContainsKey(LocaleFallbackReader.FallbacksKey))
+        var gate = changes.ContainsKey(PublishGateKey) && !HasField(type, PublishGateKey);
+        if (!gate && !changes.ContainsKey(LocaleFallbackReader.FallbacksKey))
         {
             return changes;
         }
 
         var result = new ContentDocument(changes);
         result.Remove(LocaleFallbackReader.FallbacksKey);
+        if (gate)
+        {
+            result.Remove(PublishGateKey);
+        }
+
         return result;
     }
 

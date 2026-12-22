@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using FluentCMS.Content;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
@@ -37,6 +38,10 @@ internal sealed class ScopedContentService<T>(OperationRunner runner, IServicePr
         runner.RunAsync<IContentService<T>, PagedResult<T>>(service => service.QueryTrashAsync(query, cancellationToken));
 
     public Task<PublishResult<T>> PublishAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) =>
+        runner.RunAsync<IContentService<T>, PublishResult<T>>(service => service.PublishAsync(id, options, cancellationToken));
+
+    [OverloadResolutionPriority(-1)]
+    public Task<PublishResult<T>> PublishAsync(Guid id, PublishOptions options, CancellationToken cancellationToken = default) =>
         runner.RunAsync<IContentService<T>, PublishResult<T>>(service => service.PublishAsync(id, options, cancellationToken));
 
     public Task<T> UnpublishAsync(Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -86,6 +91,10 @@ internal sealed class ScopedContentService(OperationRunner runner) : IContentSer
         runner.RunAsync<IContentService>(service => service.PurgeAsync(type, id, cancellationToken));
 
     public Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) =>
+        runner.RunAsync<IContentService, PublishResult<ContentDocument>>(service => service.PublishAsync(type, id, options, cancellationToken));
+
+    [OverloadResolutionPriority(-1)]
+    public Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, PublishOptions options, CancellationToken cancellationToken = default) =>
         runner.RunAsync<IContentService, PublishResult<ContentDocument>>(service => service.PublishAsync(type, id, options, cancellationToken));
 
     public Task<ContentDocument> UnpublishAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>

@@ -19,7 +19,11 @@ public sealed record EntryDraftSavedEvent(string Type, Guid EntryId, string Loca
 /// <param name="EntryId">The id of the entry.</param>
 /// <param name="Locale">The locale that was published.</param>
 /// <param name="Version">The version that went live.</param>
-public sealed record EntryPublishedEvent(string Type, Guid EntryId, string Locale, int Version) : EntryEvent(Type, EntryId, Locale, Version);
+public sealed record EntryPublishedEvent(string Type, Guid EntryId, string Locale, int Version) : EntryEvent(Type, EntryId, Locale, Version)
+{
+    /// <summary>Whether the draft was published past a closed publish gate.</summary>
+    public bool GateBypassed { get; init; }
+}
 
 /// <summary>A published entry was taken offline.</summary>
 /// <param name="Type">The name of the content type.</param>

@@ -251,6 +251,7 @@ public static class FluentCmsServiceCollectionExtensions
         services.TryAddSingleton<ResponseRichText>();
         services.AddFluentCmsOptions(ContentWriteOptions.Section, HostErrorCodes.InvalidOption, new ContentWriteOptions(), content => content.Validate());
         services.AddScoped<HookPipeline>();
+        services.AddScoped<PublishGates>();
         services.AddScoped<ValidationPipeline>();
         services.AddScoped<EntryStore>();
         services.AddScoped<ScheduleStore>();

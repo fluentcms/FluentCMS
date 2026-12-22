@@ -16,6 +16,9 @@ internal enum ContentParameters
 
     // The most items of a list that is not paged.
     Limit,
+
+    // Whether a publish goes past a closed gate.
+    BypassGate,
 }
 
 // A body of a content route, which the OpenAPI document writes for each content type.

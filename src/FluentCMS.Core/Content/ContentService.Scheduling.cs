@@ -44,6 +44,11 @@ internal sealed partial class ContentService
         }
 
         // Nothing here depends on the entry, so a request that is wrong reads the same whatever the id.
+        if (request.BypassGate && kind != ContentOperation.Publish)
+        {
+            throw new ValidationException([new ValidationError("bypassGate", ValidationErrorCodes.InvalidValue, "Only a scheduled publish bypasses a publish gate.")]);
+        }
+
         var (runAt, zone) = ScheduleTime.Resolve(request, time.GetUtcNow());
 
         var document = await InTransactionAsync(
@@ -62,6 +67,7 @@ internal sealed partial class ContentService
                     var draft = await store.ReadAsync(write.Type, document, ContentState.Draft, cancellationToken);
                     var published = await store.ReadAsync(write.Type, document, ContentState.Published, cancellationToken);
                     await CheckPublishGrantAsync(write, documents, document, target, draft, published, cancellationToken);
+                    await CheckPublishGatesAsync(write, document, PublishGateOperation.Schedule, request.BypassGate, cancellationToken);
                     await CheckScheduledReferencesAsync(write, document, draft, target, strict: false, cancellationToken);
                     shared = SharedHashOf(write.Type, draft);
                 }
@@ -87,7 +93,7 @@ internal sealed partial class ContentService
                     Claims = ClaimsOf(write.Operation),
                 };
 
-                var payload = new ScheduledPayload(row.Id, ActorOf(write.Operation));
+                var payload = new ScheduledPayload(row.Id, ActorOf(write.Operation), request.BypassGate);
                 var job = request.Action == ScheduleAction.Publish
                     ? jobs.Create<ScheduledPublishJob, ScheduledPayload>(payload, runAt, new JobOptions { Site = write.Site })
                     : jobs.Create<ScheduledUnpublishJob, ScheduledPayload>(payload, runAt, new JobOptions { Site = write.Site });
@@ -148,7 +154,7 @@ internal sealed partial class ContentService
     // and the entry is published or unpublished as the system principal, all in one transaction: whatever fails leaves the
     // entry as it was. A refusal is final and is kept on the schedule; any other failure is left to the runner's retries,
     // and recorded when the last one has been used.
-    internal async Task<ScheduleOutcome> RunScheduledAsync(Guid scheduleId, Guid jobId, ScheduleAction action, bool lastAttempt, CancellationToken cancellationToken)
+    internal async Task<ScheduleOutcome> RunScheduledAsync(Guid scheduleId, Guid jobId, ScheduleAction action, bool lastAttempt, CancellationToken cancellationToken, bool bypassGate = false)
     {
         var operation = Current();
         var name = ActionName(action);
@@ -159,7 +165,7 @@ internal sealed partial class ContentService
 
         try
         {
-            return await InTransactionAsync(() => RunClaimedAsync(operation, row, action, jobId, cancellationToken), cancellationToken);
+            return await InTransactionAsync(() => RunClaimedAsync(operation, row, action, jobId, bypassGate, cancellationToken), cancellationToken);
         }
         catch (Exception exception) when ((IsRefusal(exception) || lastAttempt) && !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
@@ -182,12 +188,16 @@ internal sealed partial class ContentService
             ScheduleLog.Refused(logger, exception, row.Id, row.Action, row.DocumentId);
             return ScheduleOutcome.Failed;
         }
+        finally
+        {
+            _scheduler = null;
+        }
     }
 
     // The entry's rows are held first, in the lock order, every locale since the publish takes the published ones, and the
     // schedule is read again under them: a write that moved it since the read before the transaction, such as one that
     // added a locale and moved its version, has committed, and one after waits for the job (#3524, #3534).
-    private async Task<ScheduleOutcome> RunClaimedAsync(OperationContext operation, ScheduleRow found, ScheduleAction action, Guid jobId, CancellationToken cancellationToken)
+    private async Task<ScheduleOutcome> RunClaimedAsync(OperationContext operation, ScheduleRow found, ScheduleAction action, Guid jobId, bool bypassGate, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         await HoldEveryRowAsync(found.DocumentId, await store.AllRowsAsync(found.DocumentId, cancellationToken), null, cancellationToken);
@@ -237,12 +247,12 @@ internal sealed partial class ContentService
         var locale = row.Locale.Length == 0 ? null : row.Locale;
         if (row.Claims is not null)
         {
-            await CheckSchedulerAsync(operation, row, type, action, locale, cancellationToken);
+            _scheduler = await CheckSchedulerAsync(operation, row, type, action, locale, cancellationToken);
         }
 
         if (action == ScheduleAction.Publish)
         {
-            await PublishRowAsync(type.Name, row.DocumentId, locale, row.Version, [], cancellationToken);
+            await PublishRowAsync(type.Name, row.DocumentId, new PublishOptions { Locale = locale, ExpectedVersion = row.Version, BypassGate = bypassGate }, PublishGateOperation.ScheduledRun, [], cancellationToken);
         }
         else
         {
@@ -256,8 +266,9 @@ internal sealed partial class ContentService
     // grants as they are today, so a user that lost the role or was deactivated, and a role that lost the permission or
     // was deleted, no longer let the schedule through. An API key is read whole from cms_api_key, its claims kept on the
     // schedule unused, so a key revoked, expired or bound elsewhere since is held to that. The system principal then
-    // publishes, and sees every reference target, so a publish is first held to what this principal can see.
-    private async Task CheckSchedulerAsync(OperationContext operation, ScheduleRow row, SchemaType type, ScheduleAction action, string? locale, CancellationToken cancellationToken)
+    // publishes, and sees every reference target, so a publish is first held to what this principal can see. Its permissions
+    // are the answer, which decide whether the publish may go past a closed gate.
+    private async Task<EffectivePermissions> CheckSchedulerAsync(OperationContext operation, ScheduleRow row, SchemaType type, ScheduleAction action, string? locale, CancellationToken cancellationToken)
     {
         var refused = new ContentAccessDeniedException(type.Name, CorePermissions.OperationName(action == ScheduleAction.Publish ? ContentOperation.Publish : ContentOperation.Unpublish));
         if (operation.Actor is not { } actor || actor.IsSystem || actor.IsAnonymous)
@@ -283,6 +294,8 @@ internal sealed partial class ContentService
         {
             await CheckUnpublishGrantAsync(write, document, target, cancellationToken);
         }
+
+        return write.Permissions;
     }
 
     // The reference rules of a publish that a system principal would not meet, asked as the principal that schedules. When it
@@ -374,7 +387,7 @@ internal sealed partial class ContentService
 
     // A hook that timed out may not the next time, so the job runs again for it.
     private static bool IsRefusal(Exception exception) =>
-        exception is ContentAccessDeniedException or EntryNotFoundException or ValidationException
+        exception is ContentAccessDeniedException or EntryNotFoundException or ValidationException or PublishGateClosedException
         || exception is HookRejectedException { Code: not ContentErrorCodes.HookTimedOut };
 
     // Codes and paths, never a message: a rule's message can quote a value of the entry.
@@ -382,6 +395,7 @@ internal sealed partial class ContentService
     {
         ValidationException validation => string.Join("; ", validation.Errors.Select(error => $"{error.Code} {error.Path}".Trim())),
         HookRejectedException rejected => $"HookRejectedException {rejected.Code}",
+        PublishGateClosedException closed => $"{ContentErrorCodes.PublishGateClosed} {closed.GateCode}",
         ContentAccessDeniedException or EntryNotFoundException => exception.Message,
         _ => exception.GetType().Name,
     };

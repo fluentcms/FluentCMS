@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 
@@ -140,7 +142,34 @@ public interface IContentService
     /// <exception cref="EntryNotFoundException">The entry has no row in the locale, is in the trash, or the principal may not reach it.</exception>
     /// <exception cref="VersionConflictException">The stored version is not the expected one.</exception>
     /// <exception cref="ValidationException">The draft is not valid to publish, or a reference is refused by the type's policy.</exception>
+    /// <exception cref="PublishGateClosedException">A publish gate is closed for the draft.</exception>
     Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Publishes the draft of one locale as <see cref="PublishAsync(string, Guid, LocaleWriteOptions, CancellationToken)"/> does, and past a closed publish gate when
+    /// <see cref="PublishOptions.BypassGate"/> asks for it and the principal may. The implementation of the interface calls that overload and refuses the bypass, so a decorator overrides it to pass the options on.
+    /// </summary>
+    /// <param name="type">The name of the content type.</param>
+    /// <param name="id">The id of the entry.</param>
+    /// <param name="options">The locale, the version that was reviewed, and whether to bypass a closed gate.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The entry with its system fields, without what the principal may not read, and the warnings.</returns>
+    /// <exception cref="ContentAccessDeniedException">The principal may not publish entries of the type in the locale, or the draft changes a field its grant does not cover.</exception>
+    /// <exception cref="EntryNotFoundException">The entry has no row in the locale, is in the trash, or the principal may not reach it.</exception>
+    /// <exception cref="VersionConflictException">The stored version is not the expected one.</exception>
+    /// <exception cref="ValidationException">The draft is not valid to publish, or a reference is refused by the type's policy.</exception>
+    /// <exception cref="PublishGateClosedException">A publish gate is closed for the draft, and the principal did not ask to bypass it or may not.</exception>
+    /// <exception cref="NotSupportedException">The options ask for the bypass, and this service does not implement the overload.</exception>
+    [OverloadResolutionPriority(-1)]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "The priority settles a call that would be ambiguous.")]
+    Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, PublishOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        return options.BypassGate
+            ? throw new NotSupportedException("This content service does not publish past a closed gate.")
+            : PublishAsync(type, id, new LocaleWriteOptions { Locale = options.Locale, ExpectedVersion = options.ExpectedVersion }, cancellationToken);
+    }
 
     /// <summary>Withdraws the published state of one locale. The draft stays.</summary>
     /// <param name="type">The name of the content type.</param>
@@ -169,6 +198,7 @@ public interface IContentService
     /// <exception cref="ContentAccessDeniedException">The principal may not publish or unpublish entries of the type in the locale, or the entry changes a field its grant does not cover.</exception>
     /// <exception cref="EntryNotFoundException">The entry has no row in the locale, is in the trash, or the principal may not reach it.</exception>
     /// <exception cref="ValidationException">The time is not in the future, the time zone is unknown, the time does not exist in the zone, or a reference is refused by the type's policy.</exception>
+    /// <exception cref="PublishGateClosedException">A publish gate is closed for the draft to publish, and the principal did not ask to bypass it or may not.</exception>
     Task<ScheduleInfo> ScheduleAsync(string type, Guid id, ScheduleRequest request, LocaleOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>Cancels the schedule of one action in one locale. The same permission is needed as for scheduling it.</summary>
@@ -360,8 +390,20 @@ public interface IContentService<T>
     Task PurgeAsync(Guid id, CancellationToken cancellationToken = default) =>
         Documents.PurgeAsync(Type, id, cancellationToken);
 
-    /// <inheritdoc cref="IContentService.PublishAsync"/>
+    /// <inheritdoc cref="IContentService.PublishAsync(string, Guid, LocaleWriteOptions, CancellationToken)"/>
     Task<PublishResult<T>> PublishAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <inheritdoc cref="IContentService.PublishAsync(string, Guid, PublishOptions, CancellationToken)"/>
+    [OverloadResolutionPriority(-1)]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "The priority settles a call that would be ambiguous.")]
+    Task<PublishResult<T>> PublishAsync(Guid id, PublishOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        return options.BypassGate
+            ? throw new NotSupportedException("This content service does not publish past a closed gate.")
+            : PublishAsync(id, new LocaleWriteOptions { Locale = options.Locale, ExpectedVersion = options.ExpectedVersion }, cancellationToken);
+    }
 
     /// <inheritdoc cref="IContentService.UnpublishAsync"/>
     Task<T> UnpublishAsync(Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default);

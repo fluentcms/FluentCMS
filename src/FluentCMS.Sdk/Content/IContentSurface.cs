@@ -66,7 +66,7 @@ public interface IContentSurface
 
     /// <summary>
     /// Reads the body of a schedule request of the Management API: <c>action</c>, <c>at</c> and an optional
-    /// <c>timeZone</c>.
+    /// <c>timeZone</c> and <c>bypassGate</c>.
     /// </summary>
     /// <param name="body">The JSON object.</param>
     /// <returns>The request the content service takes.</returns>

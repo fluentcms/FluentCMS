@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using FluentCMS.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Localization;
@@ -67,10 +68,16 @@ internal sealed class TypedContentService<T>(ContentService documents, SchemaMod
         return new PagedResult<T>(page.Items.Select(Map).ToList(), page.Total, page.Page, page.PageSize, page.NextCursor) { SearchTruncated = page.SearchTruncated };
     }
 
-    public async Task<PublishResult<T>> PublishAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default)
+    public Task<PublishResult<T>> PublishAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) =>
+        PublishAsync(id, new PublishOptions { Locale = options?.Locale, ExpectedVersion = options?.ExpectedVersion }, cancellationToken);
+
+    [OverloadResolutionPriority(-1)]
+    public async Task<PublishResult<T>> PublishAsync(Guid id, PublishOptions options, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(options);
+
         var published = await documents.PublishAsync(_type, id, options, cancellationToken);
-        return new PublishResult<T>(await ReadBackAsync(published.Entry, options?.Locale), published.Warnings);
+        return new PublishResult<T>(await ReadBackAsync(published.Entry, options.Locale), published.Warnings);
     }
 
     public async Task<T> UnpublishAsync(Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>

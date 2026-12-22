@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
@@ -20,29 +21,37 @@ namespace FluentCMS.Core.Content;
 internal sealed partial class ContentService
 {
     public Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) =>
-        PublishAsync(type, id, options?.Locale, options?.ExpectedVersion, cancellationToken);
+        PublishAsync(type, id, new PublishOptions { Locale = options?.Locale, ExpectedVersion = options?.ExpectedVersion }, PublishGateOperation.Publish, cancellationToken);
 
-    internal async Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, string? locale, int? expectedVersion, CancellationToken cancellationToken)
+    [OverloadResolutionPriority(-1)]
+    public Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, PublishOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        return PublishAsync(type, id, options, PublishGateOperation.Publish, cancellationToken);
+    }
+
+    private async Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, PublishOptions options, PublishGateOperation asker, CancellationToken cancellationToken)
     {
         List<PublishWarning> warnings = [];
-        var (write, row) = await PublishRowAsync(type, id, locale, expectedVersion, warnings, cancellationToken);
+        var (write, row) = await PublishRowAsync(type, id, options, asker, warnings, cancellationToken);
         return new PublishResult<ContentDocument>(await RespondAsync(write, row), warnings);
     }
 
     // Without the answer, which a publish nested in a scheduled job or an import does not read (#3996).
-    private async Task<(WriteScope Write, Document Row)> PublishRowAsync(string type, Guid id, string? locale, int? expectedVersion, List<PublishWarning> warnings, CancellationToken cancellationToken)
+    private async Task<(WriteScope Write, Document Row)> PublishRowAsync(string type, Guid id, PublishOptions options, PublishGateOperation asker, List<PublishWarning> warnings, CancellationToken cancellationToken)
     {
         using var span = Span("publish", type);
 
         ArgumentNullException.ThrowIfNull(type);
 
-        var write = await BeginAsync(type, ContentOperation.Publish, cancellationToken, locale);
+        var write = await BeginAsync(type, ContentOperation.Publish, cancellationToken, options.Locale);
         var ownsTransaction = context.Database.CurrentTransaction is null;
         var row = await InTransactionAsync(
             async () =>
             {
                 var (documents, document, target) = await ReachLocaleAsync(write, ContentOperation.Publish, id, cancellationToken);
-                await ThrowIfNotExpectedAsync(write, id, document, expectedVersion, cancellationToken);
+                await ThrowIfNotExpectedAsync(write, id, document, options.ExpectedVersion, cancellationToken);
                 var read = document.DraftVersion;
 
                 var (draft, rows) = await store.ReadDraftAsync(write.Type, document, cancellationToken);
@@ -50,6 +59,7 @@ internal sealed partial class ContentService
                 var previous = document.PublishedVersion is null ? null : published;
 
                 var writable = await CheckPublishGrantAsync(write, documents, document, target, draft, published, cancellationToken);
+                var bypassed = await CheckPublishGatesAsync(write, document, asker, options.BypassGate, cancellationToken);
 
                 // Settling what is settled changes nothing, so it is done again only after a hook that ran.
                 var original = EntryJson.Fields(write.Type, draft);
@@ -106,7 +116,7 @@ internal sealed partial class ContentService
 
                 EntryStore.ApplySystem(working, document);
                 await hooks.RunAsync(HookKind.AfterPublish, write.Type, write.Operation, working, CopyOf(previous), cancellationToken);
-                _pending.Add(new EntryChange(EntryChangeKind.Published, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation));
+                _pending.Add(new EntryChange(EntryChangeKind.Published, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation) { GateBypassed = bypassed });
                 return document;
             },
             cancellationToken);

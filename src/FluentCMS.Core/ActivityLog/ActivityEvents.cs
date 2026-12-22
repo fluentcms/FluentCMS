@@ -1,5 +1,6 @@
 using System.Globalization;
 using FluentCMS.Activity;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Identity.ApiKeys;
 using FluentCMS.Events;
@@ -14,13 +15,31 @@ internal static class ActivityEvents
     public static void Register(EventsBuilder events)
     {
         Entry<EntryDraftSavedEvent>(events, "content.draft_saved");
-        Entry<EntryPublishedEvent>(events, "content.published");
         Entry<EntryUnpublishedEvent>(events, "content.unpublished");
         Entry<EntryDraftDiscardedEvent>(events, "content.draft_discarded");
         Entry<EntryVersionRestoredEvent>(events, "content.version_restored");
         Entry<EntryTrashedEvent>(events, "content.trashed");
         Entry<EntryRestoredEvent>(events, "content.restored");
         Entry<EntryPurgedEvent>(events, "content.purged");
+
+        events.AddActivity<EntryPublishedEvent>("content.published", message =>
+        {
+            var details = new Dictionary<string, string?> { ["version"] = Number(message.Version) };
+            if (message.GateBypassed)
+            {
+                details["gateBypassed"] = "true";
+            }
+
+            return ForEntry("content.published", message, details);
+        });
+
+        events.AddActivity<PublishGateBypassedEvent>("content.publish_gate_bypassed", message => ForEntry("content.publish_gate_bypassed", message, new Dictionary<string, string?>
+        {
+            ["version"] = Number(message.Version),
+            ["gate"] = message.Gate,
+            ["permission"] = message.Permission,
+            ["operation"] = message.Operation,
+        }));
 
         events.AddActivity<EntryScheduledEvent>("content.scheduled", message => ForEntry("content.scheduled", message, new Dictionary<string, string?>
         {

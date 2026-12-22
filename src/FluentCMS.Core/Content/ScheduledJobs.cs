@@ -10,8 +10,9 @@ using Microsoft.Extensions.Logging;
 namespace FluentCMS.Core.Content;
 
 // The schedule a job is for, and who scheduled it. The actor is for the audit trail alone: the job runs as the system
-// principal, and what the actor may do is read again from its roles when the job runs.
-internal sealed record ScheduledPayload(Guid ScheduleId, JobActor? Actor = null) : IJobActorPayload;
+// principal, and what the actor may do is read again from its roles when the job runs. BypassGate is what the request that set
+// the time asked for; a payload written before there was one reads as false.
+internal sealed record ScheduledPayload(Guid ScheduleId, JobActor? Actor = null, bool BypassGate = false) : IJobActorPayload;
 
 internal sealed class ScheduledPublishJob(ContentService content, ILogger<ScheduledPublishJob> logger) : IJob<ScheduledPayload>
 {
@@ -22,7 +23,7 @@ internal sealed class ScheduledPublishJob(ContentService content, ILogger<Schedu
         ArgumentNullException.ThrowIfNull(payload);
         ArgumentNullException.ThrowIfNull(context);
 
-        var outcome = await content.RunScheduledAsync(payload.ScheduleId, context.JobId, ScheduleAction.Publish, context.Attempt >= context.MaxAttempts, context.CancellationToken);
+        var outcome = await content.RunScheduledAsync(payload.ScheduleId, context.JobId, ScheduleAction.Publish, context.Attempt >= context.MaxAttempts, context.CancellationToken, payload.BypassGate);
         ScheduleLog.Ran(logger, payload.ScheduleId, ScheduleAction.Publish, outcome);
     }
 }

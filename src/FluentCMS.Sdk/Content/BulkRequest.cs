@@ -38,4 +38,10 @@ public sealed record BulkRequest
 
     /// <summary>The locale to publish or unpublish, or <see langword="null"/> for that of the operation. For <see cref="BulkOperation.Publish"/> and <see cref="BulkOperation.Unpublish"/> only.</summary>
     public string? Locale { get; init; }
+
+    /// <summary>
+    /// Publishes entries whose publish gate is closed, as <see cref="Publishing.PublishOptions.BypassGate"/> does for one. For
+    /// <see cref="BulkOperation.Publish"/> only.
+    /// </summary>
+    public bool BypassGate { get; init; }
 }
