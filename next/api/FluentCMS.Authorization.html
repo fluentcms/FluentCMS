@@ -111,6 +111,11 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Authorization.DirectoryUser.html">DirectoryUser</a></dt>
+      <dd><p>An active admin user, as <a class="xref" href="FluentCMS.Authorization.IUserDirectory.html">IUserDirectory</a> gives it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Authorization.Permission.html">Permission</a></dt>
       <dd><p>A permission a plugin declares so that roles can grant it. A name is two or more segments joined by dots, each
 lower-case letters, digits and hyphens starting with a letter, such as <code>media.manage</code>. Prefix the name with the
@@ -146,6 +151,13 @@ which resource they act on; <a class="xref" href="FluentCMS.Authorization.IPermi
       <dt><a class="xref" href="FluentCMS.Authorization.IPermissionProvider.html">IPermissionProvider</a></dt>
       <dd><p>Declares the permissions of a plugin. Register an implementation in the service collection; its permissions join the
 catalogue that roles grant from, next to the core ones and the ones generated for each content type.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Authorization.IUserDirectory.html">IUserDirectory</a></dt>
+      <dd><p>Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or
+whom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every
+member, API key and service account. It changes nothing.</p>
 </dd>
     </dl>
     <h3 id="enums">

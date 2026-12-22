@@ -2259,6 +2259,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Authorization.DirectoryUser.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Authorization.DirectoryUser.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Authorization.DirectoryUser",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Authorization.DirectoryUser.yml\" sourcestartlinenumber=\"1\">An active admin user, as <xref href=\"FluentCMS.Authorization.IUserDirectory\" data-throw-if-not-resolved=\"false\"></xref> gives it.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Authorization.IEffectiveAccess.yml",
       "output": {
         ".html": {
@@ -2298,6 +2312,20 @@
       "IsMRef": true,
       "Title": "FluentCMS.Authorization.IPermissionProvider",
       "Summary": "<p sourcefile=\"docs/api/FluentCMS.Authorization.IPermissionProvider.yml\" sourcestartlinenumber=\"1\">Declares the permissions of a plugin. Register an implementation in the service collection; its permissions join the\ncatalogue that roles grant from, next to the core ones and the ones generated for each content type.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Authorization.IUserDirectory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Authorization.IUserDirectory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Authorization.IUserDirectory",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Authorization.IUserDirectory.yml\" sourcestartlinenumber=\"1\">Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or\nwhom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every\nmember, API key and service account. It changes nothing.</p>\n"
     },
     {
       "type": "ManagedReference",

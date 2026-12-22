@@ -15769,6 +15769,150 @@ references:
   fullName.vb: FluentCMS.Authorization.ContentTypeAccess.<>
   nameWithType: ContentTypeAccess.operator !=
   nameWithType.vb: ContentTypeAccess.<>
+- uid: FluentCMS.Authorization.DirectoryUser
+  name: DirectoryUser
+  href: api/FluentCMS.Authorization.DirectoryUser.html
+  commentId: T:FluentCMS.Authorization.DirectoryUser
+  fullName: FluentCMS.Authorization.DirectoryUser
+  nameWithType: DirectoryUser
+- uid: FluentCMS.Authorization.DirectoryUser.#ctor
+  name: DirectoryUser()
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser__ctor
+  commentId: M:FluentCMS.Authorization.DirectoryUser.#ctor
+  name.vb: New()
+  fullName: FluentCMS.Authorization.DirectoryUser.DirectoryUser()
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.New()
+  nameWithType: DirectoryUser.DirectoryUser()
+  nameWithType.vb: DirectoryUser.New()
+- uid: FluentCMS.Authorization.DirectoryUser.#ctor*
+  name: DirectoryUser
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser__ctor_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.#ctor
+  name.vb: New
+  fullName: FluentCMS.Authorization.DirectoryUser.DirectoryUser
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.New
+  nameWithType: DirectoryUser.DirectoryUser
+  nameWithType.vb: DirectoryUser.New
+- uid: FluentCMS.Authorization.DirectoryUser.DisplayName
+  name: DisplayName
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_DisplayName
+  commentId: P:FluentCMS.Authorization.DirectoryUser.DisplayName
+  fullName: FluentCMS.Authorization.DirectoryUser.DisplayName
+  nameWithType: DirectoryUser.DisplayName
+- uid: FluentCMS.Authorization.DirectoryUser.DisplayName*
+  name: DisplayName
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_DisplayName_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.DisplayName
+  fullName: FluentCMS.Authorization.DirectoryUser.DisplayName
+  nameWithType: DirectoryUser.DisplayName
+- uid: FluentCMS.Authorization.DirectoryUser.Email
+  name: Email
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_Email
+  commentId: P:FluentCMS.Authorization.DirectoryUser.Email
+  fullName: FluentCMS.Authorization.DirectoryUser.Email
+  nameWithType: DirectoryUser.Email
+- uid: FluentCMS.Authorization.DirectoryUser.Email*
+  name: Email
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_Email_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.Email
+  fullName: FluentCMS.Authorization.DirectoryUser.Email
+  nameWithType: DirectoryUser.Email
+- uid: FluentCMS.Authorization.DirectoryUser.Equals(FluentCMS.Authorization.DirectoryUser)
+  name: Equals(DirectoryUser?)
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_Equals_FluentCMS_Authorization_DirectoryUser_
+  commentId: M:FluentCMS.Authorization.DirectoryUser.Equals(FluentCMS.Authorization.DirectoryUser)
+  name.vb: Equals(DirectoryUser)
+  fullName: FluentCMS.Authorization.DirectoryUser.Equals(FluentCMS.Authorization.DirectoryUser?)
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.Equals(FluentCMS.Authorization.DirectoryUser)
+  nameWithType: DirectoryUser.Equals(DirectoryUser?)
+  nameWithType.vb: DirectoryUser.Equals(DirectoryUser)
+- uid: FluentCMS.Authorization.DirectoryUser.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_Equals_System_Object_
+  commentId: M:FluentCMS.Authorization.DirectoryUser.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Authorization.DirectoryUser.Equals(object?)
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.Equals(Object)
+  nameWithType: DirectoryUser.Equals(object?)
+  nameWithType.vb: DirectoryUser.Equals(Object)
+- uid: FluentCMS.Authorization.DirectoryUser.Equals*
+  name: Equals
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_Equals_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.Equals
+  fullName: FluentCMS.Authorization.DirectoryUser.Equals
+  nameWithType: DirectoryUser.Equals
+- uid: FluentCMS.Authorization.DirectoryUser.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_GetHashCode
+  commentId: M:FluentCMS.Authorization.DirectoryUser.GetHashCode
+  fullName: FluentCMS.Authorization.DirectoryUser.GetHashCode()
+  nameWithType: DirectoryUser.GetHashCode()
+- uid: FluentCMS.Authorization.DirectoryUser.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_GetHashCode_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.GetHashCode
+  fullName: FluentCMS.Authorization.DirectoryUser.GetHashCode
+  nameWithType: DirectoryUser.GetHashCode
+- uid: FluentCMS.Authorization.DirectoryUser.Id
+  name: Id
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_Id
+  commentId: P:FluentCMS.Authorization.DirectoryUser.Id
+  fullName: FluentCMS.Authorization.DirectoryUser.Id
+  nameWithType: DirectoryUser.Id
+- uid: FluentCMS.Authorization.DirectoryUser.Id*
+  name: Id
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_Id_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.Id
+  fullName: FluentCMS.Authorization.DirectoryUser.Id
+  nameWithType: DirectoryUser.Id
+- uid: FluentCMS.Authorization.DirectoryUser.ToString
+  name: ToString()
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_ToString
+  commentId: M:FluentCMS.Authorization.DirectoryUser.ToString
+  fullName: FluentCMS.Authorization.DirectoryUser.ToString()
+  nameWithType: DirectoryUser.ToString()
+- uid: FluentCMS.Authorization.DirectoryUser.ToString*
+  name: ToString
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_ToString_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.ToString
+  fullName: FluentCMS.Authorization.DirectoryUser.ToString
+  nameWithType: DirectoryUser.ToString
+- uid: FluentCMS.Authorization.DirectoryUser.op_Equality(FluentCMS.Authorization.DirectoryUser,FluentCMS.Authorization.DirectoryUser)
+  name: operator ==(DirectoryUser?, DirectoryUser?)
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_op_Equality_FluentCMS_Authorization_DirectoryUser_FluentCMS_Authorization_DirectoryUser_
+  commentId: M:FluentCMS.Authorization.DirectoryUser.op_Equality(FluentCMS.Authorization.DirectoryUser,FluentCMS.Authorization.DirectoryUser)
+  name.vb: =(DirectoryUser, DirectoryUser)
+  fullName: FluentCMS.Authorization.DirectoryUser.operator ==(FluentCMS.Authorization.DirectoryUser?, FluentCMS.Authorization.DirectoryUser?)
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.=(FluentCMS.Authorization.DirectoryUser, FluentCMS.Authorization.DirectoryUser)
+  nameWithType: DirectoryUser.operator ==(DirectoryUser?, DirectoryUser?)
+  nameWithType.vb: DirectoryUser.=(DirectoryUser, DirectoryUser)
+- uid: FluentCMS.Authorization.DirectoryUser.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_op_Equality_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Authorization.DirectoryUser.operator ==
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.=
+  nameWithType: DirectoryUser.operator ==
+  nameWithType.vb: DirectoryUser.=
+- uid: FluentCMS.Authorization.DirectoryUser.op_Inequality(FluentCMS.Authorization.DirectoryUser,FluentCMS.Authorization.DirectoryUser)
+  name: operator !=(DirectoryUser?, DirectoryUser?)
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_op_Inequality_FluentCMS_Authorization_DirectoryUser_FluentCMS_Authorization_DirectoryUser_
+  commentId: M:FluentCMS.Authorization.DirectoryUser.op_Inequality(FluentCMS.Authorization.DirectoryUser,FluentCMS.Authorization.DirectoryUser)
+  name.vb: <>(DirectoryUser, DirectoryUser)
+  fullName: FluentCMS.Authorization.DirectoryUser.operator !=(FluentCMS.Authorization.DirectoryUser?, FluentCMS.Authorization.DirectoryUser?)
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.<>(FluentCMS.Authorization.DirectoryUser, FluentCMS.Authorization.DirectoryUser)
+  nameWithType: DirectoryUser.operator !=(DirectoryUser?, DirectoryUser?)
+  nameWithType.vb: DirectoryUser.<>(DirectoryUser, DirectoryUser)
+- uid: FluentCMS.Authorization.DirectoryUser.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Authorization.DirectoryUser.html#FluentCMS_Authorization_DirectoryUser_op_Inequality_
+  commentId: Overload:FluentCMS.Authorization.DirectoryUser.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Authorization.DirectoryUser.operator !=
+  fullName.vb: FluentCMS.Authorization.DirectoryUser.<>
+  nameWithType: DirectoryUser.operator !=
+  nameWithType.vb: DirectoryUser.<>
 - uid: FluentCMS.Authorization.IEffectiveAccess
   name: IEffectiveAccess
   href: api/FluentCMS.Authorization.IEffectiveAccess.html
@@ -15895,6 +16039,42 @@ references:
   commentId: Overload:FluentCMS.Authorization.IPermissionProvider.GetPermissions
   fullName: FluentCMS.Authorization.IPermissionProvider.GetPermissions
   nameWithType: IPermissionProvider.GetPermissions
+- uid: FluentCMS.Authorization.IUserDirectory
+  name: IUserDirectory
+  href: api/FluentCMS.Authorization.IUserDirectory.html
+  commentId: T:FluentCMS.Authorization.IUserDirectory
+  fullName: FluentCMS.Authorization.IUserDirectory
+  nameWithType: IUserDirectory
+- uid: FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)
+  name: FindAsync(IEnumerable<Guid>, CancellationToken)
+  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_FindAsync_System_Collections_Generic_IEnumerable_System_Guid__System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)
+  name.vb: FindAsync(IEnumerable(Of Guid), CancellationToken)
+  fullName: FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable<System.Guid>, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: IUserDirectory.FindAsync(IEnumerable<Guid>, CancellationToken)
+  nameWithType.vb: IUserDirectory.FindAsync(IEnumerable(Of Guid), CancellationToken)
+- uid: FluentCMS.Authorization.IUserDirectory.FindAsync*
+  name: FindAsync
+  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_FindAsync_
+  commentId: Overload:FluentCMS.Authorization.IUserDirectory.FindAsync
+  fullName: FluentCMS.Authorization.IUserDirectory.FindAsync
+  nameWithType: IUserDirectory.FindAsync
+- uid: FluentCMS.Authorization.IUserDirectory.HoldersAsync(System.String,System.Nullable{FluentCMS.Sites.SiteId},System.String,System.Int32,System.Threading.CancellationToken)
+  name: HoldersAsync(string, SiteId?, string?, int, CancellationToken)
+  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_HoldersAsync_System_String_System_Nullable_FluentCMS_Sites_SiteId__System_String_System_Int32_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Authorization.IUserDirectory.HoldersAsync(System.String,System.Nullable{FluentCMS.Sites.SiteId},System.String,System.Int32,System.Threading.CancellationToken)
+  name.vb: HoldersAsync(String, SiteId?, String, Integer, CancellationToken)
+  fullName: FluentCMS.Authorization.IUserDirectory.HoldersAsync(string, FluentCMS.Sites.SiteId?, string?, int, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Authorization.IUserDirectory.HoldersAsync(String, FluentCMS.Sites.SiteId?, String, Integer, System.Threading.CancellationToken)
+  nameWithType: IUserDirectory.HoldersAsync(string, SiteId?, string?, int, CancellationToken)
+  nameWithType.vb: IUserDirectory.HoldersAsync(String, SiteId?, String, Integer, CancellationToken)
+- uid: FluentCMS.Authorization.IUserDirectory.HoldersAsync*
+  name: HoldersAsync
+  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_HoldersAsync_
+  commentId: Overload:FluentCMS.Authorization.IUserDirectory.HoldersAsync
+  fullName: FluentCMS.Authorization.IUserDirectory.HoldersAsync
+  nameWithType: IUserDirectory.HoldersAsync
 - uid: FluentCMS.Authorization.Permission
   name: Permission
   href: api/FluentCMS.Authorization.Permission.html
