@@ -1,1 +1,19 @@
 #nullable enable
+FluentCMS.Authorization.DirectoryUser
+FluentCMS.Authorization.DirectoryUser.<Clone>$() -> FluentCMS.Authorization.DirectoryUser!
+FluentCMS.Authorization.DirectoryUser.DirectoryUser() -> void
+FluentCMS.Authorization.DirectoryUser.DisplayName.get -> string!
+FluentCMS.Authorization.DirectoryUser.DisplayName.init -> void
+FluentCMS.Authorization.DirectoryUser.Email.get -> string?
+FluentCMS.Authorization.DirectoryUser.Email.init -> void
+FluentCMS.Authorization.DirectoryUser.Equals(FluentCMS.Authorization.DirectoryUser? other) -> bool
+FluentCMS.Authorization.DirectoryUser.Id.get -> System.Guid
+FluentCMS.Authorization.DirectoryUser.Id.init -> void
+FluentCMS.Authorization.IUserDirectory
+FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable<System.Guid>! ids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
+FluentCMS.Authorization.IUserDirectory.HoldersAsync(string! permission, FluentCMS.Sites.SiteId? site, string? locale, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
+override FluentCMS.Authorization.DirectoryUser.Equals(object? obj) -> bool
+override FluentCMS.Authorization.DirectoryUser.GetHashCode() -> int
+override FluentCMS.Authorization.DirectoryUser.ToString() -> string!
+static FluentCMS.Authorization.DirectoryUser.operator !=(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
+static FluentCMS.Authorization.DirectoryUser.operator ==(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
