@@ -185,16 +185,18 @@ public sealed class McpContentToolCallTests(McpToolsFixture fixture) : IClassFix
         Code(gone).ShouldBe("FCMS3104");
     }
 
+    // publishGate is the REST read's own: a tool answers the entry as the content service gives it.
     [Fact]
-    public async Task TheAnswerOfAToolIsTheJsonOfTheManagementApi()
+    public async Task TheAnswerOfAToolIsTheJsonOfTheManagementApiWithoutThePublishGate()
     {
         using var http = await KeyAsync(fixture.Host);
         await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
         var id = (await OkAsync(client, "post_create_draft", new { fields = new { title = "Same shape", rating = 3 } })).GetProperty("id").GetGuid();
 
         var fromTool = await OkAsync(client, "post_get", new { id });
-        var fromApi = await http.GetFromJsonAsync<JsonNode>(new Uri($"{Content}/post/{id:D}", UriKind.Relative), Token);
+        var fromApi = (await http.GetFromJsonAsync<JsonNode>(new Uri($"{Content}/post/{id:D}", UriKind.Relative), Token))!.AsObject();
 
+        fromApi.Remove("publishGate").ShouldBeTrue();
         JsonNode.DeepEquals(JsonNode.Parse(fromTool.GetRawText()), fromApi).ShouldBeTrue(fromTool.GetRawText());
     }
 
