@@ -193,6 +193,7 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddScoped<ManagementAuthority>();
         services.TryAddScoped<IPermissionChecker, PermissionChecker>();
         services.TryAddScoped<IEffectiveAccess, EffectiveAccess>();
+        services.TryAddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<CallerAccess>();
         services.AddScoped<RoleService>();
         services.AddScoped<SuperAdminGuard>();

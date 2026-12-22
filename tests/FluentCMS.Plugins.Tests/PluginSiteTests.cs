@@ -267,6 +267,8 @@ public sealed class PluginSiteTests(PluginSiteFixture fixture) : IClassFixture<P
                 cms.Jobs.Options.Queues[JobRunnerOptions.DefaultQueue] = 0;
                 cms.Jobs.Options.Queues[SampleNoteJob.Queue] = 0;
                 cms.Jobs.Options.Queues[OutboxDrainJob.Queue] = 0;
+                // A stop leaves rows leased when its writes do not fit in this, which a loaded runner can make of the default.
+                cms.Jobs.Options.ReleaseTimeout = TimeSpan.FromMinutes(1);
             });
         var docs = await CreateSiteAsync(host);
         var drainer = host.Services.GetRequiredService<OutboxDrainer>();

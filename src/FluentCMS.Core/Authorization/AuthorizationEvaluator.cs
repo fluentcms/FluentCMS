@@ -147,6 +147,51 @@ internal sealed class AuthorizationEvaluator(
             : writable;
     }
 
+    public async ValueTask<IReadOnlyList<Guid>> RolesHoldingAsync(string permission, AccessTarget target, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(permission);
+
+        var site = target.Site?.Value;
+        var roles = await database.Set<Role>().AsNoTracking()
+            .Where(role => role.SiteId == null || role.SiteId == site)
+            .Select(role => new RoleStamp(role.Id, role.PermissionsVersion, role.SiteId))
+            .ToListAsync(cancellationToken);
+        var asked = ContentPermission(permission);
+        var managing = new Principal(PrincipalKind.AdminUser, Guid.Empty, "", [KeyValuePair.Create(TokenScopes.Claim, TokenScopes.Management)]);
+        var context = new OperationContext(managing, Origin.Api, target.Site ?? default, target.Locale ?? "", null, "", default);
+
+        List<Guid> holding = [];
+        foreach (var (role, grants) in await GrantsByRoleAsync(roles, cancellationToken))
+        {
+            var permissions = new EffectivePermissions(context, grants, rules);
+            if (asked is var (type, operation) ? permissions.Allows(type, operation, target) : permissions.Allows(permission, target))
+            {
+                holding.Add(role);
+            }
+        }
+
+        return holding;
+    }
+
+    // The type and the operation a permission is about, or null when it is not one of a content type of the schema.
+    private (SchemaType Type, ContentOperation Operation)? ContentPermission(string permission)
+    {
+        if (permission.Split('.') is not [FluentCMS.Authorization.Permission.ContentPrefix, var name, _] || schema.FindContentType(name) is not { } type)
+        {
+            return null;
+        }
+
+        foreach (var operation in Enum.GetValues<ContentOperation>())
+        {
+            if (permission == CorePermissions.Content(type.Name, operation))
+            {
+                return (type, operation);
+            }
+        }
+
+        return null;
+    }
+
     // What the grants of one set, the principal's or the role's of its client, let a write touch.
     private async Task<WritableFields> WritableByAsync(EffectivePermissions permissions, SchemaType type, ContentOperation operation, Guid? entry, AccessTarget target, CancellationToken cancellationToken)
     {
@@ -350,17 +395,20 @@ internal sealed class AuthorizationEvaluator(
         return (roles, groups);
     }
 
-    private async Task<List<EffectiveGrant>> GrantsOfAsync(List<RoleStamp> roles, CancellationToken cancellationToken)
+    private async Task<List<EffectiveGrant>> GrantsOfAsync(List<RoleStamp> roles, CancellationToken cancellationToken) =>
+        [.. (await GrantsByRoleAsync(roles, cancellationToken)).SelectMany(role => role.Grants)];
+
+    private async Task<List<(Guid Role, IReadOnlyList<EffectiveGrant> Grants)>> GrantsByRoleAsync(List<RoleStamp> roles, CancellationToken cancellationToken)
     {
         // The stamps were read first: a role that changes between the two reads is then cached under its older stamp, and
         // the next request reloads it. The other order would keep the old grants under the new stamp.
-        List<EffectiveGrant> grants = [];
+        List<(Guid Role, IReadOnlyList<EffectiveGrant> Grants)> grants = [];
         List<Guid> staleIds = [];
         foreach (var role in roles)
         {
             if (cache.TryGet(role.Id, role.PermissionsVersion, out var cached))
             {
-                grants.AddRange(cached);
+                grants.Add((role.Id, cached));
             }
             else
             {
@@ -381,7 +429,7 @@ internal sealed class AuthorizationEvaluator(
                     .Select(grant => new EffectiveGrant(grant.Permission, PermissionConstraints.FromJson(grant.Constraints), role.SiteId))
                     .ToList();
                 cache.Set(role.Id, role.PermissionsVersion, loaded);
-                grants.AddRange(loaded);
+                grants.Add((role.Id, loaded));
             }
         }
 

@@ -1,4 +1,17 @@
 #nullable enable
+FluentCMS.Authorization.DirectoryUser
+FluentCMS.Authorization.DirectoryUser.<Clone>$() -> FluentCMS.Authorization.DirectoryUser!
+FluentCMS.Authorization.DirectoryUser.DirectoryUser() -> void
+FluentCMS.Authorization.DirectoryUser.DisplayName.get -> string!
+FluentCMS.Authorization.DirectoryUser.DisplayName.init -> void
+FluentCMS.Authorization.DirectoryUser.Email.get -> string?
+FluentCMS.Authorization.DirectoryUser.Email.init -> void
+FluentCMS.Authorization.DirectoryUser.Equals(FluentCMS.Authorization.DirectoryUser? other) -> bool
+FluentCMS.Authorization.DirectoryUser.Id.get -> System.Guid
+FluentCMS.Authorization.DirectoryUser.Id.init -> void
+FluentCMS.Authorization.IUserDirectory
+FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable<System.Guid>! ids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
+FluentCMS.Authorization.IUserDirectory.HoldersAsync(string! permission, FluentCMS.Sites.SiteId? site, string? locale, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
 FluentCMS.Content.BulkRequest.BypassGate.get -> bool
 FluentCMS.Content.BulkRequest.BypassGate.init -> void
 FluentCMS.Content.IContentService.PublishAsync(string! type, System.Guid id, FluentCMS.Publishing.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.PublishResult<FluentCMS.Content.ContentDocument!>!>!
@@ -53,6 +66,9 @@ FluentCMS.Publishing.PublishOptions.Locale.init -> void
 FluentCMS.Publishing.PublishOptions.PublishOptions() -> void
 FluentCMS.Publishing.ScheduleRequest.BypassGate.get -> bool
 FluentCMS.Publishing.ScheduleRequest.BypassGate.init -> void
+override FluentCMS.Authorization.DirectoryUser.Equals(object? obj) -> bool
+override FluentCMS.Authorization.DirectoryUser.GetHashCode() -> int
+override FluentCMS.Authorization.DirectoryUser.ToString() -> string!
 override FluentCMS.Publishing.PublishGateContext.Equals(object? obj) -> bool
 override FluentCMS.Publishing.PublishGateContext.GetHashCode() -> int
 override FluentCMS.Publishing.PublishGateContext.ToString() -> string!
@@ -62,6 +78,8 @@ override FluentCMS.Publishing.PublishGateResult.ToString() -> string!
 override FluentCMS.Publishing.PublishOptions.Equals(object? obj) -> bool
 override FluentCMS.Publishing.PublishOptions.GetHashCode() -> int
 override FluentCMS.Publishing.PublishOptions.ToString() -> string!
+static FluentCMS.Authorization.DirectoryUser.operator !=(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
+static FluentCMS.Authorization.DirectoryUser.operator ==(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
 static FluentCMS.Publishing.PublishGateContext.operator !=(FluentCMS.Publishing.PublishGateContext? left, FluentCMS.Publishing.PublishGateContext? right) -> bool
 static FluentCMS.Publishing.PublishGateContext.operator ==(FluentCMS.Publishing.PublishGateContext? left, FluentCMS.Publishing.PublishGateContext? right) -> bool
 static FluentCMS.Publishing.PublishGateResult.Closed(string! code, string! message, string? bypassPermission = null) -> FluentCMS.Publishing.PublishGateResult!

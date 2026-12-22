@@ -57,4 +57,9 @@ internal interface IAuthorizationEvaluator
         Guid? entry,
         AccessTarget target,
         CancellationToken cancellationToken = default);
+
+    // The operation question the other way round: the roles that alone give a managing principal the permission there. Grants
+    // only add, so a user holds it exactly when one of its roles is here. A content permission is asked of its type, as a
+    // call is; a row rule is not asked, since there is no entry.
+    ValueTask<IReadOnlyList<Guid>> RolesHoldingAsync(string permission, AccessTarget target, CancellationToken cancellationToken = default);
 }
