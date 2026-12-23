@@ -56,6 +56,18 @@ public sealed class AccessTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task TheBypassOfAGlobalTypeIsOfferedForAGrantWithNoSiteLimit()
+    {
+        var site = await _workflows.SiteAsync();
+        var limited = (await _workflows.UserAsync(("content.term.*", null), ("workflows.editorial.bypass", new PermissionConstraints { Sites = [site] }))).In(site);
+        var everywhere = (await _workflows.UserAsync(("content.term.*", null), ("workflows.editorial.bypass", null))).In(site);
+        var id = await everywhere.CreateAsync("term");
+
+        (await limited.WorkflowAsync(id, "term")).Gate.CanBypass.ShouldBeFalse();
+        (await everywhere.WorkflowAsync(id, "term")).Gate.CanBypass.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task LeavingTheFirstStageNeedsTheUpdateOfTheEntryAndAnyOtherItsRead()
     {
         var admin = await _workflows.UserAsync("Super Admin");

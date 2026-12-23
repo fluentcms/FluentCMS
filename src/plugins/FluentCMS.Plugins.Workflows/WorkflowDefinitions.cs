@@ -80,6 +80,9 @@ internal static class WorkflowRules
 
     public const int NameMaxLength = 64;
 
+    // What a grant of a role holds.
+    public const int PermissionMaxLength = 128;
+
     public static bool IsName(string? name)
     {
         if (name is not { Length: > 0 and <= NameMaxLength } || name[0] is not (>= 'a' and <= 'z') || name[^1] == '-' || name.Contains("--", StringComparison.Ordinal))
@@ -122,6 +125,11 @@ internal static class WorkflowRules
             if (name is Assign or Bypass)
             {
                 throw Broken(WorkflowErrorCodes.ReservedName, $"the workflow '{workflow}' has a transition named '{name}', which is kept for the permission workflows.{workflow}.{name}");
+            }
+
+            if (WorkflowPermissions.Of(workflow, name).Length > PermissionMaxLength)
+            {
+                throw Broken(WorkflowErrorCodes.InvalidName, $"the permission '{WorkflowPermissions.Of(workflow, name)}' is longer than {PermissionMaxLength} characters, so shorten the name of the workflow or of the transition");
             }
 
             foreach (var end in (string[])[from, to])

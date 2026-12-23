@@ -206,7 +206,7 @@ internal sealed class WorkflowService(
             [.. (await AvailableAsync(operation, entry, workflow, position.Stage, cancellationToken)).Select(Info)],
             entered is null || position.Stale ? TasksOf(workflow, position.Stage) : [.. (await store.TasksAsync(id, locale, cancellationToken)).Select(task => new WorkflowTaskInfo(task.Task, task.Type, task.Status))],
             [.. history.Select(move => new WorkflowHistoryItem(move.Id, move.Transition, move.FromStage, move.ToStage, move.Version, new WorkflowActor(move.ActorKind, move.ActorId, move.ActorName), move.Origin, move.ClientId, move.Comment, move.OccurredAt))],
-            new WorkflowGateInfo(gate.IsOpen, gate.Code, gate.Message, !gate.IsOpen && await permissions.AllowsAsync(workflow.BypassPermission, operation.Site, cancellationToken)));
+            new WorkflowGateInfo(gate.IsOpen, gate.Code, gate.Message, !gate.IsOpen && await permissions.AllowsAsync(workflow.BypassPermission, entry.Subject.Site, cancellationToken)));
     }
 
     // What TransitionAsync would let the caller take now.

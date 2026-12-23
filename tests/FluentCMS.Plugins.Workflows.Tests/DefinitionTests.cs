@@ -22,6 +22,16 @@ public sealed class DefinitionTests
     public void ANameOfMoreThanItsColumnHoldsIsRefused() =>
         Broken(plugin => plugin.Add(new string('a', 65), "Name", Valid)).ShouldBe("FCMS1800");
 
+    // workflows.{64}.{53} is 128 characters, what a grant of a role holds.
+    [Fact]
+    public void ThePermissionOfATransitionFitsAGrant()
+    {
+        static Func<WorkflowsPlugin, WorkflowsPlugin> Named(int transition) => plugin => plugin.Add(new string('a', 64), "Name", flow => flow.Stage("a", "A").Stage("b", "B").Transition(new string('t', transition), "a", "b"));
+
+        Should.NotThrow(() => Named(53)(new WorkflowsPlugin()));
+        Broken(Named(54)).ShouldBe("FCMS1800");
+    }
+
     [Fact]
     public void StagesAndTransitionsHaveLowerKebabNames()
     {
