@@ -297,6 +297,68 @@ public sealed class WorkflowPeopleTests : IAsyncLifetime
             Token)));
     }
 
+    // A reviewer who has not read that a draft waits is told no more of it, in the transaction of the move.
+    [Fact]
+    public async Task AReviewerHasOneUnreadNoticeThatAnEntryWaits()
+    {
+        var (ann, bob, eve) = (await UserAsync("ann"), await UserAsync("bob"), await UserAsync("eve"));
+        var id = Guid.Empty;
+        await RunAsAgentAsync(bob, async content => id = (Guid)(await content.CreateAsync("article", new ContentDocument { ["title"] = "One" }, Token))["id"]!);
+        await RunAsync<WorkflowService>(workflows => workflows.RewriteStaleAsync(SavedBy(bob, id, 1), Token));
+
+        await SaveAsync(1);
+        (await ToldAsync()).ShouldBe([ann, eve], ignoreOrder: true);
+        await RunAsync<WorkflowStore>(store => store.MarkReadAsync(ann, DefaultSite.Id, null, Token));
+        await SaveAsync(2);
+        await SaveAsync(3);
+
+        (await ToldAsync()).ShouldBe([ann, ann, eve], ignoreOrder: true);
+        (await ReadAsync(rows => rows.Set<WorkflowMove>())).Count.ShouldBe(4);
+
+        async Task SaveAsync(int version)
+        {
+            await RunAsAgentAsync(bob, content => content.PatchAsync("article", id, new ContentDocument { ["title"] = $"Title {version}" }, version, Token));
+            await RunAsync<WorkflowService>(workflows => workflows.RewriteStaleAsync(SavedBy(bob, id, version + 1), Token));
+        }
+
+        async Task<List<Guid>> ToldAsync() => [.. (await ReadAsync(rows => rows.Set<WorkflowNotification>())).Select(row => row.UserId)];
+    }
+
+    // The event of a save finds the state at a later version. Only a transition, or the stage itself, says that it was dealt with.
+    [Fact]
+    public async Task ASaveOfAnAgentIsDoneWithOnceItWasAtTheStageOrTookATransition()
+    {
+        var bob = await UserAsync("bob");
+        var id = Guid.Empty;
+        await RunAsync<IContentService>(async content => id = (Guid)(await content.CreateAsync("article", new ContentDocument { ["title"] = "One" }, Token))["id"]!);
+        await TakeAsync(id, "submit");
+        for (var version = 1; version <= 2; version++)
+        {
+            await RunAsAgentAsync(bob, content => content.PatchAsync("article", id, new ContentDocument { ["title"] = $"Title {version}" }, version, Token));
+        }
+
+        await RunAsync<WorkflowService>(workflows => workflows.RewriteStaleAsync(new EntryDraftSavedEvent("article", id, "", 3) { Source = SavedBy(bob, id, 3).Source with { Origin = Origin.Api } }, Token));
+        (await StageAsync()).ShouldBe(("draft", 3));
+
+        await RunAsync<WorkflowService>(workflows => workflows.RewriteStaleAsync(SavedBy(bob, id, 2), Token));
+        (await StageAsync()).ShouldBe(("review", 3));
+
+        await RunAsync<IWorkflowService>(workflows => workflows.TransitionAsync("article", id, "reject", new WorkflowTransitionRequest(3), cancellationToken: Token));
+        await RunAsync<WorkflowService>(workflows => workflows.RewriteStaleAsync(SavedBy(bob, id, 2), Token));
+        (await StageAsync()).ShouldBe(("draft", 3));
+
+        // The transition out of the stage is what tells that a person has the draft, and the move of an edit is not one.
+        var workflow = _host.Services.GetRequiredService<WorkflowDefinitions>().Workflows[0];
+        await RunAsync<WorkflowStore>(async store =>
+            (await store.LastOutOfAsync(new WorkflowSubject("article", id, "", new SiteId(DefaultSite.Id)), workflow, workflow.AgentDraftStage!, Token)).ShouldNotBeNull().Transition.ShouldBe("reject"));
+
+        async Task<(string, int)> StageAsync()
+        {
+            var state = (await ReadAsync(rows => rows.Set<WorkflowState>())).ShouldHaveSingleItem();
+            return (state.Stage, state.Version);
+        }
+    }
+
     private static EntryDraftSavedEvent SavedBy(Guid user, Guid id, int version) => new("article", id, "", version)
     {
         Source = new EventSource(Start, DefaultSite.Id, user, "bob", PrincipalKind.AdminUser, Origin.Mcp, "", "agent"),

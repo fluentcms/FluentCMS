@@ -182,7 +182,7 @@ internal sealed partial class WorkflowService(
         var entry = await ReadAsync(operation, type, id, locale, cancellationToken);
         var workflow = await attachments.RequireAsync(type, operation.Site, cancellationToken);
         var site = entry.Subject.Site;
-        if (query.Transition is null)
+        if (string.IsNullOrEmpty(query.Transition))
         {
             await permissions.RequireAsync(workflow.AssignPermission, site, cancellationToken);
             var (_, at) = await PositionAsync(operation, entry, workflow, cancellationToken);

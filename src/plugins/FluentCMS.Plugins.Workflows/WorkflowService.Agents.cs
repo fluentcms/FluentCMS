@@ -23,7 +23,7 @@ internal sealed partial class WorkflowService
 
             var stored = await store.FindAsync(subject.Id, subject.Locale, cancellationToken);
             var state = stored?.Workflow == workflow.Name ? stored : null;
-            if (state?.Version >= version && (!saved || await IsSettledAsync(state, workflow, stage, version, cancellationToken)))
+            if (state?.Version >= version && (!saved || await store.HasBeenMovedAsync(state, stage, version, cancellationToken)))
             {
                 return true;
             }
@@ -33,7 +33,8 @@ internal sealed partial class WorkflowService
             try
             {
                 var versions = await content.GetVersionsAsync(subject.Type, subject.Id, new LocaleOptions { Locale = asked }, cancellationToken: cancellationToken);
-                if (!IsOfAgents(versions, saved ? version : null, from == stage ? state?.Version : null))
+                if (!IsOfAgents(versions, saved ? version : null, from == stage ? state?.Version : null)
+                    || (!saved && from != stage && await IsGivenAsync(operation, subject, workflow, stage, state, cancellationToken)))
                 {
                     return false;
                 }
@@ -70,11 +71,18 @@ internal sealed partial class WorkflowService
         throw new PluginException(WorkflowErrorCodes.StateBusy, $"The state of {subject.Type} {subject.Id} kept changing while the draft of an agent was moved.");
     }
 
-    // Whether what an agent saved has been to the stage, or somebody took a transition with it since. Only the rewrite of an
-    // edit has not: an assignment, or the event of another locale, may write that before the event of the save arrives.
-    private async Task<bool> IsSettledAsync(WorkflowState state, Workflow workflow, Stage stage, int saved, CancellationToken cancellationToken) =>
-        state.Version > saved
-            || (await store.MovesAtAsync(state.DocumentId, state.Locale, workflow.Name, saved, cancellationToken)).Exists(move => move.Transition is not null || stage.IsNamed(move.ToStage));
+    // Whether a person has the draft of an agent now, though every version of it is the agent's: it was taken out of the stage
+    // of agents, or is assigned to somebody.
+    private async Task<bool> IsGivenAsync(OperationContext operation, WorkflowSubject subject, Workflow workflow, Stage stage, WorkflowState? state, CancellationToken cancellationToken)
+    {
+        if (await store.LastOutOfAsync(subject, workflow, stage, cancellationToken) is { } taken && taken.Origin != Origin.Mcp)
+        {
+            return true;
+        }
+
+        return state is not null && workflow.PositionOf(state, state.Version) is var at && workflow.IsAt(state, at)
+            && (await people.AssigneesAsync(new StagedEntry(subject, workflow, at.Stage), operation.Site, cancellationToken)).Count > 0;
+    }
 
     // Whether agents alone made every version since one that was theirs: the one an agent is known to have saved, one that was
     // at the stage of agents, or the first of the locale. An agent's save of a shared field gives every other locale a version

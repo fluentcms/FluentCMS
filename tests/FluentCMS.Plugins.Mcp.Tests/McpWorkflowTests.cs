@@ -38,7 +38,7 @@ public sealed class McpWorkflowTests : IAsyncDisposable
     [Fact]
     public async Task AnAgentDraftsAndSubmitsAnEntryAndCannotApproveOrPublishIt()
     {
-        var (http, user) = await UserAsync(_host);
+        var (http, _) = await UserAsync(_host);
         using (http)
         {
             await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
@@ -50,7 +50,8 @@ public sealed class McpWorkflowTests : IAsyncDisposable
             var state = await OkAsync(client, "workflow_state", new { type = "post", id });
             state.GetProperty("stage").GetProperty("name").GetString().ShouldBe("agent");
             var move = state.GetProperty("history").EnumerateArray().ShouldHaveSingleItem();
-            (move.GetProperty("by").GetString(), move.GetProperty("origin").GetString(), move.GetProperty("clientId").GetString()).ShouldBe((user.Email, "mcp", FluentCmsTestHost.OAuthClientId));
+            (move.GetProperty("by").GetString(), move.GetProperty("origin").GetString(), move.GetProperty("clientId").GetString()).ShouldBe(("a user without a name", "mcp", FluentCmsTestHost.OAuthClientId));
+            state.GetRawText().ShouldNotContain("@");
 
             Code(await CallAsync(client, "workflow_transition", new { type = "post", id, transition = "submit", expectedVersion = 7 })).ShouldBe("FCMS1824");
             (await OkAsync(client, "workflow_transition", new { type = "post", id, transition = "submit", expectedVersion = state.GetProperty("version").GetInt32() }))

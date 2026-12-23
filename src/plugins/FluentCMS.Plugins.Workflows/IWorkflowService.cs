@@ -65,11 +65,14 @@ public sealed record WorkflowQueueQuery
 // A page may hold fewer entries than asked for, or none, and still have a next one.
 public sealed record WorkflowQueuePage(IReadOnlyList<WorkflowQueueItem> Items, string? NextCursor);
 
-// EnteredBy is null for an entry that never moved, and for one whose draft changed since.
+// ReadLocale is the locale to open the entry with, one in which the caller may take it further. It is Locale but for a type
+// that is not localized, whose entries have none. EnteredBy is null for an entry that never moved, and for one whose draft
+// changed since.
 public sealed record WorkflowQueueItem(
     string Type,
     Guid EntryId,
     string Locale,
+    string ReadLocale,
     int Version,
     string Label,
     string Workflow,

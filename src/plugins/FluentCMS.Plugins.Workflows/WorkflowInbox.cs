@@ -3,13 +3,15 @@ using FluentCMS.Content;
 
 namespace FluentCMS.Plugins.Workflows;
 
-// The transition, its stages and the actor are of the move it tells of. An assignment without a move has none.
+// The transition, its stages and the actor are of the move it tells of. An assignment without a move has none. ReadLocale is
+// the locale to open the entry with, which is Locale but for a type that is not localized.
 internal sealed record WorkflowNotificationItem(
     Guid Id,
     NotificationKind Kind,
     string Type,
     Guid EntryId,
     string Locale,
+    string ReadLocale,
     string Label,
     string? Transition,
     string? From,
@@ -70,6 +72,7 @@ internal sealed class WorkflowInbox(WorkflowStore store, WorkflowLabels labels, 
                     row.Type,
                     row.DocumentId,
                     row.Locale,
+                    draft.Locale,
                     draft.Label,
                     move?.Transition,
                     move?.FromStage,
