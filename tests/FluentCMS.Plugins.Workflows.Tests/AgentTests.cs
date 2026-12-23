@@ -15,7 +15,11 @@ namespace FluentCMS.Plugins.Workflows.Tests;
 // the tools is registered and nobody asks it; McpWorkflowTests calls it through the server.
 public sealed class AgentTests : IAsyncDisposable
 {
-    private readonly WorkflowHost _workflows = new(plugin => plugin.Add("editorial", "Editorial review", flow => flow
+    private readonly WorkflowHost _workflows = new(Define);
+
+    public ValueTask DisposeAsync() => _workflows.DisposeAsync();
+
+    internal static void Define(WorkflowsPlugin plugin) => plugin.Add("editorial", "Editorial review", flow => flow
         .Stage("draft", "Draft")
         .Stage("review", "In review")
         .Stage("approved", "Approved", stage => stage.RequiredForPublish())
@@ -23,9 +27,7 @@ public sealed class AgentTests : IAsyncDisposable
         .Transition("approve", "review", "approved")
         .Transition("reject", "review", "draft", transition => transition.AllowAgents().CommentRequired())
         .AgentDraftStage("review")
-        .ForTypes("article", "term")));
-
-    public ValueTask DisposeAsync() => _workflows.DisposeAsync();
+        .ForTypes("article", "term"));
 
     [Theory]
     [InlineData("article", "en")]
@@ -133,6 +135,129 @@ public sealed class AgentTests : IAsyncDisposable
         (await editor.TakeAsync(_workflows, id, "approve")).Stage.Name.ShouldBe("approved");
     }
 
+    // Those who may take it further hear of it once, in the admin alone. The user of the agent, or the person whose key it
+    // has, did it themselves.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheReviewersAreToldOnceOfADraftOfAnAgent(bool withAKey)
+    {
+        var (user, editor) = (await _workflows.UserAsync("Super Admin"), await _workflows.UserAsync("Editor"));
+        await _workflows.UserAsync("Author");
+        var (agent, client) = AgentOf(_workflows, withAKey ? await _workflows.KeyOfAsync(user) : user);
+        var id = await agent.CreateAsync();
+
+        await _workflows.PumpAsync();
+        await RedeliverAsync(agent, client, id, 1);
+
+        var row = (await _workflows.NotificationsAsync()).ShouldHaveSingleItem();
+        (row.UserId, row.Kind, row.DocumentId, row.Locale).ShouldBe((editor.Principal.Id, NotificationKind.Waiting, id, "en"));
+        var item = (await editor.InboxAsync()).Items.ShouldHaveSingleItem();
+        (item.Transition, item.From, item.To, item.Actor!.Id).ShouldBe((null, "draft", "review", agent.Principal.Id));
+        (await _workflows.RunMailAsync()).ShouldBe(0);
+
+        // A draft that goes to the stage of an edit waits for nobody.
+        await user.EditAsync(id, 1, "Two");
+        await _workflows.PumpAsync();
+        (await _workflows.StateAsync(id))!.Stage.ShouldBe("draft");
+        (await _workflows.NotificationsAsync()).Count.ShouldBe(1);
+    }
+
+    // The assignment came before the event of the save, and gave the entry a state that never moved.
+    [Fact]
+    public async Task ADraftThatWasAssignedBeforeItMovedGoesToTheStageToo()
+    {
+        var (agent, client) = await AgentAsync();
+        var editor = await _workflows.UserAsync("Editor");
+        var ann = await _workflows.NamedUserAsync("Editor", "ann");
+        var id = await agent.CreateAsync();
+        await editor.AssignAsync(_workflows, id, ann, editor);
+
+        var before = (await CallAsync(agent, "workflow_state", new { type = "article", id }))!.Value;
+        (before.GetProperty("stage").GetProperty("name").GetString(), before.GetProperty("enteredVersion").ValueKind, before.GetProperty("stale").GetBoolean()).ShouldBe(("draft", JsonValueKind.Null, false));
+        before.GetProperty("history").GetArrayLength().ShouldBe(0);
+        // The user name of the other is an email address.
+        before.GetProperty("assignedTo").EnumerateArray().Select(name => name.GetString()).ShouldBe(["ann", "a user without a name"], ignoreOrder: true);
+        before.GetRawText().ShouldNotContain("@");
+        before.GetRawText().ShouldNotContain(ann.Principal.Id.ToString("D"));
+
+        await _workflows.PumpAsync();
+
+        var after = (await CallAsync(agent, "workflow_state", new { type = "article", id }))!.Value;
+        (after.GetProperty("stage").GetProperty("name").GetString(), after.GetProperty("enteredVersion").GetInt32(), after.GetProperty("assignedTo").GetArrayLength()).ShouldBe(("review", 1, 0));
+        var move = after.GetProperty("history").EnumerateArray().ShouldHaveSingleItem();
+        (move.GetProperty("from").GetString(), move.GetProperty("to").GetString(), move.GetProperty("clientId").GetString()).ShouldBe(("draft", "review", client));
+        (await _workflows.AssigneeRowsAsync(id)).ShouldBeEmpty();
+    }
+
+    // The state is of the version already, as an assignment or the event of another locale wrote it, and not by a review.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASaveWhoseStateWasRewrittenFirstGoesToTheStageStill(bool byAnAssignment)
+    {
+        await _workflows.AddLocaleAsync("fr");
+        var (agent, client) = await AgentAsync();
+        var (author, editor) = (await _workflows.UserAsync("Super Admin"), await _workflows.UserAsync("Editor"));
+        var id = await author.CreateAsync();
+        await author.AddFrenchAsync(id);
+        await author.TakeAsync(_workflows, id, "submit");
+        await editor.TakeAsync(_workflows, id, "approve");
+        await _workflows.PumpAsync();
+        if (!byAnAssignment)
+        {
+            await author.In("fr").EditAsync(id, 1, "Deux");
+        }
+
+        await agent.EditAsync(id, 2, "Two");
+        if (byAnAssignment)
+        {
+            (await editor.AssignAsync(_workflows, id, editor)).Stage.Name.ShouldBe("draft");
+        }
+
+        await _workflows.PumpAsync();
+        var state = (await _workflows.StateAsync(id))!;
+        (state.Stage, state.Version).ShouldBe(("review", 3));
+
+        // Taken back by a person, it stays there when the event comes again.
+        await editor.TakeAsync(_workflows, id, "reject", comment: "No.");
+        await RedeliverAsync(agent, client, id, 3);
+        (await _workflows.StateAsync(id))!.Stage.ShouldBe("draft");
+    }
+
+    // The stage of an edit is that of agents too, so a save moves only an entry that was elsewhere.
+    [Fact]
+    public async Task ASaveOfAnEntryThatIsAtTheStageMovesNothing()
+    {
+        await using var workflows = new WorkflowHost(plugin => plugin.Add("editorial", "Editorial review", flow => flow
+            .Stage("draft", "Draft")
+            .Stage("review", "In review")
+            .Stage("approved", "Approved", stage => stage.RequiredForPublish())
+            .Transition("submit", "draft", "review")
+            .Transition("approve", "review", "approved")
+            .OnEdit("review")
+            .AgentDraftStage("review")
+            .ForTypes("article")));
+        var (agent, client) = AgentOf(workflows, await workflows.UserAsync("Super Admin"));
+        var (author, editor) = (await workflows.UserAsync("Super Admin"), await workflows.UserAsync("Editor"));
+        var id = await author.CreateAsync();
+        await author.TakeAsync(workflows, id, "submit", assignees: editor);
+
+        await agent.EditAsync(id, 1, "Two");
+        await workflows.PumpAsync();
+
+        var read = await editor.WorkflowAsync(id);
+        (read.Stage.Name, read.EnteredVersion, read.Stale, read.History.Count, read.Assignees.Count).ShouldBe(("review", 2, false, 1, 1));
+        (await workflows.NotificationsAsync()).ShouldHaveSingleItem().Kind.ShouldBe(NotificationKind.Assigned);
+
+        await editor.TakeAsync(workflows, id, "approve");
+        workflows.Host.Time.Advance(TimeSpan.FromSeconds(1));
+        await agent.EditAsync(id, 2, "Three");
+        await workflows.PumpAsync();
+        var move = (await editor.WorkflowAsync(id)).History[0];
+        (move.From, move.To, move.ClientId).ShouldBe(("approved", "review", client));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -168,6 +293,7 @@ public sealed class AgentTests : IAsyncDisposable
         // An approval is for a person, so no tool names it.
         Values(properties, "transition").ShouldBe(["reject", "submit"]);
         tools[1].Description.ShouldNotContain("approve ");
+        tools[1].Description.ShouldContain("FCMS1823");
         (await ListAsync(reader)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             tool => tool.Name.ShouldBe("workflow_state"),
             tool => Values(tool.InputSchema.GetProperty("properties"), "type").ShouldBe(["article"]));
@@ -201,6 +327,27 @@ public sealed class AgentTests : IAsyncDisposable
         (await RefusedAsync(() => CallAsync(agent, "workflow_transition", new { type = "article", id, transition = "submit", expectedVersion = 1 }))).ShouldBe("FCMS1824");
     }
 
+    // A workflow that asks for no stage gates nothing, whatever transitions there are.
+    [Fact]
+    public async Task WhatIsNextSaysThatTheDraftMayBePublished()
+    {
+        await using var workflows = new WorkflowHost(plugin => plugin.Add("light", "Light", flow => flow
+            .Stage("draft", "Draft")
+            .Stage("done", "Done")
+            .Transition("finish", "draft", "done", transition => transition.AllowAgents())
+            .Transition("reopen", "done", "draft")
+            .ForTypes("article")));
+        var (agent, _) = AgentOf(workflows, await workflows.UserAsync("Super Admin"));
+        var ann = await workflows.NamedUserAsync("Editor", "ann");
+        var id = await agent.CreateAsync();
+
+        var draft = (await CallAsync(agent, "workflow_state", new { type = "article", id }))!.Value;
+        draft.GetProperty("next").GetString().ShouldBe("The draft may be published at this version. Call workflow_transition with expectedVersion 1 and one of: finish.");
+        await agent.TakeAsync(workflows, id, "finish", assignees: ann);
+        var done = (await CallAsync(agent, "workflow_state", new { type = "article", id }))!.Value;
+        done.GetProperty("next").GetString().ShouldBe("The draft may be published at this version. You may not take a transition from here now; somebody else may take: reopen. It is assigned to ann.");
+    }
+
     [Fact]
     public async Task NoToolGetsRoundTheRulesOfAnAgent()
     {
@@ -220,11 +367,13 @@ public sealed class AgentTests : IAsyncDisposable
 
     private async Task<(TestActor Agent, string Client)> AgentAsync() => AgentOf(await _workflows.UserAsync("Super Admin"));
 
+    private (TestActor Agent, string Client) AgentOf(TestActor user) => AgentOf(_workflows, user);
+
     // An agent that acts as the user, through a client with an id.
-    private (TestActor Agent, string Client) AgentOf(TestActor user)
+    internal static (TestActor Agent, string Client) AgentOf(WorkflowHost workflows, TestActor user)
     {
         var client = Guid.CreateVersion7();
-        return (_workflows.Host.As(new TestApiKey(client, "agent", ApiKeyClass.Management, "", Guid.Empty, "", user.Principal), Origin.Mcp), client.ToString());
+        return (workflows.Host.As(new TestApiKey(client, "agent", ApiKeyClass.Management, "", Guid.Empty, "", user.Principal), Origin.Mcp), client.ToString());
     }
 
     private async Task RedeliverAsync(TestActor agent, string client, Guid id, int version)

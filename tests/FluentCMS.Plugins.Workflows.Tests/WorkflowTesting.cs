@@ -69,6 +69,14 @@ public sealed class WorkflowHost : IAsyncDisposable
 
     public async Task<TestActor> UserAsync(string role) => Host.As(await Host.CreateUserAsync(role, cancellationToken: Token));
 
+    // A user with a user name, where the others have their email address for one.
+    public async Task<TestActor> NamedUserAsync(string role, string name)
+    {
+        var user = await Host.CreateUserAsync(role, name, Token);
+        await AsSystemAsync<CmsUserManager>(async users => (await users.SetUserNameAsync((await users.FindByIdAsync(user.Id.ToString("D")))!, name)).Succeeded.ShouldBeTrue());
+        return Host.As(user);
+    }
+
     // A user whose one role holds these permissions, each with its constraints.
     public async Task<TestActor> UserAsync(params (string Permission, PermissionConstraints? Constraints)[] grants)
     {

@@ -85,7 +85,7 @@ A user is notified in the admin when
 - an entry they are assigned to, or submitted for the review it is in, takes a transition (`moved`), or an entry they submitted goes back to an earlier stage (`rejected`);
 - an entry enters a stage with no assignee and they may take it further (`waiting`), for at most 50 users of a transition.
 
-Nobody is notified of what they did themselves, or did with an API key they made, and a move the plugin makes after an edit notifies nobody. A notification is written with the move, in one transaction. It is shown only while the user may read the entry.
+Nobody is notified of what they did themselves, or did with an API key they made, and a move the plugin makes after an edit notifies nobody, with one exception: the draft of an agent that enters the `AgentDraftStage` waits there for a review, so those who may take it further are told, less the user of the agent. A notification is written with the move, in one transaction. It is shown only while the user may read the entry.
 
 All but `waiting` are sent by email too, by a job on the `mail` queue through the host's `IEmailSender`. Before it sends, the job looks at what holds then: the user is active, has not turned email off, and may read the entry, and an assignment still stands. The email is plain text and names the entry by its type, its label and a link into the admin, and quotes neither another field nor the comment. A send that fails is tried again as any job is; one that was cut off is not, since it may have gone out. A host without an email sender logs event 9335 and sends nothing.
 
@@ -104,12 +104,17 @@ A user turns the email off with `PUT /me/preferences`. The settings area turns i
 
 An agent that works through the [MCP plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Mcp/README.md) meets the same gate as a person, and its `publish` tool cannot bypass it. Where a host has that plugin, this one adds two tools to it:
 
-- `workflow_state` takes `type`, `id` and `locale`. It answers the stage, the version of the draft, the transitions the agent may take now, whether the draft may be published and if not why, what to do next in a sentence, and the newest 20 moves with their comments. It is listed for a caller who may read a type with a workflow.
+- `workflow_state` takes `type`, `id` and `locale`. It answers the stage, the version of the draft, the transitions the agent may take now, the names of those the entry is assigned to, whether the draft may be published and if not why, what to do next in a sentence, and the newest 20 moves with their comments. An assignee whose user name is an email address is not named. It is listed for a caller who may read a type with a workflow.
 - `workflow_transition` takes `type`, `id`, `transition`, `expectedVersion`, `comment` and `locale`, and answers as `workflow_state` does. It is listed for a caller who holds the permission of a transition marked `AllowAgents()`, and names those alone. Any other transition is refused with `FCMS1831`, whatever the permissions of the agent's user.
+
+`FluentCms:Mcp:ExposedTypes` does not limit the two: they reach every type with a workflow that the caller may read.
 
 The rules of a transition hold for an agent as they do on the Management API: the permission, the content permission, four eyes and `expectedVersion`. An agent counts as the user or key it signed in as, so a person cannot approve what their own agent wrote.
 
-With `AgentDraftStage`, the plugin moves the version an agent saved into that stage as the event of the save is delivered, in the name of the agent's user. The history has the origin `mcp` and the client beside the move, and an approval the entry had ends as with any edit. It does not move a draft that somebody saved again in the meantime. A discard or a restore by an agent goes to the stage of `OnEdit`. Reviewers find the message the agent wrote on the version. The prompt it was given is nowhere, since the host never receives it.
+With `AgentDraftStage`, the plugin moves the version an agent saved into that stage as the event of the save is delivered, in the name of the agent's user. The history has the origin `mcp` and the client beside the move, and an approval or an assignment the entry had ends as with any edit. Those who may take the entry further are notified (`waiting`), the agent's user excepted. It does not move a draft that a person saved again in the meantime. A discard or a restore by an agent goes to the stage of `OnEdit`. The versions name the origin and the client too. The prompt the agent was given is nowhere, since the host never receives it.
+
+- **Other locales.** An agent that adds a locale or changes a shared field moves the drafts of the other locales on. Such a draft goes to the `AgentDraftStage` too when agents alone made every version of it, or every version since the one that was at that stage or that the event is of. Any other goes to the stage of `OnEdit`, so an agent that translates what a person is writing never sends it to a review. That is also where an agent's rewrite of a person's draft goes when it was approved or sent back before the agent changed another locale: a version does not say whether the agent wrote it or only moved it on.
+- **At the stage already.** Where the stage of `OnEdit` or the first one is the `AgentDraftStage` as well, a save of an entry at that stage moves nothing: the history has no row for it, nobody is notified, and the version alone names the client.
 
 ## Management API
 

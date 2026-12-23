@@ -1,7 +1,10 @@
+using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Sites;
 using FluentCMS.Events;
+using FluentCMS.Plugins.Workflows;
 using FluentCMS.Schema;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
@@ -58,6 +61,39 @@ public sealed class WebhookWorkflowTests(WebhookFixture hosts) : IClassFixture<W
         data.Count(item => JsonNode.DeepEquals(item, JsonNode.Parse($$"""{ "type": "article", "documentId": "{{entry}}", "locale": "", "version": 3, "workflow": "editorial", "assigneeIds": ["{{user}}"] }"""))).ShouldBe(1);
         data.Count(item => item["assigneeIds"] is JsonArray { Count: 0 }).ShouldBe(1);
         data.Single(item => item.ContainsKey("transition"))["transition"].ShouldBeNull();
+    }
+
+    // From the request that assigns an entry to the body the webhook gets.
+    [Fact]
+    public async Task AnAssignmentInAWorkflowReachesTheWebhook()
+    {
+        await using var receiver = await TestReceiver.StartAsync();
+        await using var host = Host(configure: cms =>
+        {
+            cms.Jobs.Options.Queues["mail"] = 0;
+            cms.AddPlugin<WorkflowsPlugin>(workflows => workflows.Add("editorial", "Editorial review", workflow => workflow
+                .Stage("draft", "Draft")
+                .Stage("approved", "Approved", stage => stage.RequiredForPublish())
+                .Transition("approve", "draft", "approved")
+                .ForTypes("article")));
+        });
+        using var client = await AdminAsync(host);
+        await CreateAsync(client, new { name = "reviews", url = receiver.Url().ToString(), events = Events });
+        var editor = await host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
+        using var created = await client.PostAsJsonAsync(new Uri("/api/management/v1/content/article", UriKind.Relative), new { title = "One" }, Token);
+        var entry = Id(JsonNode.Parse(await TextAsync(created))!);
+
+        using var assigned = await client.PutAsJsonAsync(new Uri($"/api/management/v1/workflows/entries/article/{entry}/assignees", UriKind.Relative), new { assignees = new[] { editor.Id } }, Token);
+        assigned.IsSuccessStatusCode.ShouldBeTrue(await TextAsync(assigned));
+        await PumpAsync(host);
+
+        var request = receiver.Requests.ShouldHaveSingleItem();
+        request.Body.ShouldNotContain("@");
+        var body = JsonNode.Parse(request.Body)!;
+        ((string)body["event"]!, (string)body["origin"]!, (string)body["actor"]!["kind"]!).ShouldBe(("content.assigned", "api", "apiKey"));
+        JsonNode.DeepEquals(body["data"], JsonNode.Parse($$"""
+            { "type": "article", "documentId": "{{entry}}", "locale": "", "version": 1, "workflow": "editorial", "assigneeIds": ["{{editor.Id}}"] }
+            """)).ShouldBeTrue(body["data"]!.ToJsonString());
     }
 
     // An invited user has the address of the invitation as a user name until they choose another.

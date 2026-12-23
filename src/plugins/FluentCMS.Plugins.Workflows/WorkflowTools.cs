@@ -40,7 +40,7 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         [
             new(
                 State,
-                $"Reads where the draft of an entry is in its review workflow: the stage, the version of the draft, the transitions you may take now, whether it may be published, and the newest {HistoryLimit} moves with their comments. Each locale has a stage of its own, and a change of the draft sends it back.",
+                $"Reads where the draft of an entry is in its review workflow: the stage, the version of the draft, the transitions you may take now, who it is assigned to, whether it may be published, and the newest {HistoryLimit} moves with their comments. Each locale has a stage of its own, and a change of the draft sends it back.",
                 Schema(Entry(known.SelectMany(workflow => workflow.Types)), "type", "id"))
             {
                 Title = "Workflow state",
@@ -61,7 +61,7 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
             properties["comment"] = new JsonObject { ["type"] = "string", ["maxLength"] = WorkflowModel.CommentMaxLength, ["description"] = "Plain text for the people who review the draft. Some transitions need one." };
             tools.Add(new McpToolDescriptor(
                 Transition,
-                $"Moves the draft of an entry to another stage of its review workflow: {string.Join("; ", open.Select(item => $"{item.Transition.Name} from {item.Transition.From} to {item.Transition.To} ({string.Join(", ", item.Workflow.Types)})"))}. Any other transition is for a person. Nothing is published.",
+                $"Moves the draft of an entry to another stage of its review workflow: {string.Join("; ", open.Select(item => $"{item.Transition.Name} from {item.Transition.From} to {item.Transition.To} ({string.Join(", ", item.Workflow.Types)})"))}. Any other transition is for a person. Nothing is published. The stage follows a save of the draft a moment later, so after a refusal with FCMS1822, FCMS1823 or FCMS1824 read {State} again and go by what it answers.",
                 Schema(properties, "type", "id", "transition", "expectedVersion"))
             {
                 Title = "Workflow transition",
@@ -99,7 +99,8 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         }
     }
 
-    // As the Management API answers it, less the ids of the people and the bypass, which no tool takes.
+    // As the Management API answers it, less the ids of the people and the bypass, which no tool takes. The user name of an
+    // assignee is an email address until the user is given another, and is then not told.
     private McpToolResult Result(EntryWorkflow entry) => McpToolResult.FromJson(JsonSerializer.SerializeToElement(
         new
         {
@@ -112,6 +113,7 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
             entry.EnteredVersion,
             entry.Stale,
             Transitions = entry.Transitions.Select(transition => new { transition.Name, transition.To, transition.CommentRequired }),
+            AssignedTo = AssignedTo(entry),
             Gate = new { entry.Gate.Open, entry.Gate.Code, entry.Gate.Message },
             Next = NextOf(entry),
             History = entry.History.Take(HistoryLimit).Select(move => new { move.Transition, move.From, move.To, move.Version, By = move.Actor.Name, move.Origin, move.ClientId, move.Comment, move.OccurredAt }),
@@ -121,15 +123,19 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
     // What the caller can do with the answer, in words, so that a model does not try what waits for somebody else.
     private string NextOf(EntryWorkflow entry)
     {
+        var publish = entry.Gate.Open ? "The draft may be published at this version. " : "";
         if (entry.Transitions.Count > 0)
         {
-            return $"Call {Transition} with expectedVersion {entry.Version} and one of: {string.Join(", ", entry.Transitions.Select(transition => transition.Name))}.";
+            return $"{publish}Call {Transition} with expectedVersion {entry.Version} and one of: {string.Join(", ", entry.Transitions.Select(transition => transition.Name))}.";
         }
 
         var others = definitions.Find(entry.Workflow)?.Transitions.Where(transition => transition.From.Name == entry.Stage.Name).Select(transition => transition.Name).ToList() ?? [];
         var waits = others.Count > 0 ? $"You may not take a transition from here now; somebody else may take: {string.Join(", ", others)}." : "No transition leads on from this stage.";
-        return entry.Gate.Open ? $"The draft may be published at this version. {waits}" : waits;
+        return entry.Assignees.Count > 0 ? $"{publish}{waits} It is assigned to {string.Join(", ", AssignedTo(entry))}." : $"{publish}{waits}";
     }
+
+    private static List<string> AssignedTo(EntryWorkflow entry) =>
+        [.. entry.Assignees.Select(assignee => assignee.Name.Contains('@', StringComparison.Ordinal) ? "a user without a name" : assignee.Name)];
 
     private static JsonObject Entry(IEnumerable<string> types) => new()
     {

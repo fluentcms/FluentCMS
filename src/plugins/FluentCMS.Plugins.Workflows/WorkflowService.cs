@@ -191,16 +191,14 @@ internal sealed partial class WorkflowService(
     // entries of a stage are found, the one that a read says.
     public async Task RewriteStaleAsync(EntryEvent message, CancellationToken cancellationToken)
     {
-        if (message is EntryDraftSavedEvent { Source.Origin: Origin.Mcp } saved && await EnterAgentStageAsync(saved, cancellationToken))
+        var operation = Current();
+        var subject = new WorkflowSubject(message.Type, message.EntryId, message.Locale, attachments.SiteOf(message.Type, operation.Site));
+        if (message is not EntryDraftSavedEvent { Source.Origin: Origin.Mcp } || !await EnterAgentStageAsync(subject, message.Version, saved: true, cancellationToken))
         {
-            return;
+            await RewriteAsync(operation, subject, message.Version, operation.AuditPrincipal, cancellationToken);
         }
 
-        var operation = Current();
-        var site = attachments.SiteOf(message.Type, operation.Site);
-        await RewriteAsync(operation, new WorkflowSubject(message.Type, message.EntryId, message.Locale, site), message.Version, operation.AuditPrincipal, cancellationToken);
-
-        // A shared field moves the drafts of the other locales on, and raises no event for them.
+        // A shared field, or a locale that is added, moves the drafts of the other locales on, and raises no event for them.
         foreach (var locale in await store.OtherLocalesAsync(message.EntryId, message.Locale, cancellationToken))
         {
             ContentDocument? draft;
@@ -214,9 +212,10 @@ internal sealed partial class WorkflowService(
                 continue;
             }
 
-            if (draft is not null)
+            var other = subject with { Locale = locale };
+            if (draft?.Get<int>("version") is { } version && !await EnterAgentStageAsync(other, version, saved: false, cancellationToken))
             {
-                await RewriteAsync(operation, new WorkflowSubject(message.Type, message.EntryId, locale, site), draft.Get<int>("version"), operation.AuditPrincipal, cancellationToken);
+                await RewriteAsync(operation, other, version, operation.AuditPrincipal, cancellationToken);
             }
         }
     }

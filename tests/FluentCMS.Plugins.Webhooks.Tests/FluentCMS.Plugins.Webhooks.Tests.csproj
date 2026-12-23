@@ -22,6 +22,7 @@
     <ProjectReference Include="../../src/FluentCMS.Data.SqlServer/FluentCMS.Data.SqlServer.csproj" />
     <ProjectReference Include="../../src/FluentCMS.Testing/FluentCMS.Testing.csproj" />
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Webhooks/FluentCMS.Plugins.Webhooks.csproj" />
+    <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Workflows/FluentCMS.Plugins.Workflows.csproj" />
   </ItemGroup>
 
 </Project>

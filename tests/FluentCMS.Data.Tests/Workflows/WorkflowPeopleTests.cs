@@ -7,6 +7,7 @@ using FluentCMS.Core.Storage;
 using FluentCMS.Data.Tests.Content;
 using FluentCMS.Data.Tests.Migrations;
 using FluentCMS.Data.Tests.Providers;
+using FluentCMS.Events;
 using FluentCMS.Plugins;
 using FluentCMS.Plugins.Workflows;
 using FluentCMS.Sites;
@@ -43,6 +44,7 @@ public sealed class WorkflowPeopleTests : IAsyncLifetime
                     .Transition("submit", "draft", "review")
                     .Transition("approve", "review", "approved")
                     .Transition("reject", "review", "draft")
+                    .AgentDraftStage("review")
                     .ForTypes("article")));
                 cms.Services.ConfigureDbContext<PluginDbContext<WorkflowsPlugin>>(options => options.AddInterceptors(_beginning));
             });
@@ -250,6 +252,60 @@ public sealed class WorkflowPeopleTests : IAsyncLifetime
 
         (await ReadAsync(rows => rows.Set<WorkflowNotification>())).ShouldBeEmpty();
         (await ReadAsync(rows => rows.Set<WorkflowAssignment>())).ShouldBeEmpty();
+    }
+
+    // The agent saves again as the write of the move begins, and the events of both saves arrive many times at once.
+    [Fact]
+    public async Task ADraftOfAnAgentIsMovedOnceAndTellsItsReviewersOnce()
+    {
+        var (ann, bob) = (await UserAsync("ann"), await UserAsync("bob"));
+        var id = Guid.Empty;
+        await RunAsAgentAsync(bob, async content => id = (Guid)(await content.CreateAsync("article", new ContentDocument { ["title"] = "One" }, Token))["id"]!);
+
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            _beginning.Context = scope.ServiceProvider.GetRequiredService<PluginDbContext<WorkflowsPlugin>>();
+            _beginning.At = () => RunAsAgentAsync(bob, content => content.PatchAsync("article", id, new ContentDocument { ["title"] = "Two" }, 1, Token));
+            using var system = Begin(scope.ServiceProvider);
+            await scope.ServiceProvider.GetRequiredService<WorkflowService>().RewriteStaleAsync(SavedBy(bob, id, 1), Token);
+        }
+
+        _beginning.Passed.ShouldBeTrue();
+        await AssertAsync(1);
+        await DeliverAsync(id, 1, 2);
+        await AssertAsync(1);
+
+        await RunAsAgentAsync(bob, async content => id = (Guid)(await content.CreateAsync("article", new ContentDocument { ["title"] = "One" }, Token))["id"]!);
+        await DeliverAsync(id, 1);
+        await AssertAsync(2);
+
+        async Task AssertAsync(int entries)
+        {
+            (await ReadAsync(rows => rows.Set<WorkflowMove>())).Count.ShouldBe(entries);
+            var rows = await ReadAsync(rows => rows.Set<WorkflowNotification>());
+            rows.Select(row => (row.UserId, row.Kind)).ShouldBe(Enumerable.Repeat((ann, NotificationKind.Waiting), entries));
+            var state = (await ReadAsync(rows => rows.Set<WorkflowState>().Where(state => state.DocumentId == id))).ShouldHaveSingleItem();
+            (state.Stage, state.Version, state.EnteredById).ShouldBe(("review", entries == 1 ? 2 : 1, bob));
+        }
+
+        Task DeliverAsync(Guid entry, params int[] versions) => Task.WhenAll(Enumerable.Range(0, 6).Select(at => Task.Run(
+            () => RunAsync<WorkflowService>(workflows => workflows.RewriteStaleAsync(SavedBy(bob, entry, versions[at % versions.Length]), Token)),
+            Token)));
+    }
+
+    private static EntryDraftSavedEvent SavedBy(Guid user, Guid id, int version) => new("article", id, "", version)
+    {
+        Source = new EventSource(Start, DefaultSite.Id, user, "bob", PrincipalKind.AdminUser, Origin.Mcp, "", "agent"),
+    };
+
+    private async Task RunAsAgentAsync(Guid user, Func<IContentService, Task> work)
+    {
+        await using var scope = _host.Services.CreateAsyncScope();
+        var operations = scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>();
+        using var system = Begin(scope.ServiceProvider);
+        var principal = new Principal(PrincipalKind.AdminUser, user, "bob", [KeyValuePair.Create("scope", "management")]);
+        operations.Current = operations.Current! with { Principal = principal, Origin = Origin.Mcp, ClientId = "agent", Locale = DefaultSite.Locale };
+        await work(scope.ServiceProvider.GetRequiredService<IContentService>());
     }
 
     private static WorkflowState StateOf(Guid id, DateTimeOffset at, string stage = "review") => new()
