@@ -19,6 +19,9 @@ internal sealed record Workflow(string Name, string DisplayName, IReadOnlyList<S
 
     public Stage? Required { get; } = Stages.FirstOrDefault(stage => stage.RequiredForPublish);
 
+    // Where the draft of an agent's save goes. Null where it is treated as anybody's.
+    public Stage? AgentDraftStage { get; init; }
+
     public string BypassPermission => WorkflowPermissions.Of(Name, WorkflowRules.Bypass);
 
     public string PermissionOf(Transition transition) => WorkflowPermissions.Of(Name, transition.Name);
@@ -152,6 +155,21 @@ internal static class WorkflowRules
         }
 
         CheckRequired(workflow, stages, transitions, onEdit);
+    }
+
+    public static void CheckAgentDraftStage(string workflow, List<Stage> stages, string? name)
+    {
+        if (name is null)
+        {
+            return;
+        }
+
+        var stage = stages.Find(stage => stage.Name == name)
+            ?? throw Broken(WorkflowErrorCodes.UnknownStage, $"AgentDraftStage of the workflow '{workflow}' names the stage '{name}', which it does not have");
+        if (stage.RequiredForPublish)
+        {
+            throw Broken(WorkflowErrorCodes.InvalidRequiredStage, $"the stage '{name}' of the workflow '{workflow}' is RequiredForPublish, so it cannot be the AgentDraftStage, which a draft enters without a review");
+        }
     }
 
     public static PluginException Broken(string code, string problem) => new(code, $"{code}: {problem}.");

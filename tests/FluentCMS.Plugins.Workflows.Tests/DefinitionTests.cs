@@ -60,6 +60,16 @@ public sealed class DefinitionTests
         Broken(flow => flow.Stage("a", "A", stage => stage.FormerNames("old")).Stage("b", "B").Transition("go", "old", "b")).ShouldBe("FCMS1802");
     }
 
+    // A draft of an agent would be approved as it is saved.
+    [Fact]
+    public void TheStageOfAnAgentsDraftIsAStageAndNotTheRequiredOne()
+    {
+        Broken(flow => Valid(flow.AgentDraftStage("missing"))).ShouldBe("FCMS1802");
+        Broken(flow => Valid(flow.AgentDraftStage("done"))).ShouldBe("FCMS1803");
+        Build(flow => Valid(flow.AgentDraftStage("open"))).AgentDraftStage!.Name.ShouldBe("open");
+        Build(Valid).AgentDraftStage.ShouldBeNull();
+    }
+
     // A draft would be approved as it is made or edited, or never.
     [Fact]
     public void AtMostOneStageIsRequiredAndADraftReachesItByATransitionAlone()

@@ -10,7 +10,7 @@ namespace FluentCMS.Plugins.Workflows;
 // An entry as the caller read it: the version of its draft, and the locale as the caller asked for it.
 internal sealed record WorkflowEntry(WorkflowSubject Subject, int Version, string? Asked);
 
-internal sealed class WorkflowService(
+internal sealed partial class WorkflowService(
     WorkflowDefinitions definitions,
     WorkflowAttachments attachments,
     WorkflowStore store,
@@ -121,6 +121,11 @@ internal sealed class WorkflowService(
     // entries of a stage are found, the one that a read says.
     public async Task RewriteStaleAsync(EntryEvent message, CancellationToken cancellationToken)
     {
+        if (message is EntryDraftSavedEvent { Source.Origin: Origin.Mcp } saved && await EnterAgentStageAsync(saved, cancellationToken))
+        {
+            return;
+        }
+
         var operation = Current();
         for (var attempt = 1; attempt <= Attempts; attempt++)
         {

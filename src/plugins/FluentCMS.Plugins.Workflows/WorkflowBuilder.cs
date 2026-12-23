@@ -9,6 +9,7 @@ public sealed class WorkflowBuilder
     private readonly List<(string Name, string From, string To, TransitionBuilder Options)> _transitions = [];
     private readonly List<string> _types = [];
     private string? _onEdit;
+    private string? _agentDrafts;
 
     internal WorkflowBuilder(string name, string displayName)
     {
@@ -48,6 +49,16 @@ public sealed class WorkflowBuilder
         return this;
     }
 
+    // The stage a draft that an agent saved through the MCP server is moved into, so that it waits there for a person. Never
+    // the stage that a publish needs.
+    public WorkflowBuilder AgentDraftStage(string stage)
+    {
+        ArgumentNullException.ThrowIfNull(stage);
+
+        _agentDrafts = stage;
+        return this;
+    }
+
     // The content types that use the workflow where no setting says otherwise.
     public WorkflowBuilder ForTypes(params string[] types)
     {
@@ -60,6 +71,7 @@ public sealed class WorkflowBuilder
     internal Workflow Build()
     {
         WorkflowRules.Check(_name, _stages, [.. _transitions.Select(item => (item.Name, item.From, item.To, item.Options.IsForAgents))], _onEdit);
+        WorkflowRules.CheckAgentDraftStage(_name, _stages, _agentDrafts);
 
         var required = _stages.Find(stage => stage.RequiredForPublish);
         var transitions = _transitions.Select(item => new Transition(
@@ -70,7 +82,10 @@ public sealed class WorkflowBuilder
             item.Options.IsForAgents,
             item.Options.NeedsFourEyes ?? item.To == required?.Name,
             item.Options.NeedsComment));
-        return new Workflow(_name, _displayName, _stages, [.. transitions], _onEdit is null ? _stages[0] : _stages.Single(stage => stage.Name == _onEdit), [.. _types]);
+        return new Workflow(_name, _displayName, _stages, [.. transitions], _onEdit is null ? _stages[0] : _stages.Single(stage => stage.Name == _onEdit), [.. _types])
+        {
+            AgentDraftStage = _stages.Find(stage => stage.Name == _agentDrafts),
+        };
     }
 }
 
