@@ -177,7 +177,7 @@ public sealed class UserPageTests : UsersTestContext
         app.Settle();
         Button(Card(app, "Sessions"), "End all sessions").Click();
         Bodies(HttpMethod.Delete, $"users/{Grace:D}/sessions").ShouldBeEmpty();
-        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every session of grace, in every app, ends at its next request.");
+        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every session of grace, in every app, ends at its next request, and every browser is signed out. grace signs in again to go on. The account and its password stay, but a password link mailed earlier no longer works.");
         Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The sessions of grace were ended."));
@@ -208,7 +208,7 @@ public sealed class UserPageTests : UsersTestContext
 
         app.Settle();
         Button(Card(app, "Sessions"), "End all sessions").Click();
-        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every other session of yours, in every app, ends at its next request. This sign-in stays.");
+        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every other session of yours, in every app, ends at its next request. This sign-in stays. A browser where you are still signed in can start a new session without a password; change your password to end that too.");
         Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("Your other sessions were ended."));

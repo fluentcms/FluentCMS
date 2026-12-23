@@ -130,7 +130,7 @@ internal static class IdentityEndpoints
     private static async Task<IResult> EndSessionsAsync(string id, HttpContext httpContext, [FromServices] UserAdministration users)
     {
         ManagementQuery.Only(httpContext.Request);
-        await users.EndSessionsAsync(ManagementQuery.RouteId(id, nameof(id)), httpContext.RequestAborted);
+        await users.EndSessionsAsync(ManagementQuery.RouteId(id, nameof(id)), httpContext.User.FindFirst(CmsClaimTypes.Session)?.Value, httpContext.RequestAborted);
         return Results.NoContent();
     }
 

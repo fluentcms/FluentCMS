@@ -156,6 +156,23 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
         return result;
     }
 
+    // A new security stamp and nothing else, which ends the member's cookie, codes, refresh tokens and mailed links;
+    // MemberSessions ends its access tokens. A save that loses to another is made again on what is stored then (#4231).
+    public async Task<IdentityResult> EndSignInsAsync(CmsMember user)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(user);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            var result = await UpdateSecurityStampAsync(user);
+            if (result.Succeeded || !await LostAsync(result, user) || attempt >= SaveAttempts)
+            {
+                return result;
+            }
+        }
+    }
+
     public async Task<IdentityResult> ReactivateAsync(CmsMember user)
     {
         ThrowIfDisposed();
