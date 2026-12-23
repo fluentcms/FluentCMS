@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review queue · FluentCMS</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-user-check" viewBox="0 0 24 24"><path d="m16 11 2 2 4-4" /><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
+<!-- The frame is the same on every screen: the shell, the navigation, the
+     header and the dialogs after the main region. What is between
+     "frame: start" and "frame: end" is copied as it is. What changes with the
+     screen: the link that carries aria-current="page" (in a group, the group
+     is open), the trail of the breadcrumb, and the main region. What changes
+     with the user: the entries the access hides are absent. -->
+
+<!-- frame: start -->
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#main">Skip to main content</a>
+
+  <aside class="fl-app-shell__sidebar">
+    <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="nav-drawer" closedby="any" aria-labelledby="nav-drawer-title">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="nav-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body">
+    <nav class="fl-navigation" aria-label="Main">
+      <a class="fl-navigation__brand" href="dashboard.html"><svg class="fl-icon fl-icon--l fl-navigation__logo" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z"/><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z"/><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z"/></g></svg><span class="fl-navigation__name">FluentCMS</span></a>
+      <div class="fl-navigation__switcher">
+        <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="site-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+        <div class="fl-menu" id="site-menu" popover role="menu" aria-label="Site">
+          <div class="fl-menu__group" role="group" aria-label="Site">
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Journal<span class="fl-menu__description">3 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Docs<span class="fl-menu__description">2 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Careers<span class="fl-menu__description">1 locale</span></span></button>
+          </div>
+          <hr class="fl-menu__separator">
+          <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-menu__text">Sites and locales</span></a>
+        </div>
+      </div>
+      <div class="fl-navigation__body">
+        <ul class="fl-navigation__list">
+          <li><a class="fl-navigation__link" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-navigation__label">Home</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-navigation__label">Activity log</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-collections">Collections</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-collections">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Articles</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Authors</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Pages</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Events</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Tags</span><span class="fl-navigation__badge">Global<span class="fl-visually-hidden">, shared by all sites</span></span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-singletons">Singletons</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-singletons">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Homepage</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Navigation</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Footer</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-content">Content</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-content">
+          <li><a class="fl-navigation__link" href="workflows-queue.html" aria-current="page"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><span class="fl-navigation__label">Review queue</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-media">Media</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-media">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-navigation__label">Image presets</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-manage">Manage</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-manage">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-navigation__label">Trash</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-navigation__label">Export and import</span></a></li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="records-users.html"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="roles-list.html"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="records-api-keys.html"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="members-list.html"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="plugins.html"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="records-jobs.html"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="diagnostics.html"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">AI usage</span></a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="settings.html"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="sites.html"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">All sites</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Webhooks</span></a></li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    </div>
+    </dialog>
+  </aside>
+
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open the navigation" aria-haspopup="dialog" command="show-modal" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__text">Content</span></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">Review queue</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button" type="button" command="show-modal" commandfor="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Go to a page"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg><span class="fl-app-shell__detail">Go to…</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
+        <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
+          <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span><span class="fl-badge fl-badge--square fl-menu__badge">EN</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Français</span><span class="fl-badge fl-badge--square fl-menu__badge">FR</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square fl-menu__badge">DE</span></button>
+        </div>
+      </div>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Administrator</small></span><span class="fl-visually-hidden">Elena Marsh, Administrator. Open the user menu</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
+        <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-menu__text">Account<span class="fl-menu__description">elena@northwind.example</span></span></a>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-label="Theme">
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true" data-mock-theme="auto"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">System theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="light"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Light theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="dark"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dark theme</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-labelledby="language-menu-label">
+          <div class="fl-menu__label" id="language-menu-label">Interface language</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <a class="fl-menu__item" role="menuitem" href="sign-in.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg><span class="fl-menu__text">Sign out</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fl-app-shell__main" id="main" tabindex="-1">
+<!-- frame: end -->
+
+<div class="fl-stack fl-app-shell__page mock-state" id="queue" data-mock-label="Queue">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Review queue</h1></div>
+      <p class="fl-page-header__subtitle">Entries that wait for a step you may take, the longest waiting first.</p>
+    </div>
+  </header>
+  <div class="fl-tabs">
+    <div class="fl-tabs__list" role="tablist" aria-label="Review queue">
+      <button class="fl-tabs__tab" type="button" role="tab" id="tab-waiting" aria-selected="true" aria-controls="panel-waiting">Waiting</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="tab-notifications" aria-selected="false" aria-controls="panel-notifications" tabindex="-1">Notifications<span class="fl-tabs__count">3<span class="fl-visually-hidden"> unread</span></span></button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="panel-waiting" aria-labelledby="tab-waiting" tabindex="0">
+  <section class="fl-card" aria-label="Entries that wait">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-toolbar" role="group" aria-label="Filters">
+        <div class="fl-toolbar__group">
+          <button class="fl-button" type="button" popovertarget="by-assigned-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Assigned to</span><span class="fl-toolbar__value">Anyone</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="by-assigned-menu" popover role="menu" aria-label="Assigned to">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Anyone</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Me</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Nobody</span></button>
+  <hr class="fl-menu__separator">
+  <div class="fl-menu__label">Somebody</div>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Ada Lindqvist</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Jonas Weber</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="by-stage-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Stage</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="by-stage-menu" popover role="menu" aria-label="Stage">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Draft</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">In review</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="by-type-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Type</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="by-type-menu" popover role="menu" aria-label="Type">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Article</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Page</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="by-locale-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Locale</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="by-locale-menu" popover role="menu" aria-label="Locale">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">EN, English</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">FR, Français</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">DE, Deutsch</span></button>
+</div>
+        </div>
+      </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Entries that wait" tabindex="0">
+        <table class="fl-table admin-queue" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">Waiting</th><th scope="col" role="columnheader">Sent by</th><th scope="col" role="columnheader">Assigned to</th><th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">Open</span></th></tr></thead>
+          <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Winter events</a></span><span class="fl-table__meta">Page <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-26T11:20">6 days</time></td>
+            <td role="cell" data-label="Sent by">Marco Rossi</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Winter events"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="de">Ein Inhaltsmodell, das hält</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">DE</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-27T16:05">5 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to">Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Ein Inhaltsmodell, das hält"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="fr">Localiser à grande échelle</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">FR</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-29T09:40">3 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Localiser à grande échelle"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Release notes 1.1</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T10:15">23 h</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span> and Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Release notes 1.1"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Typed content, no magic</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge">Draft</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T14:32">18 h</time></td>
+            <td role="cell" data-label="Sent by">Ada Lindqvist</td>
+            <td role="cell" data-label="Assigned to">Jonas Weber</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Typed content, no magic"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">A field guide to structured rich text</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T07:00">2 h</time></td>
+            <td role="cell" data-label="Sent by">Content Agent</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open A field guide to structured rich text"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="workflows-entry.html">What's new in the spring release</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:50">10 min</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="workflows-entry.html" aria-label="Open What's new in the spring release"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>Load more</button><span role="status">7 entries shown</span></footer>
+  </section>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="panel-notifications" aria-labelledby="tab-notifications" tabindex="0" hidden>
+<div class="fl-stack">
+  <section class="fl-card" aria-labelledby="notes-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="notes-title">Notifications</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</button></div></header>
+    <div class="fl-card__body">
+<ol class="fl-timeline" aria-label="Notifications, newest first">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Jonas Weber</strong> sent <a class="fl-link" href="workflows-entry.html">What’s new in the spring release</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · EN</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:50">10 min ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <a class="fl-link" href="#">A field guide to structured rich text</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Article · EN · sent by Content Agent</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Ada Lindqvist</strong> moved <a class="fl-link" href="#">Release notes 1.0</a> to Approved<span class="fl-timeline__detail">Article · EN · you sent it for review</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:40">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Sent back: </span><strong>Ada Lindqvist</strong> sent <a class="fl-link" href="#">Pricing, explained</a> back to Draft<span class="fl-timeline__detail">Page · EN · the comment is in the history of the entry</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T11:05">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><a class="fl-link" href="#">Release notes 1.1</a> was assigned to you<span class="fl-timeline__detail">Article · EN · In review</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T10:16">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><strong>Claire Dubois</strong> sent <a class="fl-link" href="#" lang="fr">Localiser à grande échelle</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · FR</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-29T09:40">29 Nov</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><a class="fl-link" href="#">Winter events</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Page · EN · sent by Marco Rossi</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-26T11:20">26 Nov</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><strong>Marco Rossi</strong> moved <a class="fl-link" href="#">How we test the editor</a> to Approved<span class="fl-timeline__detail">Article · EN · you were assigned to it</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-25T15:02">25 Nov</time></span>
+  </li>
+</ol>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>Load older</button></footer>
+  </section>
+  <section class="fl-card" aria-labelledby="email-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="email-title">Email</h2></header>
+    <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="email" checked aria-describedby="email-help"><label class="fl-switch__label" for="email">Send me these by email too</label><p class="fl-switch__description" id="email-help">To elena.marsh@northwind.example, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</p></div>
+</div>
+    </div>
+  </section>
+</div>
+    </div>
+  </div>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="mine" data-mock-label="Assigned to me">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Review queue</h1></div>
+      <p class="fl-page-header__subtitle">Entries that wait for a step you may take, the longest waiting first.</p>
+    </div>
+  </header>
+  <div class="fl-tabs">
+    <div class="fl-tabs__list" role="tablist" aria-label="Review queue">
+      <button class="fl-tabs__tab" type="button" role="tab" id="m-tab-waiting" aria-selected="true" aria-controls="m-panel-waiting">Waiting</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="m-tab-notifications" aria-selected="false" aria-controls="m-panel-notifications" tabindex="-1">Notifications<span class="fl-tabs__count">3<span class="fl-visually-hidden"> unread</span></span></button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="m-panel-waiting" aria-labelledby="m-tab-waiting" tabindex="0">
+  <section class="fl-card" aria-label="Entries that wait">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-toolbar" role="group" aria-label="Filters">
+        <div class="fl-toolbar__group">
+          <button class="fl-button" type="button" popovertarget="m-by-assigned-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Assigned to</span><span class="fl-toolbar__value">Me</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="m-by-assigned-menu" popover role="menu" aria-label="Assigned to">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Anyone</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Me</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Nobody</span></button>
+  <hr class="fl-menu__separator">
+  <div class="fl-menu__label">Somebody</div>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Ada Lindqvist</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Jonas Weber</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="m-by-stage-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Stage</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="m-by-stage-menu" popover role="menu" aria-label="Stage">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Draft</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">In review</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="m-by-type-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Type</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="m-by-type-menu" popover role="menu" aria-label="Type">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Article</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Page</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="m-by-locale-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Locale</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="m-by-locale-menu" popover role="menu" aria-label="Locale">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">EN, English</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">FR, Français</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">DE, Deutsch</span></button>
+</div>
+          <button class="fl-button fl-button--subtle" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Clear filters</button>
+        </div>
+      </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Entries that wait" tabindex="0">
+        <table class="fl-table admin-queue" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">Waiting</th><th scope="col" role="columnheader">Sent by</th><th scope="col" role="columnheader">Assigned to</th><th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">Open</span></th></tr></thead>
+          <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="fr">Localiser à grande échelle</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">FR</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-29T09:40">3 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Localiser à grande échelle"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Release notes 1.1</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T10:15">23 h</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span> and Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Release notes 1.1"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="workflows-entry.html">What's new in the spring release</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:50">10 min</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="workflows-entry.html" aria-label="Open What's new in the spring release"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="fl-card__footer"><span role="status">All 3 entries that match are shown</span></footer>
+  </section>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="m-panel-notifications" aria-labelledby="m-tab-notifications" tabindex="0" hidden>
+<div class="fl-stack">
+  <section class="fl-card" aria-labelledby="m-notes-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="m-notes-title">Notifications</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</button></div></header>
+    <div class="fl-card__body">
+<ol class="fl-timeline" aria-label="Notifications, newest first">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Jonas Weber</strong> sent <a class="fl-link" href="workflows-entry.html">What’s new in the spring release</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · EN</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:50">10 min ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <a class="fl-link" href="#">A field guide to structured rich text</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Article · EN · sent by Content Agent</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Ada Lindqvist</strong> moved <a class="fl-link" href="#">Release notes 1.0</a> to Approved<span class="fl-timeline__detail">Article · EN · you sent it for review</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:40">Yesterday</time></span>
+  </li>
+</ol>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="m-email-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="m-email-title">Email</h2></header>
+    <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="m-email" checked aria-describedby="m-email-help"><label class="fl-switch__label" for="m-email">Send me these by email too</label><p class="fl-switch__description" id="m-email-help">To elena.marsh@northwind.example, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</p></div>
+</div>
+    </div>
+  </section>
+</div>
+    </div>
+  </div>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="end" data-mock-label="All loaded">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Review queue</h1></div>
+      <p class="fl-page-header__subtitle">Entries that wait for a step you may take, the longest waiting first.</p>
+    </div>
+  </header>
+  <div class="fl-tabs">
+    <div class="fl-tabs__list" role="tablist" aria-label="Review queue">
+      <button class="fl-tabs__tab" type="button" role="tab" id="e-tab-waiting" aria-selected="true" aria-controls="e-panel-waiting">Waiting</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="e-tab-notifications" aria-selected="false" aria-controls="e-panel-notifications" tabindex="-1">Notifications<span class="fl-tabs__count">3<span class="fl-visually-hidden"> unread</span></span></button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="e-panel-waiting" aria-labelledby="e-tab-waiting" tabindex="0">
+  <section class="fl-card" aria-label="Entries that wait">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-toolbar" role="group" aria-label="Filters">
+        <div class="fl-toolbar__group">
+          <button class="fl-button" type="button" popovertarget="e-by-assigned-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Assigned to</span><span class="fl-toolbar__value">Anyone</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="e-by-assigned-menu" popover role="menu" aria-label="Assigned to">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Anyone</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Me</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Nobody</span></button>
+  <hr class="fl-menu__separator">
+  <div class="fl-menu__label">Somebody</div>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Ada Lindqvist</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Jonas Weber</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="e-by-stage-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Stage</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="e-by-stage-menu" popover role="menu" aria-label="Stage">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Draft</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">In review</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="e-by-type-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Type</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="e-by-type-menu" popover role="menu" aria-label="Type">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Article</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Page</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="e-by-locale-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Locale</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="e-by-locale-menu" popover role="menu" aria-label="Locale">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">EN, English</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">FR, Français</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">DE, Deutsch</span></button>
+</div>
+        </div>
+      </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Entries that wait" tabindex="0">
+        <table class="fl-table admin-queue" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">Waiting</th><th scope="col" role="columnheader">Sent by</th><th scope="col" role="columnheader">Assigned to</th><th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">Open</span></th></tr></thead>
+          <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Winter events</a></span><span class="fl-table__meta">Page <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-26T11:20">6 days</time></td>
+            <td role="cell" data-label="Sent by">Marco Rossi</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Winter events"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="de">Ein Inhaltsmodell, das hält</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">DE</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-27T16:05">5 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to">Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Ein Inhaltsmodell, das hält"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="fr">Localiser à grande échelle</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">FR</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-29T09:40">3 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Localiser à grande échelle"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Release notes 1.1</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T10:15">23 h</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span> and Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Release notes 1.1"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Typed content, no magic</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge">Draft</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T14:32">18 h</time></td>
+            <td role="cell" data-label="Sent by">Ada Lindqvist</td>
+            <td role="cell" data-label="Assigned to">Jonas Weber</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Typed content, no magic"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">A field guide to structured rich text</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T07:00">2 h</time></td>
+            <td role="cell" data-label="Sent by">Content Agent</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open A field guide to structured rich text"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="workflows-entry.html">What's new in the spring release</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:50">10 min</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="workflows-entry.html" aria-label="Open What's new in the spring release"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Pricing, explained</a></span><span class="fl-table__meta">Page <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge">Draft</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:52">8 min</time></td>
+            <td role="cell" data-label="Sent by">Ada Lindqvist</td>
+            <td role="cell" data-label="Assigned to">Priya Nair</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Pricing, explained"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="fl-card__footer"><span role="status">All 8 entries that wait are shown</span></footer>
+  </section>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="e-panel-notifications" aria-labelledby="e-tab-notifications" tabindex="0" hidden>
+<div class="fl-stack">
+  <section class="fl-card" aria-labelledby="e-notes-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="e-notes-title">Notifications</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</button></div></header>
+    <div class="fl-card__body">
+<ol class="fl-timeline" aria-label="Notifications, newest first">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Jonas Weber</strong> sent <a class="fl-link" href="workflows-entry.html">What’s new in the spring release</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · EN</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:50">10 min ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <a class="fl-link" href="#">A field guide to structured rich text</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Article · EN · sent by Content Agent</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Ada Lindqvist</strong> moved <a class="fl-link" href="#">Release notes 1.0</a> to Approved<span class="fl-timeline__detail">Article · EN · you sent it for review</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:40">Yesterday</time></span>
+  </li>
+</ol>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="e-email-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="e-email-title">Email</h2></header>
+    <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="e-email" checked aria-describedby="e-email-help"><label class="fl-switch__label" for="e-email">Send me these by email too</label><p class="fl-switch__description" id="e-email-help">To elena.marsh@northwind.example, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</p></div>
+</div>
+    </div>
+  </section>
+</div>
+    </div>
+  </div>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="more-failed" data-mock-label="Load more failed">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Review queue</h1></div>
+      <p class="fl-page-header__subtitle">Entries that wait for a step you may take, the longest waiting first.</p>
+    </div>
+  </header>
+  <div class="fl-tabs">
+    <div class="fl-tabs__list" role="tablist" aria-label="Review queue">
+      <button class="fl-tabs__tab" type="button" role="tab" id="f-tab-waiting" aria-selected="true" aria-controls="f-panel-waiting">Waiting</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="f-tab-notifications" aria-selected="false" aria-controls="f-panel-notifications" tabindex="-1">Notifications<span class="fl-tabs__count">3<span class="fl-visually-hidden"> unread</span></span></button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="f-panel-waiting" aria-labelledby="f-tab-waiting" tabindex="0">
+  <section class="fl-card" aria-label="Entries that wait">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-toolbar" role="group" aria-label="Filters">
+        <div class="fl-toolbar__group">
+          <button class="fl-button" type="button" popovertarget="f-by-assigned-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Assigned to</span><span class="fl-toolbar__value">Anyone</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="f-by-assigned-menu" popover role="menu" aria-label="Assigned to">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Anyone</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Me</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Nobody</span></button>
+  <hr class="fl-menu__separator">
+  <div class="fl-menu__label">Somebody</div>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Ada Lindqvist</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Jonas Weber</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="f-by-stage-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Stage</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="f-by-stage-menu" popover role="menu" aria-label="Stage">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Draft</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">In review</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="f-by-type-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Type</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="f-by-type-menu" popover role="menu" aria-label="Type">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Article</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Page</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="f-by-locale-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Locale</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="f-by-locale-menu" popover role="menu" aria-label="Locale">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">EN, English</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">FR, Français</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">DE, Deutsch</span></button>
+</div>
+        </div>
+      </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Entries that wait" tabindex="0">
+        <table class="fl-table admin-queue" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">Waiting</th><th scope="col" role="columnheader">Sent by</th><th scope="col" role="columnheader">Assigned to</th><th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">Open</span></th></tr></thead>
+          <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Winter events</a></span><span class="fl-table__meta">Page <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-26T11:20">6 days</time></td>
+            <td role="cell" data-label="Sent by">Marco Rossi</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Winter events"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="de">Ein Inhaltsmodell, das hält</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">DE</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-27T16:05">5 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to">Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Ein Inhaltsmodell, das hält"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="fr">Localiser à grande échelle</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">FR</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-29T09:40">3 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Localiser à grande échelle"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Release notes 1.1</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T10:15">23 h</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span> and Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Release notes 1.1"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Typed content, no magic</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge">Draft</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T14:32">18 h</time></td>
+            <td role="cell" data-label="Sent by">Ada Lindqvist</td>
+            <td role="cell" data-label="Assigned to">Jonas Weber</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Typed content, no magic"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">A field guide to structured rich text</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T07:00">2 h</time></td>
+            <td role="cell" data-label="Sent by">Content Agent</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open A field guide to structured rich text"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="workflows-entry.html">What's new in the spring release</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:50">10 min</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="workflows-entry.html" aria-label="Open What's new in the spring release"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button><span role="alert">The next entries could not be loaded.</span></footer>
+  </section>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="f-panel-notifications" aria-labelledby="f-tab-notifications" tabindex="0" hidden>
+<div class="fl-stack">
+  <section class="fl-card" aria-labelledby="f-notes-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="f-notes-title">Notifications</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</button></div></header>
+    <div class="fl-card__body">
+<ol class="fl-timeline" aria-label="Notifications, newest first">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Jonas Weber</strong> sent <a class="fl-link" href="workflows-entry.html">What’s new in the spring release</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · EN</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:50">10 min ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <a class="fl-link" href="#">A field guide to structured rich text</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Article · EN · sent by Content Agent</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Ada Lindqvist</strong> moved <a class="fl-link" href="#">Release notes 1.0</a> to Approved<span class="fl-timeline__detail">Article · EN · you sent it for review</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:40">Yesterday</time></span>
+  </li>
+</ol>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="f-email-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="f-email-title">Email</h2></header>
+    <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="f-email" checked aria-describedby="f-email-help"><label class="fl-switch__label" for="f-email">Send me these by email too</label><p class="fl-switch__description" id="f-email-help">To elena.marsh@northwind.example, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</p></div>
+</div>
+    </div>
+  </section>
+</div>
+    </div>
+  </div>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="notifications" data-mock-label="Notifications">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Review queue</h1></div>
+      <p class="fl-page-header__subtitle">Entries that wait for a step you may take, the longest waiting first.</p>
+    </div>
+  </header>
+  <div class="fl-tabs">
+    <div class="fl-tabs__list" role="tablist" aria-label="Review queue">
+      <button class="fl-tabs__tab" type="button" role="tab" id="n-tab-waiting" aria-selected="false" aria-controls="n-panel-waiting" tabindex="-1">Waiting</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="n-tab-notifications" aria-selected="true" aria-controls="n-panel-notifications">Notifications<span class="fl-tabs__count">3<span class="fl-visually-hidden"> unread</span></span></button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="n-panel-waiting" aria-labelledby="n-tab-waiting" tabindex="0" hidden>
+  <section class="fl-card" aria-label="Entries that wait">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-toolbar" role="group" aria-label="Filters">
+        <div class="fl-toolbar__group">
+          <button class="fl-button" type="button" popovertarget="n-by-assigned-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Assigned to</span><span class="fl-toolbar__value">Anyone</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="n-by-assigned-menu" popover role="menu" aria-label="Assigned to">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Anyone</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Me</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Nobody</span></button>
+  <hr class="fl-menu__separator">
+  <div class="fl-menu__label">Somebody</div>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Ada Lindqvist</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Jonas Weber</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="n-by-stage-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Stage</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="n-by-stage-menu" popover role="menu" aria-label="Stage">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Draft</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">In review</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="n-by-type-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Type</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="n-by-type-menu" popover role="menu" aria-label="Type">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Article</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Page</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="n-by-locale-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Locale</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="n-by-locale-menu" popover role="menu" aria-label="Locale">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">EN, English</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">FR, Français</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">DE, Deutsch</span></button>
+</div>
+        </div>
+      </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Entries that wait" tabindex="0">
+        <table class="fl-table admin-queue" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">Waiting</th><th scope="col" role="columnheader">Sent by</th><th scope="col" role="columnheader">Assigned to</th><th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">Open</span></th></tr></thead>
+          <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Winter events</a></span><span class="fl-table__meta">Page <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-26T11:20">6 days</time></td>
+            <td role="cell" data-label="Sent by">Marco Rossi</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Winter events"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="de">Ein Inhaltsmodell, das hält</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">DE</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-27T16:05">5 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to">Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Ein Inhaltsmodell, das hält"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="fr">Localiser à grande échelle</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">FR</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-29T09:40">3 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Localiser à grande échelle"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Release notes 1.1</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T10:15">23 h</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span> and Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Release notes 1.1"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Typed content, no magic</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge">Draft</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T14:32">18 h</time></td>
+            <td role="cell" data-label="Sent by">Ada Lindqvist</td>
+            <td role="cell" data-label="Assigned to">Jonas Weber</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Typed content, no magic"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">A field guide to structured rich text</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T07:00">2 h</time></td>
+            <td role="cell" data-label="Sent by">Content Agent</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open A field guide to structured rich text"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="workflows-entry.html">What's new in the spring release</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:50">10 min</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="workflows-entry.html" aria-label="Open What's new in the spring release"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>Load more</button><span role="status">7 entries shown</span></footer>
+  </section>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="n-panel-notifications" aria-labelledby="n-tab-notifications" tabindex="0">
+<div class="fl-stack">
+  <section class="fl-card" aria-labelledby="n-notes-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="n-notes-title">Notifications</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</button></div></header>
+    <div class="fl-card__body">
+<ol class="fl-timeline" aria-label="Notifications, newest first">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Jonas Weber</strong> sent <a class="fl-link" href="workflows-entry.html">What’s new in the spring release</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · EN</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:50">10 min ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <a class="fl-link" href="#">A field guide to structured rich text</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Article · EN · sent by Content Agent</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Ada Lindqvist</strong> moved <a class="fl-link" href="#">Release notes 1.0</a> to Approved<span class="fl-timeline__detail">Article · EN · you sent it for review</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:40">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Sent back: </span><strong>Ada Lindqvist</strong> sent <a class="fl-link" href="#">Pricing, explained</a> back to Draft<span class="fl-timeline__detail">Page · EN · the comment is in the history of the entry</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T11:05">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><a class="fl-link" href="#">Release notes 1.1</a> was assigned to you<span class="fl-timeline__detail">Article · EN · In review</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T10:16">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><strong>Claire Dubois</strong> sent <a class="fl-link" href="#" lang="fr">Localiser à grande échelle</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · FR</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-29T09:40">29 Nov</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><a class="fl-link" href="#">Winter events</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Page · EN · sent by Marco Rossi</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-26T11:20">26 Nov</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><strong>Marco Rossi</strong> moved <a class="fl-link" href="#">How we test the editor</a> to Approved<span class="fl-timeline__detail">Article · EN · you were assigned to it</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-25T15:02">25 Nov</time></span>
+  </li>
+</ol>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>Load older</button></footer>
+  </section>
+  <section class="fl-card" aria-labelledby="n-email-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="n-email-title">Email</h2></header>
+    <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="n-email" checked aria-describedby="n-email-help"><label class="fl-switch__label" for="n-email">Send me these by email too</label><p class="fl-switch__description" id="n-email-help">To elena.marsh@northwind.example, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</p></div>
+</div>
+    </div>
+  </section>
+</div>
+    </div>
+  </div>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="all-read" data-mock-label="All read">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Review queue</h1></div>
+      <p class="fl-page-header__subtitle">Entries that wait for a step you may take, the longest waiting first.</p>
+    </div>
+  </header>
+  <div class="fl-tabs">
+    <div class="fl-tabs__list" role="tablist" aria-label="Review queue">
+      <button class="fl-tabs__tab" type="button" role="tab" id="r-tab-waiting" aria-selected="false" aria-controls="r-panel-waiting" tabindex="-1">Waiting</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="r-tab-notifications" aria-selected="true" aria-controls="r-panel-notifications">Notifications</button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="r-panel-waiting" aria-labelledby="r-tab-waiting" tabindex="0" hidden>
+  <section class="fl-card" aria-label="Entries that wait">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-toolbar" role="group" aria-label="Filters">
+        <div class="fl-toolbar__group">
+          <button class="fl-button" type="button" popovertarget="r-by-assigned-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Assigned to</span><span class="fl-toolbar__value">Anyone</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="r-by-assigned-menu" popover role="menu" aria-label="Assigned to">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Anyone</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Me</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Nobody</span></button>
+  <hr class="fl-menu__separator">
+  <div class="fl-menu__label">Somebody</div>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Ada Lindqvist</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Jonas Weber</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="r-by-stage-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Stage</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="r-by-stage-menu" popover role="menu" aria-label="Stage">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Draft</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">In review</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="r-by-type-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Type</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="r-by-type-menu" popover role="menu" aria-label="Type">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Article</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Page</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="r-by-locale-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Locale</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="r-by-locale-menu" popover role="menu" aria-label="Locale">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">EN, English</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">FR, Français</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">DE, Deutsch</span></button>
+</div>
+        </div>
+      </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Entries that wait" tabindex="0">
+        <table class="fl-table admin-queue" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">Waiting</th><th scope="col" role="columnheader">Sent by</th><th scope="col" role="columnheader">Assigned to</th><th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">Open</span></th></tr></thead>
+          <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Winter events</a></span><span class="fl-table__meta">Page <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-26T11:20">6 days</time></td>
+            <td role="cell" data-label="Sent by">Marco Rossi</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Winter events"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="de">Ein Inhaltsmodell, das hält</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">DE</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-27T16:05">5 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to">Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Ein Inhaltsmodell, das hält"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="fr">Localiser à grande échelle</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">FR</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-29T09:40">3 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Localiser à grande échelle"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Release notes 1.1</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T10:15">23 h</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span> and Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Release notes 1.1"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Typed content, no magic</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge">Draft</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T14:32">18 h</time></td>
+            <td role="cell" data-label="Sent by">Ada Lindqvist</td>
+            <td role="cell" data-label="Assigned to">Jonas Weber</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Typed content, no magic"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">A field guide to structured rich text</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T07:00">2 h</time></td>
+            <td role="cell" data-label="Sent by">Content Agent</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open A field guide to structured rich text"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="workflows-entry.html">What's new in the spring release</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:50">10 min</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="workflows-entry.html" aria-label="Open What's new in the spring release"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>Load more</button><span role="status">7 entries shown</span></footer>
+  </section>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="r-panel-notifications" aria-labelledby="r-tab-notifications" tabindex="0">
+<div class="fl-stack">
+  <section class="fl-card" aria-labelledby="r-notes-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="r-notes-title">Notifications</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</button></div></header>
+    <div class="fl-card__body">
+<ol class="fl-timeline" aria-label="Notifications, newest first">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><strong>Jonas Weber</strong> sent <a class="fl-link" href="workflows-entry.html">What’s new in the spring release</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · EN</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:50">10 min ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><a class="fl-link" href="#">A field guide to structured rich text</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Article · EN · sent by Content Agent</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><strong>Ada Lindqvist</strong> moved <a class="fl-link" href="#">Release notes 1.0</a> to Approved<span class="fl-timeline__detail">Article · EN · you sent it for review</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:40">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Sent back: </span><strong>Ada Lindqvist</strong> sent <a class="fl-link" href="#">Pricing, explained</a> back to Draft<span class="fl-timeline__detail">Page · EN · the comment is in the history of the entry</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T11:05">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><a class="fl-link" href="#">Release notes 1.1</a> was assigned to you<span class="fl-timeline__detail">Article · EN · In review</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T10:16">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><strong>Claire Dubois</strong> sent <a class="fl-link" href="#" lang="fr">Localiser à grande échelle</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · FR</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-29T09:40">29 Nov</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><a class="fl-link" href="#">Winter events</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Page · EN · sent by Marco Rossi</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-26T11:20">26 Nov</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><strong>Marco Rossi</strong> moved <a class="fl-link" href="#">How we test the editor</a> to Approved<span class="fl-timeline__detail">Article · EN · you were assigned to it</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-11-25T15:02">25 Nov</time></span>
+  </li>
+</ol>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>Load older</button></footer>
+  </section>
+  <section class="fl-card" aria-labelledby="r-email-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="r-email-title">Email</h2></header>
+    <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="r-email" checked aria-describedby="r-email-help"><label class="fl-switch__label" for="r-email">Send me these by email too</label><p class="fl-switch__description" id="r-email-help">To elena.marsh@northwind.example, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</p></div>
+</div>
+    </div>
+  </section>
+</div>
+    </div>
+  </div>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="email-off" data-mock-label="Email off">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Review queue</h1></div>
+      <p class="fl-page-header__subtitle">Entries that wait for a step you may take, the longest waiting first.</p>
+    </div>
+  </header>
+  <div class="fl-tabs">
+    <div class="fl-tabs__list" role="tablist" aria-label="Review queue">
+      <button class="fl-tabs__tab" type="button" role="tab" id="o-tab-waiting" aria-selected="false" aria-controls="o-panel-waiting" tabindex="-1">Waiting</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="o-tab-notifications" aria-selected="true" aria-controls="o-panel-notifications">Notifications<span class="fl-tabs__count">3<span class="fl-visually-hidden"> unread</span></span></button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="o-panel-waiting" aria-labelledby="o-tab-waiting" tabindex="0" hidden>
+  <section class="fl-card" aria-label="Entries that wait">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-toolbar" role="group" aria-label="Filters">
+        <div class="fl-toolbar__group">
+          <button class="fl-button" type="button" popovertarget="o-by-assigned-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Assigned to</span><span class="fl-toolbar__value">Anyone</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="o-by-assigned-menu" popover role="menu" aria-label="Assigned to">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Anyone</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Me</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Nobody</span></button>
+  <hr class="fl-menu__separator">
+  <div class="fl-menu__label">Somebody</div>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Ada Lindqvist</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Jonas Weber</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="o-by-stage-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Stage</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="o-by-stage-menu" popover role="menu" aria-label="Stage">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Draft</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">In review</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="o-by-type-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Type</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="o-by-type-menu" popover role="menu" aria-label="Type">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Article</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Page</span></button>
+</div>
+          <button class="fl-button" type="button" popovertarget="o-by-locale-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Locale</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="fl-menu" id="o-by-locale-menu" popover role="menu" aria-label="Locale">
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">EN, English</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">FR, Français</span></button>
+  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">DE, Deutsch</span></button>
+</div>
+        </div>
+      </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Entries that wait" tabindex="0">
+        <table class="fl-table admin-queue" role="table">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">Waiting</th><th scope="col" role="columnheader">Sent by</th><th scope="col" role="columnheader">Assigned to</th><th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">Open</span></th></tr></thead>
+          <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Winter events</a></span><span class="fl-table__meta">Page <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-26T11:20">6 days</time></td>
+            <td role="cell" data-label="Sent by">Marco Rossi</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Winter events"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="de">Ein Inhaltsmodell, das hält</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">DE</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-27T16:05">5 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to">Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Ein Inhaltsmodell, das hält"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#" lang="fr">Localiser à grande échelle</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">FR</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-11-29T09:40">3 days</time></td>
+            <td role="cell" data-label="Sent by">Claire Dubois</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Localiser à grande échelle"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Release notes 1.1</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T10:15">23 h</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span> and Ada Lindqvist</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Release notes 1.1"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Typed content, no magic</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge">Draft</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-01T14:32">18 h</time></td>
+            <td role="cell" data-label="Sent by">Ada Lindqvist</td>
+            <td role="cell" data-label="Assigned to">Jonas Weber</td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open Typed content, no magic"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">A field guide to structured rich text</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T07:00">2 h</time></td>
+            <td role="cell" data-label="Sent by">Content Agent</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-table__meta">Nobody</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="#" aria-label="Open A field guide to structured rich text"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="workflows-entry.html">What's new in the spring release</a></span><span class="fl-table__meta">Article <span class="fl-badge fl-badge--square">EN</span></span></th>
+            <td role="cell" data-label="Stage"><span class="fl-badge fl-badge--info">In review</span></td>
+            <td role="cell" data-label="Waiting"><time datetime="2026-12-02T08:50">10 min</time></td>
+            <td role="cell" data-label="Sent by">Jonas Weber</td>
+            <td role="cell" data-label="Assigned to"><span class="fl-badge fl-badge--accent">You</span></td>
+            <td role="cell" class="fl-table__actions"><a class="fl-button fl-button--icon fl-button--subtle fl-button--s" href="workflows-entry.html" aria-label="Open What's new in the spring release"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>Load more</button><span role="status">7 entries shown</span></footer>
+  </section>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="o-panel-notifications" aria-labelledby="o-tab-notifications" tabindex="0">
+<div class="fl-stack">
+  <section class="fl-card" aria-labelledby="o-notes-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="o-notes-title">Notifications</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</button></div></header>
+    <div class="fl-card__body">
+<ol class="fl-timeline" aria-label="Notifications, newest first">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-check"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Assigned: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Jonas Weber</strong> sent <a class="fl-link" href="workflows-entry.html">What’s new in the spring release</a> to In review and assigned it to you<span class="fl-timeline__detail">Article · EN</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:50">10 min ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Waiting: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <a class="fl-link" href="#">A field guide to structured rich text</a> waits at In review with nobody assigned<span class="fl-timeline__detail">Article · EN · sent by Content Agent</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+    <div class="fl-timeline__text"><div class="fl-stack fl-stack--gap-2 fl-stack--start"><p class="admin-text"><span class="fl-visually-hidden">Moved: </span><span class="fl-badge fl-badge--accent fl-badge--dot">New</span> <strong>Ada Lindqvist</strong> moved <a class="fl-link" href="#">Release notes 1.0</a> to Approved<span class="fl-timeline__detail">Article · EN · you sent it for review</span></p><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-check"/></svg>Mark as read</button></div></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:40">Yesterday</time></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg></span>
+    <div class="fl-timeline__text"><p class="admin-text"><span class="fl-visually-hidden">Sent back: </span><strong>Ada Lindqvist</strong> sent <a class="fl-link" href="#">Pricing, explained</a> back to Draft<span class="fl-timeline__detail">Page · EN · the comment is in the history of the entry</span></p></div>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T11:05">Yesterday</time></span>
+  </li>
+</ol>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="o-email-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="o-email-title">Email</h2></header>
+    <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="o-email" aria-describedby="o-email-help"><label class="fl-switch__label" for="o-email">Send me these by email too</label><p class="fl-switch__description" id="o-email-help">To elena.marsh@northwind.example, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</p></div>
+</div>
+    </div>
+  </section>
+</div>
+    </div>
+  </div>
+</div>
+<div class="fl-toast-region" id="read-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">3 notifications marked as read</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="read-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+
+<!-- frame: start -->
+  </main>
+
+  <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
+    <div class="fl-command-palette__search">
+      <svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="fl-command-palette__input" type="text" role="combobox" aria-label="Go to a page" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="palette-o1" placeholder="Go to a page or start an entry" autocomplete="off" spellcheck="false">
+      <kbd class="fl-kbd">Esc</kbd>
+    </div>
+    <div class="fl-command-palette__list" role="listbox" id="palette-list" aria-label="Results">
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g1">
+        <div class="fl-command-palette__label" id="palette-g1">Go to</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o1" aria-selected="true" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-command-palette__text">Home</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o2" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-command-palette__text">Activity log</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o3" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Articles<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o4" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Authors<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o5" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Pages<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o6" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Events<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o7" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Tags<span class="fl-command-palette__meta">Collection · Global</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o8" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Homepage<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o9" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Navigation<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o10" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Footer<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o-queue" aria-selected="false" href="workflows-queue.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><span class="fl-command-palette__text">Review queue<span class="fl-command-palette__meta">Content</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o11" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-command-palette__text">Media</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o12" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-command-palette__text">Image presets<span class="fl-command-palette__meta">Media</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o13" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-command-palette__text">Trash</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o14" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-command-palette__text">Export and import</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o15" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Users<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o16" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Roles<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o17" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">API keys<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o18" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Members<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o19" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Plugins<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o20" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Jobs<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o21" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Diagnostics<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o22" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP clients<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o23" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP instructions<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o24" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP prompts<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o25" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">AI usage<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o26" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Site settings<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o27" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Sites and locales<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o28" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">All sites<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o29" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Webhooks<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o30" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-command-palette__text">Account</span></a>
+      </div>
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g2">
+        <div class="fl-command-palette__label" id="palette-g2">New entry</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o31" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Articles</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o32" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Authors</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o33" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Pages</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o34" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Events</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o35" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Tags</span></a>
+      </div>
+    </div>
+    <p class="fl-command-palette__empty" role="status" hidden><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg><strong>Nothing matches</strong><span>Try the name of a content type or of a page.</span></p>
+    <footer class="fl-command-palette__footer">
+      <span><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd> to move</span>
+      <span><kbd class="fl-kbd">Enter</kbd> to open</span>
+      <span><kbd class="fl-kbd">Esc</kbd> to close</span>
+    </footer>
+  </dialog>
+</div>
+<!-- frame: end -->
+</body>
+</html>

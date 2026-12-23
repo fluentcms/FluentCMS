@@ -10,13 +10,15 @@ It also holds slice S3: the entry editor (issue #3764, part of #3743), approved 
 
 It also holds slice S4 (issue #3812, part of #3743), drawn on 6 December 2026 and not approved yet, in three areas: the settings, the sites and the account from [The screens of slice S4](#the-screens-of-slice-s4), decided under [Decided in slice S4](#decided-in-slice-s4); administration from [The screens of slice S4, administration](#the-screens-of-slice-s4-administration), decided under [Decided in slice S4, administration](#decided-in-slice-s4-administration); and media from [The screens of slice S4, media](#the-screens-of-slice-s4-media), decided under [Decided in slice S4, media](#decided-in-slice-s4-media). What the three areas share is under [Wording and confirmations of slice S4](#wording-and-confirmations-of-slice-s4).
 
+It also holds the admin half of the workflows plugin (issue #4219, part of #4222), drawn on 22 December 2026 and not approved yet. Its part starts at [The screens of the workflows half](#the-screens-of-the-workflows-half); what was decided is under [Decided in the workflows half](#decided-in-the-workflows-half).
+
 ## How to open it
 
 Open `index.html` from the file system. No server, no build, no network: every page links the stylesheet copy in `assets/` and carries its own icons.
 
 - The bar at the end of a page sets the theme (auto follows the system), the density and the direction. The choice is kept, and can be given in the address: `dashboard.html?theme=dark&density=compact&dir=rtl`.
 - An overlay named in the address opens with the page: `shell.html#user-menu`, `shell.html#palette`, `dashboard.html#nav-drawer`.
-- Make the window narrow to see the drawer (below 768 CSS pixels) and the folded header (below 1280). `shell-narrow.html`, `lists-narrow.html`, `entry-narrow.html` and `settings-narrow.html` frame the narrow views side by side. Opened from the file system, the browser's console reports for each frame that it blocked the focus a dialog asks for (`autofocus` in a frame of another origin); the frames are drawn right, and the message is gone when the folder is served by a local server.
+- Make the window narrow to see the drawer (below 768 CSS pixels) and the folded header (below 1280). `shell-narrow.html`, `lists-narrow.html`, `entry-narrow.html` and `settings-narrow.html` frame the narrow views side by side. `workflows-narrow.html` frames its screens at 390. Opened from the file system, the browser's console reports for each frame that it blocked the focus a dialog asks for (`autofocus` in a frame of another origin); the frames are drawn right, and the message is gone when the folder is served by a local server.
 - A page that holds several states shows one at a time, the one named in the address: `list-states.html#failed`. The bar has a switch for them.
 - A part that only one address shows has no switch: `shell.html#apple` (the key caps of an Apple platform), `entry-side-by-side.html#no-translation`.
 - In `list-selection.html` the checkboxes, "Select all 64 that match" and the button that clears the selection work, and the confirmation of the action on all that match opens its run.
@@ -27,7 +29,7 @@ Open `index.html` from the file system. No server, no build, no network: every p
 | File | What it is |
 | --- | --- |
 | `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 1.0.0, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.1.0.0.nupkg` from nuget.org (279,055 bytes, SHA-256 `e8647a7767419b8f5938fde2a31ad77512f3867ad7534fcd2b0203b32708c557`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
-| `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor), for slice S4 under [Rules of design.css for S4](#rules-of-designcss-for-s4), and for its media screens under [Rules of design.css for the media screens](#rules-of-designcss-for-the-media-screens). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
+| `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor), for slice S4 under [Rules of design.css for S4](#rules-of-designcss-for-s4), and for its media screens under [Rules of design.css for the media screens](#rules-of-designcss-for-the-media-screens), and for the workflows half under [Stand-ins of the workflows half](#stand-ins-of-the-workflows-half). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
 | `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
 | `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
 | `*.html` | One file per screen or state. |
@@ -1896,3 +1898,119 @@ Decided in the build (#3880): a plugin names an icon by a member of `FlIcons`, i
 - **The starter's failed settings read** says "The settings could not be saved." today, since the page uses one text for both; a text of its own for the read would be a change of the template.
 - The frame of the new pages is `records-users.html` as it stood on 6 December 2026; the Content section with "Reviews" or "Notes" exists only in the plugin pages.
 - `ai-suggestion.html` is a cut of `entry.html`; the build changes the menus of `entry.html` as B26 says.
+
+## The screens of the workflows half
+
+The admin half of the workflows plugin (issue #4219, part of #4222), drawn on 22 December 2026 for the maintainer's approval, on the server side of [decision record 0014](../../docs/decisions/0014-approval-workflows.md) as it stands in `src/plugins/FluentCMS.Plugins.Workflows`. Nothing of it exists in the admin yet, so every screen and every text is new. The screens show only what the plugin's API answers today; what it lacks is under [Left open in the workflows half](#left-open-in-the-workflows-half).
+
+| File | Route | What it shows |
+| --- | --- | --- |
+| `workflows-entry.html` | `content/{type}/{id}` | The panel "Review" in the side column of an entry, for who decides: in review and the caller's, approved, four eyes, an agent's draft, unsaved changes; the steps Approve and Reject with comment and assignees, the list of assignable people, a comment missing, a failed request; "Change" of the assignees; the whole history |
+| `workflows-entry-author.html` | `content/{type}/{id}` | The same panel for an author who may not publish: not sent yet, in review, sent back, edited after the approval, approved; Submit with its search of people, nobody found, more than fifty, an assignee refused |
+| `workflows-entry-states.html` | `content/{type}/{id}` | Loading, failed; a step refused because the draft changed (FCMS1824), because somebody decided first (FCMS1823), because two moves met (FCMS1828); a workflow the host does not have (FCMS1829) |
+| `workflows-queue.html` | `workflows` | The queue with its filters, filtered to the caller, every page loaded, a page that failed; the notifications, all read, the caller's email off, the toast of "Mark all as read" |
+| `workflows-queue-states.html` | `workflows` | Nothing waits, no match, loading, failed, a user with no step; no notification, notifications loading and failed |
+| `workflows-widget.html` | the home page | The widget "My reviews" small, medium and wide; nothing assigned, more than a page, loading, failed |
+| `workflows-settings.html` | `settings/workflows` | The workflow of each type for the site and for the instance, the email switch, the workflows of the host read only; own values changed, an unknown workflow, a save refused, no workflow defined, loading, failed, the reset, the toast |
+| `workflows-narrow.html` | | The screens at 390 |
+
+### Sample data of the workflows half
+
+- The site Northwind Journal with the locales EN, FR and DE. Two workflows in the code of the host: Editorial review (`editorial`: Draft, In review, Approved; Submit, Approve with four eyes, Reject with a required comment; a draft an agent saves enters In review) on Article and Page, and Legal review (`legal`: Draft, Editorial check, Legal check, Cleared) on no type. The instance adds Event to Editorial review.
+- The entry is the article "What's new in the spring release" in English. In the reviewer's file its version 12 was approved and published, an agent (the client `mcp_7f3a9c2e41b8`) saved version 13, which entered In review, and Jonas Weber saved version 14 and sent it for review ten minutes ago. In the author's file it is a first draft at version 3.
+- Elena Marsh is an administrator who may approve, reject, publish and bypass. Jonas Weber is an author: he may save and submit, and has no publish. Ada Lindqvist, Marco Rossi, Claire Dubois and Priya Nair take part; `lucia.moreno@northwind.example` is a user without a display name, as the API names such a user.
+- The frame of a states file is one user's in every state.
+
+### What feeds the workflows half
+
+Every call is under `/api/management/v1/workflows`, with the site and the locale of the shell.
+
+- The panel: `GET entries/{type}/{id}` (the workflow, the stage, `stale`, the assignees, the transitions the caller may take with `commentRequired`, the history), read again after a save, after a step, and after a refusal. A step is `POST entries/{type}/{id}/transitions/{transition}` with the version the form holds, the comment and the assignees. "Change" is `PUT entries/{type}/{id}/assignees`, shown to a caller with `workflows.{workflow}.assign`. The list of people is `GET entries/{type}/{id}/assignable` with `transition` and `search`; it answers at most fifty by name and says whether there are more.
+- The notice of the closed gate, the disabled Publish and "Publish without review" are core's (`publishGate` of the entry's read) and are drawn as the editor has them. The panel reads nothing of the gate except whether the caller may publish, to show or leave out "Published from".
+- The queue: `GET queue` with `stage`, `type`, `assignee` (`me`, `none` or a user's id), `locale`, `pageSize` and `cursor`. A page may hold fewer rows than asked, or none, and still have a next cursor, so "Load more" follows the cursor and never the count. The names of the stages and the types of the filters come from `GET` of the workflows and from the schema the shell holds.
+- The notifications: `GET notifications` by cursor, `POST notifications/read` with ids or with all, `GET` and `PUT me/preferences` for the email switch.
+- The widget: `GET queue?assignee=me` for its rows and `GET queue?assignee=none&pageSize=…` for the line about entries nobody has. It draws nothing for a user none of whose roles holds a step.
+- The settings: `GET` and `PUT settings/workflows` for the site and for the instance with the version of the read (`types`: the name of a workflow or `none` for a type, a type left out to inherit; `email`: left out to inherit), and `GET` of the workflows for the read-only cards. The page needs `settings.workflows.manage`; the queue and the panel need no permission of their own, since the transitions decide what a caller sees.
+
+## Decided in the workflows half
+
+The points are named W1 to W28.
+
+| # | Decided | Why |
+| --- | --- | --- |
+| W1 | The panel is a card "Review" of the side column, after "Status and schedule" and before "Version history", with the stage as a badge in its header. | The stage is a fact about publishing, so it stands next to the status; the versions are what its history refers to. |
+| W2 | The first line of the panel is a sentence about the caller, not the name of the stage: "Waiting for your decision", "Waiting for Elena Marsh", "Sent back by Elena Marsh", "Version 14 can be published", "Not sent for review yet", "The review starts again". A muted line under it says what follows ("Saving a change sends the entry back to Draft."). | An author wants to know where the entry stands and an editor whether it is theirs; the badge already names the stage. |
+| W3 | The steps stand right under that sentence, the forward one as the primary button of the card, each ending in "…" because it opens a dialog. | The decision is the job of the panel; the facts and the history support it. |
+| W4 | Nothing about the gate is said twice. The editor's notice says that the draft cannot be published and why, and holds "Publish without review". The panel never repeats that sentence and has no bypass of its own. A caller without Publish gets no notice from the editor, so only for them the panel adds the fact "Published from: Approved". | The notice is core's and reads the same for every gate; the panel is about the review. |
+| W5 | With an unknown workflow (FCMS1829) the editor's notice carries the server's sentence, and the panel says only "The review is not available" with a link to the settings for who may manage them. | The server's sentence already shows twice in the editor (notice and schedule). |
+| W6 | A step is taken on a saved version. With unsaved changes the buttons are off and a warning says "Save or discard your changes first", with what saving does when it moves the entry. | The server refuses a step for another version; saying it before is kinder than a refusal after. |
+| W7 | Four eyes is an information, not an error: the forbidden step is not offered, an alert says "Somebody else has to approve" and why, and the other steps stay. | The caller did nothing wrong, and the server lists the step as not theirs. |
+| W8 | A refusal that changes what the panel shows is told in the panel, not in a toast: after FCMS1824 and FCMS1823 the panel reads the entry again and an alert says what happened over the new stage; after FCMS1828 it offers "Try again". A request the server did not answer keeps the dialog open with what was written. | The caller has to see the new state to decide again, and a toast is gone by then. |
+| W9 | No toast after a step. The panel's first line changes and is a live region. | The change is in sight, and a toast would say it a second time. |
+| W10 | A dialog per step: "{Step} version {n}", a sentence with the entry, its locale and the stages it moves between, the comment, and "Assign to". The comment shows as required where the transition says so, counts to 2,000, and is plain text. | The version in the title is what the approval is for; the sentence is the last check before a move that others are told about. |
+| W11 | "Assign to" is a combobox of several people fed by the assignable read, with the search on the server. It is left out when the read answers nobody for the target stage (the last stage of the sample). With more than fifty, the help of the field says that the list has the first fifty. | The server offers only people who may take the entry further, so the field cannot produce a refusal in the usual case. |
+| W12 | The history shows the newest three moves in the card, a comment clipped to four lines, and "All {n} moves" opens a drawer with every move, the comments in full, the step and the stage each came from, and full dates. | A long history must not push the versions out of the side column, and the latest comment is what matters at a glance. |
+| W13 | A person's step reads "{Name} moved version {n} to {Stage}" with their avatar. The plugin's own move after an edit reads "{Name} saved version {n}, so the entry went back to {Stage}" with a pencil in place of an avatar. An agent's draft reads "{Agent} saved version {n}, which entered {Stage}" with the agent's avatar, the badge MCP and the client's id. | Three things happen to an entry: somebody decides, a save moves it, an agent's draft enters. A reader must tell them apart without reading a legend. |
+| W14 | A stale state (approved, then edited) reads "The review starts again" with "Version {n} was approved. An edited draft needs a new review before it is published." | The author must learn that the approval is gone before they ask why Publish is closed. |
+| W15 | The queue is its own page "Review queue" in the sidebar, under a heading "Content", with two tabs: "Waiting" and "Notifications" with the count of the unread. | The notifications are about the same entries and are few; a second page would hide them. |
+| W16 | A row is the entry (title, type, locale), the stage, how long it waits, who sent it, and who it is assigned to. "You" is an accent badge, "Nobody" is muted, and the title and the arrow of a row lead to the entry. The order is the server's: the longest waiting first. | The badge is the one coloured thing of a row, so a caller finds theirs without reading. |
+| W17 | The filters are four menus: "Assigned to" (Anyone, Me, Nobody, and the people seen in the rows), Stage, Type, Locale, with "Clear filters". | They are the four parameters of the read; a text search has no parameter. |
+| W18 | The footer has "Load more" and "{n} entries shown", never a total. A short page adds its rows and keeps the button; the button goes when the cursor ends. | The read has a cursor and no total. |
+| W19 | Below 40rem a row of the queue is a block: the entry first, then its four facts in two columns with their labels. | Five columns do not fit a phone, and a table that scrolls sideways hides who an entry is assigned to. |
+| W20 | A user with no step sees the page with one sentence that says why it is empty, not an error. | The menu item cannot depend on the permissions of each workflow, so the page may be reached. |
+| W21 | A notification is one line built from its kind: assigned ("{Name} sent {Entry} to {Stage} and assigned it to you", or "{Entry} was assigned to you" without a move), moved, rejected ("sent {Entry} back to {Stage}"), waiting ("{Entry} waits at {Stage} with nobody assigned"). Each kind has its icon; an unread one starts with the badge "New" and has "Mark as read". Opening the entry from an unread one marks it read. | The four kinds ask different things of the reader; the icon and the verb say which. |
+| W22 | The caller's email switch is a card under the notifications, with the address the mail goes to. It saves on change. | It is the caller's choice about these very messages. |
+| W23 | The widget is "My reviews": the entries assigned to the caller, the longest waiting first, with their count in the header, a line about entries that wait with nobody assigned, and the way to the queue. Small is the recommended size, first in the side column; medium and wide are tables. The count is "20+" when the first page is full. | The home page answers "what is mine today"; the rest of the queue is one click away. |
+| W24 | The settings page has one select per type in a card "Workflow of each type", with the tabs "This site" and "Instance defaults" as the other settings pages have them. The first option of a select is what the type inherits, by name: "As the instance: Editorial review", "As the code: no workflow". | An inherited value shown by name answers "what happens if I leave it" without a second column. |
+| W25 | A global type is shown and off in the site, with the reason. | It takes the instance's value, and leaving it out would look like a missing type. |
+| W26 | A change that moves entries says so before the save: a warning names the types that change and what happens to their entries. | The entries of a type that gets another workflow start at its first stage; that is not visible from a select. |
+| W27 | The workflows of the host are read-only cards under the settings: stages with what each means (the first stage, where an edited draft returns, where an entry is published from) and steps with their permission, the stages they join, and their rules as badges ("Four eyes", "Comment required", "Open to agents"). | An administrator chooses between workflows they did not write, and gives roles the permissions named here. |
+| W28 | The email switch of the settings says what Off means for the scope, and that each user has their own switch on the queue. | Two switches with one word need to say which one wins. |
+
+### Stand-ins of the workflows half
+
+1. **`.admin-comment`** in `design.css`: the comment of a move, a quoted block that keeps its line breaks, with a variant clipped to four lines. The library has no block of quoted text. It is the same need as `.admin-suggestion`; one issue covers both: *"A quoted text block: a bordered, muted box that keeps line breaks, with a quiet variant and a clipped one."*
+2. **`.admin-queue`** in `design.css`: below 40rem the rows of the queue's table become blocks, each cell with its label from `data-label`. The library's table only scrolls. Proposed issue: *"A table that stacks its rows on a narrow container: each row a block, each cell with its column's label."*
+3. **The history and the notifications** are the library's timeline (`fl-timeline`) with a block as the text of an item, which holds the comment or the button. Works; listed so that the build checks it against the component.
+4. **The assignees of the panel** are a row of the facts with an avatar and a link-styled button. The library's avatar group has no label for "You".
+5. **The steps of a workflow** are a table. The library has no stepper, and a workflow is a graph, not a line, so none was drawn.
+6. **"The list has the first 50"** is said in the help of the field: the combobox has a status line only for a list with no option.
+7. **The icons added** by hand from Lucide: `bell`, `user-check`. Check each against `FlIcons` in the build.
+8. **`.mock-frame--phone`** in `assets/mockups.css`: a frame of 390 CSS pixels for the narrow page, since the convention of 320 is narrower than this half was asked to be drawn at. No part of the admin.
+
+A rule of `design.css` was mended on the way: `.admin-wrap-list` lacked its two closing braces, so every rule after it, `.admin-suggestion` among them, was nested inside it and did not apply. `ai-suggestion.html` now draws its quoted blocks as its stand-in describes.
+
+### New texts of the workflows half
+
+Every text of these screens is new. The ones a translation needs first:
+
+- The panel: "Review", "Waiting for your decision", "Waiting for {name}", "An agent's draft waits for a review", "Version {n} can be published", "Not sent for review yet", "Sent back by {name}", "The review starts again", "Saving a change sends the entry back to {stage}.", "Assigned to", "You", "Nobody", "Change", "Assign", "Published from", "Workflow", "All {n} moves", "Review history".
+- The alerts: "Somebody else has to approve", "You wrote this version or sent it for review, so a second person decides.", "Save or discard your changes first", "A step is taken on a saved version.", "Not approved: the draft changed", "Already decided", "Not approved yet", "The review could not be loaded", "The review is not available".
+- The dialogs: "{Step} version {n}", "{title} ({locale}) moves from {stage} to {stage}.", "Comment", "Assign to", "They are told, and the entry shows as theirs in the review queue. Type to search by name.", "The list has the first 50 by name; type to find others.", "Nobody of that name may take this entry further.".
+- The queue: "Review queue", "Entries that wait for a step you may take, the longest waiting first.", "Waiting", "Notifications", "Sent by", "Load more", "{n} entries shown", "Nothing waits for you", "No entry matches these filters", "No step of a review is yours".
+- The notifications: the four sentences of W21, "New", "Mark as read", "Mark all as read", "Load older", "Send me these by email too".
+- The widget: "My reviews", "{n} more wait with nobody assigned", "Nothing is assigned to you", "Open the review queue".
+- The settings: "Workflow of each type", "As the instance: {workflow}", "As the code: {workflow}", "No workflow", "Send notifications of reviews by email", "This host defines no workflow", "{types} change with this save", the badges of W27.
+
+The name of a step is made from the name of its transition (`pass_on` reads "Pass on"), since a transition has no display name.
+
+### Left open in the workflows half
+
+What the server lacks, each a small addition to the plugin's reads:
+
+- **A display name of a transition.** A stage has one; a step is named from its code.
+- **Every workflow of the host, with the types the code gives it and the stage of an agent's draft.** `GET` of the workflows lists only those a type of the site uses, so the page cannot show an unused workflow, cannot say "As the code: …" by name, and cannot mark "Open to agents" from the read. The settings page is drawn as if it could.
+- **A count.** The queue and the notifications have no total and no count of the unread, so the tab, the widget and a badge in the sidebar count what is loaded ("20+").
+- **The people of the filter.** No read lists who has entries assigned, so "Assigned to" offers the people of the rows loaded.
+- **More in a notification.** It has the code of a stage and not the workflow it belongs to, so the half looks the display name up in the workflows it knows; it has no comment, and no actor for an assignment without a move. The rejected one says where the comment is.
+- **The name of an agent's client.** The history has its id.
+- **Whether email is sent at all**, in the caller's preferences: the site may have it off, and the host may have no email sender. The caller's switch could then say that it has no effect.
+- **A menu item that depends on the transitions of the caller.** Until then W20 holds.
+
+Choices for the maintainer:
+
+- **The size of the widget.** Small is recommended (W23); medium and wide are drawn for the choice.
+- **"Review queue" and "My reviews".** The page holds what the caller may act on, the widget what is assigned to them, so they are named differently.
+- **The first stage "Draft"** of the sample reads like the status Draft of an entry. The names are the host's; the guide of the plugin could suggest "Writing".
+- **The tasks of a stage** are not drawn: the plugin has one built-in kind, and the panel shows the assignees instead.
+- **The stylesheet** of this folder is the library's 1.0.0, and the admin pins 1.2.0; the screens use nothing a later version adds, and the build checks the parts named under the stand-ins against 1.2.0.
