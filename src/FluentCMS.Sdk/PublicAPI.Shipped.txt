@@ -408,6 +408,16 @@ FluentCMS.Authorization.ContentTypeAccess.UpdatableFields.get -> System.Collecti
 FluentCMS.Authorization.ContentTypeAccess.UpdatableFields.init -> void
 FluentCMS.Authorization.ContentTypeAccess.Update.get -> bool
 FluentCMS.Authorization.ContentTypeAccess.Update.init -> void
+FluentCMS.Authorization.DirectoryUser
+FluentCMS.Authorization.DirectoryUser.<Clone>$() -> FluentCMS.Authorization.DirectoryUser!
+FluentCMS.Authorization.DirectoryUser.DirectoryUser() -> void
+FluentCMS.Authorization.DirectoryUser.DisplayName.get -> string!
+FluentCMS.Authorization.DirectoryUser.DisplayName.init -> void
+FluentCMS.Authorization.DirectoryUser.Email.get -> string?
+FluentCMS.Authorization.DirectoryUser.Email.init -> void
+FluentCMS.Authorization.DirectoryUser.Equals(FluentCMS.Authorization.DirectoryUser? other) -> bool
+FluentCMS.Authorization.DirectoryUser.Id.get -> System.Guid
+FluentCMS.Authorization.DirectoryUser.Id.init -> void
 FluentCMS.Authorization.IEffectiveAccess
 FluentCMS.Authorization.IEffectiveAccess.ContentAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<FluentCMS.Authorization.ContentAccess!>
 FluentCMS.Authorization.IEffectiveAccess.HeldAsync(System.Collections.Generic.IEnumerable<string!>! permissions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>!>
@@ -419,6 +429,10 @@ FluentCMS.Authorization.IPermissionChecker.RequireAsync(string! permission, Flue
 FluentCMS.Authorization.IPermissionChecker.ResourcesAsync(string! permission, FluentCMS.Sites.SiteId? site, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>?>
 FluentCMS.Authorization.IPermissionProvider
 FluentCMS.Authorization.IPermissionProvider.GetPermissions() -> System.Collections.Generic.IEnumerable<FluentCMS.Authorization.Permission!>!
+FluentCMS.Authorization.IUserDirectory
+FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable<System.Guid>! ids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
+FluentCMS.Authorization.IUserDirectory.HoldersAsync(string! permission, FluentCMS.Sites.SiteId? site, string? locale, int limit, System.Collections.Generic.IEnumerable<System.Guid>? among = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
+FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable<System.Guid>! keyIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyDictionary<System.Guid, System.Guid>!>
 FluentCMS.Authorization.Permission
 FluentCMS.Authorization.Permission.DefaultRoles.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.BuiltInRole>!
 FluentCMS.Authorization.Permission.DefaultRoles.init -> void
@@ -515,6 +529,8 @@ FluentCMS.Content.BulkProblem.Message.init -> void
 FluentCMS.Content.BulkRequest
 FluentCMS.Content.BulkRequest.<Clone>$() -> FluentCMS.Content.BulkRequest!
 FluentCMS.Content.BulkRequest.BulkRequest() -> void
+FluentCMS.Content.BulkRequest.BypassGate.get -> bool
+FluentCMS.Content.BulkRequest.BypassGate.init -> void
 FluentCMS.Content.BulkRequest.Cap.get -> int?
 FluentCMS.Content.BulkRequest.Cap.init -> void
 FluentCMS.Content.BulkRequest.Entries.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Content.ContentDocument!>?
@@ -693,6 +709,7 @@ FluentCMS.Content.IContentService.GetVersionAsync(string! type, System.Guid id, 
 FluentCMS.Content.IContentService.GetVersionsAsync(string! type, System.Guid id, FluentCMS.Content.LocaleOptions? options = null, int? limit = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Publishing.VersionInfo!>!>!
 FluentCMS.Content.IContentService.PatchAsync(string! type, System.Guid id, FluentCMS.Content.ContentDocument! patch, int expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.ContentDocument!>!
 FluentCMS.Content.IContentService.PublishAsync(string! type, System.Guid id, FluentCMS.Content.LocaleWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.PublishResult<FluentCMS.Content.ContentDocument!>!>!
+FluentCMS.Content.IContentService.PublishAsync(string! type, System.Guid id, FluentCMS.Publishing.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.PublishResult<FluentCMS.Content.ContentDocument!>!>!
 FluentCMS.Content.IContentService.PurgeAsync(string! type, System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 FluentCMS.Content.IContentService.QueryAsync(string! type, FluentCMS.Content.ContentQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.PagedResult<FluentCMS.Content.ContentDocument!>!>!
 FluentCMS.Content.IContentService.QueryTrashAsync(string! type, FluentCMS.Content.ContentQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.PagedResult<FluentCMS.Content.ContentDocument!>!>!
@@ -716,6 +733,7 @@ FluentCMS.Content.IContentService<T>.GetVersionAsync(System.Guid id, int number,
 FluentCMS.Content.IContentService<T>.GetVersionsAsync(System.Guid id, FluentCMS.Content.LocaleOptions? options = null, int? limit = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Publishing.VersionInfo!>!>!
 FluentCMS.Content.IContentService<T>.PatchAsync(System.Guid id, FluentCMS.Content.ContentDocument! patch, int expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 FluentCMS.Content.IContentService<T>.PublishAsync(System.Guid id, FluentCMS.Content.LocaleWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.PublishResult<T!>!>!
+FluentCMS.Content.IContentService<T>.PublishAsync(System.Guid id, FluentCMS.Publishing.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.PublishResult<T!>!>!
 FluentCMS.Content.IContentService<T>.PurgeAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 FluentCMS.Content.IContentService<T>.QueryAsync(FluentCMS.Content.ContentQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.PagedResult<T!>!>!
 FluentCMS.Content.IContentService<T>.QueryTrashAsync(FluentCMS.Content.ContentQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.PagedResult<T!>!>!
@@ -1190,6 +1208,14 @@ FluentCMS.Events.CmsEvent.EventId.get -> System.Guid
 FluentCMS.Events.CmsEvent.EventId.init -> void
 FluentCMS.Events.CmsEvent.Source.get -> FluentCMS.Events.EventSource!
 FluentCMS.Events.CmsEvent.Source.init -> void
+FluentCMS.Events.EntryAssignedEvent
+FluentCMS.Events.EntryAssignedEvent.AssigneeIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+FluentCMS.Events.EntryAssignedEvent.AssigneeIds.init -> void
+FluentCMS.Events.EntryAssignedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version, out string! Workflow, out System.Collections.Generic.IReadOnlyList<System.Guid>! AssigneeIds) -> void
+FluentCMS.Events.EntryAssignedEvent.EntryAssignedEvent(string! Type, System.Guid EntryId, string! Locale, int Version, string! Workflow, System.Collections.Generic.IReadOnlyList<System.Guid>! AssigneeIds) -> void
+FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryAssignedEvent? other) -> bool
+FluentCMS.Events.EntryAssignedEvent.Workflow.get -> string!
+FluentCMS.Events.EntryAssignedEvent.Workflow.init -> void
 FluentCMS.Events.EntryDraftDiscardedEvent
 FluentCMS.Events.EntryDraftDiscardedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version) -> void
 FluentCMS.Events.EntryDraftDiscardedEvent.EntryDraftDiscardedEvent(string! Type, System.Guid EntryId, string! Locale, int Version) -> void
@@ -1214,6 +1240,8 @@ FluentCMS.Events.EntryPublishedEvent
 FluentCMS.Events.EntryPublishedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version) -> void
 FluentCMS.Events.EntryPublishedEvent.EntryPublishedEvent(string! Type, System.Guid EntryId, string! Locale, int Version) -> void
 FluentCMS.Events.EntryPublishedEvent.Equals(FluentCMS.Events.EntryPublishedEvent? other) -> bool
+FluentCMS.Events.EntryPublishedEvent.GateBypassed.get -> bool
+FluentCMS.Events.EntryPublishedEvent.GateBypassed.init -> void
 FluentCMS.Events.EntryPurgedEvent
 FluentCMS.Events.EntryPurgedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version) -> void
 FluentCMS.Events.EntryPurgedEvent.EntryPurgedEvent(string! Type, System.Guid EntryId, string! Locale, int Version) -> void
@@ -1236,6 +1264,18 @@ FluentCMS.Events.EntryScheduledEvent.At.init -> void
 FluentCMS.Events.EntryScheduledEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version, out System.DateTimeOffset At, out string! Action) -> void
 FluentCMS.Events.EntryScheduledEvent.EntryScheduledEvent(string! Type, System.Guid EntryId, string! Locale, int Version, System.DateTimeOffset At, string! Action) -> void
 FluentCMS.Events.EntryScheduledEvent.Equals(FluentCMS.Events.EntryScheduledEvent? other) -> bool
+FluentCMS.Events.EntryStageChangedEvent
+FluentCMS.Events.EntryStageChangedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version, out string! Workflow, out string? Transition, out string! FromStage, out string! ToStage) -> void
+FluentCMS.Events.EntryStageChangedEvent.EntryStageChangedEvent(string! Type, System.Guid EntryId, string! Locale, int Version, string! Workflow, string? Transition, string! FromStage, string! ToStage) -> void
+FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryStageChangedEvent? other) -> bool
+FluentCMS.Events.EntryStageChangedEvent.FromStage.get -> string!
+FluentCMS.Events.EntryStageChangedEvent.FromStage.init -> void
+FluentCMS.Events.EntryStageChangedEvent.ToStage.get -> string!
+FluentCMS.Events.EntryStageChangedEvent.ToStage.init -> void
+FluentCMS.Events.EntryStageChangedEvent.Transition.get -> string?
+FluentCMS.Events.EntryStageChangedEvent.Transition.init -> void
+FluentCMS.Events.EntryStageChangedEvent.Workflow.get -> string!
+FluentCMS.Events.EntryStageChangedEvent.Workflow.init -> void
 FluentCMS.Events.EntryTrashedEvent
 FluentCMS.Events.EntryTrashedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version) -> void
 FluentCMS.Events.EntryTrashedEvent.EntryTrashedEvent(string! Type, System.Guid EntryId, string! Locale, int Version) -> void
@@ -1852,6 +1892,7 @@ FluentCMS.Localization.FallbackChain.Fallbacks.get -> System.Collections.Generic
 FluentCMS.Localization.FallbackChain.Locales.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Localization.FallbackChain.Requested.get -> string!
 FluentCMS.Localization.ILocaleResolver
+FluentCMS.Localization.ILocaleResolver.ListAsync(FluentCMS.Sites.SiteId site, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
 FluentCMS.Localization.ILocaleResolver.ResolveAsync(FluentCMS.Localization.LocaleRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string!>
 FluentCMS.Localization.LocaleRequest
 FluentCMS.Localization.LocaleRequest.<Clone>$() -> FluentCMS.Localization.LocaleRequest!
@@ -2288,6 +2329,52 @@ FluentCMS.Publishing.EntryStatus.Draft = 0 -> FluentCMS.Publishing.EntryStatus
 FluentCMS.Publishing.EntryStatus.Modified = 2 -> FluentCMS.Publishing.EntryStatus
 FluentCMS.Publishing.EntryStatus.Published = 1 -> FluentCMS.Publishing.EntryStatus
 FluentCMS.Publishing.EntryStatus.Unpublished = 3 -> FluentCMS.Publishing.EntryStatus
+FluentCMS.Publishing.IPublishGate
+FluentCMS.Publishing.IPublishGate.CheckAsync(FluentCMS.Publishing.PublishGateContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<FluentCMS.Publishing.PublishGateResult!>
+FluentCMS.Publishing.PublishGateClosedException
+FluentCMS.Publishing.PublishGateClosedException.GateCode.get -> string!
+FluentCMS.Publishing.PublishGateClosedException.PublishGateClosedException(string! gateCode, string! message) -> void
+FluentCMS.Publishing.PublishGateContext
+FluentCMS.Publishing.PublishGateContext.<Clone>$() -> FluentCMS.Publishing.PublishGateContext!
+FluentCMS.Publishing.PublishGateContext.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out FluentCMS.Sites.SiteId Site, out int Version, out FluentCMS.Publishing.PublishGateOperation Kind, out FluentCMS.Content.OperationContext! Operation) -> void
+FluentCMS.Publishing.PublishGateContext.EntryId.get -> System.Guid
+FluentCMS.Publishing.PublishGateContext.EntryId.init -> void
+FluentCMS.Publishing.PublishGateContext.Equals(FluentCMS.Publishing.PublishGateContext? other) -> bool
+FluentCMS.Publishing.PublishGateContext.Kind.get -> FluentCMS.Publishing.PublishGateOperation
+FluentCMS.Publishing.PublishGateContext.Kind.init -> void
+FluentCMS.Publishing.PublishGateContext.Locale.get -> string!
+FluentCMS.Publishing.PublishGateContext.Locale.init -> void
+FluentCMS.Publishing.PublishGateContext.Operation.get -> FluentCMS.Content.OperationContext!
+FluentCMS.Publishing.PublishGateContext.Operation.init -> void
+FluentCMS.Publishing.PublishGateContext.PublishGateContext(string! Type, System.Guid EntryId, string! Locale, FluentCMS.Sites.SiteId Site, int Version, FluentCMS.Publishing.PublishGateOperation Kind, FluentCMS.Content.OperationContext! Operation) -> void
+FluentCMS.Publishing.PublishGateContext.Site.get -> FluentCMS.Sites.SiteId
+FluentCMS.Publishing.PublishGateContext.Site.init -> void
+FluentCMS.Publishing.PublishGateContext.Type.get -> string!
+FluentCMS.Publishing.PublishGateContext.Type.init -> void
+FluentCMS.Publishing.PublishGateContext.Version.get -> int
+FluentCMS.Publishing.PublishGateContext.Version.init -> void
+FluentCMS.Publishing.PublishGateOperation
+FluentCMS.Publishing.PublishGateOperation.Bulk = 4 -> FluentCMS.Publishing.PublishGateOperation
+FluentCMS.Publishing.PublishGateOperation.Publish = 1 -> FluentCMS.Publishing.PublishGateOperation
+FluentCMS.Publishing.PublishGateOperation.Schedule = 2 -> FluentCMS.Publishing.PublishGateOperation
+FluentCMS.Publishing.PublishGateOperation.ScheduledRun = 3 -> FluentCMS.Publishing.PublishGateOperation
+FluentCMS.Publishing.PublishGateResult
+FluentCMS.Publishing.PublishGateResult.<Clone>$() -> FluentCMS.Publishing.PublishGateResult!
+FluentCMS.Publishing.PublishGateResult.BypassPermission.get -> string?
+FluentCMS.Publishing.PublishGateResult.Code.get -> string?
+FluentCMS.Publishing.PublishGateResult.Equals(FluentCMS.Publishing.PublishGateResult? other) -> bool
+FluentCMS.Publishing.PublishGateResult.IsOpen.get -> bool
+FluentCMS.Publishing.PublishGateResult.Message.get -> string?
+FluentCMS.Publishing.PublishOptions
+FluentCMS.Publishing.PublishOptions.<Clone>$() -> FluentCMS.Publishing.PublishOptions!
+FluentCMS.Publishing.PublishOptions.BypassGate.get -> bool
+FluentCMS.Publishing.PublishOptions.BypassGate.init -> void
+FluentCMS.Publishing.PublishOptions.Equals(FluentCMS.Publishing.PublishOptions? other) -> bool
+FluentCMS.Publishing.PublishOptions.ExpectedVersion.get -> int?
+FluentCMS.Publishing.PublishOptions.ExpectedVersion.init -> void
+FluentCMS.Publishing.PublishOptions.Locale.get -> string?
+FluentCMS.Publishing.PublishOptions.Locale.init -> void
+FluentCMS.Publishing.PublishOptions.PublishOptions() -> void
 FluentCMS.Publishing.PublishPolicyAttribute
 FluentCMS.Publishing.PublishPolicyAttribute.MaxVersions.get -> int
 FluentCMS.Publishing.PublishPolicyAttribute.MaxVersions.set -> void
@@ -2352,6 +2439,8 @@ FluentCMS.Publishing.ScheduleInfo.Version.init -> void
 FluentCMS.Publishing.ScheduleRequest
 FluentCMS.Publishing.ScheduleRequest.<Clone>$() -> FluentCMS.Publishing.ScheduleRequest!
 FluentCMS.Publishing.ScheduleRequest.Action.get -> FluentCMS.Publishing.ScheduleAction
+FluentCMS.Publishing.ScheduleRequest.BypassGate.get -> bool
+FluentCMS.Publishing.ScheduleRequest.BypassGate.init -> void
 FluentCMS.Publishing.ScheduleRequest.Equals(FluentCMS.Publishing.ScheduleRequest? other) -> bool
 FluentCMS.Publishing.ScheduleRequest.Instant.get -> System.DateTimeOffset?
 FluentCMS.Publishing.ScheduleRequest.LocalTime.get -> System.DateTime?
@@ -3182,6 +3271,9 @@ override FluentCMS.Authorization.ContentAccess.ToString() -> string!
 override FluentCMS.Authorization.ContentTypeAccess.Equals(object? obj) -> bool
 override FluentCMS.Authorization.ContentTypeAccess.GetHashCode() -> int
 override FluentCMS.Authorization.ContentTypeAccess.ToString() -> string!
+override FluentCMS.Authorization.DirectoryUser.Equals(object? obj) -> bool
+override FluentCMS.Authorization.DirectoryUser.GetHashCode() -> int
+override FluentCMS.Authorization.DirectoryUser.ToString() -> string!
 override FluentCMS.Authorization.Permission.ToString() -> string!
 override FluentCMS.Content.And.<Clone>$() -> FluentCMS.Content.And!
 override FluentCMS.Content.And.Equals(object? obj) -> bool
@@ -3315,6 +3407,10 @@ override FluentCMS.Events.CacheInvalidatedEvent.ToString() -> string!
 override FluentCMS.Events.CmsEvent.Equals(object? obj) -> bool
 override FluentCMS.Events.CmsEvent.GetHashCode() -> int
 override FluentCMS.Events.CmsEvent.ToString() -> string!
+override FluentCMS.Events.EntryAssignedEvent.<Clone>$() -> FluentCMS.Events.EntryAssignedEvent!
+override FluentCMS.Events.EntryAssignedEvent.Equals(object? obj) -> bool
+override FluentCMS.Events.EntryAssignedEvent.GetHashCode() -> int
+override FluentCMS.Events.EntryAssignedEvent.ToString() -> string!
 override FluentCMS.Events.EntryDraftDiscardedEvent.<Clone>$() -> FluentCMS.Events.EntryDraftDiscardedEvent!
 override FluentCMS.Events.EntryDraftDiscardedEvent.Equals(object? obj) -> bool
 override FluentCMS.Events.EntryDraftDiscardedEvent.GetHashCode() -> int
@@ -3348,6 +3444,10 @@ override FluentCMS.Events.EntryScheduledEvent.<Clone>$() -> FluentCMS.Events.Ent
 override FluentCMS.Events.EntryScheduledEvent.Equals(object? obj) -> bool
 override FluentCMS.Events.EntryScheduledEvent.GetHashCode() -> int
 override FluentCMS.Events.EntryScheduledEvent.ToString() -> string!
+override FluentCMS.Events.EntryStageChangedEvent.<Clone>$() -> FluentCMS.Events.EntryStageChangedEvent!
+override FluentCMS.Events.EntryStageChangedEvent.Equals(object? obj) -> bool
+override FluentCMS.Events.EntryStageChangedEvent.GetHashCode() -> int
+override FluentCMS.Events.EntryStageChangedEvent.ToString() -> string!
 override FluentCMS.Events.EntryTrashedEvent.<Clone>$() -> FluentCMS.Events.EntryTrashedEvent!
 override FluentCMS.Events.EntryTrashedEvent.Equals(object? obj) -> bool
 override FluentCMS.Events.EntryTrashedEvent.GetHashCode() -> int
@@ -3620,6 +3720,15 @@ override FluentCMS.Providers.EmailMessage.ToString() -> string!
 override FluentCMS.Providers.SearchRequest.Equals(object? obj) -> bool
 override FluentCMS.Providers.SearchRequest.GetHashCode() -> int
 override FluentCMS.Providers.SearchRequest.ToString() -> string!
+override FluentCMS.Publishing.PublishGateContext.Equals(object? obj) -> bool
+override FluentCMS.Publishing.PublishGateContext.GetHashCode() -> int
+override FluentCMS.Publishing.PublishGateContext.ToString() -> string!
+override FluentCMS.Publishing.PublishGateResult.Equals(object? obj) -> bool
+override FluentCMS.Publishing.PublishGateResult.GetHashCode() -> int
+override FluentCMS.Publishing.PublishGateResult.ToString() -> string!
+override FluentCMS.Publishing.PublishOptions.Equals(object? obj) -> bool
+override FluentCMS.Publishing.PublishOptions.GetHashCode() -> int
+override FluentCMS.Publishing.PublishOptions.ToString() -> string!
 override FluentCMS.Publishing.PublishPolicyOptions.Equals(object? obj) -> bool
 override FluentCMS.Publishing.PublishPolicyOptions.GetHashCode() -> int
 override FluentCMS.Publishing.PublishPolicyOptions.ToString() -> string!
@@ -3701,6 +3810,7 @@ override sealed FluentCMS.Events.ApiKeyExpiryChangedEvent.Equals(FluentCMS.Event
 override sealed FluentCMS.Events.ApiKeyRevokedEvent.Equals(FluentCMS.Events.CmsEvent? other) -> bool
 override sealed FluentCMS.Events.ApiKeyRotatedEvent.Equals(FluentCMS.Events.CmsEvent? other) -> bool
 override sealed FluentCMS.Events.CacheInvalidatedEvent.Equals(FluentCMS.Events.CmsEvent? other) -> bool
+override sealed FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryDraftDiscardedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryDraftSavedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryEvent.Equals(FluentCMS.Events.CmsEvent? other) -> bool
@@ -3709,6 +3819,7 @@ override sealed FluentCMS.Events.EntryPurgedEvent.Equals(FluentCMS.Events.EntryE
 override sealed FluentCMS.Events.EntryRestoredEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryScheduleCancelledEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryScheduledEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
+override sealed FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryTrashedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryUnpublishedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 override sealed FluentCMS.Events.EntryVersionRestoredEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
@@ -3811,6 +3922,8 @@ static FluentCMS.Authorization.ContentAccess.operator !=(FluentCMS.Authorization
 static FluentCMS.Authorization.ContentAccess.operator ==(FluentCMS.Authorization.ContentAccess? left, FluentCMS.Authorization.ContentAccess? right) -> bool
 static FluentCMS.Authorization.ContentTypeAccess.operator !=(FluentCMS.Authorization.ContentTypeAccess? left, FluentCMS.Authorization.ContentTypeAccess? right) -> bool
 static FluentCMS.Authorization.ContentTypeAccess.operator ==(FluentCMS.Authorization.ContentTypeAccess? left, FluentCMS.Authorization.ContentTypeAccess? right) -> bool
+static FluentCMS.Authorization.DirectoryUser.operator !=(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
+static FluentCMS.Authorization.DirectoryUser.operator ==(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
 static FluentCMS.Authorization.Permission.IsValidName(string? name) -> bool
 static FluentCMS.Content.And.operator !=(FluentCMS.Content.And? left, FluentCMS.Content.And? right) -> bool
 static FluentCMS.Content.And.operator ==(FluentCMS.Content.And? left, FluentCMS.Content.And? right) -> bool
@@ -3895,6 +4008,8 @@ static FluentCMS.Events.CacheInvalidatedEvent.operator !=(FluentCMS.Events.Cache
 static FluentCMS.Events.CacheInvalidatedEvent.operator ==(FluentCMS.Events.CacheInvalidatedEvent? left, FluentCMS.Events.CacheInvalidatedEvent? right) -> bool
 static FluentCMS.Events.CmsEvent.operator !=(FluentCMS.Events.CmsEvent? left, FluentCMS.Events.CmsEvent? right) -> bool
 static FluentCMS.Events.CmsEvent.operator ==(FluentCMS.Events.CmsEvent? left, FluentCMS.Events.CmsEvent? right) -> bool
+static FluentCMS.Events.EntryAssignedEvent.operator !=(FluentCMS.Events.EntryAssignedEvent? left, FluentCMS.Events.EntryAssignedEvent? right) -> bool
+static FluentCMS.Events.EntryAssignedEvent.operator ==(FluentCMS.Events.EntryAssignedEvent? left, FluentCMS.Events.EntryAssignedEvent? right) -> bool
 static FluentCMS.Events.EntryDraftDiscardedEvent.operator !=(FluentCMS.Events.EntryDraftDiscardedEvent? left, FluentCMS.Events.EntryDraftDiscardedEvent? right) -> bool
 static FluentCMS.Events.EntryDraftDiscardedEvent.operator ==(FluentCMS.Events.EntryDraftDiscardedEvent? left, FluentCMS.Events.EntryDraftDiscardedEvent? right) -> bool
 static FluentCMS.Events.EntryDraftSavedEvent.operator !=(FluentCMS.Events.EntryDraftSavedEvent? left, FluentCMS.Events.EntryDraftSavedEvent? right) -> bool
@@ -3911,6 +4026,8 @@ static FluentCMS.Events.EntryScheduleCancelledEvent.operator !=(FluentCMS.Events
 static FluentCMS.Events.EntryScheduleCancelledEvent.operator ==(FluentCMS.Events.EntryScheduleCancelledEvent? left, FluentCMS.Events.EntryScheduleCancelledEvent? right) -> bool
 static FluentCMS.Events.EntryScheduledEvent.operator !=(FluentCMS.Events.EntryScheduledEvent? left, FluentCMS.Events.EntryScheduledEvent? right) -> bool
 static FluentCMS.Events.EntryScheduledEvent.operator ==(FluentCMS.Events.EntryScheduledEvent? left, FluentCMS.Events.EntryScheduledEvent? right) -> bool
+static FluentCMS.Events.EntryStageChangedEvent.operator !=(FluentCMS.Events.EntryStageChangedEvent? left, FluentCMS.Events.EntryStageChangedEvent? right) -> bool
+static FluentCMS.Events.EntryStageChangedEvent.operator ==(FluentCMS.Events.EntryStageChangedEvent? left, FluentCMS.Events.EntryStageChangedEvent? right) -> bool
 static FluentCMS.Events.EntryTrashedEvent.operator !=(FluentCMS.Events.EntryTrashedEvent? left, FluentCMS.Events.EntryTrashedEvent? right) -> bool
 static FluentCMS.Events.EntryTrashedEvent.operator ==(FluentCMS.Events.EntryTrashedEvent? left, FluentCMS.Events.EntryTrashedEvent? right) -> bool
 static FluentCMS.Events.EntryUnpublishedEvent.operator !=(FluentCMS.Events.EntryUnpublishedEvent? left, FluentCMS.Events.EntryUnpublishedEvent? right) -> bool
@@ -4067,6 +4184,14 @@ static FluentCMS.Providers.EmailMessage.operator !=(FluentCMS.Providers.EmailMes
 static FluentCMS.Providers.EmailMessage.operator ==(FluentCMS.Providers.EmailMessage? left, FluentCMS.Providers.EmailMessage? right) -> bool
 static FluentCMS.Providers.SearchRequest.operator !=(FluentCMS.Providers.SearchRequest? left, FluentCMS.Providers.SearchRequest? right) -> bool
 static FluentCMS.Providers.SearchRequest.operator ==(FluentCMS.Providers.SearchRequest? left, FluentCMS.Providers.SearchRequest? right) -> bool
+static FluentCMS.Publishing.PublishGateContext.operator !=(FluentCMS.Publishing.PublishGateContext? left, FluentCMS.Publishing.PublishGateContext? right) -> bool
+static FluentCMS.Publishing.PublishGateContext.operator ==(FluentCMS.Publishing.PublishGateContext? left, FluentCMS.Publishing.PublishGateContext? right) -> bool
+static FluentCMS.Publishing.PublishGateResult.Closed(string! code, string! message, string? bypassPermission = null) -> FluentCMS.Publishing.PublishGateResult!
+static FluentCMS.Publishing.PublishGateResult.Open.get -> FluentCMS.Publishing.PublishGateResult!
+static FluentCMS.Publishing.PublishGateResult.operator !=(FluentCMS.Publishing.PublishGateResult? left, FluentCMS.Publishing.PublishGateResult? right) -> bool
+static FluentCMS.Publishing.PublishGateResult.operator ==(FluentCMS.Publishing.PublishGateResult? left, FluentCMS.Publishing.PublishGateResult? right) -> bool
+static FluentCMS.Publishing.PublishOptions.operator !=(FluentCMS.Publishing.PublishOptions? left, FluentCMS.Publishing.PublishOptions? right) -> bool
+static FluentCMS.Publishing.PublishOptions.operator ==(FluentCMS.Publishing.PublishOptions? left, FluentCMS.Publishing.PublishOptions? right) -> bool
 static FluentCMS.Publishing.PublishPolicyAttribute.DefaultMaxVersions.get -> int
 static FluentCMS.Publishing.PublishPolicyAttribute.DefaultTrashRetentionDays.get -> int
 static FluentCMS.Publishing.PublishPolicyOptions.operator !=(FluentCMS.Publishing.PublishPolicyOptions? left, FluentCMS.Publishing.PublishPolicyOptions? right) -> bool

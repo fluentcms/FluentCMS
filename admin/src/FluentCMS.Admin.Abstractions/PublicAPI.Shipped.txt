@@ -163,6 +163,8 @@ FluentCMS.Admin.Api.ContentEntry.Id.get -> System.Guid
 FluentCMS.Admin.Api.ContentEntry.Id.init -> void
 FluentCMS.Admin.Api.ContentEntry.Locale.get -> string?
 FluentCMS.Admin.Api.ContentEntry.Locale.init -> void
+FluentCMS.Admin.Api.ContentEntry.PublishGate.get -> FluentCMS.Admin.Api.PublishGateInfo?
+FluentCMS.Admin.Api.ContentEntry.PublishGate.init -> void
 FluentCMS.Admin.Api.ContentEntry.PublishedAt.get -> System.DateTimeOffset?
 FluentCMS.Admin.Api.ContentEntry.PublishedAt.init -> void
 FluentCMS.Admin.Api.ContentEntry.ScheduledPublishAt.get -> System.DateTimeOffset?
@@ -364,6 +366,18 @@ FluentCMS.Admin.Api.PluginSiteInfo.SiteId.get -> System.Guid
 FluentCMS.Admin.Api.PluginSiteInfo.SiteId.init -> void
 FluentCMS.Admin.Api.PluginSiteInfo.Slug.get -> string!
 FluentCMS.Admin.Api.PluginSiteInfo.Slug.init -> void
+FluentCMS.Admin.Api.PublishGateInfo
+FluentCMS.Admin.Api.PublishGateInfo.<Clone>$() -> FluentCMS.Admin.Api.PublishGateInfo!
+FluentCMS.Admin.Api.PublishGateInfo.CanBypass.get -> bool
+FluentCMS.Admin.Api.PublishGateInfo.CanBypass.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.Code.get -> string?
+FluentCMS.Admin.Api.PublishGateInfo.Code.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.Equals(FluentCMS.Admin.Api.PublishGateInfo? other) -> bool
+FluentCMS.Admin.Api.PublishGateInfo.Message.get -> string?
+FluentCMS.Admin.Api.PublishGateInfo.Message.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.Open.get -> bool
+FluentCMS.Admin.Api.PublishGateInfo.Open.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.PublishGateInfo() -> void
 FluentCMS.Admin.Api.ReverseRelationDescription
 FluentCMS.Admin.Api.ReverseRelationDescription.<Clone>$() -> FluentCMS.Admin.Api.ReverseRelationDescription!
 FluentCMS.Admin.Api.ReverseRelationDescription.Equals(FluentCMS.Admin.Api.ReverseRelationDescription? other) -> bool
@@ -757,6 +771,20 @@ FluentCMS.Admin.Plugins.AdminManifestAction.Permission.get -> string?
 FluentCMS.Admin.Plugins.AdminManifestAction.Permission.init -> void
 FluentCMS.Admin.Plugins.AdminManifestAction.Type.get -> string!
 FluentCMS.Admin.Plugins.AdminManifestAction.Type.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.<Clone>$() -> FluentCMS.Admin.Plugins.AdminManifestEntryPanel!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AdminManifestEntryPanel() -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? other) -> bool
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name.get -> string!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission.get -> string?
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type.get -> string!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type.init -> void
 FluentCMS.Admin.Plugins.AdminManifestFieldAction
 FluentCMS.Admin.Plugins.AdminManifestFieldAction.<Clone>$() -> FluentCMS.Admin.Plugins.AdminManifestFieldAction!
 FluentCMS.Admin.Plugins.AdminManifestFieldAction.AdminManifestFieldAction() -> void
@@ -899,6 +927,8 @@ FluentCMS.Admin.Plugins.AdminPluginManifest.Assembly.get -> string!
 FluentCMS.Admin.Plugins.AdminPluginManifest.Assembly.init -> void
 FluentCMS.Admin.Plugins.AdminPluginManifest.BulkActions.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Admin.Plugins.AdminManifestAction!>!
 FluentCMS.Admin.Plugins.AdminPluginManifest.BulkActions.init -> void
+FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Admin.Plugins.AdminManifestEntryPanel!>!
+FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels.init -> void
 FluentCMS.Admin.Plugins.AdminPluginManifest.Equals(FluentCMS.Admin.Plugins.AdminPluginManifest? other) -> bool
 FluentCMS.Admin.Plugins.AdminPluginManifest.FieldActions.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Admin.Plugins.AdminManifestFieldAction!>!
 FluentCMS.Admin.Plugins.AdminPluginManifest.FieldActions.init -> void
@@ -955,6 +985,44 @@ FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Role.set -> void
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Size.get -> FluentCMS.Admin.Plugins.WidgetSize
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Size.set -> void
 FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Title.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelAttribute
+FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources.set -> void
+FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes.get -> string![]!
+FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes.set -> void
+FluentCMS.Admin.Plugins.EntryPanelAttribute.EntryPanelAttribute(string! name) -> void
+FluentCMS.Admin.Plugins.EntryPanelAttribute.Name.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission.get -> string?
+FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase
+FluentCMS.Admin.Plugins.EntryPanelBase.Changed.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Plugins.EntryPanelBase.Changed.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale.get -> string?
+FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.EntryId.get -> System.Guid
+FluentCMS.Admin.Plugins.EntryPanelBase.EntryId.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.EntryPanelBase() -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges.get -> bool
+FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.Status.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelBase.Status.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Plugins.EntryPanelSummary?>
+FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
+FluentCMS.Admin.Plugins.EntryPanelBase.Type.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.Version.get -> int
+FluentCMS.Admin.Plugins.EntryPanelBase.Version.set -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary
+FluentCMS.Admin.Plugins.EntryPanelSummary.<Clone>$() -> FluentCMS.Admin.Plugins.EntryPanelSummary!
+FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct(out string! Title, out string! Text) -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.EntryPanelSummary(string! Title, string! Text) -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(FluentCMS.Admin.Plugins.EntryPanelSummary? other) -> bool
+FluentCMS.Admin.Plugins.EntryPanelSummary.Icon.get -> string?
+FluentCMS.Admin.Plugins.EntryPanelSummary.Icon.init -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.Text.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelSummary.Text.init -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.Title.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelSummary.Title.init -> void
 FluentCMS.Admin.Plugins.FieldActionAttribute
 FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.get -> bool
 FluentCMS.Admin.Plugins.FieldActionAttribute.AllResources.set -> void
@@ -1064,6 +1132,9 @@ override FluentCMS.Admin.Api.PluginInfo.ToString() -> string!
 override FluentCMS.Admin.Api.PluginSiteInfo.Equals(object? obj) -> bool
 override FluentCMS.Admin.Api.PluginSiteInfo.GetHashCode() -> int
 override FluentCMS.Admin.Api.PluginSiteInfo.ToString() -> string!
+override FluentCMS.Admin.Api.PublishGateInfo.Equals(object? obj) -> bool
+override FluentCMS.Admin.Api.PublishGateInfo.GetHashCode() -> int
+override FluentCMS.Admin.Api.PublishGateInfo.ToString() -> string!
 override FluentCMS.Admin.Api.ReverseRelationDescription.Equals(object? obj) -> bool
 override FluentCMS.Admin.Api.ReverseRelationDescription.GetHashCode() -> int
 override FluentCMS.Admin.Api.ReverseRelationDescription.ToString() -> string!
@@ -1100,6 +1171,9 @@ override FluentCMS.Admin.Forms.FormDraftKey.ToString() -> string!
 override FluentCMS.Admin.Plugins.AdminManifestAction.Equals(object? obj) -> bool
 override FluentCMS.Admin.Plugins.AdminManifestAction.GetHashCode() -> int
 override FluentCMS.Admin.Plugins.AdminManifestAction.ToString() -> string!
+override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(object? obj) -> bool
+override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode() -> int
+override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString() -> string!
 override FluentCMS.Admin.Plugins.AdminManifestFieldAction.Equals(object? obj) -> bool
 override FluentCMS.Admin.Plugins.AdminManifestFieldAction.GetHashCode() -> int
 override FluentCMS.Admin.Plugins.AdminManifestFieldAction.ToString() -> string!
@@ -1124,6 +1198,9 @@ override FluentCMS.Admin.Plugins.AdminManifestWidget.ToString() -> string!
 override FluentCMS.Admin.Plugins.AdminPluginManifest.Equals(object? obj) -> bool
 override FluentCMS.Admin.Plugins.AdminPluginManifest.GetHashCode() -> int
 override FluentCMS.Admin.Plugins.AdminPluginManifest.ToString() -> string!
+override FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(object? obj) -> bool
+override FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode() -> int
+override FluentCMS.Admin.Plugins.EntryPanelSummary.ToString() -> string!
 static FluentCMS.Admin.Actions.FieldActionResult.Replace(System.Text.Json.Nodes.JsonNode? value) -> FluentCMS.Admin.Actions.FieldActionResult!
 static FluentCMS.Admin.Actions.FieldActionResult.ReplaceIn(string! locale, System.Text.Json.Nodes.JsonNode? value) -> FluentCMS.Admin.Actions.FieldActionResult!
 static FluentCMS.Admin.Actions.FieldActionResult.Unchanged.get -> FluentCMS.Admin.Actions.FieldActionResult!
@@ -1163,6 +1240,8 @@ static FluentCMS.Admin.Api.PluginInfo.operator !=(FluentCMS.Admin.Api.PluginInfo
 static FluentCMS.Admin.Api.PluginInfo.operator ==(FluentCMS.Admin.Api.PluginInfo? left, FluentCMS.Admin.Api.PluginInfo? right) -> bool
 static FluentCMS.Admin.Api.PluginSiteInfo.operator !=(FluentCMS.Admin.Api.PluginSiteInfo? left, FluentCMS.Admin.Api.PluginSiteInfo? right) -> bool
 static FluentCMS.Admin.Api.PluginSiteInfo.operator ==(FluentCMS.Admin.Api.PluginSiteInfo? left, FluentCMS.Admin.Api.PluginSiteInfo? right) -> bool
+static FluentCMS.Admin.Api.PublishGateInfo.operator !=(FluentCMS.Admin.Api.PublishGateInfo? left, FluentCMS.Admin.Api.PublishGateInfo? right) -> bool
+static FluentCMS.Admin.Api.PublishGateInfo.operator ==(FluentCMS.Admin.Api.PublishGateInfo? left, FluentCMS.Admin.Api.PublishGateInfo? right) -> bool
 static FluentCMS.Admin.Api.ReverseRelationDescription.operator !=(FluentCMS.Admin.Api.ReverseRelationDescription? left, FluentCMS.Admin.Api.ReverseRelationDescription? right) -> bool
 static FluentCMS.Admin.Api.ReverseRelationDescription.operator ==(FluentCMS.Admin.Api.ReverseRelationDescription? left, FluentCMS.Admin.Api.ReverseRelationDescription? right) -> bool
 static FluentCMS.Admin.Api.SchemaDescription.operator !=(FluentCMS.Admin.Api.SchemaDescription? left, FluentCMS.Admin.Api.SchemaDescription? right) -> bool
@@ -1188,6 +1267,8 @@ static FluentCMS.Admin.Forms.FormDraftKey.operator !=(FluentCMS.Admin.Forms.Form
 static FluentCMS.Admin.Forms.FormDraftKey.operator ==(FluentCMS.Admin.Forms.FormDraftKey? left, FluentCMS.Admin.Forms.FormDraftKey? right) -> bool
 static FluentCMS.Admin.Plugins.AdminManifestAction.operator !=(FluentCMS.Admin.Plugins.AdminManifestAction? left, FluentCMS.Admin.Plugins.AdminManifestAction? right) -> bool
 static FluentCMS.Admin.Plugins.AdminManifestAction.operator ==(FluentCMS.Admin.Plugins.AdminManifestAction? left, FluentCMS.Admin.Plugins.AdminManifestAction? right) -> bool
+static FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator !=(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? left, FluentCMS.Admin.Plugins.AdminManifestEntryPanel? right) -> bool
+static FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator ==(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? left, FluentCMS.Admin.Plugins.AdminManifestEntryPanel? right) -> bool
 static FluentCMS.Admin.Plugins.AdminManifestFieldAction.operator !=(FluentCMS.Admin.Plugins.AdminManifestFieldAction? left, FluentCMS.Admin.Plugins.AdminManifestFieldAction? right) -> bool
 static FluentCMS.Admin.Plugins.AdminManifestFieldAction.operator ==(FluentCMS.Admin.Plugins.AdminManifestFieldAction? left, FluentCMS.Admin.Plugins.AdminManifestFieldAction? right) -> bool
 static FluentCMS.Admin.Plugins.AdminManifestFieldComponent.operator !=(FluentCMS.Admin.Plugins.AdminManifestFieldComponent? left, FluentCMS.Admin.Plugins.AdminManifestFieldComponent? right) -> bool
@@ -1219,6 +1300,8 @@ static FluentCMS.Admin.Plugins.AdminPluginManifestJson.Manifests.get -> System.T
 static FluentCMS.Admin.Plugins.AdminPluginManifestJson.Read(string! json) -> FluentCMS.Admin.Plugins.AdminPluginManifest!
 static FluentCMS.Admin.Plugins.AdminPluginManifestJson.Write(FluentCMS.Admin.Plugins.AdminPluginManifest! manifest) -> string!
 static FluentCMS.Admin.Plugins.AdminVersionRange.TryParse(string? text, out FluentCMS.Admin.Plugins.AdminVersionRange? range) -> bool
+static FluentCMS.Admin.Plugins.EntryPanelSummary.operator !=(FluentCMS.Admin.Plugins.EntryPanelSummary? left, FluentCMS.Admin.Plugins.EntryPanelSummary? right) -> bool
+static FluentCMS.Admin.Plugins.EntryPanelSummary.operator ==(FluentCMS.Admin.Plugins.EntryPanelSummary? left, FluentCMS.Admin.Plugins.EntryPanelSummary? right) -> bool
 virtual FluentCMS.Admin.Actions.AdminActionBase.Icon.get -> string?
 virtual FluentCMS.Admin.Actions.BulkActionBase.ConfirmationText(FluentCMS.Admin.Actions.BulkActionContext! context) -> string?
 virtual FluentCMS.Admin.Actions.FieldActionBase.AppliesToAsync(FluentCMS.Admin.Actions.FieldActionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
