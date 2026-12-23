@@ -101,6 +101,28 @@
 Classes
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Publishing.PublishGateClosedException.html">PublishGateClosedException</a></dt>
+      <dd><p>Thrown when an <a class="xref" href="FluentCMS.Publishing.IPublishGate.html">IPublishGate</a> is closed for a publish or a schedule of one, and the principal did not ask to
+bypass it or may not. Nothing is written, and the HTTP layer maps the exception to a 409 problem details response with the
+code <code>FCMS2413</code>, the message, and the code of the gate in <code>errors</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Publishing.PublishGateContext.html">PublishGateContext</a></dt>
+      <dd><p>What an <a class="xref" href="FluentCMS.Publishing.IPublishGate.html">IPublishGate</a> is asked about: one version of the draft of one locale of an entry.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Publishing.PublishGateResult.html">PublishGateResult</a></dt>
+      <dd><p>The answer of an <a class="xref" href="FluentCMS.Publishing.IPublishGate.html">IPublishGate</a>: <a class="xref" href="FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Open">Open</a>, or one made with <a class="xref" href="FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Closed_System_String_System_String_System_String_">Closed(string, string, string?)</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Publishing.PublishOptions.html">PublishOptions</a></dt>
+      <dd><p>Which locale of an entry a publish acts on, the version that was reviewed, and whether it goes past a closed <a class="xref" href="FluentCMS.Publishing.IPublishGate.html">IPublishGate</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Publishing.PublishPolicyAttribute.html">PublishPolicyAttribute</a></dt>
       <dd><p>Sets how entries of a content type are published, how many of their versions are kept and how long the trash holds them.</p>
 </dd>
@@ -148,12 +170,29 @@ made with <a class="xref" href="FluentCMS.Publishing.ScheduleRequest.html#Fluent
       <dd><p>One save of an entry in one locale. The values are read with <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_GetVersionAsync_System_String_System_Guid_System_Int32_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_">GetVersionAsync(string, Guid, int, LocaleOptions?, CancellationToken)</a>.</p>
 </dd>
     </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Publishing.IPublishGate.html">IPublishGate</a></dt>
+      <dd><p>Decides whether a draft may be published, such as only after a review. Every registered gate is asked, in the order of
+registration, wherever an entry can be published: a publish, each item of a bulk publish, a schedule of a publish when it
+is made or moved, and the job that runs it. A closed gate refuses the publish with <a class="xref" href="FluentCMS.Publishing.PublishGateClosedException.html">PublishGateClosedException</a>.
+It is not asked for an unpublish, a discard, a restore, a delete or an import. The Management read of one entry asks too, to
+tell the caller whether a publish would be let through.</p>
+</dd>
+    </dl>
     <h3 id="enums">
 Enums
 </h3>
     <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Publishing.EntryStatus.html">EntryStatus</a></dt>
       <dd><p>The publishing state of an entry in one locale.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Publishing.PublishGateOperation.html">PublishGateOperation</a></dt>
+      <dd><p>What asks an <a class="xref" href="FluentCMS.Publishing.IPublishGate.html">IPublishGate</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">

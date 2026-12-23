@@ -143,7 +143,7 @@ The shared tools take a `type`:
 
 The input schema of a write tool is generated from the schema as the caller may read it. `fields` holds the fields the caller may write, each as its field type describes it for the OpenAPI document, so the lengths, ranges and patterns, the options of a select, the ids of a relation, and the components and blocks (under `$defs`) follow the schema. A field the caller may not read or write, a hidden one and a read-only one are left out. A required field is marked in its description and not in `required`, since a draft may leave it out. The server does not check the arguments against the schema: the service validates them.
 
-The answers are the JSON of the Management API: an entry, `{ "items", "total", "page", "pageSize", "nextCursor" }` for a list, with `"searchTruncated": true` when its search `q` reached the most matches the search index gives, `{ "entry", "warnings" }` for a publish, the schedule for `schedule`, and `{ "type", "id", "deleted" }` for a delete that ran. A validation failure is an error result with its code and each error by field path.
+The answers are the JSON of the Management API: an entry, without the `publishGate` that its read of one draft adds, `{ "items", "total", "page", "pageSize", "nextCursor" }` for a list, with `"searchTruncated": true` when its search `q` reached the most matches the search index gives, `{ "entry", "warnings" }` for a publish, the schedule for `schedule`, and `{ "type", "id", "deleted" }` for a delete that ran. A validation failure is an error result with its code and each error by field path.
 
 Which types the tools reach is set in `FluentCms:Mcp`:
 

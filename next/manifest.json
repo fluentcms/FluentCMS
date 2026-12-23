@@ -5717,6 +5717,90 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Publishing.IPublishGate.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Publishing.IPublishGate.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Publishing.IPublishGate",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Publishing.IPublishGate.yml\" sourcestartlinenumber=\"1\">Decides whether a draft may be published, such as only after a review. Every registered gate is asked, in the order of\nregistration, wherever an entry can be published: a publish, each item of a bulk publish, a schedule of a publish when it\nis made or moved, and the job that runs it. A closed gate refuses the publish with <xref href=\"FluentCMS.Publishing.PublishGateClosedException\" data-throw-if-not-resolved=\"false\"></xref>.\nIt is not asked for an unpublish, a discard, a restore, a delete or an import. The Management read of one entry asks too, to\ntell the caller whether a publish would be let through.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Publishing.PublishGateClosedException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Publishing.PublishGateClosedException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Publishing.PublishGateClosedException",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Publishing.PublishGateClosedException.yml\" sourcestartlinenumber=\"1\">Thrown when an <xref href=\"FluentCMS.Publishing.IPublishGate\" data-throw-if-not-resolved=\"false\"></xref> is closed for a publish or a schedule of one, and the principal did not ask to\nbypass it or may not. Nothing is written, and the HTTP layer maps the exception to a 409 problem details response with the\ncode <code>FCMS2413</code>, the message, and the code of the gate in <code>errors</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Publishing.PublishGateContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Publishing.PublishGateContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Publishing.PublishGateContext",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Publishing.PublishGateContext.yml\" sourcestartlinenumber=\"1\">What an <xref href=\"FluentCMS.Publishing.IPublishGate\" data-throw-if-not-resolved=\"false\"></xref> is asked about: one version of the draft of one locale of an entry.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Publishing.PublishGateOperation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Publishing.PublishGateOperation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Publishing.PublishGateOperation",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Publishing.PublishGateOperation.yml\" sourcestartlinenumber=\"1\">What asks an <xref href=\"FluentCMS.Publishing.IPublishGate\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Publishing.PublishGateResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Publishing.PublishGateResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Publishing.PublishGateResult",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Publishing.PublishGateResult.yml\" sourcestartlinenumber=\"1\">The answer of an <xref href=\"FluentCMS.Publishing.IPublishGate\" data-throw-if-not-resolved=\"false\"></xref>: <xref href=\"FluentCMS.Publishing.PublishGateResult.Open\" data-throw-if-not-resolved=\"false\"></xref>, or one made with <xref href=\"FluentCMS.Publishing.PublishGateResult.Closed(System.String%2cSystem.String%2cSystem.String)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Publishing.PublishOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Publishing.PublishOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Publishing.PublishOptions",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Publishing.PublishOptions.yml\" sourcestartlinenumber=\"1\">Which locale of an entry a publish acts on, the version that was reviewed, and whether it goes past a closed <xref href=\"FluentCMS.Publishing.IPublishGate\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Publishing.PublishPolicyAttribute.yml",
       "output": {
         ".html": {

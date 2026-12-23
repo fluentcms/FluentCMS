@@ -17337,6 +17337,18 @@ references:
   fullName.vb: FluentCMS.Content.BulkRequest.New
   nameWithType: BulkRequest.BulkRequest
   nameWithType.vb: BulkRequest.New
+- uid: FluentCMS.Content.BulkRequest.BypassGate
+  name: BypassGate
+  href: api/FluentCMS.Content.BulkRequest.html#FluentCMS_Content_BulkRequest_BypassGate
+  commentId: P:FluentCMS.Content.BulkRequest.BypassGate
+  fullName: FluentCMS.Content.BulkRequest.BypassGate
+  nameWithType: BulkRequest.BypassGate
+- uid: FluentCMS.Content.BulkRequest.BypassGate*
+  name: BypassGate
+  href: api/FluentCMS.Content.BulkRequest.html#FluentCMS_Content_BulkRequest_BypassGate_
+  commentId: Overload:FluentCMS.Content.BulkRequest.BypassGate
+  fullName: FluentCMS.Content.BulkRequest.BypassGate
+  nameWithType: BulkRequest.BypassGate
 - uid: FluentCMS.Content.BulkRequest.Cap
   name: Cap
   href: api/FluentCMS.Content.BulkRequest.html#FluentCMS_Content_BulkRequest_Cap
@@ -19608,6 +19620,15 @@ references:
   fullName.vb: FluentCMS.Content.IContentService.PublishAsync(String, System.Guid, FluentCMS.Content.LocaleWriteOptions, System.Threading.CancellationToken)
   nameWithType: IContentService.PublishAsync(string, Guid, LocaleWriteOptions?, CancellationToken)
   nameWithType.vb: IContentService.PublishAsync(String, Guid, LocaleWriteOptions, CancellationToken)
+- uid: FluentCMS.Content.IContentService.PublishAsync(System.String,System.Guid,FluentCMS.Publishing.PublishOptions,System.Threading.CancellationToken)
+  name: PublishAsync(string, Guid, PublishOptions, CancellationToken)
+  href: api/FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_PublishAsync_System_String_System_Guid_FluentCMS_Publishing_PublishOptions_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Content.IContentService.PublishAsync(System.String,System.Guid,FluentCMS.Publishing.PublishOptions,System.Threading.CancellationToken)
+  name.vb: PublishAsync(String, Guid, PublishOptions, CancellationToken)
+  fullName: FluentCMS.Content.IContentService.PublishAsync(string, System.Guid, FluentCMS.Publishing.PublishOptions, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Content.IContentService.PublishAsync(String, System.Guid, FluentCMS.Publishing.PublishOptions, System.Threading.CancellationToken)
+  nameWithType: IContentService.PublishAsync(string, Guid, PublishOptions, CancellationToken)
+  nameWithType.vb: IContentService.PublishAsync(String, Guid, PublishOptions, CancellationToken)
 - uid: FluentCMS.Content.IContentService.PublishAsync*
   name: PublishAsync
   href: api/FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_PublishAsync_
@@ -19961,6 +19982,14 @@ references:
   fullName.vb: FluentCMS.Content.IContentService(Of T).PublishAsync(System.Guid, FluentCMS.Content.LocaleWriteOptions, System.Threading.CancellationToken)
   nameWithType: IContentService<T>.PublishAsync(Guid, LocaleWriteOptions?, CancellationToken)
   nameWithType.vb: IContentService(Of T).PublishAsync(Guid, LocaleWriteOptions, CancellationToken)
+- uid: FluentCMS.Content.IContentService`1.PublishAsync(System.Guid,FluentCMS.Publishing.PublishOptions,System.Threading.CancellationToken)
+  name: PublishAsync(Guid, PublishOptions, CancellationToken)
+  href: api/FluentCMS.Content.IContentService-1.html#FluentCMS_Content_IContentService_1_PublishAsync_System_Guid_FluentCMS_Publishing_PublishOptions_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Content.IContentService`1.PublishAsync(System.Guid,FluentCMS.Publishing.PublishOptions,System.Threading.CancellationToken)
+  fullName: FluentCMS.Content.IContentService<T>.PublishAsync(System.Guid, FluentCMS.Publishing.PublishOptions, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Content.IContentService(Of T).PublishAsync(System.Guid, FluentCMS.Publishing.PublishOptions, System.Threading.CancellationToken)
+  nameWithType: IContentService<T>.PublishAsync(Guid, PublishOptions, CancellationToken)
+  nameWithType.vb: IContentService(Of T).PublishAsync(Guid, PublishOptions, CancellationToken)
 - uid: FluentCMS.Content.IContentService`1.PublishAsync*
   name: PublishAsync
   href: api/FluentCMS.Content.IContentService-1.html#FluentCMS_Content_IContentService_1_PublishAsync_
@@ -27548,6 +27577,18 @@ references:
   commentId: Overload:FluentCMS.Events.EntryPublishedEvent.Equals
   fullName: FluentCMS.Events.EntryPublishedEvent.Equals
   nameWithType: EntryPublishedEvent.Equals
+- uid: FluentCMS.Events.EntryPublishedEvent.GateBypassed
+  name: GateBypassed
+  href: api/FluentCMS.Events.EntryPublishedEvent.html#FluentCMS_Events_EntryPublishedEvent_GateBypassed
+  commentId: P:FluentCMS.Events.EntryPublishedEvent.GateBypassed
+  fullName: FluentCMS.Events.EntryPublishedEvent.GateBypassed
+  nameWithType: EntryPublishedEvent.GateBypassed
+- uid: FluentCMS.Events.EntryPublishedEvent.GateBypassed*
+  name: GateBypassed
+  href: api/FluentCMS.Events.EntryPublishedEvent.html#FluentCMS_Events_EntryPublishedEvent_GateBypassed_
+  commentId: Overload:FluentCMS.Events.EntryPublishedEvent.GateBypassed
+  fullName: FluentCMS.Events.EntryPublishedEvent.GateBypassed
+  nameWithType: EntryPublishedEvent.GateBypassed
 - uid: FluentCMS.Events.EntryPublishedEvent.GetHashCode
   name: GetHashCode()
   href: api/FluentCMS.Events.EntryPublishedEvent.html#FluentCMS_Events_EntryPublishedEvent_GetHashCode
@@ -45224,6 +45265,606 @@ references:
   commentId: F:FluentCMS.Publishing.EntryStatus.Unpublished
   fullName: FluentCMS.Publishing.EntryStatus.Unpublished
   nameWithType: EntryStatus.Unpublished
+- uid: FluentCMS.Publishing.IPublishGate
+  name: IPublishGate
+  href: api/FluentCMS.Publishing.IPublishGate.html
+  commentId: T:FluentCMS.Publishing.IPublishGate
+  fullName: FluentCMS.Publishing.IPublishGate
+  nameWithType: IPublishGate
+- uid: FluentCMS.Publishing.IPublishGate.CheckAsync(FluentCMS.Publishing.PublishGateContext,System.Threading.CancellationToken)
+  name: CheckAsync(PublishGateContext, CancellationToken)
+  href: api/FluentCMS.Publishing.IPublishGate.html#FluentCMS_Publishing_IPublishGate_CheckAsync_FluentCMS_Publishing_PublishGateContext_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Publishing.IPublishGate.CheckAsync(FluentCMS.Publishing.PublishGateContext,System.Threading.CancellationToken)
+  fullName: FluentCMS.Publishing.IPublishGate.CheckAsync(FluentCMS.Publishing.PublishGateContext, System.Threading.CancellationToken)
+  nameWithType: IPublishGate.CheckAsync(PublishGateContext, CancellationToken)
+- uid: FluentCMS.Publishing.IPublishGate.CheckAsync*
+  name: CheckAsync
+  href: api/FluentCMS.Publishing.IPublishGate.html#FluentCMS_Publishing_IPublishGate_CheckAsync_
+  commentId: Overload:FluentCMS.Publishing.IPublishGate.CheckAsync
+  fullName: FluentCMS.Publishing.IPublishGate.CheckAsync
+  nameWithType: IPublishGate.CheckAsync
+- uid: FluentCMS.Publishing.PublishGateClosedException
+  name: PublishGateClosedException
+  href: api/FluentCMS.Publishing.PublishGateClosedException.html
+  commentId: T:FluentCMS.Publishing.PublishGateClosedException
+  fullName: FluentCMS.Publishing.PublishGateClosedException
+  nameWithType: PublishGateClosedException
+- uid: FluentCMS.Publishing.PublishGateClosedException.#ctor(System.String,System.String)
+  name: PublishGateClosedException(string, string)
+  href: api/FluentCMS.Publishing.PublishGateClosedException.html#FluentCMS_Publishing_PublishGateClosedException__ctor_System_String_System_String_
+  commentId: M:FluentCMS.Publishing.PublishGateClosedException.#ctor(System.String,System.String)
+  name.vb: New(String, String)
+  fullName: FluentCMS.Publishing.PublishGateClosedException.PublishGateClosedException(string, string)
+  fullName.vb: FluentCMS.Publishing.PublishGateClosedException.New(String, String)
+  nameWithType: PublishGateClosedException.PublishGateClosedException(string, string)
+  nameWithType.vb: PublishGateClosedException.New(String, String)
+- uid: FluentCMS.Publishing.PublishGateClosedException.#ctor*
+  name: PublishGateClosedException
+  href: api/FluentCMS.Publishing.PublishGateClosedException.html#FluentCMS_Publishing_PublishGateClosedException__ctor_
+  commentId: Overload:FluentCMS.Publishing.PublishGateClosedException.#ctor
+  name.vb: New
+  fullName: FluentCMS.Publishing.PublishGateClosedException.PublishGateClosedException
+  fullName.vb: FluentCMS.Publishing.PublishGateClosedException.New
+  nameWithType: PublishGateClosedException.PublishGateClosedException
+  nameWithType.vb: PublishGateClosedException.New
+- uid: FluentCMS.Publishing.PublishGateClosedException.GateCode
+  name: GateCode
+  href: api/FluentCMS.Publishing.PublishGateClosedException.html#FluentCMS_Publishing_PublishGateClosedException_GateCode
+  commentId: P:FluentCMS.Publishing.PublishGateClosedException.GateCode
+  fullName: FluentCMS.Publishing.PublishGateClosedException.GateCode
+  nameWithType: PublishGateClosedException.GateCode
+- uid: FluentCMS.Publishing.PublishGateClosedException.GateCode*
+  name: GateCode
+  href: api/FluentCMS.Publishing.PublishGateClosedException.html#FluentCMS_Publishing_PublishGateClosedException_GateCode_
+  commentId: Overload:FluentCMS.Publishing.PublishGateClosedException.GateCode
+  fullName: FluentCMS.Publishing.PublishGateClosedException.GateCode
+  nameWithType: PublishGateClosedException.GateCode
+- uid: FluentCMS.Publishing.PublishGateContext
+  name: PublishGateContext
+  href: api/FluentCMS.Publishing.PublishGateContext.html
+  commentId: T:FluentCMS.Publishing.PublishGateContext
+  fullName: FluentCMS.Publishing.PublishGateContext
+  nameWithType: PublishGateContext
+- uid: FluentCMS.Publishing.PublishGateContext.#ctor(System.String,System.Guid,System.String,FluentCMS.Sites.SiteId,System.Int32,FluentCMS.Publishing.PublishGateOperation,FluentCMS.Content.OperationContext)
+  name: PublishGateContext(string, Guid, string, SiteId, int, PublishGateOperation, OperationContext)
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext__ctor_System_String_System_Guid_System_String_FluentCMS_Sites_SiteId_System_Int32_FluentCMS_Publishing_PublishGateOperation_FluentCMS_Content_OperationContext_
+  commentId: M:FluentCMS.Publishing.PublishGateContext.#ctor(System.String,System.Guid,System.String,FluentCMS.Sites.SiteId,System.Int32,FluentCMS.Publishing.PublishGateOperation,FluentCMS.Content.OperationContext)
+  name.vb: New(String, Guid, String, SiteId, Integer, PublishGateOperation, OperationContext)
+  fullName: FluentCMS.Publishing.PublishGateContext.PublishGateContext(string, System.Guid, string, FluentCMS.Sites.SiteId, int, FluentCMS.Publishing.PublishGateOperation, FluentCMS.Content.OperationContext)
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.New(String, System.Guid, String, FluentCMS.Sites.SiteId, Integer, FluentCMS.Publishing.PublishGateOperation, FluentCMS.Content.OperationContext)
+  nameWithType: PublishGateContext.PublishGateContext(string, Guid, string, SiteId, int, PublishGateOperation, OperationContext)
+  nameWithType.vb: PublishGateContext.New(String, Guid, String, SiteId, Integer, PublishGateOperation, OperationContext)
+- uid: FluentCMS.Publishing.PublishGateContext.#ctor*
+  name: PublishGateContext
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext__ctor_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.#ctor
+  name.vb: New
+  fullName: FluentCMS.Publishing.PublishGateContext.PublishGateContext
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.New
+  nameWithType: PublishGateContext.PublishGateContext
+  nameWithType.vb: PublishGateContext.New
+- uid: FluentCMS.Publishing.PublishGateContext.Deconstruct(System.String@,System.Guid@,System.String@,FluentCMS.Sites.SiteId@,System.Int32@,FluentCMS.Publishing.PublishGateOperation@,FluentCMS.Content.OperationContext@)
+  name: Deconstruct(out string, out Guid, out string, out SiteId, out int, out PublishGateOperation, out OperationContext)
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Deconstruct_System_String__System_Guid__System_String__FluentCMS_Sites_SiteId__System_Int32__FluentCMS_Publishing_PublishGateOperation__FluentCMS_Content_OperationContext__
+  commentId: M:FluentCMS.Publishing.PublishGateContext.Deconstruct(System.String@,System.Guid@,System.String@,FluentCMS.Sites.SiteId@,System.Int32@,FluentCMS.Publishing.PublishGateOperation@,FluentCMS.Content.OperationContext@)
+  name.vb: Deconstruct(String, Guid, String, SiteId, Integer, PublishGateOperation, OperationContext)
+  fullName: FluentCMS.Publishing.PublishGateContext.Deconstruct(out string, out System.Guid, out string, out FluentCMS.Sites.SiteId, out int, out FluentCMS.Publishing.PublishGateOperation, out FluentCMS.Content.OperationContext)
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.Deconstruct(String, System.Guid, String, FluentCMS.Sites.SiteId, Integer, FluentCMS.Publishing.PublishGateOperation, FluentCMS.Content.OperationContext)
+  nameWithType: PublishGateContext.Deconstruct(out string, out Guid, out string, out SiteId, out int, out PublishGateOperation, out OperationContext)
+  nameWithType.vb: PublishGateContext.Deconstruct(String, Guid, String, SiteId, Integer, PublishGateOperation, OperationContext)
+- uid: FluentCMS.Publishing.PublishGateContext.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Deconstruct_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Deconstruct
+  fullName: FluentCMS.Publishing.PublishGateContext.Deconstruct
+  nameWithType: PublishGateContext.Deconstruct
+- uid: FluentCMS.Publishing.PublishGateContext.EntryId
+  name: EntryId
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_EntryId
+  commentId: P:FluentCMS.Publishing.PublishGateContext.EntryId
+  fullName: FluentCMS.Publishing.PublishGateContext.EntryId
+  nameWithType: PublishGateContext.EntryId
+- uid: FluentCMS.Publishing.PublishGateContext.EntryId*
+  name: EntryId
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_EntryId_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.EntryId
+  fullName: FluentCMS.Publishing.PublishGateContext.EntryId
+  nameWithType: PublishGateContext.EntryId
+- uid: FluentCMS.Publishing.PublishGateContext.Equals(FluentCMS.Publishing.PublishGateContext)
+  name: Equals(PublishGateContext?)
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Equals_FluentCMS_Publishing_PublishGateContext_
+  commentId: M:FluentCMS.Publishing.PublishGateContext.Equals(FluentCMS.Publishing.PublishGateContext)
+  name.vb: Equals(PublishGateContext)
+  fullName: FluentCMS.Publishing.PublishGateContext.Equals(FluentCMS.Publishing.PublishGateContext?)
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.Equals(FluentCMS.Publishing.PublishGateContext)
+  nameWithType: PublishGateContext.Equals(PublishGateContext?)
+  nameWithType.vb: PublishGateContext.Equals(PublishGateContext)
+- uid: FluentCMS.Publishing.PublishGateContext.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Equals_System_Object_
+  commentId: M:FluentCMS.Publishing.PublishGateContext.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Publishing.PublishGateContext.Equals(object?)
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.Equals(Object)
+  nameWithType: PublishGateContext.Equals(object?)
+  nameWithType.vb: PublishGateContext.Equals(Object)
+- uid: FluentCMS.Publishing.PublishGateContext.Equals*
+  name: Equals
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Equals_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Equals
+  fullName: FluentCMS.Publishing.PublishGateContext.Equals
+  nameWithType: PublishGateContext.Equals
+- uid: FluentCMS.Publishing.PublishGateContext.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_GetHashCode
+  commentId: M:FluentCMS.Publishing.PublishGateContext.GetHashCode
+  fullName: FluentCMS.Publishing.PublishGateContext.GetHashCode()
+  nameWithType: PublishGateContext.GetHashCode()
+- uid: FluentCMS.Publishing.PublishGateContext.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_GetHashCode_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.GetHashCode
+  fullName: FluentCMS.Publishing.PublishGateContext.GetHashCode
+  nameWithType: PublishGateContext.GetHashCode
+- uid: FluentCMS.Publishing.PublishGateContext.Kind
+  name: Kind
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Kind
+  commentId: P:FluentCMS.Publishing.PublishGateContext.Kind
+  fullName: FluentCMS.Publishing.PublishGateContext.Kind
+  nameWithType: PublishGateContext.Kind
+- uid: FluentCMS.Publishing.PublishGateContext.Kind*
+  name: Kind
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Kind_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Kind
+  fullName: FluentCMS.Publishing.PublishGateContext.Kind
+  nameWithType: PublishGateContext.Kind
+- uid: FluentCMS.Publishing.PublishGateContext.Locale
+  name: Locale
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Locale
+  commentId: P:FluentCMS.Publishing.PublishGateContext.Locale
+  fullName: FluentCMS.Publishing.PublishGateContext.Locale
+  nameWithType: PublishGateContext.Locale
+- uid: FluentCMS.Publishing.PublishGateContext.Locale*
+  name: Locale
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Locale_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Locale
+  fullName: FluentCMS.Publishing.PublishGateContext.Locale
+  nameWithType: PublishGateContext.Locale
+- uid: FluentCMS.Publishing.PublishGateContext.Operation
+  name: Operation
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Operation
+  commentId: P:FluentCMS.Publishing.PublishGateContext.Operation
+  fullName: FluentCMS.Publishing.PublishGateContext.Operation
+  nameWithType: PublishGateContext.Operation
+- uid: FluentCMS.Publishing.PublishGateContext.Operation*
+  name: Operation
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Operation_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Operation
+  fullName: FluentCMS.Publishing.PublishGateContext.Operation
+  nameWithType: PublishGateContext.Operation
+- uid: FluentCMS.Publishing.PublishGateContext.Site
+  name: Site
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Site
+  commentId: P:FluentCMS.Publishing.PublishGateContext.Site
+  fullName: FluentCMS.Publishing.PublishGateContext.Site
+  nameWithType: PublishGateContext.Site
+- uid: FluentCMS.Publishing.PublishGateContext.Site*
+  name: Site
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Site_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Site
+  fullName: FluentCMS.Publishing.PublishGateContext.Site
+  nameWithType: PublishGateContext.Site
+- uid: FluentCMS.Publishing.PublishGateContext.ToString
+  name: ToString()
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_ToString
+  commentId: M:FluentCMS.Publishing.PublishGateContext.ToString
+  fullName: FluentCMS.Publishing.PublishGateContext.ToString()
+  nameWithType: PublishGateContext.ToString()
+- uid: FluentCMS.Publishing.PublishGateContext.ToString*
+  name: ToString
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_ToString_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.ToString
+  fullName: FluentCMS.Publishing.PublishGateContext.ToString
+  nameWithType: PublishGateContext.ToString
+- uid: FluentCMS.Publishing.PublishGateContext.Type
+  name: Type
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Type
+  commentId: P:FluentCMS.Publishing.PublishGateContext.Type
+  fullName: FluentCMS.Publishing.PublishGateContext.Type
+  nameWithType: PublishGateContext.Type
+- uid: FluentCMS.Publishing.PublishGateContext.Type*
+  name: Type
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Type_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Type
+  fullName: FluentCMS.Publishing.PublishGateContext.Type
+  nameWithType: PublishGateContext.Type
+- uid: FluentCMS.Publishing.PublishGateContext.Version
+  name: Version
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Version
+  commentId: P:FluentCMS.Publishing.PublishGateContext.Version
+  fullName: FluentCMS.Publishing.PublishGateContext.Version
+  nameWithType: PublishGateContext.Version
+- uid: FluentCMS.Publishing.PublishGateContext.Version*
+  name: Version
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_Version_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.Version
+  fullName: FluentCMS.Publishing.PublishGateContext.Version
+  nameWithType: PublishGateContext.Version
+- uid: FluentCMS.Publishing.PublishGateContext.op_Equality(FluentCMS.Publishing.PublishGateContext,FluentCMS.Publishing.PublishGateContext)
+  name: operator ==(PublishGateContext?, PublishGateContext?)
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_op_Equality_FluentCMS_Publishing_PublishGateContext_FluentCMS_Publishing_PublishGateContext_
+  commentId: M:FluentCMS.Publishing.PublishGateContext.op_Equality(FluentCMS.Publishing.PublishGateContext,FluentCMS.Publishing.PublishGateContext)
+  name.vb: =(PublishGateContext, PublishGateContext)
+  fullName: FluentCMS.Publishing.PublishGateContext.operator ==(FluentCMS.Publishing.PublishGateContext?, FluentCMS.Publishing.PublishGateContext?)
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.=(FluentCMS.Publishing.PublishGateContext, FluentCMS.Publishing.PublishGateContext)
+  nameWithType: PublishGateContext.operator ==(PublishGateContext?, PublishGateContext?)
+  nameWithType.vb: PublishGateContext.=(PublishGateContext, PublishGateContext)
+- uid: FluentCMS.Publishing.PublishGateContext.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_op_Equality_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Publishing.PublishGateContext.operator ==
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.=
+  nameWithType: PublishGateContext.operator ==
+  nameWithType.vb: PublishGateContext.=
+- uid: FluentCMS.Publishing.PublishGateContext.op_Inequality(FluentCMS.Publishing.PublishGateContext,FluentCMS.Publishing.PublishGateContext)
+  name: operator !=(PublishGateContext?, PublishGateContext?)
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_op_Inequality_FluentCMS_Publishing_PublishGateContext_FluentCMS_Publishing_PublishGateContext_
+  commentId: M:FluentCMS.Publishing.PublishGateContext.op_Inequality(FluentCMS.Publishing.PublishGateContext,FluentCMS.Publishing.PublishGateContext)
+  name.vb: <>(PublishGateContext, PublishGateContext)
+  fullName: FluentCMS.Publishing.PublishGateContext.operator !=(FluentCMS.Publishing.PublishGateContext?, FluentCMS.Publishing.PublishGateContext?)
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.<>(FluentCMS.Publishing.PublishGateContext, FluentCMS.Publishing.PublishGateContext)
+  nameWithType: PublishGateContext.operator !=(PublishGateContext?, PublishGateContext?)
+  nameWithType.vb: PublishGateContext.<>(PublishGateContext, PublishGateContext)
+- uid: FluentCMS.Publishing.PublishGateContext.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Publishing.PublishGateContext.html#FluentCMS_Publishing_PublishGateContext_op_Inequality_
+  commentId: Overload:FluentCMS.Publishing.PublishGateContext.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Publishing.PublishGateContext.operator !=
+  fullName.vb: FluentCMS.Publishing.PublishGateContext.<>
+  nameWithType: PublishGateContext.operator !=
+  nameWithType.vb: PublishGateContext.<>
+- uid: FluentCMS.Publishing.PublishGateOperation
+  name: PublishGateOperation
+  href: api/FluentCMS.Publishing.PublishGateOperation.html
+  commentId: T:FluentCMS.Publishing.PublishGateOperation
+  fullName: FluentCMS.Publishing.PublishGateOperation
+  nameWithType: PublishGateOperation
+- uid: FluentCMS.Publishing.PublishGateOperation.Bulk
+  name: Bulk
+  href: api/FluentCMS.Publishing.PublishGateOperation.html#FluentCMS_Publishing_PublishGateOperation_Bulk
+  commentId: F:FluentCMS.Publishing.PublishGateOperation.Bulk
+  fullName: FluentCMS.Publishing.PublishGateOperation.Bulk
+  nameWithType: PublishGateOperation.Bulk
+- uid: FluentCMS.Publishing.PublishGateOperation.Publish
+  name: Publish
+  href: api/FluentCMS.Publishing.PublishGateOperation.html#FluentCMS_Publishing_PublishGateOperation_Publish
+  commentId: F:FluentCMS.Publishing.PublishGateOperation.Publish
+  fullName: FluentCMS.Publishing.PublishGateOperation.Publish
+  nameWithType: PublishGateOperation.Publish
+- uid: FluentCMS.Publishing.PublishGateOperation.Schedule
+  name: Schedule
+  href: api/FluentCMS.Publishing.PublishGateOperation.html#FluentCMS_Publishing_PublishGateOperation_Schedule
+  commentId: F:FluentCMS.Publishing.PublishGateOperation.Schedule
+  fullName: FluentCMS.Publishing.PublishGateOperation.Schedule
+  nameWithType: PublishGateOperation.Schedule
+- uid: FluentCMS.Publishing.PublishGateOperation.ScheduledRun
+  name: ScheduledRun
+  href: api/FluentCMS.Publishing.PublishGateOperation.html#FluentCMS_Publishing_PublishGateOperation_ScheduledRun
+  commentId: F:FluentCMS.Publishing.PublishGateOperation.ScheduledRun
+  fullName: FluentCMS.Publishing.PublishGateOperation.ScheduledRun
+  nameWithType: PublishGateOperation.ScheduledRun
+- uid: FluentCMS.Publishing.PublishGateResult
+  name: PublishGateResult
+  href: api/FluentCMS.Publishing.PublishGateResult.html
+  commentId: T:FluentCMS.Publishing.PublishGateResult
+  fullName: FluentCMS.Publishing.PublishGateResult
+  nameWithType: PublishGateResult
+- uid: FluentCMS.Publishing.PublishGateResult.BypassPermission
+  name: BypassPermission
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_BypassPermission
+  commentId: P:FluentCMS.Publishing.PublishGateResult.BypassPermission
+  fullName: FluentCMS.Publishing.PublishGateResult.BypassPermission
+  nameWithType: PublishGateResult.BypassPermission
+- uid: FluentCMS.Publishing.PublishGateResult.BypassPermission*
+  name: BypassPermission
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_BypassPermission_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.BypassPermission
+  fullName: FluentCMS.Publishing.PublishGateResult.BypassPermission
+  nameWithType: PublishGateResult.BypassPermission
+- uid: FluentCMS.Publishing.PublishGateResult.Closed(System.String,System.String,System.String)
+  name: Closed(string, string, string?)
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Closed_System_String_System_String_System_String_
+  commentId: M:FluentCMS.Publishing.PublishGateResult.Closed(System.String,System.String,System.String)
+  name.vb: Closed(String, String, String)
+  fullName: FluentCMS.Publishing.PublishGateResult.Closed(string, string, string?)
+  fullName.vb: FluentCMS.Publishing.PublishGateResult.Closed(String, String, String)
+  nameWithType: PublishGateResult.Closed(string, string, string?)
+  nameWithType.vb: PublishGateResult.Closed(String, String, String)
+- uid: FluentCMS.Publishing.PublishGateResult.Closed*
+  name: Closed
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Closed_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.Closed
+  fullName: FluentCMS.Publishing.PublishGateResult.Closed
+  nameWithType: PublishGateResult.Closed
+- uid: FluentCMS.Publishing.PublishGateResult.Code
+  name: Code
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Code
+  commentId: P:FluentCMS.Publishing.PublishGateResult.Code
+  fullName: FluentCMS.Publishing.PublishGateResult.Code
+  nameWithType: PublishGateResult.Code
+- uid: FluentCMS.Publishing.PublishGateResult.Code*
+  name: Code
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Code_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.Code
+  fullName: FluentCMS.Publishing.PublishGateResult.Code
+  nameWithType: PublishGateResult.Code
+- uid: FluentCMS.Publishing.PublishGateResult.Equals(FluentCMS.Publishing.PublishGateResult)
+  name: Equals(PublishGateResult?)
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Equals_FluentCMS_Publishing_PublishGateResult_
+  commentId: M:FluentCMS.Publishing.PublishGateResult.Equals(FluentCMS.Publishing.PublishGateResult)
+  name.vb: Equals(PublishGateResult)
+  fullName: FluentCMS.Publishing.PublishGateResult.Equals(FluentCMS.Publishing.PublishGateResult?)
+  fullName.vb: FluentCMS.Publishing.PublishGateResult.Equals(FluentCMS.Publishing.PublishGateResult)
+  nameWithType: PublishGateResult.Equals(PublishGateResult?)
+  nameWithType.vb: PublishGateResult.Equals(PublishGateResult)
+- uid: FluentCMS.Publishing.PublishGateResult.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Equals_System_Object_
+  commentId: M:FluentCMS.Publishing.PublishGateResult.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Publishing.PublishGateResult.Equals(object?)
+  fullName.vb: FluentCMS.Publishing.PublishGateResult.Equals(Object)
+  nameWithType: PublishGateResult.Equals(object?)
+  nameWithType.vb: PublishGateResult.Equals(Object)
+- uid: FluentCMS.Publishing.PublishGateResult.Equals*
+  name: Equals
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Equals_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.Equals
+  fullName: FluentCMS.Publishing.PublishGateResult.Equals
+  nameWithType: PublishGateResult.Equals
+- uid: FluentCMS.Publishing.PublishGateResult.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_GetHashCode
+  commentId: M:FluentCMS.Publishing.PublishGateResult.GetHashCode
+  fullName: FluentCMS.Publishing.PublishGateResult.GetHashCode()
+  nameWithType: PublishGateResult.GetHashCode()
+- uid: FluentCMS.Publishing.PublishGateResult.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_GetHashCode_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.GetHashCode
+  fullName: FluentCMS.Publishing.PublishGateResult.GetHashCode
+  nameWithType: PublishGateResult.GetHashCode
+- uid: FluentCMS.Publishing.PublishGateResult.IsOpen
+  name: IsOpen
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_IsOpen
+  commentId: P:FluentCMS.Publishing.PublishGateResult.IsOpen
+  fullName: FluentCMS.Publishing.PublishGateResult.IsOpen
+  nameWithType: PublishGateResult.IsOpen
+- uid: FluentCMS.Publishing.PublishGateResult.IsOpen*
+  name: IsOpen
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_IsOpen_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.IsOpen
+  fullName: FluentCMS.Publishing.PublishGateResult.IsOpen
+  nameWithType: PublishGateResult.IsOpen
+- uid: FluentCMS.Publishing.PublishGateResult.Message
+  name: Message
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Message
+  commentId: P:FluentCMS.Publishing.PublishGateResult.Message
+  fullName: FluentCMS.Publishing.PublishGateResult.Message
+  nameWithType: PublishGateResult.Message
+- uid: FluentCMS.Publishing.PublishGateResult.Message*
+  name: Message
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Message_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.Message
+  fullName: FluentCMS.Publishing.PublishGateResult.Message
+  nameWithType: PublishGateResult.Message
+- uid: FluentCMS.Publishing.PublishGateResult.Open
+  name: Open
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Open
+  commentId: P:FluentCMS.Publishing.PublishGateResult.Open
+  fullName: FluentCMS.Publishing.PublishGateResult.Open
+  nameWithType: PublishGateResult.Open
+- uid: FluentCMS.Publishing.PublishGateResult.Open*
+  name: Open
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_Open_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.Open
+  fullName: FluentCMS.Publishing.PublishGateResult.Open
+  nameWithType: PublishGateResult.Open
+- uid: FluentCMS.Publishing.PublishGateResult.ToString
+  name: ToString()
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_ToString
+  commentId: M:FluentCMS.Publishing.PublishGateResult.ToString
+  fullName: FluentCMS.Publishing.PublishGateResult.ToString()
+  nameWithType: PublishGateResult.ToString()
+- uid: FluentCMS.Publishing.PublishGateResult.ToString*
+  name: ToString
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_ToString_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.ToString
+  fullName: FluentCMS.Publishing.PublishGateResult.ToString
+  nameWithType: PublishGateResult.ToString
+- uid: FluentCMS.Publishing.PublishGateResult.op_Equality(FluentCMS.Publishing.PublishGateResult,FluentCMS.Publishing.PublishGateResult)
+  name: operator ==(PublishGateResult?, PublishGateResult?)
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_op_Equality_FluentCMS_Publishing_PublishGateResult_FluentCMS_Publishing_PublishGateResult_
+  commentId: M:FluentCMS.Publishing.PublishGateResult.op_Equality(FluentCMS.Publishing.PublishGateResult,FluentCMS.Publishing.PublishGateResult)
+  name.vb: =(PublishGateResult, PublishGateResult)
+  fullName: FluentCMS.Publishing.PublishGateResult.operator ==(FluentCMS.Publishing.PublishGateResult?, FluentCMS.Publishing.PublishGateResult?)
+  fullName.vb: FluentCMS.Publishing.PublishGateResult.=(FluentCMS.Publishing.PublishGateResult, FluentCMS.Publishing.PublishGateResult)
+  nameWithType: PublishGateResult.operator ==(PublishGateResult?, PublishGateResult?)
+  nameWithType.vb: PublishGateResult.=(PublishGateResult, PublishGateResult)
+- uid: FluentCMS.Publishing.PublishGateResult.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_op_Equality_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Publishing.PublishGateResult.operator ==
+  fullName.vb: FluentCMS.Publishing.PublishGateResult.=
+  nameWithType: PublishGateResult.operator ==
+  nameWithType.vb: PublishGateResult.=
+- uid: FluentCMS.Publishing.PublishGateResult.op_Inequality(FluentCMS.Publishing.PublishGateResult,FluentCMS.Publishing.PublishGateResult)
+  name: operator !=(PublishGateResult?, PublishGateResult?)
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_op_Inequality_FluentCMS_Publishing_PublishGateResult_FluentCMS_Publishing_PublishGateResult_
+  commentId: M:FluentCMS.Publishing.PublishGateResult.op_Inequality(FluentCMS.Publishing.PublishGateResult,FluentCMS.Publishing.PublishGateResult)
+  name.vb: <>(PublishGateResult, PublishGateResult)
+  fullName: FluentCMS.Publishing.PublishGateResult.operator !=(FluentCMS.Publishing.PublishGateResult?, FluentCMS.Publishing.PublishGateResult?)
+  fullName.vb: FluentCMS.Publishing.PublishGateResult.<>(FluentCMS.Publishing.PublishGateResult, FluentCMS.Publishing.PublishGateResult)
+  nameWithType: PublishGateResult.operator !=(PublishGateResult?, PublishGateResult?)
+  nameWithType.vb: PublishGateResult.<>(PublishGateResult, PublishGateResult)
+- uid: FluentCMS.Publishing.PublishGateResult.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Publishing.PublishGateResult.html#FluentCMS_Publishing_PublishGateResult_op_Inequality_
+  commentId: Overload:FluentCMS.Publishing.PublishGateResult.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Publishing.PublishGateResult.operator !=
+  fullName.vb: FluentCMS.Publishing.PublishGateResult.<>
+  nameWithType: PublishGateResult.operator !=
+  nameWithType.vb: PublishGateResult.<>
+- uid: FluentCMS.Publishing.PublishOptions
+  name: PublishOptions
+  href: api/FluentCMS.Publishing.PublishOptions.html
+  commentId: T:FluentCMS.Publishing.PublishOptions
+  fullName: FluentCMS.Publishing.PublishOptions
+  nameWithType: PublishOptions
+- uid: FluentCMS.Publishing.PublishOptions.#ctor
+  name: PublishOptions()
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions__ctor
+  commentId: M:FluentCMS.Publishing.PublishOptions.#ctor
+  name.vb: New()
+  fullName: FluentCMS.Publishing.PublishOptions.PublishOptions()
+  fullName.vb: FluentCMS.Publishing.PublishOptions.New()
+  nameWithType: PublishOptions.PublishOptions()
+  nameWithType.vb: PublishOptions.New()
+- uid: FluentCMS.Publishing.PublishOptions.#ctor*
+  name: PublishOptions
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions__ctor_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.#ctor
+  name.vb: New
+  fullName: FluentCMS.Publishing.PublishOptions.PublishOptions
+  fullName.vb: FluentCMS.Publishing.PublishOptions.New
+  nameWithType: PublishOptions.PublishOptions
+  nameWithType.vb: PublishOptions.New
+- uid: FluentCMS.Publishing.PublishOptions.BypassGate
+  name: BypassGate
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_BypassGate
+  commentId: P:FluentCMS.Publishing.PublishOptions.BypassGate
+  fullName: FluentCMS.Publishing.PublishOptions.BypassGate
+  nameWithType: PublishOptions.BypassGate
+- uid: FluentCMS.Publishing.PublishOptions.BypassGate*
+  name: BypassGate
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_BypassGate_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.BypassGate
+  fullName: FluentCMS.Publishing.PublishOptions.BypassGate
+  nameWithType: PublishOptions.BypassGate
+- uid: FluentCMS.Publishing.PublishOptions.Equals(FluentCMS.Publishing.PublishOptions)
+  name: Equals(PublishOptions?)
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_Equals_FluentCMS_Publishing_PublishOptions_
+  commentId: M:FluentCMS.Publishing.PublishOptions.Equals(FluentCMS.Publishing.PublishOptions)
+  name.vb: Equals(PublishOptions)
+  fullName: FluentCMS.Publishing.PublishOptions.Equals(FluentCMS.Publishing.PublishOptions?)
+  fullName.vb: FluentCMS.Publishing.PublishOptions.Equals(FluentCMS.Publishing.PublishOptions)
+  nameWithType: PublishOptions.Equals(PublishOptions?)
+  nameWithType.vb: PublishOptions.Equals(PublishOptions)
+- uid: FluentCMS.Publishing.PublishOptions.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_Equals_System_Object_
+  commentId: M:FluentCMS.Publishing.PublishOptions.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Publishing.PublishOptions.Equals(object?)
+  fullName.vb: FluentCMS.Publishing.PublishOptions.Equals(Object)
+  nameWithType: PublishOptions.Equals(object?)
+  nameWithType.vb: PublishOptions.Equals(Object)
+- uid: FluentCMS.Publishing.PublishOptions.Equals*
+  name: Equals
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_Equals_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.Equals
+  fullName: FluentCMS.Publishing.PublishOptions.Equals
+  nameWithType: PublishOptions.Equals
+- uid: FluentCMS.Publishing.PublishOptions.ExpectedVersion
+  name: ExpectedVersion
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_ExpectedVersion
+  commentId: P:FluentCMS.Publishing.PublishOptions.ExpectedVersion
+  fullName: FluentCMS.Publishing.PublishOptions.ExpectedVersion
+  nameWithType: PublishOptions.ExpectedVersion
+- uid: FluentCMS.Publishing.PublishOptions.ExpectedVersion*
+  name: ExpectedVersion
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_ExpectedVersion_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.ExpectedVersion
+  fullName: FluentCMS.Publishing.PublishOptions.ExpectedVersion
+  nameWithType: PublishOptions.ExpectedVersion
+- uid: FluentCMS.Publishing.PublishOptions.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_GetHashCode
+  commentId: M:FluentCMS.Publishing.PublishOptions.GetHashCode
+  fullName: FluentCMS.Publishing.PublishOptions.GetHashCode()
+  nameWithType: PublishOptions.GetHashCode()
+- uid: FluentCMS.Publishing.PublishOptions.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_GetHashCode_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.GetHashCode
+  fullName: FluentCMS.Publishing.PublishOptions.GetHashCode
+  nameWithType: PublishOptions.GetHashCode
+- uid: FluentCMS.Publishing.PublishOptions.Locale
+  name: Locale
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_Locale
+  commentId: P:FluentCMS.Publishing.PublishOptions.Locale
+  fullName: FluentCMS.Publishing.PublishOptions.Locale
+  nameWithType: PublishOptions.Locale
+- uid: FluentCMS.Publishing.PublishOptions.Locale*
+  name: Locale
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_Locale_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.Locale
+  fullName: FluentCMS.Publishing.PublishOptions.Locale
+  nameWithType: PublishOptions.Locale
+- uid: FluentCMS.Publishing.PublishOptions.ToString
+  name: ToString()
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_ToString
+  commentId: M:FluentCMS.Publishing.PublishOptions.ToString
+  fullName: FluentCMS.Publishing.PublishOptions.ToString()
+  nameWithType: PublishOptions.ToString()
+- uid: FluentCMS.Publishing.PublishOptions.ToString*
+  name: ToString
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_ToString_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.ToString
+  fullName: FluentCMS.Publishing.PublishOptions.ToString
+  nameWithType: PublishOptions.ToString
+- uid: FluentCMS.Publishing.PublishOptions.op_Equality(FluentCMS.Publishing.PublishOptions,FluentCMS.Publishing.PublishOptions)
+  name: operator ==(PublishOptions?, PublishOptions?)
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_op_Equality_FluentCMS_Publishing_PublishOptions_FluentCMS_Publishing_PublishOptions_
+  commentId: M:FluentCMS.Publishing.PublishOptions.op_Equality(FluentCMS.Publishing.PublishOptions,FluentCMS.Publishing.PublishOptions)
+  name.vb: =(PublishOptions, PublishOptions)
+  fullName: FluentCMS.Publishing.PublishOptions.operator ==(FluentCMS.Publishing.PublishOptions?, FluentCMS.Publishing.PublishOptions?)
+  fullName.vb: FluentCMS.Publishing.PublishOptions.=(FluentCMS.Publishing.PublishOptions, FluentCMS.Publishing.PublishOptions)
+  nameWithType: PublishOptions.operator ==(PublishOptions?, PublishOptions?)
+  nameWithType.vb: PublishOptions.=(PublishOptions, PublishOptions)
+- uid: FluentCMS.Publishing.PublishOptions.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_op_Equality_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Publishing.PublishOptions.operator ==
+  fullName.vb: FluentCMS.Publishing.PublishOptions.=
+  nameWithType: PublishOptions.operator ==
+  nameWithType.vb: PublishOptions.=
+- uid: FluentCMS.Publishing.PublishOptions.op_Inequality(FluentCMS.Publishing.PublishOptions,FluentCMS.Publishing.PublishOptions)
+  name: operator !=(PublishOptions?, PublishOptions?)
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_op_Inequality_FluentCMS_Publishing_PublishOptions_FluentCMS_Publishing_PublishOptions_
+  commentId: M:FluentCMS.Publishing.PublishOptions.op_Inequality(FluentCMS.Publishing.PublishOptions,FluentCMS.Publishing.PublishOptions)
+  name.vb: <>(PublishOptions, PublishOptions)
+  fullName: FluentCMS.Publishing.PublishOptions.operator !=(FluentCMS.Publishing.PublishOptions?, FluentCMS.Publishing.PublishOptions?)
+  fullName.vb: FluentCMS.Publishing.PublishOptions.<>(FluentCMS.Publishing.PublishOptions, FluentCMS.Publishing.PublishOptions)
+  nameWithType: PublishOptions.operator !=(PublishOptions?, PublishOptions?)
+  nameWithType.vb: PublishOptions.<>(PublishOptions, PublishOptions)
+- uid: FluentCMS.Publishing.PublishOptions.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_op_Inequality_
+  commentId: Overload:FluentCMS.Publishing.PublishOptions.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Publishing.PublishOptions.operator !=
+  fullName.vb: FluentCMS.Publishing.PublishOptions.<>
+  nameWithType: PublishOptions.operator !=
+  nameWithType.vb: PublishOptions.<>
 - uid: FluentCMS.Publishing.PublishPolicyAttribute
   name: PublishPolicyAttribute
   href: api/FluentCMS.Publishing.PublishPolicyAttribute.html
@@ -46075,6 +46716,18 @@ references:
   commentId: Overload:FluentCMS.Publishing.ScheduleRequest.AtLocalTime
   fullName: FluentCMS.Publishing.ScheduleRequest.AtLocalTime
   nameWithType: ScheduleRequest.AtLocalTime
+- uid: FluentCMS.Publishing.ScheduleRequest.BypassGate
+  name: BypassGate
+  href: api/FluentCMS.Publishing.ScheduleRequest.html#FluentCMS_Publishing_ScheduleRequest_BypassGate
+  commentId: P:FluentCMS.Publishing.ScheduleRequest.BypassGate
+  fullName: FluentCMS.Publishing.ScheduleRequest.BypassGate
+  nameWithType: ScheduleRequest.BypassGate
+- uid: FluentCMS.Publishing.ScheduleRequest.BypassGate*
+  name: BypassGate
+  href: api/FluentCMS.Publishing.ScheduleRequest.html#FluentCMS_Publishing_ScheduleRequest_BypassGate_
+  commentId: Overload:FluentCMS.Publishing.ScheduleRequest.BypassGate
+  fullName: FluentCMS.Publishing.ScheduleRequest.BypassGate
+  nameWithType: ScheduleRequest.BypassGate
 - uid: FluentCMS.Publishing.ScheduleRequest.Equals(FluentCMS.Publishing.ScheduleRequest)
   name: Equals(ScheduleRequest?)
   href: api/FluentCMS.Publishing.ScheduleRequest.html#FluentCMS_Publishing_ScheduleRequest_Equals_FluentCMS_Publishing_ScheduleRequest_

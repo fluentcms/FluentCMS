@@ -176,7 +176,7 @@ have answered, without the exception, its stack trace or its inner exceptions.</
     <dt><code>Code</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd><p>The stable code, the one the single call's problem details carry: <code>FCMS3104</code> for an entry that does not exist or that
 the principal may not reach, <code>FCMS3103</code> for one it may not change, <code>FCMS3105</code> for a version conflict, the code of a
-<a class="xref" href="FluentCMS.Hooks.HookRejectedException.html">HookRejectedException</a>, the code of the one error or <code>FCMS2100</code> for a <a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a>,
+<a class="xref" href="FluentCMS.Hooks.HookRejectedException.html">HookRejectedException</a>, <code>FCMS2413</code> for a closed publish gate, the code of the one error or <code>FCMS2100</code> for a <a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a>,
 and <code>FCMS3199</code> for a failure that says nothing of its cause, which the host logs.</p>
 </dd>
     <dt><code>Message</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
@@ -208,7 +208,7 @@ and <code>FCMS3199</code> for a failure that says nothing of its cause, which th
 
   <div class="markdown level1 summary"><p>The stable code, the one the single call's problem details carry: <code>FCMS3104</code> for an entry that does not exist or that
 the principal may not reach, <code>FCMS3103</code> for one it may not change, <code>FCMS3105</code> for a version conflict, the code of a
-<a class="xref" href="FluentCMS.Hooks.HookRejectedException.html">HookRejectedException</a>, the code of the one error or <code>FCMS2100</code> for a <a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a>,
+<a class="xref" href="FluentCMS.Hooks.HookRejectedException.html">HookRejectedException</a>, <code>FCMS2413</code> for a closed publish gate, the code of the one error or <code>FCMS2100</code> for a <a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a>,
 and <code>FCMS3199</code> for a failure that says nothing of its cause, which the host logs.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
@@ -273,7 +273,7 @@ and <code>FCMS3199</code> for a failure that says nothing of its cause, which th
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/BulkProblem.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The problems found when the entry did not validate; empty for any other failure.</p>
+  <div class="markdown level1 summary"><p>The problems found when the entry did not validate, or the code and message of the closed publish gate; empty for any other failure.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

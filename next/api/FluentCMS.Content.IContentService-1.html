@@ -884,6 +884,76 @@ type shares go with it, so a grant that does not cover the other published local
     <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
     <dd><p>The draft is not valid to publish, or a reference is refused by the type's policy.</p>
 </dd>
+    <dt><a class="xref" href="FluentCMS.Publishing.PublishGateClosedException.html">PublishGateClosedException</a></dt>
+    <dd><p>A publish gate is closed for the draft.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_1_PublishAsync_" data-uid="FluentCMS.Content.IContentService`1.PublishAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_1_PublishAsync_System_Guid_FluentCMS_Publishing_PublishOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService`1.PublishAsync(System.Guid,FluentCMS.Publishing.PublishOptions,System.Threading.CancellationToken)">
+    <span dir="auto">PublishAsync(Guid, PublishOptions, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Publishes the draft of one locale as <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_PublishAsync_System_String_System_Guid_FluentCMS_Content_LocaleWriteOptions_System_Threading_CancellationToken_">PublishAsync(string, Guid, LocaleWriteOptions?, CancellationToken)</a> does, and past a closed publish gate when
+<a class="xref" href="FluentCMS.Publishing.PublishOptions.html#FluentCMS_Publishing_PublishOptions_BypassGate">BypassGate</a> asks for it and the principal may. The implementation of the interface calls that overload and refuses the bypass, so a decorator overrides it to pass the options on.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;PublishResult&lt;T&gt;&gt; PublishAsync(Guid id, PublishOptions options, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Publishing.PublishOptions.html">PublishOptions</a></dt>
+    <dd><p>The locale, the version that was reviewed, and whether to bypass a closed gate.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Publishing.PublishResult-1.html">PublishResult</a>&lt;T&gt;&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read, and the warnings.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not publish entries of the type in the locale, or the draft changes a field its grant does not cover.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>The stored version is not the expected one.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The draft is not valid to publish, or a reference is refused by the type's policy.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Publishing.PublishGateClosedException.html">PublishGateClosedException</a></dt>
+    <dd><p>A publish gate is closed for the draft, and the principal did not ask to bypass it or may not.</p>
+</dd>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.notsupportedexception">NotSupportedException</a></dt>
+    <dd><p>The options ask for the bypass, and this service does not implement the overload.</p>
+</dd>
   </dl>
 
 
@@ -1214,6 +1284,9 @@ A publish publishes the draft version that was scheduled: if the draft has been 
 </dd>
     <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
     <dd><p>The time is not in the future, the time zone is unknown, the time does not exist in the zone, or a reference is refused by the type's policy.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Publishing.PublishGateClosedException.html">PublishGateClosedException</a></dt>
+    <dd><p>A publish gate is closed for the draft to publish, and the principal did not ask to bypass it or may not.</p>
 </dd>
   </dl>
 

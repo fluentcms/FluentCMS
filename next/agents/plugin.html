@@ -147,6 +147,7 @@ dotnet test
 <li><strong>A permission</strong>: add a constant and a <code>Permission</code> to <code>ReviewsPermissions</code> in <code>ReviewsContributions.cs</code>. Keep it lower case, dotted and prefixed with the plugin's name, such as <code>reviews.notes.delete</code>.</li>
 <li><strong>A setting</strong>: add a property to <code>ReviewsSettings</code>, with a validation attribute such as <code>[Range]</code>. It is read per site with <code>ISettings&lt;ReviewsSettings&gt;</code>.</li>
 <li><strong>A hook</strong>: implement <code>IBefore{Operation}Hook&lt;T&gt;</code> or <code>IAfter{Operation}Hook&lt;T&gt;</code> of <code>FluentCMS.Hooks</code>, as <code>ReviewsHook</code> does for <code>IAfterPublishHook&lt;ContentDocument&gt;</code>, and register it in <code>ConfigureServices</code>.</li>
+<li><strong>A publish gate</strong>: implement <code>IPublishGate</code> of <code>FluentCMS.Publishing</code> to decide whether a draft may be published, and register it with <code>plugin.Services.AddScoped&lt;IPublishGate, ...&gt;()</code>. Answer <code>PublishGateResult.Open</code>, or <code>Closed</code> with a code of your own, a message for the editor and the permission that may bypass it.</li>
 </ul>
 <p>Add a test for each to <code>tests/Acme.Reviews.Tests/ReviewsPluginTests.cs</code>, which shows how a test makes a role with a permission, a key for it, and calls the endpoints.</p>
 <h2 id="4-add-to-the-admin-half">4. Add to the admin half</h2>
