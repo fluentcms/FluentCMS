@@ -66,6 +66,7 @@
     <Project Path="admin/src/plugins/FluentCMS.Plugins.MultiSite.Admin/FluentCMS.Plugins.MultiSite.Admin.csproj" />
     <Project Path="admin/src/plugins/FluentCMS.Plugins.Search.Admin/FluentCMS.Plugins.Search.Admin.csproj" />
     <Project Path="admin/src/plugins/FluentCMS.Plugins.Webhooks.Admin/FluentCMS.Plugins.Webhooks.Admin.csproj" />
+    <Project Path="admin/src/plugins/FluentCMS.Plugins.Workflows.Admin/FluentCMS.Plugins.Workflows.Admin.csproj" />
   </Folder>
   <Folder Name="/admin/tests/">
     <Project Path="admin/tests/FluentCMS.Admin.Tests/FluentCMS.Admin.Tests.csproj" />
@@ -81,6 +82,7 @@
     <Project Path="admin/tests/FluentCMS.Plugins.MultiSite.Admin.Tests/FluentCMS.Plugins.MultiSite.Admin.Tests.csproj" />
     <Project Path="admin/tests/FluentCMS.Plugins.Search.Admin.Tests/FluentCMS.Plugins.Search.Admin.Tests.csproj" />
     <Project Path="admin/tests/FluentCMS.Plugins.Webhooks.Admin.Tests/FluentCMS.Plugins.Webhooks.Admin.Tests.csproj" />
+    <Project Path="admin/tests/FluentCMS.Plugins.Workflows.Admin.Tests/FluentCMS.Plugins.Workflows.Admin.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Blog/Blog.csproj" />

@@ -1,0 +1,205 @@
+using Bunit;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Testing;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Plugins.Workflows.Admin.Tests;
+
+public sealed class ReviewPanelTests : WorkflowsTestContext
+{
+    private static readonly string Read = $"GET workflows/entries/article/{Entry}";
+    private static readonly string Transition = $"POST workflows/entries/article/{Entry}/transitions/";
+    private static readonly string InReview = EntryRead("review", $"{Approve},{Reject}", history: Move("submit", "draft", "review", comment: "Please check the second paragraph."));
+
+    private readonly List<EntryPanelSummary?> summaries = [];
+    private int changes;
+
+    public ReviewPanelTests()
+    {
+        Server.Answers[$"GET content/article/{Entry}"] = _ => $$"""{ "id": "{{Entry}}", "type": "article", "version": 3, "status": "draft", "title": "Release notes" }""";
+        Server.Answers[$"GET workflows/entries/article/{Entry}/assignable"] = _ => $$"""{ "items": [{ "id": "{{Ada}}", "name": "Ada Lindqvist" }], "hasMore": false }""";
+    }
+
+    // The first line by case (W29), which is the line the panel gives to the editor too.
+    public static TheoryData<string, string> Lines => new()
+    {
+        { EntryRead("draft", Submit), "Not sent for review yet" },
+        { EntryRead("draft", Submit, history: Move(null, "approved", "draft", version: 4) + "," + Move("approve", "review", "approved")), "The review starts again" },
+        { EntryRead("draft", Submit, history: Move("reject", "review", "draft", "Ada Lindqvist")), "Sent back by Ada Lindqvist" },
+        { EntryRead("approved", history: Move("approve", "review", "approved")), "Version 3 is approved" },
+        { EntryRead("review", $"{Approve},{Reject}", history: Move(null, "draft", "review", origin: "mcp")), "An agent’s draft waits for a decision" },
+        { EntryRead("review", $"{Approve},{Reject}", Assignee(Elena, "Elena Marsh"), Move("submit", "draft", "review")), "Waiting for your decision" },
+        { EntryRead("review", $"{Approve},{Reject}", history: Move("submit", "draft", "review")), "Waiting for a decision" },
+        { EntryRead("review", $"{Approve},{Reject}", Assignee(Ada, "Ada Lindqvist") + "," + Assignee(Jonas, "Jonas Weber"), Move("submit", "draft", "review")), "Waiting for Ada Lindqvist and Jonas Weber" },
+        // The caller holds approve, which the read does not offer: the four-eyes rule.
+        { EntryRead("review", Reject, history: Move("submit", "draft", "review")), "Waiting for a second person" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Lines))]
+    public void TheFirstLineSaysWhatTheEntryWaitsFor(string read, string line)
+    {
+        var panel = Show(read);
+
+        FirstLine(panel).ShouldBe(line);
+        summaries.ShouldHaveSingleItem().ShouldBe(new EntryPanelSummary("Review", line) { Icon = "circle-check" });
+    }
+
+    [Fact]
+    public void ATypeWithoutAWorkflowDrawsNothing()
+    {
+        Server.Answers[Read] = _ => throw Problem(404, "FCMS1821");
+
+        var panel = Show(null);
+
+        panel.Markup.ShouldBeEmpty();
+        summaries.ShouldBeEmpty();
+    }
+
+    // Only a type known to have a workflow says that its read failed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFailedReadIsToldForATypeWithAWorkflow(bool hasWorkflow)
+    {
+        Server.Answers[Read] = _ => throw new HttpRequestException();
+        if (!hasWorkflow)
+        {
+            Server.Answers["GET workflows"] = _ => """{ "items": [] }""";
+        }
+
+        var panel = Show(null);
+
+        panel.FindAll(".fl-alert__title").Select(title => title.TextContent).ShouldBe(hasWorkflow ? ["The review could not be loaded"] : []);
+    }
+
+    [Fact]
+    public void AStepIsSentWithTheVersionOfTheFormAndTheFormReadsAgain()
+    {
+        Server.Answers[Transition + "approve"] = _ => EntryRead("approved", history: Move("approve", "review", "approved", "Elena Marsh"));
+        var panel = Show(InReview);
+
+        Open(panel, "Approve…");
+        panel.Find("#workflow-step-text").TextContent.ShouldBe("Release notes (EN) moves from In review to Approved.");
+        panel.Find("#workflow-step-comment").Input("Well done.");
+        Take(panel);
+
+        panel.WaitForAssertion(() => FirstLine(panel).ShouldBe("Version 3 is approved"));
+        Server.Body(Transition + "approve")!.ToJsonString().ShouldBe("""{"expectedVersion":3,"comment":"Well done.","assignees":[]}""");
+        Server.Requests.Last().Locale.ShouldBe("en");
+        changes.ShouldBe(1);
+        summaries[^1]!.Text.ShouldBe("Version 3 is approved");
+    }
+
+    [Fact]
+    public void AStepThatNeedsACommentIsNotSentWithoutOne()
+    {
+        var panel = Show(InReview);
+
+        Open(panel, "Reject…");
+        Take(panel);
+
+        panel.Find(".fl-field__error").TextContent.ShouldContain("This step needs a comment.");
+        Server.Calls(Transition + "reject").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AServerThatDoesNotAnswerLeavesTheDialogWithItsComment()
+    {
+        var panel = Show(InReview);
+
+        Open(panel, "Reject…");
+        panel.Find("#workflow-step-comment").Input("A source is missing.");
+        Take(panel);
+
+        panel.WaitForAssertion(() => panel.Find("#workflow-step-dialog .fl-alert__title").TextContent.ShouldBe("The entry was not moved"));
+        panel.Find("#workflow-step-comment").GetAttribute("value").ShouldBe("A source is missing.");
+        changes.ShouldBe(0);
+    }
+
+    [Fact]
+    public void ADraftThatMovedIsReadAgainAndTold()
+    {
+        var panel = Show(InReview);
+        Server.Answers[Transition + "approve"] = _ => throw Problem(409, "FCMS1824");
+        Server.Answers[Read] = _ => EntryRead("draft", Submit, history: Move(null, "review", "draft", version: 4), version: 4);
+
+        Open(panel, "Approve…");
+        Take(panel);
+
+        panel.WaitForAssertion(() => panel.Find(".fl-alert__title").TextContent.ShouldBe("“Approve” was not taken: the draft changed"));
+        panel.Find(".fl-alert").TextContent.ShouldContain("Jonas Weber saved version 4 while you were deciding.");
+        FirstLine(panel).ShouldBe("The review starts again");
+        changes.ShouldBe(1);
+    }
+
+    [Fact]
+    public void ABusyEntryTakesTheSameStepAgain()
+    {
+        var panel = Show(InReview);
+        Server.Answers[Transition + "reject"] = _ => throw Problem(409, "FCMS1828");
+        Open(panel, "Reject…");
+        panel.Find("#workflow-step-comment").Input("A source is missing.");
+        Take(panel);
+        panel.WaitForAssertion(() => panel.Find(".fl-alert__title").TextContent.ShouldBe("“Reject” was not taken yet"));
+        panel.Settle();
+
+        Server.Answers[Transition + "reject"] = _ => EntryRead("draft", Submit, history: Move("reject", "review", "draft", "Elena Marsh"));
+        panel.Find(".fl-alert button").Click();
+
+        panel.WaitForAssertion(() => FirstLine(panel).ShouldBe("Sent back by you"));
+        Server.Body(Transition + "reject")!["comment"]!.GetValue<string>().ShouldBe("A source is missing.");
+        panel.FindAll(".fl-alert").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ARefusedAssigneeIsNamedAtTheField()
+    {
+        Server.Answers[$"PUT workflows/entries/article/{Entry}/assignees"] = _ => throw Problem(422, "FCMS1832", "assignees[1]");
+        var panel = Show(EntryRead("review", Approve, Assignee(Jonas, "Jonas Weber") + "," + Assignee(Ada, "Ada Lindqvist"), Move("submit", "draft", "review")));
+
+        panel.Find("button.fl-link:not(.fl-link--standalone)").Click();
+        panel.WaitForAssertion(() => panel.Find("#workflow-assign-text"));
+        panel.Settle();
+        panel.FindAll("#workflow-assign-dialog .fl-button--primary")[0].Click();
+
+        panel.WaitForAssertion(() => panel.Find("#workflow-assign-dialog .fl-field__error").TextContent.ShouldContain("Ada Lindqvist may no longer take this entry further."));
+    }
+
+    [Fact]
+    public void AStepWaitsForAFormThatIsNotSaved()
+    {
+        var panel = Show(InReview, unsaved: true);
+
+        panel.FindAll("[role=group] button").ShouldAllBe(button => button.HasAttribute("disabled"));
+        panel.Find(".fl-alert").TextContent.ShouldContain("Saving makes version 4, which goes back to Draft.");
+    }
+
+    private IRenderedComponent<ReviewPanel> Show(string? read, bool unsaved = false)
+    {
+        if (read is not null)
+        {
+            Server.Answers[Read] = _ => read;
+        }
+
+        var panel = Render<ReviewPanel>(parameters => parameters
+            .Add(shown => shown.Type, Article).Add(shown => shown.EntryId, Entry).Add(shown => shown.ContentLocale, "en")
+            .Add(shown => shown.Version, 3).Add(shown => shown.Status, "draft").Add(shown => shown.HasUnsavedChanges, unsaved)
+            .Add(shown => shown.Changed, () => changes++).Add(shown => shown.SummaryChanged, summary => summaries.Add(summary)));
+        panel.WaitForState(() => Server.Calls(Read).Any() && !panel.Markup.Contains("aria-busy", StringComparison.Ordinal));
+        panel.Settle();
+        return panel;
+    }
+
+    private static void Open(IRenderedComponent<ReviewPanel> panel, string step)
+    {
+        panel.FindAll("[role=group] button").Single(button => button.TextContent.Trim() == step).Click();
+        panel.WaitForAssertion(() => panel.Find("#workflow-step-text"));
+        panel.Settle();
+    }
+
+    private static void Take(IRenderedComponent<ReviewPanel> panel) => panel.Find("#workflow-step-dialog .fl-button--primary").Click();
+
+    private static string FirstLine(IRenderedComponent<ReviewPanel> panel) => panel.Find("[role=status] strong").TextContent;
+}

@@ -1,0 +1,128 @@
+@* The dialog of a step (W10; admin/design/workflows-entry.html): what the step does to which entry, a comment, and who the
+   entry is assigned to at the stage it enters. It closes once the panel has taken the step, and stays with what was written
+   when the server refuses a field or does not answer (W8). *@
+@inject IStringLocalizer<WorkflowsResources> L
+
+<FlDialog id="workflow-step-dialog" Size="FlSize.Small" Title="@(Step is null ? L["Workflows.Panel.Title"] : L["Workflows.Step.Title", Name, Version])" aria-describedby="workflow-step-text"
+          Open="@(Step is not null)" OpenChanged="@(open => { if (!open) return CancelAsync(); return Task.CompletedTask; })">
+    <ChildContent>
+        @if (Step is { } step)
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                @if (problem?.Alert is { } failed)
+                {
+                    <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Step.NotMoved"]">@failed</FlAlert>
+                }
+                <p class="admin-text" id="workflow-step-text">@Sentence.Of(L[IsBack ? "Workflows.Step.MovesBack" : "Workflows.Step.Moves"], Entry, From, Sentence.Strong(To))</p>
+                <FlField Label="@L["Workflows.Step.Comment"]" Required="@step.CommentRequired" Error="@problem?.Comment"
+                         Help="@(IsBack ? L["Workflows.Step.BackHelp"] : L["Workflows.Step.CommentHelp"])">
+                    <FlTextArea @ref="commentBox" id="workflow-step-comment" Rows="3" AutoGrow MaxLength="2000" UpdateOnInput Value="@comment" ValueExpression="@(() => comment)"
+                                ValueChanged="@(text => { comment = text; problem = problem is null ? null : problem with { Comment = null }; })" />
+                </FlField>
+                <ReviewPeople @key="opened" Id="workflow-step-people" Entry="@Address" Transition="@step.Name" ValueChanged="@(chosen => { people = chosen; problem = problem is null ? null : problem with { People = null }; })"
+                              Error="@problem?.People" Help="@($"{L["Workflows.People.Help"]} {L["Workflows.People.Search"]}")" />
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton Disabled="@busy" OnClick="CancelAsync">@L["Workflows.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" OnClick="TakeAsync">@Name</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private FlTextArea? commentBox;
+    private WorkflowTransitionInfo? shown;
+    private int opened;
+    private string? comment;
+    private IReadOnlyList<WorkflowUser> people = [];
+    private StepProblem? problem;
+    private bool busy;
+
+    // The step whose dialog is open, or null.
+    [Parameter]
+    public WorkflowTransitionInfo? Step { get; set; }
+
+    [Parameter, EditorRequired]
+    public EntryAddress Address { get; set; } = null!;
+
+    // The title of the entry with its locale.
+    [Parameter]
+    public RenderFragment? Entry { get; set; }
+
+    [Parameter]
+    public int Version { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<WorkflowStageInfo> Stages { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<StepRequest, Task<StepProblem?>> Take { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string Name => Step is null ? "" : WorkflowTexts.Step(Step.Name);
+
+    private string From => WorkflowTexts.Stage(Stages, Step?.From);
+
+    private string To => WorkflowTexts.Stage(Stages, Step?.To);
+
+    private bool IsBack => Step is { } step && !WorkflowTexts.IsForward(Stages, step.From, step.To);
+
+    protected override void OnParametersSet()
+    {
+        if (Step == shown)
+        {
+            return;
+        }
+
+        if (Step is not null)
+        {
+            opened++;
+            (comment, people, problem) = (null, [], null);
+        }
+
+        shown = Step;
+    }
+
+    private Task CancelAsync() => busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private async Task TakeAsync()
+    {
+        if (busy || Step is not { } step)
+        {
+            return;
+        }
+
+        if (step.CommentRequired && string.IsNullOrWhiteSpace(comment))
+        {
+            problem = new StepProblem(Comment: L["Workflows.Step.CommentNeeded"]);
+            await FocusCommentAsync();
+            return;
+        }
+
+        (busy, problem) = (true, null);
+        try
+        {
+            problem = await Take(new StepRequest(step.Name, comment, people));
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (problem?.Comment is not null)
+        {
+            await FocusCommentAsync();
+        }
+    }
+
+    private async Task FocusCommentAsync()
+    {
+        if (commentBox is not null)
+        {
+            await commentBox.FocusAsync();
+        }
+    }
+}

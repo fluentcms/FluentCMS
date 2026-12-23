@@ -1,0 +1,44 @@
+@* One filter of the queue (W17): a button with its name and its value, and the menu of its choices. *@
+<FlButton IconEnd="FlIcons.ChevronDown" popovertarget="@Id" aria-haspopup="menu"><span class="fl-toolbar__label">@Label</span><span class="fl-toolbar__value">@Shown</span></FlButton>
+<FlMenu id="@Id" Label="@Label">
+    <FlMenuGroup Value="@(Value ?? "")" ValueChanged="ChooseAsync">
+        @foreach (var choice in Choices.Where(choice => choice.Group is null))
+        {
+            <FlMenuItem @key="choice.Value" Choice="@choice.Value">@choice.Text</FlMenuItem>
+        }
+    </FlMenuGroup>
+    @foreach (var group in Choices.Where(choice => choice.Group is not null).GroupBy(choice => choice.Group))
+    {
+        <FlMenuSeparator />
+        <FlMenuGroup Label="@group.Key" Value="@(Value ?? "")" ValueChanged="ChooseAsync">
+            @foreach (var choice in group)
+            {
+                <FlMenuItem @key="choice.Value" Choice="@choice.Value">@choice.Text</FlMenuItem>
+            }
+        </FlMenuGroup>
+    }
+</FlMenu>
+
+@code {
+    // Value is empty for the choice that does not narrow the queue. Short stands on the button, in place of Text.
+    public sealed record Choice(string Value, string Text, string? Short = null, string? Group = null);
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Choice> Choices { get; set; } = [];
+
+    private string Shown => Choices.FirstOrDefault(choice => choice.Value == (Value ?? "")) is { } chosen ? chosen.Short ?? chosen.Text : Value ?? "";
+
+    private Task ChooseAsync(string? value) => ValueChanged.InvokeAsync(string.IsNullOrEmpty(value) ? null : value);
+}

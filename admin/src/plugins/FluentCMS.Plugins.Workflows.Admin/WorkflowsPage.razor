@@ -1,0 +1,129 @@
+@* The review queue (admin/design/workflows-queue*.html): the entries that wait for a step the caller may take, and what the
+   caller was told about them, as two tabs, the second with the count of the unread. Nothing polls: both are read when the
+   page opens and when the window comes back into view. *@
+@page "/workflows"
+@attribute [AdminPage("/workflows")]
+@attribute [AdminMenuItem("Workflows.Menu", Section = AdminSection.Content, Icon = "circle-check", Order = 50)]
+@implements IAsyncDisposable
+@inject IAdminContext Context
+@inject IAdminPluginServices Plugins
+@inject IAdminSchema Schema
+@inject IStringLocalizer<WorkflowsResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Workflows.Page.Heading"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Workflows.Page.Intro"]</p>
+        </div>
+    </header>
+
+    @if (failed)
+    {
+        <FlCard aria-label="@L["Workflows.Page.Heading"]" role="alert">
+            <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Queue.Failed"]" Text="@L["Workflows.Common.NoAnswer"]">
+                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="StartAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+            </FlEmptyState>
+        </FlCard>
+    }
+    else if (hasStep == false)
+    {
+        <FlCard aria-label="@L["Workflows.Page.Heading"]">
+            <FlEmptyState HeadingLevel="2" Icon="FlIcons.Lock" Title="@L["Workflows.Queue.NoStep"]" Text="@L["Workflows.Queue.NoStepText", Context.Site?.Name ?? ""]" />
+        </FlCard>
+    }
+    else
+    {
+        <FlTabs Label="@L["Workflows.Page.Heading"]" @bind-Value="tab">
+            <FlTab Value="@WaitingTab" Text="@L["Workflows.Page.Waiting"]">
+                <ReviewQueue @ref="queue" Workflows="@workflows" Types="@types" />
+            </FlTab>
+            <FlTab Value="@NotificationsTab" Text="@(unread is { More: true } more ? L["Workflows.Page.NotificationsMore", more.Count] : L["Workflows.Page.Notifications"])"
+                   Count="@(unread is { More: false, Count: > 0 } known ? known.Count : null)" aria-label="@UnreadLabel">
+                <ReviewNotifications @ref="notifications" Workflows="@workflows" Types="@types" UnreadChanged="@(now => unread = now)" />
+            </FlTab>
+        </FlTabs>
+    }
+</div>
+
+@code {
+    private const string WaitingTab = "waiting";
+    private const string NotificationsTab = "notifications";
+
+    private readonly CancellationTokenSource closing = new();
+
+    private IReadOnlyList<WorkflowInfo>? workflows;
+    private IReadOnlyList<SchemaTypeDescription> types = [];
+    private bool? hasStep;
+    private bool failed;
+    private string? tab = WaitingTab;
+    private UnreadCount? unread;
+    private ReviewQueue? queue;
+    private ReviewNotifications? notifications;
+    private IAsyncDisposable? listening;
+
+    private IServiceProvider Services => Plugins.ProviderOf(GetType());
+
+    private string? UnreadLabel => unread is not { Count: > 0 } known ? null
+        : L[known.More ? "Workflows.Page.UnreadMoreLabel" : "Workflows.Page.UnreadLabel", known.Count].Value;
+
+    protected override Task OnInitializedAsync() => StartAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var listener = await Services.GetRequiredService<WindowInterop>().OnReturnAsync(ReturnedAsync);
+        if (!closing.IsCancellationRequested)
+        {
+            listening = listener;
+        }
+        else if (listener is not null)
+        {
+            await listener.DisposeAsync();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        closing.Cancel();
+        if (listening is not null)
+        {
+            await listening.DisposeAsync();
+        }
+
+        closing.Dispose();
+    }
+
+    private async Task StartAsync()
+    {
+        failed = false;
+        var ofSite = Services.GetRequiredService<WorkflowsOfSite>();
+        try
+        {
+            types = (await Schema.GetSchemaAsync(closing.Token)).Types;
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception) && !closing.IsCancellationRequested)
+        {
+            // Without the schema a type shows its own name.
+        }
+
+        try
+        {
+            var read = await ofSite.GetAsync(closing.Token);
+            (workflows, hasStep) = (read, ofSite.HasStep(read));
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            failed = true;
+        }
+    }
+
+    private Task ReturnedAsync() => InvokeAsync(() => Task.WhenAll(queue?.RefreshAsync() ?? Task.CompletedTask, notifications?.RefreshAsync() ?? Task.CompletedTask));
+}

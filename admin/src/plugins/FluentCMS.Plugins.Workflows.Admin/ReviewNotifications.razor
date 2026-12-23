@@ -1,0 +1,323 @@
+@* What the caller was told about the entries they review (W21, W22), the newest first, and whether it comes by email too. A
+   sentence is built from the kind and from nothing the item lacks. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminContext Context
+@inject IAdminFormats Formats
+@inject IAdminSchema Schema
+@inject IFlToastService Toasts
+@inject TimeProvider Clock
+@inject IStringLocalizer<WorkflowsResources> L
+
+<div class="fl-stack">
+    <FlCard Title="@L["Workflows.Notes.Title"]" aria-busy="@(IsLoading ? "true" : null)" Footer="@(list.Items is { Count: > 0 } && list.Next is not null ? Older : null)">
+        <Actions>
+            <FlButton Size="FlSize.Small" Icon="FlIcons.Check" Disabled="@(Unread.Count == 0 && list.Next is null)" Busy="@marking" OnClick="MarkAllAsync">@L["Workflows.Notes.MarkAll"]</FlButton>
+        </Actions>
+        <ChildContent>
+            @if (list.Items is { Count: > 0 } items)
+            {
+                <ol class="fl-timeline admin-notes" aria-label="@L["Workflows.Notes.Label"]">
+                    @foreach (var item in items)
+                    {
+                        <li @key="item.Id" class="fl-timeline__item">
+                            <span class="fl-timeline__marker"><FlIcon Icon="@IconOf(item)" /></span>
+                            <div class="fl-timeline__text">
+                                <span class="fl-visually-hidden">@($"{KindOf(item)} ")</span>
+                                @if (item.ReadAt is null)
+                                {
+                                    <FlBadge Tone="FlTone.Accent" Dot>@L["Workflows.Notes.New"]</FlBadge>@(" ")
+                                }
+                                @SentenceOf(item)
+                                <span class="fl-timeline__detail">@DetailOf(item)</span>
+                            </div>
+                            <span class="fl-timeline__time">
+                                <time datetime="@WorkflowTime.Machine(item.CreatedAt)">@time!.Ago(item.CreatedAt)</time>
+                                @if (item.ReadAt is null)
+                                {
+                                    <FlTooltip Text="@L["Workflows.Notes.MarkRead"]" RepeatsName>
+                                        <ChildContent Context="trigger">
+                                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Check" Label="@L["Workflows.Notes.MarkOneRead", item.Label]"
+                                                      OnClick="@(() => MarkReadAsync(item))" @attributes="trigger.Attributes" />
+                                        </ChildContent>
+                                    </FlTooltip>
+                                }
+                            </span>
+                        </li>
+                    }
+                </ol>
+            }
+            else if (IsLoading)
+            {
+                <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+                <span class="fl-visually-hidden" role="status">@L["Workflows.Notes.Loading"]</span>
+            }
+            else if (list.Failed)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Notes.Failed"]">
+                    <ChildContent>@L["Workflows.Common.NoAnswer"]</ChildContent>
+                    <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => StartAsync(keep: false))">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+                </FlAlert>
+            }
+            else if (list.Next is not null)
+            {
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bell" Title="@L["Workflows.Notes.SoFar"]" Text="@L["Workflows.Notes.SoFarText"]">
+                    <Actions><FlButton Icon="FlIcons.ChevronDown" Busy="@list.Loading" OnClick="MoreAsync">@L["Workflows.Notes.Older"]</FlButton></Actions>
+                </FlEmptyState>
+            }
+            else
+            {
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bell" Title="@L["Workflows.Notes.None"]" Text="@L["Workflows.Notes.NoneText"]" />
+            }
+        </ChildContent>
+    </FlCard>
+    @if (email is { } mailed)
+    {
+        <FlCard Title="@L["Workflows.Email.Title"]">
+            <div class="fl-stack fl-stack--gap-4">
+                @if (emailFailed)
+                {
+                    <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Email.NotSaved"]">@L["Workflows.Email.NotSavedText"]</FlAlert>
+                }
+                <FlSwitch @key="emailTries" Value="@mailed" ValueExpression="@(() => mailed)" ValueChanged="SetEmailAsync" Disabled="@savingEmail" Label="@L["Workflows.Email.Label"]"
+                          Description="@(Context.User?.Email is { Length: > 0 } address ? L["Workflows.Email.TextTo", address] : L["Workflows.Email.Text"])" />
+            </div>
+        </FlCard>
+    }
+</div>
+
+@code {
+    private readonly CancellationTokenSource closing = new();
+    private readonly CursorList<WorkflowNotificationItem> list = new();
+
+    private WorkflowTime? time;
+    private bool marking;
+    private bool? email;
+    private bool emailFailed;
+    private bool savingEmail;
+
+    // A new switch after a failed save, since the browser has flipped the one that was pressed.
+    private int emailTries;
+
+    [Parameter]
+    public IReadOnlyList<WorkflowInfo>? Workflows { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<SchemaTypeDescription> Types { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<UnreadCount> UnreadChanged { get; set; }
+
+    private bool IsLoading => list.Items is null && !list.Failed;
+
+    // Older ones may be unread too while the oldest that is loaded is.
+    private UnreadCount Unread => new((list.Items ?? []).Count(item => item.ReadAt is null), list.Next is not null && list.Items is [.., { ReadAt: null }]);
+
+    private RenderFragment Older =>
+        @<text><FlButton Icon="@(list.Failed ? FlIcons.RefreshCw : FlIcons.ChevronDown)" Busy="@list.Loading" OnClick="MoreAsync">@L[list.Failed ? "Workflows.Common.TryAgain" : "Workflows.Notes.Older"]</FlButton>
+        @if (list.Failed)
+        {
+            <span role="status">@L["Workflows.Notes.OlderFailed"]</span>
+        }</text>;
+
+    protected override Task OnInitializedAsync() => Task.WhenAll(StartAsync(keep: false), ReadEmailAsync());
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    public Task RefreshAsync() => StartAsync(keep: true);
+
+    private async Task StartAsync(bool keep)
+    {
+        if (closing.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var reading = list.StartAsync(PageAsync, keep, closing.Token);
+        StateHasChanged();
+        await reading;
+        await ReadAsync();
+    }
+
+    private async Task MoreAsync()
+    {
+        await list.MoreAsync(PageAsync, closing.Token);
+        await ReadAsync();
+    }
+
+    private Task ReadAsync()
+    {
+        time = new WorkflowTime(Formats, Clock, L);
+        if (closing.IsCancellationRequested)
+        {
+            return Task.CompletedTask;
+        }
+
+        StateHasChanged();
+        return UnreadChanged.InvokeAsync(Unread);
+    }
+
+    private async Task<(IReadOnlyList<WorkflowNotificationItem> Items, string? Next)> PageAsync(string? cursor, CancellationToken cancellationToken)
+    {
+        var page = await Api.GetNotificationsAsync(cursor, cancellationToken);
+        return (page.Items, page.NextCursor);
+    }
+
+    private async Task MarkReadAsync(WorkflowNotificationItem item)
+    {
+        if (item.ReadAt is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            // The link of an unread one leaves the page at once, and its mark is still sent.
+            await Api.MarkReadAsync(item.Id, CancellationToken.None);
+            list.Replace(held => held.Id == item.Id ? held with { ReadAt = Clock.GetUtcNow() } : held);
+            await ReadAsync();
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            NotMarked();
+        }
+    }
+
+    private async Task MarkAllAsync()
+    {
+        if (marking)
+        {
+            return;
+        }
+
+        marking = true;
+        var unread = Unread.Count;
+        try
+        {
+            await Api.MarkAllReadAsync(closing.Token);
+            list.Replace(held => held.ReadAt is null ? held with { ReadAt = Clock.GetUtcNow() } : held);
+            Toasts.Show(new FlToastMessage
+            {
+                Title = list.Next is not null ? L["Workflows.Notes.AllMarked"] : L[unread == 1 ? "Workflows.Notes.OneMarked" : "Workflows.Notes.Marked", unread],
+                Tone = FlTone.Success,
+            });
+            await ReadAsync();
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            NotMarked();
+        }
+        finally
+        {
+            marking = false;
+        }
+    }
+
+    private void NotMarked()
+    {
+        if (!closing.IsCancellationRequested)
+        {
+            Toasts.Show(new FlToastMessage { Title = L["Workflows.Notes.NotMarked"], Text = L["Workflows.Common.NoAnswer"], Tone = FlTone.Danger });
+        }
+    }
+
+    // Without an answer the card is left out: the switch would show a choice the user may not have made.
+    private async Task ReadEmailAsync()
+    {
+        try
+        {
+            email = (await Api.GetPreferencesAsync(closing.Token)).Email ?? true;
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception) || closing.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task SetEmailAsync(bool on)
+    {
+        var before = email;
+        (email, savingEmail, emailFailed) = (on, true, false);
+        try
+        {
+            email = (await Api.SetPreferencesAsync(on, closing.Token)).Email ?? true;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            (email, emailFailed) = (before, true);
+            emailTries++;
+        }
+        finally
+        {
+            savingEmail = false;
+        }
+    }
+
+    private WorkflowInfo? WorkflowOf(WorkflowNotificationItem item) =>
+        (Workflows ?? []).FirstOrDefault(workflow => workflow.Types.Contains(item.Type));
+
+    private string StageOf(WorkflowNotificationItem item) => WorkflowTexts.Stage(WorkflowOf(item)?.Stages ?? [], item.To);
+
+    private static FlIconDefinition IconOf(WorkflowNotificationItem item) => item.Kind switch
+    {
+        WorkflowNotificationItem.Assigned => FlIcons.UserCheck,
+        WorkflowNotificationItem.Waiting => FlIcons.Clock,
+        WorkflowNotificationItem.Rejected => FlIcons.Undo2,
+        _ => FlIcons.ArrowRight,
+    };
+
+    private string KindOf(WorkflowNotificationItem item) => item.Kind switch
+    {
+        WorkflowNotificationItem.Assigned => L["Workflows.Notes.KindAssigned"],
+        WorkflowNotificationItem.Waiting => L["Workflows.Notes.KindWaiting"],
+        WorkflowNotificationItem.Rejected => L["Workflows.Notes.KindRejected"],
+        _ => L["Workflows.Notes.KindMoved"],
+    };
+
+    private RenderFragment SentenceOf(WorkflowNotificationItem item)
+    {
+        var (entry, stage) = (Link(item), StageOf(item));
+        var by = item.Actor is { } actor && !string.IsNullOrWhiteSpace(actor.Name) ? Sentence.Strong(actor.Name) : null;
+        return item.Kind switch
+        {
+            WorkflowNotificationItem.Waiting => Sentence.Of(L["Workflows.Notes.Waiting"], entry, stage),
+            WorkflowNotificationItem.Assigned when by is not null && item.To is not null => Sentence.Of(L["Workflows.Notes.MovedAndAssigned"], by, entry, stage),
+            WorkflowNotificationItem.Assigned => Sentence.Of(L["Workflows.Notes.Assigned"], entry),
+            WorkflowNotificationItem.Rejected => Sentence.Of(L[by is null ? "Workflows.Notes.WasRejected" : "Workflows.Notes.Rejected"], by, entry, stage),
+            _ => Sentence.Of(L[by is null ? "Workflows.Notes.WasMoved" : "Workflows.Notes.Moved"], by, entry, stage),
+        };
+    }
+
+    private RenderFragment Link(WorkflowNotificationItem item) =>
+        @<a class="fl-link fl-link--inline" href="@WorkflowTexts.Entry(item.Type, item.EntryId, item.ReadLocale)" lang="@(item.Locale.Length == 0 ? null : item.Locale)" dir="auto" @onclick="@(() => MarkReadAsync(item))">@item.Label</a>;
+
+    private string DetailOf(WorkflowNotificationItem item)
+    {
+        List<string> parts = [WorkflowTexts.Type(Types, Schema, item.Type)];
+        if (item.Locale.Length > 0)
+        {
+            parts.Add(WorkflowTexts.LocaleCode(item.Locale));
+        }
+
+        if (item.Kind == WorkflowNotificationItem.Waiting && item.Actor is { Name.Length: > 0 } by)
+        {
+            parts.Add(L[item.Transition is null ? "Workflows.Notes.SavedBy" : "Workflows.Notes.MovedBy", by.Name]);
+        }
+        else if (item.Kind == WorkflowNotificationItem.Rejected
+            && WorkflowOf(item)?.Transitions.FirstOrDefault(step => step.Name == item.Transition)?.CommentRequired == true)
+        {
+            parts.Add(L["Workflows.Notes.Reason"]);
+        }
+
+        return string.Join(" · ", parts);
+    }
+}

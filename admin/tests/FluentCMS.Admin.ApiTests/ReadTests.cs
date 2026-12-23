@@ -9,7 +9,7 @@ namespace FluentCMS.Admin.ApiTests;
 // The reads the shell starts with, into the admin's own records (AQ6), as each role the first release is used with.
 public sealed class ReadTests
 {
-    private static readonly string[] FirstPartyPlugins = ["ai", "graphql", "mcp", "media", "multi-site", "search", "webhooks"];
+    private static readonly string[] FirstPartyPlugins = ["ai", "graphql", "mcp", "media", "multi-site", "search", "webhooks", "workflows"];
     private static readonly string[] NewsAndVideo = ["news", "video"];
 
     private static CancellationToken Token => AdminHost.Token;

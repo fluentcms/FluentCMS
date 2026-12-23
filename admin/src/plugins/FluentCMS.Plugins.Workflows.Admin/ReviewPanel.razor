@@ -1,0 +1,597 @@
+@* The review of an entry beside its form (ADR 0014; admin/design/workflows-entry*.html): its stage, what it waits for and who
+   moved it there, the steps the caller may take, who it is assigned to and the moves before. It draws nothing for a type
+   that uses no workflow (W30), and a refusal that changed what it shows is told here over the new state (W8). *@
+@attribute [EntryPanel("review")]
+@inherits EntryPanelBase
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminContext Context
+@inject IAdminFormats Formats
+@inject IAdminSchema Schema
+@inject IAdminPluginServices Plugins
+@inject TimeProvider Clock
+@inject IStringLocalizer<WorkflowsResources> L
+
+@switch (state)
+{
+    case PanelState.Loading:
+        <FlCard Title="@L["Workflows.Panel.Title"]" aria-busy="true">
+            <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span></div>
+            <span class="fl-visually-hidden" role="status">@L["Workflows.Panel.Loading"]</span>
+        </FlCard>
+        break;
+    case PanelState.Failed:
+        <FlCard Title="@L["Workflows.Panel.Title"]">
+            <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Panel.Failed"]">
+                <ChildContent>@L["Workflows.Common.NoAnswer"]</ChildContent>
+                <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+            </FlAlert>
+        </FlCard>
+        break;
+    case PanelState.Unknown:
+        <FlCard Title="@L["Workflows.Panel.Title"]">
+            <FlAlert Tone="FlTone.Danger" Title="@L["Workflows.Panel.Unavailable"]"
+                     Actions="@(Context.Access.Allows(WorkflowTexts.Manage) ? OpenSettings : null)">@L["Workflows.Panel.UnavailableText"]</FlAlert>
+        </FlCard>
+        break;
+    case PanelState.Ready when review is { } shown:
+        <FlCard Title="@L["Workflows.Panel.Title"]">
+            <Status><span class="fl-visually-hidden">@($"{L["Workflows.Panel.Stage"]} ")</span><FlBadge Tone="@WorkflowTexts.Tone(shown.Workflow.Stages, shown.Entry.Stage)">@shown.Entry.Stage.DisplayName</FlBadge></Status>
+            <ChildContent>
+                <div class="fl-stack fl-stack--gap-4">
+                    <div class="fl-stack fl-stack--gap-2">
+                        <div class="fl-stack fl-stack--gap-1" role="status">
+                            <p class="admin-text" tabindex="-1" @ref="firstLine"><strong>@FirstLine(shown)</strong></p>
+                            @foreach (var line in Lines(shown))
+                            {
+                                <p class="fl-help">@line</p>
+                            }
+                        </div>
+                        @if (shown.Line is not (ReviewLine.NotSent or ReviewLine.StartsAgain) && shown.Newest?.Comment is { } comment && !string.IsNullOrWhiteSpace(comment))
+                        {
+                            <blockquote class="admin-comment admin-comment--clip admin-comment--lead" dir="auto">@comment</blockquote>
+                        }
+                    </div>
+                    @if (notice is { } told)
+                    {
+                        <FlAlert Tone="@told.Tone" Title="@told.Title" Actions="@(told.Retry is null ? null : Retry(told.Retry))">@told.Text</FlAlert>
+                    }
+                    @if (shown.SecondPersonStep is { } second)
+                    {
+                        <FlAlert Tone="FlTone.Info" Icon="FlIcons.Users" Title="@L["Workflows.Panel.SecondPerson", WorkflowTexts.Step(second.Name)]">@L["Workflows.Panel.SecondPersonText"]</FlAlert>
+                    }
+                    @if (IsHeld)
+                    {
+                        <FlAlert Tone="FlTone.Warning" Title="@L["Workflows.Panel.Unsaved"]"><span id="@UnsavedId">@UnsavedText(shown)</span></FlAlert>
+                    }
+                    @if (shown.Entry.Transitions.Count > 0 || SavingMoves(shown))
+                    {
+                        <div class="fl-stack fl-stack--gap-2">
+                            @if (shown.Entry.Transitions.Count > 0)
+                            {
+                                <div class="fl-cluster" role="group" aria-label="@L["Workflows.Panel.Steps"]">
+                                    @foreach (var step in shown.Entry.Transitions.OrderBy(step => step == shown.MainStep ? 0 : 1))
+                                    {
+                                        <FlButton @key="step.Name" Variant="@(step == shown.MainStep ? FlButtonVariant.Primary : FlButtonVariant.Secondary)" aria-haspopup="dialog" Disabled="@(IsHeld || retrying)"
+                                                  aria-describedby="@(IsHeld ? UnsavedId : null)" OnClick="@(() => StartStepAsync(step))">@L["Workflows.Panel.Step", WorkflowTexts.Step(step.Name)]</FlButton>
+                                    }
+                                </div>
+                            }
+                            @if (SavingMoves(shown) && !IsHeld)
+                            {
+                                <p class="fl-help">@L[shown.Entry.Stage.RequiredForPublish ? "Workflows.Panel.SavingStartsReview" : "Workflows.Panel.SavingMoves", WorkflowTexts.Stage(shown.Workflow.Stages, shown.Workflow.OnEdit)]</p>
+                            }
+                        </div>
+                    }
+                    <dl class="fl-description-list admin-facts">
+                        @if (shown.ShowsAssignees)
+                        {
+                            <div class="fl-description-list__item">
+                                <dt>@L["Workflows.Panel.AssignedTo"]</dt>
+                                <dd>
+                                    <span class="fl-cluster fl-cluster--gap-3 fl-cluster--end fl-cluster--nowrap">
+                                        @AssigneesOf(shown)
+                                        @if (shown.MayAssign)
+                                        {
+                                            <button class="fl-link" type="button" aria-haspopup="dialog" @onclick="StartAssignAsync">@L[shown.Entry.Assignees.Count == 0 ? "Workflows.Panel.Assign" : "Workflows.Panel.Change"]<span class="fl-visually-hidden">@($" {L["Workflows.Panel.WhoItIsAssignedTo"]}")</span></button>
+                                        }
+                                    </span>
+                                </dd>
+                            </div>
+                        }
+                        <div class="fl-description-list__item"><dt>@L["Workflows.Panel.Workflow"]</dt><dd>@shown.Workflow.DisplayName</dd></div>
+                    </dl>
+                    @if (shown.Entry.History.Count > 0)
+                    {
+                        <hr class="fl-divider">
+                        @if (Earlier(shown) is { Count: > 0 } earlier)
+                        {
+                            <div class="fl-stack fl-stack--gap-3">
+                                <div class="fl-label">@L["Workflows.Panel.Earlier"]</div>
+                                <ol class="fl-timeline" aria-label="@L["Workflows.Panel.EarlierMoves"]">
+                                    @foreach (var move in earlier)
+                                    {
+                                        <ReviewMove @key="move.Id" Move="move" Workflow="shown.Workflow" Clock="time!" />
+                                    }
+                                </ol>
+                            </div>
+                        }
+                        <div><button class="fl-link fl-link--standalone" type="button" aria-haspopup="dialog" @onclick="OpenHistoryAsync">@L["Workflows.Panel.History"]<span class="fl-visually-hidden">,</span> @MovesText(shown.Entry.History.Count)</button></div>
+                    }
+                </div>
+            </ChildContent>
+        </FlCard>
+
+        <ReviewStepDialog Step="@stepping" Address="@Address" Entry="@TitleInLocale" Version="@Version" Stages="@shown.Workflow.Stages" Take="TakeAsync" OnCancel="@(() => stepping = null)" />
+        <ReviewAssignDialog Open="@assigning" Address="@Address" Entry="@TitleInLocale" Stage="@shown.Entry.Stage.DisplayName" Assignees="@shown.Entry.Assignees" Take="TakeAsync" OnCancel="@(() => assigning = false)" />
+        <FlDrawer id="workflow-history-drawer" Size="FlSize.Large" Title="@L["Workflows.Panel.History"]" Open="@historyOpen" OpenChanged="@(open => historyOpen = open)">
+            <ChildContent>
+                @if (historyOpen)
+                {
+                    <div class="fl-stack fl-stack--gap-4">
+                        <p class="admin-text">@(ContentLocale is { } locale ? L["Workflows.History.IntroLocale", TitleText, LanguageOf(locale), shown.Workflow.DisplayName] : L["Workflows.History.Intro", TitleText, shown.Workflow.DisplayName])</p>
+                        <ol class="fl-timeline" aria-label="@L["Workflows.History.Moves"]">
+                            @foreach (var move in shown.Entry.History)
+                            {
+                                <ReviewMove @key="move.Id" Move="move" Workflow="shown.Workflow" Clock="time!" Full />
+                            }
+                        </ol>
+                        @if (shown.Entry.History.Count >= ReviewReading.HistoryLimit)
+                        {
+                            <p class="fl-help">@L["Workflows.History.Cut"]</p>
+                        }
+                    </div>
+                }
+            </ChildContent>
+            <Footer><FlButton autofocus OnClick="@(() => historyOpen = false)">@L["Workflows.Dialog.Close"]</FlButton></Footer>
+        </FlDrawer>
+        break;
+}
+
+@code {
+    private const string UnsavedId = "workflow-unsaved";
+
+    // The library gives the focus back to the button of a dialog 25 ms after it closed; this runs later.
+    private const int AfterDialog = 100;
+
+    private enum PanelState
+    {
+        // Nothing to draw: not known yet whether the type has a workflow, or known that it has none.
+        Quiet,
+        Loading,
+        Ready,
+        Failed,
+        Unknown,
+    }
+
+    // What a refused step left behind, over the state it was refused in. Retry is the request to send again.
+    private sealed record Notice(FlTone Tone, string Title, string Text, StepRequest? Retry = null);
+
+    private readonly CancellationTokenSource closing = new();
+
+    private PanelState state;
+    private ReviewReading? review;
+    private WorkflowTime? time;
+    private Notice? notice;
+    private WorkflowTransitionInfo? stepping;
+    private bool assigning;
+    private bool historyOpen;
+    private bool retrying;
+    private int reads;
+    private int? readFor;
+    private string? title;
+    private int? titleOf;
+    private EntryPanelSummary? summary;
+    private ElementReference firstLine;
+
+    private WorkflowsOfSite Workflows => Plugins.ProviderOf(GetType()).GetRequiredService<WorkflowsOfSite>();
+
+    private EntryAddress Address => new(Type.Name, EntryId, ContentLocale);
+
+    private bool MayPublish => Context.Access.ForType(Type.Name)?.Publish == true;
+
+    // A step is taken on a saved version (W6).
+    private bool IsHeld => HasUnsavedChanges && review?.Entry.Transitions.Count > 0;
+
+    private string TitleText => title ?? Schema.TypeLabel(Type);
+
+    private RenderFragment TitleInLocale => ContentLocale is { } locale
+        ? Sentence.Of(L["Workflows.Panel.EntryInLocale"], Sentence.Strong(TitleText), WorkflowTexts.LocaleCode(locale))
+        : Sentence.Strong(TitleText);
+
+    private RenderFragment OpenSettings => @<FlButton Size="FlSize.Small" Href="@WorkflowTexts.SettingsRoute">@L["Workflows.Panel.OpenSettings"]</FlButton>;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (readFor == Version)
+        {
+            return;
+        }
+
+        readFor = Version;
+        // The form followed a read of the panel, whose notice is about this version.
+        if (review is not null && review.Entry.Version == Version)
+        {
+            return;
+        }
+
+        notice = null;
+        await ReadAsync();
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    // The entry is always read, so that a workflow the host does not have is told; the skeleton and a failed read show only for
+    // a type known to have a workflow (W30).
+    private async Task ReadAsync()
+    {
+        var mine = ++reads;
+        var entry = Api.GetEntryWorkflowAsync(Address, closing.Token);
+        IReadOnlyList<WorkflowInfo>? workflows = null;
+        try
+        {
+            try
+            {
+                workflows = await Workflows.GetAsync(closing.Token);
+            }
+            catch (Exception exception) when (WorkflowProblems.IsFailure(exception) && !closing.IsCancellationRequested)
+            {
+            }
+
+            var known = workflows?.Any(workflow => workflow.Types.Contains(Type.Name)) == true;
+            if (mine == reads && known && review is null)
+            {
+                state = PanelState.Loading;
+                StateHasChanged();
+            }
+
+            EntryWorkflow read;
+            try
+            {
+                read = await entry;
+                // A workflow the settings gave the type since the half read them.
+                if (workflows?.All(workflow => workflow.Name != read.Workflow) == true)
+                {
+                    Workflows.Forget();
+                    workflows = await Workflows.GetAsync(closing.Token);
+                }
+            }
+            catch (Exception exception) when (WorkflowProblems.IsFailure(exception) && !closing.IsCancellationRequested)
+            {
+                if (mine == reads)
+                {
+                    review = null;
+                    state = WorkflowProblems.Has(exception, WorkflowProblems.NoWorkflow) ? PanelState.Quiet
+                        : WorkflowProblems.Has(exception, WorkflowProblems.UnknownWorkflow) ? PanelState.Unknown
+                        : known ? PanelState.Failed : PanelState.Quiet;
+                    await SummarizeAsync();
+                }
+
+                return;
+            }
+
+            if (mine == reads)
+            {
+                Show(read, workflows);
+                await SummarizeAsync();
+            }
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+    }
+
+    private void Show(EntryWorkflow read, IReadOnlyList<WorkflowInfo>? workflows)
+    {
+        if (workflows?.FirstOrDefault(workflow => workflow.Name == read.Workflow) is not { } workflow)
+        {
+            (state, review) = (PanelState.Failed, null);
+            return;
+        }
+
+        time = new WorkflowTime(Formats, Clock, L);
+        review = new ReviewReading(read, workflow, Context.User?.Id, Context.Access.Allows);
+        state = PanelState.Ready;
+    }
+
+    // The first line of the panel, which the editor shows under its header while the panel stands below the form (W32).
+    private async Task SummarizeAsync()
+    {
+        var now = state == PanelState.Ready && review is not null ? new EntryPanelSummary(L["Workflows.Panel.Title"], FirstLine(review)) { Icon = "circle-check" } : null;
+        if (now != summary)
+        {
+            summary = now;
+            await SummaryChanged.InvokeAsync(now);
+        }
+    }
+
+    private async Task StartStepAsync(WorkflowTransitionInfo step)
+    {
+        notice = null;
+        await ReadTitleAsync();
+        stepping = step;
+    }
+
+    private async Task StartAssignAsync()
+    {
+        await ReadTitleAsync();
+        assigning = true;
+    }
+
+    private async Task OpenHistoryAsync()
+    {
+        await ReadTitleAsync();
+        historyOpen = true;
+    }
+
+    // The panel is not given the title of the entry; without it the dialogs name the type.
+    private async Task ReadTitleAsync()
+    {
+        if (titleOf == Version)
+        {
+            return;
+        }
+
+        try
+        {
+            title = await Api.GetEntryTitleAsync(Type, Address, closing.Token);
+            titleOf = Version;
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception) || exception is OperationCanceledException)
+        {
+        }
+    }
+
+    // A step, or an assignment without one, for the version the form shows. The answer keeps the dialog open; null closes it.
+    private async Task<StepProblem?> TakeAsync(StepRequest request)
+    {
+        notice = null;
+        var people = request.People.Select(user => user.Id);
+        try
+        {
+            var read = request.Transition is { } step
+                ? await Api.TakeStepAsync(Address, step, Version, request.Comment, people, closing.Token)
+                : await Api.AssignAsync(Address, people, closing.Token);
+            // An answer to a read that is still on its way is older than this one.
+            reads++;
+            Show(read, review is null ? null : [review.Workflow]);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            return await RefusedAsync(request, exception);
+        }
+
+        Settle(null);
+        await SummarizeAsync();
+        if (request.Transition is not null)
+        {
+            await Changed.InvokeAsync();
+        }
+
+        return null;
+    }
+
+    private async Task<StepProblem?> RefusedAsync(StepRequest request, Exception exception)
+    {
+        if (WorkflowProblems.Has(exception, WorkflowProblems.CommentRequired))
+        {
+            return new StepProblem(Comment: L["Workflows.Step.CommentNeeded"]);
+        }
+
+        if (WorkflowProblems.Has(exception, WorkflowProblems.InvalidComment))
+        {
+            return new StepProblem(Comment: L["Workflows.Step.CommentInvalid"]);
+        }
+
+        if (WorkflowProblems.Has(exception, WorkflowProblems.InvalidAssignee))
+        {
+            var refused = WorkflowProblems.RefusedAssignees(exception).Where(at => at < request.People.Count).Select(at => request.People[at].Name).ToList();
+            return new StepProblem(People: refused switch
+            {
+                [] => L["Workflows.People.TooMany"],
+                [var one] => L["Workflows.People.Refused", one],
+                _ => L["Workflows.People.RefusedSeveral", WorkflowTexts.List(refused, L)],
+            });
+        }
+
+        var step = WorkflowTexts.Step(request.Transition ?? "");
+        if (WorkflowProblems.Has(exception, WorkflowProblems.Busy))
+        {
+            Settle(new Notice(FlTone.Warning, request.Transition is null ? L["Workflows.Refused.NotAssigned"] : L["Workflows.Refused.Busy", step], L["Workflows.Refused.BusyText"], request));
+            return null;
+        }
+
+        string[] outdated = [WorkflowProblems.DraftMoved, WorkflowProblems.OtherStage, WorkflowProblems.TransitionNotFound, WorkflowProblems.FourEyes, WorkflowProblems.NoWorkflow, WorkflowProblems.UnknownWorkflow];
+        if (outdated.FirstOrDefault(code => WorkflowProblems.Has(exception, code)) is { } code)
+        {
+            await ReadAsync();
+            Settle(code switch
+            {
+                WorkflowProblems.DraftMoved => new Notice(FlTone.Warning, L["Workflows.Refused.DraftChanged", step], review?.Newest is { Transition: null } saved
+                    ? L["Workflows.Refused.DraftChangedBy", saved.Actor.Name, saved.Version] : L["Workflows.Refused.DraftChangedText"]),
+                WorkflowProblems.FourEyes => null,
+                _ => new Notice(FlTone.Info, L["Workflows.Refused.Decided"], review?.Newest is { Transition: not null } decided
+                    ? L["Workflows.Refused.DecidedBy", decided.Actor.Name] : L["Workflows.Refused.DecidedText"]),
+            });
+            await Changed.InvokeAsync();
+            return null;
+        }
+
+        return new StepProblem(Alert: WorkflowProblems.IsForbidden(exception) ? L["Workflows.Step.Forbidden"]
+            : request.Transition is null ? L["Workflows.Assign.Failed"] : L["Workflows.Step.Failed"]);
+    }
+
+    // What "Try again" finds wrong with the request is told in the panel, since the dialog is closed.
+    private async Task RetryAsync(StepRequest request)
+    {
+        if (retrying)
+        {
+            return;
+        }
+
+        retrying = true;
+        try
+        {
+            if (await TakeAsync(request) is { } problem)
+            {
+                notice = new Notice(FlTone.Danger, L[request.Transition is null ? "Workflows.Assign.NotSaved" : "Workflows.Step.NotMoved"], problem.Alert ?? problem.People ?? problem.Comment ?? "", request);
+            }
+        }
+        finally
+        {
+            retrying = false;
+        }
+    }
+
+    private RenderFragment Retry(StepRequest request) => @<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" Busy="@retrying" OnClick="@(() => RetryAsync(request))">@L["Workflows.Common.TryAgain"]</FlButton>;
+
+    // Closes the dialog over the state after its request. A dialog calls the panel, so nothing else draws the panel again.
+    private void Settle(Notice? told)
+    {
+        (notice, stepping, assigning) = (told, null, false);
+        StateHasChanged();
+        _ = FocusFirstLineAsync();
+    }
+
+    private async Task FocusFirstLineAsync()
+    {
+        try
+        {
+            await Task.Delay(AfterDialog, closing.Token);
+            if (state == PanelState.Ready)
+            {
+                await WindowInterop.TryFocusAsync(firstLine);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private string FirstLine(ReviewReading shown) => shown.Line switch
+    {
+        ReviewLine.NotSent => L["Workflows.Line.NotSent"],
+        ReviewLine.StartsAgain => L["Workflows.Line.StartsAgain"],
+        ReviewLine.SentBack when IsMe(shown.Newest!.Actor) => L["Workflows.Line.SentBackByYou"],
+        ReviewLine.SentBack => L["Workflows.Line.SentBack", shown.Newest!.Actor.Name],
+        ReviewLine.Approved => L["Workflows.Line.Approved", shown.Entry.Version],
+        ReviewLine.AgentDraft => L["Workflows.Line.AgentDraft"],
+        ReviewLine.Yours => L["Workflows.Line.Yours"],
+        ReviewLine.Others when shown.Others.Count > 2 => L["Workflows.Line.WaitingForMore", shown.Others[0].Name, shown.Others[1].Name, shown.Others.Count - 2],
+        ReviewLine.Others => L["Workflows.Line.WaitingFor", WorkflowTexts.List([.. shown.Others.Select(user => user.Name)], L)],
+        ReviewLine.SecondPerson => L["Workflows.Line.SecondPerson"],
+        _ => L["Workflows.Line.Anyones"],
+    };
+
+    // The lines under the first one (W2, W4, W14, W29).
+    private IEnumerable<RenderFragment> Lines(ReviewReading shown)
+    {
+        var (entry, newest) = (shown.Entry, shown.Newest);
+        switch (shown.Line)
+        {
+            case ReviewLine.NotSent:
+                break;
+            case ReviewLine.StartsAgain when shown.IsSavedSince:
+                yield return Sentence.Of(L["Workflows.Panel.SavedSince"]);
+                break;
+            case ReviewLine.StartsAgain when shown.ApprovedBefore is { } approved:
+                yield return Sentence.Of(L[IsMe(newest!.Actor) ? "Workflows.Panel.YouSavedApproved" : "Workflows.Panel.SavedApproved"], Name(newest.Actor), newest.Version, Ago(newest.OccurredAt), approved);
+                break;
+            case ReviewLine.StartsAgain:
+                yield return Sentence.Of(L[IsMe(newest!.Actor) ? "Workflows.Panel.YouSaved" : "Workflows.Panel.Saved"], Name(newest.Actor), newest.Version, WorkflowTexts.Stage(shown.Workflow.Stages, newest.To), Ago(newest.OccurredAt));
+                break;
+            case ReviewLine.SentBack:
+                yield return Sentence.Of(L["Workflows.Panel.SentBack"], newest!.Version, WorkflowTexts.Stage(shown.Workflow.Stages, newest.From), Ago(newest.OccurredAt));
+                break;
+            default:
+                if (shown.IsAgentDraft)
+                {
+                    yield return AgentLine(newest!, entry.Stage.DisplayName);
+                    if (newest!.ClientId is { Length: > 0 } client)
+                    {
+                        yield return @<text>@L["Workflows.Move.Client"] <code dir="ltr">@client</code></text>;
+                    }
+                }
+                else if (entry.EnteredBy is { } by && entry.EnteredAt is { } at)
+                {
+                    yield return Sentence.Of(L[IsMe(by) ? "Workflows.Panel.YouMoved" : "Workflows.Panel.Moved"], Name(by), entry.EnteredVersion ?? entry.Version, entry.Stage.DisplayName, Ago(at));
+                }
+
+                break;
+        }
+
+        if (shown.Line is ReviewLine.NotSent or ReviewLine.StartsAgain && !MayPublish
+            && shown.Workflow.Stages.Where(stage => stage.RequiredForPublish).Select(stage => L["Workflows.Panel.Quoted", stage.DisplayName].Value).ToList() is { Count: > 0 } needed)
+        {
+            yield return Sentence.Of(L["Workflows.Panel.PublishedFrom"], WorkflowTexts.List(needed, L, "Workflows.List.Or"));
+        }
+        else if (shown.Line == ReviewLine.Approved && Status == "published")
+        {
+            yield return Sentence.Of(L["Workflows.Panel.IsPublished"]);
+        }
+        else if (shown.Line == ReviewLine.Approved && !MayPublish)
+        {
+            yield return Sentence.Of(L["Workflows.Panel.MayBePublished"]);
+        }
+        else if (shown.IsOpen)
+        {
+            yield return Sentence.Of(L["Workflows.Panel.InTheQueue"]);
+        }
+        else if (shown.Line == ReviewLine.Others && shown.MayDecide)
+        {
+            yield return Sentence.Of(L["Workflows.Panel.YouToo"]);
+        }
+    }
+
+    private RenderFragment AgentLine(WorkflowHistoryItem move, string stage) =>
+        @<text>@Sentence.Of(L["Workflows.Panel.AgentSaved"], Name(move.Actor), move.Version, stage, Ago(move.OccurredAt)) <FlBadge Square Tone="FlTone.Accent">@L["Workflows.Move.Mcp"]</FlBadge></text>;
+
+    private RenderFragment AssigneesOf(ReviewReading shown)
+    {
+        var people = shown.Entry.Assignees;
+        return people.Count == 0 ? @<span>@L["Workflows.People.Nobody"]</span>
+            : people.Count == 1 ? Assignee(people[0])
+            : @<span class="admin-facts__lines">@foreach (var user in people) { @Assignee(user) }</span>;
+    }
+
+    private RenderFragment Assignee(WorkflowAssignee user) =>
+        @<span class="fl-cluster fl-cluster--gap-2 fl-cluster--nowrap"><FlAvatar Size="FlAvatarSize.Small" Decorative Person="@user.Name" /><span dir="auto">@(user.Id == Context.User?.Id ? L["Workflows.Common.You"] : user.Name)</span></span>;
+
+    private string UnsavedText(ReviewReading shown) => SavingMoves(shown)
+        ? $"{L["Workflows.Panel.UnsavedText"]} {L["Workflows.Panel.UnsavedMoves", Version + 1, WorkflowTexts.Stage(shown.Workflow.Stages, shown.Workflow.OnEdit)]}"
+        : L["Workflows.Panel.UnsavedText"];
+
+    private static bool SavingMoves(ReviewReading shown) => shown.Entry.Stage.Name != shown.Workflow.OnEdit && !shown.IsAtStart;
+
+    // The two moves before the one the first lines tell of (W12).
+    private static IReadOnlyList<WorkflowHistoryItem> Earlier(ReviewReading shown) => [.. shown.Entry.History.Skip(shown.IsSavedSince ? 0 : 1).Take(2)];
+
+    private string MovesText(int count) => count >= ReviewReading.HistoryLimit ? L["Workflows.Panel.MovesNewest", ReviewReading.HistoryLimit]
+        : count == 1 ? L["Workflows.Panel.OneMove"] : L["Workflows.Panel.Moves", count];
+
+    private RenderFragment Name(WorkflowActor actor) => Sentence.Strong(IsMe(actor) ? L["Workflows.Common.You"] : string.IsNullOrWhiteSpace(actor.Name) ? L["Workflows.Move.System"] : actor.Name);
+
+    private RenderFragment Ago(DateTimeOffset at) => Sentence.Time(at, time!.Ago(at, within: true));
+
+    private bool IsMe(WorkflowActor actor) => actor.Id == Context.User?.Id;
+
+    private static string LanguageOf(string locale)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(locale, predefinedOnly: true).DisplayName;
+        }
+        catch (CultureNotFoundException)
+        {
+            return WorkflowTexts.LocaleCode(locale);
+        }
+    }
+}

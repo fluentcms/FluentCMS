@@ -1,0 +1,30 @@
+{
+  "manifestVersion": 1,
+  "name": "workflows",
+  "version": "1.0.0",
+  "adminRange": "[1.0.0,2.0.0)",
+  "assembly": "FluentCMS.Plugins.Workflows.Admin",
+  "pages": [
+    { "type": "FluentCMS.Plugins.Workflows.Admin.WorkflowsPage", "route": "/workflows" }
+  ],
+  "menuItems": [
+    {
+      "type": "FluentCMS.Plugins.Workflows.Admin.WorkflowsPage",
+      "label": "Workflows.Menu",
+      "labels": { "en": "Review queue" },
+      "route": "/workflows",
+      "section": "content",
+      "icon": "circle-check",
+      "order": 50
+    }
+  ],
+  "settingsPages": [
+    { "type": "FluentCMS.Plugins.Workflows.Admin.WorkflowsSettingsPage", "area": "workflows", "allResources": true }
+  ],
+  "entryPanels": [
+    { "type": "FluentCMS.Plugins.Workflows.Admin.ReviewPanel", "name": "review" }
+  ],
+  "widgets": [
+    { "type": "FluentCMS.Plugins.Workflows.Admin.MyReviewsWidget", "title": "Workflows.Widget.Title", "size": "small" }
+  ]
+}

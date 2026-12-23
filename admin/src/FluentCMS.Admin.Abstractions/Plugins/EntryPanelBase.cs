@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using FluentCMS.Admin.Api;
 using Microsoft.AspNetCore.Components;
 
@@ -15,6 +16,13 @@ namespace FluentCMS.Admin.Plugins;
 /// </remarks>
 public abstract class EntryPanelBase : ComponentBase
 {
+    /// <summary>Initializes a new instance of the <see cref="EntryPanelBase"/> class.</summary>
+    // The renderer sets the parameters by reflection. A half is kept whole by the trimmer, this assembly is not.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(EntryPanelBase))]
+    protected EntryPanelBase()
+    {
+    }
+
     /// <summary>Gets or sets the content type of the entry, as the schema describes it.</summary>
     [Parameter, EditorRequired]
     public SchemaTypeDescription Type { get; set; } = null!;
@@ -48,4 +56,12 @@ public abstract class EntryPanelBase : ComponentBase
     /// </summary>
     [Parameter]
     public EventCallback Changed { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback the panel raises with what it says in one line, and again when that changes, or with
+    /// <see langword="null"/> to say nothing any more. On a narrow screen the panels stand under the form, and the editor
+    /// then shows each line under its header, as a button that leads to the panel. A panel that raises it never has no line.
+    /// </summary>
+    [Parameter]
+    public EventCallback<EntryPanelSummary?> SummaryChanged { get; set; }
 }

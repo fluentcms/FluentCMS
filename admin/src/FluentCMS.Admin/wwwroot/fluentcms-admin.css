@@ -577,3 +577,153 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
     min-inline-size: 0;
   }
 }
+
+/* A paragraph of plain text in a card, or beside other parts in the body of a dialog. */
+.admin-text {
+  margin: 0;
+
+  & + .admin-text {
+    margin-block-start: var(--fl-space-3);
+  }
+}
+
+/* The comment of a step in the review panel (workflows-entry*.html): plain text of a person with its line breaks, of which the
+   first line of the panel shows eight lines, an earlier move four and the whole history all. */
+.admin-comment {
+  margin: var(--fl-space-1) 0 0;
+  padding-inline-start: var(--fl-space-3);
+  border-inline-start: var(--fl-border-width-strong) solid var(--fl-color-border-strong);
+  font-size: var(--fl-font-size-s);
+  line-height: var(--fl-line-height-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &.admin-comment--clip {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  &.admin-comment--lead {
+    margin: 0;
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
+  }
+}
+
+/* A notification of the review queue (workflows-queue*.html): the button that marks it as read stands after the time while the
+   time is under the text, and before it once the time is at the end of the line, so that the times end at one edge. */
+.admin-notes > .fl-timeline__item > .fl-timeline__time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fl-space-2);
+
+  @container (min-inline-size: 30rem) {
+    flex-direction: row-reverse;
+    padding-block-start: 0;
+  }
+}
+
+/* The table of the review queue on a narrow screen: a row is a block, the entry with the way into it on its first line and the
+   other cells under it in two columns, each after the name of its column. The markup keeps the roles of the table, which a
+   browser may drop from one laid out as blocks. */
+@media (max-width: 40rem) {
+  .admin-queue {
+    display: block;
+    min-inline-size: 0;
+
+    & > thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    & > tbody {
+      display: block;
+    }
+
+    & > tbody > tr {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--fl-space-2) var(--fl-space-4);
+      padding: var(--fl-inset-s) var(--fl-inset-m);
+      border-block-end: var(--fl-border-width) solid var(--fl-color-border);
+    }
+
+    & > tbody:last-child > tr:last-child {
+      border-block-end-width: 0;
+    }
+
+    & > tbody > tr > :is(th, td) {
+      display: block;
+      block-size: auto;
+      padding: 0;
+      border: 0;
+      white-space: normal;
+    }
+
+    & > tbody > tr > .fl-table__empty {
+      grid-column: 1 / -1;
+    }
+
+    /* The entry leaves room for the button at the end of its line. */
+    & > tbody > tr > th {
+      grid-column: 1 / -1;
+      padding-inline-end: calc(var(--fl-control-height-s) + var(--fl-space-2));
+    }
+
+    & > tbody > tr > td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      color: var(--fl-color-text-subtle);
+      font-size: var(--fl-font-size-xs);
+    }
+
+    & > tbody > tr > .fl-table__actions {
+      position: absolute;
+      inset-block-start: var(--fl-inset-s);
+      inset-inline-end: var(--fl-inset-m);
+      inline-size: auto;
+    }
+  }
+}
+
+/* A workflow of the host on its settings page (workflows-settings.html): the stage with what is said of it, and the steps that
+   leave it, one under the other, each with its permission. */
+.admin-stage {
+  display: grid;
+  justify-items: start;
+  gap: var(--fl-space-1);
+}
+
+.admin-stage__note {
+  color: var(--fl-color-text-subtle);
+  font-size: var(--fl-font-size-s);
+}
+
+.admin-steps {
+  display: grid;
+  gap: var(--fl-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: grid;
+    justify-items: start;
+    gap: var(--fl-space-0-5);
+  }
+
+  & > li > code {
+    color: var(--fl-color-text-subtle);
+    font-family: var(--fl-font-family-mono);
+    font-size: var(--fl-font-size-xs);
+    overflow-wrap: anywhere;
+  }
+}

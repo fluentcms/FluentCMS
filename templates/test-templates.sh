@@ -154,9 +154,9 @@ dotnet build "$work/$server/$server.slnx" -c Release -warnaserror
 (cd "$work/$server" && dotnet test -c Release --no-build)
 end
 
-# The one trimmed publish of the jobs: the app as the template makes it, with the six first-party halves.
+# The one trimmed publish of the jobs: the app as the template makes it, with the seven first-party halves.
 admin=AcmeAdmin
-halves=(Media Webhooks Mcp AiAssist MultiSite Search)
+halves=(Media Webhooks Mcp AiAssist MultiSite Search Workflows)
 step "dotnet new fluentcms-admin -n $admin, built and published trimmed"
 new fluentcms-admin -n "$admin" -o "$work/$admin"
 [ -f "$work/$admin/AGENTS.md" ] || fail "$admin has no AGENTS.md"
