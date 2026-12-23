@@ -2498,6 +2498,18 @@ references:
   commentId: Overload:FluentCMS.Admin.Api.ContentEntry.Locale
   fullName: FluentCMS.Admin.Api.ContentEntry.Locale
   nameWithType: ContentEntry.Locale
+- uid: FluentCMS.Admin.Api.ContentEntry.PublishGate
+  name: PublishGate
+  href: api/FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_PublishGate
+  commentId: P:FluentCMS.Admin.Api.ContentEntry.PublishGate
+  fullName: FluentCMS.Admin.Api.ContentEntry.PublishGate
+  nameWithType: ContentEntry.PublishGate
+- uid: FluentCMS.Admin.Api.ContentEntry.PublishGate*
+  name: PublishGate
+  href: api/FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_PublishGate_
+  commentId: Overload:FluentCMS.Admin.Api.ContentEntry.PublishGate
+  fullName: FluentCMS.Admin.Api.ContentEntry.PublishGate
+  nameWithType: ContentEntry.PublishGate
 - uid: FluentCMS.Admin.Api.ContentEntry.PublishedAt
   name: PublishedAt
   href: api/FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_PublishedAt
@@ -4933,6 +4945,162 @@ references:
   fullName.vb: FluentCMS.Admin.Api.PluginSiteInfo.<>
   nameWithType: PluginSiteInfo.operator !=
   nameWithType.vb: PluginSiteInfo.<>
+- uid: FluentCMS.Admin.Api.PublishGateInfo
+  name: PublishGateInfo
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html
+  commentId: T:FluentCMS.Admin.Api.PublishGateInfo
+  fullName: FluentCMS.Admin.Api.PublishGateInfo
+  nameWithType: PublishGateInfo
+- uid: FluentCMS.Admin.Api.PublishGateInfo.#ctor
+  name: PublishGateInfo()
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo__ctor
+  commentId: M:FluentCMS.Admin.Api.PublishGateInfo.#ctor
+  name.vb: New()
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.PublishGateInfo()
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.New()
+  nameWithType: PublishGateInfo.PublishGateInfo()
+  nameWithType.vb: PublishGateInfo.New()
+- uid: FluentCMS.Admin.Api.PublishGateInfo.#ctor*
+  name: PublishGateInfo
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo__ctor_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.#ctor
+  name.vb: New
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.PublishGateInfo
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.New
+  nameWithType: PublishGateInfo.PublishGateInfo
+  nameWithType.vb: PublishGateInfo.New
+- uid: FluentCMS.Admin.Api.PublishGateInfo.CanBypass
+  name: CanBypass
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_CanBypass
+  commentId: P:FluentCMS.Admin.Api.PublishGateInfo.CanBypass
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.CanBypass
+  nameWithType: PublishGateInfo.CanBypass
+- uid: FluentCMS.Admin.Api.PublishGateInfo.CanBypass*
+  name: CanBypass
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_CanBypass_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.CanBypass
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.CanBypass
+  nameWithType: PublishGateInfo.CanBypass
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Code
+  name: Code
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Code
+  commentId: P:FluentCMS.Admin.Api.PublishGateInfo.Code
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Code
+  nameWithType: PublishGateInfo.Code
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Code*
+  name: Code
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Code_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.Code
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Code
+  nameWithType: PublishGateInfo.Code
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Equals(FluentCMS.Admin.Api.PublishGateInfo)
+  name: Equals(PublishGateInfo?)
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Equals_FluentCMS_Admin_Api_PublishGateInfo_
+  commentId: M:FluentCMS.Admin.Api.PublishGateInfo.Equals(FluentCMS.Admin.Api.PublishGateInfo)
+  name.vb: Equals(PublishGateInfo)
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Equals(FluentCMS.Admin.Api.PublishGateInfo?)
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.Equals(FluentCMS.Admin.Api.PublishGateInfo)
+  nameWithType: PublishGateInfo.Equals(PublishGateInfo?)
+  nameWithType.vb: PublishGateInfo.Equals(PublishGateInfo)
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Equals_System_Object_
+  commentId: M:FluentCMS.Admin.Api.PublishGateInfo.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Equals(object?)
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.Equals(Object)
+  nameWithType: PublishGateInfo.Equals(object?)
+  nameWithType.vb: PublishGateInfo.Equals(Object)
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Equals*
+  name: Equals
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Equals_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.Equals
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Equals
+  nameWithType: PublishGateInfo.Equals
+- uid: FluentCMS.Admin.Api.PublishGateInfo.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_GetHashCode
+  commentId: M:FluentCMS.Admin.Api.PublishGateInfo.GetHashCode
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.GetHashCode()
+  nameWithType: PublishGateInfo.GetHashCode()
+- uid: FluentCMS.Admin.Api.PublishGateInfo.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_GetHashCode_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.GetHashCode
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.GetHashCode
+  nameWithType: PublishGateInfo.GetHashCode
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Message
+  name: Message
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Message
+  commentId: P:FluentCMS.Admin.Api.PublishGateInfo.Message
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Message
+  nameWithType: PublishGateInfo.Message
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Message*
+  name: Message
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Message_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.Message
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Message
+  nameWithType: PublishGateInfo.Message
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Open
+  name: Open
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Open
+  commentId: P:FluentCMS.Admin.Api.PublishGateInfo.Open
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Open
+  nameWithType: PublishGateInfo.Open
+- uid: FluentCMS.Admin.Api.PublishGateInfo.Open*
+  name: Open
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_Open_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.Open
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.Open
+  nameWithType: PublishGateInfo.Open
+- uid: FluentCMS.Admin.Api.PublishGateInfo.ToString
+  name: ToString()
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_ToString
+  commentId: M:FluentCMS.Admin.Api.PublishGateInfo.ToString
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.ToString()
+  nameWithType: PublishGateInfo.ToString()
+- uid: FluentCMS.Admin.Api.PublishGateInfo.ToString*
+  name: ToString
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_ToString_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.ToString
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.ToString
+  nameWithType: PublishGateInfo.ToString
+- uid: FluentCMS.Admin.Api.PublishGateInfo.op_Equality(FluentCMS.Admin.Api.PublishGateInfo,FluentCMS.Admin.Api.PublishGateInfo)
+  name: operator ==(PublishGateInfo?, PublishGateInfo?)
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_op_Equality_FluentCMS_Admin_Api_PublishGateInfo_FluentCMS_Admin_Api_PublishGateInfo_
+  commentId: M:FluentCMS.Admin.Api.PublishGateInfo.op_Equality(FluentCMS.Admin.Api.PublishGateInfo,FluentCMS.Admin.Api.PublishGateInfo)
+  name.vb: =(PublishGateInfo, PublishGateInfo)
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.operator ==(FluentCMS.Admin.Api.PublishGateInfo?, FluentCMS.Admin.Api.PublishGateInfo?)
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.=(FluentCMS.Admin.Api.PublishGateInfo, FluentCMS.Admin.Api.PublishGateInfo)
+  nameWithType: PublishGateInfo.operator ==(PublishGateInfo?, PublishGateInfo?)
+  nameWithType.vb: PublishGateInfo.=(PublishGateInfo, PublishGateInfo)
+- uid: FluentCMS.Admin.Api.PublishGateInfo.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_op_Equality_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.operator ==
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.=
+  nameWithType: PublishGateInfo.operator ==
+  nameWithType.vb: PublishGateInfo.=
+- uid: FluentCMS.Admin.Api.PublishGateInfo.op_Inequality(FluentCMS.Admin.Api.PublishGateInfo,FluentCMS.Admin.Api.PublishGateInfo)
+  name: operator !=(PublishGateInfo?, PublishGateInfo?)
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_op_Inequality_FluentCMS_Admin_Api_PublishGateInfo_FluentCMS_Admin_Api_PublishGateInfo_
+  commentId: M:FluentCMS.Admin.Api.PublishGateInfo.op_Inequality(FluentCMS.Admin.Api.PublishGateInfo,FluentCMS.Admin.Api.PublishGateInfo)
+  name.vb: <>(PublishGateInfo, PublishGateInfo)
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.operator !=(FluentCMS.Admin.Api.PublishGateInfo?, FluentCMS.Admin.Api.PublishGateInfo?)
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.<>(FluentCMS.Admin.Api.PublishGateInfo, FluentCMS.Admin.Api.PublishGateInfo)
+  nameWithType: PublishGateInfo.operator !=(PublishGateInfo?, PublishGateInfo?)
+  nameWithType.vb: PublishGateInfo.<>(PublishGateInfo, PublishGateInfo)
+- uid: FluentCMS.Admin.Api.PublishGateInfo.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Admin.Api.PublishGateInfo.html#FluentCMS_Admin_Api_PublishGateInfo_op_Inequality_
+  commentId: Overload:FluentCMS.Admin.Api.PublishGateInfo.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Admin.Api.PublishGateInfo.operator !=
+  fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.<>
+  nameWithType: PublishGateInfo.operator !=
+  nameWithType.vb: PublishGateInfo.<>
 - uid: FluentCMS.Admin.Api.ReverseRelationDescription
   name: ReverseRelationDescription
   href: api/FluentCMS.Admin.Api.ReverseRelationDescription.html
@@ -8956,6 +9124,174 @@ references:
   fullName.vb: FluentCMS.Admin.Plugins.AdminManifestAction.<>
   nameWithType: AdminManifestAction.operator !=
   nameWithType.vb: AdminManifestAction.<>
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel
+  name: AdminManifestEntryPanel
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html
+  commentId: T:FluentCMS.Admin.Plugins.AdminManifestEntryPanel
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel
+  nameWithType: AdminManifestEntryPanel
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.#ctor
+  name: AdminManifestEntryPanel()
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel__ctor
+  commentId: M:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.#ctor
+  name.vb: New()
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AdminManifestEntryPanel()
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.New()
+  nameWithType: AdminManifestEntryPanel.AdminManifestEntryPanel()
+  nameWithType.vb: AdminManifestEntryPanel.New()
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.#ctor*
+  name: AdminManifestEntryPanel
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel__ctor_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.#ctor
+  name.vb: New
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AdminManifestEntryPanel
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.New
+  nameWithType: AdminManifestEntryPanel.AdminManifestEntryPanel
+  nameWithType.vb: AdminManifestEntryPanel.New
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources
+  nameWithType: AdminManifestEntryPanel.AllResources
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources
+  nameWithType: AdminManifestEntryPanel.AllResources
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes
+  name: ContentTypes
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_ContentTypes
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes
+  nameWithType: AdminManifestEntryPanel.ContentTypes
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes*
+  name: ContentTypes
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_ContentTypes_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes
+  nameWithType: AdminManifestEntryPanel.ContentTypes
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  name: Equals(AdminManifestEntryPanel?)
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Equals_FluentCMS_Admin_Plugins_AdminManifestEntryPanel_
+  commentId: M:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  name.vb: Equals(AdminManifestEntryPanel)
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(FluentCMS.Admin.Plugins.AdminManifestEntryPanel?)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  nameWithType: AdminManifestEntryPanel.Equals(AdminManifestEntryPanel?)
+  nameWithType.vb: AdminManifestEntryPanel.Equals(AdminManifestEntryPanel)
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Equals_System_Object_
+  commentId: M:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(object?)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(Object)
+  nameWithType: AdminManifestEntryPanel.Equals(object?)
+  nameWithType.vb: AdminManifestEntryPanel.Equals(Object)
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals*
+  name: Equals
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Equals_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals
+  nameWithType: AdminManifestEntryPanel.Equals
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_GetHashCode
+  commentId: M:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode()
+  nameWithType: AdminManifestEntryPanel.GetHashCode()
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_GetHashCode_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode
+  nameWithType: AdminManifestEntryPanel.GetHashCode
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name
+  name: Name
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Name
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name
+  nameWithType: AdminManifestEntryPanel.Name
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name*
+  name: Name
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Name_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name
+  nameWithType: AdminManifestEntryPanel.Name
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission
+  name: Permission
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Permission
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission
+  nameWithType: AdminManifestEntryPanel.Permission
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission*
+  name: Permission
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Permission_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission
+  nameWithType: AdminManifestEntryPanel.Permission
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString
+  name: ToString()
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_ToString
+  commentId: M:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString()
+  nameWithType: AdminManifestEntryPanel.ToString()
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString*
+  name: ToString
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_ToString_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString
+  nameWithType: AdminManifestEntryPanel.ToString
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type
+  name: Type
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Type
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type
+  nameWithType: AdminManifestEntryPanel.Type
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type*
+  name: Type
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_Type_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type
+  nameWithType: AdminManifestEntryPanel.Type
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Equality(FluentCMS.Admin.Plugins.AdminManifestEntryPanel,FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  name: operator ==(AdminManifestEntryPanel?, AdminManifestEntryPanel?)
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_op_Equality_FluentCMS_Admin_Plugins_AdminManifestEntryPanel_FluentCMS_Admin_Plugins_AdminManifestEntryPanel_
+  commentId: M:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Equality(FluentCMS.Admin.Plugins.AdminManifestEntryPanel,FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  name.vb: =(AdminManifestEntryPanel, AdminManifestEntryPanel)
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator ==(FluentCMS.Admin.Plugins.AdminManifestEntryPanel?, FluentCMS.Admin.Plugins.AdminManifestEntryPanel?)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.=(FluentCMS.Admin.Plugins.AdminManifestEntryPanel, FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  nameWithType: AdminManifestEntryPanel.operator ==(AdminManifestEntryPanel?, AdminManifestEntryPanel?)
+  nameWithType.vb: AdminManifestEntryPanel.=(AdminManifestEntryPanel, AdminManifestEntryPanel)
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_op_Equality_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator ==
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.=
+  nameWithType: AdminManifestEntryPanel.operator ==
+  nameWithType.vb: AdminManifestEntryPanel.=
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Inequality(FluentCMS.Admin.Plugins.AdminManifestEntryPanel,FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  name: operator !=(AdminManifestEntryPanel?, AdminManifestEntryPanel?)
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_op_Inequality_FluentCMS_Admin_Plugins_AdminManifestEntryPanel_FluentCMS_Admin_Plugins_AdminManifestEntryPanel_
+  commentId: M:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Inequality(FluentCMS.Admin.Plugins.AdminManifestEntryPanel,FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  name.vb: <>(AdminManifestEntryPanel, AdminManifestEntryPanel)
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator !=(FluentCMS.Admin.Plugins.AdminManifestEntryPanel?, FluentCMS.Admin.Plugins.AdminManifestEntryPanel?)
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.<>(FluentCMS.Admin.Plugins.AdminManifestEntryPanel, FluentCMS.Admin.Plugins.AdminManifestEntryPanel)
+  nameWithType: AdminManifestEntryPanel.operator !=(AdminManifestEntryPanel?, AdminManifestEntryPanel?)
+  nameWithType.vb: AdminManifestEntryPanel.<>(AdminManifestEntryPanel, AdminManifestEntryPanel)
+- uid: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html#FluentCMS_Admin_Plugins_AdminManifestEntryPanel_op_Inequality_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestEntryPanel.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator !=
+  fullName.vb: FluentCMS.Admin.Plugins.AdminManifestEntryPanel.<>
+  nameWithType: AdminManifestEntryPanel.operator !=
+  nameWithType.vb: AdminManifestEntryPanel.<>
 - uid: FluentCMS.Admin.Plugins.AdminManifestFieldAction
   name: AdminManifestFieldAction
   href: api/FluentCMS.Admin.Plugins.AdminManifestFieldAction.html
@@ -10468,6 +10804,18 @@ references:
   commentId: F:FluentCMS.Admin.Plugins.AdminPluginManifest.CurrentManifestVersion
   fullName: FluentCMS.Admin.Plugins.AdminPluginManifest.CurrentManifestVersion
   nameWithType: AdminPluginManifest.CurrentManifestVersion
+- uid: FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels
+  name: EntryPanels
+  href: api/FluentCMS.Admin.Plugins.AdminPluginManifest.html#FluentCMS_Admin_Plugins_AdminPluginManifest_EntryPanels
+  commentId: P:FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels
+  fullName: FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels
+  nameWithType: AdminPluginManifest.EntryPanels
+- uid: FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels*
+  name: EntryPanels
+  href: api/FluentCMS.Admin.Plugins.AdminPluginManifest.html#FluentCMS_Admin_Plugins_AdminPluginManifest_EntryPanels_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels
+  fullName: FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels
+  nameWithType: AdminPluginManifest.EntryPanels
 - uid: FluentCMS.Admin.Plugins.AdminPluginManifest.Equals(FluentCMS.Admin.Plugins.AdminPluginManifest)
   name: Equals(AdminPluginManifest?)
   href: api/FluentCMS.Admin.Plugins.AdminPluginManifest.html#FluentCMS_Admin_Plugins_AdminPluginManifest_Equals_FluentCMS_Admin_Plugins_AdminPluginManifest_
@@ -11140,6 +11488,186 @@ references:
   commentId: Overload:FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Title
   fullName: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Title
   nameWithType: DashboardWidgetAttribute.Title
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute
+  name: EntryPanelAttribute
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html
+  commentId: T:FluentCMS.Admin.Plugins.EntryPanelAttribute
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute
+  nameWithType: EntryPanelAttribute
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.#ctor(System.String)
+  name: EntryPanelAttribute(string)
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute__ctor_System_String_
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelAttribute.#ctor(System.String)
+  name.vb: New(String)
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.EntryPanelAttribute(string)
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelAttribute.New(String)
+  nameWithType: EntryPanelAttribute.EntryPanelAttribute(string)
+  nameWithType.vb: EntryPanelAttribute.New(String)
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.#ctor*
+  name: EntryPanelAttribute
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute__ctor_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelAttribute.#ctor
+  name.vb: New
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.EntryPanelAttribute
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelAttribute.New
+  nameWithType: EntryPanelAttribute.EntryPanelAttribute
+  nameWithType.vb: EntryPanelAttribute.New
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_AllResources
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources
+  nameWithType: EntryPanelAttribute.AllResources
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources*
+  name: AllResources
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_AllResources_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources
+  nameWithType: EntryPanelAttribute.AllResources
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes
+  name: ContentTypes
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_ContentTypes
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes
+  nameWithType: EntryPanelAttribute.ContentTypes
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes*
+  name: ContentTypes
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_ContentTypes_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes
+  nameWithType: EntryPanelAttribute.ContentTypes
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.Name
+  name: Name
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_Name
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelAttribute.Name
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.Name
+  nameWithType: EntryPanelAttribute.Name
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.Name*
+  name: Name
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_Name_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelAttribute.Name
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.Name
+  nameWithType: EntryPanelAttribute.Name
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission
+  name: Permission
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_Permission
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission
+  nameWithType: EntryPanelAttribute.Permission
+- uid: FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission*
+  name: Permission
+  href: api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html#FluentCMS_Admin_Plugins_EntryPanelAttribute_Permission_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission
+  fullName: FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission
+  nameWithType: EntryPanelAttribute.Permission
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase
+  name: EntryPanelBase
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html
+  commentId: T:FluentCMS.Admin.Plugins.EntryPanelBase
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase
+  nameWithType: EntryPanelBase
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.#ctor
+  name: EntryPanelBase()
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase__ctor
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelBase.#ctor
+  name.vb: New()
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.EntryPanelBase()
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelBase.New()
+  nameWithType: EntryPanelBase.EntryPanelBase()
+  nameWithType.vb: EntryPanelBase.New()
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.#ctor*
+  name: EntryPanelBase
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase__ctor_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.#ctor
+  name.vb: New
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.EntryPanelBase
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelBase.New
+  nameWithType: EntryPanelBase.EntryPanelBase
+  nameWithType.vb: EntryPanelBase.New
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Changed
+  name: Changed
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Changed
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.Changed
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Changed
+  nameWithType: EntryPanelBase.Changed
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Changed*
+  name: Changed
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Changed_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.Changed
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Changed
+  nameWithType: EntryPanelBase.Changed
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale
+  name: ContentLocale
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_ContentLocale
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale
+  nameWithType: EntryPanelBase.ContentLocale
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale*
+  name: ContentLocale
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_ContentLocale_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale
+  nameWithType: EntryPanelBase.ContentLocale
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.EntryId
+  name: EntryId
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_EntryId
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.EntryId
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.EntryId
+  nameWithType: EntryPanelBase.EntryId
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.EntryId*
+  name: EntryId
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_EntryId_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.EntryId
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.EntryId
+  nameWithType: EntryPanelBase.EntryId
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges
+  name: HasUnsavedChanges
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_HasUnsavedChanges
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges
+  nameWithType: EntryPanelBase.HasUnsavedChanges
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges*
+  name: HasUnsavedChanges
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_HasUnsavedChanges_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges
+  nameWithType: EntryPanelBase.HasUnsavedChanges
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Status
+  name: Status
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Status
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.Status
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Status
+  nameWithType: EntryPanelBase.Status
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Status*
+  name: Status
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Status_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.Status
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Status
+  nameWithType: EntryPanelBase.Status
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Type
+  name: Type
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Type
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.Type
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Type
+  nameWithType: EntryPanelBase.Type
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Type*
+  name: Type
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Type_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.Type
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Type
+  nameWithType: EntryPanelBase.Type
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Version
+  name: Version
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Version
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.Version
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Version
+  nameWithType: EntryPanelBase.Version
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.Version*
+  name: Version
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Version_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.Version
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Version
+  nameWithType: EntryPanelBase.Version
 - uid: FluentCMS.Admin.Plugins.FieldActionAttribute
   name: FieldActionAttribute
   href: api/FluentCMS.Admin.Plugins.FieldActionAttribute.html

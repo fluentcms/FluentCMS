@@ -775,6 +775,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Admin.Api.PublishGateInfo.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Admin.Api.PublishGateInfo.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Admin.Api.PublishGateInfo",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Api.PublishGateInfo.yml\" sourcestartlinenumber=\"1\">What a publish of the draft by the user would meet at the publish gates, as the read of one draft says it.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Admin.Api.ReverseRelationDescription.yml",
       "output": {
         ".html": {
@@ -1391,6 +1405,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Admin.Plugins.AdminManifestEntryPanel",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Plugins.AdminManifestEntryPanel.yml\" sourcestartlinenumber=\"1\">An entry panel of an admin half, from <xref href=\"FluentCMS.Admin.Plugins.EntryPanelAttribute\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Admin.Plugins.AdminManifestFieldAction.yml",
       "output": {
         ".html": {
@@ -1626,6 +1654,34 @@
       "IsMRef": true,
       "Title": "FluentCMS.Admin.Plugins.DashboardWidgetAttribute",
       "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Plugins.DashboardWidgetAttribute.yml\" sourcestartlinenumber=\"1\">Declares a component as a widget of the home page. It is shown to a user who holds <xref href=\"FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Permission\" data-throw-if-not-resolved=\"false\"></xref> and has\n<xref href=\"FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Role\" data-throw-if-not-resolved=\"false\"></xref>, for each of the two that is set.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Admin.Plugins.EntryPanelAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Admin.Plugins.EntryPanelAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Admin.Plugins.EntryPanelAttribute",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Plugins.EntryPanelAttribute.yml\" sourcestartlinenumber=\"1\">Declares an <xref href=\"FluentCMS.Admin.Plugins.EntryPanelBase\" data-throw-if-not-resolved=\"false\"></xref> as a panel of the entry the editor shows.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Admin.Plugins.EntryPanelBase.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Admin.Plugins.EntryPanelBase.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Admin.Plugins.EntryPanelBase",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Plugins.EntryPanelBase.yml\" sourcestartlinenumber=\"1\">The base class of an entry panel: a component that the editor draws beside the versions and the schedules of the entry it\nshows, declared with <xref href=\"FluentCMS.Admin.Plugins.EntryPanelAttribute\" data-throw-if-not-resolved=\"false\"></xref>. The panel draws its own card and title. It is about the draft as\nit is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.</p>\n"
     },
     {
       "type": "ManagedReference",

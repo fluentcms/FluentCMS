@@ -2136,7 +2136,7 @@ Add a test for each to `tests/Acme.Reviews.Tests/ReviewsPluginTests.cs`, which s
 - A component reaches the half's services with `IAdminPluginServices.ProviderOf(GetType())`, as `ReviewsPage.razor` does, and draws itself with the `Fl*` components of `FluentCMS.Components`.
 - A record the half reads from the server half is declared in the half, with source-generated JSON, as in `ReviewsApi.cs`.
 
-[Writing an admin half](admin-plugins.md) has every kind of contribution, such as field editors, list cells, actions and widgets.
+[Writing an admin half](admin-plugins.md) has every kind of contribution, such as field editors, list cells, actions, entry panels and widgets.
 
 ## 5. Run it in a host
 
@@ -2311,7 +2311,7 @@ Source: [admin-plugins.md](admin-plugins.md)
 
 # Writing an admin half
 
-A plugin of FluentCMS has two halves: the server half, which the host loads, and the admin half, a Razor Class Library that the admin loads in the browser the first time one of its contributions is used. The admin half adds pages, menu items, a settings page, field editors, list cells, actions, dashboard widgets and services to the admin. It declares each with an attribute and lists the same in a manifest, `fluentcms-admin.json`, which the admin reads before it loads the half. The contract is the package `FluentCMS.Admin.Abstractions`, and a half draws itself with the components of [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), the `Fl*` components.
+A plugin of FluentCMS has two halves: the server half, which the host loads, and the admin half, a Razor Class Library that the admin loads in the browser the first time one of its contributions is used. The admin half adds pages, menu items, a settings page, field editors, list cells, actions, entry panels, dashboard widgets and services to the admin. It declares each with an attribute and lists the same in a manifest, `fluentcms-admin.json`, which the admin reads before it loads the half. The contract is the package `FluentCMS.Admin.Abstractions`, and a half draws itself with the components of [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), the `Fl*` components.
 
 Each example on this page is a file of the plugin template, under `templates/fluentcms-plugin/` in this repository, or of the sample half of the admin's tests, `admin/tests/FluentCMS.Admin.Plugins.Sample`. The templates job of CI builds and tests the template's output, and the admin's tests build and use the sample half, so both stay true to the contract. The [admin overview](admin.md) has the distributions, and [plugin migrations](plugin-migrations.md) the tables of the server half.
 
@@ -2412,7 +2412,7 @@ public sealed class StarterAdminPlugin : IAdminPlugin
 }
 ```
 
-The file may hold comments and trailing commas. The lists are `pages`, `menuItems`, `settingsPages`, `fieldEditors`, `listCells`, `bulkActions`, `fieldActions`, `widgets` and `services`; a list the half does not use is left out. Sections and sizes are written by name in lower case. The sample half's `wwwroot/fluentcms-admin.json` has an entry of every list.
+The file may hold comments and trailing commas. The lists are `pages`, `menuItems`, `settingsPages`, `fieldEditors`, `listCells`, `bulkActions`, `fieldActions`, `entryPanels`, `widgets` and `services`; a list the half does not use is left out. Sections and sizes are written by name in lower case. The sample half's `wwwroot/fluentcms-admin.json` has an entry of every list.
 
 The manifest test, `StarterAdminManifestTests.cs`, holds the file and the attributes together:
 
@@ -2435,6 +2435,7 @@ The test project copies the manifest to its output (`<None Include="../../src/Fl
 | List cell | `[ListCell(fieldType)]` | `ListCellBase` | `listCells` | in the list, for a column of that type | `RatingCell.razor` of the sample |
 | Bulk action | `[BulkAction(name)]` | `BulkActionBase` | `bulkActions` | in the bulk actions of a list of its content types | `ApproveAllAction` in `ReviewActions.cs` |
 | Field action | `[FieldAction(name)]` | `FieldActionBase` | `fieldActions` | under a field of its field types in the form | `ShoutAction` in `ReviewActions.cs` |
+| Entry panel | `[EntryPanel(name)]` | `EntryPanelBase` | `entryPanels` | beside the form of an entry of its content types | `ReviewPanel.razor` of the sample |
 | Dashboard widget | `[DashboardWidget(title)]` | `ComponentBase` | `widgets` | on the home page | `StarterWidget.razor` |
 | Service for other halves | `[AdminService(serviceType)]` | the service's interface | `services` | to `IAdminPluginServices.FindAsync` | `SampleMediaPicker` in `ReviewActions.cs` |
 
@@ -2506,6 +2507,39 @@ The two kinds of action are plain classes of `FluentCMS.Admin.Actions`, which th
 
 A half has no action on one entry: the contract had one, which no view drew, and it was taken out before the packages are released (#3610).
 
+### Entry panels
+
+An entry panel is a component beside the form of a saved entry, between the status and schedule card and the versions, such as one that shows the reviews of the draft. `ReviewPanel.razor` of the sample:
+
+```razor
+@attribute [EntryPanel("review", ContentTypes = ["review", "note"], Permission = "reviews.notes.manage")]
+@inherits EntryPanelBase
+```
+
+`ContentTypes` names the types whose entries show the panel, every type when it is empty, and `Permission` and `AllResources` who sees it. The panels of the enabled halves stand by the plugin's name and then in the order of the manifest. Only a panel that shows loads its half.
+
+`EntryPanelBase` of `FluentCMS.Admin.Plugins` gives the panel:
+
+| Parameter | Holds |
+| --- | --- |
+| `Type` | the content type, as the schema describes it |
+| `EntryId` | the id of the entry |
+| `ContentLocale` | the content locale of the form, or null for a type that is not localized |
+| `Version` | the version of the saved draft, to send with a call that must not act on a later one |
+| `Status` | `draft`, `published`, `modified` or `unpublished`, in this locale |
+| `HasUnsavedChanges` | whether the form holds changes that `Version` does not have |
+| `Changed` | the callback to raise after the panel changed something the form shows |
+
+- **It is about the saved draft.** A new entry, and a locale the entry does not have yet, show no panel until their first save. With `HasUnsavedChanges` the panel tells the user that what it does is about the version saved, or waits for the save, as the sample's button does.
+- **Another entry or locale is another instance.** Otherwise the parameters are set again as they change, such as `Version` after a save, so a panel that reads its data reads it again in `OnParametersSetAsync` when `Version` is another.
+- **`Changed` makes the form read the entry again**: its status, its schedules, whether it may be published, and a newer draft. The form keeps unsaved changes; when the draft has a newer version too, the next save asks which values to keep. A call while the form saves is answered by a read after the save.
+- **It draws its own card and title**, an `FlCard` with its `Title` from the half's resources. The column is narrow, about a third of the page, and goes under the form on a phone.
+- **A panel that fails fails alone.** One that does not load, cannot be created or throws while it renders or handles an event is replaced by a card that says so, and the form goes on.
+
+The side panel that opens an entry over a list shows no entry panels, as it shows no versions.
+
+A server half that closes the publish of a draft, with an `IPublishGate`, needs no panel for that: the form shows the message of the gate, and disables publish and the schedule of one ([backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md#45-versioning-publishing-scheduling-and-trash)). The panel is where the user does what opens the gate, and raises `Changed` once it may have.
+
 ### Dashboard widgets
 
 `StarterWidget.razor`:
@@ -2551,9 +2585,9 @@ A component of a half injects these services of the admin, all in `FluentCMS.Adm
 
 ## Access for the site and for the instance
 
-A permission is held in a site by default: `Permission` of a page, a menu item, an action or a widget is checked against the user's access in the current site, which `IAdminAccess.Allows` answers. A permission the server checks for the instance only, such as one of a page that manages something every site shares, is declared with `InstanceOnly = true` on `[AdminPage]`; the manifest carries `instanceOnly` on the page and on its menu item, and the sidebar and the route ask `IAdminAccess.AllowsForInstance`. An instance-only page needs a permission, and the manifest test names one that has none. A page without a permission that is not instance-only shows to every signed-in user of a site where the plugin is enabled.
+A permission is held in a site by default: `Permission` of a page, a menu item, an action, an entry panel or a widget is checked against the user's access in the current site, which `IAdminAccess.Allows` answers. A permission the server checks for the instance only, such as one of a page that manages something every site shares, is declared with `InstanceOnly = true` on `[AdminPage]`; the manifest carries `instanceOnly` on the page and on its menu item, and the sidebar and the route ask `IAdminAccess.AllowsForInstance`. An instance-only page needs a permission, and the manifest test names one that has none. A page without a permission that is not instance-only shows to every signed-in user of a site where the plugin is enabled.
 
-A grant may be limited to some of the plugin's resources, as a role may hold `media.upload` for some media folders only. The user's access lists such a permission apart and does not say which resources the grant names, so `IAdminAccess.Allows` answers false for it and `IAdminAccess.AllowsForSomeResources` true. The shell shows a page, a menu item, a settings page, a widget or an action that is not instance-only when the user holds its permission for some resources at least. A page whose calls refuse a grant limited to resources, which is every page whose server half does not ask which resources a grant reaches, declares `AllResources = true` on `[AdminPage]`: the manifest carries `allResources` on the page and on its menu item, the sidebar and the route then ask `IAdminAccess.Allows`, and a caller with a limited grant sees neither the item nor the page in place of a page that answers 403. It needs a permission, and the manifest test names one that has none, or one that is also instance-only, since the shell then asks `AllowsForInstance` alone; the starter half of `dotnet new fluentcms-plugin` sets it. A widget, a bulk action, a field action and a settings page take the same `AllResources = true` on their attribute, and the manifest carries `allResources` on their entry; the shell then asks `IAdminAccess.Allows` before it shows them, so that a caller with a limited grant does not see a widget or an action that answers 403. It needs a permission on a widget or an action, and the manifest test names one that has none; a settings page asks it of its area's permission, `settings.{area}.manage`, which every call of the Management API's settings refuses for a limited grant. The starter's widget and settings page and the AI half's field actions set it. A manifest without the member reads as before, as a contribution that asks for some resources at least. A control of your own whose calls your server half narrows resource by resource asks `AllowsForSomeResources` too, and shows what each call answers. A content permission is asked of `ForType(type)`, whose `Create`, `Publish` and the rest say what the user may do with the entries of that type in the content locale.
+A grant may be limited to some of the plugin's resources, as a role may hold `media.upload` for some media folders only. The user's access lists such a permission apart and does not say which resources the grant names, so `IAdminAccess.Allows` answers false for it and `IAdminAccess.AllowsForSomeResources` true. The shell shows a page, a menu item, a settings page, a widget, an entry panel or an action that is not instance-only when the user holds its permission for some resources at least. A page whose calls refuse a grant limited to resources, which is every page whose server half does not ask which resources a grant reaches, declares `AllResources = true` on `[AdminPage]`: the manifest carries `allResources` on the page and on its menu item, the sidebar and the route then ask `IAdminAccess.Allows`, and a caller with a limited grant sees neither the item nor the page in place of a page that answers 403. It needs a permission, and the manifest test names one that has none, or one that is also instance-only, since the shell then asks `AllowsForInstance` alone; the starter half of `dotnet new fluentcms-plugin` sets it. A widget, an entry panel, a bulk action, a field action and a settings page take the same `AllResources = true` on their attribute, and the manifest carries `allResources` on their entry; the shell then asks `IAdminAccess.Allows` before it shows them, so that a caller with a limited grant does not see a widget, a panel or an action that answers 403. It needs a permission on a widget, a panel or an action, and the manifest test names one that has none; a settings page asks it of its area's permission, `settings.{area}.manage`, which every call of the Management API's settings refuses for a limited grant. The starter's widget and settings page and the AI half's field actions set it. A manifest without the member reads as before, as a contribution that asks for some resources at least. A control of your own whose calls your server half narrows resource by resource asks `AllowsForSomeResources` too, and shows what each call answers. A content permission is asked of `ForType(type)`, whose `Create`, `Publish` and the rest say what the user may do with the entries of that type in the content locale.
 
 The admin hides what the user may not use; the server half still checks every call, since a hidden button is no guard.
 
