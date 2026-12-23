@@ -3,11 +3,13 @@ using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Events;
+using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.ApiKeys;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
+using FluentCMS.Providers;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
@@ -35,12 +37,16 @@ public sealed class WorkflowHost : IAsyncDisposable
                 cms.Jobs.Options.MaintenanceInterval = TimeSpan.FromDays(1);
                 cms.Jobs.Options.Queues[JobRunnerOptions.DefaultQueue] = 0;
                 cms.Jobs.Options.Queues[OutboxDrainJob.Queue] = 0;
+                cms.Jobs.Options.Queues[WorkflowMailJob.Queue] = 0;
                 cms.Authorization.AddRowRule<Article>(PopularRule, _ => article => article.Views >= 5);
                 cms.AddPlugin<WorkflowsPlugin>(define ?? Define);
-            });
+            })
+            .WithServices(services => services.AddSingleton<IEmailSender>(Mail));
     }
 
     public FluentCmsTestHost Host { get; }
+
+    public MailRecorder Mail { get; } = new();
 
     public IServiceProvider Services => Host.Services;
 
@@ -123,6 +129,32 @@ public sealed class WorkflowHost : IAsyncDisposable
         });
     }
 
+    // Runs the jobs of the mail queue that are due, and gives how many ran.
+    public async Task<int> RunMailAsync()
+    {
+        for (var ran = 0; ; ran++)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            if (!await scope.ServiceProvider.GetRequiredService<JobExecutor>().RunNextAsync(WorkflowMailJob.Queue, "test", Token))
+            {
+                return ran;
+            }
+        }
+    }
+
+    public async Task DeactivateAsync(TestActor user) => await AsSystemAsync<CmsUserManager>(async users =>
+        (await users.DeactivateAsync((await users.FindByIdAsync(user.Principal.Id.ToString("D")))!)).Succeeded.ShouldBeTrue());
+
+    // The user holds no permission from now on.
+    public async Task TakeRolesAsync(TestActor user) => await AsSystemAsync<CmsDbContext>(async context =>
+        (await context.Set<CmsUserRole>().Where(membership => membership.UserId == user.Principal.Id).ExecuteDeleteAsync(Token)).ShouldBe(1));
+
+    internal Task<List<WorkflowNotification>> NotificationsAsync(TestActor? user = null) => ReadAsync(database => database.Set<WorkflowNotification>().AsNoTracking()
+        .Where(row => user == null || row.UserId == user.Principal.Id).OrderBy(row => row.CreatedAt).ToListAsync(Token));
+
+    internal Task<List<Guid>> AssigneeRowsAsync(Guid id) =>
+        ReadAsync(database => database.Set<WorkflowAssignment>().Where(row => row.DocumentId == id).Select(row => row.UserId).ToListAsync(Token));
+
     public async Task PumpAsync()
     {
         while (await Services.GetRequiredService<OutboxDrainer>().DrainAsync(Token) > 0)
@@ -167,6 +199,25 @@ public sealed class WorkflowHost : IAsyncDisposable
     public ValueTask DisposeAsync() => Host.DisposeAsync();
 }
 
+// Keeps every email, or fails as a mail server does, with the address in its text.
+public sealed class MailRecorder : IEmailSender
+{
+    public List<EmailMessage> Sent { get; } = [];
+
+    public Func<EmailMessage, Exception>? Fails { get; set; }
+
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+    {
+        if (Fails is { } fails)
+        {
+            throw fails(message);
+        }
+
+        Sent.Add(message);
+        return Task.CompletedTask;
+    }
+}
+
 internal static class WorkflowTesting
 {
     public const string Api = "/api/management/v1/workflows";
@@ -194,12 +245,43 @@ internal static class WorkflowTesting
         await actor.In("fr").Content().PatchAsync("article", id, new ContentDocument { ["title"] = "Un" }, 0, Token);
 
     // For the version of the draft as it is when none is given.
-    public static async Task<EntryWorkflow> TakeAsync(this TestActor actor, WorkflowHost host, Guid id, string transition, int? version = null, string? comment = null, string type = "article", string? locale = null)
+    public static async Task<EntryWorkflow> TakeAsync(this TestActor actor, WorkflowHost host, Guid id, string transition, int? version = null, string? comment = null, string type = "article", string? locale = null, params TestActor[] assignees)
     {
         host.Host.Time.Advance(TimeSpan.FromSeconds(1));
         var expected = version ?? (await actor.WorkflowAsync(id, type, locale)).Version;
-        return await actor.RunAsync<IWorkflowService, EntryWorkflow>(workflows => workflows.TransitionAsync(type, id, transition, new WorkflowTransitionRequest(expected, comment), locale, Token));
+        return await actor.RunAsync<IWorkflowService, EntryWorkflow>(workflows => workflows.TransitionAsync(type, id, transition, new WorkflowTransitionRequest(expected, comment, [.. assignees.Select(user => user.Principal.Id)]), locale, Token));
     }
+
+    public static Task<EntryWorkflow> AssignAsync(this TestActor actor, WorkflowHost host, Guid id, params TestActor[] assignees) => actor.AssignAsync(host, id, "article", assignees);
+
+    public static Task<EntryWorkflow> AssignAsync(this TestActor actor, WorkflowHost host, Guid id, string type, params TestActor[] assignees)
+    {
+        host.Host.Time.Advance(TimeSpan.FromSeconds(1));
+        return actor.RunAsync<IWorkflowService, EntryWorkflow>(workflows => workflows.AssignAsync(type, id, new WorkflowAssignRequest([.. assignees.Select(user => user.Principal.Id)]), cancellationToken: Token));
+    }
+
+    public static Task<WorkflowQueuePage> QueueAsync(this TestActor actor, WorkflowQueueQuery? query = null) =>
+        actor.RunAsync<IWorkflowService, WorkflowQueuePage>(workflows => workflows.QueueAsync(query ?? new WorkflowQueueQuery(), Token));
+
+    // The entries of every page.
+    public static async Task<List<Guid>> QueuedAsync(this TestActor actor, WorkflowQueueQuery? query = null)
+    {
+        List<Guid> ids = [];
+        for (var next = query ?? new WorkflowQueueQuery(); ;)
+        {
+            var page = await actor.QueueAsync(next);
+            ids.AddRange(page.Items.Select(item => item.EntryId));
+            if (page.NextCursor is null)
+            {
+                return ids;
+            }
+
+            next = next with { Cursor = page.NextCursor };
+        }
+    }
+
+    public static Task<WorkflowNotificationPage> InboxAsync(this TestActor actor, int? pageSize = null, string? cursor = null) =>
+        actor.RunAsync<WorkflowInbox, WorkflowNotificationPage>(inbox => inbox.ListAsync(pageSize, cursor, Token));
 
     public static async Task PublishAsync(this TestActor actor, Guid id, string type = "article", string? locale = null) =>
         await actor.Content().PublishAsync(type, id, new LocaleWriteOptions { Locale = locale }, Token);

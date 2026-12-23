@@ -32,9 +32,13 @@ public interface IUserDirectory
     /// <param name="site">The site, or <see langword="null"/> for the instance as a whole, which only a grant with no site limit reaches.</param>
     /// <param name="locale">The locale, or <see langword="null"/> or an empty text for none, which only a grant with no locale limit reaches.</param>
     /// <param name="limit">The most users to return, at least 1. To learn whether there are more, ask for one more than needed.</param>
+    /// <param name="among">
+    /// The ids of the users to ask about, so that checking a few does not list every holder, or <see langword="null"/> for
+    /// every user. With no id in it nobody is found.
+    /// </param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The users, the oldest first.</returns>
-    ValueTask<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit, CancellationToken cancellationToken = default);
+    ValueTask<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit, IEnumerable<Guid>? among = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds which principal made each API key, so that a rule about two different people can tell that a key and its maker
@@ -60,4 +64,8 @@ public sealed record DirectoryUser
 
     /// <summary>The email address of the user, or <see langword="null"/> when it has none.</summary>
     public string? Email { get; init; }
+
+    /// <summary>Gives the id and the name, and leaves out the email address, so that a log of a user holds none.</summary>
+    /// <returns>The id and the name.</returns>
+    public override string ToString() => $"{nameof(DirectoryUser)} {{ Id = {Id}, DisplayName = {DisplayName} }}";
 }

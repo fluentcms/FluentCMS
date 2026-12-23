@@ -172,6 +172,32 @@ public sealed class UserDirectoryTests : IDisposable
         await Should.ThrowAsync<ArgumentOutOfRangeException>(() => HoldersAsync(Approve, SiteA, "en", limit: 0));
     }
 
+    // The limit counts the holders among those asked about, and not those before them.
+    [Fact]
+    public async Task HoldersAmongUsersAreThoseAskedAboutAlone()
+    {
+        var approver = Role("Approver", null, (Approve, null));
+        await UserAsync("ann", approver);
+        var bob = await UserAsync("bob", approver);
+        var cat = await UserAsync("cat", approver);
+        var none = await UserAsync("none");
+        var gone = await UserAsync("gone", approver);
+        await DeactivateAsync(gone);
+
+        Names(await HoldersAsync(Approve, SiteA, "en", limit: 1, among: [bob.Id])).ShouldBe(["bob"]);
+        Names(await HoldersAsync(Approve, SiteA, "en", among: [.. Enumerable.Range(0, 2500).Select(_ => Guid.CreateVersion7()), cat.Id, gone.Id, bob.Id, none.Id, cat.Id])).ShouldBe(["bob", "cat"]);
+        (await HoldersAsync(Approve, SiteA, "en", among: [])).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AUserPrintsNoEmailAddress()
+    {
+        var found = (await FindAsync((await UserAsync("ann")).Id)).ShouldHaveSingleItem();
+
+        found.Email.ShouldBe("ann@example.com");
+        found.ToString().ShouldBe($"DirectoryUser {{ Id = {found.Id}, DisplayName = ann }}");
+    }
+
     [Fact]
     public async Task ARoleThatChangesIsReadAgain()
     {
@@ -236,8 +262,8 @@ public sealed class UserDirectoryTests : IDisposable
 
     private Task<IReadOnlyList<DirectoryUser>> FindAsync(params Guid[] ids) => AskAsync(directory => directory.FindAsync(ids, Token));
 
-    private Task<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit = 100) =>
-        AskAsync(directory => directory.HoldersAsync(permission, site, locale, limit, Token));
+    private Task<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit = 100, IEnumerable<Guid>? among = null) =>
+        AskAsync(directory => directory.HoldersAsync(permission, site, locale, limit, among, Token));
 
     private async Task<IReadOnlyList<DirectoryUser>> AskAsync(Func<IUserDirectory, ValueTask<IReadOnlyList<DirectoryUser>>> ask)
     {

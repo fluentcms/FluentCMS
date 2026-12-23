@@ -2,7 +2,7 @@
 
 Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
 
-The plugin is named `workflows`. It has definitions, state, transitions, the gate of a publish and the Management endpoints below. Assignees, a review queue, notifications and pages in the admin are not in it yet.
+The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Pages in the admin are not in it yet.
 
 ```csharp
 builder.Services.AddFluentCms(cms =>
@@ -63,12 +63,41 @@ A publish, a bulk publish and a schedule of a publish are refused with `FCMS2413
 | Permission | Lets a role | By default |
 | --- | --- | --- |
 | `workflows.{workflow}.{transition}` | take the transition | `Editor`, and `Author` with `ForAuthors()` |
-| `workflows.{workflow}.assign` | nothing yet; kept for assignees | `Editor` |
+| `workflows.{workflow}.assign` | assign an entry to users | `Editor` |
 | `workflows.{workflow}.bypass` | publish past the closed gate | none |
 
-A transition needs its permission in the site and a content permission on the entry in the locale: `content.{type}.update` to leave the first stage, and `content.{type}.read` for any other. The row rule and the locales of those grants hold. A global type is shared by every site, so a transition of its entries needs a grant of the transition with no site limit, and so does a bypass of its gate. Reading the workflow of an entry needs `content.{type}.read` and a user or key that may manage; a Preview key may not.
+A transition needs its permission in the site and a content permission on the entry in the locale: `content.{type}.update` to leave the first stage, and `content.{type}.read` for any other. The row rule and the locales of those grants hold. A global type is shared by every site, so a transition of its entries needs a grant of the transition with no site limit, and so do an assignment and a bypass of its gate. Reading the workflow of an entry needs `content.{type}.read` and a user or key that may manage; a Preview key may not.
 
 **Four eyes.** A transition that asks for a second person is refused with `FCMS1827` to whoever moved this version of the draft into its stage, now or before it was moved back, and to its author. An author is whoever saved the version, or one of the caller's own last 20 versions that hold the same content, so a save without a change or a restore by a colleague does not free the first author. An API key counts as the person that made it. Code that runs as the system is not refused.
+
+## Assignees and the queue
+
+An entry is assigned to admin users in a locale while it is at its stage, at most 20: with `assignees` on a transition, which are of the stage it leads to and need no other permission, or with `PUT .../assignees`, which needs `workflows.{workflow}.assign`. An assignee is an active admin user who holds a transition out of the stage in the site of the entry, and may read the entry in its locale, or update it at the first stage. That is asked again on every read, so a user who is deactivated or loses the role is an assignee no longer. When the stage changes, by a transition or an edit, the assignment ends.
+
+The queue holds the entries that wait for a transition the caller may take, those longest at their stage first, assigned to the caller, to others or to nobody. It has only entries whose draft the caller may read, and takes the draft as it is: one that was edited is not at the stage it left. An edited entry is at its new stage in the queue once the events of the edit are delivered. An entry that never moved nor was assigned is at the first stage of its workflow without a row, and is not in the queue.
+
+## Notifications and email
+
+A user is notified in the admin when
+
+- an entry is assigned to them (`assigned`);
+- an entry they are assigned to, or submitted for the review it is in, takes a transition (`moved`), or an entry they submitted goes back to an earlier stage (`rejected`);
+- an entry enters a stage with no assignee and they may take it further (`waiting`), for at most 50 users of a transition.
+
+Nobody is notified of what they did themselves, or did with an API key they made, and a move the plugin makes after an edit notifies nobody. A notification is written with the move, in one transaction. It is shown only while the user may read the entry.
+
+All but `waiting` are sent by email too, by a job on the `mail` queue through the host's `IEmailSender`. Before it sends, the job looks at what holds then: the user is active, has not turned email off, and may read the entry, and an assignment still stands. The email is plain text and names the entry by its type, its label and a link into the admin, and quotes neither another field nor the comment. A send that fails is tried again as any job is; one that was cut off is not, since it may have gone out. A host without an email sender logs event 9335 and sends nothing.
+
+A user turns the email off with `PUT /me/preferences`. The settings area turns it off for a site or the instance:
+
+```json
+{ "email": false }
+```
+
+| Option of `FluentCms:Workflows` | Default | Meaning |
+| --- | --- | --- |
+| `NotificationRetention` | `90.00:00:00` | how long a notification is kept, read or not; the job `workflows.retention` removes older ones daily |
+| `AdminUrl` | none | the address the links in emails begin with, such as `https://cms.example.com/admin`; without it the links use `FluentCms:PublicOrigin` and the path base of the configuration, and without that an email has no link |
 
 ## Management API
 
@@ -77,8 +106,15 @@ Under `/api/management/v1/workflows`:
 | Request | Answer |
 | --- | --- |
 | `GET /` | the workflows that the types the caller may read use in the site |
-| `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, the newest 100 moves with their comments, and the gate |
+| `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, the assignees, the newest 100 moves with their comments, and the gate |
 | `POST /entries/{type}/{id}/transitions/{transition}?locale=` | takes the transition, and answers as the read does |
+| `PUT /entries/{type}/{id}/assignees?locale=` | assigns the entry to exactly the users of `{ "assignees": [id] }`, nobody with an empty list, and answers as the read does |
+| `GET /queue?stage=&type=&assignee=&locale=` | the entries that wait for the caller; `assignee` is `me`, `none` or the id of a user |
+| `GET /notifications` | the notifications of the caller in the site, the newest first |
+| `POST /notifications/read` | marks those of `{ "ids": [id] }`, or all with `{ "all": true }`, and answers how many it marked as `read` |
+| `GET /me/preferences`, `PUT /me/preferences` | whether the caller gets email, `{ "email": true }` |
+
+The queue and the notifications are paged with `pageSize`, 20 by default and at most 100, and `cursor`, the `nextCursor` of the page before. A page may hold fewer items than asked for, or none, and still have a `nextCursor`, since a request looks at 500 rows at most; the last page has none. Notifications and preferences belong to an admin user, so an API key has none.
 
 ```http
 POST /api/management/v1/workflows/entries/article/{id}/transitions/reject?locale=en
@@ -87,7 +123,7 @@ Content-Type: application/json
 { "expectedVersion": 7, "comment": "The second paragraph needs a source." }
 ```
 
-`expectedVersion` is the version of the draft the caller read, and is required. A comment is plain text of at most 2,000 characters. Two transitions at once on one entry let one win.
+`expectedVersion` is the version of the draft the caller read, and is required. `assignees` names users by id, and may be left out. A comment is plain text of at most 2,000 characters. Two transitions at once on one entry let one win.
 
 | Code | Status | Meaning |
 | --- | --- | --- |
@@ -101,13 +137,15 @@ Content-Type: application/json
 | `FCMS1827` | 403 | somebody else has to take the transition |
 | `FCMS1828` | 409 | others kept moving the entry; retry |
 | `FCMS1829` | 409 | the settings name a workflow the host does not have |
-| `FCMS1830` | 422 | `expectedVersion` is missing, or the locale is `all` |
+| `FCMS1830` | 422 | something of the request is missing or not valid, such as `expectedVersion`, a cursor, or the locale `all` |
 | `FCMS1831` | 403 | the transition is not for an agent |
+| `FCMS1832` | 422 | an assignee is no active admin user who may take the entry further, or there are more than 20 |
+| `FCMS1833` | 403 | notifications and preferences are an admin user's, and the caller is none |
 
 Host code does the same through `IWorkflowService`, which checks the caller of the current operation.
 
 ## Events and data
 
-A move raises `EntryStageChangedEvent` once it is committed, and the activity log has it as `workflows.stage_changed`, without the comment. Its `Transition` is null where the plugin moved the entry, after an edit or because its stage is gone.
+A move raises `EntryStageChangedEvent` once it is committed, and the activity log has it as `workflows.stage_changed`, without the comment. Its `Transition` is null where the plugin moved the entry, after an edit or because its stage is gone. An assignment raises `EntryAssignedEvent` with the ids of all assignees, and is `workflows.assigned` in the activity log.
 
-The tables `cms_workflows_state`, `cms_workflows_task` and `cms_workflows_transition` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.
+The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments, notifications and preferences. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.

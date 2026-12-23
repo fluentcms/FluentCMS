@@ -20,7 +20,7 @@ public sealed class WorkflowMigrationSetTests
         using var context = new WorkflowsDbContextFactory().CreateDbContext([set]);
         using var sqlite = new WorkflowsDbContextFactory().CreateDbContext([PluginMigrationSets.Sqlite]);
 
-        context.Database.GetMigrations().Select(id => id[15..]).ShouldBe(["Initial"]);
+        context.Database.GetMigrations().Select(id => id[15..]).ShouldBe(["Initial", "AddAssigneesAndNotifications"]);
         PluginMigrationSetChecks.IsTheSetOf(context, set);
         PluginMigrationSetChecks.MatchesTheSqliteSet(context, sqlite);
     }
