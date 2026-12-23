@@ -96,7 +96,7 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
                 database.Add(history);
                 await database.Set<WorkflowAssignment>().Where(assignee => assignee.DocumentId == id && assignee.Locale == locale).ExecuteDeleteAsync(cancellationToken);
                 AddAssignees(move.Subject, move.Assignees, move.By.Id, now);
-                AddNotices(move.Subject, await UntoldAsync(move.Subject, move.Notices, cancellationToken), history.Id, now);
+                AddNotices(move.Subject, await UntoldAsync(move, cancellationToken), history.Id, now);
             }
 
             await database.SaveChangesAsync(cancellationToken);

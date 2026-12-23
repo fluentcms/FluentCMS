@@ -58,6 +58,22 @@ public sealed class NotificationTests : IAsyncDisposable
         (await _workflows.NotificationsAsync(author)).ShouldHaveSingleItem().Kind.ShouldBe(NotificationKind.Moved);
     }
 
+    // An unread notice of another stage does not say that the entry waits where it is now.
+    [Fact]
+    public async Task AReviewerIsToldAgainOnceTheEntryWaitsAtAnotherStage()
+    {
+        var (author, editor, other) = (await _workflows.UserAsync("Author"), await _workflows.UserAsync("Editor"), await _workflows.UserAsync("Editor"));
+        var id = await author.CreateAsync();
+        await author.TakeAsync(_workflows, id, "submit");
+        (await editor.InboxAsync()).Items.ShouldHaveSingleItem().To.ShouldBe("review");
+        await editor.Workflows().MarkReadAsync(new WorkflowReadRequest(null, All: true), Token);
+
+        await other.TakeAsync(_workflows, id, "reject", comment: "No.");
+        await author.TakeAsync(_workflows, id, "submit");
+
+        (await editor.InboxAsync()).Items.Where(item => item.ReadAt is null && item.Kind == NotificationKind.Waiting && item.To == "review").ShouldHaveSingleItem();
+    }
+
     [Fact]
     public async Task AtMostFiftyAreToldThatAnEntryWaits()
     {

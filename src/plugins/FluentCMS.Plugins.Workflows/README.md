@@ -87,7 +87,7 @@ A user is notified in the admin when
 
 - an entry is assigned to them (`assigned`);
 - an entry they are assigned to, or submitted for the review it is in, takes a transition (`moved`), or an entry they submitted goes back to an earlier stage (`rejected`);
-- an entry enters a stage with no assignee and they may take it further (`waiting`), for at most 50 users of a transition. A user who has such a notification of the entry in that locale and has not read it gets no other, so an agent that saves a draft in review many times tells each reviewer once; the history has every move.
+- an entry enters a stage with no assignee and they may take it further (`waiting`), for at most 50 users of a transition. A user who has not read that the entry waits at that stage in that locale is not told so again, so an agent that saves a draft in review many times tells each reviewer once; the history has every move.
 
 Nobody is notified of what they did themselves, or did with an API key they made, and a move the plugin makes after an edit notifies nobody, with one exception: the draft of an agent that enters the `AgentDraftStage` waits there for a review, so those who may take it further are told, less the user of the agent. That user is not told when the draft is approved or sent back: the move into that stage is no transition, so nobody submitted the entry. A user whose agent took a transition out of the first stage with `workflow_transition` did submit it, and is told. A notification is written with the move, in one transaction. It is shown only while the user may read the entry.
 
