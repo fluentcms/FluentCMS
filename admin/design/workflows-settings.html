@@ -16,6 +16,7 @@
 <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
 <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
 <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
 <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
 <symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
@@ -246,64 +247,59 @@
 </div>
 </div>
 <hr class="fl-divider">
-<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="a-email" checked aria-describedby="a-email-help"><label class="fl-switch__label" for="a-email">Send notifications of reviews by email</label><p class="fl-switch__description" id="a-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p></div>
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="a-email">Email about reviews</label>
+  <span class="fl-select"><select class="fl-select__control" id="a-email" aria-describedby="a-email-help"><option selected>As the instance: On</option><option>On</option><option>Off</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="a-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p>
+</div>
+</div>
 </div>
     </div>
     <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" disabled>Save</button></footer>
   </section>
   <section class="fl-card" aria-labelledby="a-editorial-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="a-editorial-title">Editorial review</h2><div class="fl-card__actions"><code dir="ltr">editorial</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">Used by Article, Event and Page in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">In review</span><span class="fl-table__meta"><code dir="ltr">review</code></span></th><td>Waits for a decision.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approved</span><span class="fl-table__meta"><code dir="ltr">approved</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.submit</code></span></th><td>Draft</td><td>In review</td><td><span class="fl-badge fl-badge--square">Open to agents</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approve</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.approve</code></span></th><td>In review</td><td>Approved</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Reject</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.reject</code></span></th><td>In review</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">Used by Article, Event and Page in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>In review</span> <span class="fl-badge fl-badge--square">Open to agents</span></span><code dir="ltr">workflows.editorial.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">In review</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave In review">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Approve</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Approved</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.editorial.approve</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Reject</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.editorial.reject</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Approved</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Editorial review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.editorial.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.editorial.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
   <section class="fl-card" aria-labelledby="a-legal-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="a-legal-title">Legal review</h2><div class="fl-card__actions"><code dir="ltr">legal</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Editorial check</span><span class="fl-table__meta"><code dir="ltr">editorial</code></span></th><td>Waits for an editor.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Legal check</span><span class="fl-table__meta"><code dir="ltr">legal</code></span></th><td>Waits for the legal team.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Cleared</span><span class="fl-table__meta"><code dir="ltr">cleared</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.submit</code></span></th><td>Draft</td><td>Editorial check</td><td><span class="fl-table__meta">None</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Pass on</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.pass_on</code></span></th><td>Editorial check</td><td>Legal check</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Clear</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.clear</code></span></th><td>Legal check</td><td>Cleared</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Send back</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.send_back</code></span></th><td>Legal check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Return</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.return</code></span></th><td>Editorial check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Editorial check</span></span><code dir="ltr">workflows.legal.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Editorial check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Editorial check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Pass on</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Legal check</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.pass-on</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Return</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.return</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Legal check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Legal check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Clear</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Cleared</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.clear</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Send back</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.send-back</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Cleared</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Legal review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.legal.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.legal.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
 </div>
@@ -364,64 +360,59 @@
 </div>
 </div>
 <hr class="fl-divider">
-<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="b-email" checked aria-describedby="b-email-help"><label class="fl-switch__label" for="b-email">Send notifications of reviews by email</label><p class="fl-switch__description" id="b-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p></div>
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="b-email">Email about reviews</label>
+  <span class="fl-select"><select class="fl-select__control" id="b-email" aria-describedby="b-email-help"><option>As the instance: On</option><option>On</option><option selected>Off</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="b-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p>
+</div>
+</div>
 </div>
     </div>
     <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button">Save</button><button class="fl-button fl-button--subtle fl-button--danger" type="button" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Reset to the defaults…</button></footer>
   </section>
   <section class="fl-card" aria-labelledby="b-editorial-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="b-editorial-title">Editorial review</h2><div class="fl-card__actions"><code dir="ltr">editorial</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">Used by Article, Event and Page in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">In review</span><span class="fl-table__meta"><code dir="ltr">review</code></span></th><td>Waits for a decision.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approved</span><span class="fl-table__meta"><code dir="ltr">approved</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.submit</code></span></th><td>Draft</td><td>In review</td><td><span class="fl-badge fl-badge--square">Open to agents</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approve</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.approve</code></span></th><td>In review</td><td>Approved</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Reject</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.reject</code></span></th><td>In review</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">Used by Article, Event and Page in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>In review</span> <span class="fl-badge fl-badge--square">Open to agents</span></span><code dir="ltr">workflows.editorial.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">In review</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave In review">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Approve</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Approved</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.editorial.approve</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Reject</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.editorial.reject</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Approved</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Editorial review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.editorial.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.editorial.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
   <section class="fl-card" aria-labelledby="b-legal-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="b-legal-title">Legal review</h2><div class="fl-card__actions"><code dir="ltr">legal</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Editorial check</span><span class="fl-table__meta"><code dir="ltr">editorial</code></span></th><td>Waits for an editor.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Legal check</span><span class="fl-table__meta"><code dir="ltr">legal</code></span></th><td>Waits for the legal team.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Cleared</span><span class="fl-table__meta"><code dir="ltr">cleared</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.submit</code></span></th><td>Draft</td><td>Editorial check</td><td><span class="fl-table__meta">None</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Pass on</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.pass_on</code></span></th><td>Editorial check</td><td>Legal check</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Clear</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.clear</code></span></th><td>Legal check</td><td>Cleared</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Send back</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.send_back</code></span></th><td>Legal check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Return</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.return</code></span></th><td>Editorial check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Editorial check</span></span><code dir="ltr">workflows.legal.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Editorial check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Editorial check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Pass on</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Legal check</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.pass-on</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Return</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.return</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Legal check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Legal check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Clear</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Cleared</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.clear</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Send back</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.send-back</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Cleared</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Legal review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.legal.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.legal.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
 </div>
@@ -480,64 +471,59 @@
 </div>
 </div>
 <hr class="fl-divider">
-<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="c-email" checked aria-describedby="c-email-help"><label class="fl-switch__label" for="c-email">Send notifications of reviews by email</label><p class="fl-switch__description" id="c-email-help">Off sends no email in a site that does not say otherwise. Each user turns their own off on the review queue.</p></div>
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="c-email">Email about reviews</label>
+  <span class="fl-select"><select class="fl-select__control" id="c-email" aria-describedby="c-email-help"><option selected>On</option><option>Off</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="c-email-help">Off sends no email in a site that says nothing itself, whatever a user chose. Each user turns their own off on the review queue.</p>
+</div>
+</div>
 </div>
     </div>
     <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" disabled>Save</button><button class="fl-button fl-button--subtle fl-button--danger" type="button" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Reset to the code’s defaults…</button></footer>
   </section>
   <section class="fl-card" aria-labelledby="c-editorial-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="c-editorial-title">Editorial review</h2><div class="fl-card__actions"><code dir="ltr">editorial</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">Article, Event and Page use it where a site says nothing else. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">In review</span><span class="fl-table__meta"><code dir="ltr">review</code></span></th><td>Waits for a decision.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approved</span><span class="fl-table__meta"><code dir="ltr">approved</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.submit</code></span></th><td>Draft</td><td>In review</td><td><span class="fl-badge fl-badge--square">Open to agents</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approve</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.approve</code></span></th><td>In review</td><td>Approved</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Reject</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.reject</code></span></th><td>In review</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">Article, Event and Page use it where a site says nothing else. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>In review</span> <span class="fl-badge fl-badge--square">Open to agents</span></span><code dir="ltr">workflows.editorial.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">In review</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave In review">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Approve</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Approved</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.editorial.approve</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Reject</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.editorial.reject</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Approved</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Editorial review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.editorial.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.editorial.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
   <section class="fl-card" aria-labelledby="c-legal-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="c-legal-title">Legal review</h2><div class="fl-card__actions"><code dir="ltr">legal</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">No type uses it where a site says nothing else. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Editorial check</span><span class="fl-table__meta"><code dir="ltr">editorial</code></span></th><td>Waits for an editor.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Legal check</span><span class="fl-table__meta"><code dir="ltr">legal</code></span></th><td>Waits for the legal team.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Cleared</span><span class="fl-table__meta"><code dir="ltr">cleared</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.submit</code></span></th><td>Draft</td><td>Editorial check</td><td><span class="fl-table__meta">None</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Pass on</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.pass_on</code></span></th><td>Editorial check</td><td>Legal check</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Clear</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.clear</code></span></th><td>Legal check</td><td>Cleared</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Send back</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.send_back</code></span></th><td>Legal check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Return</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.return</code></span></th><td>Editorial check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">No type uses it where a site says nothing else. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Editorial check</span></span><code dir="ltr">workflows.legal.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Editorial check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Editorial check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Pass on</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Legal check</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.pass-on</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Return</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.return</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Legal check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Legal check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Clear</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Cleared</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.clear</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Send back</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.send-back</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Cleared</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Legal review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.legal.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.legal.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
 </div>
@@ -599,64 +585,59 @@
 </div>
 </div>
 <hr class="fl-divider">
-<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="d-email" checked aria-describedby="d-email-help"><label class="fl-switch__label" for="d-email">Send notifications of reviews by email</label><p class="fl-switch__description" id="d-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p></div>
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="d-email">Email about reviews</label>
+  <span class="fl-select"><select class="fl-select__control" id="d-email" aria-describedby="d-email-help"><option selected>As the instance: On</option><option>On</option><option>Off</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="d-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p>
+</div>
+</div>
 </div>
     </div>
     <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" disabled>Save</button><button class="fl-button fl-button--subtle fl-button--danger" type="button" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Reset to the defaults…</button></footer>
   </section>
   <section class="fl-card" aria-labelledby="d-editorial-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="d-editorial-title">Editorial review</h2><div class="fl-card__actions"><code dir="ltr">editorial</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">Used by Event and Page in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">In review</span><span class="fl-table__meta"><code dir="ltr">review</code></span></th><td>Waits for a decision.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approved</span><span class="fl-table__meta"><code dir="ltr">approved</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.submit</code></span></th><td>Draft</td><td>In review</td><td><span class="fl-badge fl-badge--square">Open to agents</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approve</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.approve</code></span></th><td>In review</td><td>Approved</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Reject</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.reject</code></span></th><td>In review</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">Used by Event and Page in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>In review</span> <span class="fl-badge fl-badge--square">Open to agents</span></span><code dir="ltr">workflows.editorial.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">In review</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave In review">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Approve</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Approved</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.editorial.approve</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Reject</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.editorial.reject</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Approved</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Editorial review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.editorial.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.editorial.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
   <section class="fl-card" aria-labelledby="d-legal-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="d-legal-title">Legal review</h2><div class="fl-card__actions"><code dir="ltr">legal</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Editorial check</span><span class="fl-table__meta"><code dir="ltr">editorial</code></span></th><td>Waits for an editor.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Legal check</span><span class="fl-table__meta"><code dir="ltr">legal</code></span></th><td>Waits for the legal team.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Cleared</span><span class="fl-table__meta"><code dir="ltr">cleared</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.submit</code></span></th><td>Draft</td><td>Editorial check</td><td><span class="fl-table__meta">None</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Pass on</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.pass_on</code></span></th><td>Editorial check</td><td>Legal check</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Clear</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.clear</code></span></th><td>Legal check</td><td>Cleared</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Send back</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.send_back</code></span></th><td>Legal check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Return</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.return</code></span></th><td>Editorial check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Editorial check</span></span><code dir="ltr">workflows.legal.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Editorial check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Editorial check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Pass on</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Legal check</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.pass-on</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Return</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.return</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Legal check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Legal check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Clear</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Cleared</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.clear</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Send back</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.send-back</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Cleared</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Legal review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.legal.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.legal.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
 </div>
@@ -779,64 +760,59 @@
 </div>
 </div>
 <hr class="fl-divider">
-<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h-email" checked aria-describedby="h-email-help"><label class="fl-switch__label" for="h-email">Send notifications of reviews by email</label><p class="fl-switch__description" id="h-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p></div>
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="h-email">Email about reviews</label>
+  <span class="fl-select"><select class="fl-select__control" id="h-email" aria-describedby="h-email-help"><option selected>As the instance: On</option><option>On</option><option>Off</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="h-email-help">Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</p>
+</div>
+</div>
 </div>
     </div>
     <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button">Save</button><button class="fl-button fl-button--subtle fl-button--danger" type="button" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Reset to the defaults…</button></footer>
   </section>
   <section class="fl-card" aria-labelledby="h-editorial-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="h-editorial-title">Editorial review</h2><div class="fl-card__actions"><code dir="ltr">editorial</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">Used by Article, Event and Page in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">In review</span><span class="fl-table__meta"><code dir="ltr">review</code></span></th><td>Waits for a decision.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approved</span><span class="fl-table__meta"><code dir="ltr">approved</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Editorial review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.submit</code></span></th><td>Draft</td><td>In review</td><td><span class="fl-badge fl-badge--square">Open to agents</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Approve</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.approve</code></span></th><td>In review</td><td>Approved</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Reject</span><span class="fl-table__meta"><code dir="ltr">workflows.editorial.reject</code></span></th><td>In review</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">Used by Article, Event and Page in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>In review</span> <span class="fl-badge fl-badge--square">Open to agents</span></span><code dir="ltr">workflows.editorial.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">In review</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave In review">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Approve</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Approved</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.editorial.approve</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Reject</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.editorial.reject</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Approved</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Editorial review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.editorial.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.editorial.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
   <section class="fl-card" aria-labelledby="h-legal-title">
     <header class="fl-card__header"><h2 class="fl-card__title" id="h-legal-title">Legal review</h2><div class="fl-card__actions"><code dir="ltr">legal</code></div></header>
-    <div class="fl-card__body fl-card__body--flush">
-      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there.</p>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Stages of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">What it means</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Draft</span><span class="fl-table__meta"><code dir="ltr">draft</code></span></th><td>The first stage. A draft that is edited comes back here.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Editorial check</span><span class="fl-table__meta"><code dir="ltr">editorial</code></span></th><td>Waits for an editor.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Legal check</span><span class="fl-table__meta"><code dir="ltr">legal</code></span></th><td>Waits for the legal team.</td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Cleared</span><span class="fl-table__meta"><code dir="ltr">cleared</code></span></th><td>An entry is published from here.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Steps of Legal review" tabindex="0">
-        <table class="fl-table">
-          <thead><tr><th scope="col">Step and its permission</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rules</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><span class="fl-table__title">Submit</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.submit</code></span></th><td>Draft</td><td>Editorial check</td><td><span class="fl-table__meta">None</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Pass on</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.pass_on</code></span></th><td>Editorial check</td><td>Legal check</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Clear</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.clear</code></span></th><td>Legal check</td><td>Cleared</td><td><span class="fl-badge fl-badge--square">Four eyes</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Send back</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.send_back</code></span></th><td>Legal check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-            <tr><th scope="row"><span class="fl-table__title">Return</span><span class="fl-table__meta"><code dir="ltr">workflows.legal.return</code></span></th><td>Editorial check</td><td>Draft</td><td><span class="fl-badge fl-badge--square">Comment required</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">No type uses it in this site. Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</p>
+      <dl class="fl-description-list">
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge">Draft</span><span class="admin-stage__note">The first stage. An edited draft returns here.</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Draft">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Submit</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Editorial check</span></span><code dir="ltr">workflows.legal.submit</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Editorial check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Editorial check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Pass on</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Legal check</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.pass-on</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Return</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.return</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--info">Legal check</span></dt><dd><ul class="admin-steps" aria-label="Steps that leave Legal check">
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Clear</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Cleared</span> <span class="fl-badge fl-badge--square">Four eyes</span></span><code dir="ltr">workflows.legal.clear</code></li>
+          <li><span class="fl-cluster fl-cluster--gap-2"><strong>Send back</strong><svg class="fl-icon fl-icon--s fl-icon--directional" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-visually-hidden">leads to </span><span>Draft</span> <span class="fl-badge fl-badge--square">Comment required</span></span><code dir="ltr">workflows.legal.send-back</code></li>
+        </ul></dd></div>
+        <div class="fl-description-list__item"><dt class="admin-stage"><span class="fl-badge fl-badge--success">Cleared</span><span class="admin-stage__note">An entry is published from here.</span></dt><dd><span class="admin-stage__note">No step leaves it.</span></dd></div>
+        <div class="fl-description-list__item"><dt>At any stage</dt><dd><ul class="admin-steps" aria-label="Permissions of Legal review that belong to no step">
+          <li><span>Assign an entry to people</span><code dir="ltr">workflows.legal.assign</code></li>
+          <li><span>Publish without review</span><code dir="ltr">workflows.legal.bypass</code></li>
+        </ul></dd></div>
+      </dl>
     </div>
   </section>
 </div>

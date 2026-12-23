@@ -670,17 +670,20 @@
 
 /* ---- The workflows half: the review panel, the queue and its settings ---- */
 
-/* Review panel (workflows-entry*.html), its history: the comment of a move,
-   as the words of a person under the line of the move. A comment is plain
-   text of up to 2,000 characters and keeps its line breaks. The card of the
-   side column shows four lines of it, and the panel of the whole history all
-   of it. The library has no block of quoted text: the suggestion above is a
-   box to compare two texts, and a box in a line of the timeline leaves a
-   column of the side card too little room. */
+/* Review panel (workflows-entry*.html): the comment of a move, as the words
+   of a person under the line of the move. A comment is plain text of up to
+   2,000 characters and keeps its line breaks. Under the first line of the
+   panel it shows eight lines, in the earlier moves of the card four, and in
+   the panel of the whole history all of it. The library has no block of
+   quoted text: the suggestion above is a box to compare two texts, and a box
+   in a line of the timeline leaves a column of the side card too little
+   room. */
 .admin-comment {
   margin: var(--fl-space-1) 0 0;
   padding-inline-start: var(--fl-space-3);
   border-inline-start: var(--fl-border-width-strong) solid var(--fl-color-border-strong);
+  font-size: var(--fl-font-size-s);
+  line-height: var(--fl-line-height-normal);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 
@@ -691,17 +694,101 @@
     -webkit-line-clamp: 4;
     line-clamp: 4;
   }
+
+  &.admin-comment--lead {
+    margin: 0;
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
+  }
+}
+
+/* Entry editor with an entry panel (workflows-entry*.html), proposed for the
+   editor and not part of it today: while the side column stands under the
+   form, a panel says its word in one line under the header, and the line
+   leads to the panel. The side column goes under the form where the two do
+   not fit beside each other, which is below 68rem of the shell with its
+   sidebar and at any width without it. The library has a link and a button;
+   a row that is one target with a name, a value and an arrow is neither. */
+.admin-panel-lines {
+  display: none;
+}
+
+@container fl-app-shell (inline-size < 68rem) {
+  .admin-panel-lines {
+    display: grid;
+    gap: var(--fl-space-2);
+  }
+}
+
+.admin-panel-line {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-2);
+  inline-size: 100%;
+  min-block-size: var(--fl-control-height-l);
+  padding: var(--fl-space-2) var(--fl-space-3);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background: var(--fl-color-surface);
+  color: var(--fl-color-text);
+  font: inherit;
+  font-size: var(--fl-font-size-s);
+  line-height: var(--fl-line-height-tight);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--fl-color-surface), var(--fl-color-text) 6%);
+  }
+
+  &:focus-visible {
+    outline: var(--fl-focus-ring);
+    outline-offset: var(--fl-focus-ring-offset);
+    box-shadow: var(--fl-focus-halo);
+  }
+
+  & > .fl-icon {
+    flex: none;
+    color: var(--fl-color-text-subtle);
+  }
+
+  & > .admin-panel-line__title {
+    flex: none;
+    color: var(--fl-color-text-muted);
+  }
+
+  & > .admin-panel-line__text {
+    flex: 1;
+    min-inline-size: 0;
+    font-weight: var(--fl-font-weight-semibold);
+  }
+}
+
+/* Review queue (workflows-queue*.html), its notifications: the button that
+   marks one as read stands with the time, after it while the time is under
+   the text and before it once the time is at the end of the line, so that the
+   times of read and unread lines end at the same edge. The time of a line of
+   the timeline is text alone. */
+.admin-notes > .fl-timeline__item > .fl-timeline__time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fl-space-2);
+
+  @container (min-inline-size: 30rem) {
+    flex-direction: row-reverse;
+    padding-block-start: 0;
+  }
 }
 
 /* Review queue (workflows-queue*.html) on a narrow screen: a row of the table
-   is a block. The entry keeps the first line, and the stage, the wait, who
-   sent it and who has it stand under it in two columns, each after the name
-   of its column, so that a caller sees what is theirs without scrolling
-   sideways. The library's table scrolls sideways when it does not fit, which
-   hides the last columns of this one, and the last one says whose the entry
-   is. The table keeps its roles in the markup, since a browser may drop them
-   from a table that is laid out as blocks. Unnecessary with a table of the
-   library that stacks its rows below a width. */
+   is a block. The entry keeps the first line with the way into it at its end,
+   and who has it, how long it waits, its stage and who moved it stand under
+   it in two columns, each after the name of its column, so that a caller
+   sees what is theirs without scrolling sideways. The library's table scrolls
+   sideways when it does not fit, which hides the last columns. The table
+   keeps its roles in the markup, since a browser may drop them from a table
+   that is laid out as blocks. Unnecessary with a table of the library that
+   stacks its rows below a width. */
 @media (max-width: 40rem) {
   .admin-queue {
     display: block;
@@ -721,6 +808,7 @@
     }
 
     & > tbody > tr {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--fl-space-2) var(--fl-space-4);
@@ -734,13 +822,20 @@
 
     & > tbody > tr > :is(th, td) {
       display: block;
+      block-size: auto;
       padding: 0;
       border: 0;
       white-space: normal;
     }
 
-    & > tbody > tr > :is(th, .fl-table__empty) {
+    & > tbody > tr > .fl-table__empty {
       grid-column: 1 / -1;
+    }
+
+    /* The entry leaves room for the button at the end of its line. */
+    & > tbody > tr > th {
+      grid-column: 1 / -1;
+      padding-inline-end: calc(var(--fl-control-height-s) + var(--fl-space-2));
     }
 
     & > tbody > tr > td[data-label]::before {
@@ -750,9 +845,50 @@
       font-size: var(--fl-font-size-xs);
     }
 
-    /* The title of the entry is the way into it. */
     & > tbody > tr > .fl-table__actions {
-      display: none;
+      position: absolute;
+      inset-block-start: var(--fl-inset-s);
+      inset-inline-end: var(--fl-inset-m);
+      inline-size: auto;
     }
+  }
+}
+
+/* Settings of the workflows (workflows-settings.html): a workflow of the host
+   as a list of its stages. The term is the stage, as the badge the review
+   panel shows, with what the read says of it under the badge; the value is
+   the steps that leave it, one under the other, each with its permission. The
+   description list of the library puts the value under its term on a narrow
+   screen, so nothing scrolls sideways; a term of two lines and a list in a
+   value are not parts of it. */
+.admin-stage {
+  display: grid;
+  justify-items: start;
+  gap: var(--fl-space-1);
+}
+
+.admin-stage__note {
+  color: var(--fl-color-text-subtle);
+  font-size: var(--fl-font-size-s);
+}
+
+.admin-steps {
+  display: grid;
+  gap: var(--fl-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: grid;
+    justify-items: start;
+    gap: var(--fl-space-0-5);
+  }
+
+  & > li > code {
+    color: var(--fl-color-text-subtle);
+    font-family: var(--fl-font-family-mono);
+    font-size: var(--fl-font-size-xs);
+    overflow-wrap: anywhere;
   }
 }
