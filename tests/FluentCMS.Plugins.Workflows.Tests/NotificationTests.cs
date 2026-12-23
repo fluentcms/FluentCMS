@@ -66,7 +66,7 @@ public sealed class NotificationTests : IAsyncDisposable
         var id = await author.CreateAsync();
         await author.TakeAsync(_workflows, id, "submit");
         (await editor.InboxAsync()).Items.ShouldHaveSingleItem().To.ShouldBe("review");
-        await MarkAsync(editor, new(null, All: true));
+        await MarkAsync(editor, new WorkflowReadRequest(null, All: true));
 
         await other.TakeAsync(_workflows, id, "reject", comment: "No.");
         await author.TakeAsync(_workflows, id, "submit");
