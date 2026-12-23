@@ -17,7 +17,7 @@
         <ChildContent>
             @if (list.Items is { Count: > 0 } items)
             {
-                <ol class="fl-timeline admin-notes" aria-label="@L["Workflows.Notes.Label"]">
+                <ol class="fl-timeline admin-notes" aria-label="@L["Workflows.Notes.Label"]" tabindex="-1" @ref="notes">
                     @foreach (var item in items)
                     {
                         <li @key="item.Id" class="fl-timeline__item">
@@ -38,7 +38,7 @@
                                     <FlTooltip Text="@L["Workflows.Notes.MarkRead"]" RepeatsName>
                                         <ChildContent Context="trigger">
                                             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Check" Label="@L["Workflows.Notes.MarkOneRead", item.Label]"
-                                                      OnClick="@(() => MarkReadAsync(item))" @attributes="trigger.Attributes" />
+                                                      OnClick="@(() => MarkOneAsync(item))" @attributes="trigger.Attributes" />
                                         </ChildContent>
                                     </FlTooltip>
                                 }
@@ -56,7 +56,7 @@
             {
                 <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Notes.Failed"]">
                     <ChildContent>@L["Workflows.Common.NoAnswer"]</ChildContent>
-                    <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => StartAsync(keep: false))">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+                    <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="StartAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
                 </FlAlert>
             }
             else if (list.Next is not null)
@@ -79,7 +79,7 @@
                 {
                     <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Email.NotSaved"]">@L["Workflows.Email.NotSavedText"]</FlAlert>
                 }
-                <FlSwitch @key="emailTries" Value="@mailed" ValueExpression="@(() => mailed)" ValueChanged="SetEmailAsync" Disabled="@savingEmail" Label="@L["Workflows.Email.Label"]"
+                <FlSwitch Value="@mailed" ValueExpression="@(() => mailed)" ValueChanged="SetEmailAsync" Label="@L["Workflows.Email.Label"]"
                           Description="@(Context.User?.Email is { Length: > 0 } address ? L["Workflows.Email.TextTo", address] : L["Workflows.Email.Text"])" />
             </div>
         </FlCard>
@@ -93,11 +93,10 @@
     private WorkflowTime? time;
     private bool marking;
     private bool? email;
+    private bool? storedEmail;
     private bool emailFailed;
     private bool savingEmail;
-
-    // A new switch after a failed save, since the browser has flipped the one that was pressed.
-    private int emailTries;
+    private ElementReference notes;
 
     [Parameter]
     public IReadOnlyList<WorkflowInfo>? Workflows { get; set; }
@@ -145,9 +144,23 @@
 
     private async Task MoreAsync()
     {
+        var wasEmpty = list.Items is { Count: 0 };
         await list.MoreAsync(PageAsync, closing.Token);
         await ReadAsync();
+        if (list.Next is null || (wasEmpty && list.Items is { Count: > 0 }))
+        {
+            await FocusNotesAsync();
+        }
     }
+
+    private async Task StartAgainAsync()
+    {
+        await StartAsync(keep: false);
+        await FocusNotesAsync();
+    }
+
+    // Where the button that was pressed goes with what it did, the focus stays here and not at the start of the page.
+    private ValueTask FocusNotesAsync() => WindowInterop.TryFocusAsync(notes, preventScroll: true);
 
     private Task ReadAsync()
     {
@@ -167,11 +180,11 @@
         return (page.Items, page.NextCursor);
     }
 
-    private async Task MarkReadAsync(WorkflowNotificationItem item)
+    private async Task<bool> MarkReadAsync(WorkflowNotificationItem item)
     {
         if (item.ReadAt is not null)
         {
-            return;
+            return false;
         }
 
         try
@@ -179,11 +192,32 @@
             // The link of an unread one leaves the page at once, and its mark is still sent.
             await Api.MarkReadAsync(item.Id, CancellationToken.None);
             list.Replace(held => held.Id == item.Id ? held with { ReadAt = Clock.GetUtcNow() } : held);
-            await ReadAsync();
+            await MarkedAsync();
+            return true;
         }
         catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
         {
             NotMarked();
+            return false;
+        }
+    }
+
+    private async Task MarkOneAsync(WorkflowNotificationItem item)
+    {
+        if (await MarkReadAsync(item))
+        {
+            await FocusNotesAsync();
+        }
+    }
+
+    // A read that was on its way may still answer what was marked as unread, so it is dropped for one that follows the mark.
+    private async Task MarkedAsync()
+    {
+        var reading = list.Loading;
+        await ReadAsync();
+        if (reading)
+        {
+            await StartAsync(keep: true);
         }
     }
 
@@ -205,7 +239,11 @@
                 Title = list.Next is not null ? L["Workflows.Notes.AllMarked"] : L[unread == 1 ? "Workflows.Notes.OneMarked" : "Workflows.Notes.Marked", unread],
                 Tone = FlTone.Success,
             });
-            await ReadAsync();
+            await MarkedAsync();
+            if (list.Next is null)
+            {
+                await FocusNotesAsync();
+            }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -233,7 +271,7 @@
     {
         try
         {
-            email = (await Api.GetPreferencesAsync(closing.Token)).Email ?? true;
+            email = storedEmail = (await Api.GetPreferencesAsync(closing.Token)).Email ?? true;
         }
         catch (Exception exception) when (WorkflowProblems.IsFailure(exception) || closing.IsCancellationRequested)
         {
@@ -242,19 +280,31 @@
 
     private async Task SetEmailAsync(bool on)
     {
-        var before = email;
-        (email, savingEmail, emailFailed) = (on, true, false);
+        (email, emailFailed) = (on, false);
+        if (savingEmail)
+        {
+            return;
+        }
+
+        savingEmail = true;
         try
         {
-            email = (await Api.SetPreferencesAsync(on, closing.Token)).Email ?? true;
+            // The switch stays in use while it is saved, so the last choice is sent after the one before it.
+            while (email is { } chosen && chosen != storedEmail)
+            {
+                storedEmail = (await Api.SetPreferencesAsync(chosen, closing.Token)).Email ?? true;
+                if (email == chosen)
+                {
+                    email = storedEmail;
+                }
+            }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
         }
         catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
         {
-            (email, emailFailed) = (before, true);
-            emailTries++;
+            (email, emailFailed) = (storedEmail, true);
         }
         finally
         {

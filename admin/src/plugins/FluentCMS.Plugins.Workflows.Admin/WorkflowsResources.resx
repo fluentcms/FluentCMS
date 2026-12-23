@@ -123,6 +123,9 @@
   <data name="Workflows.Panel.YouSavedApproved" xml:space="preserve">
     <value>{0} saved version {1}, {2}. Version {3} was approved, and an edited draft needs a new review.</value>
   </data>
+  <data name="Workflows.Panel.StageGone" xml:space="preserve">
+    <value>The stage “{0}” is no longer in the workflow, so the entry went back to {1}, {2}.</value>
+  </data>
   <data name="Workflows.Panel.SavedSince" xml:space="preserve">
     <value>The draft was saved since. An edited draft needs a new review.</value>
   </data>
@@ -245,6 +248,9 @@
   </data>
   <data name="Workflows.Move.WentBack" xml:space="preserve">
     <value>{0} saved version {1}, so the entry went back to {2}</value>
+  </data>
+  <data name="Workflows.Move.StageGone" xml:space="preserve">
+    <value>The stage “{3}” is no longer in the workflow, so version {1} went back to {2}</value>
   </data>
   <data name="Workflows.Move.Entered" xml:space="preserve">
     <value>{0} saved version {1}, which entered {2}</value>
@@ -514,7 +520,7 @@
     <value>Entries show here when they wait for a step that one of your roles may take in {0}. Your roles hold none, so nothing waits for you and nobody can assign you an entry.</value>
   </data>
   <data name="Workflows.Notes.Title" xml:space="preserve">
-    <value>Notifications</value>
+    <value>Your notifications</value>
   </data>
   <data name="Workflows.Notes.Label" xml:space="preserve">
     <value>Notifications, newest first</value>

@@ -664,9 +664,23 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
+/* Who an entry is assigned to in the review panel: the avatars of several stand under each other, a long name wraps, and the
+   button beside them keeps its word whole. */
+.admin-facts__lines.admin-facts__people {
+  justify-items: start;
+  text-align: start;
+}
+
+.admin-nowrap {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* The comment of a step in the review panel (workflows-entry*.html): plain text of a person with its line breaks, of which the
-   first line of the panel shows eight lines, an earlier move four and the whole history all. */
+   first line of the panel shows eight lines, an earlier move four and the whole history all. The text takes its own direction
+   and the bar that of the page. */
 .admin-comment {
+  unicode-bidi: plaintext;
   margin: var(--fl-space-1) 0 0;
   padding-inline-start: var(--fl-space-3);
   border-inline-start: var(--fl-border-width-strong) solid var(--fl-color-border-strong);
@@ -690,6 +704,21 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
+/* What the screens of the workflows half give the focus to when the control that had it is gone, and the title a panel's line
+   leads to: they take no focus of their own, so the library draws no ring for them. */
+.admin-entry-panel :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible,
+.admin-text[tabindex="-1"]:focus-visible,
+.admin-notes:focus-visible {
+  border-radius: var(--fl-radius-s);
+  outline: var(--fl-focus-ring);
+  outline-offset: var(--fl-focus-ring-offset);
+}
+
+/* The box a comment is written in grows with it, and leaves room in the dialog for what stands around it. */
+.admin-comment-box {
+  max-block-size: 12lh;
+}
+
 /* A notification of the review queue (workflows-queue*.html): the button that marks it as read stands after the time while the
    time is under the text, and before it once the time is at the end of the line, so that the times end at one edge. */
 .admin-notes > .fl-timeline__item > .fl-timeline__time {
@@ -701,6 +730,14 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
     flex-direction: row-reverse;
     padding-block-start: 0;
   }
+}
+
+/* The title of an entry wraps, so that a long one does not push the other columns out of the table. */
+.admin-queue > tbody > tr > th > .fl-table__title {
+  min-inline-size: 24ch;
+  max-inline-size: 60ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* The table of the review queue on a narrow screen: a row is a block, the entry with the way into it on its first line and the
@@ -743,6 +780,11 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
       padding: 0;
       border: 0;
       white-space: normal;
+    }
+
+    & > tbody > tr > th > .fl-table__title {
+      min-inline-size: 0;
+      max-inline-size: none;
     }
 
     & > tbody > tr > .fl-table__empty {

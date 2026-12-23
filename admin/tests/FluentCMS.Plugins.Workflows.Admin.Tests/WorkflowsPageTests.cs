@@ -42,6 +42,25 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
         page.WaitForAssertion(() => page.Markup.ShouldContain("All 2 entries that match are shown"));
     }
 
+    [Fact]
+    public void AFilterThatFindsNothingIsAnnounced()
+    {
+        var page = Show();
+        Server.Answers[Queue] = _ => Page(null);
+
+        page.FindAll("#workflow-queue-assignee [role=menuitemradio]").Single(item => item.TextContent.Trim() == "Me").Click();
+
+        page.WaitForAssertion(() => page.FindAll("[role=status]").Select(status => status.TextContent).ShouldContain("No entry matches these filters"));
+    }
+
+    [Fact]
+    public void AWorkflowThatATypeGotSinceIsInThePageOpenedAgain()
+    {
+        Show();
+
+        Render<WorkflowsPage>().WaitForAssertion(() => Server.Calls("GET workflows").Count().ShouldBe(2));
+    }
+
     // W31: a page without a row is not the end while there is a cursor.
     [Fact]
     public void EmptyPagesAreFollowedAndThenSaidToHaveMore()
@@ -84,6 +103,57 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
 
         page.WaitForAssertion(() => page.FindAll("[aria-label$=unread]").ShouldBeEmpty());
         Server.Body("POST workflows/notifications/read")!["ids"]!.AsArray().Count.ShouldBe(1);
+    }
+
+    // The read was answered before the mark, and arrives after it.
+    [Fact]
+    public async Task AReadOnItsWayDoesNotUndoTheMarks()
+    {
+        var page = Show();
+        var reading = new TaskCompletionSource();
+        Server.Holds[Notifications] = reading.Task;
+        var refreshed = page.InvokeAsync(page.FindComponent<ReviewNotifications>().Instance.RefreshAsync);
+        page.WaitForState(() => Server.Calls(Notifications).Count() == 2);
+        var (early, answers) = (Server.Requests.Last(), 0);
+        Server.Answers[Notifications] = request =>
+        {
+            answers++;
+            return Page(null, Note(1, "assigned", read: request != early), Note(2, "rejected", read: true));
+        };
+
+        Button(page, "Mark all as read").Click();
+        page.WaitForAssertion(() => page.FindAll("[aria-label$=unread]").ShouldBeEmpty());
+        page.WaitForState(() => Server.Calls(Notifications).Count() == 3);
+        reading.SetResult();
+        await refreshed;
+
+        page.WaitForAssertion(() => answers.ShouldBe(2));
+        page.Settle();
+        page.FindAll("[aria-label$=unread]").ShouldBeEmpty();
+        page.FindAll(".admin-notes .fl-badge").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheSwitchStaysInUseWhileItIsSavedAndTheLastChoiceIsStored()
+    {
+        var saving = new TaskCompletionSource();
+        var stored = true;
+        Server.Holds["PUT workflows/me/preferences"] = saving.Task;
+        Server.Answers["PUT workflows/me/preferences"] = request =>
+        {
+            stored = request.Body!["email"]!.GetValue<bool>();
+            return request.Body.ToJsonString();
+        };
+        var page = Show();
+
+        page.Find("input[role=switch]").Change(false);
+        page.Find("input[role=switch]").HasAttribute("disabled").ShouldBeFalse();
+        page.Find("input[role=switch]").Change(true);
+        saving.SetResult();
+
+        page.WaitForAssertion(() => Server.Calls("PUT workflows/me/preferences").Count().ShouldBe(2));
+        page.WaitForAssertion(() => stored.ShouldBeTrue());
+        page.Find("input[role=switch]").HasAttribute("checked").ShouldBeTrue();
     }
 
     [Fact]

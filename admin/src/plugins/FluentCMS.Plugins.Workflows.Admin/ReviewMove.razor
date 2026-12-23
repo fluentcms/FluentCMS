@@ -8,6 +8,10 @@
         {
             <FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.Bot" Category="5" />
         }
+        else if (IsStageGone)
+        {
+            <FlIcon Icon="FlIcons.Undo2" />
+        }
         else if (Move.Transition is null)
         {
             <FlIcon Icon="FlIcons.Pencil" />
@@ -18,7 +22,7 @@
         }
     </span>
     <div class="fl-timeline__text">
-        @Sentence.Of(L[Move.Transition is not null ? "Workflows.Move.Moved" : Move.IsOfAgent && Move.To != Workflow.OnEdit ? "Workflows.Move.Entered" : "Workflows.Move.WentBack"], Sentence.Strong(Who), Move.Version, WorkflowTexts.Stage(Workflow.Stages, Move.To))
+        @Sentence.Of(L[IsStageGone ? "Workflows.Move.StageGone" : Move.Transition is not null ? "Workflows.Move.Moved" : Move.IsOfAgent && Move.To != Workflow.OnEdit ? "Workflows.Move.Entered" : "Workflows.Move.WentBack"], Sentence.Strong(Who), Move.Version, WorkflowTexts.Stage(Workflow.Stages, Move.To), Move.From)
         @if (Full && Move.Transition is { } step)
         {
             <span class="fl-timeline__detail">@L["Workflows.Move.StepFrom", WorkflowTexts.Step(step), WorkflowTexts.Stage(Workflow.Stages, Move.From)]</span>
@@ -29,7 +33,7 @@
         }
         @if (!string.IsNullOrWhiteSpace(Move.Comment))
         {
-            <blockquote class="@(Full ? "admin-comment" : "admin-comment admin-comment--clip")" dir="auto">@Move.Comment</blockquote>
+            <blockquote class="@(Full ? "admin-comment" : "admin-comment admin-comment--clip")">@Move.Comment</blockquote>
         }
     </div>
     <span class="fl-timeline__time">
@@ -54,6 +58,8 @@
     // In the drawer of the whole history: the step and the stage it came from, the whole comment and the full date.
     [Parameter]
     public bool Full { get; set; }
+
+    private bool IsStageGone => ReviewReading.IsStageGone(Move, Workflow);
 
     private string Who => string.IsNullOrWhiteSpace(Move.Actor.Name) ? L["Workflows.Move.System"] : Move.Actor.Name;
 }

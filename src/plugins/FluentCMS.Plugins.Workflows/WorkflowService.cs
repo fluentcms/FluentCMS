@@ -337,6 +337,7 @@ internal sealed partial class WorkflowService(
         var entered = state?.Workflow == workflow.Name && state.Version != WorkflowState.NeverMoved ? state : null;
         var gate = WorkflowGate.Of(workflow, position);
         var history = await store.HistoryAsync(id, locale, HistoryLimit, cancellationToken);
+        var (available, withheld) = await AvailableAsync(operation, entry, workflow, position.Stage, cancellationToken);
         return new EntryWorkflow(
             entry.Subject.Type,
             id,
@@ -348,15 +349,17 @@ internal sealed partial class WorkflowService(
             position.Stale,
             entered?.EnteredAt,
             entered is null ? null : new WorkflowActor(entered.EnteredByKind, entered.EnteredById, entered.EnteredByName),
-            [.. (await AvailableAsync(operation, entry, workflow, position.Stage, cancellationToken)).Select(Info)],
+            [.. available.Select(Info)],
+            [.. withheld.Select(transition => transition.Name)],
+            await permissions.AllowsAsync(workflow.AssignPermission, entry.Subject.Site, cancellationToken),
             entered is null || position.Stale ? TasksOf(workflow, position.Stage) : [.. (await store.TasksAsync(id, locale, cancellationToken)).Select(task => new WorkflowTaskInfo(task.Task, task.Type, task.Status))],
             workflow.IsAt(state, position) ? await people.AssigneesAsync(new StagedEntry(entry.Subject, workflow, position.Stage), operation.Site, cancellationToken) : [],
             [.. history.Select(move => new WorkflowHistoryItem(move.Id, move.Transition, move.FromStage, move.ToStage, move.Version, new WorkflowActor(move.ActorKind, move.ActorId, move.ActorName), move.Origin, move.ClientId, move.Comment, move.OccurredAt))],
             new WorkflowGateInfo(gate.IsOpen, gate.Code, gate.Message));
     }
 
-    // What TransitionAsync would let the caller take now.
-    private async Task<List<Transition>> AvailableAsync(OperationContext operation, WorkflowEntry entry, Workflow workflow, Stage stage, CancellationToken cancellationToken)
+    // What TransitionAsync would let the caller take now, and what the four-eyes rule alone keeps from them.
+    private async Task<(List<Transition> Available, List<Transition> Withheld)> AvailableAsync(OperationContext operation, WorkflowEntry entry, Workflow workflow, Stage stage, CancellationToken cancellationToken)
     {
         List<Transition> available = [];
         foreach (var transition in workflow.Transitions.Where(transition => transition.From == stage && (transition.AllowAgents || operation.Origin != Origin.Mcp)))
@@ -369,15 +372,16 @@ internal sealed partial class WorkflowService(
 
         if (available.Count > 0 && stage == workflow.First && !await updates.AllowsAsync(entry, cancellationToken))
         {
-            return [];
+            return ([], []);
         }
 
-        if (available.Exists(transition => transition.FourEyes) && await fourEyes.RefusesAsync(operation.AuditPrincipal, entry, workflow, stage, cancellationToken))
+        var withheld = available.FindAll(transition => transition.FourEyes);
+        if (withheld.Count == 0 || !await fourEyes.RefusesAsync(operation.AuditPrincipal, entry, workflow, stage, cancellationToken))
         {
-            available.RemoveAll(transition => transition.FourEyes);
+            return (available, []);
         }
 
-        return available;
+        return (available.FindAll(transition => !transition.FourEyes), withheld);
     }
 
     // Raised once the move is committed, and whatever became of the request by then.

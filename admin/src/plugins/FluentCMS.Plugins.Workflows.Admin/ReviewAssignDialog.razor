@@ -13,7 +13,7 @@
                     <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Assign.NotSaved"]">@failed</FlAlert>
                 }
                 <p class="admin-text" id="workflow-assign-text">@Sentence.Of(L["Workflows.Assign.Text"], Entry, Stage)</p>
-                <ReviewPeople Id="workflow-assign-people" Entry="@Address" Value="@people" ValueChanged="@(chosen => (people, problem) = (chosen, null))"
+                <ReviewPeople Id="workflow-assign-people" Always Entry="@Address" Value="@people" ValueChanged="@(chosen => (people, problem) = (chosen, null))"
                               Error="@problem?.People" Help="@($"{L["Workflows.People.Help"]} {L["Workflows.People.Limit"]}")" />
             </div>
         }

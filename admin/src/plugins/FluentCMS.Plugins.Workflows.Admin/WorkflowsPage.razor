@@ -13,7 +13,7 @@
 <div class="fl-stack fl-app-shell__page">
     <header class="fl-page-header">
         <div class="fl-page-header__main">
-            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Workflows.Page.Heading"]</h1></div>
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["Workflows.Page.Heading"]</h1></div>
             <p class="fl-page-header__subtitle">@L["Workflows.Page.Intro"]</p>
         </div>
     </header>
@@ -22,7 +22,7 @@
     {
         <FlCard aria-label="@L["Workflows.Page.Heading"]" role="alert">
             <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Queue.Failed"]" Text="@L["Workflows.Common.NoAnswer"]">
-                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="StartAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="StartAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
             </FlEmptyState>
         </FlCard>
     }
@@ -61,6 +61,7 @@
     private ReviewQueue? queue;
     private ReviewNotifications? notifications;
     private IAsyncDisposable? listening;
+    private ElementReference heading;
 
     private IServiceProvider Services => Plugins.ProviderOf(GetType());
 
@@ -101,10 +102,12 @@
     private async Task StartAsync()
     {
         failed = false;
+        var token = closing.Token;
         var ofSite = Services.GetRequiredService<WorkflowsOfSite>();
+        ofSite.Forget();
         try
         {
-            types = (await Schema.GetSchemaAsync(closing.Token)).Types;
+            types = (await Schema.GetSchemaAsync(token)).Types;
         }
         catch (Exception exception) when (WorkflowProblems.IsFailure(exception) && !closing.IsCancellationRequested)
         {
@@ -113,7 +116,7 @@
 
         try
         {
-            var read = await ofSite.GetAsync(closing.Token);
+            var read = await ofSite.GetAsync(token);
             (workflows, hasStep) = (read, ofSite.HasStep(read));
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -123,6 +126,13 @@
         {
             failed = true;
         }
+    }
+
+    // The button goes with the card of the failure.
+    private async Task StartAgainAsync()
+    {
+        await StartAsync();
+        await WindowInterop.TryFocusAsync(heading);
     }
 
     private Task ReturnedAsync() => InvokeAsync(() => Task.WhenAll(queue?.RefreshAsync() ?? Task.CompletedTask, notifications?.RefreshAsync() ?? Task.CompletedTask));

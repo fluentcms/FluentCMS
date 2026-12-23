@@ -140,7 +140,9 @@ public sealed class FourEyesTests : IAsyncDisposable
 
     private async Task RefusesAsync(TestActor actor, Guid id)
     {
-        (await actor.WorkflowAsync(id)).Transitions.Select(transition => transition.Name).ShouldBe(["reject"]);
+        var read = await actor.WorkflowAsync(id);
+        read.Transitions.Select(transition => transition.Name).ShouldBe(["reject"]);
+        read.NeedsSecondPerson.ShouldBe(["approve"]);
         (await RefusedAsync(() => actor.TakeAsync(_workflows, id, "approve"))).ShouldBe("FCMS1827");
         (await _workflows.StateAsync(id))!.Stage.ShouldBe("review");
     }

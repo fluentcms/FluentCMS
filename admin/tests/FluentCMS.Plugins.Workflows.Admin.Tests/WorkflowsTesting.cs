@@ -67,14 +67,14 @@ public abstract class WorkflowsTestContext : BunitContext
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>
         new(new ApiProblem { Status = status, Code = code, Errors = path is null ? [] : [new ApiProblemError { Code = code, Path = path, Message = code }] });
 
-    // The read of an entry. History holds the newest first.
-    internal static string EntryRead(string stage, string transitions = "", string assignees = "", string history = "", int version = 3, bool stale = false, string? enteredBy = "Jonas Weber") => $$"""
+    // The read of an entry. History holds the newest first, and is of the workflow the type has unless the entry never entered it.
+    internal static string EntryRead(string stage, string transitions = "", string assignees = "", string history = "", int version = 3, bool stale = false, string? enteredBy = "Jonas Weber", bool entered = true, string secondPerson = "", bool mayAssign = true) => $$"""
         {
           "type": "article", "entryId": "{{Entry}}", "locale": "en", "version": {{version}}, "workflow": "editorial",
           "stage": { "name": "{{stage}}", "displayName": "{{(stage == "review" ? "In review" : stage == "draft" ? "Draft" : "Approved")}}", "requiredForPublish": {{(stage == "approved" ? "true" : "false")}} },
-          "enteredVersion": {{(history.Length == 0 ? "null" : "3")}}, "stale": {{(stale ? "true" : "false")}}, "enteredAt": "2026-12-02T08:50:00Z",
-          "enteredBy": {{(enteredBy is null || history.Length == 0 ? "null" : $$"""{ "kind": "adminUser", "id": "{{Jonas}}", "name": "{{enteredBy}}" }""")}},
-          "transitions": [{{transitions}}], "tasks": [], "assignees": [{{assignees}}], "history": [{{history}}],
+          "enteredVersion": {{(history.Length == 0 || !entered ? "null" : "3")}}, "stale": {{(stale ? "true" : "false")}}, "enteredAt": "2026-12-02T08:50:00Z",
+          "enteredBy": {{(enteredBy is null || history.Length == 0 || !entered ? "null" : $$"""{ "kind": "adminUser", "id": "{{Jonas}}", "name": "{{enteredBy}}" }""")}},
+          "transitions": [{{transitions}}], "needsSecondPerson": [{{secondPerson}}], "mayAssign": {{(mayAssign ? "true" : "false")}}, "tasks": [], "assignees": [{{assignees}}], "history": [{{history}}],
           "gate": { "open": false, "code": "FCMS1820", "message": "The draft needs a review.", "canBypass": false }
         }
         """;
@@ -84,7 +84,7 @@ public abstract class WorkflowsTestContext : BunitContext
     internal static string Move(string? transition, string from, string to, string by = "Jonas Weber", string origin = "admin", int version = 3, string? comment = null) => $$"""
         {
           "id": "{{Guid.NewGuid()}}", "transition": {{Text(transition)}}, "from": "{{from}}", "to": "{{to}}", "version": {{version}},
-          "actor": { "kind": "adminUser", "id": "{{(by == "Elena Marsh" ? Elena : Jonas)}}", "name": "{{by}}" }, "origin": "{{origin}}",
+          "actor": { "kind": "{{(by == "System" ? "system" : "adminUser")}}", "id": "{{(by == "Elena Marsh" ? Elena : Jonas)}}", "name": "{{by}}" }, "origin": "{{origin}}",
           "clientId": {{(origin == "mcp" ? "\"content-agent\"" : "null")}}, "comment": {{Text(comment)}}, "occurredAt": "2026-12-02T08:50:00Z"
         }
         """;
@@ -221,6 +221,9 @@ internal sealed class FakeServer : IManagementApi
 
     public List<ApiRequest> Requests { get; } = [];
 
+    // Answers wait for the task of their route.
+    public Dictionary<string, Task> Holds { get; } = new(StringComparer.Ordinal);
+
     public IEnumerable<string> Calls(string to) => Requests.Where(request => Route(request) == to).Select(request => request.Path);
 
     public JsonNode? Body(string to) => Requests.Last(request => Route(request) == to).Body;
@@ -238,6 +241,11 @@ internal sealed class FakeServer : IManagementApi
     {
         await Task.Yield();
         Requests.Add(request);
+        if (Holds.TryGetValue(Route(request), out var hold))
+        {
+            await hold;
+        }
+
         return Answers.TryGetValue(Route(request), out var answer) ? answer(request) : throw new HttpRequestException($"No answer for {Route(request)}.");
     }
 

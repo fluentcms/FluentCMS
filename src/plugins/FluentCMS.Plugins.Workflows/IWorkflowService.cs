@@ -106,7 +106,8 @@ public sealed record WorkflowTransitionInfo(string Name, string From, string To,
 
 // Version is the version of the draft, which a transition names. EnteredVersion is the one the entry entered its stage with,
 // and Stale says that they differ, so that the entry is at the stage of an edit. An entry that never moved has none.
-// Transitions holds those the caller may take now, and History the newest moves first.
+// Transitions holds those the caller may take now, NeedsSecondPerson the names of those that only the four-eyes rule keeps
+// from the caller, and History the newest moves first. MayAssign is whether the caller may assign the entry.
 public sealed record EntryWorkflow(
     string Type,
     Guid EntryId,
@@ -119,6 +120,8 @@ public sealed record EntryWorkflow(
     DateTimeOffset? EnteredAt,
     WorkflowActor? EnteredBy,
     IReadOnlyList<WorkflowTransitionInfo> Transitions,
+    IReadOnlyList<string> NeedsSecondPerson,
+    bool MayAssign,
     IReadOnlyList<WorkflowTaskInfo> Tasks,
     IReadOnlyList<WorkflowAssignee> Assignees,
     IReadOnlyList<WorkflowHistoryItem> History,

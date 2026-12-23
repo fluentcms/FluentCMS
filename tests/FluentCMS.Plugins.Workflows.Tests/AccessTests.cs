@@ -47,11 +47,16 @@ public sealed class AccessTests : IAsyncDisposable
         var id = await admin.CreateAsync("term");
         await admin.TakeAsync(_workflows, id, "submit", type: "term");
 
-        (await limited.WorkflowAsync(id, "term")).Transitions.ShouldBeEmpty();
+        var read = await limited.WorkflowAsync(id, "term");
+        read.Transitions.ShouldBeEmpty();
+        read.NeedsSecondPerson.ShouldBeEmpty();
+        read.MayAssign.ShouldBeFalse();
         (await Should.ThrowAsync<PermissionDeniedException>(() => limited.TakeAsync(_workflows, id, "approve", type: "term"))).Permission.ShouldBe("workflows.editorial.approve");
         (await GateAsync(() => admin.PublishAsync(id, "term"))).ShouldBe("FCMS1820");
 
-        (await reviewer.WorkflowAsync(id, "term")).Transitions.Select(transition => transition.Name).ShouldBe(["approve", "reject"]);
+        read = await reviewer.WorkflowAsync(id, "term");
+        read.Transitions.Select(transition => transition.Name).ShouldBe(["approve", "reject"]);
+        read.MayAssign.ShouldBeTrue();
         (await reviewer.TakeAsync(_workflows, id, "approve", type: "term")).Stage.Name.ShouldBe("approved");
         await admin.PublishAsync(id, "term");
     }

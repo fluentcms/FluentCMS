@@ -47,7 +47,7 @@ else if (settings is not null)
                 {
                     <FlAlert Tone="FlTone.Warning" Title="@L[moving.Count == 1 ? "Workflows.Settings.OneMoves" : "Workflows.Settings.Moves", WorkflowTexts.List(moving, L)]">@L["Workflows.Settings.MovesText"]</FlAlert>
                 }
-                <p class="admin-text">@L[isDefaults ? "Workflows.Settings.IntroInstance" : IsOwn ? "Workflows.Settings.IntroOwn" : "Workflows.Settings.IntroFollows"]</p>
+                <p class="admin-text" tabindex="-1" @ref="intro">@L[isDefaults ? "Workflows.Settings.IntroInstance" : IsOwn ? "Workflows.Settings.IntroOwn" : "Workflows.Settings.IntroFollows"]</p>
                 <div class="admin-fields">
                     @foreach (var row in rows)
                     {
@@ -92,7 +92,7 @@ else if (failed)
 {
     <FlCard aria-label="@L["Workflows.Settings.Title"]" role="alert">
         <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Settings.Failed"]" Text="@L["Workflows.Common.NoAnswer"]">
-            <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+            <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
         </FlEmptyState>
     </FlCard>
 }
@@ -138,6 +138,7 @@ else
     private bool busy;
     private string? refused;
     private bool changedByOther;
+    private ElementReference intro;
 
     private bool HasBoth => Context.Access.Allows(WorkflowTexts.Manage) && Context.Access.AllowsForInstance(WorkflowTexts.Manage);
 
@@ -156,7 +157,7 @@ else
     // The types whose workflow another choice than the stored one changes, not those that name what they inherit.
     private List<string> Moving => [.. rows.Where(row => row.Value != row.Stored && Effective(row, row.Value) != Effective(row, row.Stored)).Select(row => row.Label)];
 
-    private RenderFragment Reload => @<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Workflows.Settings.Reload"]</FlButton>;
+    private RenderFragment Reload => @<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Settings.Reload"]</FlButton>;
 
     protected override Task OnInitializedAsync()
     {
@@ -321,7 +322,29 @@ else
     {
         Plugins.ProviderOf(GetType()).GetRequiredService<WorkflowsOfSite>().Forget();
         Toasts.Show(new FlToastMessage { Title = told, Tone = FlTone.Success });
+        await ReadAgainAsync();
+    }
+
+    // The button that was pressed goes with the card it stood in, or is off once nothing is changed.
+    private async Task ReadAgainAsync()
+    {
         await ReadAsync();
+        if (!closing.IsCancellationRequested)
+        {
+            _ = FocusIntroAsync();
+        }
+    }
+
+    private async Task FocusIntroAsync()
+    {
+        try
+        {
+            await Task.Delay(WindowInterop.AfterDialog, closing.Token);
+            await WindowInterop.TryFocusAsync(intro);
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private IReadOnlyList<FlSelectOption> OptionsOf(Row row)

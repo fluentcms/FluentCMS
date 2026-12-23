@@ -1,13 +1,14 @@
 @* "Assign to" of the dialogs of a step and of an assignment (W11): the people the server offers for the stage, with its search
-   for a typed name. It is left out where the server offers nobody, as for the last stage of a workflow. *@
+   for a typed name. A step leaves it out where the server offers nobody, as for the last stage of a workflow; in the dialog of
+   an assignment, which is about nothing else, it always stands and has the focus from the start. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IStringLocalizer<WorkflowsResources> L
 
-@if (offered is { Items.Count: > 0 } || Value.Count > 0)
+@if (Always || offered is { Items.Count: > 0 } || Value.Count > 0)
 {
     <FlField Label="@L["Workflows.People.Label"]" Help="@HelpText" Error="@Error">
-        <FlCombobox id="@Id" TValue="IReadOnlyList<string>" Options="@options" Search="SearchAsync" Placeholder="@(chosen.Count == 0 ? L["Workflows.People.Nobody"].Value : null)"
+        <FlCombobox id="@Id" autofocus="@Always" TValue="IReadOnlyList<string>" Options="@options" Search="SearchAsync" Placeholder="@(chosen.Count == 0 ? L["Workflows.People.Nobody"].Value : null)"
                     EmptyText="@L["Workflows.People.NoMatch"]" Value="@chosen" ValueExpression="@(() => chosen)" ValueChanged="ChooseAsync" />
     </FlField>
 }
@@ -29,6 +30,9 @@
     // The step that leads to the stage the people are for, or null for the stage the entry is at.
     [Parameter]
     public string? Transition { get; set; }
+
+    [Parameter]
+    public bool Always { get; set; }
 
     // Set once: who the entry is assigned to when the dialog opens.
     [Parameter]

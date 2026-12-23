@@ -9,6 +9,9 @@ internal sealed class WindowInterop(IJSRuntime js) : IAsyncDisposable
 {
     public const string ModulePath = "./_content/FluentCMS.Plugins.Workflows.Admin/window.js";
 
+    // The library gives the focus back to the button of a dialog 25 ms after it closed; what runs after this comes later.
+    public const int AfterDialog = 100;
+
     private Task<IJSObjectReference>? module;
 
     // Until the listener is disposed; null when the module does not load, and the page is then read again when it is opened.
@@ -27,11 +30,12 @@ internal sealed class WindowInterop(IJSRuntime js) : IAsyncDisposable
         }
     }
 
-    public static async ValueTask TryFocusAsync(ElementReference element)
+    // Without the scroll for an element that is in view and may be longer than the window, as a list.
+    public static async ValueTask TryFocusAsync(ElementReference element, bool preventScroll = false)
     {
         try
         {
-            await element.FocusAsync();
+            await element.FocusAsync(preventScroll);
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {

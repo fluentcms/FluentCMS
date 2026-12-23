@@ -30,7 +30,11 @@ public sealed record WorkflowDefinition(
     string? AgentDraftStage,
     IReadOnlyList<string> Types);
 
-public sealed record WorkflowActor(string Kind, Guid Id, string Name);
+public sealed record WorkflowActor(string Kind, Guid Id, string Name)
+{
+    [JsonIgnore]
+    public bool IsSystem => Kind == "system";
+}
 
 public sealed record WorkflowAssignee(Guid Id, string Name, DateTimeOffset AssignedAt);
 
@@ -53,7 +57,8 @@ public sealed record WorkflowHistoryItem(
     public bool IsOfAgent => Origin == Mcp;
 }
 
-// Where an entry is in its workflow. Transitions holds the steps the caller may take now, and History the newest moves first.
+// Where an entry is in its workflow. Transitions holds the steps the caller may take now, NeedsSecondPerson the names of those
+// that only the four-eyes rule keeps from the caller, and History the newest moves first.
 internal sealed record EntryWorkflow(
     string Type,
     Guid EntryId,
@@ -66,6 +71,8 @@ internal sealed record EntryWorkflow(
     DateTimeOffset? EnteredAt,
     WorkflowActor? EnteredBy,
     IReadOnlyList<WorkflowTransitionInfo> Transitions,
+    IReadOnlyList<string> NeedsSecondPerson,
+    bool MayAssign,
     IReadOnlyList<WorkflowAssignee> Assignees,
     IReadOnlyList<WorkflowHistoryItem> History);
 

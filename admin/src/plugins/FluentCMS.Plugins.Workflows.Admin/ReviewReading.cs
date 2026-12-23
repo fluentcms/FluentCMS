@@ -23,19 +23,17 @@ internal sealed class ReviewReading
     // As many moves as the read holds at most.
     public const int HistoryLimit = 100;
 
-    public ReviewReading(EntryWorkflow entry, WorkflowInfo workflow, Guid? me, Func<string, bool> allows)
+    public ReviewReading(EntryWorkflow entry, WorkflowInfo workflow, Guid? me)
     {
         (Entry, Workflow) = (entry, workflow);
         Newest = entry.History.Count > 0 ? entry.History[0] : null;
         Others = [.. entry.Assignees.Where(user => user.Id != me)];
         IsMine = Others.Count < entry.Assignees.Count;
         IsAgentDraft = Newest is { Transition: null, IsOfAgent: true } && Newest.To != workflow.OnEdit;
-        // Out of the read although the caller holds it, so the four-eyes rule refuses it.
-        SecondPersonStep = workflow.Transitions.FirstOrDefault(step => step.FourEyes && step.From == entry.Stage.Name
-            && entry.Transitions.All(offered => offered.Name != step.Name) && allows(WorkflowTexts.Permission(workflow.Name, step.Name)));
+        SecondPersonStep = workflow.Transitions.FirstOrDefault(step => entry.NeedsSecondPerson.Contains(step.Name));
         HasExit = workflow.Transitions.Any(step => step.From == entry.Stage.Name);
         IsAtStart = entry.Stage.Name == workflow.OnEdit || (workflow.Stages.Count > 0 && workflow.Stages[0].Name == entry.Stage.Name);
-        MayAssign = HasExit && allows(WorkflowTexts.Permission(workflow.Name, "assign"));
+        MayAssign = HasExit && entry.MayAssign;
         Line = LineOf();
     }
 
@@ -78,12 +76,17 @@ internal sealed class ReviewReading
     // The draft was saved and no move tells of it yet.
     public bool IsSavedSince => Line == ReviewLine.StartsAgain && Newest is not { Transition: null };
 
+    // The stage the entry was at is no longer in the workflow, so the system moved it and nobody saved it.
+    public static bool IsStageGone(WorkflowHistoryItem move, WorkflowInfo workflow) =>
+        move is { Transition: null, Actor.IsSystem: true } && workflow.Stages.All(stage => stage.Name != move.From);
+
     private bool IsSentBack => Newest is { Transition: not null } move && !WorkflowTexts.IsForward(Workflow.Stages, move.From, move.To)
         && move.From != move.To && move.To == Entry.Stage.Name && IsAtStart;
 
     private ReviewLine LineOf()
     {
-        if (Newest is null && Entry.EnteredVersion is null)
+        // What the history holds is then of a workflow the type had before.
+        if (Entry.EnteredVersion is null)
         {
             return ReviewLine.NotSent;
         }

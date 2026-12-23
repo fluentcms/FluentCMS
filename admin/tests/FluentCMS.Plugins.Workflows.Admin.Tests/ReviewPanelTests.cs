@@ -25,6 +25,11 @@ public sealed class ReviewPanelTests : WorkflowsTestContext
     public static TheoryData<string, string> Lines => new()
     {
         { EntryRead("draft", Submit), "Not sent for review yet" },
+        // The type got another workflow, or its former one back: the moves are kept, and none of them is of this one.
+        { EntryRead("draft", Submit, history: Move("submit", "draft", "review", comment: "Please look."), entered: false), "Not sent for review yet" },
+        { EntryRead("draft", Submit, history: Move(null, "review", "draft"), entered: false), "Not sent for review yet" },
+        // The plugin moved it after an edit in this workflow.
+        { EntryRead("draft", Submit, history: Move(null, "review", "draft")), "The review starts again" },
         { EntryRead("draft", Submit, history: Move(null, "approved", "draft", version: 4) + "," + Move("approve", "review", "approved")), "The review starts again" },
         { EntryRead("draft", Submit, history: Move("reject", "review", "draft", "Ada Lindqvist")), "Sent back by Ada Lindqvist" },
         { EntryRead("approved", history: Move("approve", "review", "approved")), "Version 3 is approved" },
@@ -32,8 +37,7 @@ public sealed class ReviewPanelTests : WorkflowsTestContext
         { EntryRead("review", $"{Approve},{Reject}", Assignee(Elena, "Elena Marsh"), Move("submit", "draft", "review")), "Waiting for your decision" },
         { EntryRead("review", $"{Approve},{Reject}", history: Move("submit", "draft", "review")), "Waiting for a decision" },
         { EntryRead("review", $"{Approve},{Reject}", Assignee(Ada, "Ada Lindqvist") + "," + Assignee(Jonas, "Jonas Weber"), Move("submit", "draft", "review")), "Waiting for Ada Lindqvist and Jonas Weber" },
-        // The caller holds approve, which the read does not offer: the four-eyes rule.
-        { EntryRead("review", Reject, history: Move("submit", "draft", "review")), "Waiting for a second person" },
+        { EntryRead("review", Reject, history: Move("submit", "draft", "review"), secondPerson: "\"approve\""), "Waiting for a second person" },
     };
 
     [Theory]
@@ -44,6 +48,52 @@ public sealed class ReviewPanelTests : WorkflowsTestContext
 
         FirstLine(panel).ShouldBe(line);
         summaries.ShouldHaveSingleItem().ShouldBe(new EntryPanelSummary("Review", line) { Icon = "circle-check" });
+    }
+
+    [Fact]
+    public void TheMovesOfAFormerWorkflowAreEarlierOnes()
+    {
+        var panel = Show(EntryRead("draft", Submit, history: Move("submit", "draft", "review", comment: "Please look."), entered: false));
+
+        panel.FindAll(".admin-comment--lead").ShouldBeEmpty();
+        panel.Find(".fl-timeline__item").TextContent.ShouldContain("Jonas Weber moved version 3 to In review");
+    }
+
+    // The caller holds the permission of approve and of assign, and the server withholds both for another reason than four eyes.
+    [Fact]
+    public void AStepTheServerWithholdsIsNotPutDownToFourEyes()
+    {
+        var panel = Show(EntryRead("review", history: Move("submit", "draft", "review"), mayAssign: false));
+
+        FirstLine(panel).ShouldBe("Waiting for a decision");
+        panel.FindAll(".fl-alert").ShouldBeEmpty();
+        panel.FindAll("button.fl-link:not(.fl-link--standalone)").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AStageThatIsGoneIsNotToldAsASave()
+    {
+        var panel = Show(EntryRead("draft", Submit, history: Move(null, "signed-off", "draft", by: "System")));
+
+        panel.Find("[role=status]").TextContent.ShouldContain("The stage “signed-off” is no longer in the workflow, so the entry went back to Draft");
+        panel.Markup.ShouldNotContain("saved version");
+    }
+
+    [Fact]
+    public void ASecondStepDoesNotReplaceTheOneWhoseDialogIsOnItsWay()
+    {
+        var title = new TaskCompletionSource();
+        Server.Holds[$"GET content/article/{Entry}"] = title.Task;
+        var panel = Show(InReview);
+
+        panel.FindAll("[role=group] button")[0].Click();
+        panel.WaitForAssertion(() => panel.FindAll("[role=group] button")[0].GetAttribute("aria-busy").ShouldBe("true"));
+        panel.FindAll("[role=group] button")[1].Click();
+        title.SetResult();
+
+        panel.WaitForAssertion(() => panel.Find("#workflow-step-dialog h2").TextContent.ShouldBe("Approve version 3"));
+        panel.Settle();
+        panel.Find("#workflow-step-dialog h2").TextContent.ShouldBe("Approve version 3");
     }
 
     [Fact]

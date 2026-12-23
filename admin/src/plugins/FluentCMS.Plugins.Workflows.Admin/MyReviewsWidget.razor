@@ -105,15 +105,17 @@
         try
         {
             var ofSite = Plugins.ProviderOf(GetType()).GetRequiredService<WorkflowsOfSite>();
+            ofSite.Forget();
             hasStep = ofSite.HasStep(await ofSite.GetAsync(closing.Token));
             if (!hasStep)
             {
                 return;
             }
 
+            time = new WorkflowTime(Formats, Clock, L);
             StateHasChanged();
             await Task.WhenAll(ReadTypesAsync(), ReadOpenAsync(), mine.StartAsync(PageAsync, keep: false, closing.Token));
-            (time, failed) = (new WorkflowTime(Formats, Clock, L), mine.Failed);
+            failed = mine.Failed;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

@@ -22,7 +22,8 @@ internal sealed class WorkflowsOfSite(IManagementApi api, IAdminContext context)
         return kept.Read.WaitAsync(cancellationToken);
     }
 
-    // After a change of the settings, or when an entry names a workflow the read does not have.
+    // After a change of the settings, when an entry names a workflow the read does not have, and before a screen that opens
+    // seldom shows them, since somebody else may have changed the settings.
     public void Forget() => held = null;
 
     // Whether a role of the caller holds a step of any of them, without which the queue is always empty.
