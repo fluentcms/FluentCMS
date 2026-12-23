@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.Workflows
 
-Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
+Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. This page is the reference. The [guide](../../../docs/workflows.md) goes from the smallest workflow to a review with several people, for developers, administrators, editors and the authors of clients and agents, and [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
 
 The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its [pages in the admin](#in-the-admin) are a package of their own.
 

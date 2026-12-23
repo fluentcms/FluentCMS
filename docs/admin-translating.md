@@ -79,7 +79,7 @@ Then open `https://localhost:5001/admin/`, as for the local loop of [host config
    dotnet test --project admin/tests/FluentCMS.Plugins.Media.Admin.Tests -c Release
    ```
 
-   and the same for the webhooks, MCP, AI assist, multi-site and search halves (`admin/tests/FluentCMS.Plugins.*.Admin.Tests`). The search half has no menu item, so its manifest needs no text of the culture.
+   and the same for the webhooks, MCP, AI assist, multi-site, search and workflows halves (`admin/tests/FluentCMS.Plugins.*.Admin.Tests`). The search half has no menu item, so its manifest needs no text of the culture.
 6. **Run the admin in the culture**, with `FluentCms__Admin__Cultures__Offered__0` and `FluentCms__Admin__Cultures__Default` set to it as above, from a build without the property, and look at the pages a user of the culture uses most.
 7. **Open the pull request** with `Closes #<issue-number>`, as [CONTRIBUTING.md](../CONTRIBUTING.md#pull-requests) says.
 

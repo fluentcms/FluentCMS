@@ -16,6 +16,8 @@
 - name: Concepts
   href: ../concepts.md
   items:
+  - name: Approval workflows
+    href: ../workflows.md
   - name: Design decisions
     href: ../decisions/README.md
 - name: Frontend developers
@@ -104,6 +106,8 @@
   items:
   - name: Change log
     href: ../../CHANGELOG.md
+  - name: 1.3.0
+    href: ../releases/1.3.0.md
   - name: 1.2.0
     href: ../releases/1.2.0.md
   - name: 1.1.0

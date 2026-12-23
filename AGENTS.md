@@ -20,7 +20,7 @@ FluentCMS is a headless CMS for .NET 10. It ships as NuGet packages that a host 
 | `src/FluentCMS.Rendering` | the rendering package, for a frontend app that reads the Delivery API through `FluentCMS.Client` |
 | `src/FluentCMS.Generators`, `src/FluentCMS.Analyzers` | the source generator (typed field builders) and the schema analyzers |
 | `src/FluentCMS.Testing` | `FluentCmsTestHost`, the in-process test host |
-| `src/plugins/` | the first-party plugins: media (with S3 and Azure Blob), webhooks, GraphQL, MCP, AI assist, multi-site, search |
+| `src/plugins/` | the first-party plugins: media (with S3 and Azure Blob), webhooks, GraphQL, MCP, AI assist, multi-site, search, workflows |
 | `admin/src/`, `admin/tests/` | the admin: the app, its libraries, the hosting package and the seven first-party admin halves |
 | `templates/` | `fluentcms`, `fluentcms-admin` and `fluentcms-plugin`, packed by `templates/FluentCMS.Templates.csproj` |
 | `samples/Blog` | the Blog sample host that the docs and tests use |
@@ -79,5 +79,5 @@ The TypeScript client builds and tests with `npm ci` and `npm test` in `clients/
 ## Guides
 
 - Scaffolding, step by step, for a project made with the templates: [a content type](docs/agents/content-type.md), [a plugin with its admin half](docs/agents/plugin.md) and [a frontend on the Delivery API](docs/agents/frontend.md).
-- [Content migrations](docs/content-migrations.md), [system migrations](docs/system-migrations.md), [plugin migrations](docs/plugin-migrations.md), [writing an admin half](docs/admin-plugins.md), [host configuration](docs/host-configuration.md), [analyzer rules](docs/analyzers.md), [the `fluentcms` tool](src/FluentCMS.Cli/README.md) and [the templates](templates/README.md).
+- [Content migrations](docs/content-migrations.md), [system migrations](docs/system-migrations.md), [plugin migrations](docs/plugin-migrations.md), [writing an admin half](docs/admin-plugins.md), [approval workflows](docs/workflows.md), [host configuration](docs/host-configuration.md), [analyzer rules](docs/analyzers.md), [the `fluentcms` tool](src/FluentCMS.Cli/README.md) and [the templates](templates/README.md).
 - Each template has an `AGENTS.md` of its own, for the project it makes.
