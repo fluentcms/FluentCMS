@@ -1,0 +1,150 @@
+using FluentCMS.Authorization;
+using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Sites;
+using FluentCMS.Sites;
+using FluentCMS.Testing;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Plugins.Workflows.Tests.WorkflowTesting;
+
+namespace FluentCMS.Plugins.Workflows.Tests;
+
+// A transition needs its own permission in the site and the entry through the content service, as the caller.
+public sealed class AccessTests : IAsyncDisposable
+{
+    private readonly WorkflowHost _workflows = new();
+
+    public ValueTask DisposeAsync() => _workflows.DisposeAsync();
+
+    [Fact]
+    public async Task ThePermissionOfTheTransitionIsNeededInTheSite()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var id = await admin.CreateAsync();
+        var without = await _workflows.UserAsync(("content.article.*", null), ("workflows.editorial.reject", null));
+        var elsewhere = await _workflows.UserAsync(("content.article.*", null), ("workflows.editorial.*", new PermissionConstraints { Sites = [await _workflows.SiteAsync()] }));
+
+        foreach (var caller in (TestActor[])[without, elsewhere])
+        {
+            (await Should.ThrowAsync<PermissionDeniedException>(() => caller.TakeAsync(_workflows, id, "submit"))).Permission.ShouldBe("workflows.editorial.submit");
+            (await caller.WorkflowAsync(id)).Transitions.ShouldBeEmpty();
+        }
+
+        (await _workflows.StateAsync(id)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task LeavingTheFirstStageNeedsTheUpdateOfTheEntryAndAnyOtherItsRead()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var id = await admin.CreateAsync();
+        var reviewer = await _workflows.UserAsync(("content.article.read", null), ("workflows.editorial.*", null));
+
+        await Should.ThrowAsync<ContentAccessDeniedException>(() => reviewer.TakeAsync(_workflows, id, "submit"));
+        (await reviewer.WorkflowAsync(id)).Transitions.ShouldBeEmpty();
+        await admin.TakeAsync(_workflows, id, "submit");
+
+        (await reviewer.WorkflowAsync(id)).Transitions.Select(transition => transition.Name).ShouldBe(["approve", "reject"]);
+        (await reviewer.TakeAsync(_workflows, id, "approve")).Stage.Name.ShouldBe("approved");
+    }
+
+    // The entry the row rule hides from an update may still be read, so it is not found for the update alone.
+    [Fact]
+    public async Task TheRowRuleOfTheContentGrantHolds()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var (popular, other) = (await admin.CreateAsync(views: 9), await admin.CreateAsync(views: 1));
+        var ruled = new PermissionConstraints { RowRule = WorkflowHost.PopularRule };
+        var updater = await _workflows.UserAsync(("content.article.read", null), ("content.article.update", ruled), ("workflows.editorial.*", null));
+        var reader = await _workflows.UserAsync(("content.article.read", ruled), ("workflows.editorial.*", null));
+
+        await Should.ThrowAsync<EntryNotFoundException>(() => updater.TakeAsync(_workflows, other, "submit"));
+        (await updater.WorkflowAsync(other)).Transitions.ShouldBeEmpty();
+        (await updater.TakeAsync(_workflows, popular, "submit")).Stage.Name.ShouldBe("review");
+
+        await admin.TakeAsync(_workflows, other, "submit");
+        await Should.ThrowAsync<EntryNotFoundException>(() => reader.WorkflowAsync(other));
+        await Should.ThrowAsync<EntryNotFoundException>(() => reader.TakeAsync(_workflows, other, "approve", version: 1));
+        (await reader.TakeAsync(_workflows, popular, "approve")).Stage.Name.ShouldBe("approved");
+        (await _workflows.StateAsync(other))!.Stage.ShouldBe("review");
+    }
+
+    [Fact]
+    public async Task TheLocalesOfTheContentGrantHold()
+    {
+        await _workflows.AddLocaleAsync("fr");
+        var admin = await _workflows.UserAsync("Super Admin");
+        var id = await admin.CreateAsync();
+        await admin.AddFrenchAsync(id);
+        var french = await _workflows.UserAsync(("content.article.read", null), ("content.article.update", new PermissionConstraints { Locales = ["fr"] }), ("workflows.editorial.*", null));
+
+        await Should.ThrowAsync<ContentAccessDeniedException>(() => french.TakeAsync(_workflows, id, "submit", locale: "en"));
+        (await french.WorkflowAsync(id, locale: "en")).Transitions.ShouldBeEmpty();
+        (await french.TakeAsync(_workflows, id, "submit", locale: "fr")).Stage.Name.ShouldBe("review");
+        (await _workflows.StateAsync(id)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task AnEntryThatIsNotThereOrInAnotherSiteOrInTheTrashHasNoWorkflow()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var id = await admin.CreateAsync();
+        var site = await _workflows.SiteAsync();
+
+        await Should.ThrowAsync<EntryNotFoundException>(() => admin.WorkflowAsync(Guid.CreateVersion7()));
+        await Should.ThrowAsync<EntryNotFoundException>(() => admin.In(site).WorkflowAsync(id));
+        await Should.ThrowAsync<EntryNotFoundException>(() => admin.In(site).TakeAsync(_workflows, id, "submit", version: 1));
+        await admin.Content().DeleteAsync("article", id, Token);
+        await Should.ThrowAsync<EntryNotFoundException>(() => admin.TakeAsync(_workflows, id, "submit", version: 1));
+
+        var note = await admin.CreateAsync("note");
+        (await RefusedAsync(() => admin.WorkflowAsync(note, "note"))).ShouldBe("FCMS1821");
+        await Should.ThrowAsync<ValidationException>(() => admin.WorkflowAsync(id, "missing"));
+    }
+
+    // Comments and the names of who moved the entry are not for a reader of the drafts alone.
+    [Fact]
+    public async Task APreviewKeyReadsTheDraftAndNotItsWorkflow()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var id = await admin.CreateAsync();
+        var preview = _workflows.Host.As(await _workflows.Host.CreateApiKeyAsync(ApiKeyClass.Preview, "Super Admin", cancellationToken: Token));
+
+        (await preview.Content().GetAsync("article", id, new GetOptions { Status = QueryStatus.Draft }, Token)).ShouldNotBeNull();
+        await Should.ThrowAsync<ContentAccessDeniedException>(() => preview.WorkflowAsync(id));
+        await Should.ThrowAsync<ContentAccessDeniedException>(() => preview.TakeAsync(_workflows, id, "submit", version: 1));
+        (await preview.RunAsync<IWorkflowService, IReadOnlyList<WorkflowInfo>>(workflows => workflows.ListAsync(Token))).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheListHoldsTheWorkflowsOfTheTypesTheCallerReads()
+    {
+        var pages = await _workflows.UserAsync(("content.page.read", null));
+        var notes = await _workflows.UserAsync(("content.note.read", null));
+        var admin = await _workflows.UserAsync("Super Admin");
+
+        (await ListAsync(admin)).ShouldHaveSingleItem().Types.ShouldBe(["article", "page", "term"]);
+        var listed = (await ListAsync(pages)).ShouldHaveSingleItem();
+        (listed.Name, listed.DisplayName, listed.OnEdit, string.Join(',', listed.Types)).ShouldBe(("editorial", "Editorial review", "draft", "page"));
+        listed.Stages.Select(stage => stage.Name).ShouldBe(["draft", "review", "approved"]);
+        listed.Transitions[0].ShouldBe(new WorkflowTransitionInfo("submit", "draft", "review", false, false, true));
+        (await ListAsync(notes)).ShouldBeEmpty();
+    }
+
+    // Host code that runs as the system is trusted, and is the only caller the four-eyes rule does not name.
+    [Fact]
+    public async Task TheSystemMovesAnEntryAsNobody()
+    {
+        var id = await (await _workflows.UserAsync("Author")).CreateAsync();
+
+        await _workflows.AsSystemAsync<IWorkflowService>(async workflows =>
+        {
+            await workflows.TransitionAsync("article", id, "submit", new WorkflowTransitionRequest(1), "en", Token);
+            (await workflows.TransitionAsync("article", id, "approve", new WorkflowTransitionRequest(1), "en", Token)).EnteredBy!.Kind.ShouldBe(PrincipalKind.System);
+        });
+    }
+
+    private static Task<IReadOnlyList<WorkflowInfo>> ListAsync(TestActor actor) =>
+        actor.RunAsync<IWorkflowService, IReadOnlyList<WorkflowInfo>>(workflows => workflows.ListAsync(Token));
+}

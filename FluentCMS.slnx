@@ -24,6 +24,7 @@
     <Project Path="src/plugins/FluentCMS.Plugins.AiAssist/FluentCMS.Plugins.AiAssist.csproj" />
     <Project Path="src/plugins/FluentCMS.Plugins.MultiSite/FluentCMS.Plugins.MultiSite.csproj" />
     <Project Path="src/plugins/FluentCMS.Plugins.Search/FluentCMS.Plugins.Search.csproj" />
+    <Project Path="src/plugins/FluentCMS.Plugins.Workflows/FluentCMS.Plugins.Workflows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FluentCMS.Sdk.Tests/FluentCMS.Sdk.Tests.csproj" />
@@ -44,6 +45,7 @@
     <Project Path="tests/FluentCMS.Plugins.Mcp.Tests/FluentCMS.Plugins.Mcp.Tests.csproj" />
     <Project Path="tests/FluentCMS.Plugins.MultiSite.Tests/FluentCMS.Plugins.MultiSite.Tests.csproj" />
     <Project Path="tests/FluentCMS.Plugins.Search.Tests/FluentCMS.Plugins.Search.Tests.csproj" />
+    <Project Path="tests/FluentCMS.Plugins.Workflows.Tests/FluentCMS.Plugins.Workflows.Tests.csproj" />
     <Project Path="tests/FluentCMS.Plugins.Media.Tests/FluentCMS.Plugins.Media.Tests.csproj" />
     <Project Path="tests/FluentCMS.Plugins.GraphQL.Tests/FluentCMS.Plugins.GraphQL.Tests.csproj" />
     <Project Path="tests/FluentCMS.Plugins.Webhooks.Tests/FluentCMS.Plugins.Webhooks.Tests.csproj" />

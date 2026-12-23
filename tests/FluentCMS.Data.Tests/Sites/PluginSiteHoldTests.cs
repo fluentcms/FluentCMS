@@ -17,6 +17,7 @@ using FluentCMS.Plugins.Media;
 using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Plugins.Search;
 using FluentCMS.Plugins.Webhooks;
+using FluentCMS.Plugins.Workflows;
 using FluentCMS.Sites;
 using FluentCMS.Transfer;
 using Microsoft.EntityFrameworkCore;
@@ -55,12 +56,18 @@ public sealed class PluginSiteHoldTests : IDisposable
                 cms.AddPlugin<McpPlugin>();
                 cms.AddPlugin<MultiSitePlugin>();
                 cms.AddPlugin<SearchPlugin>();
+                cms.AddPlugin<WorkflowsPlugin>(workflows => workflows.Add("editorial", "Editorial review", workflow => workflow
+                    .Stage("draft", "Draft")
+                    .Stage("approved", "Approved", stage => stage.RequiredForPublish())
+                    .Transition("approve", "draft", "approved")
+                    .ForTypes("article")));
                 cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(_deleting));
                 cms.Services.ConfigureDbContext<PluginDbContext<MediaPlugin>>(options => options.AddInterceptors(_beginning));
                 cms.Services.ConfigureDbContext<PluginDbContext<WebhooksPlugin>>(options => options.AddInterceptors(_beginning));
                 cms.Services.ConfigureDbContext<PluginDbContext<McpPlugin>>(options => options.AddInterceptors(_beginning));
                 cms.Services.ConfigureDbContext<PluginDbContext<MultiSitePlugin>>(options => options.AddInterceptors(_beginning));
                 cms.Services.ConfigureDbContext<PluginDbContext<SearchPlugin>>(options => options.AddInterceptors(_beginning));
+                cms.Services.ConfigureDbContext<PluginDbContext<WorkflowsPlugin>>(options => options.AddInterceptors(_beginning));
             });
     }
 
@@ -387,6 +394,21 @@ public sealed class PluginSiteHoldTests : IDisposable
         await RefusedAsync<SearchPlugin, SearchStore>(site, store => store.WriteAsync([row], Token));
 
         Read<SearchPlugin, int>(search => search.Set<SearchEntry>().Count(entry => entry.SiteId == site)).ShouldBe(0);
+    }
+
+    // As a transition that read the entry before it was purged and its site deleted.
+    [Fact]
+    public async Task AStateWhoseSiteIsDeletedAsItsSaveBeginsIsRefused()
+    {
+        var site = await CreateSiteAsync();
+        var workflow = _host.Services.GetRequiredService<WorkflowDefinitions>().Workflows.ShouldHaveSingleItem();
+        var subject = new WorkflowSubject("article", Guid.CreateVersion7(), "en", new SiteId(site));
+        var operation = new OperationContext(Principal.System, Origin.Job, new SiteId(site), "en", null, "test", DateTimeOffset.UtcNow);
+        var move = new WorkflowMoveRequest(subject, workflow, workflow.First, workflow.Required!, 1, workflow.FindTransition("approve"), operation, Principal.System, Comment: null);
+
+        await RefusedAsync<WorkflowsPlugin, WorkflowStore>(site, store => store.TryMoveAsync(read: null, move, verify: null, Token));
+
+        Read<WorkflowsPlugin, int>(workflows => workflows.Set<WorkflowState>().Count() + workflows.Set<WorkflowMove>().Count()).ShouldBe(0);
     }
 
     // Runs a write of a plugin in a system operation of the site, with the site deleted as the write's transaction begins,

@@ -5,7 +5,7 @@ namespace FluentCMS.Authorization;
 /// <summary>
 /// Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or
 /// whom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every
-/// member, API key and service account. It changes nothing.
+/// member, API key and service account. For an API key it only says which principal made it. It changes nothing.
 /// </summary>
 /// <remarks>
 /// It checks no permission of its own and needs no current operation, so a name and an email address are given to whoever
@@ -35,6 +35,18 @@ public interface IUserDirectory
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The users, the oldest first.</returns>
     ValueTask<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds which principal made each API key, so that a rule about two different people can tell that a key and its maker
+    /// are one, as the four-eyes rule of a workflow does. A key made with another key leads to whoever made the first one.
+    /// </summary>
+    /// <param name="keyIds">The ids of API keys, which are the ids of their principals. One that is repeated counts once.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>
+    /// The id of the principal that made each key, by the id of the key, for a revoked or expired key too: an admin user, a
+    /// service account, or <see cref="Guid.Empty"/> for the system. An id of no API key has no entry.
+    /// </returns>
+    ValueTask<IReadOnlyDictionary<Guid, Guid>> KeyMakersAsync(IEnumerable<Guid> keyIds, CancellationToken cancellationToken = default);
 }
 
 /// <summary>An active admin user, as <see cref="IUserDirectory"/> gives it.</summary>

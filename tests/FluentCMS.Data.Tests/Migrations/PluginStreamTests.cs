@@ -12,6 +12,7 @@ using FluentCMS.Plugins.Media;
 using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Plugins.Search;
 using FluentCMS.Plugins.Webhooks;
+using FluentCMS.Plugins.Workflows;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +38,7 @@ public sealed class PluginStreamTests : IDisposable
         PluginStream.Of<MultiSitePlugin>(),
         PluginStream.Of<AiAssistPlugin>(),
         PluginStream.Of<SearchPlugin>(),
+        PluginStream.Of<WorkflowsPlugin>(),
     ];
 
     private readonly TestDatabase _database = TestDatabase.Create();

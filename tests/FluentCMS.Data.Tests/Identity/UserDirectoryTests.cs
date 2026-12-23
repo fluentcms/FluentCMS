@@ -83,6 +83,29 @@ public sealed class UserDirectoryTests : IDisposable
         Names(await HoldersAsync("content.article.publish", SiteA, "en")).ShouldBe(["ann"]);
     }
 
+    // A key made with a key is traced to the first of them, a revoked one too, and what is no key has no maker.
+    [Fact]
+    public async Task KeyMakersFollowsAKeyToWhomMadeIt()
+    {
+        var ann = await UserAsync("ann", BuiltInRoles.SuperAdmin);
+        var byAnn = await KeyAsync(PrincipalOf(ann));
+        var byKey = await KeyAsync(new Principal(PrincipalKind.ApiKey, byAnn, "key", PrincipalOf(ann).Claims));
+        var byKeyOfKey = await KeyAsync(new Principal(PrincipalKind.ApiKey, byKey, "key", PrincipalOf(ann).Claims));
+        var bySystem = await KeyAsync(Principal.System);
+        await _fixture.WithAsync(async services =>
+        {
+            await services.GetRequiredService<ApiKeyService>().RevokeAsync(byKey, Token);
+            return true;
+        });
+
+        var makers = await MakersAsync([byAnn, byKey, byKeyOfKey, bySystem, ann.Id, byAnn, .. Enumerable.Range(0, 2500).Select(_ => Guid.CreateVersion7())]);
+
+        makers.ShouldBe(
+            new Dictionary<Guid, Guid> { [byAnn] = ann.Id, [byKey] = ann.Id, [byKeyOfKey] = ann.Id, [bySystem] = Guid.Empty },
+            ignoreOrder: true);
+        (await MakersAsync([])).ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task HoldersLeavesOutADeactivatedUserAndOneWithoutThePermission()
     {
@@ -221,6 +244,18 @@ public sealed class UserDirectoryTests : IDisposable
         using var scope = _fixture.Database.Database.NewScope();
         return await ask(scope.ServiceProvider.GetRequiredService<IUserDirectory>());
     }
+
+    private async Task<IReadOnlyDictionary<Guid, Guid>> MakersAsync(Guid[] ids)
+    {
+        using var scope = _fixture.Database.Database.NewScope();
+        return await scope.ServiceProvider.GetRequiredService<IUserDirectory>().KeyMakersAsync(ids, Token);
+    }
+
+    private async Task<Guid> KeyAsync(Principal maker) => await _fixture.WithAsync(async services =>
+    {
+        services.GetRequiredService<IOperationContextAccessor>().Current = new OperationContext(maker, maker.IsSystem ? Origin.Seed : Origin.Api, SiteA, "en", null, "test", Start);
+        return (await services.GetRequiredService<ApiKeyService>().CreateAsync(new ApiKeyRequest("key", ApiKeyClass.Management, BuiltInRoles.SuperAdmin), Token)).Key.Id;
+    });
 
     private Guid Role(string name, SiteId? site, params (string Permission, PermissionConstraints? Constraints)[] grants) =>
         _fixture.Database.Database.AddRoleForTest(name, site?.Value, grants);
