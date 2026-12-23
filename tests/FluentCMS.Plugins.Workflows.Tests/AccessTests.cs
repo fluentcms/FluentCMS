@@ -34,6 +34,27 @@ public sealed class AccessTests : IAsyncDisposable
         (await _workflows.StateAsync(id)).ShouldBeNull();
     }
 
+    // Every site shares a global entry, so what a grant gives in one site neither moves it nor opens its gate.
+    [Fact]
+    public async Task ATransitionOfAGlobalTypeNeedsAGrantWithNoSiteLimit()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var site = await _workflows.SiteAsync();
+        var here = new PermissionConstraints { Sites = [site] };
+        var limited = (await _workflows.UserAsync(("content.term.*", here), ("workflows.editorial.*", here))).In(site);
+        var reviewer = (await _workflows.UserAsync(("content.term.read", here), ("workflows.editorial.*", null))).In(site);
+        var id = await admin.CreateAsync("term");
+        await admin.TakeAsync(_workflows, id, "submit", type: "term");
+
+        (await limited.WorkflowAsync(id, "term")).Transitions.ShouldBeEmpty();
+        (await Should.ThrowAsync<PermissionDeniedException>(() => limited.TakeAsync(_workflows, id, "approve", type: "term"))).Permission.ShouldBe("workflows.editorial.approve");
+        (await GateAsync(() => admin.PublishAsync(id, "term"))).ShouldBe("FCMS1820");
+
+        (await reviewer.WorkflowAsync(id, "term")).Transitions.Select(transition => transition.Name).ShouldBe(["approve", "reject"]);
+        (await reviewer.TakeAsync(_workflows, id, "approve", type: "term")).Stage.Name.ShouldBe("approved");
+        await admin.PublishAsync(id, "term");
+    }
+
     [Fact]
     public async Task LeavingTheFirstStageNeedsTheUpdateOfTheEntryAndAnyOtherItsRead()
     {

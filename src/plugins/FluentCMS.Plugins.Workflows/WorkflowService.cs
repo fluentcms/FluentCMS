@@ -75,7 +75,8 @@ internal sealed class WorkflowService(
         var workflow = await attachments.RequireAsync(type, operation.Site, cancellationToken);
         var taken = workflow.FindTransition(transition)
             ?? throw new PluginException(WorkflowErrorCodes.TransitionNotFound, $"The workflow '{workflow.Name}' has no transition '{transition}'.");
-        await permissions.RequireAsync(workflow.PermissionOf(taken), operation.Site, cancellationToken);
+        // No site for a global type: a grant limited to one does not move what every site shares.
+        await permissions.RequireAsync(workflow.PermissionOf(taken), entry.Subject.Site, cancellationToken);
         if (!taken.AllowAgents && operation.Origin == Origin.Mcp)
         {
             throw new PluginException(WorkflowErrorCodes.NotForAgents, $"The transition '{taken.Name}' is not for an agent to take.");
@@ -214,7 +215,7 @@ internal sealed class WorkflowService(
         List<Transition> available = [];
         foreach (var transition in workflow.Transitions.Where(transition => transition.From == stage && (transition.AllowAgents || operation.Origin != Origin.Mcp)))
         {
-            if (await permissions.AllowsAsync(workflow.PermissionOf(transition), operation.Site, cancellationToken))
+            if (await permissions.AllowsAsync(workflow.PermissionOf(transition), entry.Subject.Site, cancellationToken))
             {
                 available.Add(transition);
             }

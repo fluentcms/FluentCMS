@@ -66,7 +66,7 @@ A publish, a bulk publish and a schedule of a publish are refused with `FCMS2413
 | `workflows.{workflow}.assign` | nothing yet; kept for assignees | `Editor` |
 | `workflows.{workflow}.bypass` | publish past the closed gate | none |
 
-A transition needs its permission in the site and a content permission on the entry in the locale: `content.{type}.update` to leave the first stage, and `content.{type}.read` for any other. The row rule and the locales of those grants hold. Reading the workflow of an entry needs `content.{type}.read` and a user or key that may manage; a Preview key may not.
+A transition needs its permission in the site and a content permission on the entry in the locale: `content.{type}.update` to leave the first stage, and `content.{type}.read` for any other. The row rule and the locales of those grants hold. A global type is shared by every site, so a transition of its entries needs a grant of the transition with no site limit. Reading the workflow of an entry needs `content.{type}.read` and a user or key that may manage; a Preview key may not.
 
 **Four eyes.** A transition that asks for a second person is refused with `FCMS1827` to whoever moved this version of the draft into its stage, now or before it was moved back, and to its author. An author is whoever saved the version, or one of the caller's own last 20 versions that hold the same content, so a save without a change or a restore by a colleague does not free the first author. An API key counts as the person that made it. Code that runs as the system is not refused.
 
