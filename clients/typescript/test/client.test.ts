@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FluentCmsClient, FluentCmsProblem } from "@fluentcms/client";
+import { FluentCmsClient, FluentCmsProblem, type Draft, type Entry, type PublishGate } from "@fluentcms/client";
 import { ArticleFields, createClient, type Article, type HeroBlock } from "./blog/fluentcms.js";
 
 interface Sent {
@@ -67,6 +67,46 @@ test("a write sends the fields with the locale and the version, without the syst
   ]);
 });
 
+test("a draft is read with its publish gate, which no write sends back", async () => {
+  const { fetch, sent } = answering(200, { id: "1", version: 2, title: "Hello", publishGate: { open: false, code: "FCMS1820", message: "It waits for a review.", canBypass: true } });
+  const notes = new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch }).collection<Entry & { title?: string | null }>("note");
+
+  const draft = await notes.getDraft("1", { locale: "fr" });
+  await notes.update("1", draft, 2);
+
+  const gate: PublishGate | null | undefined = draft.publishGate;
+  assert.deepEqual(gate, { open: false, code: "FCMS1820", message: "It waits for a review.", canBypass: true });
+  assert.equal(sent[0]?.url, "https://cms.example.com/api/management/v1/content/note/1?locale=fr");
+  assert.deepEqual(JSON.parse(sent[1]?.body ?? "{}"), { title: "Hello" });
+});
+
+test("a field of the type called publishGate is read and written", async () => {
+  interface Venue extends Entry {
+    publishGate?: string | null;
+  }
+
+  const { fetch, sent } = answering(200, { id: "1", version: 2, publishGate: "north" });
+  const client = new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch });
+
+  const venue: Draft<Venue> = await client.getDraft<Venue>("venue", "1");
+  const gate: string | null | undefined = venue.publishGate;
+  await client.update<Venue>("venue", "1", { publishGate: gate ?? null }, 2);
+
+  assert.equal(gate, "north");
+  assert.deepEqual(JSON.parse(sent[1]?.body ?? "{}"), { publishGate: "north" });
+});
+
+test("a publish asks for the bypass only when it is told to", async () => {
+  const { fetch, sent } = answering(200, { entry: { id: "1" }, warnings: [] });
+  const cms = createClient(new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch }));
+
+  await cms.article.publish("1", { locale: "fr", bypassGate: true });
+  await cms.article.publish("1", { bypassGate: true });
+  await cms.article.publish("1", { bypassGate: false });
+
+  assert.deepEqual(sent.map((request) => new URL(request.url).search), ["?bypassGate=true&locale=fr", "?bypassGate=true", ""]);
+});
+
 test("the sources of a populated image are read, and an answer without them has none", async () => {
   const sources = [{ url: "/media/a/hero.png?w=320&f=auto&sig=2", width: 320 }, { url: "/media/a/hero.png?w=600&f=auto&sig=3", width: 600 }];
   const urls = { original: "/media/a/original/hero.png?sig=1", presets: {} };
@@ -130,6 +170,7 @@ test("an empty answer, a 204 or a null where a call returns a result is a proble
       () => client.getSingleton("settings"),
       () => client.create("article", { title: "Hello" }),
       () => client.update("article", "1", { title: "Hello" }, 1),
+      () => client.getDraft("article", "1"),
       () => client.publish("article", "1"),
       () => client.unpublish("article", "1"),
     ];
@@ -159,6 +200,8 @@ test(". and .. are refused in every segment, and any other value is sent escaped
       () => client.update("article", segment, {}, 1),
       () => client.delete(segment, "1"),
       () => client.delete("article", segment),
+      () => client.getDraft(segment, "1"),
+      () => client.getDraft("article", segment),
       () => client.publish(segment, "1"),
       () => client.publish("article", segment),
       () => client.unpublish(segment, "1"),

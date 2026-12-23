@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Health;
 using FluentCMS.Core.Jobs;
@@ -29,9 +30,9 @@ internal static class WebhookTesting
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public static FluentCmsTestHost Host(bool allowPrivateNetworks = true, LogCapture? logs = null) =>
+    public static FluentCmsTestHost Host(bool allowPrivateNetworks = true, LogCapture? logs = null, Action<FluentCmsBuilder>? configure = null) =>
         new FluentCmsTestHost()
-            .WithContentTypes<Article, Page>()
+            .WithContentTypes<Article, Page, Term>()
             .WithServices(services =>
             {
                 services.PostConfigure<WebhooksOptions>(options => options.AllowPrivateNetworks = allowPrivateNetworks);
@@ -46,6 +47,7 @@ internal static class WebhookTesting
                 cms.Jobs.Options.Queues[JobRunnerOptions.DefaultQueue] = 0;
                 cms.Jobs.Options.Queues[OutboxDrainJob.Queue] = 0;
                 cms.Jobs.Options.Queues[WebhookDeliveryJob.Queue] = 0;
+                configure?.Invoke(cms);
             });
 
     public static async Task<HttpClient> AdminAsync(FluentCmsTestHost host) =>

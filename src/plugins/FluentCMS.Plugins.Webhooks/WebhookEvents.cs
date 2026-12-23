@@ -28,6 +28,8 @@ internal static class WebhookEvents
         [typeof(EntryPurgedEvent)] = "content.purged",
         [typeof(EntryScheduledEvent)] = "content.scheduled",
         [typeof(EntryScheduleCancelledEvent)] = "content.schedule_cancelled",
+        [typeof(EntryStageChangedEvent)] = "content.stage_changed",
+        [typeof(EntryAssignedEvent)] = "content.assigned",
         [typeof(CacheInvalidatedEvent)] = CacheInvalidated,
         [typeof(MediaAssetUploadedEvent)] = "media.uploaded",
         [typeof(MediaAssetUpdatedEvent)] = "media.updated",

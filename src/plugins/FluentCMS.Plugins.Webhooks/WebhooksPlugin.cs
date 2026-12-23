@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Plugins.Webhooks;
 
-[FluentCmsPlugin(Name, SdkRange = "[1.0.0,2.0.0)")]
+[FluentCmsPlugin(Name, SdkRange = "[1.3.0,2.0.0)")]
 public sealed class WebhooksPlugin : IPlugin
 {
     internal const string Name = "webhooks";
@@ -72,6 +72,8 @@ public sealed class WebhooksPlugin : IPlugin
         Subscribe<EntryPurgedEvent>(plugin);
         Subscribe<EntryScheduledEvent>(plugin);
         Subscribe<EntryScheduleCancelledEvent>(plugin);
+        Subscribe<EntryStageChangedEvent>(plugin);
+        Subscribe<EntryAssignedEvent>(plugin);
         Subscribe<CacheInvalidatedEvent>(plugin);
         Subscribe<MediaAssetUploadedEvent>(plugin);
         Subscribe<MediaAssetUpdatedEvent>(plugin);

@@ -10,6 +10,7 @@ using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
+using FluentCMS.Events;
 using FluentCMS.Providers;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
@@ -73,6 +74,14 @@ public sealed class WorkflowHost : IAsyncDisposable
             .Transition("clear", "open", "cleared", transition => transition.FourEyes(false)));
 
     public async Task<TestActor> UserAsync(string role) => Host.As(await Host.CreateUserAsync(role, cancellationToken: Token));
+
+    // A user with a user name, where the others have their email address for one.
+    public async Task<TestActor> NamedUserAsync(string role, string name)
+    {
+        var user = await Host.CreateUserAsync(role, name, Token);
+        await AsSystemAsync<CmsUserManager>(async users => (await users.SetUserNameAsync((await users.FindByIdAsync(user.Id.ToString("D")))!, name)).Succeeded.ShouldBeTrue());
+        return Host.As(user);
+    }
 
     // A user whose one role holds these permissions, each with its constraints.
     public async Task<TestActor> UserAsync(params (string Permission, PermissionConstraints? Constraints)[] grants)
@@ -170,6 +179,17 @@ public sealed class WorkflowHost : IAsyncDisposable
         }
     }
 
+    // Delivers the event of a save that the agent made in a locale.
+    public async Task DeliverSavedAsync(TestActor agent, string client, Guid id, int version, string locale = "en")
+    {
+        var actor = agent.Principal;
+        var saved = new EntryDraftSavedEvent("article", id, locale, version)
+        {
+            Source = new EventSource(Host.Time.GetUtcNow(), DefaultSite.Id, actor.Id, actor.Name, actor.Kind, Origin.Mcp, "", client),
+        };
+        await AsSystemAsync<WorkflowService>(service => service.RewriteStaleAsync(saved, Token));
+    }
+
     public async Task AsSystemAsync<TService>(Func<TService, Task> work)
         where TService : notnull
     {
@@ -233,6 +253,9 @@ internal sealed class WatchedDirectory
 
     public Func<Task>? Before { get; set; }
 
+    // Whether whoever asks for everyone gets as many as were asked for, the rest of them unknown to the host.
+    public bool IsFull { get; set; }
+
     public void Register(IServiceCollection services) =>
         services.AddScoped<IUserDirectory>(provider => new Directory(this, ActivatorUtilities.CreateInstance<UserDirectory>(provider)));
 
@@ -248,7 +271,10 @@ internal sealed class WatchedDirectory
                 await before();
             }
 
-            return await users.HoldersAsync(permission, site, locale, limit, among, cancellationToken);
+            var found = await users.HoldersAsync(permission, site, locale, limit, among, cancellationToken);
+            return watched.IsFull && among is null
+                ? [.. found, .. Enumerable.Range(0, limit - found.Count).Select(_ => new DirectoryUser { Id = Guid.NewGuid(), DisplayName = "unknown" })]
+                : found;
         }
 
         public ValueTask<IReadOnlyDictionary<Guid, Guid>> KeyMakersAsync(IEnumerable<Guid> keyIds, CancellationToken cancellationToken = default) => users.KeyMakersAsync(keyIds, cancellationToken);

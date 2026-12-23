@@ -77,6 +77,7 @@ public sealed class WorkflowsPlugin : IPlugin
         plugin.Services.AddHostedService<WorkflowRetentionSchedule>();
 
         plugin
+            .AddMcpTools<WorkflowTools>()
             .AddPermissions<WorkflowPermissions>()
             .AddSettings<WorkflowsSettings>()
             .AddModel<WorkflowModel>()

@@ -149,7 +149,7 @@ Which types the tools reach is set in `FluentCms:Mcp`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `ExposedTypes` | empty | The content types the tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. |
+| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin, such as [the workflow tools](#adding-tools-resources-and-prompts). |
 | `MaxExposedTypes` | `10` | How many of those types get tools of their own, in the order of the schema, which is by name. A type over it is reached through `query`, its own tools are unknown even when called by name, and a warning (event 9288) names it once. |
 | `UploadTimeout` | `00:00:30` | The longest `media_upload` waits for a URL, connection and body together. |
 
@@ -267,6 +267,8 @@ A provider is a scoped service. Every call runs inside the operation of its requ
 - A prompt has arguments, which arrive as text.
 
 A failure is an error result that names its code first, such as `FCMS3103: ...`, and carries it under `_meta` as `fluentcms/code`. An exception a provider lets through is answered with the code the REST APIs give it, with each validation error on a line of its own. For a resource or a prompt it is a protocol error with the code in its message. A name no provider answers for is a protocol error too: `FCMS1600` for a tool, `FCMS1601` for a resource and `FCMS1602` for a prompt.
+
+`ExposedTypes` limits the content tools of this plugin, not the tools of another, such as `workflow_state` and `workflow_transition` of the [workflows plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Workflows/README.md#agents).
 
 The providers of a plugin that is disabled for the site of a request are not asked. When two providers list one name, the one of the earlier plugin is served.
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -58,6 +59,14 @@ public sealed class FluentCmsClient(HttpClient http)
         where T : Entry =>
         await SendAsync<T>(HttpMethod.Get, Delivery + Segment(type), query, null, null, cancellationToken);
 
+    // The draft as the Management API answers it, with PublishGate unless the query names fields.
+    public Task<T> GetDraftAsync<T>(Guid id, ContentQuery? query = null, CancellationToken cancellationToken = default)
+        where T : Entry => GetDraftAsync<T>(TypeOf<T>(), id, query, cancellationToken);
+
+    public async Task<T> GetDraftAsync<T>(string type, Guid id, ContentQuery? query = null, CancellationToken cancellationToken = default)
+        where T : Entry =>
+        await SendAsync<T>(HttpMethod.Get, $"{Management}{Segment(type)}/{id}", query, null, null, cancellationToken);
+
     public Task<T> CreateAsync<T>(T entry, WriteOptions? options = null, CancellationToken cancellationToken = default)
         where T : Entry => CreateAsync(TypeOf<T>(), entry, options, cancellationToken);
 
@@ -93,6 +102,21 @@ public sealed class FluentCmsClient(HttpClient http)
     public async Task<PublishResult<T>> PublishAsync<T>(string type, Guid id, WriteOptions? options = null, CancellationToken cancellationToken = default)
         where T : Entry =>
         await SendAsync<PublishResult<T>>(HttpMethod.Post, $"{Management}{Segment(type)}/{id}/publish", Locale(options), null, null, cancellationToken);
+
+    // The lower priority keeps a call that gives null for the options on the overload it always had.
+    [OverloadResolutionPriority(-1)]
+    public Task<PublishResult<T>> PublishAsync<T>(Guid id, PublishOptions options, CancellationToken cancellationToken = default)
+        where T : Entry => PublishAsync<T>(TypeOf<T>(), id, options, cancellationToken);
+
+    [OverloadResolutionPriority(-1)]
+    public async Task<PublishResult<T>> PublishAsync<T>(string type, Guid id, PublishOptions options, CancellationToken cancellationToken = default)
+        where T : Entry
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        var path = $"{Management}{Segment(type)}/{id}/publish{(options.BypassGate ? "?bypassGate=true" : "")}";
+        return await SendAsync<PublishResult<T>>(HttpMethod.Post, path, Locale(new WriteOptions(options.Locale)), null, null, cancellationToken);
+    }
 
     public Task<T> UnpublishAsync<T>(Guid id, WriteOptions? options = null, CancellationToken cancellationToken = default)
         where T : Entry => UnpublishAsync<T>(TypeOf<T>(), id, options, cancellationToken);
@@ -130,7 +154,7 @@ public sealed class FluentCmsClient(HttpClient http)
     private async Task<(HttpStatusCode Status, byte[] Answer)> ExchangeAsync(HttpMethod method, string path, ContentQuery? query, JsonObject? body, int? version, CancellationToken cancellationToken)
     {
         var queryString = query?.ToQueryString() ?? "";
-        var relative = new Uri(queryString.Length == 0 ? path : $"{path}?{queryString}", UriKind.Relative);
+        var relative = new Uri(queryString.Length == 0 ? path : $"{path}{(path.Contains('?', StringComparison.Ordinal) ? '&' : '?')}{queryString}", UriKind.Relative);
 
         // The routes are below the base address, so https://host/cms reaches https://host/cms/api/..., as with a slash.
         using var request = new HttpRequestMessage(method, _http.BaseAddress is { } baseAddress ? new Uri(Directory(baseAddress), relative) : relative);
@@ -163,14 +187,15 @@ public sealed class FluentCmsClient(HttpClient http)
             _ => null,
         };
 
-    // The fields of the entry; the system fields are the server's.
+    // The fields of the entry; the system fields are the server's. A publishGate that is not the gate the server answered is a
+    // field of the content type.
     private static JsonObject Body<T>(T entry)
         where T : Entry
     {
         ArgumentNullException.ThrowIfNull(entry);
 
         var body = JsonSerializer.SerializeToNode(entry, entry.GetType(), Json) as JsonObject ?? [];
-        foreach (var name in Entry.SystemFields)
+        foreach (var name in Entry.SystemFields.Where(name => name != Entry.PublishGateName || entry.PublishGate is not null))
         {
             body.Remove(name);
         }

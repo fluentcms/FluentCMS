@@ -1,6 +1,7 @@
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Plugins.Workflows.Tests.WorkflowTesting;
@@ -16,7 +17,11 @@ public sealed class LocaleReachTests : IAsyncDisposable
     private readonly WatchedDirectory _directory = new();
     private readonly WorkflowHost _workflows;
 
-    public LocaleReachTests() => _workflows = new WorkflowHost(services: _directory.Register);
+    public LocaleReachTests() => _workflows = new WorkflowHost(services: services =>
+    {
+        _directory.Register(services);
+        services.Configure<WorkflowsOptions>(options => options.AdminUrl = "https://admin.example.com");
+    });
 
     public ValueTask DisposeAsync() => _workflows.DisposeAsync();
 
@@ -36,8 +41,14 @@ public sealed class LocaleReachTests : IAsyncDisposable
         (await french.QueueAsync()).Items.Select(item => (item.EntryId, item.Locale, item.Label)).ShouldBe([(free, "", "Free"), (mine, "", "Mine")]);
         (await french.QueuedAsync(new() { Assignee = "me" })).ShouldBe([mine]);
         (await french.InboxAsync()).Items.Select(item => (item.EntryId, item.Kind)).ShouldBe([(mine, NotificationKind.Assigned), (free, NotificationKind.Waiting)]);
+        // Each names the locale to open the entry with.
+        (await french.QueueAsync()).Items.Select(item => item.ReadLocale).ShouldBe(["fr", "fr"]);
+        (await french.InboxAsync()).Items.Select(item => (item.Locale, item.ReadLocale)).ShouldBe([("", "fr"), ("", "fr")]);
+        (await admin.QueueAsync()).Items.ShouldAllBe(item => item.ReadLocale == "en");
         await _workflows.RunMailAsync();
-        _workflows.Mail.Sent.ShouldHaveSingleItem().Subject.ShouldBe("Assigned to you: page \"Mine\"");
+        var mail = _workflows.Mail.Sent.ShouldHaveSingleItem();
+        mail.Subject.ShouldBe("Assigned to you: page \"Mine\"");
+        mail.TextBody.ShouldContain($"https://admin.example.com/content/page/{mine:D}?locale=fr");
         (await french.TakeAsync(_workflows, mine, "approve", type: "page", locale: "fr")).Stage.Name.ShouldBe("approved");
     }
 
@@ -78,6 +89,8 @@ public sealed class LocaleReachTests : IAsyncDisposable
         (await split.QueuedAsync()).ShouldBeEmpty();
         (await whole.QueuedAsync()).ShouldBe([id, other]);
         (await whole.QueuedAsync(new() { Locale = "en" })).ShouldBeEmpty();
+        // It may be read in the first locale too, and submitted in the other alone.
+        (await whole.QueueAsync()).Items.ShouldAllBe(item => item.ReadLocale == "fr");
         (await whole.TakeAsync(_workflows, id, "submit", type: "page", locale: "fr")).Stage.Name.ShouldBe("review");
     }
 

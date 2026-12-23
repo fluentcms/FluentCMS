@@ -6,7 +6,9 @@ namespace FluentCMS.Client;
 // The system fields of an entry, which the server sets; a write leaves them out.
 public class Entry
 {
-    internal static readonly string[] SystemFields = ["id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "scheduledPublishAt", "scheduledUnpublishAt", "fallbacks"];
+    internal static readonly string[] SystemFields = ["id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "scheduledPublishAt", "scheduledUnpublishAt", "fallbacks", PublishGateName];
+
+    internal const string PublishGateName = "publishGate";
 
     [JsonPropertyName("id")]
     public Guid Id { get; set; }
@@ -41,6 +43,11 @@ public class Entry
 
     [JsonPropertyName("scheduledUnpublishAt")]
     public DateTimeOffset? ScheduledUnpublishAt { get; set; }
+
+    // Whether the draft may be published now, which only GetDraftAsync answers. The name is not kept, so a class whose content
+    // type has a field of its own called publishGate hides this member with it.
+    [JsonPropertyName(PublishGateName)]
+    public PublishGate? PublishGate { get; set; }
 }
 
 // The content type a generated class is an entry of, so that the client's calls need no type name, with the display name
@@ -117,6 +124,13 @@ public sealed record PublishWarning(string Path, string Code, string Message, st
 
 // The locale of a write; the default locale of the site when left out.
 public sealed record WriteOptions(string? Locale = null);
+
+// BypassGate publishes past a closed publish gate, for a caller who may; the server refuses it to any other.
+public sealed record PublishOptions(string? Locale = null, bool BypassGate = false);
+
+// Why a draft cannot be published now, when Open is false: the code and the message of the gate that is closed, and whether
+// the caller may publish past it.
+public sealed record PublishGate(bool Open, string? Code = null, string? Message = null, bool CanBypass = false);
 
 internal sealed class RelationConverterFactory : JsonConverterFactory
 {

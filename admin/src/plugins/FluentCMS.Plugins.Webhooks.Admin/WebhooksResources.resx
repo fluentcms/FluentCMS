@@ -429,6 +429,12 @@
   <data name="Webhooks.Event.content.schedule_cancelled" xml:space="preserve">
     <value>Schedule cancelled</value>
   </data>
+  <data name="Webhooks.Event.content.stage_changed" xml:space="preserve">
+    <value>Moved to another workflow stage</value>
+  </data>
+  <data name="Webhooks.Event.content.assigned" xml:space="preserve">
+    <value>Assigned in a workflow</value>
+  </data>
   <data name="Webhooks.Event.content.trashed" xml:space="preserve">
     <value>Moved to the trash</value>
   </data>

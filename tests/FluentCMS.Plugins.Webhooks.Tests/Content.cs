@@ -15,3 +15,11 @@ public sealed class Page : ContentItem
     [Text(MaxLength = 100), Required]
     public string Title { get; set; } = "";
 }
+
+// Its entries are shared by every site.
+[Collection("term", Scope = ContentScope.Global)]
+public sealed class Term : ContentItem
+{
+    [Text]
+    public string Name { get; set; } = "";
+}

@@ -17,6 +17,8 @@ internal static class WebhookEvents
             "content.version_restored",
             "content.scheduled",
             "content.schedule_cancelled",
+            "content.stage_changed",
+            "content.assigned",
             "content.trashed",
             "content.restored",
             "content.purged",

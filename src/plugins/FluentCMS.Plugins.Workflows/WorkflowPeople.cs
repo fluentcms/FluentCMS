@@ -60,7 +60,8 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
     public async Task<WorkflowAssignable> AssignableAsync(StagedEntry entry, SiteId site, string? search, CancellationToken cancellationToken)
     {
         var part = search?.Trim() ?? "";
-        List<DirectoryUser> able = [.. (await AbleAsync(entry, site, new Lookup(users, among: null, AssignableCandidates), cancellationToken))
+        var holders = new Lookup(users, among: null, AssignableCandidates);
+        List<DirectoryUser> able = [.. (await AbleAsync(entry, site, holders, cancellationToken))
             .Where(user => user.DisplayName.Contains(part, StringComparison.OrdinalIgnoreCase))
             .OrderBy(user => user.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(user => user.Id)];
         List<WorkflowUser> found = [];
@@ -73,7 +74,7 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
             }
         }
 
-        return new WorkflowAssignable(found, asked < able.Count);
+        return new WorkflowAssignable(found, asked < able.Count || holders.IsCut);
     }
 
     // The assignees of many entries, whose rows are of the stage given. The directory is asked once for each permission.
@@ -140,20 +141,28 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
         // Drops a submitter that is no admin user, or was deactivated.
         var active = (await users.FindAsync(told.Keys, cancellationToken)).Select(user => user.Id).ToHashSet();
         List<WorkflowNotice> notices = [.. told.Where(one => active.Contains(one.Key)).Select(one => new WorkflowNotice(one.Key, one.Value))];
-        if (assignees.Count == 0 && workflow.HasWayOut(taken.To))
+        if (assignees.Count == 0)
         {
-            var able = await AbleAsync(new StagedEntry(subject, workflow, taken.To), operation.Site, new Lookup(users, among: null, WaitingCandidates), cancellationToken);
-            notices.AddRange(able.Where(user => user.Id != actor && !told.ContainsKey(user.Id)).Take(MaxWaiting).Select(user => new WorkflowNotice(user.Id, NotificationKind.Waiting)));
+            notices.AddRange(await WaitingAsync(new StagedEntry(subject, workflow, taken.To), operation.Site, [actor, .. told.Keys], cancellationToken));
         }
 
         return notices;
     }
+
+    // Whom the move of an agent's draft into its stage is told to: those it now waits for, less the user of the agent.
+    public async Task<IReadOnlyList<WorkflowNotice>> OfAgentDraftAsync(Principal by, StagedEntry entry, SiteId site, CancellationToken cancellationToken) =>
+        await WaitingAsync(entry, site, [await PersonAsync(by.Kind, by.Id, cancellationToken)], cancellationToken);
 
     public async Task<IReadOnlyList<WorkflowNotice>> OfAssignmentAsync(Principal by, IEnumerable<Guid> added, CancellationToken cancellationToken)
     {
         var actor = await PersonAsync(by.Kind, by.Id, cancellationToken);
         return [.. added.Where(id => id != actor).Select(id => new WorkflowNotice(id, NotificationKind.Assigned))];
     }
+
+    // An entry that nobody is assigned to waits for whoever may take it further.
+    private async Task<IReadOnlyList<WorkflowNotice>> WaitingAsync(StagedEntry entry, SiteId site, HashSet<Guid> except, CancellationToken cancellationToken) =>
+        [.. (await AbleAsync(entry, site, new Lookup(users, among: null, WaitingCandidates), cancellationToken))
+            .Where(user => !except.Contains(user.Id)).Take(MaxWaiting).Select(user => new WorkflowNotice(user.Id, NotificationKind.Waiting))];
 
     // The users the lookup is about who may take the entry out of its stage.
     private async Task<IReadOnlyList<DirectoryUser>> AbleAsync(StagedEntry entry, SiteId site, Lookup lookup, CancellationToken cancellationToken)
@@ -230,6 +239,9 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
     private sealed class Lookup(IUserDirectory users, IReadOnlyCollection<Guid>? among, int limit)
     {
         public bool IsOfEveryone => among is null;
+
+        // Whether a permission has as many holders as were asked for, so that there may be more.
+        public bool IsCut => _found.Values.Any(holders => holders.Count >= limit);
 
         private readonly Dictionary<(string Permission, SiteId? Site, string? Locale), IReadOnlyList<DirectoryUser>> _found = [];
 

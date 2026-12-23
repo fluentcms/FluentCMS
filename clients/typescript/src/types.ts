@@ -14,6 +14,18 @@ export interface Entry {
   scheduledUnpublishAt?: string | null;
 }
 
+// Whether a draft may be published now, and when open is false why not: the code and the message of the gate that is closed,
+// and whether the caller may publish past it with bypassGate.
+export interface PublishGate {
+  open: boolean;
+  code?: string | null;
+  message?: string | null;
+  canBypass: boolean;
+}
+
+// An entry as getDraft reads it. A content type with a field of its own called publishGate has that field instead.
+export type Draft<T> = "publishGate" extends keyof T ? T : T & { publishGate?: PublishGate | null };
+
 export interface Reference<TType extends string = string> {
   id: string;
   type: TType;
