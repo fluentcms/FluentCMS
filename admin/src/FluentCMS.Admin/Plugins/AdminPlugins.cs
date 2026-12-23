@@ -32,6 +32,9 @@ internal sealed record PluginBulkAction(AdminPluginManifest Half, AdminManifestA
 // A field action of an admin half, as its manifest declares it.
 internal sealed record PluginFieldAction(AdminPluginManifest Half, AdminManifestFieldAction Declared);
 
+// An entry panel of an admin half, as its manifest declares it.
+internal sealed record PluginEntryPanel(AdminPluginManifest Half, AdminManifestEntryPanel Declared);
+
 // A dashboard widget of an admin half, as its manifest declares it, at its position in the manifest's list.
 internal sealed record PluginWidget(AdminPluginManifest Half, AdminManifestWidget Widget, int Position);
 
@@ -134,6 +137,14 @@ internal sealed class AdminPlugins(
         return loaded.Create(action.Declared.Type) as FieldActionBase
             ?? throw new InvalidOperationException($"{action.Declared.Type} does not derive from FieldActionBase.");
     }
+
+    // The entry panels of a content type the user may see, by the plugin's name and then in the order of its manifest.
+    public IReadOnlyList<PluginEntryPanel> EntryPanels(string contentType) =>
+    [
+        .. catalog.Halves.OrderBy(half => half.Name, StringComparer.Ordinal).SelectMany(half => half.EntryPanels
+            .Where(panel => Shows(half, panel.Permission, panel.AllResources) && (panel.ContentTypes.Count == 0 || panel.ContentTypes.Contains(contentType, StringComparer.Ordinal)))
+            .Select(panel => new PluginEntryPanel(half, panel))),
+    ];
 
     // The class of a contribution, by the full name its manifest gives, once its half is loaded. Call it only for what Shows
     // allows; it throws for a half whose plugin is disabled or that failed to load. The app's partial trimming keeps the

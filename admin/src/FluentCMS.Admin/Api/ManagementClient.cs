@@ -168,10 +168,10 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
     }
 
     // In the site and locale of the read, as a save. Unpublish takes no If-Match.
-    public async Task<PublishedRead> PublishEntryAsync(string type, Guid id, EntryRead basedOn, CancellationToken cancellationToken)
+    public async Task<PublishedRead> PublishEntryAsync(string type, Guid id, EntryRead basedOn, bool bypassGate, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(basedOn);
-        var request = Pinned(HttpMethod.Post, $"{Entry(type, id)}/publish", basedOn.Site, basedOn.Locale, ifMatch: basedOn.IsNewLocale ? null : basedOn.EntityTag);
+        var request = Pinned(HttpMethod.Post, $"{Entry(type, id)}/publish{(bypassGate ? "?bypassGate=true" : "")}", basedOn.Site, basedOn.Locale, ifMatch: basedOn.IsNewLocale ? null : basedOn.EntityTag);
         var answer = await api.SendAsync(request, Json.PublishAnswer, cancellationToken);
         return new PublishedRead(new EntryRead(answer.Value.Entry, answer.EntityTag ?? $"\"{answer.Value.Entry.Version}\"", basedOn.Site, basedOn.Locale), answer.Value.Warnings);
     }
@@ -327,7 +327,7 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
     {
         ArgumentNullException.ThrowIfNull(fields);
         var body = new JsonObject();
-        foreach (var (name, value) in fields.Where(member => !ContentEntry.SystemMembers.Contains(member.Key)))
+        foreach (var (name, value) in fields.Where(member => !ContentEntry.IsSystemMember(member.Key, member.Value)))
         {
             body[name] = value?.DeepClone();
         }

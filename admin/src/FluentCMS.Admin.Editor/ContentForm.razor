@@ -10,7 +10,8 @@
    status of the locale and what the caller may do with the type, and the warnings of a publish. A result is a toast; a
    problem stays on the page. A field action's value for another locale moves the form there (A-17) and goes into that
    locale's draft once it has loaded. Its version history (A-28) is a side panel, whose restore the form runs as a status
-   action, and its preview (A-29) a pane beside the form or under it. *@
+   action, and its preview (A-29) a pane beside the form or under it. A closed publish gate disables publish and schedule with
+   its message, and the entry panels of the halves stand beside the versions (ADR 0014, section 10). *@
 @implements IUnsavedForm
 @implements IEntryForm
 @implements IAsyncDisposable
@@ -34,6 +35,7 @@
 @inject IStringLocalizer<EditorResources> L
 @inject IStringLocalizer<AdminResources> Admin
 @inject FieldActionOffers FieldOffers
+@inject AdminPlugins Plugins
 @inject FluentCMS.Admin.Configuration.AdminConfiguration Configuration
 @inject LeaveQuestion Leave
 
@@ -107,9 +109,13 @@
                     }
                     @if (MaySave)
                     {
-                        <FlButton class="fl-app-shell__repeated" Variant="@(MayPublish ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
+                        <FlButton class="fl-app-shell__repeated" Variant="@(MayPublish && !GateClosed ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
                     }
-                    @if (MayPublish && (MayUnpublish || MayDiscard))
+                    @if (MayPublish && GateClosed)
+                    {
+                        @ClosedPublish("entry-publish-menu")
+                    }
+                    else if (MayPublish && (MayUnpublish || MayDiscard))
                     {
                         <FlSplitButton id="entry-publish" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" ToggleLabel="@L["Content.Form.MorePublishing"]" ActionAttributes="PublishKeys"
                                        OnClick="@(() => PublishAsync(fromButton: true))">
@@ -158,6 +164,10 @@
                 else if (saveFailure is { } failure)
                 {
                     <div @ref="problemRegion" tabindex="-1">@Problem(failure)</div>
+                }
+                @if (GateClosed && MayPublish && !RefusedByGate)
+                {
+                    <FlAlert id="@GateId" Tone="FlTone.Info" Icon="FlIcons.Lock" Title="@L["Content.Form.Gate.Title"]" Actions="@GateActions"><span id="@GateReasonId">@GateText</span></FlAlert>
                 }
                 @if (warnings.Count > 0)
                 {
@@ -225,6 +235,14 @@
                     </div>
                     <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
                         @StatusCard()
+                        @if (read?.Entry is { } drafted)
+                        {
+                            foreach (var (at, item) in Plugins.EntryPanels(type!.Name).Index())
+                            {
+                                <EntryPanelTile @key="(item.Half.Name, item.Declared.Name, at, generation)" Half="@item.Half" Declared="@item.Declared" ContentType="@type" Entry="@drafted" ContentLocale="@(type.Localized ? ContentCode : null)"
+                                                Unsaved="@IsDirty" OnChanged="@PanelChangedIn(generation)" />
+                            }
+                        }
                         @if (MayShowHistory)
                         {
                             <EntryLastVersions Type="@Type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" Version="@read.Entry!.Version"
@@ -258,6 +276,10 @@
             @ConflictDialogs()
             @Confirmation(EntryAction.Discard, "Content.Form.Discard", danger: true)
             @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
+            @if (gate?.CanBypass == true)
+            {
+                @Confirmation(EntryAction.Bypass, "Content.Form.Bypass", danger: false)
+            }
             @if (MayTrash)
             {
                 <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@type!.TrashRetentionDays" Unsaved="@IsDirty" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
@@ -324,6 +346,9 @@
         Discard,
         Restore,
         Trash,
+
+        // Asked as a question only: it runs as a publish that goes past the closed gate.
+        Bypass,
     }
 
     // Where focus goes once an action is done: a shortcut leaves it, the control that ran is gone with the status it changed.
@@ -347,6 +372,9 @@
     private sealed record PendingValue(Guid Entry, string Field, string Locale, JsonNode? Value, string Action);
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> Empty = new Dictionary<string, IReadOnlyList<PluginFieldAction>>();
+
+    private const string GateClosedCode = "FCMS2413";
+    private const string GateNotAskedCode = "FCMS2414";
 
     private static readonly IReadOnlyDictionary<string, object> PublishKeys = new Dictionary<string, object> { ["aria-keyshortcuts"] = "Control+Shift+Enter" };
 
@@ -433,6 +461,16 @@
     private PendingValue? pending;
     private bool historyOpen;
 
+    // What a publish would meet, as the last read of the draft said it; no write answers it, so it is read again after one.
+    // Null for an entry not read yet, and from a server that says nothing of it, which is then not asked again.
+    private PublishGateInfo? gate;
+    private bool gateUntold;
+
+    // The last read of the shown entry behind the form, which a write or a later read overtakes, and whether a panel still
+    // waits for one.
+    private int rereads;
+    private bool panelWaits;
+
     // The version a restore makes the draft from, while it runs.
     private int restoring;
 
@@ -497,6 +535,20 @@
     // Each action is absent when the status or the caller's access leaves it nothing to do (spec 4.10). A published locale
     // with nothing unsaved has nothing to publish; only a published locale has a version to discard to or to withdraw.
     private bool MayPublish => access?.Publish == true && (NeedsSave ? MaySave : Status != EntryStatuses.Published);
+
+    // A closed gate is that of the draft as it is saved, so it also holds back a publish that would save first.
+    private bool GateClosed => gate is { Open: false };
+
+    // The refusal of a publish names the gate itself, and takes the place of the notice.
+    private bool RefusedByGate => saveFailure?.Problem?.Code == GateClosedCode;
+
+    private string GateId => IdOf("publish-gate");
+
+    // Publish is described by the reason itself: described by the notice, it would be by its title alone.
+    private string GateReasonId => IdOf("publish-gate-reason");
+
+    // The words of the plugin that closes the gate; the server's own, for a gate it could not ask, are the admin's to say.
+    private string? GateText => !GateClosed ? null : gate!.Code == GateNotAskedCode || string.IsNullOrWhiteSpace(gate.Message) ? L["Content.Form.Gate.NotAsked"] : gate.Message;
 
     private bool MayUnpublish => access?.Unpublish == true && entryId is not null && Status is EntryStatuses.Published or EntryStatuses.Modified;
 
@@ -723,6 +775,7 @@
         keptFields.Clear();
         (conflict, conflictOpen, comparing, locales) = (null, false, false, null);
         (compare, namedBy, historyOpen, lastSaved) = (null, null, false, null);
+        (gate, gateUntold, panelWaits) = (null, false, false);
         ClearErrors();
         try
         {
@@ -778,6 +831,7 @@
                 _ => CreatableDefaults(found),
             };
             baseline = fields.DeepClone().AsObject();
+            (gate, gateUntold) = (entry?.Entry?.PublishGate, entry?.Entry is { PublishGate: null });
             await RestoreDraftAsync(current);
             if (current == generation)
             {
@@ -1096,6 +1150,12 @@
 
     private async Task SaveAsync()
     {
+        await SaveDraftAsync();
+        AfterWrite();
+    }
+
+    private async Task SaveDraftAsync()
+    {
         await FlushEditorsAsync();
         if (Busy || type is null || !MaySave)
         {
@@ -1109,6 +1169,7 @@
         }
 
         saving = true;
+        rereads++;
         saveFailure = null;
         var current = generation;
         var draftKey = Key;
@@ -1202,10 +1263,25 @@
 
     // Required and requiredWhen are checked first, and nothing is sent while one is missing. Unsaved changes are saved, and
     // the publish sends the tag of that save, so it publishes exactly what the form showed.
-    private async Task PublishAsync(bool fromButton)
+    private Task PublishAsync(bool fromButton) => PublishAsync(fromButton ? FocusAfter.Button : FocusAfter.Shortcut, bypassGate: false);
+
+    private async Task PublishAsync(FocusAfter focus, bool bypassGate)
     {
         await FlushEditorsAsync();
-        if (Busy || type is null || !MayPublish || !CheckFields(publishing: true))
+        if (Busy || type is null || !MayPublish)
+        {
+            return;
+        }
+
+        // The button is disabled then, and the shortcut says why nothing happens.
+        if (GateClosed && !bypassGate)
+        {
+            Tell(L["Content.Form.Gate.Title"], FlTone.Info);
+            return;
+        }
+
+        focusAfterDialog = focus == FocusAfter.Dialog;
+        if (!CheckFields(publishing: true))
         {
             return;
         }
@@ -1214,14 +1290,20 @@
         var current = generation;
         if (NeedsSave)
         {
-            await SaveAsync();
-            if (current != generation || disposed || saveFailure is not null || entryId is null || read is null || read.IsNewLocale)
+            await SaveDraftAsync();
+            if (current != generation || disposed)
             {
+                return;
+            }
+
+            if (saveFailure is not null || entryId is null || read is null || read.IsNewLocale)
+            {
+                AfterWrite();
                 return;
             }
         }
 
-        await RunAsync(EntryAction.Publish, fromButton ? FocusAfter.Button : FocusAfter.Shortcut);
+        await RunAsync(EntryAction.Publish, focus, bypassGate);
     }
 
     // Discard drops the draft and unpublish withdraws the locale, so both ask first.
@@ -1238,7 +1320,118 @@
     {
         if (read?.Entry?.Id == entry.Id && read.Entry.Locale == entry.Locale)
         {
+            rereads++;
             read = read with { Entry = entry };
+            AfterWrite();
+        }
+    }
+
+    // After a write the entry is read again, behind the form, for the gate its answer does not tell and for a panel that asked
+    // meanwhile. Only a caller who may publish meets the gate.
+    private void AfterWrite()
+    {
+        if (!disposed && !Busy && state == FormState.Ready && read?.Entry is not null && (panelWaits || (access?.Publish == true && !gateUntold)))
+        {
+            _ = ReadAgainAsync();
+        }
+    }
+
+    // A panel of a half changed something of the entry (ADR 0014, section 10). One that raises it late, after the form loaded
+    // another entry or locale, changes nothing, and one that raises it while a write runs has its read after that.
+    private EventCallback PanelChangedIn(int at) => EventCallback.Factory.Create(this, () =>
+    {
+        if (at != generation || disposed)
+        {
+            return Task.CompletedTask;
+        }
+
+        panelWaits = true;
+        return Busy ? Task.CompletedTask : ReadAgainAsync();
+    });
+
+    private async Task ReadAgainAsync()
+    {
+        if (entryId is not { } id || read is not { } held)
+        {
+            return;
+        }
+
+        var (current, mine, forPanel) = (generation, ++rereads, panelWaits);
+        EntryRead? again = null;
+        var missing = false;
+        try
+        {
+            again = await Client.GetEntryAsync(Type, id, held.Locale, CancellationToken.None);
+            missing = again.IsNewLocale;
+        }
+        catch (Exception exception) when (IsFailure(exception) || exception is InvalidOperationException)
+        {
+            missing = exception is ApiProblemException { Problem.Status: (int)HttpStatusCode.NotFound };
+        }
+
+        if (current != generation || mine != rereads || disposed)
+        {
+            return;
+        }
+
+        panelWaits = false;
+        if (again?.Entry is not null && again.Site == held.Site && again.Locale == held.Locale)
+        {
+            TakeAgain(again, forPanel);
+        }
+        else if (forPanel && missing && !IsDirty)
+        {
+            await LoadAsync();
+        }
+        else if (forPanel)
+        {
+            Tell(L["Content.Form.NotReadAgain"], FlTone.Warning);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // The status, the schedules and the gate are those of the read. A newer version, which a panel may have made, is taken
+    // whole by a form with nothing unsaved; a form with unsaved changes keeps them and the version they were made on, so its
+    // next save asks which values to keep. A newer version that no panel asked for is left to that question too.
+    private void TakeAgain(EntryRead again, bool forPanel)
+    {
+        var (held, now) = (read!, again.Entry!);
+        if (now.Version != held.Entry!.Version)
+        {
+            if (!forPanel || conflict is not null)
+            {
+                return;
+            }
+
+            if (IsDirty)
+            {
+                read = held with { Entry = now with { Version = held.Entry.Version, Fields = held.Entry.Fields } };
+                Tell(L["Content.Form.ChangedElsewhere"], FlTone.Info);
+            }
+            else
+            {
+                Rebase(again, now.Fields.DeepClone().AsObject());
+                warnings = [];
+
+                // The editors start again from the values read, as after a copy.
+                copies++;
+            }
+        }
+        else
+        {
+            read = held with { Entry = now with { Fields = held.Entry.Fields } };
+        }
+
+        (gate, gateUntold) = (now.PublishGate, now.PublishGate is null);
+        if (!GateClosed && RefusedByGate)
+        {
+            saveFailure = null;
+        }
+
+        if (confirming == EntryAction.Bypass && gate?.CanBypass != true)
+        {
+            confirming = null;
         }
     }
 
@@ -1286,7 +1479,7 @@
     private async Task ConfirmAsync(EntryAction action)
     {
         confirming = null;
-        await RunAsync(action, FocusAfter.Dialog);
+        await (action == EntryAction.Bypass ? PublishAsync(FocusAfter.Dialog, bypassGate: true) : RunAsync(action, FocusAfter.Dialog));
     }
 
     // The panel asked first, naming the version and that unsaved changes go; a 412 is shown as for discard.
@@ -1313,7 +1506,7 @@
 
     // The form goes on with the entry as the answer has it, with its new tag. A discard drops the unsaved changes with the
     // draft; after a publish or unpublish, changes typed meanwhile stay unsaved.
-    private async Task RunAsync(EntryAction action, FocusAfter focus)
+    private async Task RunAsync(EntryAction action, FocusAfter focus, bool bypassGate = false)
     {
         if (Busy || entryId is not { } id || read is not { } basedOn)
         {
@@ -1321,6 +1514,7 @@
         }
 
         running = action;
+        rereads++;
         (saveFailure, warnings, conflict) = (null, [], null);
         (fieldErrors, formErrors) = (new(StringComparer.Ordinal), []);
         var current = generation;
@@ -1331,7 +1525,7 @@
             switch (action)
             {
                 case EntryAction.Publish:
-                    (answer, found) = await Client.PublishEntryAsync(Type, id, basedOn, CancellationToken.None);
+                    (answer, found) = await Client.PublishEntryAsync(Type, id, basedOn, bypassGate, CancellationToken.None);
                     break;
                 case EntryAction.Unpublish:
                     answer = await Client.UnpublishEntryAsync(Type, id, basedOn, CancellationToken.None);
@@ -1398,6 +1592,11 @@
             running = null;
             focusAfterDialog = focusProblem && focus == FocusAfter.Dialog;
         }
+
+        if (current == generation)
+        {
+            AfterWrite();
+        }
     }
 
     private string NotDone(EntryAction action) => action switch
@@ -1453,6 +1652,10 @@
         else
         {
             saveFailure = new SaveFailure(SaveFailureKind.Problem, problem, action);
+            if (RefusedByGate && !gateUntold)
+            {
+                gate = new PublishGateInfo { Code = problem.Errors.Count > 0 ? problem.Errors[0].Code : null, Message = problem.Detail };
+            }
         }
 
         focusProblem = true;
@@ -1561,6 +1764,7 @@
         if (kept.Count == 0)
         {
             await DropChangesAsync();
+            AfterWrite();
             Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.NothingToSave"], FlTone.Info);
         }
         else
@@ -1603,6 +1807,7 @@
         var reopened = conflictReopened;
         Rebase(open.Current, open.Current.Entry!.Fields.DeepClone().AsObject());
         await DropChangesAsync();
+        AfterWrite();
         Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.TookTheirs"], FlTone.Info);
         await FocusAfterConflictAsync(reopened);
     }
@@ -1879,9 +2084,31 @@
                     </Actions>
                 </FlAlert>
                 break;
+            case SaveFailureKind.Problem when RefusedByGate:
+                <FlAlert id="@GateId" Tone="FlTone.Danger" Assertive Title="@failure.Problem?.Title" Actions="@GateActions"><span id="@GateReasonId">@failure.Problem?.Detail</span></FlAlert>
+                break;
             default:
                 <FlAlert Tone="FlTone.Danger" Assertive Title="@(failure.Problem?.Title ?? NotDone(failure.Action))">@failure.Problem?.Detail</FlAlert>
                 break;
+        }
+    };
+
+    // "Publish without review" for a caller who may go past the closed gate, and another try for a gate that was not asked.
+    private RenderFragment? GateActions => gate switch
+    {
+        { Open: false, CanBypass: true } => @<FlButton Size="FlSize.Small" aria-haspopup="dialog" OnClick="@(() => Ask(EntryAction.Bypass))">@L["Content.Form.Bypass"]</FlButton>,
+        { Open: false, Code: GateNotAskedCode } => @<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="AfterWrite">@Admin["Shell.Start.TryAgain"]</FlButton>,
+        _ => null,
+    };
+
+    // Publish while the gate is closed: disabled, described by the notice that says why, with what its menu holds beside it.
+    private RenderFragment ClosedPublish(string menu) => __builder =>
+    {
+        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" Disabled aria-describedby="@GateReasonId">@L["Content.Form.Publish"]</FlButton>
+        @if (MayUnpublish || MayDiscard)
+        {
+            <FlButton IconOnly Icon="FlIcons.ChevronDown" Label="@L["Content.Form.MorePublishing"]" popovertarget="@menu" aria-haspopup="menu" />
+            <FlMenu id="@menu" Label="@L["Content.Form.MorePublishing"]" Align="FlAlign.End">@StatusItems()</FlMenu>
         }
     };
 
@@ -1910,7 +2137,7 @@
     private RenderFragment StatusCard() => __builder =>
     {
         <EntryStatusCard Type="@(type!)" Entry="@read?.Entry" EntryId="@entryId" Site="@site" Locale="@locale" LocaleCode="@ContentCode" Locales="@locales"
-                         Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
+                         Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" ClosedGate="@GateText" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
                          OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
     };
 
@@ -2009,7 +2236,7 @@
     private string ConfirmationText(EntryAction action, string key) =>
         action == EntryAction.Unpublish && type?.Localized == true && (read?.Entry?.Locale ?? locale) is { Length: > 0 } named
             ? L["Content.Form.Unpublish.LocaleText", named]
-            : L[$"{key}.Text"];
+            : action == EntryAction.Bypass ? L[$"{key}.Text", GateText ?? ""] : L[$"{key}.Text"];
 
     // Your values beside the saved ones, then, field by field, a choice of the two.
     private RenderFragment ConflictDialogs() => __builder =>
@@ -2204,6 +2431,11 @@
             running = null;
             focusAfterDialog = focusProblem;
         }
+
+        if (current == generation && panelWaits)
+        {
+            AfterWrite();
+        }
     }
 
     // The last item of "More entry actions" (admin/design/entry.html#entry-menu).
@@ -2243,7 +2475,7 @@
 
     private void RefreshPanelFoot()
     {
-        object shownNow = (MaySave, MayPublish, MayUnpublish, MayDiscard, Status, Busy);
+        object shownNow = (MaySave, MayPublish, GateClosed, MayUnpublish, MayDiscard, Status, Busy);
         if (Panel is { } panel && !shownNow.Equals(panelFootShown))
         {
             panelFootShown = shownNow;
@@ -2260,9 +2492,13 @@
 
         if (MaySave)
         {
-            <FlButton Variant="@(MayPublish ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
+            <FlButton Variant="@(MayPublish && !GateClosed ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
         }
-        if (MayPublish && (MayUnpublish || MayDiscard))
+        if (MayPublish && GateClosed)
+        {
+            @ClosedPublish($"{panel.PanelId}-publish-menu")
+        }
+        else if (MayPublish && (MayUnpublish || MayDiscard))
         {
             <FlSplitButton id="@($"{panel.PanelId}-publish")" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" ToggleLabel="@L["Content.Form.MorePublishing"]"
                            OnClick="@(() => PublishAsync(fromButton: true))">

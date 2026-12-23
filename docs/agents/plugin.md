@@ -62,7 +62,7 @@ Add a test for each to `tests/Acme.Reviews.Tests/ReviewsPluginTests.cs`, which s
 - A component reaches the half's services with `IAdminPluginServices.ProviderOf(GetType())`, as `ReviewsPage.razor` does, and draws itself with the `Fl*` components of `FluentCMS.Components`.
 - A record the half reads from the server half is declared in the half, with source-generated JSON, as in `ReviewsApi.cs`.
 
-[Writing an admin half](../admin-plugins.md) has every kind of contribution, such as field editors, list cells, actions and widgets.
+[Writing an admin half](../admin-plugins.md) has every kind of contribution, such as field editors, list cells, actions, entry panels and widgets.
 
 ## 5. Run it in a host
 

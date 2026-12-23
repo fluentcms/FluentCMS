@@ -26,6 +26,7 @@ public sealed class CarelessMenuItem;
 
 [BulkAction("careless", AllResources = true)]
 [FieldAction("careless", AllResources = true, FieldsFrom = "../ai/fields#fields")]
+[EntryPanel("careless", AllResources = true)]
 [AdminService(typeof(IDisposable))]
 public sealed class CarelessAction;
 

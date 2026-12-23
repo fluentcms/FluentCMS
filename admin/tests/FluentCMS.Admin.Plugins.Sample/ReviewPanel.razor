@@ -1,0 +1,29 @@
+@attribute [EntryPanel("review", ContentTypes = ["review", "note"], Permission = "reviews.notes.manage")]
+@using Microsoft.Extensions.DependencyInjection
+@inherits EntryPanelBase
+@inject IAdminPluginServices Plugins
+
+@* The panel is about the saved draft, so with unsaved changes it says so and waits for the save. *@
+<FlCard Title="Review">
+    <ChildContent>
+        <p>@(approved == Version ? $"Version {Version} is approved." : $"Version {Version} waits for a review.")</p>
+        @if (HasUnsavedChanges)
+        {
+            <p>Save your changes to have them reviewed.</p>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton Size="FlSize.Small" Disabled="@HasUnsavedChanges" OnClick="ApproveAsync">Approve</FlButton>
+    </Footer>
+</FlCard>
+
+@code {
+    private int? approved;
+
+    private async Task ApproveAsync()
+    {
+        Plugins.ProviderOf(GetType()).GetRequiredService<ReviewsApi>().Approved++;
+        approved = Version;
+        await Changed.InvokeAsync();
+    }
+}

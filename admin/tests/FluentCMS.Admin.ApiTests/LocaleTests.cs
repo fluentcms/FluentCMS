@@ -29,7 +29,7 @@ public sealed class LocaleTests
         var copy = source.Entry!.Fields.DeepClone().AsObject();
         copy["title"] = "Écrit en français";
         var added = await client.Client.SaveEntryAsync("article", id, copy, french, Token);
-        var published = await client.Client.PublishEntryAsync("article", id, added, Token);
+        var published = await client.Client.PublishEntryAsync("article", id, added, bypassGate: false, Token);
         var after = await client.Client.GetEntryLocalesAsync("article", id, null, Token);
         var statuses = await client.Client.ListEntriesAsync("article", ListView.StatusQuery("fr", [id]), Token);
 

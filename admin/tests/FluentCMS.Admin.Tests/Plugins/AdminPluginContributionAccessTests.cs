@@ -11,7 +11,7 @@ using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Plugins;
 
-// AdminPlugins.Shows for a widget, a bulk action, a field action and a settings page: a grant limited to resources shows
+// AdminPlugins.Shows for a widget, a bulk action, a field action, an entry panel and a settings page: a grant limited to resources shows
 // a contribution that asks for some resources at least, and not one that sets AllResources, which a grant without a limit
 // shows.
 public sealed class AdminPluginContributionAccessTests : AdminTestContext
@@ -64,6 +64,15 @@ public sealed class AdminPluginContributionAccessTests : AdminTestContext
         Ready(held, Half() with { FieldActions = [new AdminManifestFieldAction { Type = Sample + "ShoutAction", Name = "shout", Permission = Permission, AllResources = allResources }] });
 
         Plugins.FieldActions("text").Count.ShouldBe(shown ? 1 : 0);
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void AnEntryPanelShowsAsItsPermissionAndAllResourcesAsk(Held held, bool allResources, bool shown)
+    {
+        Ready(held, Half() with { EntryPanels = [new AdminManifestEntryPanel { Type = Sample + "ReviewPanel", Name = "review", Permission = Permission, AllResources = allResources }] });
+
+        Plugins.EntryPanels("review").Count.ShouldBe(shown ? 1 : 0);
     }
 
     // The settings area asks Shows of the area's permission with the page's AllResources (SettingsArea.HalfPage).

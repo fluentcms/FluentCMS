@@ -72,6 +72,26 @@ public sealed class EntryPanelTests : ContentFormTestContext
         FootSave(app).ShouldBeSameAs(before);
     }
 
+    // The gate's notice is in the panel, whose foot has a disabled Publish it describes, and the way past it asks there too.
+    [Fact]
+    public void AClosedGateDisablesPublishAtTheFootAndIsPassedFromThePanel()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.Gate(id, "Two reviews are missing.", canBypass: true);
+        var app = Open("Hello");
+
+        FootButtons(app).ShouldBe(["Save", "Publish"]);
+        var publish = FootButton(app, "Publish");
+        publish.HasAttribute("disabled").ShouldBeTrue();
+        app.Find($"dialog#entry-panel [id='{publish.GetAttribute("aria-describedby")}']").TextContent.ShouldContain("Two reviews are missing.");
+
+        app.FindAll("dialog#entry-panel .fl-alert__actions button").Single(button => button.TextContent.Trim() == "Publish without review").Click();
+        Answer(app, "Publish without review?", "Publish without review");
+
+        app.WaitForAssertion(() => Content.Status(id).ShouldBe("published"));
+        Content.Writes.ShouldHaveSingleItem().Query.ShouldBe("?bypassGate=true");
+    }
+
     [Fact]
     public void ClosingWithUnsavedChangesAsksFirst()
     {
