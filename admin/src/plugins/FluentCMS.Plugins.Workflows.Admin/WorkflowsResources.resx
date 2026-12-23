@@ -148,7 +148,7 @@
     <value>You may decide too.</value>
   </data>
   <data name="Workflows.Panel.SecondPerson" xml:space="preserve">
-    <value>“{0}” needs a second person</value>
+    <value>{0} needs a second person</value>
   </data>
   <data name="Workflows.Panel.SecondPersonText" xml:space="preserve">
     <value>You wrote this version or moved it to this stage, so somebody else takes that step.</value>

@@ -11,7 +11,7 @@
 
 @if (hasStep || failed)
 {
-    <FlCard Title="@L["Workflows.Widget.Title"]" aria-busy="@(IsLoading ? "true" : null)" Status="@(mine.Items is null || failed ? null : Count)" Footer="@(IsLoading || failed ? null : Queue)">
+    <FlCard Title="@L["Workflows.Widget.Title"]" aria-busy="@(IsLoading ? "true" : null)" Actions="@(mine.Items is null || failed ? null : Count)" Footer="@Queue">
         @if (failed)
         {
             <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Widget.Failed"]">
@@ -21,7 +21,8 @@
         }
         else if (mine.Items is null)
         {
-            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin="true" />@L["Workflows.Widget.Loading"]</p>
+            <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+            <span class="fl-visually-hidden" role="status">@L["Workflows.Widget.Loading"]</span>
         }
         else if (mine.Items.Count > 0)
         {

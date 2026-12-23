@@ -26,6 +26,7 @@ public sealed class WorkflowsTests
         var json = WorkflowsJsonContext.Default;
 
         Check(json.ItemListWorkflowInfo, "workflows");
+        Check(json.ItemListWorkflowDefinition, "workflows/definitions");
         Check(json.EntryWorkflow, Entry);
         Check(json.EntryWorkflow, Entry + "/transitions/{transition}", "post");
         Check(json.EntryWorkflow, Entry + "/assignees", "put");

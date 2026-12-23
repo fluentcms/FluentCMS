@@ -16,7 +16,7 @@
                 <p class="admin-text" id="workflow-step-text">@Sentence.Of(L[IsBack ? "Workflows.Step.MovesBack" : "Workflows.Step.Moves"], Entry, From, Sentence.Strong(To))</p>
                 <FlField Label="@L["Workflows.Step.Comment"]" Required="@step.CommentRequired" Error="@problem?.Comment"
                          Help="@(IsBack ? L["Workflows.Step.BackHelp"] : L["Workflows.Step.CommentHelp"])">
-                    <FlTextArea @ref="commentBox" id="workflow-step-comment" Rows="3" AutoGrow MaxLength="2000" UpdateOnInput Value="@comment" ValueExpression="@(() => comment)"
+                    <FlTextArea @ref="commentBox" id="workflow-step-comment" autofocus Rows="3" AutoGrow MaxLength="2000" UpdateOnInput Value="@comment" ValueExpression="@(() => comment)"
                                 ValueChanged="@(text => { comment = text; problem = problem is null ? null : problem with { Comment = null }; })" />
                 </FlField>
                 <ReviewPeople @key="opened" Id="workflow-step-people" Entry="@Address" Transition="@step.Name" ValueChanged="@(chosen => { people = chosen; problem = problem is null ? null : problem with { People = null }; })"

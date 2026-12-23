@@ -173,7 +173,7 @@ Host code does the same through `IWorkflowService`, which checks the caller of t
 
 `FluentCMS.Plugins.Workflows.Admin` is the admin half of the plugin, which the admin of the reference host and of the templates has. In a site where the plugin is enabled it adds:
 
-- the panel "Review" beside the form of an entry whose type uses a workflow: the stage, what the entry waits for, the transitions the user may take, the assignees and the history;
+- the panel "Review" beside the form of an entry whose type uses a workflow: the stage, what the entry waits for, the transitions the user may take, the assignees and the history. It is the first card beside the form, and where the cards go under the form a row under the header says what the entry waits for and leads to it;
 - the page "Review queue" (`/admin/workflows`): the queue with its filters, the notifications, and the user's choice to get them by email;
 - the widget "My reviews" on the home page: the entries assigned to the user;
 - the settings page of the area `workflows`: the workflow of each type and the email, for the site and for the instance, and the workflows of the host with their stages, transitions and permissions.
