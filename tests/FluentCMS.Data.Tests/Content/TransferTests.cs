@@ -611,6 +611,24 @@ public sealed class TransferTests : IDisposable
         narrower.Read(context => context.Set<SettingRow>().Count()).ShouldBe(0);
     }
 
+    // The states of a package are kept: an import publishes what was published, whatever a gate of the target says.
+    [Fact]
+    public async Task AnImportAsksNoPublishGate()
+    {
+        var source = Source(NoteSchema(maxLength: null));
+        var note = IdOf(await CreateAsSystemAsync(source, "note", new ContentDocument { ["title"] = "One" }));
+        await PublishAsync(source, "note", note, null);
+        var gate = new GateState();
+        gate.Close();
+        var target = Target(NoteSchema(maxLength: null), cms => cms.Services.AddSingleton(gate).AddScoped<IPublishGate, TestGate>());
+
+        var result = await ImportAsync(target, await ExportAsync(source));
+
+        result.Total.Errors.ShouldBe(0);
+        target.Read(context => context.Documents.Single()).Status.ShouldBe(EntryStatus.Published);
+        gate.Asked.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task APackageWithFewerTypesAndFieldsThanTheInstanceIsTaken()
     {

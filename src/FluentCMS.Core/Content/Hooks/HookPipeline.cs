@@ -5,6 +5,7 @@ using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Telemetry;
 using FluentCMS.Hooks;
+using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -121,7 +122,7 @@ public sealed class HookPipeline(IServiceProvider services)
 
             first = false;
 
-            await InvokeWithinTimeoutAsync(hook, kind, type, session, mutable, cancellationToken);
+            await InvokeWithinTimeoutAsync(kind.ToString(), hook.ImplementationType, type.Name, token => hook.InvokeAsync(session, mutable, token).AsTask(), cancellationToken);
         }
 
         // A write nested in the last hook may have left one running, whatever that hook made of the failure.
@@ -129,16 +130,26 @@ public sealed class HookPipeline(IServiceProvider services)
         return true;
     }
 
-    private async Task InvokeWithinTimeoutAsync(BoundHook hook, HookKind kind, SchemaType type, Session session, bool mutable, CancellationToken cancellationToken)
+    // A publish gate runs under the rules of a hook: its time, its thread and the mark of one left running.
+    internal async Task<PublishGateResult> AskAsync(IPublishGate gate, PublishGateContext context, CancellationToken cancellationToken)
+    {
+        _guard.ThrowIfLeftRunning();
+        PublishGateResult? result = null;
+        await InvokeWithinTimeoutAsync("PublishGate", gate.GetType(), context.Type, async token => result = await gate.CheckAsync(context, token), cancellationToken);
+        _guard.ThrowIfLeftRunning();
+        return result ?? throw new InvalidOperationException($"The publish gate {gate.GetType()} answered null.");
+    }
+
+    private async Task InvokeWithinTimeoutAsync(string kind, Type implementation, string type, Func<CancellationToken, Task> invoke, CancellationToken cancellationToken)
     {
         using var timeout = new CancellationTokenSource(_options.HookTimeout, _time);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         var token = stop.Token;
-        var name = hook.ImplementationType.FullName ?? hook.ImplementationType.Name;
+        var name = implementation.FullName ?? implementation.Name;
         var started = _time.GetTimestamp();
 
         // The token is also the work item's: a hook whose caller left before the pool got to it does not start.
-        var running = Task.Run(() => hook.InvokeAsync(session, mutable, token).AsTask(), token);
+        var running = Task.Run(() => invoke(token), token);
         var timedOut = false;
         try
         {
@@ -151,7 +162,7 @@ public sealed class HookPipeline(IServiceProvider services)
         {
             timedOut = true;
             _guard.MarkLeftRunning(name);
-            ContentLog.HookTimedOut(_logger, kind, name, type.Name, _options.HookTimeout);
+            ContentLog.HookTimedOut(_logger, kind, name, type, _options.HookTimeout);
             throw new HookRejectedException(ContentErrorCodes.HookTimedOut, $"The {kind} hook {name} did not end within {_options.HookTimeout}; the write was refused and nothing of it was saved.");
         }
         finally
@@ -162,7 +173,7 @@ public sealed class HookPipeline(IServiceProvider services)
                 _guard.MarkLeftRunning(name);
                 if (!timedOut)
                 {
-                    ContentLog.HookLeftByCaller(_logger, kind, name, type.Name);
+                    ContentLog.HookLeftByCaller(_logger, kind, name, type);
                 }
             }
 
@@ -175,7 +186,7 @@ public sealed class HookPipeline(IServiceProvider services)
             var elapsed = _time.GetElapsedTime(started);
             if (elapsed >= _options.SlowHookThreshold && elapsed < _options.HookTimeout)
             {
-                ContentLog.SlowHook(_logger, kind, name, type.Name, elapsed);
+                ContentLog.SlowHook(_logger, kind, name, type, elapsed);
             }
         }
     }

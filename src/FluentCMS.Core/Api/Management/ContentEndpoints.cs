@@ -63,7 +63,7 @@ internal static class ContentEndpoints
             .Describe(new("delete", "Moves an entry to the trash") { Response = ContentPayload.None, Status = StatusCodes.Status204NoContent });
 
         content.MapPost("/{id}/publish", PublishAsync)
-            .Describe(new("publish", "Publishes the draft") { Response = ContentPayload.Published, IfMatch = ContentPrecondition.Optional });
+            .Describe(new("publish", "Publishes the draft") { Query = ContentParameters.BypassGate, Response = ContentPayload.Published, IfMatch = ContentPrecondition.Optional });
         content.MapPost("/{id}/unpublish", UnpublishAsync)
             .Describe(new("unpublish", "Withdraws the published version"));
         content.MapPost("/{id}/discard", DiscardAsync)
@@ -90,12 +90,19 @@ internal static class ContentEndpoints
         ReadAsync(httpContext, type, async () =>
             Results.Json(ContentJson.List(await content.QueryAsync(type, Query(httpContext, single: false), httpContext.RequestAborted))));
 
-    private static Task<IResult> GetAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content) =>
+    // A draft read says whether its publish would be let through; a list does not, which would ask for every entry, and nor does
+    // a read that names its fields, which answers those alone.
+    private static Task<IResult> GetAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content, [FromServices] ContentService core) =>
         ReadAsync(httpContext, type, async () =>
         {
             var options = RequestQuery.Options(Query(httpContext, single: true));
             var entryId = EntryId(id);
             var entry = await content.GetAsync(type, entryId, options, httpContext.RequestAborted) ?? throw new EntryNotFoundException(type, entryId);
+            if (options is { Status: QueryStatus.Draft, Select.Count: 0 } && await core.ReadPublishGateAsync(type, entryId, options.Locale, httpContext.RequestAborted) is { } gate)
+            {
+                entry[ContentService.PublishGateKey] = gate;
+            }
+
             return Entry(httpContext, entry, versioned: options.Status == QueryStatus.Draft);
         });
 
@@ -170,10 +177,12 @@ internal static class ContentEndpoints
         WriteAsync(httpContext, type, async () =>
         {
             var entryId = EntryId(id);
-            var result = await content.PublishAsync(type, entryId, new LocaleWriteOptions { ExpectedVersion = IfMatch.Optional(httpContext.Request) }, httpContext.RequestAborted);
+            var options = new PublishOptions { ExpectedVersion = IfMatch.Optional(httpContext.Request), BypassGate = ContentRequests.BypassGate(httpContext.Request) };
+            var result = await content.PublishAsync(type, entryId, options, httpContext.RequestAborted);
             SetETag(httpContext, result.Entry);
             return Results.Json(ManagementJson.Published(result));
-        });
+        },
+        bypassGate: true);
 
     private static Task<IResult> UnpublishAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content) =>
         WriteAsync(httpContext, type, async () =>
@@ -304,13 +313,13 @@ internal static class ContentEndpoints
 
     // A bulk request checks its own parameters, since it takes a filter. Delete, restore and purge act on every locale.
     // A create and a bulk request take an Idempotency-Key, once the request itself is known to be well formed. A full
-    // update also takes fallback, how its values were read.
-    private static Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false, bool fallback = false, Func<StoredResponse, Task<IResult>>? replay = null)
+    // update also takes fallback, how its values were read, and a publish bypassGate.
+    private static Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false, bool fallback = false, bool bypassGate = false, Func<StoredResponse, Task<IResult>>? replay = null)
     {
         TypeAccess.EnsureKnown(httpContext, type);
         if (!bulk)
         {
-            ContentRequests.OnlyParameters(httpContext.Request, filter: false, fallback);
+            ContentRequests.OnlyParameters(httpContext.Request, filter: false, fallback, bypassGate: bypassGate);
         }
 
         if (oneLocale)

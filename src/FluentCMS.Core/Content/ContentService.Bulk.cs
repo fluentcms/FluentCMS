@@ -5,6 +5,7 @@ using FluentCMS.Core.Content.Hooks;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Hooks;
 using FluentCMS.Localization;
+using FluentCMS.Publishing;
 
 namespace FluentCMS.Core.Content;
 
@@ -104,7 +105,7 @@ internal sealed partial class ContentService
             case BulkOperation.Update:
                 return Succeeded(step, await PatchAsync(type, id, step.Values ?? ContentCopy.Of(request.Patch!), step.ExpectedVersion!.Value, cancellationToken));
             case BulkOperation.Publish:
-                var published = await PublishAsync(type, id, request.Locale, step.ExpectedVersion, cancellationToken);
+                var published = await PublishAsync(type, id, new PublishOptions { Locale = request.Locale, ExpectedVersion = step.ExpectedVersion, BypassGate = request.BypassGate }, PublishGateOperation.Bulk, cancellationToken);
                 return Succeeded(step, published.Entry) with { Warnings = published.Warnings };
             case BulkOperation.Unpublish:
                 return Succeeded(step, await UnpublishAsync(type, id, request.Locale, cancellationToken));
@@ -129,6 +130,7 @@ internal sealed partial class ContentService
             Errors = validation.Errors,
         },
         HookRejectedException rejected => new BulkProblem(rejected.Code, rejected.Message),
+        PublishGateClosedException closed => new BulkProblem(ContentErrorCodes.PublishGateClosed, closed.Message) { Errors = [new ValidationError("", closed.GateCode, closed.Message)] },
         EntryBusyException busy => new BulkProblem(ContentErrorCodes.EntryBusy, busy.Message),
         _ => null,
     };
@@ -245,6 +247,11 @@ internal sealed partial class ContentService
             {
                 Refuse("locale", "Only a bulk publish or unpublish takes a locale.");
             }
+        }
+
+        if (request.BypassGate && operation != BulkOperation.Publish)
+        {
+            Refuse("bypassGate", "Only a bulk publish bypasses a publish gate.");
         }
 
         if (request.Items is { } items)

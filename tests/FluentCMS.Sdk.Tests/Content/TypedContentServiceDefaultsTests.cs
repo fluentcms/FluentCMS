@@ -61,6 +61,38 @@ public sealed class TypedContentServiceDefaultsTests
         }
     }
 
+    // A service written before the overload publishes through the call it has, and never drops a bypass in silence.
+    [Fact]
+    public async Task APublishWithOptionsGoesThroughTheShippedOverloadAndRefusesABypass()
+    {
+        var service = new ShippedService();
+        IContentService<Post> posts = service;
+        var shipped = new ShippedDocuments();
+        IContentService documents = shipped;
+        var token = TestContext.Current.CancellationToken;
+
+        await posts.PublishAsync(Id, new PublishOptions { Locale = "fr", ExpectedVersion = 3 }, token);
+        await documents.PublishAsync("post", Id, new PublishOptions { Locale = "fr", ExpectedVersion = 3 }, token);
+
+        service.Published.ShouldBe(new LocaleWriteOptions { Locale = "fr", ExpectedVersion = 3 });
+        shipped.Published.ShouldBe(service.Published);
+        await Should.ThrowAsync<NotSupportedException>(async () => await posts.PublishAsync(Id, new PublishOptions { BypassGate = true }, token));
+        await Should.ThrowAsync<NotSupportedException>(async () => await documents.PublishAsync("post", Id, new PublishOptions { BypassGate = true }, token));
+    }
+
+    // Calls that compiled before the overload was added still mean the shipped one.
+    [Fact]
+    public async Task APublishWithoutOptionsIsTheShippedOverload()
+    {
+        var service = new ShippedService();
+        IContentService<Post> posts = service;
+
+        await posts.PublishAsync(Id, null, TestContext.Current.CancellationToken);
+        await posts.PublishAsync(Id, new() { Locale = "fr" }, TestContext.Current.CancellationToken);
+
+        service.Calls.ShouldBe(2);
+    }
+
     public sealed class Post : ContentItem;
 
     public class Recorder : DispatchProxy
@@ -84,7 +116,7 @@ public sealed class TypedContentServiceDefaultsTests
         }
     }
 
-    private sealed class PostService(IContentService documents) : IContentService<Post>
+    private class PostService(IContentService documents) : IContentService<Post>
     {
         public string Type => "post";
 
@@ -104,7 +136,7 @@ public sealed class TypedContentServiceDefaultsTests
 
         public Task<PagedResult<Post>> QueryTrashAsync(ContentQuery query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<PublishResult<Post>> PublishAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public virtual Task<PublishResult<Post>> PublishAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<Post> UnpublishAsync(Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
@@ -113,5 +145,68 @@ public sealed class TypedContentServiceDefaultsTests
         public Task<Post?> GetVersionAsync(Guid id, int number, LocaleOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<Post> RestoreVersionAsync(Guid id, int number, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class ShippedService() : PostService(null!)
+    {
+        public LocaleWriteOptions? Published { get; private set; }
+
+        public int Calls { get; private set; }
+
+        public override Task<PublishResult<Post>> PublishAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            Published = options;
+            Calls++;
+            return Task.FromResult(new PublishResult<Post>(new Post(), []));
+        }
+    }
+
+    private sealed class ShippedDocuments : IContentService
+    {
+        public LocaleWriteOptions? Published { get; private set; }
+
+        public Task<ContentDocument?> GetAsync(string type, Guid id, GetOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<PagedResult<ContentDocument>> QueryAsync(string type, ContentQuery query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ContentDocument> CreateAsync(string type, ContentDocument entry, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, UpdateOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ContentDocument> PatchAsync(string type, Guid id, ContentDocument patch, int expectedVersion, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task DeleteAsync(string type, Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ContentDocument> RestoreAsync(string type, Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<PagedResult<ContentDocument>> QueryTrashAsync(string type, ContentQuery query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task PurgeAsync(string type, Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            Published = options;
+            return Task.FromResult(new PublishResult<ContentDocument>([], []));
+        }
+
+        public Task<ContentDocument> UnpublishAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ScheduleInfo> ScheduleAsync(string type, Guid id, ScheduleRequest request, LocaleOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task CancelScheduleAsync(string type, Guid id, ScheduleAction action, LocaleOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ContentDocument> DiscardDraftAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, int? limit = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ContentDocument?> GetVersionAsync(string type, Guid id, int number, LocaleOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<ContentDocument> RestoreVersionAsync(string type, Guid id, int number, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<VersionChange>> DiffAsync(string type, Guid id, int fromVersion, int toVersion, LocaleOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<long> CountAsync(string type, CountOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<BulkResult> BulkAsync(string type, BulkRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

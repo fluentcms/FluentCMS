@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentCMS.Core.Content;
 using FluentCMS.Events;
 using Microsoft.EntityFrameworkCore;
@@ -25,13 +26,14 @@ internal static class EntryEvents
             EntryChangeKind.DraftSaved => new EntryDraftSavedEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
             EntryChangeKind.Trashed => new EntryTrashedEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
             EntryChangeKind.Restored => new EntryRestoredEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
-            EntryChangeKind.Published => new EntryPublishedEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
+            EntryChangeKind.Published => new EntryPublishedEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source, GateBypassed = change.GateBypassed },
             EntryChangeKind.Unpublished => new EntryUnpublishedEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
             EntryChangeKind.DraftDiscarded => new EntryDraftDiscardedEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
             EntryChangeKind.VersionRestored => new EntryVersionRestoredEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
             EntryChangeKind.Purged => new EntryPurgedEvent(change.Type, change.Id, change.Locale, change.Version) { EventId = change.EventId, Source = source },
             EntryChangeKind.Scheduled => new EntryScheduledEvent(change.Type, change.Id, change.Locale, change.Version, change.ScheduleAt!.Value, change.ScheduleAction!) { EventId = change.EventId, Source = source },
             EntryChangeKind.ScheduleCancelled => new EntryScheduleCancelledEvent(change.Type, change.Id, change.Locale, change.Version, change.ScheduleAction!) { EventId = change.EventId, Source = source },
+            EntryChangeKind.PublishGateBypassed => new PublishGateBypassedEvent(change.Type, change.Id, change.Locale, change.Version, change.Gate!.Code!, change.Gate.BypassPermission, JsonNamingPolicy.CamelCase.ConvertName(change.GateOperation.ToString())) { EventId = change.EventId, Source = source },
             _ => throw new ArgumentOutOfRangeException(nameof(change), change.Kind, "No event is defined for this kind of change."),
         };
     }

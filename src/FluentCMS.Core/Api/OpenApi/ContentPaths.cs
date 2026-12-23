@@ -93,6 +93,11 @@ internal sealed class ContentPaths(SchemaModel schema, ContentSchemas schemas)
             parameters.Add(SharedComponents.ParameterRef("versions-limit"));
         }
 
+        if (described.Query == ContentParameters.BypassGate)
+        {
+            parameters.Add(SharedComponents.ParameterRef("bypass-gate"));
+        }
+
         if (list || described.Query == ContentParameters.Filter)
         {
             parameters.Add(SharedComponents.ParameterRef($"filter-{type.Name}"));
@@ -299,6 +304,7 @@ internal sealed class ContentPaths(SchemaModel schema, ContentSchemas schemas)
             },
             ["cap"] = new JsonObject { ["type"] = "integer", ["format"] = "int32", ["minimum"] = 1, ["description"] = "The most entries the filter may match." },
             ["patch"] = input.DeepClone(),
+            ["bypassGate"] = SharedComponents.Boolean("true publishes past a closed publish gate, as bypassGate of a publish. Only for publish."),
         },
         ["required"] = new JsonArray("operation"),
         ["additionalProperties"] = false,

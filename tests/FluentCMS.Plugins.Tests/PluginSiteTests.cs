@@ -128,6 +128,27 @@ public sealed class PluginSiteTests(PluginSiteFixture fixture) : IClassFixture<P
             .ShouldBe(["job in default"]);
     }
 
+    [Fact]
+    public async Task ThePublishGateOfADisabledPluginIsNotAskedInThatSite()
+    {
+        var host = fixture.Host;
+        var docs = await CreateSiteAsync(host);
+        await DisableAsync(host, docs);
+        var editor = await host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
+        int Asked() => fixture.Calls.All.Count(call => call == "sample.gate");
+
+        foreach (var (site, asked) in new[] { (docs, 0), (DefaultSite.Id, 1) })
+        {
+            var content = host.As(editor).In(new SiteId(site)).Content<Note>();
+            var note = await content.CreateAsync(new Note { Title = "gated" }, Token);
+            var before = Asked();
+
+            await content.PublishAsync(note.Id, cancellationToken: Token);
+
+            (Asked() - before).ShouldBe(asked);
+        }
+    }
+
     // Recorded while the plugin was on, a delivery is the plugin's: it waits without using an attempt, and goes once it is on again.
     [Fact]
     public async Task ADeliveryRecordedBeforeThePluginWasDisabledWaitsAndIsDeliveredOnceItIsEnabledAgain()

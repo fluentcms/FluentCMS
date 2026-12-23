@@ -2,6 +2,7 @@ using FluentCMS.Activity;
 using FluentCMS.Content;
 using FluentCMS.Hooks;
 using FluentCMS.Plugins;
+using FluentCMS.Publishing;
 using FluentCMS.Plugins.Sample;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,6 +48,7 @@ public sealed class SamplePlugin : IPlugin
         {
             calls.Add($"{plugin.Name}.services");
             plugin.Services.AddScoped<IBeforeCreateHook<ContentDocument>>(_ => new SampleHook(calls));
+            plugin.Services.AddScoped<IPublishGate>(_ => new SampleGate(calls));
         }
     }
 
@@ -79,5 +81,14 @@ public sealed class SampleHook(PluginCalls calls) : IBeforeCreateHook<ContentDoc
     {
         calls.Add("sample.hook");
         return ValueTask.CompletedTask;
+    }
+}
+
+public sealed class SampleGate(PluginCalls calls) : IPublishGate
+{
+    public ValueTask<PublishGateResult> CheckAsync(PublishGateContext context, CancellationToken cancellationToken)
+    {
+        calls.Add("sample.gate");
+        return ValueTask.FromResult(PublishGateResult.Open);
     }
 }

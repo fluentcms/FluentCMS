@@ -1,4 +1,5 @@
 using FluentCMS.Content;
+using FluentCMS.Publishing;
 using Microsoft.EntityFrameworkCore;
 
 namespace FluentCMS.Core.Content;
@@ -15,6 +16,7 @@ internal enum EntryChangeKind
     Purged,
     Scheduled,
     ScheduleCancelled,
+    PublishGateBypassed,
 }
 
 internal sealed record EntryChange(EntryChangeKind Kind, string Type, Guid Id, string Locale, int Version, OperationContext Operation)
@@ -26,6 +28,13 @@ internal sealed record EntryChange(EntryChangeKind Kind, string Type, Guid Id, s
     public string? ScheduleAction { get; init; }
 
     public DateTimeOffset? ScheduleAt { get; init; }
+
+    // Whether a publish went past a closed gate, and for the bypass itself the answer of the gate and what asked it.
+    public bool GateBypassed { get; init; }
+
+    public PublishGateResult? Gate { get; init; }
+
+    public PublishGateOperation GateOperation { get; init; }
 }
 
 // The seam for the event bus: the service tells it what changed once its transaction has committed, one change

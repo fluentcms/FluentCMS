@@ -165,6 +165,7 @@ public static class ErrorCodeRegistry
         new(ContentErrorCodes.HookTimedOut, StatusCodes.Status503ServiceUnavailable, "Hook timed out"),
         new(ContentErrorCodes.EntryBusy, StatusCodes.Status503ServiceUnavailable, "Entry busy"),
         new(ContentErrorCodes.EntryGone, StatusCodes.Status404NotFound, "Entry not found"),
+        new(ContentErrorCodes.PublishGateClosed, StatusCodes.Status409Conflict, "Publishing needs a review"),
 
         // 25xx jobs
         Startup(JobErrorCodes.UnknownJobType, "Unknown job type"),

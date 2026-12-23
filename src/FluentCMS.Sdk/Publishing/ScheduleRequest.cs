@@ -26,6 +26,13 @@ public sealed record ScheduleRequest
     /// <summary>The IANA id of the time zone of <see cref="LocalTime"/>, such as <c>Europe/Berlin</c>, or <see langword="null"/> for a request made with <see cref="At"/>.</summary>
     public string? TimeZone { get; }
 
+    /// <summary>
+    /// Schedules a publish although a gate is closed, for a principal that holds the bypass permission of every closed gate in
+    /// the site. The schedule keeps it for its run, which checks the permission again with the roles the principal has by then.
+    /// For <see cref="ScheduleAction.Publish"/> only.
+    /// </summary>
+    public bool BypassGate { get; init; }
+
     /// <summary>Runs the action at an instant. Its offset only says how the instant is written, and is not kept.</summary>
     /// <param name="action">What to do.</param>
     /// <param name="instant">When to do it.</param>

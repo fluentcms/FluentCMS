@@ -12,12 +12,13 @@ namespace FluentCMS.Core.Api.Management;
 // than ignored, as the engine refuses a value its operation does not use.
 internal static class ContentRequests
 {
-    private static readonly string[] ScheduleKeys = ["action", "at", "timeZone"];
+    private static readonly string[] ScheduleKeys = ["action", "at", "timeZone", "bypassGate"];
     private static readonly string[] PreviewTokenKeys = ["minutes", "locale"];
-    private static readonly string[] BulkKeys = ["operation", "entries", "items", "cap", "patch"];
+    private static readonly string[] BulkKeys = ["operation", "entries", "items", "cap", "patch", "bypassGate"];
     private static readonly string[] ItemKeys = ["id", "patch", "expectedVersion"];
     private const string FallbackParameter = "fallback";
     private const string LimitParameter = "limit";
+    private const string BypassGateKey = "bypassGate";
 
     // With a time zone, at is the wall-clock time there and has no offset; without one, it is an instant and has one.
     public static ScheduleRequest Schedule(JsonElement body)
@@ -30,13 +31,14 @@ internal static class ContentRequests
             ? zoneValue.ValueKind == JsonValueKind.String ? zoneValue.GetString() : Invalid<string>("timeZone", "The time zone is a string, such as Europe/Berlin.", errors)
             : null;
         var (instant, localTime) = body.TryGetProperty("at", out var atValue) ? Moment(atValue, zone is not null, errors) : Missing<(DateTimeOffset, DateTime)>("at", errors);
+        var bypass = Bypass(body, errors);
 
         if (errors.Count > 0)
         {
             throw new ValidationException(errors);
         }
 
-        return zone is null ? ScheduleRequest.At(action, instant) : ScheduleRequest.AtLocalTime(action, localTime, zone);
+        return (zone is null ? ScheduleRequest.At(action, instant) : ScheduleRequest.AtLocalTime(action, localTime, zone)) with { BypassGate = bypass };
     }
 
     // Every key may be left out, and so may the body.
@@ -87,15 +89,25 @@ internal static class ContentRequests
             _ => throw new ValidationException([new ValidationError(LimitParameter, QueryErrorCodes.InvalidParameter, "'limit' is given more than once.")]),
         };
 
-    // What the bridge reads, the site and the locale, for a bulk request its filter, for a full update its fallback and for
-    // a read of versions its limit.
-    public static void OnlyParameters(HttpRequest request, bool filter, bool fallback = false, bool limit = false)
+    // A publish has no body, so it asks for the bypass of a closed gate in its query.
+    public static bool BypassGate(HttpRequest request) =>
+        request.Query[BypassGateKey] switch
+        {
+            [] or ["false"] => false,
+            ["true"] => true,
+            _ => throw new ValidationException([new ValidationError(BypassGateKey, QueryErrorCodes.InvalidValue, "bypassGate takes true or false.")]),
+        };
+
+    // What the bridge reads, the site and the locale, for a bulk request its filter, for a full update its fallback, for a
+    // read of versions its limit and for a publish its bypass.
+    public static void OnlyParameters(HttpRequest request, bool filter, bool fallback = false, bool limit = false, bool bypassGate = false)
     {
         var refused = request.Query.Keys
             .Where(key => key is not (RequestBridge.SiteParameter or RequestBridge.LocaleParameter)
                 && !(filter && (key == "filter" || key.StartsWith("filter[", StringComparison.Ordinal)))
                 && !(fallback && key == FallbackParameter)
-                && !(limit && key == LimitParameter))
+                && !(limit && key == LimitParameter)
+                && !(bypassGate && key == BypassGateKey))
             .Select(key => new ValidationError(key, QueryErrorCodes.InvalidParameter, $"'{key}' does not apply to this request."))
             .ToList();
         if (refused.Count > 0)
@@ -118,10 +130,19 @@ internal static class ContentRequests
             Filter = filter,
             Cap = body.TryGetProperty("cap", out var cap) ? Integer(cap, "cap", errors) : null,
             Patch = body.TryGetProperty("patch", out var patch) ? Document(patch, "patch", errors) : null,
+            BypassGate = Bypass(body, errors),
         };
 
         return errors.Count > 0 ? throw new ValidationException(errors) : request;
     }
+
+    private static bool Bypass(JsonElement body, List<ValidationError> errors) =>
+        body.TryGetProperty(BypassGateKey, out var value) && value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False or JsonValueKind.Null => false,
+            _ => Invalid<bool>(BypassGateKey, "'bypassGate' is true or false.", errors),
+        };
 
     private static BulkItem Item(JsonElement item, string path, List<ValidationError> errors)
     {

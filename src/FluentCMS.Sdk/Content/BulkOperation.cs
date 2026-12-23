@@ -9,7 +9,7 @@ public enum BulkOperation
     /// <summary>Changes the draft of each entry with a JSON merge patch, as <see cref="IContentService.PatchAsync"/>.</summary>
     Update = 1,
 
-    /// <summary>Publishes each entry, as <see cref="IContentService.PublishAsync"/>.</summary>
+    /// <summary>Publishes each entry, as <see cref="IContentService.PublishAsync(string, Guid, LocaleWriteOptions, CancellationToken)"/>.</summary>
     Publish = 2,
 
     /// <summary>Withdraws the published state of each entry, as <see cref="IContentService.UnpublishAsync"/>.</summary>

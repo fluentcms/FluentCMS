@@ -107,7 +107,7 @@ internal sealed partial class ContentService
         foreach (var locale in entry.Locales.Where(locale => locale.Published is not null))
         {
             await WriteImportedDraftAsync(type, entry.Id, locale.Locale, locale.Published!, named, cancellationToken);
-            await PublishRowAsync(type.Name, entry.Id, LocaleOf(type, locale), expectedVersion: null, [], cancellationToken);
+            await PublishRowAsync(type.Name, entry.Id, new PublishOptions { Locale = LocaleOf(type, locale) }, PublishGateOperation.Publish, [], cancellationToken);
         }
 
         foreach (var locale in entry.Locales.Where(locale => locale.Published is null))

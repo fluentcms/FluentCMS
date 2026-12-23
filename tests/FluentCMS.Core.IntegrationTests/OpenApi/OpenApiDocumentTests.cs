@@ -404,6 +404,8 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
         bulk["parameters"]!.ToJsonString().ShouldContain("#/components/parameters/idempotency-key\"");
         bulk["responses"]!["200"]!["headers"]!["Idempotent-Replayed"].ShouldNotBeNull();
         Paths["/api/management/v1/content/article/{id}"]!["put"]!["parameters"]!.ToJsonString().ShouldNotContain("idempotency-key");
+        Paths["/api/management/v1/content/article/{id}/publish"]!["post"]!["parameters"]!.ToJsonString().ShouldContain("#/components/parameters/bypass-gate\"");
+        Paths["/api/management/v1/content/article/{id}/unpublish"]!["post"]!["parameters"]!.ToJsonString().ShouldNotContain("bypass-gate");
         var key = Parameters["idempotency-key"]!;
         key["name"]!.GetValue<string>().ShouldBe("Idempotency-Key");
         key["in"]!.GetValue<string>().ShouldBe("header");
