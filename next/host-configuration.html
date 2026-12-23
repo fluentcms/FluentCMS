@@ -1065,7 +1065,7 @@ builder.Services.AddFluentCms(cms =&gt;
 <tr>
 <td><code>ExposedTypes</code></td>
 <td>empty</td>
-<td>The content types the tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host.</td>
+<td>The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin: <code>workflow_state</code> and <code>workflow_transition</code> of the workflows plugin reach every type with a workflow that the caller may read.</td>
 </tr>
 <tr>
 <td><code>MaxExposedTypes</code></td>

@@ -14,4 +14,15 @@ An answer that is not a success throws `FluentCmsProblem` with the status and, f
 
 Every call takes a `signal` in its last argument, as in `cms.article.list(query, { signal })` or `cms.article.update(id, entry, version, { locale, signal })`, and `timeoutMs` in the options of the client aborts each request that takes longer. Either covers the call from its start: it aborts the resolution of the headers, the request and the read of its answer, and the call rejects with the signal's reason, or a `TimeoutError`.
 
+`getDraft` reads one entry from the Management API, as its draft unless the query asks for another status. Its `publishGate` says whether the draft may be published now, and when `open` is false why not and whether the caller may publish past it. A query with fields, a list and every other read leave it out, and no write sends it. `publish` with `bypassGate` publishes past a closed gate, for a caller who may:
+
+```ts
+const draft = await cms.article.getDraft(id);
+if (draft.publishGate?.open === false && draft.publishGate.canBypass) {
+  await cms.article.publish(id, { bypassGate: true });
+}
+```
+
+A content type with a field of its own called `publishGate` has that field there instead.
+
 `FluentCMS.Client` on nuget.org is the same client for .NET.

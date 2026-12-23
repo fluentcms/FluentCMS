@@ -731,6 +731,17 @@ An answer that is not a success throws `FluentCmsProblem` with the status and, f
 
 Every call takes a `signal` in its last argument, as in `cms.article.list(query, { signal })` or `cms.article.update(id, entry, version, { locale, signal })`, and `timeoutMs` in the options of the client aborts each request that takes longer. Either covers the call from its start: it aborts the resolution of the headers, the request and the read of its answer, and the call rejects with the signal's reason, or a `TimeoutError`.
 
+`getDraft` reads one entry from the Management API, as its draft unless the query asks for another status. Its `publishGate` says whether the draft may be published now, and when `open` is false why not and whether the caller may publish past it. A query with fields, a list and every other read leave it out, and no write sends it. `publish` with `bypassGate` publishes past a closed gate, for a caller who may:
+
+```ts
+const draft = await cms.article.getDraft(id);
+if (draft.publishGate?.open === false && draft.publishGate.canBypass) {
+  await cms.article.publish(id, { bypassGate: true });
+}
+```
+
+A content type with a field of its own called `publishGate` has that field there instead.
+
 `FluentCMS.Client` on nuget.org is the same client for .NET.
 
 ---
@@ -742,6 +753,18 @@ Source: [src/FluentCMS.Client/README.md](src/FluentCMS.Client/README.md)
 A minimal typed HTTP client for [FluentCMS](https://github.com/fluentcms/FluentCMS): Delivery reads, content management, typed filters, paging and the problems the API answers, as `FluentCmsProblemException`. It references no other FluentCMS package, so an application in another process does not get the host's types.
 
 An answer that is not a success throws `FluentCmsProblemException` with the status and, for a problem of the API, its `Code`. A success whose body is not JSON, such as a page of a proxy, throws it too, with no code and the detail `The answer is not JSON.`, and so does an empty answer, a 204 or `null` where the call returns a result; only a delete returns nothing. A 429 or a 503 has the server's `Retry-After` as `RetryAfter`. A `Retry-After` that is a date is read against the answer's `Date`, which a browser hides from Blazor WebAssembly on another origin, since CORS does not expose it; the API sends seconds. A segment of the path that is empty, `.` or `..` throws `ArgumentException`.
+
+`GetDraftAsync` reads one entry from the Management API, as its draft unless the query asks for another status. Its `PublishGate` says whether the draft may be published now, and when `Open` is false why not and whether the caller may publish past it. A query with fields, a list and every other read leave it null, and no write sends it. `PublishAsync` with `PublishOptions` publishes past a closed gate, for a caller who may:
+
+```csharp
+var draft = await client.GetDraftAsync<Article>(id);
+if (draft.PublishGate is { Open: false, CanBypass: true })
+{
+    await client.PublishAsync<Article>(id, new PublishOptions(BypassGate: true));
+}
+```
+
+A content type may have a field of its own called `publishGate`. Its generated class then has the field in place of this member.
 
 `fluentcms generate csharp --url https://cms.example.com` writes the entry classes and field builders of an instance's schema, and that code compiles against this package. `@fluentcms/client` is the same client for TypeScript.
 
@@ -3016,6 +3039,15 @@ Webhooks saved before the headers were protected hold them in plain JSON. They a
 
 The body names the entry and carries none of its fields. A receiver that needs the entry fetches it when the delivery arrives: it reads `data.type`, `data.documentId` and `data.locale`, and gets the entry from `links.delivery` with a Delivery key and `locale`, or from `links.management` with a Management key for a draft. It then has the entry as its own key sees it and as it is now, even for a retry that arrives hours later, and `data.version` tells it whether what it read is older or newer than the event. For `content.unpublished`, `data.version` is the version that was live until the unpublish, not the draft's.
 
+Two events come from the review of an entry, when the host has the workflows plugin. They change nothing of the entry, so their `data` has no `status`:
+
+| Event | `data` |
+| --- | --- |
+| `content.stage_changed` | `type`, `documentId`, `locale`, `version`, `workflow`, `transition`, `fromStage`, `toStage` |
+| `content.assigned` | `type`, `documentId`, `locale`, `version`, `workflow`, `assigneeIds` |
+
+`version` is the draft's. `transition` is `null` where nobody took one: the draft changed after it entered the stage, an agent saved it, or the workflow no longer has the stage. `assigneeIds` are the ids of the admin users the entry is assigned to now, and none when it is assigned to nobody. Neither event carries the comment of a move or an email address, so `actor.name` is empty for a user whose user name is an address, as it is for an invited user until they change it; `actor.id` names them. As for every event of an entry, the webhooks of the site it happened in get it, for a global type too, and those that name types only for these.
+
 A `cache.invalidated` delivery carries `data.tags`, the tags the host evicted, and `data.types`, the content types they name, for a receiver that tags its own cache by type: every content type for a `site:{id}` tag, the type of each `type:{site}:{type}` tag, and none for an `entry:{id}` tag alone. When the references to a removed target go, such as an asset deleted while entries name it, `data.types` names the types of those entries too, whether or not the host sets `CacheTagHeader`; `data.tags` holds their type tags only while it does.
 
 A `content.published`, `content.unpublished`, `content.trashed` or `content.restored` delivery goes out only once the host has evicted the Delivery API's output cache for that change, or the eviction has run out of attempts, so `links.delivery` does not answer with a copy from before it. The eviction reaches the store of the instance that ran it, every instance with a shared store; with several instances on the in-memory store, the others serve their copies until `OutputCacheDuration` ends ([host configuration](host-configuration.md#delivery-caching)).
@@ -3379,7 +3411,7 @@ Which types the tools reach is set in `FluentCms:Mcp`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `ExposedTypes` | empty | The content types the tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. |
+| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin, such as [the workflow tools](src/plugins/FluentCMS.Plugins.Mcp/README.md#adding-tools-resources-and-prompts). |
 | `MaxExposedTypes` | `10` | How many of those types get tools of their own, in the order of the schema, which is by name. A type over it is reached through `query`, its own tools are unknown even when called by name, and a warning (event 9288) names it once. |
 | `UploadTimeout` | `00:00:30` | The longest `media_upload` waits for a URL, connection and body together. |
 
@@ -3497,6 +3529,8 @@ A provider is a scoped service. Every call runs inside the operation of its requ
 - A prompt has arguments, which arrive as text.
 
 A failure is an error result that names its code first, such as `FCMS3103: ...`, and carries it under `_meta` as `fluentcms/code`. An exception a provider lets through is answered with the code the REST APIs give it, with each validation error on a line of its own. For a resource or a prompt it is a protocol error with the code in its message. A name no provider answers for is a protocol error too: `FCMS1600` for a tool, `FCMS1601` for a resource and `FCMS1602` for a prompt.
+
+`ExposedTypes` limits the content tools of this plugin, not the tools of another, such as `workflow_state` and `workflow_transition` of the [workflows plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Workflows/README.md#agents).
 
 The providers of a plugin that is disabled for the site of a request are not asked. When two providers list one name, the one of the earlier plugin is served.
 
@@ -4031,6 +4065,7 @@ builder.Services.AddFluentCms(cms =>
 
 - The first stage is where an entry starts. `RequiredForPublish()` marks the one stage a draft is published from; a workflow without it gates nothing.
 - `OnEdit("draft")` names the stage an entry goes to when its draft changes, the first stage by default.
+- `AgentDraftStage("review")` names the stage a draft goes to when an agent saves it ([Agents](src/plugins/FluentCMS.Plugins.Workflows/README.md#agents)). Without it an agent's save is treated as anybody's.
 - `FormerNames("in-review")` on a stage keeps the entries of a stage that was renamed. An entry at a stage the workflow no longer has, under any name, starts at the first stage.
 - A transition is given to `Editor` by default, and with `ForAuthors()` to `Author` too. `AllowAgents()` lets an agent take it through MCP. `CommentRequired()` asks for a comment. `FourEyes()` asks for a second person, and is on for a transition into the required stage unless `FourEyes(false)` turns it off.
 - `ForTypes` names the content types that use the workflow where no setting says otherwise.
@@ -4041,8 +4076,8 @@ A definition that breaks a rule stops the host:
 | --- | --- |
 | `FCMS1800` | the name of a workflow, stage or transition is lower kebab case, of at most 64 characters, and the permission of a transition has at most 128 |
 | `FCMS1801` | names are unique, the former names of stages included |
-| `FCMS1802` | `OnEdit` and both ends of a transition are stages |
-| `FCMS1803` | at most one stage is required for publish; it is not the first stage or that of `OnEdit`, and a transition leads to it |
+| `FCMS1802` | `OnEdit`, `AgentDraftStage` and both ends of a transition are stages |
+| `FCMS1803` | at most one stage is required for publish; it is not the first stage or that of `OnEdit` or `AgentDraftStage`, and a transition leads to it |
 | `FCMS1804` | the types are in the schema |
 | `FCMS1805` | no type is in two workflows |
 | `FCMS1806` | no transition is named `assign` or `bypass`, and no workflow `none` |
@@ -4082,11 +4117,11 @@ A transition needs its permission in the site and a content permission on the en
 
 An entry is assigned to admin users in a locale while it is at its stage, at most 20: with `assignees` on a transition, which are of the stage it leads to and need no other permission, or with `PUT .../assignees`, which needs `workflows.{workflow}.assign`. An assignee is an active admin user who holds a transition out of the stage in the site of the entry, and may read the entry in its locale, and update it too at the first stage, with the row rules of those grants. The permissions are asked again on every read, so a user who is deactivated or loses the role is an assignee no longer. A row rule is asked when the entry is assigned: one that later lets the entry through no more leaves the user named, but the entry is not in that user's queue. When the stage changes, by a transition or an edit, the assignment ends.
 
-`GET .../assignable` lists who may be assigned, by the same rules, so whoever it lists is accepted: at the stage the entry is at, or with `transition` at the one that transition leads to. It gives ids and names, the user name, which is often an email address, so it is only for a caller who may read the entry and holds `workflows.{workflow}.assign` or, with `transition`, may take that transition now. The entry has to be at the stage the transition leaves. It lists at most 50 by name, and `search` narrows it to names that hold a text; `hasMore` says that there may be others.
+`GET .../assignable` lists who may be assigned, by the same rules, so whoever it lists is accepted: at the stage the entry is at, or with `transition` at the one that transition leads to; an empty `transition` is as none. It gives ids and names, the user name, which is often an email address, so it is only for a caller who may read the entry and holds `workflows.{workflow}.assign` or, with `transition`, may take that transition now. The entry has to be at the stage the transition leaves. It lists at most 50 by name, and `search` narrows it to names that hold a text; `hasMore` says that there may be others. It looks at the 5,000 oldest users who hold a permission at most, and `search` finds nobody beyond them, so `hasMore` is true too whenever that many were found.
 
 The queue holds the entries that wait for a transition the caller may take, those longest at their stage first, assigned to the caller, to others or to nobody. It has only entries whose draft the caller may read, and takes the draft as it is: one that was edited is not at the stage it left. An edited entry is at its new stage in the queue once the events of the edit are delivered. An entry that never moved nor was assigned is at the first stage of its workflow without a row, and is not in the queue.
 
-**Types that are not localized.** Such an entry has one stage and an empty `locale`, and core reads and moves it in whichever locale of the site a request names, by the grants in that locale. So it is in the queue, a user may be assigned it and is notified of it when there is one locale of the site in which that user may do what the stage asks, and a user whose grants are limited to a locale names that one to open it. `GET /queue?locale=fr` holds the entries in French and those of such types that the caller may take in French.
+**Types that are not localized.** Such an entry has one stage and an empty `locale`, and core reads and moves it in whichever locale of the site a request names, by the grants in that locale. So it is in the queue, a user may be assigned it and is notified of it when there is one locale of the site in which that user may do what the stage asks, and a user whose grants are limited to a locale names that one to open it. `readLocale` of an item of the queue and of a notification says which: in the queue a locale in which the caller may take the entry further, and in a notification the first in which the user may read it, which the link of an email names too. For an entry of a localized type it is the `locale`. `GET /queue?locale=fr` holds the entries in French and those of such types that the caller may take in French.
 
 ## Notifications and email
 
@@ -4094,9 +4129,9 @@ A user is notified in the admin when
 
 - an entry is assigned to them (`assigned`);
 - an entry they are assigned to, or submitted for the review it is in, takes a transition (`moved`), or an entry they submitted goes back to an earlier stage (`rejected`);
-- an entry enters a stage with no assignee and they may take it further (`waiting`), for at most 50 users of a transition.
+- an entry enters a stage with no assignee and they may take it further (`waiting`), for at most 50 users of a transition. A user who has not read that the entry waits at that stage in that locale is not told so again, so an agent that saves a draft in review many times tells each reviewer once; the history has every move.
 
-Nobody is notified of what they did themselves, or did with an API key they made, and a move the plugin makes after an edit notifies nobody. A notification is written with the move, in one transaction. It is shown only while the user may read the entry.
+Nobody is notified of what they did themselves, or did with an API key they made, and a move the plugin makes after an edit notifies nobody, with one exception: the draft of an agent that enters the `AgentDraftStage` waits there for a review, so those who may take it further are told, less the user of the agent. That user is not told when the draft is approved or sent back: the move into that stage is no transition, so nobody submitted the entry. A user whose agent took a transition out of the first stage with `workflow_transition` did submit it, and is told. A notification is written with the move, in one transaction. It is shown only while the user may read the entry.
 
 All but `waiting` are sent by email too, by a job on the `mail` queue through the host's `IEmailSender`. Before it sends, the job looks at what holds then: the user is active, has not turned email off, and may read the entry, and an assignment still stands. The email is plain text and names the entry by its type, its label and a link into the admin, and quotes neither another field nor the comment. A send that fails is tried again as any job is; one that was cut off is not, since it may have gone out. A host without an email sender logs event 9335 and sends nothing.
 
@@ -4110,6 +4145,22 @@ A user turns the email off with `PUT /me/preferences`. The settings area turns i
 | --- | --- | --- |
 | `NotificationRetention` | `90.00:00:00` | how long a notification is kept, read or not; the job `workflows.retention` removes older ones daily |
 | `AdminUrl` | none | the address the links in emails begin with, such as `https://cms.example.com/admin`; without it the links use `FluentCms:PublicOrigin` and the path base of the configuration, and without that an email has no link |
+
+## Agents
+
+An agent that works through the [MCP plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Mcp/README.md) meets the same gate as a person, and its `publish` tool cannot bypass it. Where a host has that plugin, this one adds two tools to it:
+
+- `workflow_state` takes `type`, `id` and `locale`. It answers the stage, the version of the draft, the transitions the agent may take now, the names of those the entry is assigned to, whether the draft may be published and if not why, what to do next in a sentence, and the newest 20 moves with their comments. A person whose user name is an email address, an assignee or whoever made a move, is `a user without a name`. It is listed for a caller who may read a type with a workflow.
+- `workflow_transition` takes `type`, `id`, `transition`, `expectedVersion`, `comment` and `locale`, and answers as `workflow_state` does. It is listed for a caller who holds the permission of a transition marked `AllowAgents()`, and names those alone. Any other transition is refused with `FCMS1831`, whatever the permissions of the agent's user.
+
+`FluentCms:Mcp:ExposedTypes` does not limit the two: they reach every type with a workflow that the caller may read.
+
+The rules of a transition hold for an agent as they do on the Management API: the permission, the content permission, four eyes and `expectedVersion`. An agent counts as the user or key it signed in as, so a person cannot approve what their own agent wrote.
+
+With `AgentDraftStage`, the plugin moves the version an agent saved into that stage as the event of the save is delivered, in the name of the agent's user. The history has the origin `mcp` and the client beside the move, and an approval or an assignment the entry had ends as with any edit. Those who may take the entry further are notified (`waiting`), the agent's user excepted. It does not move a draft that a person saved again in the meantime. A discard or a restore by an agent goes to the stage of `OnEdit`. The versions name the origin and the client too, and have no message of the agent, since no save takes one: an agent tells the reviewers something with the `comment` of `workflow_transition`. The prompt the agent was given is nowhere, since the host never receives it.
+
+- **Other locales.** An agent that adds a locale or changes a shared field moves the drafts of the other locales on. Such a draft goes to the `AgentDraftStage` too when agents alone made every version of it, or every version since the one that was at that stage or that the event is of. Any other goes to the stage of `OnEdit`, so an agent that translates what a person is writing never sends it to a review. So does a draft of an agent that a person was given: one that is no longer at the `AgentDraftStage`, and that a person took out of it with the last transition, an approval included, or that is assigned to somebody. It keeps its assignees where it is at the stage of `OnEdit` already. A save by the agent in that very locale sends it to the `AgentDraftStage` all the same. That is also where an agent's rewrite of a person's draft goes when it was approved or sent back before the agent changed another locale: a version does not say whether the agent wrote it or only moved it on.
+- **At the stage already.** Where the stage of `OnEdit` or the first one is the `AgentDraftStage` as well, a save of an entry at that stage moves nothing: the history has no row for it, nobody is notified, and the version alone names the client.
 
 ## Management API
 
@@ -4160,6 +4211,8 @@ Host code does the same through `IWorkflowService`, which checks the caller of t
 ## Events and data
 
 A move raises `EntryStageChangedEvent` once it is committed, and the activity log has it as `workflows.stage_changed`, without the comment. Its `Transition` is null where the plugin moved the entry, after an edit or because its stage is gone. An assignment raises `EntryAssignedEvent` with the ids of all assignees, and is `workflows.assigned` in the activity log.
+
+The [webhooks plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md#the-body) delivers the two events as `content.stage_changed` and `content.assigned`.
 
 The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments and notifications, and keeps whether the user gets email, so that a user who turned it off still gets none once reactivated. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.
 
@@ -5331,7 +5384,7 @@ The MCP plugin (`FluentCMS.Plugins.Mcp`, which the reference host adds) serves t
 | --- | --- | --- |
 | `Name` | `fluentcms` | What the server calls itself to a client: 1 to 64 letters, digits, hyphens, underscores and dots. |
 | `Title` | `FluentCMS` | Its name for people, which the resource metadata carries too. |
-| `ExposedTypes` | empty | The content types the tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. |
+| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin: `workflow_state` and `workflow_transition` of the workflows plugin reach every type with a workflow that the caller may read. |
 | `MaxExposedTypes` | `10` | How many of those types get tools of their own, from 0 to 100. A type over it is reached through the `query` tool, and the log names it once. |
 | `UploadTimeout` | `00:00:30` | The longest the `media_upload` tool waits for a URL, up to 10 minutes. |
 | `MaxBulkItems` | `100` | The most entries one call of the `bulk` tool names or selects, from 1 to 1000. |

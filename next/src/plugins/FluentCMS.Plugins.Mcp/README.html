@@ -346,7 +346,7 @@ Content-Type: application/json
 <tr>
 <td><code>ExposedTypes</code></td>
 <td>empty</td>
-<td>The content types the tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host.</td>
+<td>The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin, such as <a href="#adding-tools-resources-and-prompts">the workflow tools</a>.</td>
 </tr>
 <tr>
 <td><code>MaxExposedTypes</code></td>
@@ -555,6 +555,7 @@ plugin.AddMcpPrompts&lt;NotePrompts&gt;();
 <li>A prompt has arguments, which arrive as text.</li>
 </ul>
 <p>A failure is an error result that names its code first, such as <code>FCMS3103: ...</code>, and carries it under <code>_meta</code> as <code>fluentcms/code</code>. An exception a provider lets through is answered with the code the REST APIs give it, with each validation error on a line of its own. For a resource or a prompt it is a protocol error with the code in its message. A name no provider answers for is a protocol error too: <code>FCMS1600</code> for a tool, <code>FCMS1601</code> for a resource and <code>FCMS1602</code> for a prompt.</p>
+<p><code>ExposedTypes</code> limits the content tools of this plugin, not the tools of another, such as <code>workflow_state</code> and <code>workflow_transition</code> of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Workflows/README.md#agents">workflows plugin</a>.</p>
 <p>The providers of a plugin that is disabled for the site of a request are not asked. When two providers list one name, the one of the earlier plugin is served.</p>
 <h2 id="documentation">Documentation</h2>
 <p>The server serves the documentation of its own version as resources, so that an agent reads the guides that match the instance it works on, offline too. They are the pages of the <a href="https://fluentcms.github.io/FluentCMS/">documentation site</a>'s tables of contents, carried in the plugin's assembly:</p>

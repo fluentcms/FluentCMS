@@ -153,6 +153,26 @@
 <h2 id="the-body">The body</h2>
 <p><code>{ version, id, event, occurredAt, site, origin, actor, data, links }</code>, where <code>version</code> is <code>1</code>. It changes only with a change that a receiver of version 1 could misread, and a new field is not one. A redelivery sends the body exactly as it was first sent.</p>
 <p>The body names the entry and carries none of its fields. A receiver that needs the entry fetches it when the delivery arrives: it reads <code>data.type</code>, <code>data.documentId</code> and <code>data.locale</code>, and gets the entry from <code>links.delivery</code> with a Delivery key and <code>locale</code>, or from <code>links.management</code> with a Management key for a draft. It then has the entry as its own key sees it and as it is now, even for a retry that arrives hours later, and <code>data.version</code> tells it whether what it read is older or newer than the event. For <code>content.unpublished</code>, <code>data.version</code> is the version that was live until the unpublish, not the draft's.</p>
+<p>Two events come from the review of an entry, when the host has the workflows plugin. They change nothing of the entry, so their <code>data</code> has no <code>status</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th><code>data</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>content.stage_changed</code></td>
+<td><code>type</code>, <code>documentId</code>, <code>locale</code>, <code>version</code>, <code>workflow</code>, <code>transition</code>, <code>fromStage</code>, <code>toStage</code></td>
+</tr>
+<tr>
+<td><code>content.assigned</code></td>
+<td><code>type</code>, <code>documentId</code>, <code>locale</code>, <code>version</code>, <code>workflow</code>, <code>assigneeIds</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>version</code> is the draft's. <code>transition</code> is <code>null</code> where nobody took one: the draft changed after it entered the stage, an agent saved it, or the workflow no longer has the stage. <code>assigneeIds</code> are the ids of the admin users the entry is assigned to now, and none when it is assigned to nobody. Neither event carries the comment of a move or an email address, so <code>actor.name</code> is empty for a user whose user name is an address, as it is for an invited user until they change it; <code>actor.id</code> names them. As for every event of an entry, the webhooks of the site it happened in get it, for a global type too, and those that name types only for these.</p>
 <p>A <code>cache.invalidated</code> delivery carries <code>data.tags</code>, the tags the host evicted, and <code>data.types</code>, the content types they name, for a receiver that tags its own cache by type: every content type for a <code>site:{id}</code> tag, the type of each <code>type:{site}:{type}</code> tag, and none for an <code>entry:{id}</code> tag alone. When the references to a removed target go, such as an asset deleted while entries name it, <code>data.types</code> names the types of those entries too, whether or not the host sets <code>CacheTagHeader</code>; <code>data.tags</code> holds their type tags only while it does.</p>
 <p>A <code>content.published</code>, <code>content.unpublished</code>, <code>content.trashed</code> or <code>content.restored</code> delivery goes out only once the host has evicted the Delivery API's output cache for that change, or the eviction has run out of attempts, so <code>links.delivery</code> does not answer with a copy from before it. The eviction reaches the store of the instance that ran it, every instance with a shared store; with several instances on the in-memory store, the others serve their copies until <code>OutputCacheDuration</code> ends (<a href="../../../host-configuration.html#delivery-caching">host configuration</a>).</p>
 <h2 id="receivers">Receivers</h2>

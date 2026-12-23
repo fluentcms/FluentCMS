@@ -95,6 +95,14 @@
 
 <p>A minimal typed HTTP client for <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a>: Delivery reads, content management, typed filters, paging and the problems the API answers, as <code>FluentCmsProblemException</code>. It references no other FluentCMS package, so an application in another process does not get the host's types.</p>
 <p>An answer that is not a success throws <code>FluentCmsProblemException</code> with the status and, for a problem of the API, its <code>Code</code>. A success whose body is not JSON, such as a page of a proxy, throws it too, with no code and the detail <code>The answer is not JSON.</code>, and so does an empty answer, a 204 or <code>null</code> where the call returns a result; only a delete returns nothing. A 429 or a 503 has the server's <code>Retry-After</code> as <code>RetryAfter</code>. A <code>Retry-After</code> that is a date is read against the answer's <code>Date</code>, which a browser hides from Blazor WebAssembly on another origin, since CORS does not expose it; the API sends seconds. A segment of the path that is empty, <code>.</code> or <code>..</code> throws <code>ArgumentException</code>.</p>
+<p><code>GetDraftAsync</code> reads one entry from the Management API, as its draft unless the query asks for another status. Its <code>PublishGate</code> says whether the draft may be published now, and when <code>Open</code> is false why not and whether the caller may publish past it. A query with fields, a list and every other read leave it null, and no write sends it. <code>PublishAsync</code> with <code>PublishOptions</code> publishes past a closed gate, for a caller who may:</p>
+<pre><code class="lang-csharp">var draft = await client.GetDraftAsync&lt;Article&gt;(id);
+if (draft.PublishGate is { Open: false, CanBypass: true })
+{
+    await client.PublishAsync&lt;Article&gt;(id, new PublishOptions(BypassGate: true));
+}
+</code></pre>
+<p>A content type may have a field of its own called <code>publishGate</code>. Its generated class then has the field in place of this member.</p>
 <p><code>fluentcms generate csharp --url https://cms.example.com</code> writes the entry classes and field builders of an instance's schema, and that code compiles against this package. <code>@fluentcms/client</code> is the same client for TypeScript.</p>
 
 </article>
