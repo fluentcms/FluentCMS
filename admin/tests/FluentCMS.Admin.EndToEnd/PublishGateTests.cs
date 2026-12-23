@@ -8,8 +8,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Admin.EndToEnd;
 
-// The way past a closed publish gate, by the keyboard. No plugin of the reference host closes a gate, so the page closes it in
-// what it reads of the entry; the publish is the server's own. The rest of the gate is in the component tests of the admin.
+// The way past a closed publish gate, by the keyboard. The reference host gates no type by itself (WorkflowTests gives a
+// type of its own a workflow), so the page closes the gate in what it reads of the entry; the publish is the server's own. The
+// rest of the gate is in the component tests of the admin.
 public sealed class PublishGateTests(EndToEndHost host) : BrowserTest(host)
 {
     private const string Reason = "Two reviews are missing.";

@@ -24,7 +24,8 @@ public sealed record PublishGateResult
 
     /// <summary>
     /// The permission that lets a principal publish past the closed gate when it asks to, or <see langword="null"/> when none
-    /// does. The system principal, outside a scheduled run, needs none.
+    /// does. The principal holds it in the site, from a grant with no site limit when the type is global. The system principal,
+    /// outside a scheduled run, needs none.
     /// </summary>
     public string? BypassPermission { get; }
 

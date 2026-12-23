@@ -44,6 +44,39 @@ internal sealed class EntryLocales(ILocaleResolver locales, SchemaModel schema, 
         return all.Count > 1 && await ReadsAllAsync(type, cancellationToken) && (!update || await UpdatesAllAsync(type, cancellationToken)) ? [all[0]] : all;
     }
 
+    // Those of the types that the caller of the current operation may read in some locale of the site. What core describes
+    // is of the locale of the operation, and a grant may be limited to another.
+    public async Task<IReadOnlyCollection<string>> ReadByCallerAsync(IReadOnlyCollection<string> types, SiteId site, CancellationToken cancellationToken)
+    {
+        var readable = (await AccessAsync(cancellationToken)).Types;
+        HashSet<string> read = [.. types.Where(readable.ContainsKey)];
+        if (read.Count == types.Count)
+        {
+            return read;
+        }
+
+        var operation = operations.Current!;
+        try
+        {
+            foreach (var locale in (await locales.ListAsync(site, cancellationToken)).Where(locale => locale != operation.Locale))
+            {
+                operations.Current = operation with { Locale = locale };
+                readable = (await access.ContentAsync(cancellationToken)).Types;
+                read.UnionWith(types.Where(readable.ContainsKey));
+                if (read.Count == types.Count)
+                {
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            operations.Current = operation;
+        }
+
+        return read;
+    }
+
     // Whether the caller may update every entry of the type in every locale of the site.
     public async ValueTask<bool> UpdatesAllAsync(string type, CancellationToken cancellationToken) =>
         (await AccessAsync(cancellationToken)).Types.TryGetValue(type, out var held) && held.Update && !held.Conditional.Contains("update");

@@ -5,6 +5,7 @@ A host is an ASP.NET Core app that adds FluentCMS with `AddFluentCms()`. Content
 - [Host configuration](host-configuration.md): the settings of a host and the endpoints it maps.
 - [Scaffold a content type](agents/content-type.md), [content migrations](content-migrations.md) and [analyzer rules](analyzers.md).
 - [Scaffold a plugin](agents/plugin.md), [plugin migrations](plugin-migrations.md) and [writing an admin half](admin-plugins.md).
+- [Approval workflows](workflows.md): stages an entry goes through before it is published, defined in C#.
 - [The test host](../src/FluentCMS.Testing/README.md): `FluentCmsTestHost`, for integration tests on SQLite.
 - [The .NET API](api/index.md): `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`.
 

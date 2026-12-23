@@ -15,6 +15,7 @@ using FluentCMS.Plugins.Media.S3;
 using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Plugins.Search;
 using FluentCMS.Plugins.Webhooks;
+using FluentCMS.Plugins.Workflows;
 using FluentCMS.Samples.Blog;
 using FluentCMS.Schema;
 using Microsoft.AspNetCore.DataProtection;
@@ -65,6 +66,15 @@ public static class ReferenceHost
             cms.AddPlugin<GraphQLPlugin>();
             cms.AddPlugin<AiAssistPlugin>();
             cms.AddPlugin<SearchPlugin>();
+            // For no type, so that an upgrade blocks no publish: an administrator gives it to a type in the settings.
+            cms.AddPlugin<WorkflowsPlugin>(workflows => workflows.Add("editorial", "Editorial review", workflow => workflow
+                .Stage("draft", "Draft")
+                .Stage("review", "In review")
+                .Stage("approved", "Approved", stage => stage.RequiredForPublish())
+                .Transition("submit", "draft", "review", transition => transition.ForAuthors().AllowAgents())
+                .Transition("approve", "review", "approved")
+                .Transition("reject", "review", "draft", transition => transition.CommentRequired())
+                .AgentDraftStage("review")));
 
             // On unless FluentCms:Admin:Enabled is false: the admin client is registered and the app served at /admin.
             cms.AddAdmin();

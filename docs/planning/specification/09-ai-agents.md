@@ -22,7 +22,7 @@ Two first-party plugins. The MCP plugin makes FluentCMS a first-class tool for a
 | 16 | Semantic search | Should | Embeddings per entry (pgvector on PostgreSQL, in-process vector index on SQLite and SQL Server) exposed as a Delivery API parameter and an MCP `semantic_search` tool. |
 | 17 | Agent-context resource | Should | One compact resource bundling schema, site guidelines, locale rules and example entries so an agent gets oriented in a single read. |
 | 18 | Content provenance | Should | AI-assisted flag per version and per field (which action, which model) visible in history and filterable in lists. |
-| 19 | Workflow stage for agent drafts | Should | Agent-created drafts land in a review stage when approval workflows are enabled; reviewers see agent origin and the prompt used. |
+| 19 | Workflow stage for agent drafts | Should | Agent-created drafts land in a review stage when approval workflows are enabled; reviewers see the agent's origin and client, and the comment of a transition the agent took. In 1.3.0, for a workflow that names the stage. The prompt is not shown, since the host never receives it ([ADR 0014](../../decisions/0014-approval-workflows.md), section 9). |
 | 20 | AI-generated alt text and tags on upload | Should | Suggested, not applied, in the media library. |
 | 21 | MCP tools from plugins | Should | Any plugin registers tools, resources and prompts through the SDK; same RBAC and tagging. |
 | 22 | Change sets for agent work | Could | Group an agent's related edits into one reviewable set approved or rejected together. |

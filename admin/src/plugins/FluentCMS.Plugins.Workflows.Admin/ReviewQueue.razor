@@ -8,7 +8,7 @@
 @inject TimeProvider Clock
 @inject IStringLocalizer<WorkflowsResources> L
 
-<section class="fl-card" aria-label="@L["Workflows.Queue.Label"]" aria-busy="@(list.Items is null && !list.Failed ? "true" : null)">
+<section class="fl-card" aria-label="@L["Workflows.Queue.Label"]" aria-busy="@(IsLoading ? "true" : null)">
     <div class="fl-card__body fl-card__body--flush">
         <div class="fl-toolbar" role="group" aria-label="@L["Workflows.Queue.Filters"]">
             <div class="fl-toolbar__group">
@@ -62,7 +62,7 @@
                             </tr>
                         }
                     }
-                    else if (list.Items is null && !list.Failed)
+                    else if (IsLoading)
                     {
                         for (var row = 0; row < 3; row++)
                         {
@@ -116,9 +116,12 @@
 
     private bool IsFiltered => filter != new QueueFilter();
 
+    // Without the workflows it is not known yet why nothing waits, and the page may say so in place of the queue.
+    private bool IsLoading => !list.Failed && (list.Items is null || (list.Items.Count == 0 && Workflows is null));
+
     // The empty results, for a screen reader; the footer tells of rows, and a failure is an alert.
-    private string? Told => list.Items is null ? list.Failed ? null : L["Workflows.Queue.Loading"].Value
-        : list.Items.Count > 0 || list.Failed ? null
+    private string? Told => IsLoading ? L["Workflows.Queue.Loading"].Value
+        : list.Failed || list.Items is not { Count: 0 } ? null
         : L[list.Next is not null ? "Workflows.Queue.SoFar" : IsFiltered ? "Workflows.Queue.NoMatch" : "Workflows.Queue.Done"].Value;
 
     private IReadOnlyList<QueueMenu.Choice> Assignees =>

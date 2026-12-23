@@ -2,6 +2,7 @@ using FluentCMS.Authorization;
 using FluentCMS.Content;
 using FluentCMS.Events;
 using FluentCMS.Localization;
+using FluentCMS.Schema;
 using FluentCMS.Sites;
 using Microsoft.Extensions.Logging;
 
@@ -21,7 +22,8 @@ internal sealed partial class WorkflowService(
     WorkflowMailer mailer,
     IContentService content,
     IPermissionChecker permissions,
-    IEffectiveAccess access,
+    EntryLocales locales,
+    SchemaModel schema,
     IOperationContextAccessor operations,
     IEventBus events,
     ILogger<WorkflowService> logger) : IWorkflowService
@@ -38,15 +40,18 @@ internal sealed partial class WorkflowService(
             return [];
         }
 
-        Dictionary<string, List<string>> types = new(StringComparer.Ordinal);
-        foreach (var type in (await access.ContentAsync(cancellationToken)).Types.Keys.Order(StringComparer.Ordinal))
+        Dictionary<string, string> attached = new(StringComparer.Ordinal);
+        foreach (var type in schema.ContentTypes)
         {
-            if ((await attachments.FindAsync(type, operation.Site, cancellationToken)).Workflow is { } workflow)
+            if ((await attachments.FindAsync(type.Name, operation.Site, cancellationToken)).Workflow is { } workflow)
             {
-                types.TryAdd(workflow.Name, []);
-                types[workflow.Name].Add(type);
+                attached[type.Name] = workflow.Name;
             }
         }
+
+        var types = (await locales.ReadByCallerAsync(attached.Keys, operation.Site, cancellationToken))
+            .GroupBy(type => attached[type], StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Order(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
 
         return [.. definitions.Workflows.Where(workflow => types.ContainsKey(workflow.Name)).Select(workflow => new WorkflowInfo(
             workflow.Name,

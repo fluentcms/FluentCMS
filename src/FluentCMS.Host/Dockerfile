@@ -28,6 +28,7 @@ COPY src/plugins/FluentCMS.Plugins.Media.S3/FluentCMS.Plugins.Media.S3.csproj sr
 COPY src/plugins/FluentCMS.Plugins.MultiSite/FluentCMS.Plugins.MultiSite.csproj src/plugins/FluentCMS.Plugins.MultiSite/
 COPY src/plugins/FluentCMS.Plugins.Search/FluentCMS.Plugins.Search.csproj src/plugins/FluentCMS.Plugins.Search/
 COPY src/plugins/FluentCMS.Plugins.Webhooks/FluentCMS.Plugins.Webhooks.csproj src/plugins/FluentCMS.Plugins.Webhooks/
+COPY src/plugins/FluentCMS.Plugins.Workflows/FluentCMS.Plugins.Workflows.csproj src/plugins/FluentCMS.Plugins.Workflows/
 COPY samples/Blog/Blog.csproj samples/Blog/
 # The admin of /admin (admin spec 6.1). The publish compiles the WebAssembly app with the SDK alone: no Node, no workload.
 COPY admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj admin/src/FluentCMS.Admin.Abstractions/

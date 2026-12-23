@@ -767,3 +767,14 @@ The allow-list keeps a site administrator from pointing the server at an address
 ## Search
 
 The search plugin (`FluentCMS.Plugins.Search`, which the reference host adds) fills the `ISearchIndex` slot, so `q=` on the Delivery and Management lists finds entries by the text of their fields marked `[Searchable]`: every word, the last as the start of a word, on SQLite (FTS5) and PostgreSQL (full-text search with a GIN index), and every word as a part of the text on SQL Server, which uses no full-text catalogue. The outbox keeps the index current from the entry events. It has no options. Run `POST /api/management/v1/search/rebuild` (permission `search.manage`) once when you add the plugin to a host that has content, and after a field becomes searchable or stops being. The plugin's [README](../src/plugins/FluentCMS.Plugins.Search/README.md) has the details.
+
+## Workflows
+
+The workflows plugin (`FluentCMS.Plugins.Workflows`, which the reference host adds) sends the entries of a content type through the stages of a workflow, and refuses to publish one before its draft is at the required stage. Workflows are defined in code. The reference host defines one, `editorial` (Editorial review), with the stages Draft, In review and Approved, of which a publish needs the last. No type uses it at first, so nothing needs a review until an administrator with `settings.workflows.manage` gives it to a type in the admin at **Settings**, **Workflows**, or with `PUT /api/management/v1/settings/workflows` for a site and `/settings/workflows/defaults` for the instance ([guide](workflows.md#turn-a-workflow-on)). The plugin's [README](../src/plugins/FluentCMS.Plugins.Workflows/README.md) covers defining a workflow, the permissions and the settings. Its options are in `FluentCms:Workflows`:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `AdminUrl` | unset | The address the links in the plugin's emails begin with, such as `https://cms.example.com/admin`: an absolute `http` or `https` URL without a query or fragment. Unset, it is `/admin` at the [public origin](#public-origin), under `FluentCms:ReverseProxy:PathBase`; without a public origin an email has no link. |
+| `NotificationRetention` | `90.00:00:00` | How long a notification in the admin is kept, read or not. It must be positive. |
+
+A value that is not valid stops the host. The emails go through the sender of [Email](#email); outside Development a host without one sends none and logs event 9335. The plugin's tables are a [migration stream](plugin-migrations.md) of its own, `cms_workflows__migrations`, which the host applies with its other migrations (`FluentCms:Database:MigrateOnStartup`). It is on by default on SQLite only, so run `fluentcms migrate` on PostgreSQL and SQL Server.

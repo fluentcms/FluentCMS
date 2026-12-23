@@ -609,7 +609,8 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
     // The plugin pages of slice S5 once through, as a Super Admin of the case's own: the dashboard with the file the case
     // uploaded among the latest uploads; a webhook made, its signing secret shown once in its card and put away, and the list
     // with it; a site made, and a host name added to it; the rebuild of one type's index started; the guidelines of the site
-    // written under the tabs of MCP, and its clients; and the tiles of the AI usage, which no provider has been called for.
+    // written under the tabs of MCP, and its clients; the tiles of the AI usage, which no provider has been called for; and the
+    // review queue, with the workflow of the host in the settings.
     [Fact]
     public async Task AnAdministratorGoesThroughThePluginPages()
     {
@@ -635,6 +636,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await SearchAsync(tab);
         await McpAsync(tab);
         await AiUsageAsync(tab);
+        await WorkflowsAsync(tab);
 
         browser.PolicyViolations.ShouldBeEmpty();
     }
@@ -757,6 +759,22 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var tiles = page.GetByRole(AriaRole.Group, new PageGetByRoleOptions { Name = Ai("Ai.Usage.TotalsLabel"), Exact = true });
         await Expect(tiles).Not.ToHaveAttributeAsync("aria-busy", "true");
         await Expect(tiles.Locator(".fl-stat-tile__label")).ToHaveTextAsync([Ai("Ai.Usage.Calls"), Ai("Ai.Usage.PromptTokens"), Ai("Ai.Usage.CompletionTokens")]);
+    }
+
+    // The queue has its tabs once a type of the site uses a workflow, as after WorkflowTests, and says that nothing
+    // is reviewed before that.
+    private async Task WorkflowsAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        static string Workflows(string key) => Repository.Text("plugins/FluentCMS.Plugins.Workflows.Admin/WorkflowsResources.resx", key);
+        await page.GotoAsync(new Uri(Host.Admin, "workflows").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Workflows("Workflows.Page.Heading"));
+        await Expect(page.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = Workflows("Workflows.Page.Waiting"), Exact = true })
+            .Or(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Workflows("Workflows.Queue.NotUsed"), Exact = true }))).ToBeVisibleAsync();
+
+        await page.GotoAsync(new Uri(Host.Admin, "settings/workflows").AbsoluteUri);
+        await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Workflows("Workflows.Settings.Title"), Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Editorial review", Exact = true })).ToBeVisibleAsync();
     }
 
     // A PNG of one pixel.

@@ -26,6 +26,12 @@
             </FlEmptyState>
         </FlCard>
     }
+    else if (workflows is { Count: 0 })
+    {
+        <FlCard aria-label="@L["Workflows.Page.Heading"]">
+            <FlEmptyState HeadingLevel="2" Icon="FlIcons.CircleCheck" Title="@L["Workflows.Queue.NotUsed"]" Text="@L["Workflows.Queue.NotUsedText", Context.Site?.Name ?? ""]" Actions="@(Context.Access.Allows(WorkflowTexts.Manage) ? Choose : null)" />
+        </FlCard>
+    }
     else if (hasStep == false)
     {
         <FlCard aria-label="@L["Workflows.Page.Heading"]">
@@ -64,6 +70,8 @@
     private ElementReference heading;
 
     private IServiceProvider Services => Plugins.ProviderOf(GetType());
+
+    private RenderFragment Choose => @<FlButton Href="@WorkflowTexts.SettingsRoute">@L["Workflows.Queue.Choose"]</FlButton>;
 
     private string? UnreadLabel => unread is not { Count: > 0 } known ? null
         : L[known.More ? "Workflows.Page.UnreadMoreLabel" : "Workflows.Page.UnreadLabel", known.Count].Value;

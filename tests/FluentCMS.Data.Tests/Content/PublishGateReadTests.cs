@@ -6,6 +6,7 @@ using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Authorization;
 using FluentCMS.Hooks;
 using FluentCMS.Publishing;
+using FluentCMS.Schema;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
@@ -19,6 +20,7 @@ namespace FluentCMS.Data.Tests.Content;
 public sealed class PublishGateReadTests : IDisposable
 {
     private const int NotAskedEvent = 9410;
+    private const int PermissionsNotReadEvent = 9413;
 
     private readonly GateState _gate = new();
     private readonly Logs _logs = new();
@@ -146,6 +148,27 @@ public sealed class PublishGateReadTests : IDisposable
         _logs.Failures.ShouldHaveSingleItem().ShouldBeOfType<HookRejectedException>().Code.ShouldBe("FCMS2410");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PermissionsThatCannotBeReadAnswerAClosedGateAndAreNotLoggedAsAFailureOfTheGate(bool resolving)
+    {
+        using var fixture = new SchedulingFixture(more: cms =>
+        {
+            cms.Services.AddSingleton<ILoggerProvider>(_logs);
+            cms.Services.AddSingleton(_gate);
+            cms.Services.AddScoped<IPublishGate, TestGate>();
+            cms.Services.AddScoped<AuthorizationEvaluator>();
+            cms.Services.AddScoped<IAuthorizationEvaluator>(services => new BrokenPermissions(services.GetRequiredService<AuthorizationEvaluator>(), resolving));
+        });
+        var id = IdOf(await fixture.Database.AsAsync(Principal.System, services => services.GetRequiredService<IContentService>().CreateAsync("article", new ContentDocument { ["title"] = "One" }, Token), origin: Origin.Job));
+
+        ShouldNotBeAsked(await fixture.Database.AsAsync(Editor, services => services.GetRequiredService<ContentService>().ReadPublishGateAsync("article", id, null, Token)));
+
+        _logs.Failures.ShouldBeEmpty();
+        _logs.PermissionFailures.ShouldHaveSingleItem().Message.ShouldBe(BrokenPermissions.Message);
+    }
+
     private static void ShouldNotBeAsked(ContentDocument? gate)
     {
         gate.ShouldNotBeNull()["open"].ShouldBe(false);
@@ -154,11 +177,32 @@ public sealed class PublishGateReadTests : IDisposable
         gate["canBypass"].ShouldBe(false);
     }
 
+    // Fails to load the permissions of the editor, or to ask whether it may publish the entry.
+    private sealed class BrokenPermissions(AuthorizationEvaluator inner, bool resolving) : IAuthorizationEvaluator
+    {
+        public const string Message = "The role store is gone.";
+
+        public ValueTask<EffectivePermissions> ResolveAsync(OperationContext context, CancellationToken cancellationToken = default) =>
+            resolving && !context.Principal.IsSystem ? throw new InvalidOperationException(Message) : inner.ResolveAsync(context, cancellationToken);
+
+        public ValueTask<bool> CanAccessEntryAsync(OperationContext context, SchemaType type, ContentOperation operation, Guid entry, AccessTarget target, QueryStatus status = QueryStatus.Published, CancellationToken cancellationToken = default) =>
+            operation == ContentOperation.Publish ? throw new InvalidOperationException(Message) : inner.CanAccessEntryAsync(context, type, operation, entry, target, status, cancellationToken);
+
+        public ValueTask<WritableFields> WritableFieldsAsync(OperationContext context, SchemaType type, ContentOperation operation, Guid? entry, AccessTarget target, CancellationToken cancellationToken = default) =>
+            inner.WritableFieldsAsync(context, type, operation, entry, target, cancellationToken);
+
+        public ValueTask<IReadOnlyList<Guid>> RolesHoldingAsync(string permission, AccessTarget target, CancellationToken cancellationToken = default) =>
+            inner.RolesHoldingAsync(permission, target, cancellationToken);
+    }
+
     private sealed class Logs : ILoggerProvider, ILogger
     {
         private readonly ConcurrentQueue<Exception> _failures = [];
+        private readonly ConcurrentQueue<Exception> _permissionFailures = [];
 
         public IReadOnlyCollection<Exception> Failures => _failures;
+
+        public IReadOnlyCollection<Exception> PermissionFailures => _permissionFailures;
 
         public ILogger CreateLogger(string categoryName) => this;
 
@@ -169,9 +213,9 @@ public sealed class PublishGateReadTests : IDisposable
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            if (eventId.Id == NotAskedEvent)
+            if (eventId.Id is NotAskedEvent or PermissionsNotReadEvent)
             {
-                _failures.Enqueue(exception.ShouldNotBeNull());
+                (eventId.Id == NotAskedEvent ? _failures : _permissionFailures).Enqueue(exception.ShouldNotBeNull());
             }
         }
 

@@ -92,6 +92,43 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
         page.FindAll("table").ShouldBeEmpty();
     }
 
+    // The reference host before an administrator turns its workflow on.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhileNoTypeUsesAWorkflowThePageSaysSoAndLeadsWhoMayToTheSettings(bool manages)
+    {
+        Server.Answers["GET workflows"] = _ => """{ "items": [] }""";
+        if (!manages)
+        {
+            Admin.Held.Remove("settings.workflows.manage");
+        }
+
+        var page = Render<WorkflowsPage>();
+
+        page.WaitForAssertion(() => page.Find("h2").TextContent.ShouldBe("There is nothing to review"));
+        page.FindAll("a[href='settings/workflows']").Count.ShouldBe(manages ? 1 : 0);
+        page.FindAll("table").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AnEmptyQueueIsNotDoneBeforeTheWorkflowsAreRead()
+    {
+        var reading = new TaskCompletionSource();
+        Server.Holds["GET workflows"] = reading.Task;
+        Server.Answers["GET workflows"] = _ => """{ "items": [] }""";
+        Server.Answers[Queue] = _ => Page(null);
+
+        var page = Render<WorkflowsPage>();
+        page.WaitForAssertion(() => Server.Calls(Queue).ShouldHaveSingleItem());
+        page.Settle();
+        page.Markup.ShouldNotContain("Nothing waits for you");
+        page.Find(".admin-queue .fl-skeleton");
+
+        await page.InvokeAsync(reading.SetResult);
+        page.WaitForAssertion(() => page.Find("h2").TextContent.ShouldBe("There is nothing to review"));
+    }
+
     [Fact]
     public void ANotificationIsMarkedAsReadAlone()
     {

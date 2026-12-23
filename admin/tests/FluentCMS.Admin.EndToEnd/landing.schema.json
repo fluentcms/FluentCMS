@@ -4,7 +4,7 @@
   // and memo, whose entries BulkTests makes by the hundred, so that they crowd no list another case reads, and showcase, the
   // one type with a preview template, for PreviewTests, so that no other case's form shows a Preview button (every form
   // still mints a token), with the field types the Blog sample has not, whose editors the accessibility sweep checks on its
-  // form.
+  // form, and proposal, the one type WorkflowTests gives a workflow, so that no other case's entry needs a review.
   "collections": [
     {
       "name": "memo",
@@ -23,6 +23,13 @@
         { "name": "contact", "type": "email" },
         { "name": "notes", "type": "longText" },
         { "name": "extra", "type": "json" }
+      ]
+    },
+    {
+      "name": "proposal",
+      "localized": true,
+      "fields": [
+        { "name": "title", "type": "text", "localizable": true }
       ]
     },
     {
