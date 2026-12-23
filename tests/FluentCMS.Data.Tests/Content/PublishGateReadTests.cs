@@ -1,0 +1,144 @@
+using System.Collections.Concurrent;
+using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
+using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Hooks;
+using FluentCMS.Publishing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Data.Tests.Content.SchedulingFixture;
+using static FluentCMS.Data.Tests.Content.ServiceDatabase;
+
+namespace FluentCMS.Data.Tests.Content;
+
+// What the read of a draft says of the gates: who may bypass one, and what it answers when one cannot be asked.
+public sealed class PublishGateReadTests : IDisposable
+{
+    private const int NotAskedEvent = 9410;
+
+    private readonly GateState _gate = new();
+    private readonly Logs _logs = new();
+    private readonly SchedulingFixture _fixture;
+
+    public PublishGateReadTests() =>
+        _fixture = new SchedulingFixture(more: cms =>
+        {
+            cms.Services.AddSingleton(_gate);
+            cms.Services.AddSingleton<ILoggerProvider>(_logs);
+            cms.Services.AddScoped<IPublishGate, TestGate>();
+        });
+
+    public void Dispose() => _fixture.Dispose();
+
+    private Task<ContentDocument?> ReadAsync(Principal principal, Guid id, string? locale = null) =>
+        _fixture.Database.AsAsync(principal, services => services.GetRequiredService<ContentService>().ReadPublishGateAsync("article", id, locale, Token), origin: principal.IsSystem ? Origin.Job : Origin.Api);
+
+    private async Task<bool> MayBypassAsync(Principal principal, Guid id, string? locale = null)
+    {
+        var gate = (await ReadAsync(principal, id, locale)).ShouldNotBeNull();
+        gate["open"].ShouldBe(false);
+        gate["code"].ShouldBe("ACME_REVIEW");
+        return gate["canBypass"].ShouldBeOfType<bool>();
+    }
+
+    private Principal Limited(PermissionConstraints publish) => WithRole(_fixture.Database.Database.AddRoleForTest(
+        Guid.NewGuid().ToString("N"),
+        [("content.article.read", null), ("content.article.publish", publish), (GateState.Bypass, null)]));
+
+    [Fact]
+    public async Task CanBypassNeedsThePermissionOfTheGateAndThatToPublish()
+    {
+        var id = await _fixture.DraftAsync();
+        _gate.Close();
+
+        (await MayBypassAsync(_fixture.Publisher(GateState.Bypass), id)).ShouldBeTrue();
+        (await MayBypassAsync(_fixture.Publisher(), id)).ShouldBeFalse();
+        (await MayBypassAsync(WithRole(_fixture.RoleWith("content.article.read", GateState.Bypass)), id)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task CanBypassKeepsTheRowRuleAndTheLocalesOfThePublishGrant()
+    {
+        var id = await _fixture.DraftAsync();
+        _gate.Close();
+        var own = Limited(new PermissionConstraints { RowRule = BuiltInRoles.OwnEntriesRule });
+        var french = Limited(new PermissionConstraints { Locales = ["fr"] });
+        var english = Limited(new PermissionConstraints { Locales = ["en"] });
+
+        (await MayBypassAsync(own, id)).ShouldBeFalse();
+        (await MayBypassAsync(french, id)).ShouldBeFalse();
+        (await MayBypassAsync(english, id)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AGateThatThrowsAnswersAClosedOneThatNobodyBypassesAndIsLogged()
+    {
+        var id = await _fixture.DraftAsync();
+        _gate.Before = _ => throw new InvalidOperationException("The review store is gone.");
+
+        foreach (var principal in (Principal[])[_fixture.Publisher(GateState.Bypass), Principal.System])
+        {
+            ShouldNotBeAsked(await ReadAsync(principal, id));
+        }
+
+        _logs.Failures.Select(failure => failure.Message).ShouldBe(["The review store is gone.", "The review store is gone."]);
+        (await Should.ThrowAsync<InvalidOperationException>(() => _fixture.Database.PublishAsync(Editor, id))).Message.ShouldBe("The review store is gone.");
+        _fixture.Database.Document(id).Status.ShouldBe(EntryStatus.Draft);
+    }
+
+    [Fact]
+    public async Task AGateThatRunsPastItsTimeAnswersAClosedOne()
+    {
+        var id = await _fixture.DraftAsync();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _gate.Before = async token =>
+        {
+            entered.TrySetResult();
+            await Task.Delay(Timeout.Infinite, token);
+        };
+
+        var reading = ReadAsync(_fixture.Publisher(GateState.Bypass), id);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        _fixture.Clock.Advance(new ContentWriteOptions().HookTimeout);
+
+        ShouldNotBeAsked(await reading.WaitAsync(TimeSpan.FromSeconds(30), Token));
+        _logs.Failures.ShouldHaveSingleItem().ShouldBeOfType<HookRejectedException>().Code.ShouldBe("FCMS2410");
+    }
+
+    private static void ShouldNotBeAsked(ContentDocument? gate)
+    {
+        gate.ShouldNotBeNull()["open"].ShouldBe(false);
+        gate["code"].ShouldBe("FCMS2414");
+        gate["message"].ShouldBe("Whether this draft may be published could not be checked. Try again later.");
+        gate["canBypass"].ShouldBe(false);
+    }
+
+    private sealed class Logs : ILoggerProvider, ILogger
+    {
+        private readonly ConcurrentQueue<Exception> _failures = [];
+
+        public IReadOnlyCollection<Exception> Failures => _failures;
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Error;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (eventId.Id == NotAskedEvent)
+            {
+                _failures.Enqueue(exception.ShouldNotBeNull());
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+}

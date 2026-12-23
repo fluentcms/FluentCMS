@@ -1,5 +1,6 @@
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Localization;
 using FluentCMS.Publishing;
@@ -54,21 +55,41 @@ internal sealed partial class ContentService
 
         var resolved = await ResolveLocaleAsync(operation.Site, locale ?? operation.Locale, cancellationToken);
         var documentLocale = type.Localized ? resolved : "";
-        if (resolved == ILocaleResolver.All || await store.LiveDraftVersionAsync(id, documentLocale, cancellationToken) is not { } version)
+        var documents = resolved == ILocaleResolver.All ? [] : await store.DocumentsAsync(type, id, operation.Site, trashed: false, cancellationToken);
+        if (documents.Find(item => item.Locale == documentLocale) is not { } document)
         {
             return null;
         }
 
-        var closed = await ClosedGatesAsync(operation, type.Name, id, documentLocale, version, PublishGateOperation.Publish, cancellationToken);
+        // Before the gates: one that runs past its time is left running, and may still use the context of the scope.
         var permissions = await evaluator.ResolveAsync(operation, cancellationToken);
-        return new ContentDocument
+        var target = new AccessTarget(operation.Site, resolved) { EntryLocales = [.. documents.Select(item => item.Locale)], Found = true };
+        var mayPublish = await evaluator.CanAccessEntryAsync(operation, type, ContentOperation.Publish, id, target, QueryStatus.Draft, cancellationToken);
+
+        List<PublishGateResult> closed;
+        try
         {
-            ["open"] = closed.Count == 0,
-            ["code"] = closed.FirstOrDefault()?.Code,
-            ["message"] = closed.FirstOrDefault()?.Message,
-            ["canBypass"] = closed.Count > 0 && closed.All(gate => MayBypass(permissions, gate, operation)),
-        };
+            closed = await ClosedGatesAsync(operation, type.Name, id, documentLocale, document.DraftVersion, PublishGateOperation.Publish, cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // A publish fails on this, but whoever reads the draft can still work on it.
+            ContentLog.PublishGateNotAsked(logger, exception, type.Name, id, documentLocale);
+            return Gate(ContentErrorCodes.PublishGateNotAsked, "Whether this draft may be published could not be checked. Try again later.", canBypass: false);
+        }
+
+        return closed is [var first, ..]
+            ? Gate(first.Code, first.Message, mayPublish && closed.All(gate => MayBypass(permissions, gate, operation)))
+            : Gate(null, null, canBypass: false);
     }
+
+    private static ContentDocument Gate(string? code, string? message, bool canBypass) => new()
+    {
+        ["open"] = code is null,
+        ["code"] = code,
+        ["message"] = message,
+        ["canBypass"] = canBypass,
+    };
 
     private ValueTask<List<PublishGateResult>> ClosedGatesAsync(OperationContext operation, string type, Guid id, string locale, int version, PublishGateOperation kind, CancellationToken cancellationToken) =>
         gates.ClosedAsync(new PublishGateContext(type, id, locale, operation.Site, version, kind, operation), cancellationToken);
