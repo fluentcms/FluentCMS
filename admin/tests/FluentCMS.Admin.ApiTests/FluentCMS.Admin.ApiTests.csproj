@@ -25,6 +25,8 @@
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Mcp.Admin/FluentCMS.Plugins.Mcp.Admin.csproj" />
     <!-- The webhooks half's client and records, held to the routes of the webhooks plugin. -->
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Webhooks.Admin/FluentCMS.Plugins.Webhooks.Admin.csproj" />
+    <!-- The workflows half's client and records, held to the routes of the workflows plugin. -->
+    <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Workflows.Admin/FluentCMS.Plugins.Workflows.Admin.csproj" />
     <ProjectReference Include="../../../src/FluentCMS.Testing/FluentCMS.Testing.csproj" />
     <!-- The Blog sample and every first-party plugin, which the test host discovers, as the reference host runs them (spec 7). -->
     <ProjectReference Include="../../../samples/Blog/Blog.csproj" />
@@ -35,6 +37,7 @@
     <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.MultiSite/FluentCMS.Plugins.MultiSite.csproj" />
     <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.Search/FluentCMS.Plugins.Search.csproj" />
     <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.Webhooks/FluentCMS.Plugins.Webhooks.csproj" />
+    <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.Workflows/FluentCMS.Plugins.Workflows.csproj" />
   </ItemGroup>
 
 </Project>

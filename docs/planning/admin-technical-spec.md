@@ -262,7 +262,7 @@ One `HttpClient` pipeline, registered by `FluentCMS.Admin` and handed to plugin 
 | `FluentCMS.Admin.Editor` | The entry form with its publishing controls, versions, comparison, preview, schedule, trash and field actions ([#3960]). Loaded lazily, the first time an entry is opened; `EntryForm` of `FluentCMS.Admin` draws it, and an app that leaves it out cannot open an entry, so it is not optional. | `FluentCMS.Admin` |
 | `FluentCMS.Admin.RichText` | The rich text editor: Tiptap through JS interop, with its bundle as a static web asset (4.7). Loaded lazily. | Abstractions, `FluentCMS.Components` |
 | `FluentCMS.Admin.Hosting` | Serves an admin app from an ASP.NET Core host (6.1): `cms.AddAdmin()` and `app.MapFluentCmsAdmin()`, `config.json` from configuration, the registration of the admin client, the admin page's headers, and the prebuilt first-party build as its static web assets (AQ8, A-55). | `FluentCMS.Core`, the ASP.NET Core framework |
-| `FluentCMS.Plugins.Media.Admin`, `.Webhooks.Admin`, `.Mcp.Admin`, `.AiAssist.Admin`, `.MultiSite.Admin`, `.Search.Admin` | The admin halves of the first-party plugins (5.2 to 5.7). | Abstractions, `FluentCMS.Components` |
+| `FluentCMS.Plugins.Media.Admin`, `.Webhooks.Admin`, `.Mcp.Admin`, `.AiAssist.Admin`, `.MultiSite.Admin`, `.Search.Admin`, `.Workflows.Admin` | The admin halves of the first-party plugins (5.2 to 5.8). | Abstractions, `FluentCMS.Components` |
 | `FluentCMS.Templates` | Gains `fluentcms-admin` and the admin parts of `fluentcms` and `fluentcms-plugin` (6.2). | none |
 
 Not a package: `FluentCMS.Admin.App`, the app itself, which is the prebuilt static build (6.3) and what the reference host serves (6.1).
@@ -293,6 +293,7 @@ admin/
 |       +-- FluentCMS.Plugins.AiAssist.Admin/
 |       +-- FluentCMS.Plugins.MultiSite.Admin/
 |       +-- FluentCMS.Plugins.Search.Admin/
+|       +-- FluentCMS.Plugins.Workflows.Admin/
 +-- tests/
     +-- FluentCMS.Admin.Tests/              component tests
     +-- FluentCMS.Admin.ApiTests/           the admin's client against FluentCMS.Testing
@@ -945,6 +946,19 @@ All need `sites.manage` for the instance. Contract tests need #3104 for three of
 `FluentCMS.Plugins.Search.Admin` is small: a "Rebuild index" action on the plugin's entry of the plugins page, for the site or one type, which answers a job id that the jobs page follows (`POST /search/rebuild`, `search.manage`). The list's search box (4.4) needs nothing from it, since `searchable` in the schema says where `q=` works. GraphQL has no admin half (2.8).
 
 **As built (A-39, [#3427]).** The contract has no contribution into a core page, so the rebuild is a page of the half, `/search`, for `search.manage` in the site, which the plugin's entry on the plugins page links to (4.15), and not a button there. It offers the types of `GET /schema` that have a searchable field, read through `IAdminSchema` and named by their display name, and without a choice, or when the schema cannot be read, every such type; `POST /search/rebuild` with `{ "type": ... }`, null for every type, answers the job id. A caller who holds `jobs.manage` for the instance gets a link to `/jobs/{id}`, which follows the job until it ends, and any other the notice that the rebuild started, since `GET /jobs/{id}` is for the instance only. A refusal is named by its code: a 403, a type without a searchable field (`FCMS1700`), a name that is no longer a type (`FCMS1701`). The half's record and the body of the route are held to the OpenAPI document, and a rebuild of one type is read back as its job, `search.rebuild` of the site.
+
+### 5.8 Workflows
+
+`FluentCMS.Plugins.Workflows.Admin` ([#4219], [ADR 0014](../decisions/0014-approval-workflows.md)). The screens and their points W1 to W36 are in [`admin/design/README.md`](../../admin/design/README.md).
+
+| Contribution | What | Endpoints under `/workflows` |
+| --- | --- | --- |
+| Entry panel `review`, for every type | the stage, what the entry waits for, the steps the caller may take, the assignees and the history | `GET /entries/{type}/{id}`, `POST .../transitions/{transition}`, `PUT .../assignees`, `GET .../assignable` |
+| Page `/workflows` and its menu item | the queue with its filters, the notifications, and the caller's email | `GET /queue`, `GET /notifications`, `POST /notifications/read`, `GET` and `PUT /me/preferences` |
+| Widget `Workflows.Widget.Title`, small | the entries assigned to the caller, and how many wait with nobody assigned | `GET /queue` |
+| Settings page for `workflows` | the workflow of each type and the email, for the site and the instance, and the workflows of the host, read only | `GET /definitions`, `/settings/workflows` |
+
+**As built ([#4219]).** The half reads `GET /workflows` once for a site and a user, names stages and steps from it, and reads it again after the settings change or when an entry names a workflow it does not have. The panel draws nothing for a type without a workflow (`FCMS1821`); a failed read is told only for a type known to have one (W30). A step is sent with the version of the form. A refused comment or assignee stays in its dialog, and so does a server that does not answer. A refusal that says the entry moved on (`FCMS1821` to `FCMS1824`, `FCMS1827`, `FCMS1829`) closes the dialog, reads the entry again, tells the form with `Changed` and says over the new state what happened; `FCMS1828` offers the same request again. The panel gives its first line to the editor with `SummaryChanged`. The first read of a list follows an empty page's cursor up to three times (W31). Nothing polls: the page reads both lists when it opens and when the window comes back into view, for which the half has a module of its own, on the list of 3.1. Every user sees the menu item, since it cannot depend on the transitions of a role (W20); the widget draws nothing for a user none of whose roles holds one. The settings page keeps the choices it does not show, those of types the schema no longer has and a site's choice for a type that became global.
 
 ## 6. Distributions
 

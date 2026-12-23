@@ -2,7 +2,7 @@
 
 Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
 
-The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Pages in the admin are not in it yet.
+The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its [pages in the admin](#in-the-admin) are a package of their own.
 
 ```csharp
 builder.Services.AddFluentCms(cms =>
@@ -168,6 +168,15 @@ Content-Type: application/json
 | `FCMS1833` | 403 | notifications and preferences are an admin user's, and the caller is none |
 
 Host code does the same through `IWorkflowService`, which checks the caller of the current operation.
+
+## In the admin
+
+`FluentCMS.Plugins.Workflows.Admin` is the admin half of the plugin, which the admin of the reference host and of the templates has. In a site where the plugin is enabled it adds:
+
+- the panel "Review" beside the form of an entry whose type uses a workflow: the stage, what the entry waits for, the transitions the user may take, the assignees and the history;
+- the page "Review queue" (`/admin/workflows`): the queue with its filters, the notifications, and the user's choice to get them by email;
+- the widget "My reviews" on the home page: the entries assigned to the user;
+- the settings page of the area `workflows`: the workflow of each type and the email, for the site and for the instance, and the workflows of the host with their stages, transitions and permissions.
 
 ## Events and data
 

@@ -39,6 +39,8 @@
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.MultiSite.Admin.wasm" />
     <ProjectReference Include="../plugins/FluentCMS.Plugins.Search.Admin/FluentCMS.Plugins.Search.Admin.csproj" />
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.Search.Admin.wasm" />
+    <ProjectReference Include="../plugins/FluentCMS.Plugins.Workflows.Admin/FluentCMS.Plugins.Workflows.Admin.csproj" />
+    <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.Workflows.Admin.wasm" />
     <ProjectReference Include="../FluentCMS.Admin.RichText/FluentCMS.Admin.RichText.csproj" />
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Admin.RichText.wasm" />
   </ItemGroup>

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using FluentCMS.Admin.Api;
 using Microsoft.AspNetCore.Components;
 
@@ -15,6 +16,13 @@ namespace FluentCMS.Admin.Plugins;
 /// </remarks>
 public abstract class EntryPanelBase : ComponentBase
 {
+    /// <summary>Initializes a new instance of the <see cref="EntryPanelBase"/> class.</summary>
+    // The renderer sets the parameters by reflection. A half is kept whole by the trimmer, this assembly is not.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(EntryPanelBase))]
+    protected EntryPanelBase()
+    {
+    }
+
     /// <summary>Gets or sets the content type of the entry, as the schema describes it.</summary>
     [Parameter, EditorRequired]
     public SchemaTypeDescription Type { get; set; } = null!;

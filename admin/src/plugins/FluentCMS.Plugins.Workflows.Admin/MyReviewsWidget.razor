@@ -1,0 +1,164 @@
+@* The entries assigned to the caller, on the home page (W23; admin/design/workflows-widget.html): the longest waiting first,
+   with their count and how many wait with nobody assigned. It draws nothing for a user none of whose roles holds a step. *@
+@attribute [DashboardWidget("Workflows.Widget.Title", Size = WidgetSize.Small)]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminFormats Formats
+@inject IAdminPluginServices Plugins
+@inject IAdminSchema Schema
+@inject TimeProvider Clock
+@inject IStringLocalizer<WorkflowsResources> L
+
+@if (hasStep || failed)
+{
+    <FlCard Title="@L["Workflows.Widget.Title"]" aria-busy="@(IsLoading ? "true" : null)" Status="@(mine.Items is null || failed ? null : Count)" Footer="@(IsLoading || failed ? null : Queue)">
+        @if (failed)
+        {
+            <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Widget.Failed"]">
+                <ChildContent>@L["Workflows.Common.NoAnswer"]</ChildContent>
+                <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+            </FlAlert>
+        }
+        else if (mine.Items is null)
+        {
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin="true" />@L["Workflows.Widget.Loading"]</p>
+        }
+        else if (mine.Items.Count > 0)
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                <ol class="fl-timeline" aria-label="@L["Workflows.Widget.Label"]">
+                    @foreach (var item in mine.Items.Take(Shown))
+                    {
+                        <li @key="(item.EntryId, item.Locale)" class="fl-timeline__item">
+                            <span class="fl-timeline__marker"><FlIcon Icon="FlIcons.FileText" /></span>
+                            <div class="fl-timeline__text">
+                                <a class="fl-link fl-link--quiet" href="@WorkflowTexts.Entry(item.Type, item.EntryId, item.ReadLocale)" lang="@(item.Locale.Length == 0 ? null : item.Locale)" dir="auto">@item.Label</a>
+                                <span class="fl-timeline__detail">@DetailOf(item)</span>
+                            </div>
+                            <span class="fl-timeline__time">@Sentence.Of(L["Workflows.Widget.Waiting"], Sentence.Time(item.EnteredAt, time!.Waiting(item.EnteredAt)))</span>
+                        </li>
+                    }
+                </ol>
+                @if (mine.Items.Count > Shown || mine.Next is not null)
+                {
+                    <p class="fl-help">@L["Workflows.Widget.Others"]</p>
+                }
+                else if (OpenText is { } more)
+                {
+                    <p class="fl-help">@more</p>
+                }
+            </div>
+        }
+        else if (mine.Next is not null)
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Workflows.Widget.SoFar"]" Text="@L["Workflows.Widget.SoFarText"]">
+                <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.ChevronDown" Busy="@mine.Loading" OnClick="MoreAsync">@L["Workflows.Common.KeepLooking"]</FlButton></Actions>
+            </FlEmptyState>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.CircleCheck" Title="@L["Workflows.Widget.Empty"]" Text="@OpenText" />
+        }
+    </FlCard>
+}
+
+@code {
+    private const int Shown = 5;
+
+    private readonly CancellationTokenSource closing = new();
+    private readonly CursorList<WorkflowQueueItem> mine = new();
+
+    private IReadOnlyList<SchemaTypeDescription> types = [];
+    private WorkflowTime? time;
+    private WorkflowQueuePage? open;
+    private bool hasStep;
+    private bool failed;
+
+    private bool IsLoading => mine.Items is null && !failed;
+
+    private RenderFragment Queue => @<a class="fl-link fl-link--standalone" href="@WorkflowTexts.Route">@L["Workflows.Widget.Queue"]</a>;
+
+    private RenderFragment Count => @<FlBadge Tone="@(mine.Items!.Count > 0 ? FlTone.Accent : FlTone.Neutral)">@(time!.Number(mine.Items.Count))@(mine.Next is not null && mine.Items.Count > 0 ? "+" : "")<span class="fl-visually-hidden">@($" {L["Workflows.Widget.AssignedToYou"]}")</span></FlBadge>;
+
+    private string? OpenText => open is not { Items.Count: > 0 and var count } page ? null
+        : page.NextCursor is not null ? L["Workflows.Widget.OpenMore", time!.Number(count)].Value
+        : L[(count == 1, mine.Items is { Count: > 0 }) switch
+        {
+            (true, true) => "Workflows.Widget.OneMoreOpen",
+            (true, false) => "Workflows.Widget.OneOpen",
+            (false, true) => "Workflows.Widget.MoreOpen",
+            _ => "Workflows.Widget.Open",
+        }, time!.Number(count)];
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        failed = false;
+        try
+        {
+            var ofSite = Plugins.ProviderOf(GetType()).GetRequiredService<WorkflowsOfSite>();
+            hasStep = ofSite.HasStep(await ofSite.GetAsync(closing.Token));
+            if (!hasStep)
+            {
+                return;
+            }
+
+            StateHasChanged();
+            await Task.WhenAll(ReadTypesAsync(), ReadOpenAsync(), mine.StartAsync(PageAsync, keep: false, closing.Token));
+            (time, failed) = (new WorkflowTime(Formats, Clock, L), mine.Failed);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            failed = true;
+        }
+    }
+
+    private async Task MoreAsync()
+    {
+        await mine.MoreAsync(PageAsync, closing.Token);
+        failed = mine.Failed;
+    }
+
+    private async Task ReadTypesAsync()
+    {
+        try
+        {
+            types = (await Schema.GetSchemaAsync(closing.Token)).Types;
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception) && !closing.IsCancellationRequested)
+        {
+        }
+    }
+
+    // How many wait for anybody is a help line, so without it the widget still shows the caller's own.
+    private async Task ReadOpenAsync()
+    {
+        try
+        {
+            open = await Api.GetQueueAsync(new QueueFilter(QueueFilter.Nobody), null, closing.Token);
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception) && !closing.IsCancellationRequested)
+        {
+            open = null;
+        }
+    }
+
+    private async Task<(IReadOnlyList<WorkflowQueueItem> Items, string? Next)> PageAsync(string? cursor, CancellationToken cancellationToken)
+    {
+        var page = await Api.GetQueueAsync(new QueueFilter(QueueFilter.Me), cursor, cancellationToken);
+        return (page.Items, page.NextCursor);
+    }
+
+    private string DetailOf(WorkflowQueueItem item) =>
+        string.Join(" · ", new[] { WorkflowTexts.Type(types, Schema, item.Type), WorkflowTexts.LocaleCode(item.Locale), item.Stage.DisplayName }.Where(part => part.Length > 0));
+}
