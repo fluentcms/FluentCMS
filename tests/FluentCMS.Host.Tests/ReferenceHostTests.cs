@@ -369,6 +369,65 @@ public sealed class ReferenceHostTests : IAsyncDisposable
         found.ShouldNotBeNull("the seeded welcome article is found once the outbox has indexed it")["slug"]!.GetValue<string>().ShouldBe("welcome-to-fluentcms");
     }
 
+    // The host defines the editorial workflow and gives it to no type, so an upgrade or the sample blocks no publish until an
+    // administrator gives it to one in the settings.
+    [Fact]
+    public async Task TheHostRunsTheWorkflowsPluginAndGatesNoTypeUntilTheSettingsSaySo()
+    {
+        var settings = Operator.Settings();
+        settings[ReferenceHost.SampleVariable] = "blog";
+        await _host.StartAsync(settings);
+
+        using var api = await Operator.SignInAsync(_host);
+        var report = await Operator.ReportAsync(_host);
+        report["plugins"]!.AsArray().Select(plugin => plugin!["name"]!.GetValue<string>()).ShouldContain("workflows");
+
+        var defined = (await GetAsync("workflows/definitions"))["items"]!.AsArray().ShouldHaveSingleItem()!;
+        (defined["name"]!.GetValue<string>(), defined["displayName"]!.GetValue<string>(), defined["agentDraftStage"]!.GetValue<string>()).ShouldBe(("editorial", "Editorial review", "review"));
+        defined["stages"]!.AsArray().Select(stage => (stage!["displayName"]!.GetValue<string>(), stage["requiredForPublish"]!.GetValue<bool>()))
+            .ShouldBe([("Draft", false), ("In review", false), ("Approved", true)]);
+        defined["transitions"]!.AsArray().Select(step => (step!["name"]!.GetValue<string>(), step["commentRequired"]!.GetValue<bool>(), step["allowAgents"]!.GetValue<bool>()))
+            .ShouldBe([("submit", false, true), ("approve", false, false), ("reject", true, false)]);
+        defined["types"]!.AsArray().ShouldBeEmpty();
+        (await GetAsync("workflows"))["items"]!.AsArray().ShouldBeEmpty();
+
+        (await PublishAsync(await CreateAsync("Before"))).Status.ShouldBe(HttpStatusCode.OK);
+
+        using (var attach = new HttpRequestMessage(HttpMethod.Put, "/api/management/v1/settings/workflows"))
+        {
+            attach.Headers.TryAddWithoutValidation("If-Match", "\"0\"");
+            attach.Content = new StringContent("""{"types":{"article":"editorial"}}""", Encoding.UTF8, "application/json");
+            using var attached = await api.SendAsync(attach, Token);
+            attached.StatusCode.ShouldBe(HttpStatusCode.OK, await attached.Content.ReadAsStringAsync(Token));
+        }
+
+        var (status, refusal) = await PublishAsync(await CreateAsync("After"));
+        status.ShouldBe(HttpStatusCode.Conflict, refusal?.ToJsonString());
+        refusal!["code"]!.GetValue<string>().ShouldBe("FCMS2413");
+
+        async Task<JsonNode> GetAsync(string path)
+        {
+            using var response = await api.GetAsync(new Uri($"/api/management/v1/{path}", UriKind.Relative), Token);
+            var (code, body) = await HostUnderTest.ReadAsync(response);
+            code.ShouldBe(HttpStatusCode.OK, body?.ToJsonString());
+            return body!;
+        }
+
+        async Task<Guid> CreateAsync(string title)
+        {
+            using var response = await Operator.PostJsonAsync(api, "/api/management/v1/content/article", new JsonObject { ["title"] = title, ["category"] = "news" });
+            var (code, body) = await HostUnderTest.ReadAsync(response);
+            code.ShouldBe(HttpStatusCode.Created, body?.ToJsonString());
+            return body!["id"]!.GetValue<Guid>();
+        }
+
+        async Task<(HttpStatusCode Status, JsonNode? Body)> PublishAsync(Guid id)
+        {
+            using var response = await api.PostAsync(new Uri($"/api/management/v1/content/article/{id}/publish", UriKind.Relative), null, Token);
+            return await HostUnderTest.ReadAsync(response);
+        }
+    }
+
     // The example of docs/docker.md.
     [Fact]
     public async Task TheSchemaFileDefinesTheContentTypes()
@@ -520,7 +579,7 @@ public sealed class ReferenceHostTests : IAsyncDisposable
         app.Services.GetRequiredService<IDataProvider>().Name.ShouldBe(name);
     }
 
-    // The webhooks, media, MCP, multi-site, AI assist and search plugins hold a migration set per provider, which the check before any migration takes (#2711).
+    // The webhooks, media, MCP, multi-site, AI assist, search and workflows plugins hold a migration set per provider, which the check before any migration takes (#2711).
     [Theory]
     [InlineData("PostgreSql", "Host=db;Database=cms;Username=cms;Password=secret")]
     [InlineData("SqlServer", "Server=db;Database=cms;User Id=cms;Password=secret;TrustServerCertificate=true")]
@@ -528,7 +587,7 @@ public sealed class ReferenceHostTests : IAsyncDisposable
     {
         var app = _host.Build(new() { [ReferenceHost.ProviderKey] = provider, [$"ConnectionStrings:{ReferenceHost.ConnectionStringName}"] = connectionString });
 
-        app.Services.GetServices<IPluginMigrations>().Select(stream => stream.Name).ShouldBe(["media", "webhooks", "mcp", "multi-site", "ai", "search"], ignoreOrder: true);
+        app.Services.GetServices<IPluginMigrations>().Select(stream => stream.Name).ShouldBe(["media", "webhooks", "mcp", "multi-site", "ai", "search", "workflows"], ignoreOrder: true);
         await app.Services.GetRequiredService<MigrationRunner>().RefuseForeignMigrationsAsync(Token);
     }
 

@@ -63,7 +63,7 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
 
         var operations = PluginOperations(app.Services.GetRequiredService<EndpointDataSource>()).ToList();
         operations.Select(operation => operation.Plugin).Distinct()
-            .ShouldBe(["FluentCMS.Plugins.AiAssist", "FluentCMS.Plugins.Mcp", "FluentCMS.Plugins.Media", "FluentCMS.Plugins.MultiSite", "FluentCMS.Plugins.Search", "FluentCMS.Plugins.Webhooks"], ignoreOrder: true);
+            .ShouldBe(["FluentCMS.Plugins.AiAssist", "FluentCMS.Plugins.Mcp", "FluentCMS.Plugins.Media", "FluentCMS.Plugins.MultiSite", "FluentCMS.Plugins.Search", "FluentCMS.Plugins.Webhooks", "FluentCMS.Plugins.Workflows"], ignoreOrder: true);
 
         List<string> gaps = [];
         foreach (var (_, method, path, endpoint) in operations)
