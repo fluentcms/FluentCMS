@@ -126,7 +126,7 @@ Under `/api/management/v1/workflows`:
 
 | Request | Answer |
 | --- | --- |
-| `GET /` | the workflows that the types the caller may read use in the site |
+| `GET /` | the workflows that the types the caller may read, in whichever locale of the site, use there |
 | `GET /definitions` | every workflow the host defines, also one that no type uses, each with its `agentDraftStage` (null for none) and with `types` as `ForTypes` gives them, whatever the settings say; for a caller with `settings.workflows.manage` |
 | `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, `needsSecondPerson` with the names of those that only the four-eyes rule keeps from the caller, `mayAssign`, the assignees, the newest 100 moves with their comments, and the gate |
 | `POST /entries/{type}/{id}/transitions/{transition}?locale=` | takes the transition, and answers as the read does |

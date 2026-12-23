@@ -6,7 +6,7 @@ namespace FluentCMS.Plugins.Workflows;
 // use the same checks. A locale that is left out is the one of the operation.
 public interface IWorkflowService
 {
-    // The workflows that a type the caller may read uses, each with those types.
+    // The workflows that a type the caller may read, in whichever locale of the site, uses, each with those types.
     Task<IReadOnlyList<WorkflowInfo>> ListAsync(CancellationToken cancellationToken = default);
 
     // Every workflow the host defines, also one that no type uses, for whoever says which type uses which: the caller needs the

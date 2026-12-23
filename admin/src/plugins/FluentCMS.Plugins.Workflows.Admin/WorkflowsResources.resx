@@ -517,7 +517,7 @@
     <value>There is nothing to review</value>
   </data>
   <data name="Workflows.Queue.NotUsedText" xml:space="preserve">
-    <value>None of the content types you can see in {0} uses a workflow, so no entry waits for a review. An administrator chooses the workflow of each type in the settings.</value>
+    <value>None of the content types you can see in {0} uses a workflow, so no entry waits for you. An administrator chooses the workflow of each type in the settings.</value>
   </data>
   <data name="Workflows.Queue.Choose" xml:space="preserve">
     <value>Choose workflows</value>

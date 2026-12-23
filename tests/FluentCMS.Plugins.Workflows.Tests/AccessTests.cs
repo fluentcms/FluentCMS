@@ -191,6 +191,16 @@ public sealed class AccessTests : IAsyncDisposable
         (await ListAsync(notes)).ShouldBeEmpty();
     }
 
+    // A translator's queue holds French entries, while the request that lists the workflows is of the site's default locale.
+    [Fact]
+    public async Task TheListHoldsATypeThatTheCallerReadsInAnotherLocaleAlone()
+    {
+        await _workflows.AddLocaleAsync("fr");
+        var french = await _workflows.UserAsync(("content.article.read", new PermissionConstraints { Locales = ["fr"] }), ("workflows.editorial.approve", null));
+
+        (await ListAsync(french)).ShouldHaveSingleItem().Types.ShouldBe(["article"]);
+    }
+
     // Host code that runs as the system is trusted, and is the only caller the four-eyes rule does not name.
     [Fact]
     public async Task TheSystemMovesAnEntryAsNobody()

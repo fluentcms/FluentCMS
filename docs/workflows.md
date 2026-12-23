@@ -264,7 +264,7 @@ The clock of the test host stands still. Move it with `cms.Time.Advance` between
 
 A developer writes the workflows of a host. The reference host has one, "Editorial review", which no type uses until you turn it on. An author or an agent submits a draft, and an editor approves it or sends it back with a comment. A draft that an agent saves goes to In review by itself.
 
-1. Open Settings, then Workflows. It needs the permission `settings.workflows.manage`.
+1. Open Settings, then Workflows. It needs the permissions `settings.workflows.manage` and `schema.read`.
 2. Choose "This site", or "Instance defaults" for every site that says nothing itself.
 3. Give a type its workflow under "Workflow of each type", and save.
 
@@ -284,7 +284,7 @@ Until a type of the site uses a workflow, the review queue says that there is no
 
 Under the settings, the page shows each workflow of the host with its stages, its steps and the permission of each.
 
-A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). A name written over the API is not checked when it is saved. The page says which type it is.
+A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). Whether the host has the workflow is not checked when the setting is written over the API. The page says which type it is.
 
 ### Give people their steps
 
