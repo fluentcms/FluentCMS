@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Plugins.Workflows | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Plugins.Workflows | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../../resources/icon.png">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Workflows/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmspluginsworkflows">FluentCMS.Plugins.Workflows</h1>
+
+<p>Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md">ADR 0014</a> has the full design.</p>
+<p>The plugin is named <code>workflows</code>. It has definitions, state, transitions, the gate of a publish and the Management endpoints below. Assignees, a review queue, notifications and pages in the admin are not in it yet.</p>
+<pre><code class="lang-csharp">builder.Services.AddFluentCms(cms =&gt;
+{
+    cms.UsePostgreSql(builder.Configuration.GetConnectionString(&quot;cms&quot;));
+    cms.AddPlugin&lt;WorkflowsPlugin&gt;(workflows =&gt; workflows.Add(&quot;editorial&quot;, &quot;Editorial review&quot;, workflow =&gt; workflow
+        .Stage(&quot;draft&quot;, &quot;Draft&quot;)
+        .Stage(&quot;review&quot;, &quot;In review&quot;)
+        .Stage(&quot;approved&quot;, &quot;Approved&quot;, stage =&gt; stage.RequiredForPublish())
+        .Transition(&quot;submit&quot;, &quot;draft&quot;, &quot;review&quot;, transition =&gt; transition.ForAuthors().AllowAgents())
+        .Transition(&quot;approve&quot;, &quot;review&quot;, &quot;approved&quot;)
+        .Transition(&quot;reject&quot;, &quot;review&quot;, &quot;draft&quot;, transition =&gt; transition.CommentRequired())
+        .ForTypes(&quot;article&quot;, &quot;page&quot;)));
+});
+</code></pre>
+<h2 id="defining-a-workflow">Defining a workflow</h2>
+<ul>
+<li>The first stage is where an entry starts. <code>RequiredForPublish()</code> marks the one stage a draft is published from; a workflow without it gates nothing.</li>
+<li><code>OnEdit(&quot;draft&quot;)</code> names the stage an entry goes to when its draft changes, the first stage by default.</li>
+<li><code>FormerNames(&quot;in-review&quot;)</code> on a stage keeps the entries of a stage that was renamed. An entry at a stage the workflow no longer has, under any name, starts at the first stage.</li>
+<li>A transition is given to <code>Editor</code> by default, and with <code>ForAuthors()</code> to <code>Author</code> too. <code>AllowAgents()</code> lets an agent take it through MCP. <code>CommentRequired()</code> asks for a comment. <code>FourEyes()</code> asks for a second person, and is on for a transition into the required stage unless <code>FourEyes(false)</code> turns it off.</li>
+<li><code>ForTypes</code> names the content types that use the workflow where no setting says otherwise.</li>
+</ul>
+<p>A definition that breaks a rule stops the host:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FCMS1800</code></td>
+<td>the name of a workflow, stage or transition is lower kebab case, of at most 64 characters, and the permission of a transition has at most 128</td>
+</tr>
+<tr>
+<td><code>FCMS1801</code></td>
+<td>names are unique, the former names of stages included</td>
+</tr>
+<tr>
+<td><code>FCMS1802</code></td>
+<td><code>OnEdit</code> and both ends of a transition are stages</td>
+</tr>
+<tr>
+<td><code>FCMS1803</code></td>
+<td>at most one stage is required for publish; it is not the first stage or that of <code>OnEdit</code>, and a transition leads to it</td>
+</tr>
+<tr>
+<td><code>FCMS1804</code></td>
+<td>the types are in the schema</td>
+</tr>
+<tr>
+<td><code>FCMS1805</code></td>
+<td>no type is in two workflows</td>
+</tr>
+<tr>
+<td><code>FCMS1806</code></td>
+<td>no transition is named <code>assign</code> or <code>bypass</code>, and no workflow <code>none</code></td>
+</tr>
+<tr>
+<td><code>FCMS1807</code></td>
+<td>a workflow has a stage, a transition goes to another stage, and none into the required stage allows agents</td>
+</tr>
+</tbody>
+</table>
+<h2 id="which-types-use-it">Which types use it</h2>
+<p>The settings area <code>workflows</code> (<code>settings.workflows.manage</code>) gives a type a workflow by name, or <code>none</code>, for the instance or a site:</p>
+<pre><code class="lang-json">{ &quot;types&quot;: { &quot;article&quot;: &quot;editorial&quot;, &quot;page&quot;: &quot;none&quot; } }
+</code></pre>
+<p>A type that a site leaves out takes the instance's setting, and then <code>ForTypes</code>. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with <code>FCMS1829</code>, rather than let it be published without a review.</p>
+<p>Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage.</p>
+<h2 id="stages-and-versions">Stages and versions</h2>
+<p>Each locale of an entry has a stage of its own, and an entry of a type that is not localized has one. A stage is entered with one version of the draft. When the draft moves on, by a save, a discard, a restore of a version, a change of a shared field in another locale or a locale added to the entry, the entry is at the stage of <code>OnEdit</code> again and has to be approved again. The gate compares the versions itself, so this holds at once, whether or not the events of the change were delivered. A publish, an unpublish and the trash leave the stage as it is.</p>
+<p>A publish, a bulk publish and a schedule of a publish are refused with <code>FCMS2413</code> while the gate is closed, with the plugin's <code>FCMS1820</code> in <code>errors</code>. <code>bypassGate=true</code> publishes past it with the permission <code>workflows.{workflow}.bypass</code>, and the activity log says so.</p>
+<h2 id="permissions">Permissions</h2>
+<table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Lets a role</th>
+<th>By default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workflows.{workflow}.{transition}</code></td>
+<td>take the transition</td>
+<td><code>Editor</code>, and <code>Author</code> with <code>ForAuthors()</code></td>
+</tr>
+<tr>
+<td><code>workflows.{workflow}.assign</code></td>
+<td>nothing yet; kept for assignees</td>
+<td><code>Editor</code></td>
+</tr>
+<tr>
+<td><code>workflows.{workflow}.bypass</code></td>
+<td>publish past the closed gate</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>A transition needs its permission in the site and a content permission on the entry in the locale: <code>content.{type}.update</code> to leave the first stage, and <code>content.{type}.read</code> for any other. The row rule and the locales of those grants hold. A global type is shared by every site, so a transition of its entries needs a grant of the transition with no site limit, and so does a bypass of its gate. Reading the workflow of an entry needs <code>content.{type}.read</code> and a user or key that may manage; a Preview key may not.</p>
+<p><strong>Four eyes.</strong> A transition that asks for a second person is refused with <code>FCMS1827</code> to whoever moved this version of the draft into its stage, now or before it was moved back, and to its author. An author is whoever saved the version, or one of the caller's own last 20 versions that hold the same content, so a save without a change or a restore by a colleague does not free the first author. An API key counts as the person that made it. Code that runs as the system is not refused.</p>
+<h2 id="management-api">Management API</h2>
+<p>Under <code>/api/management/v1/workflows</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /</code></td>
+<td>the workflows that the types the caller may read use in the site</td>
+</tr>
+<tr>
+<td><code>GET /entries/{type}/{id}?locale=</code></td>
+<td>the stage, its version, whether it is stale, the transitions the caller may take now, the newest 100 moves with their comments, and the gate</td>
+</tr>
+<tr>
+<td><code>POST /entries/{type}/{id}/transitions/{transition}?locale=</code></td>
+<td>takes the transition, and answers as the read does</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="lang-http">POST /api/management/v1/workflows/entries/article/{id}/transitions/reject?locale=en
+Content-Type: application/json
+
+{ &quot;expectedVersion&quot;: 7, &quot;comment&quot;: &quot;The second paragraph needs a source.&quot; }
+</code></pre>
+<p><code>expectedVersion</code> is the version of the draft the caller read, and is required. A comment is plain text of at most 2,000 characters. Two transitions at once on one entry let one win.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FCMS1820</code></td>
+<td>409</td>
+<td>the draft is not at the required stage</td>
+</tr>
+<tr>
+<td><code>FCMS1821</code></td>
+<td>404</td>
+<td>the type uses no workflow in the site</td>
+</tr>
+<tr>
+<td><code>FCMS1822</code></td>
+<td>404</td>
+<td>the workflow has no such transition</td>
+</tr>
+<tr>
+<td><code>FCMS1823</code></td>
+<td>409</td>
+<td>the entry is not at the stage the transition leaves</td>
+</tr>
+<tr>
+<td><code>FCMS1824</code></td>
+<td>409</td>
+<td>the draft moved since <code>expectedVersion</code></td>
+</tr>
+<tr>
+<td><code>FCMS1825</code></td>
+<td>422</td>
+<td>the transition needs a comment</td>
+</tr>
+<tr>
+<td><code>FCMS1826</code></td>
+<td>422</td>
+<td>the comment is too long, or not text</td>
+</tr>
+<tr>
+<td><code>FCMS1827</code></td>
+<td>403</td>
+<td>somebody else has to take the transition</td>
+</tr>
+<tr>
+<td><code>FCMS1828</code></td>
+<td>409</td>
+<td>others kept moving the entry; retry</td>
+</tr>
+<tr>
+<td><code>FCMS1829</code></td>
+<td>409</td>
+<td>the settings name a workflow the host does not have</td>
+</tr>
+<tr>
+<td><code>FCMS1830</code></td>
+<td>422</td>
+<td><code>expectedVersion</code> is missing, or the locale is <code>all</code></td>
+</tr>
+<tr>
+<td><code>FCMS1831</code></td>
+<td>403</td>
+<td>the transition is not for an agent</td>
+</tr>
+</tbody>
+</table>
+<p>Host code does the same through <code>IWorkflowService</code>, which checks the caller of the current operation.</p>
+<h2 id="events-and-data">Events and data</h2>
+<p>A move raises <code>EntryStageChangedEvent</code> once it is committed, and the activity log has it as <code>workflows.stage_changed</code>, without the comment. Its <code>Transition</code> is null where the plugin moved the entry, after an edit or because its stage is gone.</p>
+<p>The tables <code>cms_workflows_state</code>, <code>cms_workflows_task</code> and <code>cms_workflows_transition</code> are the stream <code>cms_workflows__migrations</code>, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Workflows/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

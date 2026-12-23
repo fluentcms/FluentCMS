@@ -16075,6 +16075,21 @@ references:
   commentId: Overload:FluentCMS.Authorization.IUserDirectory.HoldersAsync
   fullName: FluentCMS.Authorization.IUserDirectory.HoldersAsync
   nameWithType: IUserDirectory.HoldersAsync
+- uid: FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)
+  name: KeyMakersAsync(IEnumerable<Guid>, CancellationToken)
+  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_KeyMakersAsync_System_Collections_Generic_IEnumerable_System_Guid__System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)
+  name.vb: KeyMakersAsync(IEnumerable(Of Guid), CancellationToken)
+  fullName: FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable<System.Guid>, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: IUserDirectory.KeyMakersAsync(IEnumerable<Guid>, CancellationToken)
+  nameWithType.vb: IUserDirectory.KeyMakersAsync(IEnumerable(Of Guid), CancellationToken)
+- uid: FluentCMS.Authorization.IUserDirectory.KeyMakersAsync*
+  name: KeyMakersAsync
+  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_KeyMakersAsync_
+  commentId: Overload:FluentCMS.Authorization.IUserDirectory.KeyMakersAsync
+  fullName: FluentCMS.Authorization.IUserDirectory.KeyMakersAsync
+  nameWithType: IUserDirectory.KeyMakersAsync
 - uid: FluentCMS.Authorization.Permission
   name: Permission
   href: api/FluentCMS.Authorization.Permission.html
@@ -26968,6 +26983,186 @@ references:
   fullName.vb: FluentCMS.Events.CmsEvent.<>
   nameWithType: CmsEvent.operator !=
   nameWithType.vb: CmsEvent.<>
+- uid: FluentCMS.Events.EntryAssignedEvent
+  name: EntryAssignedEvent
+  href: api/FluentCMS.Events.EntryAssignedEvent.html
+  commentId: T:FluentCMS.Events.EntryAssignedEvent
+  fullName: FluentCMS.Events.EntryAssignedEvent
+  nameWithType: EntryAssignedEvent
+- uid: FluentCMS.Events.EntryAssignedEvent.#ctor(System.String,System.Guid,System.String,System.Int32,System.String,System.Collections.Generic.IReadOnlyList{System.Guid})
+  name: EntryAssignedEvent(string, Guid, string, int, string, IReadOnlyList<Guid>)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent__ctor_System_String_System_Guid_System_String_System_Int32_System_String_System_Collections_Generic_IReadOnlyList_System_Guid__
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.#ctor(System.String,System.Guid,System.String,System.Int32,System.String,System.Collections.Generic.IReadOnlyList{System.Guid})
+  name.vb: New(String, Guid, String, Integer, String, IReadOnlyList(Of Guid))
+  fullName: FluentCMS.Events.EntryAssignedEvent.EntryAssignedEvent(string, System.Guid, string, int, string, System.Collections.Generic.IReadOnlyList<System.Guid>)
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.New(String, System.Guid, String, Integer, String, System.Collections.Generic.IReadOnlyList(Of System.Guid))
+  nameWithType: EntryAssignedEvent.EntryAssignedEvent(string, Guid, string, int, string, IReadOnlyList<Guid>)
+  nameWithType.vb: EntryAssignedEvent.New(String, Guid, String, Integer, String, IReadOnlyList(Of Guid))
+- uid: FluentCMS.Events.EntryAssignedEvent.#ctor*
+  name: EntryAssignedEvent
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent__ctor_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.#ctor
+  name.vb: New
+  fullName: FluentCMS.Events.EntryAssignedEvent.EntryAssignedEvent
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.New
+  nameWithType: EntryAssignedEvent.EntryAssignedEvent
+  nameWithType.vb: EntryAssignedEvent.New
+- uid: FluentCMS.Events.EntryAssignedEvent.AssigneeIds
+  name: AssigneeIds
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_AssigneeIds
+  commentId: P:FluentCMS.Events.EntryAssignedEvent.AssigneeIds
+  fullName: FluentCMS.Events.EntryAssignedEvent.AssigneeIds
+  nameWithType: EntryAssignedEvent.AssigneeIds
+- uid: FluentCMS.Events.EntryAssignedEvent.AssigneeIds*
+  name: AssigneeIds
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_AssigneeIds_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.AssigneeIds
+  fullName: FluentCMS.Events.EntryAssignedEvent.AssigneeIds
+  nameWithType: EntryAssignedEvent.AssigneeIds
+- uid: FluentCMS.Events.EntryAssignedEvent.Deconstruct(System.String@,System.Guid@,System.String@,System.Int32@,System.String@,System.Collections.Generic.IReadOnlyList{System.Guid}@)
+  name: Deconstruct(out string, out Guid, out string, out int, out string, out IReadOnlyList<Guid>)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Deconstruct_System_String__System_Guid__System_String__System_Int32__System_String__System_Collections_Generic_IReadOnlyList_System_Guid___
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.Deconstruct(System.String@,System.Guid@,System.String@,System.Int32@,System.String@,System.Collections.Generic.IReadOnlyList{System.Guid}@)
+  name.vb: Deconstruct(String, Guid, String, Integer, String, IReadOnlyList(Of Guid))
+  fullName: FluentCMS.Events.EntryAssignedEvent.Deconstruct(out string, out System.Guid, out string, out int, out string, out System.Collections.Generic.IReadOnlyList<System.Guid>)
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.Deconstruct(String, System.Guid, String, Integer, String, System.Collections.Generic.IReadOnlyList(Of System.Guid))
+  nameWithType: EntryAssignedEvent.Deconstruct(out string, out Guid, out string, out int, out string, out IReadOnlyList<Guid>)
+  nameWithType.vb: EntryAssignedEvent.Deconstruct(String, Guid, String, Integer, String, IReadOnlyList(Of Guid))
+- uid: FluentCMS.Events.EntryAssignedEvent.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Deconstruct_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.Deconstruct
+  fullName: FluentCMS.Events.EntryAssignedEvent.Deconstruct
+  nameWithType: EntryAssignedEvent.Deconstruct
+- uid: FluentCMS.Events.EntryAssignedEvent.EqualityContract
+  name: EqualityContract
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_EqualityContract
+  commentId: P:FluentCMS.Events.EntryAssignedEvent.EqualityContract
+  fullName: FluentCMS.Events.EntryAssignedEvent.EqualityContract
+  nameWithType: EntryAssignedEvent.EqualityContract
+- uid: FluentCMS.Events.EntryAssignedEvent.EqualityContract*
+  name: EqualityContract
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_EqualityContract_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.EqualityContract
+  fullName: FluentCMS.Events.EntryAssignedEvent.EqualityContract
+  nameWithType: EntryAssignedEvent.EqualityContract
+- uid: FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryAssignedEvent)
+  name: Equals(EntryAssignedEvent?)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Equals_FluentCMS_Events_EntryAssignedEvent_
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryAssignedEvent)
+  name.vb: Equals(EntryAssignedEvent)
+  fullName: FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryAssignedEvent?)
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryAssignedEvent)
+  nameWithType: EntryAssignedEvent.Equals(EntryAssignedEvent?)
+  nameWithType.vb: EntryAssignedEvent.Equals(EntryAssignedEvent)
+- uid: FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryEvent)
+  name: Equals(EntryEvent?)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Equals_FluentCMS_Events_EntryEvent_
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryEvent)
+  name.vb: Equals(EntryEvent)
+  fullName: FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryEvent?)
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryEvent)
+  nameWithType: EntryAssignedEvent.Equals(EntryEvent?)
+  nameWithType.vb: EntryAssignedEvent.Equals(EntryEvent)
+- uid: FluentCMS.Events.EntryAssignedEvent.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Equals_System_Object_
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Events.EntryAssignedEvent.Equals(object?)
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.Equals(Object)
+  nameWithType: EntryAssignedEvent.Equals(object?)
+  nameWithType.vb: EntryAssignedEvent.Equals(Object)
+- uid: FluentCMS.Events.EntryAssignedEvent.Equals*
+  name: Equals
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Equals_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.Equals
+  fullName: FluentCMS.Events.EntryAssignedEvent.Equals
+  nameWithType: EntryAssignedEvent.Equals
+- uid: FluentCMS.Events.EntryAssignedEvent.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_GetHashCode
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.GetHashCode
+  fullName: FluentCMS.Events.EntryAssignedEvent.GetHashCode()
+  nameWithType: EntryAssignedEvent.GetHashCode()
+- uid: FluentCMS.Events.EntryAssignedEvent.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_GetHashCode_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.GetHashCode
+  fullName: FluentCMS.Events.EntryAssignedEvent.GetHashCode
+  nameWithType: EntryAssignedEvent.GetHashCode
+- uid: FluentCMS.Events.EntryAssignedEvent.PrintMembers(System.Text.StringBuilder)
+  name: PrintMembers(StringBuilder)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_PrintMembers_System_Text_StringBuilder_
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.PrintMembers(System.Text.StringBuilder)
+  fullName: FluentCMS.Events.EntryAssignedEvent.PrintMembers(System.Text.StringBuilder)
+  nameWithType: EntryAssignedEvent.PrintMembers(StringBuilder)
+- uid: FluentCMS.Events.EntryAssignedEvent.PrintMembers*
+  name: PrintMembers
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_PrintMembers_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.PrintMembers
+  fullName: FluentCMS.Events.EntryAssignedEvent.PrintMembers
+  nameWithType: EntryAssignedEvent.PrintMembers
+- uid: FluentCMS.Events.EntryAssignedEvent.ToString
+  name: ToString()
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_ToString
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.ToString
+  fullName: FluentCMS.Events.EntryAssignedEvent.ToString()
+  nameWithType: EntryAssignedEvent.ToString()
+- uid: FluentCMS.Events.EntryAssignedEvent.ToString*
+  name: ToString
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_ToString_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.ToString
+  fullName: FluentCMS.Events.EntryAssignedEvent.ToString
+  nameWithType: EntryAssignedEvent.ToString
+- uid: FluentCMS.Events.EntryAssignedEvent.Workflow
+  name: Workflow
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Workflow
+  commentId: P:FluentCMS.Events.EntryAssignedEvent.Workflow
+  fullName: FluentCMS.Events.EntryAssignedEvent.Workflow
+  nameWithType: EntryAssignedEvent.Workflow
+- uid: FluentCMS.Events.EntryAssignedEvent.Workflow*
+  name: Workflow
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_Workflow_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.Workflow
+  fullName: FluentCMS.Events.EntryAssignedEvent.Workflow
+  nameWithType: EntryAssignedEvent.Workflow
+- uid: FluentCMS.Events.EntryAssignedEvent.op_Equality(FluentCMS.Events.EntryAssignedEvent,FluentCMS.Events.EntryAssignedEvent)
+  name: operator ==(EntryAssignedEvent?, EntryAssignedEvent?)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_op_Equality_FluentCMS_Events_EntryAssignedEvent_FluentCMS_Events_EntryAssignedEvent_
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.op_Equality(FluentCMS.Events.EntryAssignedEvent,FluentCMS.Events.EntryAssignedEvent)
+  name.vb: =(EntryAssignedEvent, EntryAssignedEvent)
+  fullName: FluentCMS.Events.EntryAssignedEvent.operator ==(FluentCMS.Events.EntryAssignedEvent?, FluentCMS.Events.EntryAssignedEvent?)
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.=(FluentCMS.Events.EntryAssignedEvent, FluentCMS.Events.EntryAssignedEvent)
+  nameWithType: EntryAssignedEvent.operator ==(EntryAssignedEvent?, EntryAssignedEvent?)
+  nameWithType.vb: EntryAssignedEvent.=(EntryAssignedEvent, EntryAssignedEvent)
+- uid: FluentCMS.Events.EntryAssignedEvent.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_op_Equality_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Events.EntryAssignedEvent.operator ==
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.=
+  nameWithType: EntryAssignedEvent.operator ==
+  nameWithType.vb: EntryAssignedEvent.=
+- uid: FluentCMS.Events.EntryAssignedEvent.op_Inequality(FluentCMS.Events.EntryAssignedEvent,FluentCMS.Events.EntryAssignedEvent)
+  name: operator !=(EntryAssignedEvent?, EntryAssignedEvent?)
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_op_Inequality_FluentCMS_Events_EntryAssignedEvent_FluentCMS_Events_EntryAssignedEvent_
+  commentId: M:FluentCMS.Events.EntryAssignedEvent.op_Inequality(FluentCMS.Events.EntryAssignedEvent,FluentCMS.Events.EntryAssignedEvent)
+  name.vb: <>(EntryAssignedEvent, EntryAssignedEvent)
+  fullName: FluentCMS.Events.EntryAssignedEvent.operator !=(FluentCMS.Events.EntryAssignedEvent?, FluentCMS.Events.EntryAssignedEvent?)
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.<>(FluentCMS.Events.EntryAssignedEvent, FluentCMS.Events.EntryAssignedEvent)
+  nameWithType: EntryAssignedEvent.operator !=(EntryAssignedEvent?, EntryAssignedEvent?)
+  nameWithType.vb: EntryAssignedEvent.<>(EntryAssignedEvent, EntryAssignedEvent)
+- uid: FluentCMS.Events.EntryAssignedEvent.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Events.EntryAssignedEvent.html#FluentCMS_Events_EntryAssignedEvent_op_Inequality_
+  commentId: Overload:FluentCMS.Events.EntryAssignedEvent.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Events.EntryAssignedEvent.operator !=
+  fullName.vb: FluentCMS.Events.EntryAssignedEvent.<>
+  nameWithType: EntryAssignedEvent.operator !=
+  nameWithType.vb: EntryAssignedEvent.<>
 - uid: FluentCMS.Events.EntryDraftDiscardedEvent
   name: EntryDraftDiscardedEvent
   href: api/FluentCMS.Events.EntryDraftDiscardedEvent.html
@@ -28321,6 +28516,210 @@ references:
   fullName.vb: FluentCMS.Events.EntryScheduledEvent.<>
   nameWithType: EntryScheduledEvent.operator !=
   nameWithType.vb: EntryScheduledEvent.<>
+- uid: FluentCMS.Events.EntryStageChangedEvent
+  name: EntryStageChangedEvent
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html
+  commentId: T:FluentCMS.Events.EntryStageChangedEvent
+  fullName: FluentCMS.Events.EntryStageChangedEvent
+  nameWithType: EntryStageChangedEvent
+- uid: FluentCMS.Events.EntryStageChangedEvent.#ctor(System.String,System.Guid,System.String,System.Int32,System.String,System.String,System.String,System.String)
+  name: EntryStageChangedEvent(string, Guid, string, int, string, string?, string, string)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent__ctor_System_String_System_Guid_System_String_System_Int32_System_String_System_String_System_String_System_String_
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.#ctor(System.String,System.Guid,System.String,System.Int32,System.String,System.String,System.String,System.String)
+  name.vb: New(String, Guid, String, Integer, String, String, String, String)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.EntryStageChangedEvent(string, System.Guid, string, int, string, string?, string, string)
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.New(String, System.Guid, String, Integer, String, String, String, String)
+  nameWithType: EntryStageChangedEvent.EntryStageChangedEvent(string, Guid, string, int, string, string?, string, string)
+  nameWithType.vb: EntryStageChangedEvent.New(String, Guid, String, Integer, String, String, String, String)
+- uid: FluentCMS.Events.EntryStageChangedEvent.#ctor*
+  name: EntryStageChangedEvent
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent__ctor_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.#ctor
+  name.vb: New
+  fullName: FluentCMS.Events.EntryStageChangedEvent.EntryStageChangedEvent
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.New
+  nameWithType: EntryStageChangedEvent.EntryStageChangedEvent
+  nameWithType.vb: EntryStageChangedEvent.New
+- uid: FluentCMS.Events.EntryStageChangedEvent.Deconstruct(System.String@,System.Guid@,System.String@,System.Int32@,System.String@,System.String@,System.String@,System.String@)
+  name: Deconstruct(out string, out Guid, out string, out int, out string, out string?, out string, out string)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Deconstruct_System_String__System_Guid__System_String__System_Int32__System_String__System_String__System_String__System_String__
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.Deconstruct(System.String@,System.Guid@,System.String@,System.Int32@,System.String@,System.String@,System.String@,System.String@)
+  name.vb: Deconstruct(String, Guid, String, Integer, String, String, String, String)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Deconstruct(out string, out System.Guid, out string, out int, out string, out string?, out string, out string)
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.Deconstruct(String, System.Guid, String, Integer, String, String, String, String)
+  nameWithType: EntryStageChangedEvent.Deconstruct(out string, out Guid, out string, out int, out string, out string?, out string, out string)
+  nameWithType.vb: EntryStageChangedEvent.Deconstruct(String, Guid, String, Integer, String, String, String, String)
+- uid: FluentCMS.Events.EntryStageChangedEvent.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Deconstruct_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.Deconstruct
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Deconstruct
+  nameWithType: EntryStageChangedEvent.Deconstruct
+- uid: FluentCMS.Events.EntryStageChangedEvent.EqualityContract
+  name: EqualityContract
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_EqualityContract
+  commentId: P:FluentCMS.Events.EntryStageChangedEvent.EqualityContract
+  fullName: FluentCMS.Events.EntryStageChangedEvent.EqualityContract
+  nameWithType: EntryStageChangedEvent.EqualityContract
+- uid: FluentCMS.Events.EntryStageChangedEvent.EqualityContract*
+  name: EqualityContract
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_EqualityContract_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.EqualityContract
+  fullName: FluentCMS.Events.EntryStageChangedEvent.EqualityContract
+  nameWithType: EntryStageChangedEvent.EqualityContract
+- uid: FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryEvent)
+  name: Equals(EntryEvent?)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Equals_FluentCMS_Events_EntryEvent_
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryEvent)
+  name.vb: Equals(EntryEvent)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryEvent?)
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryEvent)
+  nameWithType: EntryStageChangedEvent.Equals(EntryEvent?)
+  nameWithType.vb: EntryStageChangedEvent.Equals(EntryEvent)
+- uid: FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryStageChangedEvent)
+  name: Equals(EntryStageChangedEvent?)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Equals_FluentCMS_Events_EntryStageChangedEvent_
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryStageChangedEvent)
+  name.vb: Equals(EntryStageChangedEvent)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryStageChangedEvent?)
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryStageChangedEvent)
+  nameWithType: EntryStageChangedEvent.Equals(EntryStageChangedEvent?)
+  nameWithType.vb: EntryStageChangedEvent.Equals(EntryStageChangedEvent)
+- uid: FluentCMS.Events.EntryStageChangedEvent.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Equals_System_Object_
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Equals(object?)
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.Equals(Object)
+  nameWithType: EntryStageChangedEvent.Equals(object?)
+  nameWithType.vb: EntryStageChangedEvent.Equals(Object)
+- uid: FluentCMS.Events.EntryStageChangedEvent.Equals*
+  name: Equals
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Equals_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.Equals
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Equals
+  nameWithType: EntryStageChangedEvent.Equals
+- uid: FluentCMS.Events.EntryStageChangedEvent.FromStage
+  name: FromStage
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_FromStage
+  commentId: P:FluentCMS.Events.EntryStageChangedEvent.FromStage
+  fullName: FluentCMS.Events.EntryStageChangedEvent.FromStage
+  nameWithType: EntryStageChangedEvent.FromStage
+- uid: FluentCMS.Events.EntryStageChangedEvent.FromStage*
+  name: FromStage
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_FromStage_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.FromStage
+  fullName: FluentCMS.Events.EntryStageChangedEvent.FromStage
+  nameWithType: EntryStageChangedEvent.FromStage
+- uid: FluentCMS.Events.EntryStageChangedEvent.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_GetHashCode
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.GetHashCode
+  fullName: FluentCMS.Events.EntryStageChangedEvent.GetHashCode()
+  nameWithType: EntryStageChangedEvent.GetHashCode()
+- uid: FluentCMS.Events.EntryStageChangedEvent.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_GetHashCode_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.GetHashCode
+  fullName: FluentCMS.Events.EntryStageChangedEvent.GetHashCode
+  nameWithType: EntryStageChangedEvent.GetHashCode
+- uid: FluentCMS.Events.EntryStageChangedEvent.PrintMembers(System.Text.StringBuilder)
+  name: PrintMembers(StringBuilder)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_PrintMembers_System_Text_StringBuilder_
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.PrintMembers(System.Text.StringBuilder)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.PrintMembers(System.Text.StringBuilder)
+  nameWithType: EntryStageChangedEvent.PrintMembers(StringBuilder)
+- uid: FluentCMS.Events.EntryStageChangedEvent.PrintMembers*
+  name: PrintMembers
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_PrintMembers_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.PrintMembers
+  fullName: FluentCMS.Events.EntryStageChangedEvent.PrintMembers
+  nameWithType: EntryStageChangedEvent.PrintMembers
+- uid: FluentCMS.Events.EntryStageChangedEvent.ToStage
+  name: ToStage
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_ToStage
+  commentId: P:FluentCMS.Events.EntryStageChangedEvent.ToStage
+  fullName: FluentCMS.Events.EntryStageChangedEvent.ToStage
+  nameWithType: EntryStageChangedEvent.ToStage
+- uid: FluentCMS.Events.EntryStageChangedEvent.ToStage*
+  name: ToStage
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_ToStage_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.ToStage
+  fullName: FluentCMS.Events.EntryStageChangedEvent.ToStage
+  nameWithType: EntryStageChangedEvent.ToStage
+- uid: FluentCMS.Events.EntryStageChangedEvent.ToString
+  name: ToString()
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_ToString
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.ToString
+  fullName: FluentCMS.Events.EntryStageChangedEvent.ToString()
+  nameWithType: EntryStageChangedEvent.ToString()
+- uid: FluentCMS.Events.EntryStageChangedEvent.ToString*
+  name: ToString
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_ToString_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.ToString
+  fullName: FluentCMS.Events.EntryStageChangedEvent.ToString
+  nameWithType: EntryStageChangedEvent.ToString
+- uid: FluentCMS.Events.EntryStageChangedEvent.Transition
+  name: Transition
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Transition
+  commentId: P:FluentCMS.Events.EntryStageChangedEvent.Transition
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Transition
+  nameWithType: EntryStageChangedEvent.Transition
+- uid: FluentCMS.Events.EntryStageChangedEvent.Transition*
+  name: Transition
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Transition_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.Transition
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Transition
+  nameWithType: EntryStageChangedEvent.Transition
+- uid: FluentCMS.Events.EntryStageChangedEvent.Workflow
+  name: Workflow
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Workflow
+  commentId: P:FluentCMS.Events.EntryStageChangedEvent.Workflow
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Workflow
+  nameWithType: EntryStageChangedEvent.Workflow
+- uid: FluentCMS.Events.EntryStageChangedEvent.Workflow*
+  name: Workflow
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_Workflow_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.Workflow
+  fullName: FluentCMS.Events.EntryStageChangedEvent.Workflow
+  nameWithType: EntryStageChangedEvent.Workflow
+- uid: FluentCMS.Events.EntryStageChangedEvent.op_Equality(FluentCMS.Events.EntryStageChangedEvent,FluentCMS.Events.EntryStageChangedEvent)
+  name: operator ==(EntryStageChangedEvent?, EntryStageChangedEvent?)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_op_Equality_FluentCMS_Events_EntryStageChangedEvent_FluentCMS_Events_EntryStageChangedEvent_
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.op_Equality(FluentCMS.Events.EntryStageChangedEvent,FluentCMS.Events.EntryStageChangedEvent)
+  name.vb: =(EntryStageChangedEvent, EntryStageChangedEvent)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.operator ==(FluentCMS.Events.EntryStageChangedEvent?, FluentCMS.Events.EntryStageChangedEvent?)
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.=(FluentCMS.Events.EntryStageChangedEvent, FluentCMS.Events.EntryStageChangedEvent)
+  nameWithType: EntryStageChangedEvent.operator ==(EntryStageChangedEvent?, EntryStageChangedEvent?)
+  nameWithType.vb: EntryStageChangedEvent.=(EntryStageChangedEvent, EntryStageChangedEvent)
+- uid: FluentCMS.Events.EntryStageChangedEvent.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_op_Equality_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Events.EntryStageChangedEvent.operator ==
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.=
+  nameWithType: EntryStageChangedEvent.operator ==
+  nameWithType.vb: EntryStageChangedEvent.=
+- uid: FluentCMS.Events.EntryStageChangedEvent.op_Inequality(FluentCMS.Events.EntryStageChangedEvent,FluentCMS.Events.EntryStageChangedEvent)
+  name: operator !=(EntryStageChangedEvent?, EntryStageChangedEvent?)
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_op_Inequality_FluentCMS_Events_EntryStageChangedEvent_FluentCMS_Events_EntryStageChangedEvent_
+  commentId: M:FluentCMS.Events.EntryStageChangedEvent.op_Inequality(FluentCMS.Events.EntryStageChangedEvent,FluentCMS.Events.EntryStageChangedEvent)
+  name.vb: <>(EntryStageChangedEvent, EntryStageChangedEvent)
+  fullName: FluentCMS.Events.EntryStageChangedEvent.operator !=(FluentCMS.Events.EntryStageChangedEvent?, FluentCMS.Events.EntryStageChangedEvent?)
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.<>(FluentCMS.Events.EntryStageChangedEvent, FluentCMS.Events.EntryStageChangedEvent)
+  nameWithType: EntryStageChangedEvent.operator !=(EntryStageChangedEvent?, EntryStageChangedEvent?)
+  nameWithType.vb: EntryStageChangedEvent.<>(EntryStageChangedEvent, EntryStageChangedEvent)
+- uid: FluentCMS.Events.EntryStageChangedEvent.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Events.EntryStageChangedEvent.html#FluentCMS_Events_EntryStageChangedEvent_op_Inequality_
+  commentId: Overload:FluentCMS.Events.EntryStageChangedEvent.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Events.EntryStageChangedEvent.operator !=
+  fullName.vb: FluentCMS.Events.EntryStageChangedEvent.<>
+  nameWithType: EntryStageChangedEvent.operator !=
+  nameWithType.vb: EntryStageChangedEvent.<>
 - uid: FluentCMS.Events.EntryTrashedEvent
   name: EntryTrashedEvent
   href: api/FluentCMS.Events.EntryTrashedEvent.html

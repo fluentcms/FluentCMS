@@ -2325,7 +2325,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Authorization.IUserDirectory",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Authorization.IUserDirectory.yml\" sourcestartlinenumber=\"1\">Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or\nwhom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every\nmember, API key and service account. It changes nothing.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Authorization.IUserDirectory.yml\" sourcestartlinenumber=\"1\">Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or\nwhom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every\nmember, API key and service account. For an API key it only says which principal made it. It changes nothing.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3589,6 +3589,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Events.EntryAssignedEvent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Events.EntryAssignedEvent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Events.EntryAssignedEvent",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Events.EntryAssignedEvent.yml\" sourcestartlinenumber=\"1\">The users an entry is assigned to in its workflow were changed. It carries their ids, and no name or email address.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Events.EntryDraftDiscardedEvent.yml",
       "output": {
         ".html": {
@@ -3698,6 +3712,20 @@
       "IsMRef": true,
       "Title": "FluentCMS.Events.EntryScheduledEvent",
       "Summary": "<p sourcefile=\"docs/api/FluentCMS.Events.EntryScheduledEvent.yml\" sourcestartlinenumber=\"1\">A publish or an unpublish was scheduled.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Events.EntryStageChangedEvent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Events.EntryStageChangedEvent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Events.EntryStageChangedEvent",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Events.EntryStageChangedEvent.yml\" sourcestartlinenumber=\"1\">A locale of an entry entered another stage of its workflow, by a transition or because the plugin moved it. It never\ncarries the comment of the transition.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -8074,6 +8102,16 @@
       "output": {
         ".html": {
           "relative_path": "src/plugins/FluentCMS.Plugins.Webhooks/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "src/plugins/FluentCMS.Plugins.Workflows/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "src/plugins/FluentCMS.Plugins.Workflows/README.html"
         }
       },
       "version": ""

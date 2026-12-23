@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Interface IUserDirectory | FluentCMS ">
       
-      <meta name="description" content="Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or whom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every member, API key and service account. It changes nothing.">
+      <meta name="description" content="Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or whom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every member, API key and service account. For an API key it only says which principal made it. It changes nothing.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -106,7 +106,7 @@
 
   <div class="markdown summary"><p>Reads who the admin users are, for a plugin that addresses one, such as to check whom an entry may be assigned to or
 whom a notification goes to. It answers for active admin users only: a deactivated user is left out, and so is every
-member, API key and service account. It changes nothing.</p>
+member, API key and service account. For an API key it only says which principal made it. It changes nothing.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -218,6 +218,50 @@ limited to resources, such as media folders, does not count.</p>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Authorization.DirectoryUser.html">DirectoryUser</a>&gt;&gt;</dt>
     <dd><p>The users, the oldest first.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Authorization_IUserDirectory_KeyMakersAsync_" data-uid="FluentCMS.Authorization.IUserDirectory.KeyMakersAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Authorization_IUserDirectory_KeyMakersAsync_System_Collections_Generic_IEnumerable_System_Guid__System_Threading_CancellationToken_" data-uid="FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+    <span dir="auto">KeyMakersAsync(IEnumerable&lt;Guid&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Authorization/IUserDirectory.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Finds which principal made each API key, so that a rule about two different people can tell that a key and its maker
+are one, as the four-eyes rule of a workflow does. A key made with another key leads to whoever made the first one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;IReadOnlyDictionary&lt;Guid, Guid&gt;&gt; KeyMakersAsync(IEnumerable&lt;Guid&gt; keyIds, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>keyIds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>&gt;</dt>
+    <dd><p>The ids of API keys, which are the ids of their principals. One that is repeated counts once.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the read.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>&gt;&gt;</dt>
+    <dd><p>The id of the principal that made each key, by the id of the key, for a revoked or expired key too: an admin user, a
+service account, or <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid.empty">Empty</a> for the system. An id of no API key has no entry.</p>
 </dd>
   </dl>
 

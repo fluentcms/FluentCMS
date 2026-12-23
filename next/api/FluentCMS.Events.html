@@ -143,6 +143,11 @@ subscribes through the outbox receives it from the database.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryAssignedEvent.html">EntryAssignedEvent</a></dt>
+      <dd><p>The users an entry is assigned to in its workflow were changed. It carries their ids, and no name or email address.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Events.EntryDraftDiscardedEvent.html">EntryDraftDiscardedEvent</a></dt>
       <dd><p>A draft was thrown away in favor of the published version.</p>
 </dd>
@@ -180,6 +185,12 @@ subscribes through the outbox receives it from the database.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Events.EntryScheduledEvent.html">EntryScheduledEvent</a></dt>
       <dd><p>A publish or an unpublish was scheduled.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryStageChangedEvent.html">EntryStageChangedEvent</a></dt>
+      <dd><p>A locale of an entry entered another stage of its workflow, by a transition or because the plugin moved it. It never
+carries the comment of the transition.</p>
 </dd>
     </dl>
     <dl class="jumplist">

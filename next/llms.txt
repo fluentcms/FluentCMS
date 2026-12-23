@@ -50,6 +50,7 @@ Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.m
 - [Plugins: AI assist](src/plugins/FluentCMS.Plugins.AiAssist/README.md): AI actions on the fields of an entry: rewrite, shorten, expand, fix the grammar, write a title, a summary, SEO texts, a translation or the alternative text of an image.
 - [Plugins: Multi-site](src/plugins/FluentCMS.Plugins.MultiSite/README.md): Sites beyond the default one, and the host names that decide the site of a request.
 - [Plugins: Search](src/plugins/FluentCMS.Plugins.Search/README.md): Full-text search for `q=` on the Delivery and Management lists.
+- [Plugins: Workflows](src/plugins/FluentCMS.Plugins.Workflows/README.md): Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one.
 
 ## Editors
 
