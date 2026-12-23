@@ -5,7 +5,10 @@ using FluentCMS.Admin.Tests.Shell;
 
 namespace FluentCMS.Admin.Tests.Content;
 
-internal sealed record ContentWrite(HttpMethod Method, string Path, JsonObject Body, string? IfMatch, string? IdempotencyKey, string? Locale);
+internal sealed record ContentWrite(HttpMethod Method, string Path, JsonObject Body, string? IfMatch, string? IdempotencyKey, string? Locale)
+{
+    public string Query { get; init; } = "";
+}
 
 // The content routes a form calls, over FakeManagementServer: read an entry with its tag, list a type, create with a
 // Location, and save with If-Match, which a stale tag fails with a 412 that holds the entry as it is now. Publish, unpublish
@@ -18,7 +21,8 @@ internal sealed record ContentWrite(HttpMethod Method, string Path, JsonObject B
 // tag makes the version's fields the draft as a new version. A preview token's answer has the URLs a test gives for the entry
 // and locale, each draft URL with a token of its own, and none by default, as for a type without a template. A delete moves
 // the entry to the trash in every locale, where reads and lists miss it; the trash lists it in each locale it has with its
-// deletedAt, by filter[id][eq], and a restore takes it back.
+// deletedAt, by filter[id][eq], and a restore takes it back. A read of an entry whose publish gate a test set says so, as no
+// list and no write does, and a closed gate refuses a publish without bypassGate.
 internal sealed class FakeContent
 {
     public const string DefaultLocale = "en";
@@ -33,6 +37,8 @@ internal sealed class FakeContent
 
     // The entries in the trash, with the time each was moved there.
     private readonly Dictionary<Guid, DateTimeOffset> _trash = [];
+
+    private readonly Dictionary<(Guid Id, string Locale), JsonObject> _gates = [];
 
     public FakeContent(FakeManagementServer server)
     {
@@ -106,6 +112,15 @@ internal sealed class FakeContent
 
     public void Schedule(Guid id, string action, DateTimeOffset at, string locale = DefaultLocale) => _schedules[(id, locale, action)] = at;
 
+    // The publish gate of the entry, which is open without a message.
+    public void Gate(Guid id, string? message = null, bool canBypass = false, string code = "RVW0001", string locale = DefaultLocale) => _gates[(id, locale)] = new JsonObject
+    {
+        ["open"] = message is null,
+        ["code"] = message is null ? null : code,
+        ["message"] = message,
+        ["canBypass"] = canBypass,
+    };
+
     public bool Has(Guid id, string locale) => _entries.ContainsKey((id, locale));
 
     public bool InTrash(Guid id) => _trash.ContainsKey(id);
@@ -161,7 +176,7 @@ internal sealed class FakeContent
                     ["id"] = key,
                     ["locales"] = new JsonObject(Locales(key).Select(code => KeyValuePair.Create<string, JsonNode?>(code, Document(key, code)))),
                 }),
-                [var id] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => Entry(key, locale, HttpStatusCode.OK),
+                [var id] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => Entry(key, locale, HttpStatusCode.OK, _gates.GetValueOrDefault((key, locale))),
                 [var id, "versions"] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => FakeManagementServer.Json(new JsonObject
                 {
                     ["items"] = new JsonArray([.. VersionsOf(key, locale).AsEnumerable().Reverse().Take(Limit(request) ?? int.MaxValue).Select(version => (JsonNode)version.Item.DeepClone())]),
@@ -184,7 +199,7 @@ internal sealed class FakeContent
             string.IsNullOrEmpty(body) ? [] : JsonNode.Parse(body)!.AsObject(),
             Header(request, "If-Match"),
             Header(request, "Idempotency-Key"),
-            Header(request, "X-Cms-Locale"));
+            Header(request, "X-Cms-Locale")) { Query = request.RequestUri!.Query };
         Writes.Add(write);
         var next = NextWrite;
         NextWrite = null;
@@ -382,6 +397,16 @@ internal sealed class FakeContent
 
         switch (action)
         {
+            case "publish" when _gates.GetValueOrDefault((id, locale)) is { } gate && !gate["open"]!.GetValue<bool>()
+                && !(gate["canBypass"]!.GetValue<bool>() && write.Query.Contains("bypassGate=true", StringComparison.Ordinal)):
+                return Problem(HttpStatusCode.Conflict, new JsonObject
+                {
+                    ["status"] = 409,
+                    ["code"] = "FCMS2413",
+                    ["title"] = "Publishing needs a review",
+                    ["detail"] = gate["message"]!.DeepClone(),
+                    ["errors"] = new JsonArray(new JsonObject { ["path"] = "", ["code"] = gate["code"]!.DeepClone(), ["message"] = gate["message"]!.DeepClone() }),
+                });
             case "publish":
                 _states[(id, locale)] = ("published", fields.DeepClone().AsObject());
                 var answer = new JsonObject { ["entry"] = Document(id, locale), ["warnings"] = Warnings.DeepClone() };
@@ -494,9 +519,15 @@ internal sealed class FakeContent
         return document;
     }
 
-    private HttpResponseMessage Entry(Guid id, string locale, HttpStatusCode status)
+    private HttpResponseMessage Entry(Guid id, string locale, HttpStatusCode status, JsonObject? gate = null)
     {
-        var response = new HttpResponseMessage(status) { Content = new StringContent(Document(id, locale).ToJsonString(), Encoding.UTF8, "application/json") };
+        var document = Document(id, locale);
+        if (gate is not null)
+        {
+            document["publishGate"] = gate.DeepClone();
+        }
+
+        var response = new HttpResponseMessage(status) { Content = new StringContent(document.ToJsonString(), Encoding.UTF8, "application/json") };
         response.Headers.ETag = new($"\"{_entries[(id, locale)].Version}\"");
         return response;
     }

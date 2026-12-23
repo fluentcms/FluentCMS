@@ -37,6 +37,9 @@
   "fieldActions": [
     { "type": "FluentCMS.Admin.Plugins.Sample.ShoutAction", "name": "shout", "fieldTypes": ["text", "longText"] }
   ],
+  "entryPanels": [
+    { "type": "FluentCMS.Admin.Plugins.Sample.ReviewPanel", "name": "review", "contentTypes": ["note", "review"], "permission": "reviews.notes.manage" }
+  ],
   "widgets": [
     { "type": "FluentCMS.Admin.Plugins.Sample.LatestReviewsWidget", "title": "Reviews.Widget.Title", "size": "small", "permission": "reviews.notes.manage", "role": "editor" }
   ],

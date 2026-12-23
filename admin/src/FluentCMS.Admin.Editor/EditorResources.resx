@@ -105,6 +105,12 @@
   <data name="Content.Schedule.PublishToo" xml:space="preserve">
     <value>A publish can be scheduled too.</value>
   </data>
+  <data name="Content.Schedule.GateClosed" xml:space="preserve">
+    <value>A publish cannot be scheduled yet. {0}</value>
+  </data>
+  <data name="Content.Schedule.MoveGateClosed" xml:space="preserve">
+    <value>It cannot be moved yet. {0}</value>
+  </data>
   <data name="Content.Schedule.At" xml:space="preserve">
     <value>Date and time</value>
   </data>
@@ -301,6 +307,39 @@
   </data>
   <data name="Content.Form.Warnings" xml:space="preserve">
     <value>The entry was published, with these warnings about its references:</value>
+  </data>
+  <data name="Content.Form.Gate.Title" xml:space="preserve">
+    <value>This draft cannot be published yet</value>
+  </data>
+  <data name="Content.Form.Gate.NotAsked" xml:space="preserve">
+    <value>Whether it may be published could not be checked.</value>
+  </data>
+  <data name="Content.Form.Bypass" xml:space="preserve">
+    <value>Publish without review</value>
+  </data>
+  <data name="Content.Form.Bypass.Title" xml:space="preserve">
+    <value>Publish without review?</value>
+  </data>
+  <data name="Content.Form.Bypass.Text" xml:space="preserve">
+    <value>{0} The entry is published all the same, and the activity log records that you skipped the review.</value>
+  </data>
+  <data name="Content.Form.Bypass.Cancel" xml:space="preserve">
+    <value>Do not publish</value>
+  </data>
+  <data name="Content.Form.ChangedElsewhere" xml:space="preserve">
+    <value>The entry has changed. Your unsaved changes are kept, and saving them asks which values to keep.</value>
+  </data>
+  <data name="Content.Form.NotReadAgain" xml:space="preserve">
+    <value>The entry could not be read again. Reload the page to see it as it is now.</value>
+  </data>
+  <data name="Content.EntryPanel.Loading" xml:space="preserve">
+    <value>Loading the panel…</value>
+  </data>
+  <data name="Content.EntryPanel.Failed.Heading" xml:space="preserve">
+    <value>Panel of {0} unavailable</value>
+  </data>
+  <data name="Content.EntryPanel.Failed" xml:space="preserve">
+    <value>A panel of the plugin {0} could not be shown.</value>
   </data>
   <data name="Content.Form.Unpublish" xml:space="preserve">
     <value>Unpublish</value>

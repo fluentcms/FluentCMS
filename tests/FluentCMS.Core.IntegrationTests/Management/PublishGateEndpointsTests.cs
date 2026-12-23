@@ -12,7 +12,7 @@ using static FluentCMS.Core.IntegrationTests.Management.ManagementFixture;
 namespace FluentCMS.Core.IntegrationTests.Management;
 
 // The publish gate over HTTP: publishGate on the read of one entry, and bypassGate on publish, bulk publish and schedule. The
-// gate is closed for a page whose title begins with "Unreviewed".
+// gate is closed for a page whose title begins with "Unreviewed", and throws for one that begins with "Broken".
 public sealed class PublishGateEndpointsTests : IAsyncLifetime
 {
     private const string Bypass = "acme.review.bypass";
@@ -49,7 +49,13 @@ public sealed class PublishGateEndpointsTests : IAsyncLifetime
         public async ValueTask<PublishGateResult> CheckAsync(PublishGateContext context, CancellationToken cancellationToken)
         {
             var entry = await content.GetAsync(context.Type, context.EntryId, new() { Status = FluentCMS.Content.QueryStatus.Draft }, cancellationToken);
-            return entry?.GetValueOrDefault("title") is string title && title.StartsWith("Unreviewed", StringComparison.Ordinal)
+            var title = entry?.GetValueOrDefault("title") as string ?? "";
+            if (title.StartsWith("Broken", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The review store is gone.");
+            }
+
+            return title.StartsWith("Unreviewed", StringComparison.Ordinal)
                 ? PublishGateResult.Closed("ACME_REVIEW", "This draft needs a review.", Bypass)
                 : PublishGateResult.Open;
         }
@@ -90,6 +96,19 @@ public sealed class PublishGateEndpointsTests : IAsyncLifetime
         ShouldBeJson((await SendAsync(_editor, HttpMethod.Get, $"page/{closed}")).Json["publishGate"], Closed);
         ShouldBeJson((await SendAsync(_bypasser, HttpMethod.Get, $"page/{closed}")).Json["publishGate"], Closed.Replace("false }", "true }", StringComparison.Ordinal));
         ShouldBeJson((await SendAsync(_editor, HttpMethod.Get, $"page/{open}")).Json["publishGate"], """{ "open": true, "code": null, "message": null, "canBypass": false }""");
+    }
+
+    [Fact]
+    public async Task ABrokenGateFailsAPublishAndNotTheRead()
+    {
+        var id = await CreateAsync("Broken");
+
+        var read = await SendAsync(_bypasser, HttpMethod.Get, $"page/{id}");
+
+        read.Status.ShouldBe(HttpStatusCode.OK, read.Body?.ToJsonString());
+        read.Json["title"]!.GetValue<string>().ShouldBe("Broken");
+        ShouldBeJson(read.Json["publishGate"], """{ "open": false, "code": "FCMS2414", "message": "Whether this draft may be published could not be checked. Try again later.", "canBypass": false }""");
+        (await SendAsync(_bypasser, HttpMethod.Post, $"page/{id}/publish?bypassGate=true")).Status.ShouldBe(HttpStatusCode.InternalServerError);
     }
 
     [Fact]

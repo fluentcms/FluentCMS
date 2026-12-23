@@ -56,6 +56,9 @@ public sealed record AdminPluginManifest
     /// <summary>The field actions.</summary>
     public IReadOnlyList<AdminManifestFieldAction> FieldActions { get => field ?? []; init; }
 
+    /// <summary>The entry panels.</summary>
+    public IReadOnlyList<AdminManifestEntryPanel> EntryPanels { get => field ?? []; init; }
+
     /// <summary>The dashboard widgets.</summary>
     public IReadOnlyList<AdminManifestWidget> Widgets { get => field ?? []; init; }
 
@@ -76,6 +79,7 @@ public sealed record AdminPluginManifest
         && ListCells.All(cell => cell is not null)
         && BulkActions.All(action => action is not null)
         && FieldActions.All(action => action is not null)
+        && EntryPanels.All(panel => panel is not null)
         && Widgets.All(widget => widget is not null && ManifestNames.IsKnown(widget.Size))
         && Services.All(service => service is not null);
 }
@@ -251,6 +255,25 @@ public sealed record AdminManifestFieldAction
 
     /// <summary>The read whose answer names the fields the action is offered on; see <see cref="FieldActionAttribute.FieldsFrom"/>.</summary>
     public string? FieldsFrom { get; init; }
+}
+
+/// <summary>An entry panel of an admin half, from <see cref="EntryPanelAttribute"/>.</summary>
+public sealed record AdminManifestEntryPanel
+{
+    /// <summary>The full name of the component.</summary>
+    public required string Type { get; init; }
+
+    /// <summary>The name of the panel.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>The content types whose entries show the panel; every type when empty.</summary>
+    public IReadOnlyList<string> ContentTypes { get => field ?? []; init; }
+
+    /// <summary>The permission a user needs to see the panel, if it needs one.</summary>
+    public string? Permission { get; init; }
+
+    /// <summary>Whether the user needs the permission with no limit to resources; see <see cref="EntryPanelAttribute.AllResources"/>.</summary>
+    public bool AllResources { get; init; }
 }
 
 /// <summary>A dashboard widget of an admin half, from <see cref="DashboardWidgetAttribute"/>.</summary>

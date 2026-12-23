@@ -14,4 +14,5 @@ internal static class ContentErrorCodes
     public const string EntryBusy = "FCMS2411";
     public const string EntryGone = "FCMS2412";
     public const string PublishGateClosed = "FCMS2413";
+    public const string PublishGateNotAsked = "FCMS2414";
 }

@@ -27,7 +27,7 @@ public sealed class PublishTests
         var created = await client.Client.CreateEntryAsync("article", new JsonObject { ["title"] = "Published by the admin" }, client.Client.StartAction("en"), Token);
         var id = created.Entry!.Id;
 
-        var published = await client.Client.PublishEntryAsync("article", id, created, Token);
+        var published = await client.Client.PublishEntryAsync("article", id, created, bypassGate: false, Token);
         var fields = published.Read.Entry!.Fields.DeepClone().AsObject();
         fields["title"] = "Changed after the publish";
         var changed = await client.Client.SaveEntryAsync("article", id, fields, published.Read, Token);
@@ -55,7 +55,7 @@ public sealed class PublishTests
         var created = await editor.Client.CreateEntryAsync("article", new JsonObject { ["title"] = "Read twice" }, editor.Client.StartAction("en"), Token);
         await editor.Client.SaveEntryAsync("article", created.Entry!.Id, new JsonObject { ["title"] = "Saved meanwhile" }, created, Token);
 
-        var stale = await Should.ThrowAsync<ApiProblemException>(() => editor.Client.PublishEntryAsync("article", created.Entry.Id, created, Token));
+        var stale = await Should.ThrowAsync<ApiProblemException>(() => editor.Client.PublishEntryAsync("article", created.Entry.Id, created, bypassGate: false, Token));
         var never = await Should.ThrowAsync<ApiProblemException>(() => editor.Client.DiscardDraftAsync("article", created.Entry.Id, created with { EntityTag = "\"2\"" }, Token));
 
         stale.Problem.Status.ShouldBe(412);
@@ -73,7 +73,7 @@ public sealed class PublishTests
         var id = english.Entry!.Id;
         var french = await editor.Client.SaveEntryAsync("article", id, new JsonObject { ["title"] = "Français" }, await editor.Client.GetEntryAsync("article", id, "fr", Token), Token);
 
-        var published = await editor.Client.PublishEntryAsync("article", id, french, Token);
+        var published = await editor.Client.PublishEntryAsync("article", id, french, bypassGate: false, Token);
 
         (published.Read.Locale, published.Read.Entry!.Locale, published.Read.Entry.Status).ShouldBe(("fr", "fr", "published"));
         (await editor.Client.GetEntryAsync("article", id, "en", Token)).Entry!.Status.ShouldBe("draft");
@@ -89,8 +89,8 @@ public sealed class PublishTests
         var article = await editor.Client.CreateEntryAsync("article", new JsonObject { ["title"] = "Refers to a draft", ["author"] = reference }, editor.Client.StartAction("en"), Token);
         var review = await editor.Client.CreateEntryAsync("review", new JsonObject { ["title"] = "Blocked", ["author"] = reference }, editor.Client.StartAction("en"), Token);
 
-        var warned = await editor.Client.PublishEntryAsync("article", article.Entry!.Id, article, Token);
-        var blocked = await Should.ThrowAsync<ApiProblemException>(() => editor.Client.PublishEntryAsync("review", review.Entry!.Id, review, Token));
+        var warned = await editor.Client.PublishEntryAsync("article", article.Entry!.Id, article, bypassGate: false, Token);
+        var blocked = await Should.ThrowAsync<ApiProblemException>(() => editor.Client.PublishEntryAsync("review", review.Entry!.Id, review, bypassGate: false, Token));
 
         warned.Read.Entry!.Status.ShouldBe("published");
         var warning = warned.Warnings.ShouldHaveSingleItem();

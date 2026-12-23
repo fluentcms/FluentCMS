@@ -132,6 +132,7 @@ public static class AdminPluginManifestCheck
         NullEntries(differences, "listCells", manifest.ListCells);
         NullEntries(differences, "bulkActions", manifest.BulkActions);
         NullEntries(differences, "fieldActions", manifest.FieldActions);
+        NullEntries(differences, "entryPanels", manifest.EntryPanels);
         NullEntries(differences, "widgets", manifest.Widgets);
         NullEntries(differences, "services", manifest.Services);
         CompareItems(differences, Items(declared), Items(manifest));
@@ -246,6 +247,7 @@ public static class AdminPluginManifestCheck
         var listCells = new List<AdminManifestFieldComponent>();
         var bulkActions = new List<AdminManifestAction>();
         var fieldActions = new List<AdminManifestFieldAction>();
+        var entryPanels = new List<AdminManifestEntryPanel>();
         var widgets = new List<AdminManifestWidget>();
         var services = new List<AdminManifestService>();
 
@@ -382,6 +384,13 @@ public static class AdminPluginManifestCheck
                 fieldActions.Add(new AdminManifestFieldAction { Type = name, Name = fieldAction.Name, FieldTypes = fieldAction.FieldTypes, Permission = fieldAction.Permission, AllResources = fieldAction.AllResources, FieldsFrom = fieldAction.FieldsFrom });
             }
 
+            if (type.GetCustomAttribute<EntryPanelAttribute>() is { } panel)
+            {
+                Require<EntryPanelBase>(type, $"entry panel '{panel.Name}'", problems);
+                RequirePermission(panel.AllResources, panel.Permission, $"entry panel '{panel.Name}' of {name}", problems);
+                entryPanels.Add(new AdminManifestEntryPanel { Type = name, Name = panel.Name, ContentTypes = panel.ContentTypes, Permission = panel.Permission, AllResources = panel.AllResources });
+            }
+
             if (type.GetCustomAttribute<DashboardWidgetAttribute>() is { } widget)
             {
                 Require<IComponent>(type, $"widget '{widget.Title}'", problems);
@@ -414,6 +423,7 @@ public static class AdminPluginManifestCheck
             ListCells = listCells,
             BulkActions = bulkActions,
             FieldActions = fieldActions,
+            EntryPanels = entryPanels,
             Widgets = widgets,
             Services = services,
         };
@@ -665,6 +675,8 @@ public static class AdminPluginManifestCheck
             [("contentTypes", Text(action.ContentTypes)), ("permission", action.Permission), ("allResources", Flag(action.AllResources))])),
         .. Present(manifest.FieldActions).Select(action => new Item("field action", action.Type, "name", action.Name,
             [("fieldTypes", Text(action.FieldTypes)), ("permission", action.Permission), ("allResources", Flag(action.AllResources)), ("fieldsFrom", action.FieldsFrom)])),
+        .. Present(manifest.EntryPanels).Select(panel => new Item("entry panel", panel.Type, "name", panel.Name,
+            [("contentTypes", Text(panel.ContentTypes)), ("permission", panel.Permission), ("allResources", Flag(panel.AllResources))])),
         .. Present(manifest.Widgets).Select(widget => new Item("widget", widget.Type, "title", widget.Title,
             [("size", ManifestNames.Of(widget.Size)), ("permission", widget.Permission), ("allResources", Flag(widget.AllResources)), ("role", widget.Role)])),
         .. Present(manifest.Services).Select(service => new Item("service", service.Type, "service", service.Service, [])),

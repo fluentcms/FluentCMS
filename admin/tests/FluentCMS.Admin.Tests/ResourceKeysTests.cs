@@ -281,7 +281,7 @@ internal static partial class ResourceReaders
     public static readonly string[] Stems =
     [
         "Account.Logins", "Account.Sessions", "Members.Logins", "Members.Sessions", "Users.Logins", "Users.Sessions",
-        "Content.Versions.Kind", "Content.Versions.Origin", "Content.Form.Discard", "Content.Form.Unpublish",
+        "Content.Versions.Kind", "Content.Versions.Origin", "Content.Form.Bypass", "Content.Form.Discard", "Content.Form.Unpublish",
     ];
 
     public static bool IsRead(string key, IReadOnlySet<string> literals, IEnumerable<Regex> built) =>

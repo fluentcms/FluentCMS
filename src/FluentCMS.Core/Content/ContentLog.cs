@@ -32,4 +32,7 @@ internal static partial class ContentLog
 
     [LoggerMessage(EventId = 9409, Level = LogLevel.Warning, Message = "The rollback of a write that left a hook running failed, as when that hook holds the connection in a command; the transaction commits nothing and ends when the scope closes its connection.")]
     public static partial void RollbackLeftToScope(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 9410, Level = LogLevel.Error, Message = "A publish gate failed while the draft of {Type} {Id} in locale '{Locale}' was read; the read answers that it could not be asked, and a publish fails while the gate does.")]
+    public static partial void PublishGateNotAsked(ILogger logger, Exception exception, string type, Guid id, string locale);
 }

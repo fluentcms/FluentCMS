@@ -10,8 +10,8 @@ public sealed record PublishOptions
     public int? ExpectedVersion { get; init; }
 
     /// <summary>
-    /// Publishes although a gate is closed, for a principal that holds the bypass permission of every closed gate in the site.
-    /// The bypass is recorded in the activity log. Without a closed gate it changes nothing.
+    /// Publishes although a gate is closed, for a principal that holds the bypass permission of every closed gate in the site,
+    /// from a grant with no site limit when the type is global. The bypass is recorded in the activity log. Without a closed gate it changes nothing.
     /// </summary>
     public bool BypassGate { get; init; }
 }

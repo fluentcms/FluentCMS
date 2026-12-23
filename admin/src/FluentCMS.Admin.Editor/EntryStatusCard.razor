@@ -53,7 +53,7 @@
             @if (Entry is { } saved && SchedulesShown)
             {
                 <EntrySchedule Type="@Type.Name" Entry="@saved" Site="@Site" Locale="@Locale" LocaleCode="@(Type.Localized ? LocaleCode : null)"
-                               MayPublish="@MaySchedulePublish" MayUnpublish="@MayScheduleUnpublish" Unsaved="@Unsaved" OnChanged="OnScheduleChanged" />
+                               MayPublish="@MaySchedulePublish" MayUnpublish="@MayScheduleUnpublish" ClosedGate="@ClosedGate" Unsaved="@Unsaved" OnChanged="OnScheduleChanged" />
             }
             @if (MayCompare)
             {
@@ -109,6 +109,10 @@
 
     [Parameter]
     public bool MayDiscard { get; set; }
+
+    // Why the draft may not be published now, or null while it may.
+    [Parameter]
+    public string? ClosedGate { get; set; }
 
     [Parameter]
     public bool Unsaved { get; set; }

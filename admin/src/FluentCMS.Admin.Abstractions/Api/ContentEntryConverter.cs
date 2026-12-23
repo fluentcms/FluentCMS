@@ -17,7 +17,7 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
         }
 
         var system = new JsonObject();
-        foreach (var name in document.Select(member => member.Key).Where(ContentEntry.SystemMembers.Contains).ToList())
+        foreach (var name in document.Where(member => ContentEntry.IsSystemMember(member.Key, member.Value)).Select(member => member.Key).ToList())
         {
             document.Remove(name, out var value);
             system[name] = value;
@@ -36,6 +36,7 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
             PublishedAt = Value<DateTimeOffset>(system, "publishedAt"),
             ScheduledPublishAt = Value<DateTimeOffset>(system, "scheduledPublishAt"),
             ScheduledUnpublishAt = Value<DateTimeOffset>(system, "scheduledUnpublishAt"),
+            PublishGate = Gate(system),
             DeletedAt = Value<DateTimeOffset>(system, "deletedAt"),
             DeletedBy = Value<Guid>(system, "deletedBy"),
             Fallbacks = Fallbacks(system),
@@ -60,6 +61,16 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
         Write(writer, "publishedAt", value.PublishedAt);
         Write(writer, "scheduledPublishAt", value.ScheduledPublishAt);
         Write(writer, "scheduledUnpublishAt", value.ScheduledUnpublishAt);
+        if (value.PublishGate is { } gate)
+        {
+            writer.WriteStartObject(ContentEntry.PublishGateMember);
+            writer.WriteBoolean("open", gate.Open);
+            Write(writer, "code", gate.Code);
+            Write(writer, "message", gate.Message);
+            writer.WriteBoolean("canBypass", gate.CanBypass);
+            writer.WriteEndObject();
+        }
+
         if (value.DeletedAt is { } deletedAt)
         {
             writer.WriteString("deletedAt", deletedAt);
@@ -78,7 +89,7 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
         }
 
         // A field under a system member's name would write that member twice, so it is left out.
-        foreach (var (name, field) in value.Fields.Where(member => !ContentEntry.SystemMembers.Contains(member.Key)))
+        foreach (var (name, field) in value.Fields.Where(member => !ContentEntry.IsSystemMember(member.Key, member.Value)))
         {
             writer.WritePropertyName(name);
             if (field is null)
@@ -118,6 +129,16 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
             throw new JsonException($"The entry member '{name}' is not a string.", exception);
         }
     }
+
+    private static PublishGateInfo? Gate(JsonObject system) => system[ContentEntry.PublishGateMember] is JsonObject gate
+        ? new PublishGateInfo
+        {
+            Open = Value<bool>(gate, "open") ?? false,
+            Code = Text(gate, "code"),
+            Message = Text(gate, "message"),
+            CanBypass = Value<bool>(gate, "canBypass") ?? false,
+        }
+        : null;
 
     private static Dictionary<string, string>? Fallbacks(JsonObject system) => system["fallbacks"] switch
     {
