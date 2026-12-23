@@ -15,6 +15,10 @@ internal sealed class WorkflowService(
     WorkflowAttachments attachments,
     WorkflowStore store,
     FourEyesRule fourEyes,
+    EntryUpdateRule updates,
+    WorkflowPeople people,
+    WorkflowQueue queue,
+    WorkflowMailer mailer,
     IContentService content,
     IPermissionChecker permissions,
     IEffectiveAccess access,
@@ -73,14 +77,10 @@ internal sealed class WorkflowService(
         var operation = Current();
         var entry = await ReadAsync(operation, type, id, locale, cancellationToken);
         var workflow = await attachments.RequireAsync(type, operation.Site, cancellationToken);
-        var taken = workflow.FindTransition(transition)
-            ?? throw new PluginException(WorkflowErrorCodes.TransitionNotFound, $"The workflow '{workflow.Name}' has no transition '{transition}'.");
+        var taken = RequireTransition(workflow, transition);
         // No site for a global type: a grant limited to one does not move what every site shares.
         await permissions.RequireAsync(workflow.PermissionOf(taken), entry.Subject.Site, cancellationToken);
-        if (!taken.AllowAgents && operation.Origin == Origin.Mcp)
-        {
-            throw new PluginException(WorkflowErrorCodes.NotForAgents, $"The transition '{taken.Name}' is not for an agent to take.");
-        }
+        RequireForOrigin(operation, taken);
 
         var comment = CommentOf(request.Comment, taken);
         var expected = request.ExpectedVersion
@@ -94,19 +94,26 @@ internal sealed class WorkflowService(
             RequireFrom(taken, position.Stage);
             if (taken.From == workflow.First && !mayUpdate)
             {
-                await RequireUpdateAsync(entry, cancellationToken);
+                await updates.RequireAsync(entry, cancellationToken);
                 mayUpdate = true;
             }
 
-            if (taken.FourEyes && await fourEyes.RefusesAsync(operation.AuditPrincipal, entry, workflow, position.Stage, cancellationToken))
+            await RequireAnotherAsync(operation, entry, workflow, taken, position.Stage, cancellationToken);
+            var assignees = await people.RequireAssignableAsync(request.Assignees, new StagedEntry(entry.Subject, workflow, taken.To), operation.Site, cancellationToken);
+            var move = new WorkflowMoveRequest(entry.Subject, workflow, position.Stage, taken.To, entry.Version, taken, operation, operation.AuditPrincipal, comment)
             {
-                throw new PluginException(WorkflowErrorCodes.FourEyes, $"Somebody else has to take the transition '{taken.Name}': you wrote this draft, or moved it into its stage.");
-            }
-
-            var move = new WorkflowMoveRequest(entry.Subject, workflow, position.Stage, taken.To, entry.Version, taken, operation, operation.AuditPrincipal, comment);
+                Assignees = assignees,
+                Notices = await people.OfMoveAsync(operation, entry.Subject, workflow, position.Stage, workflow.IsAt(state, position), taken, assignees, cancellationToken),
+            };
             if (await store.TryMoveAsync(state, move, async token => RequireVersion(await ReadAsync(operation, type, id, locale, token), expected), cancellationToken))
             {
                 await RaiseAsync(move);
+                if (assignees.Count > 0)
+                {
+                    await RaiseAssignedAsync(operation, entry.Subject, entry.Version, workflow, assignees);
+                }
+
+                await mailer.EnqueueAsync(move.Notices, operation.Site);
                 return await GetAsync(type, id, locale, CancellationToken.None);
             }
 
@@ -117,25 +124,146 @@ internal sealed class WorkflowService(
         throw new PluginException(WorkflowErrorCodes.StateBusy, "The entry is being moved by others at the same time, so this move was not made; read it again and retry.");
     }
 
+    public async Task<EntryWorkflow> AssignAsync(string type, Guid id, WorkflowAssignRequest request, string? locale = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var operation = Current();
+        var entry = await ReadAsync(operation, type, id, locale, cancellationToken);
+        var workflow = await attachments.RequireAsync(type, operation.Site, cancellationToken);
+        // No site for a global type, as for a transition.
+        await permissions.RequireAsync(workflow.AssignPermission, entry.Subject.Site, cancellationToken);
+        var asked = request.Assignees
+            ?? throw Invalid("assignees", WorkflowErrorCodes.InvalidRequest, "Name the users the entry is assigned to, or none with an empty list.");
+
+        for (var attempt = 1; attempt <= Attempts; attempt++)
+        {
+            var (state, position) = await PositionAsync(operation, entry, workflow, cancellationToken);
+            if (position.Stale)
+            {
+                // The handler of the save has not run yet, and would take the assignees away with the stage.
+                await RewriteAsync(operation, entry.Subject, entry.Version, Principal.System, cancellationToken);
+                (state, position) = await PositionAsync(operation, entry, workflow, cancellationToken);
+            }
+
+            var assignees = await people.RequireAssignableAsync(asked, new StagedEntry(entry.Subject, workflow, position.Stage), operation.Site, cancellationToken);
+            HashSet<Guid> assigned = workflow.IsAt(state, position)
+                ? [.. (await store.AssigneesAsync([id], cancellationToken)).Where(row => row.Locale == entry.Subject.Locale).Select(row => row.UserId)]
+                : [];
+            if (assigned.SetEquals(assignees))
+            {
+                return await DescribeAsync(operation, entry, workflow, state, position, cancellationToken);
+            }
+
+            var notices = await people.OfAssignmentAsync(operation.AuditPrincipal, assignees.Except(assigned), cancellationToken);
+            var write = new WorkflowAssignmentWrite(entry.Subject, workflow, assignees, operation.AuditPrincipal, notices);
+            var read = entry;
+            if (!position.Stale && await store.TryAssignAsync(state, write, async token => (await ReadAsync(operation, type, id, locale, token)).Version == read.Version, cancellationToken))
+            {
+                await RaiseAssignedAsync(operation, entry.Subject, entry.Version, workflow, assignees);
+                await mailer.EnqueueAsync(notices, operation.Site);
+                return await GetAsync(type, id, locale, CancellationToken.None);
+            }
+
+            entry = await ReadAsync(operation, type, id, locale, cancellationToken);
+        }
+
+        throw new PluginException(WorkflowErrorCodes.StateBusy, "The entry is being changed by others at the same time, so it was not assigned; read it again and retry.");
+    }
+
+    // Names admin users, so it is for whoever has use for them: to assign the entry now, or as the transition is taken now.
+    public async Task<WorkflowAssignable> AssignableAsync(string type, Guid id, WorkflowAssignableQuery query, string? locale = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(query);
+
+        var operation = Current();
+        var entry = await ReadAsync(operation, type, id, locale, cancellationToken);
+        var workflow = await attachments.RequireAsync(type, operation.Site, cancellationToken);
+        var site = entry.Subject.Site;
+        if (query.Transition is null)
+        {
+            await permissions.RequireAsync(workflow.AssignPermission, site, cancellationToken);
+            var (_, at) = await PositionAsync(operation, entry, workflow, cancellationToken);
+            return await people.AssignableAsync(new StagedEntry(entry.Subject, workflow, at.Stage), operation.Site, query.Search, cancellationToken);
+        }
+
+        var taken = RequireTransition(workflow, query.Transition);
+        var mayAssign = await permissions.AllowsAsync(workflow.AssignPermission, site, cancellationToken);
+        if (!mayAssign)
+        {
+            await permissions.RequireAsync(workflow.PermissionOf(taken), site, cancellationToken);
+        }
+
+        RequireForOrigin(operation, taken);
+        var (_, position) = await PositionAsync(operation, entry, workflow, cancellationToken);
+        RequireFrom(taken, position.Stage);
+        if (!mayAssign)
+        {
+            if (taken.From == workflow.First)
+            {
+                await updates.RequireAsync(entry, cancellationToken);
+            }
+
+            await RequireAnotherAsync(operation, entry, workflow, taken, position.Stage, cancellationToken);
+        }
+
+        return await people.AssignableAsync(new StagedEntry(entry.Subject, workflow, taken.To), operation.Site, query.Search, cancellationToken);
+    }
+
+    public Task<WorkflowQueuePage> QueueAsync(WorkflowQueueQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        return queue.ReadAsync(Current(), query, cancellationToken);
+    }
+
     // An edit moved the draft on. The gate and a read do not wait for this: it keeps the stored stage, by which the
     // entries of a stage are found, the one that a read says.
     public async Task RewriteStaleAsync(EntryEvent message, CancellationToken cancellationToken)
     {
         var operation = Current();
+        var site = attachments.SiteOf(message.Type, operation.Site);
+        await RewriteAsync(operation, new WorkflowSubject(message.Type, message.EntryId, message.Locale, site), message.Version, operation.AuditPrincipal, cancellationToken);
+
+        // A shared field moves the drafts of the other locales on, and raises no event for them.
+        foreach (var locale in await store.OtherLocalesAsync(message.EntryId, message.Locale, cancellationToken))
+        {
+            ContentDocument? draft;
+            try
+            {
+                draft = await content.GetAsync(message.Type, message.EntryId, new GetOptions { Status = QueryStatus.Draft, Locale = locale, Fallback = LocaleFallback.None, Select = ["version"] }, cancellationToken);
+            }
+            catch (ValidationException)
+            {
+                // The site no longer has the locale.
+                continue;
+            }
+
+            if (draft is not null)
+            {
+                await RewriteAsync(operation, new WorkflowSubject(message.Type, message.EntryId, locale, site), draft.Get<int>("version"), operation.AuditPrincipal, cancellationToken);
+            }
+        }
+    }
+
+    private async Task RewriteAsync(OperationContext operation, WorkflowSubject subject, int version, Principal by, CancellationToken cancellationToken)
+    {
         for (var attempt = 1; attempt <= Attempts; attempt++)
         {
-            if ((await attachments.FindAsync(message.Type, operation.Site, cancellationToken)).Workflow is not { } workflow
-                || await store.FindAsync(message.EntryId, message.Locale, cancellationToken) is not { } state
+            if ((await attachments.FindAsync(subject.Type, operation.Site, cancellationToken)).Workflow is not { } workflow
+                || await store.FindAsync(subject.Id, subject.Locale, cancellationToken) is not { } state
                 || state.Workflow != workflow.Name
-                || state.Version >= message.Version)
+                || state.Version == WorkflowState.NeverMoved
+                || state.Version >= version)
             {
                 return;
             }
 
             var from = workflow.PositionOf(state, state.Version) is { Lost: false } was ? was.Stage : LostStage(state);
-            var to = workflow.PositionOf(state, message.Version).Stage;
-            var subject = new WorkflowSubject(message.Type, message.EntryId, message.Locale, attachments.SiteOf(message.Type, operation.Site));
-            var move = new WorkflowMoveRequest(subject, workflow, from, to, message.Version, Transition: null, operation, operation.AuditPrincipal, Comment: null);
+            var to = workflow.PositionOf(state, version).Stage;
+            var move = new WorkflowMoveRequest(subject, workflow, from, to, version, Transition: null, operation, by, Comment: null);
             if (await store.TryMoveAsync(state, move, verify: null, cancellationToken))
             {
                 await RaiseAsync(move);
@@ -143,7 +271,7 @@ internal sealed class WorkflowService(
             }
         }
 
-        throw new PluginException(WorkflowErrorCodes.StateBusy, $"The state of {message.Type} {message.EntryId} kept changing while it was rewritten.");
+        throw new PluginException(WorkflowErrorCodes.StateBusy, $"The state of {subject.Type} {subject.Id} kept changing while it was rewritten.");
     }
 
     // The draft of the entry as the caller may read it, in one locale and never in one it falls back to.
@@ -189,7 +317,7 @@ internal sealed class WorkflowService(
     private async Task<EntryWorkflow> DescribeAsync(OperationContext operation, WorkflowEntry entry, Workflow workflow, WorkflowState? state, Position position, CancellationToken cancellationToken)
     {
         var (id, locale) = (entry.Subject.Id, entry.Subject.Locale);
-        var entered = state?.Workflow == workflow.Name ? state : null;
+        var entered = state?.Workflow == workflow.Name && state.Version != WorkflowState.NeverMoved ? state : null;
         var gate = WorkflowGate.Of(workflow, position);
         var history = await store.HistoryAsync(id, locale, HistoryLimit, cancellationToken);
         return new EntryWorkflow(
@@ -205,6 +333,7 @@ internal sealed class WorkflowService(
             entered is null ? null : new WorkflowActor(entered.EnteredByKind, entered.EnteredById, entered.EnteredByName),
             [.. (await AvailableAsync(operation, entry, workflow, position.Stage, cancellationToken)).Select(Info)],
             entered is null || position.Stale ? TasksOf(workflow, position.Stage) : [.. (await store.TasksAsync(id, locale, cancellationToken)).Select(task => new WorkflowTaskInfo(task.Task, task.Type, task.Status))],
+            workflow.IsAt(state, position) ? await people.AssigneesAsync(new StagedEntry(entry.Subject, workflow, position.Stage), operation.Site, cancellationToken) : [],
             [.. history.Select(move => new WorkflowHistoryItem(move.Id, move.Transition, move.FromStage, move.ToStage, move.Version, new WorkflowActor(move.ActorKind, move.ActorId, move.ActorName), move.Origin, move.ClientId, move.Comment, move.OccurredAt))],
             new WorkflowGateInfo(gate.IsOpen, gate.Code, gate.Message, !gate.IsOpen && await permissions.AllowsAsync(workflow.BypassPermission, entry.Subject.Site, cancellationToken)));
     }
@@ -221,7 +350,7 @@ internal sealed class WorkflowService(
             }
         }
 
-        if (available.Count > 0 && stage == workflow.First && !await MayUpdateAsync(entry, cancellationToken))
+        if (available.Count > 0 && stage == workflow.First && !await updates.AllowsAsync(entry, cancellationToken))
         {
             return [];
         }
@@ -232,35 +361,6 @@ internal sealed class WorkflowService(
         }
 
         return available;
-    }
-
-    private async Task<bool> MayUpdateAsync(WorkflowEntry entry, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await RequireUpdateAsync(entry, cancellationToken);
-            return true;
-        }
-        catch (Exception exception) when (exception is ContentAccessDeniedException or EntryNotFoundException)
-        {
-            return false;
-        }
-    }
-
-    // Asks the content service whether the caller may update the entry, with its row rule and its locales, by a write based on
-    // a version that no entry has: the service answers the conflict only once it would have let the caller write.
-    private async Task RequireUpdateAsync(WorkflowEntry entry, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await content.RestoreVersionAsync(entry.Subject.Type, entry.Subject.Id, entry.Version, new LocaleWriteOptions { Locale = entry.Asked, ExpectedVersion = 0 }, cancellationToken);
-        }
-        catch (VersionConflictException)
-        {
-            return;
-        }
-
-        throw new InvalidOperationException("The content service wrote an entry for a version it does not have.");
     }
 
     // Raised once the move is committed, and whatever became of the request by then.
@@ -278,6 +378,30 @@ internal sealed class WorkflowService(
                 Source = EventSource.From(move.Operation) with { ActorId = actor.Id, ActorName = actor.Name, ActorKind = actor.Kind },
             },
             CancellationToken.None);
+    }
+
+    private async Task RaiseAssignedAsync(OperationContext operation, WorkflowSubject subject, int version, Workflow workflow, IReadOnlyList<Guid> assignees) =>
+        await events.PublishAsync(
+            new EntryAssignedEvent(subject.Type, subject.Id, subject.Locale, version, workflow.Name, assignees) { Source = EventSource.From(operation) },
+            CancellationToken.None);
+
+    private async Task RequireAnotherAsync(OperationContext operation, WorkflowEntry entry, Workflow workflow, Transition taken, Stage stage, CancellationToken cancellationToken)
+    {
+        if (taken.FourEyes && await fourEyes.RefusesAsync(operation.AuditPrincipal, entry, workflow, stage, cancellationToken))
+        {
+            throw new PluginException(WorkflowErrorCodes.FourEyes, $"Somebody else has to take the transition '{taken.Name}': you wrote this draft, or moved it into its stage.");
+        }
+    }
+
+    private static Transition RequireTransition(Workflow workflow, string name) => workflow.FindTransition(name)
+        ?? throw new PluginException(WorkflowErrorCodes.TransitionNotFound, $"The workflow '{workflow.Name}' has no transition '{name}'.");
+
+    private static void RequireForOrigin(OperationContext operation, Transition taken)
+    {
+        if (!taken.AllowAgents && operation.Origin == Origin.Mcp)
+        {
+            throw new PluginException(WorkflowErrorCodes.NotForAgents, $"The transition '{taken.Name}' is not for an agent to take.");
+        }
     }
 
     private static Stage LostStage(WorkflowState state) => new(state.Stage, state.Stage, RequiredForPublish: false, []);

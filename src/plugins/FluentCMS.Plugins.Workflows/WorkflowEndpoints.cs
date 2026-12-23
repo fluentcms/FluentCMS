@@ -8,7 +8,7 @@ namespace FluentCMS.Plugins.Workflows;
 
 internal sealed record WorkflowList(IReadOnlyList<WorkflowInfo> Items);
 
-// /api/management/v1/workflows. WorkflowService checks every permission, for the site of the request.
+// /api/management/v1/workflows. The services check every permission, for the site of the request.
 internal static class WorkflowEndpoints
 {
     // Enum values have the names the core endpoints give them.
@@ -31,6 +31,30 @@ internal static class WorkflowEndpoints
 
         group.MapPost("/entries/{type}/{id:guid}/transitions/{transition}", async (string type, Guid id, string transition, string? locale, WorkflowTransitionRequest request, IWorkflowService workflows, CancellationToken cancellationToken) =>
             Results.Json(await workflows.TransitionAsync(type, id, transition, request, locale, cancellationToken), Json)).Produces<EntryWorkflow>();
+
+        group.MapPut("/entries/{type}/{id:guid}/assignees", async (string type, Guid id, string? locale, WorkflowAssignRequest request, IWorkflowService workflows, CancellationToken cancellationToken) =>
+            Results.Json(await workflows.AssignAsync(type, id, request, locale, cancellationToken), Json)).Produces<EntryWorkflow>();
+
+        group.MapGet("/entries/{type}/{id:guid}/assignable", async (string type, Guid id, string? locale, string? transition, string? search, IWorkflowService workflows, CancellationToken cancellationToken) =>
+            Results.Ok(await workflows.AssignableAsync(type, id, new WorkflowAssignableQuery { Transition = transition, Search = search }, locale, cancellationToken))).Produces<WorkflowAssignable>();
+
+        group.MapGet("/queue", async (string? stage, string? type, string? assignee, string? locale, int? pageSize, string? cursor, IWorkflowService workflows, CancellationToken cancellationToken) =>
+            Results.Json(await workflows.QueueAsync(new WorkflowQueueQuery { Stage = stage, Type = type, Assignee = assignee, Locale = locale, PageSize = pageSize, Cursor = cursor }, cancellationToken), Json)).Produces<WorkflowQueuePage>();
+
+        group.MapGet("/notifications", async (int? pageSize, string? cursor, WorkflowInbox inbox, CancellationToken cancellationToken) =>
+            Results.Json(await inbox.ListAsync(pageSize, cursor, cancellationToken), Json)).Produces<WorkflowNotificationPage>();
+
+        group.MapPost("/notifications/read", async (WorkflowReadRequest request, WorkflowInbox inbox, CancellationToken cancellationToken) =>
+        {
+            await inbox.MarkReadAsync(request, cancellationToken);
+            return Results.NoContent();
+        }).Produces(StatusCodes.Status204NoContent);
+
+        group.MapGet("/me/preferences", async (WorkflowInbox inbox, CancellationToken cancellationToken) =>
+            Results.Ok(await inbox.PreferencesAsync(cancellationToken))).Produces<WorkflowPreferences>();
+
+        group.MapPut("/me/preferences", async (WorkflowPreferences preferences, WorkflowInbox inbox, CancellationToken cancellationToken) =>
+            Results.Ok(await inbox.SetPreferencesAsync(preferences, cancellationToken))).Produces<WorkflowPreferences>();
 
         return group;
     }

@@ -326,8 +326,9 @@ public class LayeringRulesTests
             ignoreOrder: true);
     }
 
-    // ADR 0014: the workflows plugin gates a publish through the contract of the SDK, and reads entries as the caller. The one
-    // write it names is asked with a version no entry has, to learn whether the caller may write.
+    // ADR 0014: the workflows plugin gates a publish through the contract of the SDK, and reads entries as the caller, or as the
+    // user it assigns one to or emails about it. The one write it names is asked with a version no entry has, to learn whether
+    // the caller may write.
     [Fact]
     public void TheWorkflowsPluginReferencesTheSdkAndThePluginAbstractionsOnly()
     {
@@ -344,6 +345,7 @@ public class LayeringRulesTests
                 "FluentCMS.Content.IContentService.DiffAsync",
                 "FluentCMS.Content.IContentService.GetAsync",
                 "FluentCMS.Content.IContentService.GetVersionsAsync",
+                "FluentCMS.Content.IContentService.QueryAsync",
                 "FluentCMS.Content.IContentService.RestoreVersionAsync",
             ],
             ignoreOrder: true);

@@ -11,7 +11,7 @@ FluentCMS.Authorization.DirectoryUser.Id.get -> System.Guid
 FluentCMS.Authorization.DirectoryUser.Id.init -> void
 FluentCMS.Authorization.IUserDirectory
 FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable<System.Guid>! ids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
-FluentCMS.Authorization.IUserDirectory.HoldersAsync(string! permission, FluentCMS.Sites.SiteId? site, string? locale, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
+FluentCMS.Authorization.IUserDirectory.HoldersAsync(string! permission, FluentCMS.Sites.SiteId? site, string? locale, int limit, System.Collections.Generic.IEnumerable<System.Guid>? among = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
 FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable<System.Guid>! keyIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyDictionary<System.Guid, System.Guid>!>
 FluentCMS.Content.BulkRequest.BypassGate.get -> bool
 FluentCMS.Content.BulkRequest.BypassGate.init -> void
@@ -39,6 +39,7 @@ FluentCMS.Events.EntryStageChangedEvent.Transition.get -> string?
 FluentCMS.Events.EntryStageChangedEvent.Transition.init -> void
 FluentCMS.Events.EntryStageChangedEvent.Workflow.get -> string!
 FluentCMS.Events.EntryStageChangedEvent.Workflow.init -> void
+FluentCMS.Localization.ILocaleResolver.ListAsync(FluentCMS.Sites.SiteId site, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
 FluentCMS.Publishing.IPublishGate
 FluentCMS.Publishing.IPublishGate.CheckAsync(FluentCMS.Publishing.PublishGateContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<FluentCMS.Publishing.PublishGateResult!>
 FluentCMS.Publishing.PublishGateClosedException

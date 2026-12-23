@@ -22,6 +22,37 @@ namespace FluentCMS.Plugins.Workflows.Migrations.PostgreSql
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FluentCMS.Plugins.Workflows.WorkflowAssignment", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("locale");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<Guid>("AssignedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_by_id");
+
+                    b.HasKey("DocumentId", "Locale", "UserId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_cms_workflows_assignee_user");
+
+                    b.ToTable("cms_workflows_assignee", (string)null);
+                });
+
             modelBuilder.Entity("FluentCMS.Plugins.Workflows.WorkflowMove", b =>
                 {
                     b.Property<Guid>("Id")
@@ -116,6 +147,90 @@ namespace FluentCMS.Plugins.Workflows.Migrations.PostgreSql
                     b.ToTable("cms_workflows_transition", (string)null);
                 });
 
+            modelBuilder.Entity("FluentCMS.Plugins.Workflows.WorkflowNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<DateTimeOffset?>("EmailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("emailed_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("locale");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
+
+                    b.Property<Guid?>("TransitionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transition_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_cms_workflows_notification_created");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_cms_workflows_notification_document");
+
+                    b.HasIndex("SiteId")
+                        .HasDatabaseName("ix_cms_workflows_notification_site");
+
+                    b.HasIndex("UserId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_cms_workflows_notification_user");
+
+                    b.ToTable("cms_workflows_notification", (string)null);
+                });
+
+            modelBuilder.Entity("FluentCMS.Plugins.Workflows.WorkflowPreference", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool>("Email")
+                        .HasColumnType("boolean")
+                        .HasColumnName("email");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("cms_workflows_preference", (string)null);
+                });
+
             modelBuilder.Entity("FluentCMS.Plugins.Workflows.WorkflowState", b =>
                 {
                     b.Property<Guid>("DocumentId")
@@ -179,6 +294,9 @@ namespace FluentCMS.Plugins.Workflows.Migrations.PostgreSql
                         .HasColumnName("workflow");
 
                     b.HasKey("DocumentId", "Locale");
+
+                    b.HasIndex("SiteId", "EnteredAt", "DocumentId", "Locale")
+                        .HasDatabaseName("ix_cms_workflows_state_site_entered");
 
                     b.HasIndex("SiteId", "Type", "Workflow", "Stage")
                         .HasDatabaseName("ix_cms_workflows_state_site_type");

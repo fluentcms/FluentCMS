@@ -118,6 +118,8 @@ public sealed class DeletedSitePluginTests : IDisposable
         (await SitesOfAsync(workflows.Set<WorkflowState>().Select(state => state.SiteId!.Value), both)).ShouldBe([kept]);
         (await SitesOfAsync(workflows.Set<WorkflowMove>().Select(move => move.SiteId!.Value), both)).ShouldBe([kept]);
         (await workflows.Set<WorkflowTask>().Where(task => task.DocumentId == goneRows.Entry || task.DocumentId == keptRows.Entry).Select(task => task.DocumentId).ToListAsync(Token)).ShouldBe([keptRows.Entry]);
+        (await workflows.Set<WorkflowAssignment>().Where(row => row.DocumentId == goneRows.Entry || row.DocumentId == keptRows.Entry).Select(row => row.DocumentId).ToListAsync(Token)).ShouldBe([keptRows.Entry]);
+        (await SitesOfAsync(workflows.Set<WorkflowNotification>().Select(row => row.SiteId!.Value), both)).ShouldBe([kept]);
     }
 
     private static Task<List<Guid>> SitesOfAsync(IQueryable<Guid> sites, Guid[] of) =>
@@ -172,7 +174,9 @@ public sealed class DeletedSitePluginTests : IDisposable
         workflows.AddRange(
             new WorkflowState { DocumentId = entry, Locale = "en", SiteId = site, Type = "article", Workflow = "editorial", Stage = "review", Version = 1, EnteredAt = now, EnteredByKind = PrincipalKind.AdminUser, EnteredById = actor, EnteredByName = "Ann" },
             new WorkflowTask { DocumentId = entry, Locale = "en", Task = WorkflowTasks.Approval, Type = WorkflowTasks.Approval, Status = WorkflowTasks.Open, UpdatedAt = now },
-            new WorkflowMove { Id = Guid.CreateVersion7(), DocumentId = entry, Locale = "en", SiteId = site, Workflow = "editorial", Transition = "submit", FromStage = "draft", ToStage = "review", Version = 1, ActorKind = PrincipalKind.AdminUser, ActorId = actor, ActorName = "Ann", Origin = Origin.Admin, OccurredAt = now });
+            new WorkflowMove { Id = Guid.CreateVersion7(), DocumentId = entry, Locale = "en", SiteId = site, Workflow = "editorial", Transition = "submit", FromStage = "draft", ToStage = "review", Version = 1, ActorKind = PrincipalKind.AdminUser, ActorId = actor, ActorName = "Ann", Origin = Origin.Admin, OccurredAt = now },
+            new WorkflowAssignment { DocumentId = entry, Locale = "en", UserId = actor, AssignedAt = now, AssignedById = actor },
+            new WorkflowNotification { Id = Guid.CreateVersion7(), UserId = actor, SiteId = site, Kind = NotificationKind.Assigned, Type = "article", DocumentId = entry, Locale = "en", CreatedAt = now });
         await workflows.SaveChangesAsync(Token);
 
         return new SiteRows(webhook.Id, asset.Id, entry, [asset.StorageKey, variant.StorageKey]);

@@ -8,11 +8,17 @@ namespace FluentCMS.Plugins.Workflows;
 internal sealed record WorkflowSubject(string Type, Guid Id, string Locale, SiteId? Site);
 
 // A move of a subject to a stage at a version of its draft. By is null where the plugin moves it as nobody.
-internal sealed record WorkflowMoveRequest(WorkflowSubject Subject, Workflow Workflow, Stage From, Stage To, int Version, Transition? Transition, OperationContext Operation, Principal By, string? Comment);
+internal sealed record WorkflowMoveRequest(WorkflowSubject Subject, Workflow Workflow, Stage From, Stage To, int Version, Transition? Transition, OperationContext Operation, Principal By, string? Comment)
+{
+    // Who the entry is assigned to at its new stage.
+    public IReadOnlyList<Guid> Assignees { get; init; } = [];
+
+    public IReadOnlyList<WorkflowNotice> Notices { get; init; } = [];
+}
 
 // The rows of the plugin. A move writes the state against the revision that was read, so of two at once one alone is written,
 // on every provider: the other finds the row changed, or for the first move of an entry the key taken.
-internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, TimeProvider time)
+internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, TimeProvider time)
 {
     public Task<WorkflowState?> FindAsync(Guid id, string locale, CancellationToken cancellationToken) =>
         database.Set<WorkflowState>().AsNoTracking().FirstOrDefaultAsync(state => state.DocumentId == id && state.Locale == locale, cancellationToken);
@@ -53,7 +59,7 @@ internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, T
                 await verify(cancellationToken);
             }
 
-            WriteState(read, move, now);
+            WriteState(read, move.Subject, move.Workflow, move.To, move.Version, move.By, now);
             await database.SaveChangesAsync(cancellationToken);
 
             var (id, locale) = (move.Subject.Id, move.Subject.Locale);
@@ -65,7 +71,11 @@ internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, T
 
             if (move.From != move.To)
             {
-                database.Add(History(move, now));
+                var history = History(move, now);
+                database.Add(history);
+                await database.Set<WorkflowAssignment>().Where(assignee => assignee.DocumentId == id && assignee.Locale == locale).ExecuteDeleteAsync(cancellationToken);
+                AddAssignees(move.Subject, move.Assignees, move.By.Id, now);
+                AddNotices(move.Subject, move.Notices, history.Id, now);
             }
 
             await database.SaveChangesAsync(cancellationToken);
@@ -99,6 +109,8 @@ internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, T
             await database.Set<WorkflowState>().Where(state => state.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
             await database.Set<WorkflowTask>().Where(task => task.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
             await database.Set<WorkflowMove>().Where(move => move.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
+            await database.Set<WorkflowAssignment>().Where(assignee => assignee.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
+            await database.Set<WorkflowNotification>().Where(notification => notification.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
             return true;
         },
         cancellationToken);
@@ -107,6 +119,7 @@ internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, T
         async () =>
         {
             var removed = await RemoveStatesAsync(database.Set<WorkflowState>().Where(state => state.SiteId == site), cancellationToken);
+            removed += await database.Set<WorkflowNotification>().Where(notification => notification.SiteId == site).ExecuteDeleteAsync(cancellationToken);
             return removed + await database.Set<WorkflowMove>().Where(move => move.SiteId == site).ExecuteDeleteAsync(cancellationToken);
         },
         cancellationToken);
@@ -133,6 +146,9 @@ internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, T
         await database.Set<WorkflowTask>()
             .Where(task => states.Any(state => state.DocumentId == task.DocumentId && state.Locale == task.Locale))
             .ExecuteDeleteAsync(cancellationToken);
+        await database.Set<WorkflowAssignment>()
+            .Where(assignee => states.Any(state => state.DocumentId == assignee.DocumentId && state.Locale == assignee.Locale))
+            .ExecuteDeleteAsync(cancellationToken);
         return await states.ExecuteDeleteAsync(cancellationToken);
     }
 
@@ -144,9 +160,9 @@ internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, T
         return result;
     }
 
-    private void WriteState(WorkflowState? read, WorkflowMoveRequest move, DateTimeOffset now)
+    private void WriteState(WorkflowState? read, WorkflowSubject subject, Workflow workflow, Stage stage, int version, Principal by, DateTimeOffset now)
     {
-        var state = new WorkflowState { DocumentId = move.Subject.Id, Locale = move.Subject.Locale, Revision = read?.Revision ?? 0 };
+        var state = new WorkflowState { DocumentId = subject.Id, Locale = subject.Locale, Revision = read?.Revision ?? 0 };
         if (read is null)
         {
             database.Add(state);
@@ -157,15 +173,15 @@ internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, T
             database.Entry(state).State = EntityState.Modified;
         }
 
-        state.SiteId = move.Subject.Site?.Value;
-        state.Type = move.Subject.Type;
-        state.Workflow = move.Workflow.Name;
-        state.Stage = move.To.Name;
-        state.Version = move.Version;
+        state.SiteId = subject.Site?.Value;
+        state.Type = subject.Type;
+        state.Workflow = workflow.Name;
+        state.Stage = stage.Name;
+        state.Version = version;
         state.EnteredAt = now;
-        state.EnteredByKind = move.By.Kind;
-        state.EnteredById = move.By.Id;
-        state.EnteredByName = Cut(move.By.Name, WorkflowModel.ActorNameMaxLength)!;
+        state.EnteredByKind = by.Kind;
+        state.EnteredById = by.Id;
+        state.EnteredByName = Cut(by.Name, WorkflowModel.ActorNameMaxLength)!;
         state.Revision++;
     }
 

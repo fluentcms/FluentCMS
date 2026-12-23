@@ -18,10 +18,16 @@ internal sealed class UserDirectory(SystemDbContext context, IAuthorizationEvalu
         return asked.Count == 0 ? [] : await Listed(Active().Where(user => asked.Contains(user.Id))).ToListAsync(cancellationToken);
     }
 
-    public async ValueTask<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit, CancellationToken cancellationToken = default)
+    public async ValueTask<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit, IEnumerable<Guid>? among = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(permission);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+
+        List<Guid>? asked = among is null ? null : [.. among.Distinct()];
+        if (asked is { Count: 0 })
+        {
+            return [];
+        }
 
         List<Guid> roles = [.. await evaluator.RolesHoldingAsync(permission, new AccessTarget(site, locale), cancellationToken)];
         if (roles.Count == 0)
@@ -30,6 +36,11 @@ internal sealed class UserDirectory(SystemDbContext context, IAuthorizationEvalu
         }
 
         var holders = Active().Where(user => context.Set<CmsUserRole>().Any(membership => membership.UserId == user.Id && roles.Contains(membership.RoleId)));
+        if (asked is not null)
+        {
+            holders = holders.Where(user => asked.Contains(user.Id));
+        }
+
         return await Listed(holders).Take(limit).ToListAsync(cancellationToken);
     }
 
