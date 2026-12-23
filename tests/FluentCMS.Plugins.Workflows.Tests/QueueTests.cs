@@ -54,7 +54,7 @@ public sealed class QueueTests : IAsyncDisposable
         (await editor.QueuedAsync(new() { Stage = "review" })).ShouldBe([mine, theirs, free]);
         (await editor.QueuedAsync(new() { Stage = "approved" })).ShouldBe([page]);
         (await editor.QueuedAsync(new() { Type = "page" })).ShouldBe([page]);
-        (await editor.QueuedAsync(new() { Locale = "fr" })).ShouldBe([free]);
+        (await editor.QueuedAsync(new() { Locale = "fr" })).ShouldBe([free, page]);
         (await editor.QueuedAsync(new() { Stage = "other" })).ShouldBeEmpty();
         (await editor.QueuedAsync(new() { Type = "other" })).ShouldBeEmpty();
         (await InvalidAsync(() => editor.QueueAsync(new() { Assignee = "him" }))).ShouldBe("FCMS1830");

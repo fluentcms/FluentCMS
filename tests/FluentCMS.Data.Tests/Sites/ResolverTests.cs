@@ -161,6 +161,17 @@ public sealed class ResolverTests : IDisposable
         (await Should.ThrowAsync<ValidationException>(() => LocaleAsync(_blog, parameter: "fr-CA"))).Errors.Single().Code.ShouldBe("FCMS2312");
     }
 
+    [Fact]
+    public async Task TheLocalesOfASiteAreListedInItsOrderAfterTheDefaultOne()
+    {
+        using var scope = _services.CreateScope();
+        var locales = scope.ServiceProvider.GetRequiredService<ILocaleResolver>();
+
+        (await locales.ListAsync(_docs, Token)).ShouldBe(["fr", "en", "fr-CA"]);
+        (await locales.ListAsync(_shop, Token)).ShouldBe(["en"]);
+        await Should.ThrowAsync<ValidationException>(async () => await locales.ListAsync(new SiteId(Guid.CreateVersion7()), Token));
+    }
+
     private sealed class HostTable : ISiteHostResolver
     {
         public Dictionary<string, SiteId> Sites { get; } = [];

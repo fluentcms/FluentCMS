@@ -22,13 +22,11 @@ internal sealed record WorkflowNotificationPage(IReadOnlyList<WorkflowNotificati
 
 internal sealed record WorkflowReadRequest(IReadOnlyList<Guid>? Ids, bool All = false);
 
-internal sealed record WorkflowReadResult(int Read);
-
 internal sealed record WorkflowPreferences(bool? Email);
 
 // What belongs to the admin user who asks: the notifications of the site, and the preferences. Every read and write is of the
 // id of the caller, so nothing here names another user.
-internal sealed class WorkflowInbox(WorkflowStore store, WorkflowLabels labels, IPermissionChecker permissions, IOperationContextAccessor operations)
+internal sealed class WorkflowInbox(WorkflowStore store, WorkflowLabels labels, EntryLocales locales, IPermissionChecker permissions, IOperationContextAccessor operations)
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
@@ -53,7 +51,8 @@ internal sealed class WorkflowInbox(WorkflowStore store, WorkflowLabels labels, 
             Dictionary<(string, string), IReadOnlyDictionary<Guid, ReadableDraft>> drafts = [];
             foreach (var group in rows.GroupBy(row => (row.Type, row.Locale)))
             {
-                drafts[group.Key] = await labels.ReadAsync(group.Key.Type, group.Key.Locale, operation.Site, [.. group.Select(row => row.DocumentId)], cancellationToken);
+                var named = await locales.OfCallerAsync(group.Key.Type, group.Key.Locale, operation.Site, update: false, cancellationToken);
+                drafts[group.Key] = await labels.ReadAsync(group.Key.Type, named, [.. group.Select(row => row.DocumentId)], cancellationToken);
             }
 
             foreach (var row in rows)
@@ -93,8 +92,8 @@ internal sealed class WorkflowInbox(WorkflowStore store, WorkflowLabels labels, 
         string Next() => WorkflowPaging.Write((before!.Value.At, before.Value.Id, ""));
     }
 
-    // How many it marked. An id that is not a notification of the caller, or that is read already, counts for nothing.
-    public async Task<int> MarkReadAsync(WorkflowReadRequest request, CancellationToken cancellationToken)
+    // It does not say how many it marked, since the list leaves out those of an entry the user can no longer read.
+    public async Task MarkReadAsync(WorkflowReadRequest request, CancellationToken cancellationToken)
     {
         var operation = await RequireUserAsync(cancellationToken);
         if (request.All == request.Ids is not null)
@@ -107,7 +106,7 @@ internal sealed class WorkflowInbox(WorkflowStore store, WorkflowLabels labels, 
             throw Invalid("ids", $"At most {MaxIds} notifications are marked at once.");
         }
 
-        return await store.MarkReadAsync(operation.Principal.Id, operation.Site.Value, request.Ids, cancellationToken);
+        await store.MarkReadAsync(operation.Principal.Id, operation.Site.Value, request.Ids, cancellationToken);
     }
 
     public async Task<WorkflowPreferences> PreferencesAsync(CancellationToken cancellationToken) =>

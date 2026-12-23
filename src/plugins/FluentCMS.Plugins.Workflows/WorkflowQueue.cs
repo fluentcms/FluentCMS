@@ -21,8 +21,8 @@ internal sealed class WorkflowQueue(
     EntryUpdateRule updates,
     SchemaModel schema,
     ILocaleResolver locales,
-    IPermissionChecker permissions,
-    IEffectiveAccess access)
+    EntryLocales names,
+    IPermissionChecker permissions)
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
@@ -51,7 +51,8 @@ internal sealed class WorkflowQueue(
         var matching = database.Set<WorkflowState>().AsNoTracking().Where(Any(lines, operation.Site));
         if (locale is not null)
         {
-            matching = matching.Where(state => state.Locale == locale);
+            // The entry of a type that is not localized is read in the locale asked for.
+            matching = matching.Where(state => state.Locale == locale || state.Locale == "");
         }
 
         if (assignee is { } user)
@@ -59,7 +60,7 @@ internal sealed class WorkflowQueue(
             matching = matching.Where(state => database.Set<WorkflowAssignment>().Any(row => row.DocumentId == state.DocumentId && row.Locale == state.Locale && row.UserId == user));
         }
 
-        var reading = new Reading(operation, lines.ToDictionary(line => line.Type, StringComparer.Ordinal), assignee, nobody);
+        var reading = new Reading(operation, lines.ToDictionary(line => line.Type, StringComparer.Ordinal), locale, assignee, nobody);
         List<WorkflowQueueItem> items = [];
         var examined = 0;
         while (true)
@@ -134,7 +135,7 @@ internal sealed class WorkflowQueue(
         foreach (var group in states.GroupBy(state => (state.Type, state.Locale)))
         {
             var line = reading.Lines[group.Key.Type];
-            var drafts = await labels.ReadAsync(group.Key.Type, group.Key.Locale, site, [.. group.Select(state => state.DocumentId)], cancellationToken);
+            var drafts = await labels.ReadAsync(group.Key.Type, await NamesAsync(reading, group.Key.Type, group.Key.Locale, update: false, cancellationToken), [.. group.Select(state => state.DocumentId)], cancellationToken);
             foreach (var state in group)
             {
                 if (drafts.TryGetValue(state.DocumentId, out var draft) && line.Workflow.PositionOf(state, draft.Version) is var position && line.Stages.Contains(position.Stage))
@@ -166,34 +167,45 @@ internal sealed class WorkflowQueue(
                 state.EnteredAt,
                 position.Stale || state.Version == WorkflowState.NeverMoved ? null : new WorkflowActor(state.EnteredByKind, state.EnteredById, state.EnteredByName),
                 assignees);
-            waiting[key] = new Candidate(entry, item);
+            waiting[key] = new Candidate(entry, item, draft.Locale);
         }
 
         return waiting;
     }
 
-    // The rest of what a transition asks for, which takes a read of each entry.
+    // The rest of what a transition asks for, which takes a read of each entry: a locale in which the caller may take one.
     private async Task<bool> MayTakeAsync(Reading reading, Candidate candidate, CancellationToken cancellationToken)
     {
-        var (entry, item) = candidate;
-        var operation = reading.Operation;
-        var asked = await labels.ContentLocaleAsync(item.Locale, operation.Site, cancellationToken);
-        var read = new WorkflowEntry(entry.Subject, item.Version, asked);
-        if (entry.Stage == entry.Workflow.First && !await MayUpdateAsync(reading, read, cancellationToken))
+        var (entry, item, readIn) = candidate;
+        var leavesFirst = entry.Stage == entry.Workflow.First;
+        var needsAnother = !reading.Lines[item.Type].Transitions.Any(transition => transition.From == entry.Stage && !transition.FourEyes);
+        foreach (var locale in (await NamesAsync(reading, item.Type, item.Locale, leavesFirst, cancellationToken)).SkipWhile(name => name != readIn))
         {
-            return false;
+            var read = new WorkflowEntry(entry.Subject, item.Version, locale);
+            try
+            {
+                if ((locale == readIn || await labels.ReadAsync(entry.Subject, locale, cancellationToken) is not null)
+                    && (!leavesFirst || await updates.AllowsAsync(read, cancellationToken))
+                    && (!needsAnother || !await fourEyes.RefusesAsync(reading.Operation.AuditPrincipal, read, entry.Workflow, entry.Stage, cancellationToken)))
+                {
+                    return true;
+                }
+            }
+            catch (EntryNotFoundException)
+            {
+                // Trashed or purged since the page read its draft.
+                return false;
+            }
         }
 
-        return reading.Lines[item.Type].Transitions.Any(transition => transition.From == entry.Stage && !transition.FourEyes)
-            || !await fourEyes.RefusesAsync(operation.AuditPrincipal, read, entry.Workflow, entry.Stage, cancellationToken);
+        return false;
     }
 
-    // A grant without a condition, in the locale of the operation, answers for every entry at once.
-    private async Task<bool> MayUpdateAsync(Reading reading, WorkflowEntry entry, CancellationToken cancellationToken)
+    // The locales to look for an entry in: the one the queue is narrowed to, or all in which the caller may reach it.
+    private async ValueTask<IReadOnlyList<string>> NamesAsync(Reading reading, string type, string locale, bool update, CancellationToken cancellationToken)
     {
-        reading.Access ??= await access.ContentAsync(cancellationToken);
-        return (entry.Asked == reading.Operation.Locale && reading.Access.Types.TryGetValue(entry.Subject.Type, out var type) && type.Update && !type.Conditional.Contains("update"))
-            || await updates.AllowsAsync(entry, cancellationToken);
+        var named = await names.OfCallerAsync(type, locale, reading.Operation.Site, update, cancellationToken);
+        return named.Count > 0 && reading.Locale is { } only ? [only] : named;
     }
 
     private async Task<string?> LocaleAsync(OperationContext operation, string? asked, CancellationToken cancellationToken)
@@ -261,10 +273,8 @@ internal sealed class WorkflowQueue(
     // Transitions are those of the workflow the caller holds, and Stages where they start.
     private sealed record Line(string Type, SiteId? Site, Workflow Workflow, IReadOnlyList<Stage> Stages, IReadOnlyList<Transition> Transitions);
 
-    private sealed record Candidate(StagedEntry Entry, WorkflowQueueItem Item);
+    // ReadIn is the first locale in which the caller may read the entry.
+    private sealed record Candidate(StagedEntry Entry, WorkflowQueueItem Item, string ReadIn);
 
-    private sealed record Reading(OperationContext Operation, IReadOnlyDictionary<string, Line> Lines, Guid? Assignee, bool Nobody)
-    {
-        public ContentAccess? Access { get; set; }
-    }
+    private sealed record Reading(OperationContext Operation, IReadOnlyDictionary<string, Line> Lines, string? Locale, Guid? Assignee, bool Nobody);
 }

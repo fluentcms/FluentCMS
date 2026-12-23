@@ -77,14 +77,10 @@ internal sealed class WorkflowService(
         var operation = Current();
         var entry = await ReadAsync(operation, type, id, locale, cancellationToken);
         var workflow = await attachments.RequireAsync(type, operation.Site, cancellationToken);
-        var taken = workflow.FindTransition(transition)
-            ?? throw new PluginException(WorkflowErrorCodes.TransitionNotFound, $"The workflow '{workflow.Name}' has no transition '{transition}'.");
+        var taken = RequireTransition(workflow, transition);
         // No site for a global type: a grant limited to one does not move what every site shares.
         await permissions.RequireAsync(workflow.PermissionOf(taken), entry.Subject.Site, cancellationToken);
-        if (!taken.AllowAgents && operation.Origin == Origin.Mcp)
-        {
-            throw new PluginException(WorkflowErrorCodes.NotForAgents, $"The transition '{taken.Name}' is not for an agent to take.");
-        }
+        RequireForOrigin(operation, taken);
 
         var comment = CommentOf(request.Comment, taken);
         var expected = request.ExpectedVersion
@@ -102,11 +98,7 @@ internal sealed class WorkflowService(
                 mayUpdate = true;
             }
 
-            if (taken.FourEyes && await fourEyes.RefusesAsync(operation.AuditPrincipal, entry, workflow, position.Stage, cancellationToken))
-            {
-                throw new PluginException(WorkflowErrorCodes.FourEyes, $"Somebody else has to take the transition '{taken.Name}': you wrote this draft, or moved it into its stage.");
-            }
-
+            await RequireAnotherAsync(operation, entry, workflow, taken, position.Stage, cancellationToken);
             var assignees = await people.RequireAssignableAsync(request.Assignees, new StagedEntry(entry.Subject, workflow, taken.To), operation.Site, cancellationToken);
             var move = new WorkflowMoveRequest(entry.Subject, workflow, position.Stage, taken.To, entry.Version, taken, operation, operation.AuditPrincipal, comment)
             {
@@ -178,6 +170,46 @@ internal sealed class WorkflowService(
         }
 
         throw new PluginException(WorkflowErrorCodes.StateBusy, "The entry is being changed by others at the same time, so it was not assigned; read it again and retry.");
+    }
+
+    // Names admin users, so it is for whoever has use for them: to assign the entry now, or as the transition is taken now.
+    public async Task<WorkflowAssignable> AssignableAsync(string type, Guid id, WorkflowAssignableQuery query, string? locale = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(query);
+
+        var operation = Current();
+        var entry = await ReadAsync(operation, type, id, locale, cancellationToken);
+        var workflow = await attachments.RequireAsync(type, operation.Site, cancellationToken);
+        var site = entry.Subject.Site;
+        if (query.Transition is null)
+        {
+            await permissions.RequireAsync(workflow.AssignPermission, site, cancellationToken);
+            var (_, at) = await PositionAsync(operation, entry, workflow, cancellationToken);
+            return await people.AssignableAsync(new StagedEntry(entry.Subject, workflow, at.Stage), operation.Site, query.Search, cancellationToken);
+        }
+
+        var taken = RequireTransition(workflow, query.Transition);
+        var mayAssign = await permissions.AllowsAsync(workflow.AssignPermission, site, cancellationToken);
+        if (!mayAssign)
+        {
+            await permissions.RequireAsync(workflow.PermissionOf(taken), site, cancellationToken);
+        }
+
+        RequireForOrigin(operation, taken);
+        var (_, position) = await PositionAsync(operation, entry, workflow, cancellationToken);
+        RequireFrom(taken, position.Stage);
+        if (!mayAssign)
+        {
+            if (taken.From == workflow.First)
+            {
+                await updates.RequireAsync(entry, cancellationToken);
+            }
+
+            await RequireAnotherAsync(operation, entry, workflow, taken, position.Stage, cancellationToken);
+        }
+
+        return await people.AssignableAsync(new StagedEntry(entry.Subject, workflow, taken.To), operation.Site, query.Search, cancellationToken);
     }
 
     public Task<WorkflowQueuePage> QueueAsync(WorkflowQueueQuery query, CancellationToken cancellationToken = default)
@@ -352,6 +384,25 @@ internal sealed class WorkflowService(
         await events.PublishAsync(
             new EntryAssignedEvent(subject.Type, subject.Id, subject.Locale, version, workflow.Name, assignees) { Source = EventSource.From(operation) },
             CancellationToken.None);
+
+    private async Task RequireAnotherAsync(OperationContext operation, WorkflowEntry entry, Workflow workflow, Transition taken, Stage stage, CancellationToken cancellationToken)
+    {
+        if (taken.FourEyes && await fourEyes.RefusesAsync(operation.AuditPrincipal, entry, workflow, stage, cancellationToken))
+        {
+            throw new PluginException(WorkflowErrorCodes.FourEyes, $"Somebody else has to take the transition '{taken.Name}': you wrote this draft, or moved it into its stage.");
+        }
+    }
+
+    private static Transition RequireTransition(Workflow workflow, string name) => workflow.FindTransition(name)
+        ?? throw new PluginException(WorkflowErrorCodes.TransitionNotFound, $"The workflow '{workflow.Name}' has no transition '{name}'.");
+
+    private static void RequireForOrigin(OperationContext operation, Transition taken)
+    {
+        if (!taken.AllowAgents && operation.Origin == Origin.Mcp)
+        {
+            throw new PluginException(WorkflowErrorCodes.NotForAgents, $"The transition '{taken.Name}' is not for an agent to take.");
+        }
+    }
 
     private static Stage LostStage(WorkflowState state) => new(state.Stage, state.Stage, RequiredForPublish: false, []);
 

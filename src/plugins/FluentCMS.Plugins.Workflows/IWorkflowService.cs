@@ -21,6 +21,10 @@ public interface IWorkflowService
     // caller needs the assign permission of the workflow in the site, and to read the entry.
     Task<EntryWorkflow> AssignAsync(string type, Guid id, WorkflowAssignRequest request, string? locale = null, CancellationToken cancellationToken = default);
 
+    // Who may be assigned the entry at its stage, or at the one a transition leads to, by the rules an assignment is checked
+    // with. The caller needs to read the entry, and the assign permission or, for a transition, to be able to take it now.
+    Task<WorkflowAssignable> AssignableAsync(string type, Guid id, WorkflowAssignableQuery query, string? locale = null, CancellationToken cancellationToken = default);
+
     // The entries that wait for a transition the caller may take, the longest waiting first.
     Task<WorkflowQueuePage> QueueAsync(WorkflowQueueQuery query, CancellationToken cancellationToken = default);
 }
@@ -28,6 +32,19 @@ public interface IWorkflowService
 public sealed record WorkflowTransitionRequest(int? ExpectedVersion, string? Comment = null, IReadOnlyList<Guid>? Assignees = null);
 
 public sealed record WorkflowAssignRequest(IReadOnlyList<Guid>? Assignees);
+
+// Search is a part of the name of a user, in any case.
+public sealed record WorkflowAssignableQuery
+{
+    public string? Transition { get; init; }
+
+    public string? Search { get; init; }
+}
+
+// By name. HasMore says that there may be others, which a search finds.
+public sealed record WorkflowAssignable(IReadOnlyList<WorkflowUser> Items, bool HasMore);
+
+public sealed record WorkflowUser(Guid Id, string Name);
 
 // Assignee is me, none or the id of a user. What is left out does not narrow the queue.
 public sealed record WorkflowQueueQuery

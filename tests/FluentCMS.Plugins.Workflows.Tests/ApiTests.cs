@@ -55,7 +55,8 @@ public sealed class ApiTests : IAsyncDisposable
         ((Guid)queue["items"]![0]!["entryId"]!, (string)queue["items"]![0]!["enteredBy"]!["kind"]!, queue["nextCursor"]).ShouldBe((id, "apiKey", null));
         var inbox = await JsonAsync(await SendAsync(user, HttpMethod.Get, Api + "/notifications"), HttpStatusCode.OK);
         ((string)inbox["items"]![0]!["kind"]!, (string)inbox["items"]![0]!["label"]!).ShouldBe(("assigned", "One"));
-        ((int)(await JsonAsync(await SendAsync(user, HttpMethod.Post, Api + "/notifications/read", new { all = true }), HttpStatusCode.OK))["read"]!).ShouldBe(2);
+        (await SendAsync(user, HttpMethod.Post, Api + "/notifications/read", new { all = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await JsonAsync(await SendAsync(user, HttpMethod.Get, Api + "/notifications"), HttpStatusCode.OK))["items"]!.AsArray().ShouldAllBe(item => item!["readAt"] != null);
         ((bool)(await JsonAsync(await SendAsync(user, HttpMethod.Put, Api + "/me/preferences", new { email = false }), HttpStatusCode.OK))["email"]!).ShouldBeFalse();
         ((bool)(await JsonAsync(await SendAsync(user, HttpMethod.Get, Api + "/me/preferences"), HttpStatusCode.OK))["email"]!).ShouldBeFalse();
 

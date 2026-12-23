@@ -35,6 +35,9 @@ internal static class WorkflowEndpoints
         group.MapPut("/entries/{type}/{id:guid}/assignees", async (string type, Guid id, string? locale, WorkflowAssignRequest request, IWorkflowService workflows, CancellationToken cancellationToken) =>
             Results.Json(await workflows.AssignAsync(type, id, request, locale, cancellationToken), Json)).Produces<EntryWorkflow>();
 
+        group.MapGet("/entries/{type}/{id:guid}/assignable", async (string type, Guid id, string? locale, string? transition, string? search, IWorkflowService workflows, CancellationToken cancellationToken) =>
+            Results.Ok(await workflows.AssignableAsync(type, id, new WorkflowAssignableQuery { Transition = transition, Search = search }, locale, cancellationToken))).Produces<WorkflowAssignable>();
+
         group.MapGet("/queue", async (string? stage, string? type, string? assignee, string? locale, int? pageSize, string? cursor, IWorkflowService workflows, CancellationToken cancellationToken) =>
             Results.Json(await workflows.QueueAsync(new WorkflowQueueQuery { Stage = stage, Type = type, Assignee = assignee, Locale = locale, PageSize = pageSize, Cursor = cursor }, cancellationToken), Json)).Produces<WorkflowQueuePage>();
 
@@ -42,7 +45,10 @@ internal static class WorkflowEndpoints
             Results.Json(await inbox.ListAsync(pageSize, cursor, cancellationToken), Json)).Produces<WorkflowNotificationPage>();
 
         group.MapPost("/notifications/read", async (WorkflowReadRequest request, WorkflowInbox inbox, CancellationToken cancellationToken) =>
-            Results.Ok(new WorkflowReadResult(await inbox.MarkReadAsync(request, cancellationToken)))).Produces<WorkflowReadResult>();
+        {
+            await inbox.MarkReadAsync(request, cancellationToken);
+            return Results.NoContent();
+        }).Produces(StatusCodes.Status204NoContent);
 
         group.MapGet("/me/preferences", async (WorkflowInbox inbox, CancellationToken cancellationToken) =>
             Results.Ok(await inbox.PreferencesAsync(cancellationToken))).Produces<WorkflowPreferences>();

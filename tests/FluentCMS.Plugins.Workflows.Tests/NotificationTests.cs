@@ -126,11 +126,13 @@ public sealed class NotificationTests : IAsyncDisposable
         }
 
         mine.ShouldBe([.. (await _workflows.NotificationsAsync(ann)).Select(row => row.Id).Reverse()]);
-        (await MarkAsync(bob, new([mine[0], mine[1]]))).ShouldBe(0);
-        (await MarkAsync(ann, new([mine[0], (await _workflows.NotificationsAsync(bob))[0].Id]))).ShouldBe(1);
+        await MarkAsync(bob, new([mine[0], mine[1]]));
+        (await _workflows.NotificationsAsync()).ShouldAllBe(row => row.ReadAt == null);
+        await MarkAsync(ann, new([mine[0], (await _workflows.NotificationsAsync(bob))[0].Id]));
         (await _workflows.NotificationsAsync()).Count(row => row.ReadAt is not null).ShouldBe(1);
         (await ann.InboxAsync()).Items[0].ReadAt.ShouldNotBeNull();
-        (await MarkAsync(ann, new(null, All: true))).ShouldBe(4);
+        await MarkAsync(ann, new(null, All: true));
+        (await _workflows.NotificationsAsync(ann)).ShouldAllBe(row => row.ReadAt != null);
         (await _workflows.NotificationsAsync(bob)).ShouldAllBe(row => row.ReadAt == null);
         (await InvalidAsync(() => MarkAsync(ann, new(null)))).ShouldBe("FCMS1830");
         (await InvalidAsync(() => MarkAsync(ann, new([mine[0]], All: true)))).ShouldBe("FCMS1830");
@@ -180,5 +182,9 @@ public sealed class NotificationTests : IAsyncDisposable
         }
     }
 
-    private static Task<int> MarkAsync(TestActor user, WorkflowReadRequest request) => user.RunAsync<WorkflowInbox, int>(inbox => inbox.MarkReadAsync(request, Token));
+    private static Task<bool> MarkAsync(TestActor user, WorkflowReadRequest request) => user.RunAsync<WorkflowInbox, bool>(async inbox =>
+    {
+        await inbox.MarkReadAsync(request, Token);
+        return true;
+    });
 }

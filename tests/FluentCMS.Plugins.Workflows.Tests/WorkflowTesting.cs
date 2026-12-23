@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using FluentCMS.Authorization;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Events;
@@ -28,7 +29,7 @@ public sealed class WorkflowHost : IAsyncDisposable
 {
     public const string PopularRule = "popular";
 
-    public WorkflowHost(Action<WorkflowsPlugin>? define = null)
+    public WorkflowHost(Action<WorkflowsPlugin>? define = null, Action<IServiceCollection>? services = null)
     {
         Host = new FluentCmsTestHost()
             .WithContentTypes(typeof(Article), typeof(Page), typeof(Term), typeof(Note))
@@ -41,7 +42,11 @@ public sealed class WorkflowHost : IAsyncDisposable
                 cms.Authorization.AddRowRule<Article>(PopularRule, _ => article => article.Views >= 5);
                 cms.AddPlugin<WorkflowsPlugin>(define ?? Define);
             })
-            .WithServices(services => services.AddSingleton<IEmailSender>(Mail));
+            .WithServices(all => all.AddSingleton<IEmailSender>(Mail));
+        if (services is not null)
+        {
+            Host.WithServices(services);
+        }
     }
 
     public FluentCmsTestHost Host { get; }
@@ -145,6 +150,9 @@ public sealed class WorkflowHost : IAsyncDisposable
     public async Task DeactivateAsync(TestActor user) => await AsSystemAsync<CmsUserManager>(async users =>
         (await users.DeactivateAsync((await users.FindByIdAsync(user.Principal.Id.ToString("D")))!)).Succeeded.ShouldBeTrue());
 
+    public async Task ReactivateAsync(TestActor user) => await AsSystemAsync<CmsUserManager>(async users =>
+        (await users.ReactivateAsync((await users.FindByIdAsync(user.Principal.Id.ToString("D")))!)).Succeeded.ShouldBeTrue());
+
     // The user holds no permission from now on.
     public async Task TakeRolesAsync(TestActor user) => await AsSystemAsync<CmsDbContext>(async context =>
         (await context.Set<CmsUserRole>().Where(membership => membership.UserId == user.Principal.Id).ExecuteDeleteAsync(Token)).ShouldBe(1));
@@ -215,6 +223,35 @@ public sealed class MailRecorder : IEmailSender
 
         Sent.Add(message);
         return Task.CompletedTask;
+    }
+}
+
+// The directory of core, which tells what it was asked and does something first when a test says so.
+internal sealed class WatchedDirectory
+{
+    public List<string> Asked { get; } = [];
+
+    public Func<Task>? Before { get; set; }
+
+    public void Register(IServiceCollection services) =>
+        services.AddScoped<IUserDirectory>(provider => new Directory(this, ActivatorUtilities.CreateInstance<UserDirectory>(provider)));
+
+    private sealed class Directory(WatchedDirectory watched, UserDirectory users) : IUserDirectory
+    {
+        public ValueTask<IReadOnlyList<DirectoryUser>> FindAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default) => users.FindAsync(ids, cancellationToken);
+
+        public async ValueTask<IReadOnlyList<DirectoryUser>> HoldersAsync(string permission, SiteId? site, string? locale, int limit, IEnumerable<Guid>? among = null, CancellationToken cancellationToken = default)
+        {
+            watched.Asked.Add(permission);
+            if (watched.Before is { } before)
+            {
+                await before();
+            }
+
+            return await users.HoldersAsync(permission, site, locale, limit, among, cancellationToken);
+        }
+
+        public ValueTask<IReadOnlyDictionary<Guid, Guid>> KeyMakersAsync(IEnumerable<Guid> keyIds, CancellationToken cancellationToken = default) => users.KeyMakersAsync(keyIds, cancellationToken);
     }
 }
 

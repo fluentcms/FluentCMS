@@ -39,6 +39,7 @@ FluentCMS.Events.EntryStageChangedEvent.Transition.get -> string?
 FluentCMS.Events.EntryStageChangedEvent.Transition.init -> void
 FluentCMS.Events.EntryStageChangedEvent.Workflow.get -> string!
 FluentCMS.Events.EntryStageChangedEvent.Workflow.init -> void
+FluentCMS.Localization.ILocaleResolver.ListAsync(FluentCMS.Sites.SiteId site, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
 FluentCMS.Publishing.IPublishGate
 FluentCMS.Publishing.IPublishGate.CheckAsync(FluentCMS.Publishing.PublishGateContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<FluentCMS.Publishing.PublishGateResult!>
 FluentCMS.Publishing.PublishGateClosedException

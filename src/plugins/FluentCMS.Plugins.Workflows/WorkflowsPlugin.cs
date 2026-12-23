@@ -61,6 +61,7 @@ public sealed class WorkflowsPlugin : IPlugin
         plugin.Services.AddScoped<WorkflowStore>();
         plugin.Services.AddScoped<DetachedWorkflows>();
         plugin.Services.AddScoped<FourEyesRule>();
+        plugin.Services.AddScoped<EntryLocales>();
         plugin.Services.AddScoped<EntryUpdateRule>();
         plugin.Services.AddScoped<WorkflowLabels>();
         plugin.Services.AddScoped<WorkflowReader>();

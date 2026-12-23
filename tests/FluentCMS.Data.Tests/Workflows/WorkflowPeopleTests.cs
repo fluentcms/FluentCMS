@@ -78,13 +78,14 @@ public sealed class WorkflowPeopleTests : IAsyncLifetime
             StateOf(await CreateAsync(), Start, "approved"),
         ]);
 
-        foreach (var size in (int[])[1, 2, 4, 100])
+        // The type is not localized, so a locale narrows the queue to where its entries are read.
+        foreach (var (size, locale) in ((int, string?)[])[(1, null), (2, "en"), (4, null), (100, "en")])
         {
             List<Guid> found = [];
             var requests = 0;
             for (string? cursor = null; ;)
             {
-                var page = await QueueAsync(new WorkflowQueueQuery { PageSize = size, Cursor = cursor });
+                var page = await QueueAsync(new WorkflowQueueQuery { PageSize = size, Cursor = cursor, Locale = locale });
                 requests++;
                 page.Items.Count.ShouldBeLessThanOrEqualTo(size);
                 found.AddRange(page.Items.Select(item => item.EntryId));
@@ -238,9 +239,12 @@ public sealed class WorkflowPeopleTests : IAsyncLifetime
         await RunAsync<WorkflowStore>(async store => (await store.MarkReadAsync(bob, DefaultSite.Id, found, Token)).ShouldBe(0));
         await RunAsync<WorkflowStore>(async store => (await store.MarkReadAsync(ann, DefaultSite.Id, null, Token)).ShouldBe(8));
         await RunAsync<WorkflowStore>(async store => (await store.PruneNotificationsAsync(Start.AddDays(1), Token)).ShouldBe(7));
+        await RunAsync<WorkflowStore>(store => store.SetWantsEmailAsync(bob, false, Token));
         await RunAsync<WorkflowStore>(async store => (await store.RemoveUserAsync(bob, Token)).ShouldBe(2));
         (await ReadAsync(rows => rows.Set<WorkflowNotification>())).ShouldHaveSingleItem().UserId.ShouldBe(ann);
         (await ReadAsync(rows => rows.Set<WorkflowAssignment>())).ShouldHaveSingleItem().UserId.ShouldBe(ann);
+
+        (await ReadAsync(rows => rows.Set<WorkflowPreference>())).ShouldHaveSingleItem().Email.ShouldBeFalse();
 
         await RunAsync<IContentService>(content => content.DeleteAsync("article", purged, Token));
         await RunAsync<IContentService>(content => content.PurgeAsync("article", purged, Token));
@@ -255,7 +259,7 @@ public sealed class WorkflowPeopleTests : IAsyncLifetime
     private static WorkflowState StateOf(Guid id, DateTimeOffset at, string stage = "review") => new()
     {
         DocumentId = id,
-        Locale = "en",
+        Locale = "",
         SiteId = DefaultSite.Id,
         Type = "article",
         Workflow = "editorial",
