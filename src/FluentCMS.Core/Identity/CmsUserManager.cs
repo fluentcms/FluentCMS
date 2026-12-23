@@ -213,6 +213,24 @@ public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUse
         });
     }
 
+    // Every session with the cookies of the hosted pages, which revoking the sessions alone leaves good: the new security
+    // stamp ends them, and the store revokes the sessions in the same save (#4231).
+    internal async Task<IdentityResult> EndSessionsAsync(CmsUser user)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(user);
+
+        RoleStore.EndingSessions = true;
+        try
+        {
+            return await RetryingAsync(user, () => UpdateSecurityStampAsync(user));
+        }
+        finally
+        {
+            RoleStore.EndingSessions = false;
+        }
+    }
+
     public override async Task<bool> CheckPasswordAsync(CmsUser user, string password)
     {
         if (Store is not CmsUserStore store)

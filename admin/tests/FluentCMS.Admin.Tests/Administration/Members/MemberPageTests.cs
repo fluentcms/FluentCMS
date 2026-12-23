@@ -200,7 +200,7 @@ public sealed class MemberPageTests : MembersTestContext
         app.Settle();
         Button(Card(app, "Sessions"), "End all sessions").Click();
         Bodies(HttpMethod.Delete, $"members/{Ada:D}/sessions").ShouldBeEmpty();
-        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every session of Ada (ada@example.com), in every app, ends at its next request.");
+        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every session of Ada (ada@example.com), in every app, ends at its next request, and every browser is signed out. Ada (ada@example.com) signs in again to go on.");
         Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The sessions of Ada (ada@example.com) were ended."));

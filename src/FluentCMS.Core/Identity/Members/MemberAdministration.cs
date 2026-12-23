@@ -141,11 +141,13 @@ internal sealed class MemberAdministration(
         }
     }
 
-    // Every session and token of the member, as one row, and none when none was live. The member stays active.
+    // Every session and token of the member and its sign-in in every browser, as one row, and none when no session was live.
+    // The member stays active.
     public async Task EndSessionsAsync(Guid id, CancellationToken cancellationToken)
     {
         await RequireAsync(cancellationToken);
         var member = await FindAsync(id);
+        MemberViews.Check(await members.EndSignInsAsync(member));
         await sessions.RevokeAllAsync(member, SessionEndReasons.Revoked, cancellationToken);
     }
 

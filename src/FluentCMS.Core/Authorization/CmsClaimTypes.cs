@@ -29,6 +29,7 @@ internal static class CmsClaimTypes
     // When the user signed in on the hosted pages, in Unix seconds, on a user's bearer token.
     public const string AuthenticationTime = "auth_time";
 
-    // The session, the OpenIddict authorization, a user's bearer token was issued under; it names no token.
+    // The session, the OpenIddict authorization, a user's bearer token was issued under; it names no token. It stays on the
+    // request's ClaimsPrincipal and is not in the Principal, which row rules and plugins read and a scheduled job stores.
     public const string Session = "fcms_session_id";
 }

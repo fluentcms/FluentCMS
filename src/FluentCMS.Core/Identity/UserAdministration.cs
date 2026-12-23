@@ -271,14 +271,21 @@ internal sealed class UserAdministration(
         }
     }
 
-    // Every session of the user, as one row, and none when none was live. A caller who ends its own keeps the one its request
-    // came with, so that the admin it works in stays signed in. The user stays active, with its security stamp.
-    public async Task EndSessionsAsync(Guid id, CancellationToken cancellationToken)
+    // Every session of the user and its sign-in in every browser, as one row, and none when no session was live. The user
+    // stays active. A caller who ends its own keeps callersSession, the one its request came with, so that the admin it works
+    // in stays signed in; the refresh token of that session carries the security stamp, which stays, and with it the
+    // caller's sign-in in a browser.
+    public async Task EndSessionsAsync(Guid id, string? callersSession, CancellationToken cancellationToken)
     {
         var user = await TargetAsync(id, cancellationToken);
-        var keep = IsCaller(user.Id) ? accessor.Current?.Principal.Claim(CmsClaimTypes.Session) : null;
+        if (!IsCaller(user.Id))
+        {
+            UserViews.Check(await users.EndSessionsAsync(user));
+            return;
+        }
+
         await sessionEvents.EndAsync(
-            async () => await sessions.RevokeAllAsync(user.Id, keep, cancellationToken) > 0,
+            async () => await sessions.RevokeAllAsync(user.Id, callersSession, cancellationToken) > 0,
             new UserSessionsEndedEvent(user.Id, user.UserName ?? "", SessionEndReasons.Revoked, null),
             cancellationToken);
     }

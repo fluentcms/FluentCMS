@@ -7,6 +7,8 @@ using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Identity;
+using FluentCMS.Core.IntegrationTests.Identity;
+using FluentCMS.Core.IntegrationTests.Members;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
@@ -664,6 +666,37 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         unknown.Json["code"]!.GetValue<string>().ShouldBe("FCMS3046");
     }
 
+    // The browser's sign-in to the hosted pages ends with the sessions, so no client gets new tokens there without the
+    // password, and so does a reset link that was mailed. The end is the one row, with its own reason (#4231).
+    [Fact]
+    public async Task EndingEverySessionOfAUserEndsItsBrowserSignInAndItsResetLink()
+    {
+        var user = await fixture.Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: TestContext.Current.CancellationToken);
+        using var browser = new HostedPagesBrowser(fixture.Host, "10.9.0.1");
+        browser.SetCookie(await fixture.Host.SignInCookieAsync(user));
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
+
+        await using (var scope = fixture.Host.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<CmsUserManager>();
+            var stored = (await users.FindByIdAsync(user.Id.ToString()))!;
+            var link = await users.GeneratePasswordResetTokenAsync(stored);
+            (await fixture.DeleteAsync($"users/{user.Id:D}/sessions")).Status.ShouldBe(HttpStatusCode.NoContent);
+            (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
+
+            await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Entry(stored).ReloadAsync(TestContext.Current.CancellationToken);
+            (await users.ResetPasswordAsync(stored, link, "Correct-Horse-Battery-9")).Errors.ShouldHaveSingleItem().Code.ShouldBe("InvalidToken");
+        }
+
+        Details(await SessionEndedAsync(user.Id))["reason"].ShouldBe(SessionEndReasons.Revoked);
+
+        // With nothing live, a sign-in in a browser still ends, and writes no row.
+        browser.SetCookie(await fixture.Host.SignInCookieAsync(user));
+        (await fixture.DeleteAsync($"users/{user.Id:D}/sessions")).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
+        (await SessionsEndedAsync(user.Id)).ShouldHaveSingleItem();
+    }
+
     // Ending them needs users.manage and every grant of the user's roles, as ending one does.
     [Fact]
     public async Task EndingEverySessionOfAUserIsRefusedWithoutTheReachOverIt()
@@ -687,13 +720,18 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         (await SessionsEndedAsync(user.Id)).ShouldBeEmpty();
     }
 
-    // A caller who ends its own keeps the session its request came with, so the admin it works in stays signed in.
+    // A caller who ends its own keeps the session its request came with, so the admin it works in stays signed in: its
+    // refresh token carries the security stamp, which therefore stays, and with it the sign-in of a browser.
     [Fact]
     public async Task ACallerWhoEndsItsOwnSessionsKeepsTheOneItCallsWith()
     {
         var user = await fixture.Host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: TestContext.Current.CancellationToken);
         using var other = await fixture.Host.AsUserAsync(user);
-        using var self = await fixture.Host.AsUserAsync(user);
+        var tokens = await fixture.Host.SignInAsync(user);
+        using var self = fixture.Host.CreateSecureClient();
+        self.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        using var browser = new HostedPagesBrowser(fixture.Host, "10.9.0.2");
+        browser.SetCookie(await fixture.Host.SignInCookieAsync(user));
         var path = $"users/{user.Id:D}/sessions";
         (await fixture.GetAsync("me/sessions", self)).Json["items"]!.AsArray().Count.ShouldBe(2);
 
@@ -707,6 +745,15 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         var ended = (await SessionsEndedAsync(user.Id)).ShouldHaveSingleItem();
         ended.ActorId.ShouldBe(user.Id);
         Details(ended)["reason"].ShouldBe(SessionEndReasons.Revoked);
+
+        var refreshed = await MemberFixture.TokenAsync(fixture.Host, new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["client_id"] = FluentCmsTestHost.OAuthClientId,
+            ["refresh_token"] = tokens.RefreshToken!,
+        });
+        refreshed.Status.ShouldBe(HttpStatusCode.OK, refreshed.Body?.ToJsonString());
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
     }
 
     // A new security stamp ends every session of the user, and is a row of the administrator with its reason only when a
@@ -798,6 +845,14 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         await using var scope = fixture.Host.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<ActivityRow>().AsNoTracking()
             .SingleAsync(row => row.Action == action && row.TargetId == roleId, TestContext.Current.CancellationToken);
+    }
+
+    // Where an authorize request with prompt=none sends the browser.
+    private static async Task<string> AuthorizeSilentlyAsync(HostedPagesBrowser browser)
+    {
+        using var response = await browser.GetAsync("/connect/authorize" + MemberPagesTests.AuthorizeRequest.Query(FluentCmsTestHost.OAuthClientId, "openid management") + "&prompt=none");
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        return response.Headers.Location!.OriginalString;
     }
 
     private async Task<ActivityRow> SessionEndedAsync(Guid userId)
