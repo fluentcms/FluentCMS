@@ -16588,15 +16588,15 @@ references:
   commentId: Overload:FluentCMS.Authorization.IUserDirectory.FindAsync
   fullName: FluentCMS.Authorization.IUserDirectory.FindAsync
   nameWithType: IUserDirectory.FindAsync
-- uid: FluentCMS.Authorization.IUserDirectory.HoldersAsync(System.String,System.Nullable{FluentCMS.Sites.SiteId},System.String,System.Int32,System.Threading.CancellationToken)
-  name: HoldersAsync(string, SiteId?, string?, int, CancellationToken)
-  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_HoldersAsync_System_String_System_Nullable_FluentCMS_Sites_SiteId__System_String_System_Int32_System_Threading_CancellationToken_
-  commentId: M:FluentCMS.Authorization.IUserDirectory.HoldersAsync(System.String,System.Nullable{FluentCMS.Sites.SiteId},System.String,System.Int32,System.Threading.CancellationToken)
-  name.vb: HoldersAsync(String, SiteId?, String, Integer, CancellationToken)
-  fullName: FluentCMS.Authorization.IUserDirectory.HoldersAsync(string, FluentCMS.Sites.SiteId?, string?, int, System.Threading.CancellationToken)
-  fullName.vb: FluentCMS.Authorization.IUserDirectory.HoldersAsync(String, FluentCMS.Sites.SiteId?, String, Integer, System.Threading.CancellationToken)
-  nameWithType: IUserDirectory.HoldersAsync(string, SiteId?, string?, int, CancellationToken)
-  nameWithType.vb: IUserDirectory.HoldersAsync(String, SiteId?, String, Integer, CancellationToken)
+- uid: FluentCMS.Authorization.IUserDirectory.HoldersAsync(System.String,System.Nullable{FluentCMS.Sites.SiteId},System.String,System.Int32,System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)
+  name: HoldersAsync(string, SiteId?, string?, int, IEnumerable<Guid>?, CancellationToken)
+  href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_HoldersAsync_System_String_System_Nullable_FluentCMS_Sites_SiteId__System_String_System_Int32_System_Collections_Generic_IEnumerable_System_Guid__System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Authorization.IUserDirectory.HoldersAsync(System.String,System.Nullable{FluentCMS.Sites.SiteId},System.String,System.Int32,System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)
+  name.vb: HoldersAsync(String, SiteId?, String, Integer, IEnumerable(Of Guid), CancellationToken)
+  fullName: FluentCMS.Authorization.IUserDirectory.HoldersAsync(string, FluentCMS.Sites.SiteId?, string?, int, System.Collections.Generic.IEnumerable<System.Guid>?, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Authorization.IUserDirectory.HoldersAsync(String, FluentCMS.Sites.SiteId?, String, Integer, System.Collections.Generic.IEnumerable(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: IUserDirectory.HoldersAsync(string, SiteId?, string?, int, IEnumerable<Guid>?, CancellationToken)
+  nameWithType.vb: IUserDirectory.HoldersAsync(String, SiteId?, String, Integer, IEnumerable(Of Guid), CancellationToken)
 - uid: FluentCMS.Authorization.IUserDirectory.HoldersAsync*
   name: HoldersAsync
   href: api/FluentCMS.Authorization.IUserDirectory.html#FluentCMS_Authorization_IUserDirectory_HoldersAsync_
@@ -40360,6 +40360,18 @@ references:
   commentId: F:FluentCMS.Localization.ILocaleResolver.All
   fullName: FluentCMS.Localization.ILocaleResolver.All
   nameWithType: ILocaleResolver.All
+- uid: FluentCMS.Localization.ILocaleResolver.ListAsync(FluentCMS.Sites.SiteId,System.Threading.CancellationToken)
+  name: ListAsync(SiteId, CancellationToken)
+  href: api/FluentCMS.Localization.ILocaleResolver.html#FluentCMS_Localization_ILocaleResolver_ListAsync_FluentCMS_Sites_SiteId_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Localization.ILocaleResolver.ListAsync(FluentCMS.Sites.SiteId,System.Threading.CancellationToken)
+  fullName: FluentCMS.Localization.ILocaleResolver.ListAsync(FluentCMS.Sites.SiteId, System.Threading.CancellationToken)
+  nameWithType: ILocaleResolver.ListAsync(SiteId, CancellationToken)
+- uid: FluentCMS.Localization.ILocaleResolver.ListAsync*
+  name: ListAsync
+  href: api/FluentCMS.Localization.ILocaleResolver.html#FluentCMS_Localization_ILocaleResolver_ListAsync_
+  commentId: Overload:FluentCMS.Localization.ILocaleResolver.ListAsync
+  fullName: FluentCMS.Localization.ILocaleResolver.ListAsync
+  nameWithType: ILocaleResolver.ListAsync
 - uid: FluentCMS.Localization.ILocaleResolver.ResolveAsync(FluentCMS.Localization.LocaleRequest,System.Threading.CancellationToken)
   name: ResolveAsync(LocaleRequest, CancellationToken)
   href: api/FluentCMS.Localization.ILocaleResolver.html#FluentCMS_Localization_ILocaleResolver_ResolveAsync_FluentCMS_Localization_LocaleRequest_System_Threading_CancellationToken_

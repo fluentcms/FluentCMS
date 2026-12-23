@@ -191,7 +191,8 @@
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Authorization/IUserDirectory.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The name to show for the user, which is its user name.</p>
+  <div class="markdown level1 summary"><p>The name to show for the user, which is its user name. That is the email address of a user who was given no other
+name, so log the id instead.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -394,7 +395,9 @@
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Authorization/IUserDirectory.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gives the id alone, so that a log of a user holds no email address: the name is left out too, since it is often the
+address.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -405,7 +408,8 @@
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
+    <dd><p>The id of the user.</p>
+</dd>
   </dl>
 
 
