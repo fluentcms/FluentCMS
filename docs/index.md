@@ -9,6 +9,7 @@ FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add
 | [Frontend developers](frontend.md) | reading content from a website or an app, with the TypeScript or the C# client |
 | [.NET developers](dotnet.md) | the host, content types in C#, plugins and their admin halves, tests |
 | [Editors](editors.md) | working with content in the admin |
+| [Approval workflows](workflows.md) | reviewing entries before they are published |
 | [Administrators](administrators.md) | running, configuring, securing and backing up an instance |
 | [Upgrade guides](upgrading.md) | what changes from one release to the next |
 
