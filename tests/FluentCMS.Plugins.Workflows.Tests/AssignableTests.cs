@@ -148,6 +148,22 @@ public sealed class AssignableTests : IAsyncDisposable
         (await AskAsync(admin, id, search: "nobody")).Items.ShouldBeEmpty();
     }
 
+    // Whoever is over the limit is not searched, so a client cannot take the answer for all there is.
+    [Fact]
+    public async Task ItSaysThatThereMayBeOthersWhenTheDirectoryGaveAsManyAsItWasAskedFor()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var name = $"{admin.Principal.Id:N}@";
+        var id = await admin.CreateAsync();
+        await admin.TakeAsync(_workflows, id, "submit");
+        (await AskAsync(admin, id, search: name)).HasMore.ShouldBeFalse();
+
+        _directory.IsFull = true;
+
+        var answer = await AskAsync(admin, id, search: name);
+        (answer.Items.ShouldHaveSingleItem().Id, answer.HasMore).ShouldBe((admin.Principal.Id, true));
+    }
+
     [Fact]
     public async Task TheEndpointGivesIdsAndNamesAlone()
     {
@@ -162,6 +178,9 @@ public sealed class AssignableTests : IAsyncDisposable
 
         JsonNode.DeepEquals(answer, new JsonObject { ["items"] = new JsonArray(new JsonObject { ["id"] = editor.Id, ["name"] = editor.Email }), ["hasMore"] = false }).ShouldBeTrue(answer.ToJsonString());
         ((string)(await JsonAsync(await SendAsync(reader, HttpMethod.Get, path), HttpStatusCode.Forbidden))["code"]!).ShouldNotBeNull();
+        // An empty transition is none: the stage the entry is at.
+        var atStage = await JsonAsync(await SendAsync(client, HttpMethod.Get, $"{path}&search={editor.Id:N}"), HttpStatusCode.OK);
+        JsonNode.DeepEquals(await JsonAsync(await SendAsync(client, HttpMethod.Get, $"{path}&transition=&search={editor.Id:N}"), HttpStatusCode.OK), atStage).ShouldBeTrue();
     }
 
     private static Task<WorkflowAssignable> AskAsync(TestActor actor, Guid id, string? transition = null, string type = "article", string? search = null) =>

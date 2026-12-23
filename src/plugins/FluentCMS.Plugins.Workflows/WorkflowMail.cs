@@ -83,7 +83,7 @@ internal sealed class WorkflowMailJob(
         }
 
         var move = notification.TransitionId is { } moved ? (await store.MovesAsync([moved], cancellationToken)).FirstOrDefault() : null;
-        var message = Compose(user.Email, notification, draft.Label, move is null ? null : await StageNameAsync(subject, move, site, cancellationToken));
+        var message = Compose(user.Email, notification, draft, move is null ? null : await StageNameAsync(subject, move, site, cancellationToken));
         if (!await store.ClaimEmailAsync(notification.Id, cancellationToken))
         {
             return;
@@ -134,10 +134,10 @@ internal sealed class WorkflowMailJob(
     }
 
     // The entry is named by its type, label and link, and nothing else of it is quoted, nor the comment of the move.
-    private EmailMessage Compose(string to, WorkflowNotification notification, string label, string? stage)
+    private EmailMessage Compose(string to, WorkflowNotification notification, ReadableDraft draft, string? stage)
     {
         var type = MailText.Line(schema.FindContentType(notification.Type)?.DisplayName ?? notification.Type);
-        var entry = $"{type} \"{MailText.Line(label)}\"{(notification.Locale.Length == 0 ? "" : $" ({notification.Locale})")}";
+        var entry = $"{type} \"{MailText.Line(draft.Label)}\"{(notification.Locale.Length == 0 ? "" : $" ({notification.Locale})")}";
         var name = MailText.Line(stage ?? "");
         var (subject, text) = notification.Kind switch
         {
@@ -145,7 +145,7 @@ internal sealed class WorkflowMailJob(
             NotificationKind.Rejected => ($"Sent back: {entry}", $"{entry}, which you submitted, was sent back to the stage \"{name}\"."),
             _ => ($"Moved: {entry}", $"{entry} moved to the stage \"{name}\"."),
         };
-        var link = links.ToEntry(notification.Type, notification.DocumentId, notification.Locale);
+        var link = links.ToEntry(notification.Type, notification.DocumentId, draft.Locale);
         return new EmailMessage(to, subject, $"{text}\n\n{(link is null ? "Open it in the admin." : $"Open it in the admin:\n\n{link}")}\n\nYou can turn these emails off in your preferences on the workflows page of the admin.");
     }
 }

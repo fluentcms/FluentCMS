@@ -72,9 +72,9 @@ internal sealed class WorkflowQueue(
             foreach (var state in states)
             {
                 after = (state.EnteredAt, state.DocumentId, state.Locale);
-                if (waiting.TryGetValue((state.DocumentId, state.Locale), out var candidate) && await MayTakeAsync(reading, candidate, cancellationToken))
+                if (waiting.TryGetValue((state.DocumentId, state.Locale), out var candidate) && await TakenInAsync(reading, candidate, cancellationToken) is { } readLocale)
                 {
-                    items.Add(candidate.Item);
+                    items.Add(candidate.Item with { ReadLocale = readLocale });
                     if (items.Count == size)
                     {
                         return new WorkflowQueuePage(items, states.Count < take && ReferenceEquals(state, states[^1]) ? null : WorkflowPaging.Write(after.Value));
@@ -160,6 +160,7 @@ internal sealed class WorkflowQueue(
                 state.Type,
                 state.DocumentId,
                 state.Locale,
+                draft.Locale,
                 draft.Version,
                 draft.Label,
                 entry.Workflow.Name,
@@ -167,16 +168,18 @@ internal sealed class WorkflowQueue(
                 state.EnteredAt,
                 position.Stale || state.Version == WorkflowState.NeverMoved ? null : new WorkflowActor(state.EnteredByKind, state.EnteredById, state.EnteredByName),
                 assignees);
-            waiting[key] = new Candidate(entry, item, draft.Locale);
+            waiting[key] = new Candidate(entry, item);
         }
 
         return waiting;
     }
 
-    // The rest of what a transition asks for, which takes a read of each entry: a locale in which the caller may take one.
-    private async Task<bool> MayTakeAsync(Reading reading, Candidate candidate, CancellationToken cancellationToken)
+    // The rest of what a transition asks for, which takes a read of each entry: the locale in which the caller may take one,
+    // or null when there is none.
+    private async Task<string?> TakenInAsync(Reading reading, Candidate candidate, CancellationToken cancellationToken)
     {
-        var (entry, item, readIn) = candidate;
+        var (entry, item) = candidate;
+        var readIn = item.ReadLocale;
         var leavesFirst = entry.Stage == entry.Workflow.First;
         var needsAnother = !reading.Lines[item.Type].Transitions.Any(transition => transition.From == entry.Stage && !transition.FourEyes);
         foreach (var locale in (await NamesAsync(reading, item.Type, item.Locale, leavesFirst, cancellationToken)).SkipWhile(name => name != readIn))
@@ -188,17 +191,17 @@ internal sealed class WorkflowQueue(
                     && (!leavesFirst || await updates.AllowsAsync(read, cancellationToken))
                     && (!needsAnother || !await fourEyes.RefusesAsync(reading.Operation.AuditPrincipal, read, entry.Workflow, entry.Stage, cancellationToken)))
                 {
-                    return true;
+                    return locale;
                 }
             }
             catch (EntryNotFoundException)
             {
                 // Trashed or purged since the page read its draft.
-                return false;
+                return null;
             }
         }
 
-        return false;
+        return null;
     }
 
     // The locales to look for an entry in: the one the queue is narrowed to, or all in which the caller may reach it.
@@ -273,8 +276,8 @@ internal sealed class WorkflowQueue(
     // Transitions are those of the workflow the caller holds, and Stages where they start.
     private sealed record Line(string Type, SiteId? Site, Workflow Workflow, IReadOnlyList<Stage> Stages, IReadOnlyList<Transition> Transitions);
 
-    // ReadIn is the first locale in which the caller may read the entry.
-    private sealed record Candidate(StagedEntry Entry, WorkflowQueueItem Item, string ReadIn);
+    // The item names the first locale in which the caller may read the entry.
+    private sealed record Candidate(StagedEntry Entry, WorkflowQueueItem Item);
 
     private sealed record Reading(OperationContext Operation, IReadOnlyDictionary<string, Line> Lines, string? Locale, Guid? Assignee, bool Nobody);
 }

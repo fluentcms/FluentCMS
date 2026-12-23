@@ -60,7 +60,8 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
     public async Task<WorkflowAssignable> AssignableAsync(StagedEntry entry, SiteId site, string? search, CancellationToken cancellationToken)
     {
         var part = search?.Trim() ?? "";
-        List<DirectoryUser> able = [.. (await AbleAsync(entry, site, new Lookup(users, among: null, AssignableCandidates), cancellationToken))
+        var holders = new Lookup(users, among: null, AssignableCandidates);
+        List<DirectoryUser> able = [.. (await AbleAsync(entry, site, holders, cancellationToken))
             .Where(user => user.DisplayName.Contains(part, StringComparison.OrdinalIgnoreCase))
             .OrderBy(user => user.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(user => user.Id)];
         List<WorkflowUser> found = [];
@@ -73,7 +74,7 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
             }
         }
 
-        return new WorkflowAssignable(found, asked < able.Count);
+        return new WorkflowAssignable(found, asked < able.Count || holders.IsCut);
     }
 
     // The assignees of many entries, whose rows are of the stage given. The directory is asked once for each permission.
@@ -238,6 +239,9 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
     private sealed class Lookup(IUserDirectory users, IReadOnlyCollection<Guid>? among, int limit)
     {
         public bool IsOfEveryone => among is null;
+
+        // Whether a permission has as many holders as were asked for, so that there may be more.
+        public bool IsCut => _found.Values.Any(holders => holders.Count >= limit);
 
         private readonly Dictionary<(string Permission, SiteId? Site, string? Locale), IReadOnlyList<DirectoryUser>> _found = [];
 

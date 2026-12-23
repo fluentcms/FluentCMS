@@ -39,6 +39,27 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
             .Where(move => move.DocumentId == id && move.Locale == locale && move.Workflow == workflow && move.Version == version)
             .ToListAsync(cancellationToken);
 
+    // Whether a version of the draft, or a later one, has been to the stage or taken a transition. The rewrite of an edit is
+    // neither: an assignment, or the event of another locale, may write that before the event of the save arrives.
+    public Task<bool> HasBeenMovedAsync(WorkflowState state, Stage stage, int version, CancellationToken cancellationToken)
+    {
+        var names = NamesOf(stage);
+        return database.Set<WorkflowMove>().AnyAsync(
+            move => move.DocumentId == state.DocumentId && move.Locale == state.Locale && move.Workflow == state.Workflow && move.Version >= version
+                && (move.Transition != null || names.Contains(move.ToStage)),
+            cancellationToken);
+    }
+
+    // The newest transition that somebody took out of the stage.
+    public Task<WorkflowMove?> LastOutOfAsync(WorkflowSubject subject, Workflow workflow, Stage stage, CancellationToken cancellationToken)
+    {
+        var names = NamesOf(stage);
+        return database.Set<WorkflowMove>().AsNoTracking()
+            .Where(move => move.DocumentId == subject.Id && move.Locale == subject.Locale && move.Workflow == workflow.Name && move.Transition != null && names.Contains(move.FromStage))
+            .OrderByDescending(move => move.OccurredAt).ThenByDescending(move => move.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     // False when another write of the state came first, and then nothing is written. verify runs inside the transaction and
     // before its first row, and throws to call the move off: the entry may have been saved, or purged with its rows, since it
     // was read. The site is held to the commit, so that its deletion waits and takes these rows along.
@@ -75,7 +96,7 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
                 database.Add(history);
                 await database.Set<WorkflowAssignment>().Where(assignee => assignee.DocumentId == id && assignee.Locale == locale).ExecuteDeleteAsync(cancellationToken);
                 AddAssignees(move.Subject, move.Assignees, move.By.Id, now);
-                AddNotices(move.Subject, move.Notices, history.Id, now);
+                AddNotices(move.Subject, await UntoldAsync(move.Subject, move.Notices, cancellationToken), history.Id, now);
             }
 
             await database.SaveChangesAsync(cancellationToken);
@@ -184,6 +205,8 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
         state.EnteredByName = Cut(by.Name, WorkflowModel.ActorNameMaxLength)!;
         state.Revision++;
     }
+
+    private static List<string> NamesOf(Stage stage) => [stage.Name, .. stage.FormerNames];
 
     private static WorkflowMove History(WorkflowMoveRequest move, DateTimeOffset now) => new()
     {

@@ -170,6 +170,23 @@ internal sealed partial class WorkflowStore
     public Task<List<string>> OtherLocalesAsync(Guid id, string locale, CancellationToken cancellationToken) =>
         database.Set<WorkflowState>().AsNoTracking().Where(state => state.DocumentId == id && state.Locale != locale).Select(state => state.Locale).ToListAsync(cancellationToken);
 
+    // Less those that tell a user again that an entry waits, while the user has not read that it does.
+    private async Task<IReadOnlyList<WorkflowNotice>> UntoldAsync(WorkflowSubject subject, IReadOnlyList<WorkflowNotice> notices, CancellationToken cancellationToken)
+    {
+        List<Guid> waiting = [.. notices.Where(notice => notice.Kind == NotificationKind.Waiting).Select(notice => notice.UserId)];
+        if (waiting.Count == 0)
+        {
+            return notices;
+        }
+
+        var (id, locale) = (subject.Id, subject.Locale);
+        var told = await database.Set<WorkflowNotification>()
+            .Where(row => row.DocumentId == id && row.Locale == locale && row.Kind == NotificationKind.Waiting && row.ReadAt == null && waiting.Contains(row.UserId))
+            .Select(row => row.UserId)
+            .ToListAsync(cancellationToken);
+        return [.. notices.Where(notice => notice.Kind != NotificationKind.Waiting || !told.Contains(notice.UserId))];
+    }
+
     private void AddAssignees(WorkflowSubject subject, IEnumerable<Guid> users, Guid by, DateTimeOffset now) =>
         database.AddRange(users.Select(user => new WorkflowAssignment { DocumentId = subject.Id, Locale = subject.Locale, UserId = user, AssignedAt = now, AssignedById = by }));
 

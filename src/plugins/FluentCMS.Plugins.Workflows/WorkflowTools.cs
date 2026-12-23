@@ -99,8 +99,8 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         }
     }
 
-    // As the Management API answers it, less the ids of the people and the bypass, which no tool takes. The user name of an
-    // assignee is an email address until the user is given another, and is then not told.
+    // As the Management API answers it, less the ids of the people and the bypass, which no tool takes. The user name of a
+    // person is an email address until the user is given another, and is then not told.
     private McpToolResult Result(EntryWorkflow entry) => McpToolResult.FromJson(JsonSerializer.SerializeToElement(
         new
         {
@@ -116,7 +116,7 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
             AssignedTo = AssignedTo(entry),
             Gate = new { entry.Gate.Open, entry.Gate.Code, entry.Gate.Message },
             Next = NextOf(entry),
-            History = entry.History.Take(HistoryLimit).Select(move => new { move.Transition, move.From, move.To, move.Version, By = move.Actor.Name, move.Origin, move.ClientId, move.Comment, move.OccurredAt }),
+            History = entry.History.Take(HistoryLimit).Select(move => new { move.Transition, move.From, move.To, move.Version, By = NameOf(move.Actor.Name), move.Origin, move.ClientId, move.Comment, move.OccurredAt }),
         },
         Json));
 
@@ -135,7 +135,9 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
     }
 
     private static List<string> AssignedTo(EntryWorkflow entry) =>
-        [.. entry.Assignees.Select(assignee => assignee.Name.Contains('@', StringComparison.Ordinal) ? "a user without a name" : assignee.Name)];
+        [.. entry.Assignees.Select(assignee => NameOf(assignee.Name))];
+
+    private static string NameOf(string name) => name.Contains('@', StringComparison.Ordinal) ? "a user without a name" : name;
 
     private static JsonObject Entry(IEnumerable<string> types) => new()
     {

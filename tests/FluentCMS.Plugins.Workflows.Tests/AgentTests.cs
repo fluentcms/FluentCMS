@@ -1,8 +1,6 @@
 using System.Text.Json;
 using FluentCMS.Agents;
 using FluentCMS.Content;
-using FluentCMS.Core.Sites;
-using FluentCMS.Events;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -188,6 +186,62 @@ public sealed class AgentTests : IAsyncDisposable
         var move = after.GetProperty("history").EnumerateArray().ShouldHaveSingleItem();
         (move.GetProperty("from").GetString(), move.GetProperty("to").GetString(), move.GetProperty("clientId").GetString()).ShouldBe(("draft", "review", client));
         (await _workflows.AssigneeRowsAsync(id)).ShouldBeEmpty();
+    }
+
+    // The name of a person is told, and an address that stands for one is not, whoever it is.
+    [Fact]
+    public async Task TheHistoryOfAToolNamesNobodyByAnAddress()
+    {
+        var (agent, _) = AgentOf(await _workflows.NamedUserAsync("Super Admin", "bob@example.com"));
+        var (ann, editor) = (await _workflows.NamedUserAsync("Editor", "ann"), await _workflows.NamedUserAsync("Editor", "eve@example.com"));
+        var id = await agent.CreateAsync();
+        await _workflows.PumpAsync();
+        await ann.TakeAsync(_workflows, id, "reject", comment: "No.");
+        await editor.TakeAsync(_workflows, id, "submit");
+
+        var state = (await CallAsync(agent, "workflow_state", new { type = "article", id }))!.Value;
+
+        state.GetProperty("history").EnumerateArray().Select(move => move.GetProperty("by").GetString()).ShouldBe(["a user without a name", "ann", "a user without a name"]);
+        state.GetRawText().ShouldNotContain("@");
+    }
+
+    // Each save of a draft in review is a row of the history, and a reviewer who has not read that it waits is told no more.
+    [Fact]
+    public async Task ReviewersAreToldAgainOnlyOnceTheyReadThatTheEntryWaits()
+    {
+        await _workflows.AddLocaleAsync("fr");
+        var (agent, _) = await AgentAsync();
+        var (ann, bob) = (await _workflows.UserAsync("Editor"), await _workflows.UserAsync("Editor"));
+        var id = await agent.CreateAsync();
+        await _workflows.PumpAsync();
+        await SaveAsync(1);
+        (await ToldAsync(ann, bob)).ShouldBe((1, 1));
+
+        await ann.RunAsync<WorkflowInbox, bool>(async inbox =>
+        {
+            await inbox.MarkReadAsync(new WorkflowReadRequest(null, All: true), Token);
+            return true;
+        });
+        await SaveAsync(2);
+        await SaveAsync(3);
+
+        (await ToldAsync(ann, bob)).ShouldBe((2, 1));
+        (await ann.WorkflowAsync(id)).History.Count(move => move.To == "review").ShouldBe(4);
+
+        // Another locale is another thing to review.
+        await agent.AddFrenchAsync(id);
+        await _workflows.PumpAsync();
+        (await ToldAsync(ann, bob)).ShouldBe((3, 2));
+
+        async Task SaveAsync(int version)
+        {
+            _workflows.Host.Time.Advance(TimeSpan.FromSeconds(1));
+            await agent.EditAsync(id, version, $"Title {version}");
+            await _workflows.PumpAsync();
+        }
+
+        async Task<(int, int)> ToldAsync(TestActor one, TestActor other) =>
+            ((await _workflows.NotificationsAsync(one)).Count, (await _workflows.NotificationsAsync(other)).Count);
     }
 
     // The state is of the version already, as an assignment or the event of another locale wrote it, and not by a review.
@@ -376,15 +430,7 @@ public sealed class AgentTests : IAsyncDisposable
         return (workflows.Host.As(new TestApiKey(client, "agent", ApiKeyClass.Management, "", Guid.Empty, "", user.Principal), Origin.Mcp), client.ToString());
     }
 
-    private async Task RedeliverAsync(TestActor agent, string client, Guid id, int version)
-    {
-        var actor = agent.Principal;
-        var saved = new EntryDraftSavedEvent("article", id, "en", version)
-        {
-            Source = new EventSource(_workflows.Host.Time.GetUtcNow(), DefaultSite.Id, actor.Id, actor.Name, actor.Kind, Origin.Mcp, "", client),
-        };
-        await _workflows.AsSystemAsync<WorkflowService>(service => service.RewriteStaleAsync(saved, Token));
-    }
+    private Task RedeliverAsync(TestActor agent, string client, Guid id, int version) => _workflows.DeliverSavedAsync(agent, client, id, version);
 
     private static Task<IReadOnlyList<McpToolDescriptor>> ListAsync(TestActor actor) =>
         actor.RunAsync<WorkflowTools, IReadOnlyList<McpToolDescriptor>>(async tools => await tools.ListToolsAsync(new McpListRequest(null!), Token));
