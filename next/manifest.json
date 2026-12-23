@@ -8048,6 +8048,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/workflows.md",
+      "output": {
+        ".html": {
+          "relative_path": "workflows.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "src/FluentCMS.Analyzers/README.md",
       "output": {
         ".html": {

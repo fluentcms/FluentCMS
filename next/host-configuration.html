@@ -1337,6 +1337,30 @@ builder.Services.AddFluentCms(cms =&gt;
 <p><strong>Upgrading from 1.0.0-preview.1.</strong> A host whose configuration holds <code>FluentCms:Ai:AzureOpenAi:ApiKey</code> or <code>FluentCms:Ai:OpenAiCompatible:ApiKey</code> no longer starts until it names the endpoint of that key in <code>FluentCms:Ai:AzureOpenAi:Endpoint</code> or <code>FluentCms:Ai:OpenAiCompatible:Endpoint</code> (#3300). A site that named another endpoint for the provider no longer gets that key: give it a key of its own. <code>FluentCms:Ai:OpenAi:ApiKey</code> needs nothing, since its endpoint is OpenAI's own by default. A key a site sets itself at an allowed endpoint other than OpenAI's now counts against <code>FluentCms:Ai:DailyTokenBudget</code> unless that endpoint is also in <code>FluentCms:Ai:SiteBilledEndpoints</code>, which holds only endpoints of <code>AllowedEndpoints</code>.</p>
 <h2 id="search">Search</h2>
 <p>The search plugin (<code>FluentCMS.Plugins.Search</code>, which the reference host adds) fills the <code>ISearchIndex</code> slot, so <code>q=</code> on the Delivery and Management lists finds entries by the text of their fields marked <code>[Searchable]</code>: every word, the last as the start of a word, on SQLite (FTS5) and PostgreSQL (full-text search with a GIN index), and every word as a part of the text on SQL Server, which uses no full-text catalogue. The outbox keeps the index current from the entry events. It has no options. Run <code>POST /api/management/v1/search/rebuild</code> (permission <code>search.manage</code>) once when you add the plugin to a host that has content, and after a field becomes searchable or stops being. The plugin's <a href="src/plugins/FluentCMS.Plugins.Search/README.html">README</a> has the details.</p>
+<h2 id="workflows">Workflows</h2>
+<p>The workflows plugin (<code>FluentCMS.Plugins.Workflows</code>, which the reference host adds) sends the entries of a content type through the stages of a workflow, and refuses to publish one before its draft is at the required stage. Workflows are defined in code. The reference host defines one, <code>editorial</code> (Editorial review), with the stages Draft, In review and Approved, of which a publish needs the last. No type uses it at first, so nothing needs a review until an administrator with <code>settings.workflows.manage</code> gives it to a type in the admin at <strong>Settings</strong>, <strong>Workflows</strong>, or with <code>PUT /api/management/v1/settings/workflows</code> for a site and <code>/settings/workflows/defaults</code> for the instance (<a href="workflows.html#turn-a-workflow-on">guide</a>). The plugin's <a href="src/plugins/FluentCMS.Plugins.Workflows/README.html">README</a> covers defining a workflow, the permissions and the settings. Its options are in <code>FluentCms:Workflows</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AdminUrl</code></td>
+<td>unset</td>
+<td>The address the links in the plugin's emails begin with, such as <code>https://cms.example.com/admin</code>: an absolute <code>http</code> or <code>https</code> URL without a query or fragment. Unset, it is <code>/admin</code> at the <a href="#public-origin">public origin</a>, under <code>FluentCms:ReverseProxy:PathBase</code>; without a public origin an email has no link.</td>
+</tr>
+<tr>
+<td><code>NotificationRetention</code></td>
+<td><code>90.00:00:00</code></td>
+<td>How long a notification in the admin is kept, read or not. It must be positive.</td>
+</tr>
+</tbody>
+</table>
+<p>A value that is not valid stops the host. The emails go through the sender of <a href="#email">Email</a>; outside Development a host without one sends none and logs event 9335. The plugin's tables are a <a href="plugin-migrations.html">migration stream</a> of its own, <code>cms_workflows__migrations</code>, which the host applies with its other migrations (<code>FluentCms:Database:MigrateOnStartup</code>). It is on by default on SQLite only, so run <code>fluentcms migrate</code> on PostgreSQL and SQL Server.</p>
 
 </article>
 

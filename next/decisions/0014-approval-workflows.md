@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. It settles [#4206](https://github.com/fluentcms/FluentCMS/issues/4206).
+Accepted. It settles [#4206](https://github.com/fluentcms/FluentCMS/issues/4206), and is built for 1.3.0. [As built](#as-built) names where the code differs from the sections below; the choices stand.
 
 ## Date
 
@@ -220,6 +220,24 @@ The fifteen choices were settled in the review of [#4207](https://github.com/flu
 13. **Surfaces in the first release:** MCP tools for state and agent-allowed transitions, and `AgentDraftStage` for row 9.19; reviewers see an agent draft's origin and client, and the comment of a transition the agent took, and not the prompt, which the host never receives. No GraphQL, client or tool calls for workflows.
 14. **Row 6.13:** later, in 1.4.0 or after, with tasks shaped in the data now.
 15. **Transfer:** workflow state and history in packages later, with the other plugins' data.
+
+## As built
+
+What the build issues found, by section. Where this record and the code differ, the code is what ships, and the [guide](../workflows.md), the [plugin's README](../src/plugins/FluentCMS.Plugins.Workflows/README.md) and the "as built" parts of the [backend](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) and [admin](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md) technical specifications describe it.
+
+- **Bypass of a global type (2, 6).** The bypass permission is checked in the site, but every site shares an entry of a global type, so there it has to come from a grant with no site limit. So do a transition and an assignment of such an entry ([#4214](https://github.com/fluentcms/FluentCMS/issues/4214), [#4217](https://github.com/fluentcms/FluentCMS/issues/4217)).
+- **A gate of a disabled plugin (2)** is not asked, and that holds for an entry of a global type too: it can be published without a review through a site where the plugin is disabled.
+- **A gate that cannot be asked (2)** closes the `publishGate` of a read with `FCMS2414` instead of failing it, and fails a publish as a hook does. `canBypass` also needs the permission to publish the entry ([#4216](https://github.com/fluentcms/FluentCMS/issues/4216)).
+- **The user directory (3).** `HoldersAsync` takes a `limit`, and `among`, the ids it is asked about. `KeyMakersAsync` names the person who made an API key, for the four-eyes rule ([#4217](https://github.com/fluentcms/FluentCMS/issues/4217), [#4218](https://github.com/fluentcms/FluentCMS/issues/4218)).
+- **Definitions and settings (4).** No workflow is named `none`, which the settings use for no workflow, and a transition into the required stage may not allow agents. A setting that names a workflow the host does not have closes the gate with `FCMS1829`, which only the system passes. The settings name types for a site or for the instance, so there are two levels over `ForTypes`.
+- **Four eyes (6)** is wider than the two principals named: it also refuses whoever wrote one of their own last 20 versions with the same content, and whoever moved this version into the stage before it was moved back, and counts an API key as the person who made it.
+- **A refused schedule (6)** is not shown by the activity log or the admin, as section 6 says. It is `failed` in `cms_schedule` with the code, and the log of the host has event 9412.
+- **Notifications (7).** A user who has not read that an entry waits at a stage is not told so again. The notifications go when their user is deactivated; the choice about email stays.
+- **Endpoints (9).** The plugin has three more: `GET /workflows/definitions` for the settings page, `GET .../assignable` for who may be assigned, and `GET /workflows/me/preferences`. The read of an entry also answers `needsSecondPerson` and `mayAssign`, and an item of the queue and of the notifications `readLocale`. The SDK gained `ILocaleResolver.ListAsync` for entries of types that are not localized ([#4218](https://github.com/fluentcms/FluentCMS/issues/4218), [#4219](https://github.com/fluentcms/FluentCMS/issues/4219)).
+- **The clients (9)** gained a read of one draft too, `GetDraftAsync` and `getDraft`, since `publishGate` is on that read alone ([#4220](https://github.com/fluentcms/FluentCMS/issues/4220)).
+- **The entry panel (10)** is at the top of the side column, over the status and the schedule, not beside them, and tells the form one line for a narrow screen with `SummaryChanged` ([#4219](https://github.com/fluentcms/FluentCMS/issues/4219)).
+- **The schema (12).** `cms_workflows_state` also has `revision`, its concurrency token, and `cms_workflows_notification` has `type`. The plugin has a second migration, `AddAssigneesAndNotifications`, beside `Initial`.
+- **The reference host (Consequences)** has the plugin with one workflow, `editorial`, that no content type uses until an administrator turns it on, so an upgrade stops no publish ([#4221](https://github.com/fluentcms/FluentCMS/issues/4221)).
 
 ## Build issues
 

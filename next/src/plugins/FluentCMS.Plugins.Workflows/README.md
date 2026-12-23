@@ -1,8 +1,8 @@
 # FluentCMS.Plugins.Workflows
 
-Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
+Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. This page is the reference. The [guide](../../../workflows.md) goes from the smallest workflow to a review with several people, for developers, administrators, editors and the authors of clients and agents, and [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
 
-The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its [pages in the admin](#in-the-admin) are a package of their own.
+The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its [pages in the admin](#in-the-admin) are a package of their own. The reference host adds the plugin with one workflow, `editorial`, that no content type uses until an administrator turns it on in the settings.
 
 ```csharp
 builder.Services.AddFluentCms(cms =>
@@ -43,13 +43,13 @@ A definition that breaks a rule stops the host:
 
 ## Which types use it
 
-The settings area `workflows` (`settings.workflows.manage`) gives a type a workflow by name, or `none`, for the instance or a site:
+The settings area `workflows` (`settings.workflows.manage`) gives a type a workflow by name, or `none`, for a site (`PUT /api/management/v1/settings/workflows`) or the instance (`/settings/workflows/defaults`):
 
 ```json
 { "types": { "article": "editorial", "page": "none" } }
 ```
 
-A type that a site leaves out takes the instance's setting, and then `ForTypes`. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with `FCMS1829`, rather than let it be published without a review.
+A type that a site leaves out takes the instance's setting, and then `ForTypes`. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with `FCMS1829`, rather than let it be published without a review. In a site where the plugin is disabled the gate is not asked, for the entries of a global type either.
 
 Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage.
 
@@ -102,7 +102,7 @@ A user turns the email off with `PUT /me/preferences`. The settings area turns i
 | Option of `FluentCms:Workflows` | Default | Meaning |
 | --- | --- | --- |
 | `NotificationRetention` | `90.00:00:00` | how long a notification is kept, read or not; the job `workflows.retention` removes older ones daily |
-| `AdminUrl` | none | the address the links in emails begin with, such as `https://cms.example.com/admin`; without it the links use `FluentCms:PublicOrigin` and the path base of the configuration, and without that an email has no link |
+| `AdminUrl` | none | the address the links in emails begin with, such as `https://cms.example.com/admin`; without it the links use `/admin` at `FluentCms:PublicOrigin`, under `FluentCms:ReverseProxy:PathBase`, and without that an email has no link |
 
 ## Agents
 
@@ -115,7 +115,7 @@ An agent that works through the [MCP plugin](https://github.com/fluentcms/Fluent
 
 The rules of a transition hold for an agent as they do on the Management API: the permission, the content permission, four eyes and `expectedVersion`. An agent counts as the user or key it signed in as, so a person cannot approve what their own agent wrote.
 
-With `AgentDraftStage`, the plugin moves the version an agent saved into that stage as the event of the save is delivered, in the name of the agent's user. The history has the origin `mcp` and the client beside the move, and an approval or an assignment the entry had ends as with any edit. Those who may take the entry further are notified (`waiting`), the agent's user excepted. It does not move a draft that a person saved again in the meantime. A discard or a restore by an agent goes to the stage of `OnEdit`. The versions name the origin and the client too, and have no message of the agent, since no save takes one: an agent tells the reviewers something with the `comment` of `workflow_transition`. The prompt the agent was given is nowhere, since the host never receives it.
+With `AgentDraftStage`, the plugin moves the version an agent saved into that stage as the event of the save is delivered, in the name of the agent's user. The history has the origin `mcp` and the client beside the move, and an approval or an assignment the entry had ends as with any edit. Those who may take the entry further are notified (`waiting`), the agent's user excepted. It does not move a draft that a person saved again in the meantime. A discard or a restore by an agent goes to the stage of `OnEdit`. The versions name the origin and the client too, and have no message of the agent, since no save takes one, nor has the move into this stage a comment. An agent that takes a transition itself tells the reviewers something with the `comment` of `workflow_transition`. The prompt the agent was given is nowhere, since the host never receives it.
 
 - **Other locales.** An agent that adds a locale or changes a shared field moves the drafts of the other locales on. Such a draft goes to the `AgentDraftStage` too when agents alone made every version of it, or every version since the one that was at that stage or that the event is of. Any other goes to the stage of `OnEdit`, so an agent that translates what a person is writing never sends it to a review. So does a draft of an agent that a person was given: one that is no longer at the `AgentDraftStage`, and that a person took out of it with the last transition, an approval included, or that is assigned to somebody. It keeps its assignees where it is at the stage of `OnEdit` already. A save by the agent in that very locale sends it to the `AgentDraftStage` all the same. That is also where an agent's rewrite of a person's draft goes when it was approved or sent back before the agent changed another locale: a version does not say whether the agent wrote it or only moved it on.
 - **At the stage already.** Where the stage of `OnEdit` or the first one is the `AgentDraftStage` as well, a save of an entry at that stage moves nothing: the history has no row for it, nobody is notified, and the version alone names the client.
@@ -126,7 +126,7 @@ Under `/api/management/v1/workflows`:
 
 | Request | Answer |
 | --- | --- |
-| `GET /` | the workflows that the types the caller may read use in the site |
+| `GET /` | the workflows that the types the caller may read, in whichever locale of the site, use there |
 | `GET /definitions` | every workflow the host defines, also one that no type uses, each with its `agentDraftStage` (null for none) and with `types` as `ForTypes` gives them, whatever the settings say; for a caller with `settings.workflows.manage` |
 | `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, `needsSecondPerson` with the names of those that only the four-eyes rule keeps from the caller, `mayAssign`, the assignees, the newest 100 moves with their comments, and the gate |
 | `POST /entries/{type}/{id}/transitions/{transition}?locale=` | takes the transition, and answers as the read does |
@@ -184,4 +184,4 @@ A move raises `EntryStageChangedEvent` once it is committed, and the activity lo
 
 The [webhooks plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md#the-body) delivers the two events as `content.stage_changed` and `content.assigned`.
 
-The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments and notifications, and keeps whether the user gets email, so that a user who turned it off still gets none once reactivated. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.
+The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments and notifications, and keeps whether the user gets email, so that a user who turned it off still gets none once reactivated. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing. Nothing shows them, unless a transfer package creates an entry under the same id again: its stage counts once more if the version of the draft is the same.

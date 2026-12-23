@@ -20,6 +20,7 @@ Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.m
 ## Concepts
 
 - [Concepts](concepts.md): The guides of a concept are still to be written: the content model (content types, components and blocks), drafts, publishing and versions, locales, identity, roles and permissions, and plugins.
+- [Approval workflows](workflows.md): The workflows plugin, `FluentCMS.Plugins.Workflows`, takes an entry through stages such as Draft, In review and Approved, and core publishes its draft only from the stage the workflow requires.
 - [Design decisions](decisions/README.md): This folder holds short architecture decision records (ADRs) for choices made while implementing FluentCMS.
 
 ## Frontend developers

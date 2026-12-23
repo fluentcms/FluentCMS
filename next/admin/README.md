@@ -11,7 +11,7 @@ The Blazor WebAssembly admin of FluentCMS, a pure client of the Management API. 
 | `src/FluentCMS.Admin.RichText` | The rich text editor's bundle and resources, loaded lazily |
 | `src/FluentCMS.Admin.App` | The standalone app, published trimmed; not a package |
 | `src/FluentCMS.Admin.Hosting` | Serves the app from an ASP.NET Core host |
-| `src/plugins/FluentCMS.Plugins.{Media,Webhooks,Mcp,AiAssist,MultiSite,Search}.Admin` | The admin halves of the first-party plugins, loaded lazily |
+| `src/plugins/FluentCMS.Plugins.{Media,Webhooks,Mcp,AiAssist,MultiSite,Search,Workflows}.Admin` | The admin halves of the first-party plugins, loaded lazily |
 | `tests/FluentCMS.Admin.Tests` | Component tests on bUnit, in the fast checks |
 | `tests/FluentCMS.Admin.ApiTests` | The admin's client against `FluentCmsTestHost`, in full CI |
 | `tests/FluentCMS.Admin.EndToEnd` | The browser harness against the reference host, with its smoke cases, in full CI |
