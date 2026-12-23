@@ -89,6 +89,8 @@ FluentCMS.Client.Entry.Id.get -> System.Guid
 FluentCMS.Client.Entry.Id.set -> void
 FluentCMS.Client.Entry.Locale.get -> string?
 FluentCMS.Client.Entry.Locale.set -> void
+FluentCMS.Client.Entry.PublishGate.get -> FluentCMS.Client.PublishGate?
+FluentCMS.Client.Entry.PublishGate.set -> void
 FluentCMS.Client.Entry.PublishedAt.get -> System.DateTimeOffset?
 FluentCMS.Client.Entry.PublishedAt.set -> void
 FluentCMS.Client.Entry.ScheduledPublishAt.get -> System.DateTimeOffset?
@@ -153,11 +155,15 @@ FluentCMS.Client.FluentCmsClient.GetAsync<T>(System.Guid id, FluentCMS.Client.Co
 FluentCMS.Client.FluentCmsClient.GetAsync<T>(string! type, System.Guid id, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 FluentCMS.Client.FluentCmsClient.GetByAsync<T>(string! field, string! value, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 FluentCMS.Client.FluentCmsClient.GetByAsync<T>(string! type, string! field, string! value, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
+FluentCMS.Client.FluentCmsClient.GetDraftAsync<T>(System.Guid id, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
+FluentCMS.Client.FluentCmsClient.GetDraftAsync<T>(string! type, System.Guid id, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 FluentCMS.Client.FluentCmsClient.GetSingletonAsync<T>(FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 FluentCMS.Client.FluentCmsClient.GetSingletonAsync<T>(string! type, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 FluentCMS.Client.FluentCmsClient.ListAsync<T>(FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.EntryPage<T!>!>!
 FluentCMS.Client.FluentCmsClient.ListAsync<T>(string! type, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.EntryPage<T!>!>!
+FluentCMS.Client.FluentCmsClient.PublishAsync<T>(System.Guid id, FluentCMS.Client.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.PublishResult<T!>!>!
 FluentCMS.Client.FluentCmsClient.PublishAsync<T>(System.Guid id, FluentCMS.Client.WriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.PublishResult<T!>!>!
+FluentCMS.Client.FluentCmsClient.PublishAsync<T>(string! type, System.Guid id, FluentCMS.Client.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.PublishResult<T!>!>!
 FluentCMS.Client.FluentCmsClient.PublishAsync<T>(string! type, System.Guid id, FluentCMS.Client.WriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.PublishResult<T!>!>!
 FluentCMS.Client.FluentCmsClient.UnpublishAsync<T>(System.Guid id, FluentCMS.Client.WriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 FluentCMS.Client.FluentCmsClient.UnpublishAsync<T>(string! type, System.Guid id, FluentCMS.Client.WriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
@@ -298,6 +304,28 @@ FluentCMS.Client.ProblemError.Message.init -> void
 FluentCMS.Client.ProblemError.Path.get -> string?
 FluentCMS.Client.ProblemError.Path.init -> void
 FluentCMS.Client.ProblemError.ProblemError(string? Path, string? Code, string? Message) -> void
+FluentCMS.Client.PublishGate
+FluentCMS.Client.PublishGate.<Clone>$() -> FluentCMS.Client.PublishGate!
+FluentCMS.Client.PublishGate.CanBypass.get -> bool
+FluentCMS.Client.PublishGate.CanBypass.init -> void
+FluentCMS.Client.PublishGate.Code.get -> string?
+FluentCMS.Client.PublishGate.Code.init -> void
+FluentCMS.Client.PublishGate.Deconstruct(out bool Open, out string? Code, out string? Message, out bool CanBypass) -> void
+FluentCMS.Client.PublishGate.Equals(FluentCMS.Client.PublishGate? other) -> bool
+FluentCMS.Client.PublishGate.Message.get -> string?
+FluentCMS.Client.PublishGate.Message.init -> void
+FluentCMS.Client.PublishGate.Open.get -> bool
+FluentCMS.Client.PublishGate.Open.init -> void
+FluentCMS.Client.PublishGate.PublishGate(bool Open, string? Code = null, string? Message = null, bool CanBypass = false) -> void
+FluentCMS.Client.PublishOptions
+FluentCMS.Client.PublishOptions.<Clone>$() -> FluentCMS.Client.PublishOptions!
+FluentCMS.Client.PublishOptions.BypassGate.get -> bool
+FluentCMS.Client.PublishOptions.BypassGate.init -> void
+FluentCMS.Client.PublishOptions.Deconstruct(out string? Locale, out bool BypassGate) -> void
+FluentCMS.Client.PublishOptions.Equals(FluentCMS.Client.PublishOptions? other) -> bool
+FluentCMS.Client.PublishOptions.Locale.get -> string?
+FluentCMS.Client.PublishOptions.Locale.init -> void
+FluentCMS.Client.PublishOptions.PublishOptions(string? Locale = null, bool BypassGate = false) -> void
 FluentCMS.Client.PublishResult<T>
 FluentCMS.Client.PublishResult<T>.<Clone>$() -> FluentCMS.Client.PublishResult<T>!
 FluentCMS.Client.PublishResult<T>.Deconstruct(out T Entry, out System.Collections.Generic.IReadOnlyList<FluentCMS.Client.PublishWarning!>! Warnings) -> void
@@ -429,6 +457,12 @@ override FluentCMS.Client.Or.ToString() -> string!
 override FluentCMS.Client.ProblemError.Equals(object? obj) -> bool
 override FluentCMS.Client.ProblemError.GetHashCode() -> int
 override FluentCMS.Client.ProblemError.ToString() -> string!
+override FluentCMS.Client.PublishGate.Equals(object? obj) -> bool
+override FluentCMS.Client.PublishGate.GetHashCode() -> int
+override FluentCMS.Client.PublishGate.ToString() -> string!
+override FluentCMS.Client.PublishOptions.Equals(object? obj) -> bool
+override FluentCMS.Client.PublishOptions.GetHashCode() -> int
+override FluentCMS.Client.PublishOptions.ToString() -> string!
 override FluentCMS.Client.PublishResult<T>.Equals(object? obj) -> bool
 override FluentCMS.Client.PublishResult<T>.GetHashCode() -> int
 override FluentCMS.Client.PublishResult<T>.ToString() -> string!
@@ -468,6 +502,10 @@ static FluentCMS.Client.Or.operator !=(FluentCMS.Client.Or? left, FluentCMS.Clie
 static FluentCMS.Client.Or.operator ==(FluentCMS.Client.Or? left, FluentCMS.Client.Or? right) -> bool
 static FluentCMS.Client.ProblemError.operator !=(FluentCMS.Client.ProblemError? left, FluentCMS.Client.ProblemError? right) -> bool
 static FluentCMS.Client.ProblemError.operator ==(FluentCMS.Client.ProblemError? left, FluentCMS.Client.ProblemError? right) -> bool
+static FluentCMS.Client.PublishGate.operator !=(FluentCMS.Client.PublishGate? left, FluentCMS.Client.PublishGate? right) -> bool
+static FluentCMS.Client.PublishGate.operator ==(FluentCMS.Client.PublishGate? left, FluentCMS.Client.PublishGate? right) -> bool
+static FluentCMS.Client.PublishOptions.operator !=(FluentCMS.Client.PublishOptions? left, FluentCMS.Client.PublishOptions? right) -> bool
+static FluentCMS.Client.PublishOptions.operator ==(FluentCMS.Client.PublishOptions? left, FluentCMS.Client.PublishOptions? right) -> bool
 static FluentCMS.Client.PublishResult<T>.operator !=(FluentCMS.Client.PublishResult<T>? left, FluentCMS.Client.PublishResult<T>? right) -> bool
 static FluentCMS.Client.PublishResult<T>.operator ==(FluentCMS.Client.PublishResult<T>? left, FluentCMS.Client.PublishResult<T>? right) -> bool
 static FluentCMS.Client.PublishWarning.operator !=(FluentCMS.Client.PublishWarning? left, FluentCMS.Client.PublishWarning? right) -> bool
