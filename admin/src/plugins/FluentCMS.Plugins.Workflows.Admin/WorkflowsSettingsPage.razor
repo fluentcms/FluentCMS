@@ -92,7 +92,7 @@ else if (failed)
 {
     <FlCard aria-label="@L["Workflows.Settings.Title"]" role="alert">
         <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Settings.Failed"]" Text="@L["Workflows.Common.NoAnswer"]">
-            <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+            <Actions><FlButton @ref="tryAgain" Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
         </FlEmptyState>
     </FlCard>
 }
@@ -139,6 +139,7 @@ else
     private string? refused;
     private bool changedByOther;
     private ElementReference intro;
+    private FlButton? tryAgain;
 
     private bool HasBoth => Context.Access.Allows(WorkflowTexts.Manage) && Context.Access.AllowsForInstance(WorkflowTexts.Manage);
 
@@ -331,16 +332,23 @@ else
         await ReadAsync();
         if (!closing.IsCancellationRequested)
         {
-            _ = FocusIntroAsync();
+            _ = FocusAsync();
         }
     }
 
-    private async Task FocusIntroAsync()
+    private async Task FocusAsync()
     {
         try
         {
             await Task.Delay(WindowInterop.AfterDialog, closing.Token);
-            await WindowInterop.TryFocusAsync(intro);
+            if (failed && tryAgain is not null)
+            {
+                await tryAgain.FocusAsync();
+            }
+            else
+            {
+                await WindowInterop.TryFocusAsync(intro);
+            }
         }
         catch (OperationCanceledException)
         {

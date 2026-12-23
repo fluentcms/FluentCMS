@@ -708,7 +708,7 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
    leads to: they take no focus of their own, so the library draws no ring for them. */
 .admin-entry-panel :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible,
 .admin-text[tabindex="-1"]:focus-visible,
-.admin-notes:focus-visible {
+.admin-notes-box:focus-visible {
   border-radius: var(--fl-radius-s);
   outline: var(--fl-focus-ring);
   outline-offset: var(--fl-focus-ring-offset);
@@ -732,12 +732,16 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
-/* The title of an entry wraps, so that a long one does not push the other columns out of the table. */
+/* The title of an entry and the names of its assignees wrap, so that long ones do not push the other columns out of the table. */
 .admin-queue > tbody > tr > th > .fl-table__title {
   min-inline-size: 24ch;
   max-inline-size: 60ch;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.admin-queue > tbody > tr > th + td {
+  white-space: normal;
 }
 
 /* The table of the review queue on a narrow screen: a row is a block, the entry with the way into it on its first line and the

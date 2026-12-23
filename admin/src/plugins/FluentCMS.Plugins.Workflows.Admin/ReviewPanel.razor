@@ -292,7 +292,7 @@
         await ReadAsync();
         if (!closing.IsCancellationRequested)
         {
-            await FocusAsync();
+            _ = FocusAsync();
         }
     }
 

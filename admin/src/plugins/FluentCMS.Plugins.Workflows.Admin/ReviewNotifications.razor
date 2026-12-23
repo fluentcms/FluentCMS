@@ -15,60 +15,62 @@
             <FlButton Size="FlSize.Small" Icon="FlIcons.Check" Disabled="@(Unread.Count == 0 && list.Next is null)" Busy="@marking" OnClick="MarkAllAsync">@L["Workflows.Notes.MarkAll"]</FlButton>
         </Actions>
         <ChildContent>
-            @if (list.Items is { Count: > 0 } items)
-            {
-                <ol class="fl-timeline admin-notes" aria-label="@L["Workflows.Notes.Label"]" tabindex="-1" @ref="notes">
-                    @foreach (var item in items)
-                    {
-                        <li @key="item.Id" class="fl-timeline__item">
-                            <span class="fl-timeline__marker"><FlIcon Icon="@IconOf(item)" /></span>
-                            <div class="fl-timeline__text">
-                                <span class="fl-visually-hidden">@($"{KindOf(item)} ")</span>
-                                @if (item.ReadAt is null)
-                                {
-                                    <FlBadge Tone="FlTone.Accent" Dot>@L["Workflows.Notes.New"]</FlBadge>@(" ")
-                                }
-                                @SentenceOf(item)
-                                <span class="fl-timeline__detail">@DetailOf(item)</span>
-                            </div>
-                            <span class="fl-timeline__time">
-                                <time datetime="@WorkflowTime.Machine(item.CreatedAt)">@time!.Ago(item.CreatedAt)</time>
-                                @if (item.ReadAt is null)
-                                {
-                                    <FlTooltip Text="@L["Workflows.Notes.MarkRead"]" RepeatsName>
-                                        <ChildContent Context="trigger">
-                                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Check" Label="@L["Workflows.Notes.MarkOneRead", item.Label]"
-                                                      OnClick="@(() => MarkOneAsync(item))" @attributes="trigger.Attributes" />
-                                        </ChildContent>
-                                    </FlTooltip>
-                                }
-                            </span>
-                        </li>
-                    }
-                </ol>
-            }
-            else if (IsLoading)
-            {
-                <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
-                <span class="fl-visually-hidden" role="status">@L["Workflows.Notes.Loading"]</span>
-            }
-            else if (list.Failed)
-            {
-                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Notes.Failed"]">
-                    <ChildContent>@L["Workflows.Common.NoAnswer"]</ChildContent>
-                    <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="StartAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
-                </FlAlert>
-            }
-            else if (list.Next is not null)
-            {
-                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bell" Title="@L["Workflows.Notes.SoFar"]" Text="@L["Workflows.Notes.SoFarText"]">
-                    <Actions><FlButton Icon="FlIcons.ChevronDown" Busy="@list.Loading" OnClick="MoreAsync">@L["Workflows.Notes.Older"]</FlButton></Actions>
-                </FlEmptyState>
-            }
-            else
-            {
-                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bell" Title="@L["Workflows.Notes.None"]" Text="@L["Workflows.Notes.NoneText"]" />
-            }
+            <div class="admin-notes-box" role="group" aria-label="@L["Workflows.Notes.Label"]" tabindex="-1" @ref="notes">
+                @if (list.Items is { Count: > 0 } items)
+                {
+                    <ol class="fl-timeline admin-notes">
+                        @foreach (var item in items)
+                        {
+                            <li @key="item.Id" class="fl-timeline__item">
+                                <span class="fl-timeline__marker"><FlIcon Icon="@IconOf(item)" /></span>
+                                <div class="fl-timeline__text">
+                                    <span class="fl-visually-hidden">@($"{KindOf(item)} ")</span>
+                                    @if (item.ReadAt is null)
+                                    {
+                                        <FlBadge Tone="FlTone.Accent" Dot>@L["Workflows.Notes.New"]</FlBadge>@(" ")
+                                    }
+                                    @SentenceOf(item)
+                                    <span class="fl-timeline__detail">@DetailOf(item)</span>
+                                </div>
+                                <span class="fl-timeline__time">
+                                    <time datetime="@WorkflowTime.Machine(item.CreatedAt)">@time!.Ago(item.CreatedAt)</time>
+                                    @if (item.ReadAt is null)
+                                    {
+                                        <FlTooltip Text="@L["Workflows.Notes.MarkRead"]" RepeatsName>
+                                            <ChildContent Context="trigger">
+                                                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Check" Label="@L["Workflows.Notes.MarkOneRead", item.Label]"
+                                                          OnClick="@(() => MarkOneAsync(item))" @attributes="trigger.Attributes" />
+                                            </ChildContent>
+                                        </FlTooltip>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ol>
+                }
+                else if (IsLoading)
+                {
+                    <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+                    <span class="fl-visually-hidden" role="status">@L["Workflows.Notes.Loading"]</span>
+                }
+                else if (list.Failed)
+                {
+                    <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Notes.Failed"]">
+                        <ChildContent>@L["Workflows.Common.NoAnswer"]</ChildContent>
+                        <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="StartAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+                    </FlAlert>
+                }
+                else if (list.Next is not null)
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bell" Title="@L["Workflows.Notes.SoFar"]" Text="@L["Workflows.Notes.SoFarText"]">
+                        <Actions><FlButton Icon="FlIcons.ChevronDown" Busy="@list.Loading" OnClick="MoreAsync">@L["Workflows.Notes.Older"]</FlButton></Actions>
+                    </FlEmptyState>
+                }
+                else
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bell" Title="@L["Workflows.Notes.None"]" Text="@L["Workflows.Notes.NoneText"]" />
+                }
+            </div>
         </ChildContent>
     </FlCard>
     @if (email is { } mailed)
