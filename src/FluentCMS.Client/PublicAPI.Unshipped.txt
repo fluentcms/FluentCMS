@@ -1,1 +1,39 @@
 #nullable enable
+FluentCMS.Client.Entry.PublishGate.get -> FluentCMS.Client.PublishGate?
+FluentCMS.Client.Entry.PublishGate.set -> void
+FluentCMS.Client.FluentCmsClient.GetDraftAsync<T>(System.Guid id, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
+FluentCMS.Client.FluentCmsClient.GetDraftAsync<T>(string! type, System.Guid id, FluentCMS.Client.ContentQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
+FluentCMS.Client.FluentCmsClient.PublishAsync<T>(System.Guid id, FluentCMS.Client.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.PublishResult<T!>!>!
+FluentCMS.Client.FluentCmsClient.PublishAsync<T>(string! type, System.Guid id, FluentCMS.Client.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Client.PublishResult<T!>!>!
+FluentCMS.Client.PublishGate
+FluentCMS.Client.PublishGate.<Clone>$() -> FluentCMS.Client.PublishGate!
+FluentCMS.Client.PublishGate.CanBypass.get -> bool
+FluentCMS.Client.PublishGate.CanBypass.init -> void
+FluentCMS.Client.PublishGate.Code.get -> string?
+FluentCMS.Client.PublishGate.Code.init -> void
+FluentCMS.Client.PublishGate.Deconstruct(out bool Open, out string? Code, out string? Message, out bool CanBypass) -> void
+FluentCMS.Client.PublishGate.Equals(FluentCMS.Client.PublishGate? other) -> bool
+FluentCMS.Client.PublishGate.Message.get -> string?
+FluentCMS.Client.PublishGate.Message.init -> void
+FluentCMS.Client.PublishGate.Open.get -> bool
+FluentCMS.Client.PublishGate.Open.init -> void
+FluentCMS.Client.PublishGate.PublishGate(bool Open, string? Code = null, string? Message = null, bool CanBypass = false) -> void
+FluentCMS.Client.PublishOptions
+FluentCMS.Client.PublishOptions.<Clone>$() -> FluentCMS.Client.PublishOptions!
+FluentCMS.Client.PublishOptions.BypassGate.get -> bool
+FluentCMS.Client.PublishOptions.BypassGate.init -> void
+FluentCMS.Client.PublishOptions.Deconstruct(out string? Locale, out bool BypassGate) -> void
+FluentCMS.Client.PublishOptions.Equals(FluentCMS.Client.PublishOptions? other) -> bool
+FluentCMS.Client.PublishOptions.Locale.get -> string?
+FluentCMS.Client.PublishOptions.Locale.init -> void
+FluentCMS.Client.PublishOptions.PublishOptions(string? Locale = null, bool BypassGate = false) -> void
+override FluentCMS.Client.PublishGate.Equals(object? obj) -> bool
+override FluentCMS.Client.PublishGate.GetHashCode() -> int
+override FluentCMS.Client.PublishGate.ToString() -> string!
+override FluentCMS.Client.PublishOptions.Equals(object? obj) -> bool
+override FluentCMS.Client.PublishOptions.GetHashCode() -> int
+override FluentCMS.Client.PublishOptions.ToString() -> string!
+static FluentCMS.Client.PublishGate.operator !=(FluentCMS.Client.PublishGate? left, FluentCMS.Client.PublishGate? right) -> bool
+static FluentCMS.Client.PublishGate.operator ==(FluentCMS.Client.PublishGate? left, FluentCMS.Client.PublishGate? right) -> bool
+static FluentCMS.Client.PublishOptions.operator !=(FluentCMS.Client.PublishOptions? left, FluentCMS.Client.PublishOptions? right) -> bool
+static FluentCMS.Client.PublishOptions.operator ==(FluentCMS.Client.PublishOptions? left, FluentCMS.Client.PublishOptions? right) -> bool

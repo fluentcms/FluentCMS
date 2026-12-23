@@ -96,6 +96,53 @@ public sealed class WireTests
     }
 
     [Fact]
+    public async Task ADraftIsReadWithItsPublishGateWhichNoWriteSendsBack()
+    {
+        var handler = new Recording(HttpStatusCode.OK, "application/json", $$"""{ "id": "{{Guid.Empty}}", "version": 2, "title": "Hello", "publishGate": { "open": false, "code": "FCMS1820", "message": "It waits for a review.", "canBypass": true } }""");
+        var client = new FluentCmsClient(new HttpClient(handler) { BaseAddress = new Uri("https://cms.example.com/") });
+
+        var draft = await client.GetDraftAsync<Article>(Guid.Empty, new ContentQuery { Locale = "fr" }, Token);
+        handler.Request!.RequestUri!.ToString().ShouldBe($"https://cms.example.com/api/management/v1/content/article/{Guid.Empty}?locale=fr");
+        await client.UpdateAsync(Guid.Empty, draft, 2, cancellationToken: Token);
+
+        draft.PublishGate.ShouldBe(new PublishGate(false, "FCMS1820", "It waits for a review.", CanBypass: true));
+        JsonNode.Parse(handler.Body!)!.AsObject().Select(property => property.Key).ShouldBe(["title"]);
+    }
+
+    // The server keeps the name from no field, and answers the field of a type that has one.
+    [Fact]
+    public async Task AFieldOfTheTypeCalledPublishGateIsReadAndWritten()
+    {
+        var handler = new Recording(HttpStatusCode.OK, "application/json", $$"""{ "id": "{{Guid.Empty}}", "version": 2, "publishGate": "north" }""");
+        var client = new FluentCmsClient(new HttpClient(handler) { BaseAddress = new Uri("https://cms.example.com/") });
+
+        var venue = await client.GetDraftAsync<Venue>(Guid.Empty, cancellationToken: Token);
+        await client.UpdateAsync(Guid.Empty, venue, 2, cancellationToken: Token);
+
+        venue.PublishGate.ShouldBe("north");
+        JsonNode.Parse(handler.Body!)!.ToJsonString().ShouldBe("""{"publishGate":"north"}""");
+    }
+
+    [Fact]
+    public async Task APublishAsksForTheBypassOnlyWhenItIsToldTo()
+    {
+        var handler = new Recording(HttpStatusCode.OK, "application/json", $$"""{ "entry": { "id": "{{Guid.Empty}}" }, "warnings": [] }""");
+        var client = new FluentCmsClient(new HttpClient(handler) { BaseAddress = new Uri("https://cms.example.com/") });
+
+        (await QueryOf(() => client.PublishAsync<Article>(Guid.Empty, new PublishOptions("fr", BypassGate: true), Token))).ShouldBe("?bypassGate=true&locale=fr");
+        (await QueryOf(() => client.PublishAsync<Article>(Guid.Empty, new PublishOptions(BypassGate: true), Token))).ShouldBe("?bypassGate=true");
+        (await QueryOf(() => client.PublishAsync<Article>(Guid.Empty, new PublishOptions("fr"), Token))).ShouldBe("?locale=fr");
+        (await QueryOf(() => client.PublishAsync<Article>(Guid.Empty, new WriteOptions("fr"), Token))).ShouldBe("?locale=fr");
+        (await QueryOf(() => client.PublishAsync<Article>(Guid.Empty, null, Token))).ShouldBe("");
+
+        async Task<string> QueryOf(Func<Task> publish)
+        {
+            await publish();
+            return handler.Request!.RequestUri!.Query;
+        }
+    }
+
+    [Fact]
     public async Task AnAnswerThatIsNotAProblemHasNoCode()
     {
         var handler = new Recording(HttpStatusCode.BadGateway, "text/html", "<html>gateway</html>");
@@ -147,7 +194,9 @@ public sealed class WireTests
             () => client.GetSingletonAsync<Article>(cancellationToken: Token),
             () => client.CreateAsync(article, cancellationToken: Token),
             () => client.UpdateAsync(Guid.Empty, article, 1, cancellationToken: Token),
+            () => client.GetDraftAsync<Article>(Guid.Empty, cancellationToken: Token),
             () => client.PublishAsync<Article>(Guid.Empty, cancellationToken: Token),
+            () => client.PublishAsync<Article>(Guid.Empty, new PublishOptions(BypassGate: true), Token),
             () => client.UnpublishAsync<Article>(Guid.Empty, cancellationToken: Token),
         ];
         foreach (var call in calls)
@@ -182,7 +231,9 @@ public sealed class WireTests
             () => client.CreateAsync(segment, new Article(), cancellationToken: Token),
             () => client.UpdateAsync(segment, Guid.Empty, new Article(), 1, cancellationToken: Token),
             () => client.DeleteAsync(segment, Guid.Empty, Token),
+            () => client.GetDraftAsync<Article>(segment, Guid.Empty, cancellationToken: Token),
             () => client.PublishAsync<Article>(segment, Guid.Empty, cancellationToken: Token),
+            () => client.PublishAsync<Article>(segment, Guid.Empty, new PublishOptions(BypassGate: true), Token),
             () => client.UnpublishAsync<Article>(segment, Guid.Empty, cancellationToken: Token),
         ];
         foreach (var call in calls)
@@ -234,6 +285,14 @@ public sealed class WireTests
 
         static Task<FluentCmsProblemException> Problem(Recording handler) =>
             Should.ThrowAsync<FluentCmsProblemException>(() => new FluentCmsClient(new HttpClient(handler) { BaseAddress = new Uri("https://cms.example.com/") }).ListAsync<Article>(cancellationToken: Token));
+    }
+
+    // As the tool generates it.
+    [ContentType("venue")]
+    private sealed class Venue : Entry
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("publishGate")]
+        public new string? PublishGate { get; set; }
     }
 
     private sealed class Recording(HttpStatusCode status, string mediaType, string answer, bool chunked = false, RetryConditionHeaderValue? retryAfter = null, DateTimeOffset? date = null, string? rawRetryAfter = null) : HttpMessageHandler

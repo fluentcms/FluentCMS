@@ -1,5 +1,5 @@
 export { FluentCmsClient, CollectionClient, SingletonClient } from "./client.js";
-export type { ClientOptions, RequestOptions, WriteOptions } from "./client.js";
+export type { ClientOptions, PublishOptions, RequestOptions, WriteOptions } from "./client.js";
 export {
   QueryField,
   TextField,
@@ -27,6 +27,7 @@ export type { ProblemError } from "./problem.js";
 export { toQueryString } from "./query.js";
 export type { Query } from "./query.js";
 export type {
+  Draft,
   Entry,
   EntryPage,
   Input,
@@ -34,6 +35,7 @@ export type {
   MediaReference,
   MediaSource,
   MediaUrls,
+  PublishGate,
   PublishResult,
   PublishWarning,
   Reference,

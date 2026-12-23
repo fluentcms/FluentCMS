@@ -206,7 +206,8 @@ public sealed class ClientTests(BlogFixture blog) : IClassFixture<BlogFixture>
                 Sections = [new HeroBlock { Heading = "From C#" }, new QuoteBlock { Text = "Typed all the way." }],
             },
             cancellationToken: Token);
-        await blog.Management.PublishAsync<Article>(article.Id, cancellationToken: Token);
+        (await blog.Management.GetDraftAsync<Article>(article.Id, cancellationToken: Token)).PublishGate.ShouldBe(new PublishGate(Open: true));
+        await blog.Management.PublishAsync<Article>(article.Id, new PublishOptions(BypassGate: true), Token);
 
         var read = await blog.Delivery.GetAsync<Article>(article.Id, new ContentQuery { Populate = ["author"] }, Token);
         read.Author!.Entry!.Name.ShouldBe("Lin Clark-Kent");

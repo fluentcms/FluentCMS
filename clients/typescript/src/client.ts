@@ -1,6 +1,6 @@
 import { FluentCmsProblem } from "./problem.js";
 import { toQueryString, type Query } from "./query.js";
-import type { Entry, EntryPage, Input, PublishResult } from "./types.js";
+import type { Draft, Entry, EntryPage, Input, PublishResult } from "./types.js";
 
 export interface ClientOptions {
   // The address of the instance, such as https://cms.example.com/.
@@ -22,11 +22,16 @@ export interface WriteOptions extends RequestOptions {
   locale?: string;
 }
 
+export interface PublishOptions extends WriteOptions {
+  // Publishes past a closed publish gate, for a caller who may; the server refuses it to any other.
+  bypassGate?: boolean;
+}
+
 const delivery = "api/delivery/v1/";
 const management = "api/management/v1/content/";
 // The longest delay setTimeout keeps; a longer one would fire at once.
 const maxTimeoutMs = 2_147_483_647;
-const systemFields = ["id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "scheduledPublishAt", "scheduledUnpublishAt", "fallbacks"];
+const systemFields = ["id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "scheduledPublishAt", "scheduledUnpublishAt", "fallbacks", "publishGate"];
 
 // The Delivery reads and the content group of the Management API over fetch. An answer that is not a success throws
 // FluentCmsProblem.
@@ -71,6 +76,11 @@ export class FluentCmsClient {
     return await this.#result<T>("GET", delivery + segment(type), query, options);
   }
 
+  // The draft as the Management API answers it, with publishGate unless the query names fields.
+  async getDraft<T extends Entry>(type: string, id: string, query?: Query, options?: RequestOptions): Promise<Draft<T>> {
+    return await this.#result<Draft<T>>("GET", `${management}${segment(type)}/${segment(id)}`, query, options);
+  }
+
   async create<T extends Entry>(type: string, entry: Input<T>, options?: WriteOptions): Promise<T> {
     return await this.#result<T>("POST", management + segment(type), locale(options), options, body(entry));
   }
@@ -85,8 +95,8 @@ export class FluentCmsClient {
     await this.#send("DELETE", `${management}${segment(type)}/${segment(id)}`, undefined, options);
   }
 
-  async publish<T extends Entry>(type: string, id: string, options?: WriteOptions): Promise<PublishResult<T>> {
-    return await this.#result<PublishResult<T>>("POST", `${management}${segment(type)}/${segment(id)}/publish`, locale(options), options);
+  async publish<T extends Entry>(type: string, id: string, options?: PublishOptions): Promise<PublishResult<T>> {
+    return await this.#result<PublishResult<T>>("POST", `${management}${segment(type)}/${segment(id)}/publish${options?.bypassGate ? "?bypassGate=true" : ""}`, locale(options), options);
   }
 
   async unpublish<T extends Entry>(type: string, id: string, options?: WriteOptions): Promise<T> {
@@ -117,7 +127,7 @@ export class FluentCmsClient {
 
   async #send(method: string, path: string, query: Query | undefined, options: RequestOptions | undefined, content?: Record<string, unknown>, version?: number): Promise<{ status: number; empty: boolean; value: unknown }> {
     const queryString = query ? toQueryString(query) : "";
-    const url = new URL(queryString.length > 0 ? `${path}?${queryString}` : path, this.#baseUrl);
+    const url = new URL(queryString.length > 0 ? `${path}${path.includes("?") ? "&" : "?"}${queryString}` : path, this.#baseUrl);
     const limit = this.#limit(options?.signal);
     let response: Response;
     let text: string;
@@ -226,11 +236,12 @@ export class CollectionClient<T extends Entry> {
 
   list(query?: Query, options?: RequestOptions): Promise<EntryPage<T>> { return this.#client.list<T>(this.type, query, options); }
   get(id: string, query?: Query, options?: RequestOptions): Promise<T> { return this.#client.get<T>(this.type, id, query, options); }
+  getDraft(id: string, query?: Query, options?: RequestOptions): Promise<Draft<T>> { return this.#client.getDraft<T>(this.type, id, query, options); }
   getBy(field: string, value: string, query?: Query, options?: RequestOptions): Promise<T> { return this.#client.getBy<T>(this.type, field, value, query, options); }
   create(entry: Input<T>, options?: WriteOptions): Promise<T> { return this.#client.create<T>(this.type, entry, options); }
   update(id: string, entry: Input<T>, version: number, options?: WriteOptions): Promise<T> { return this.#client.update<T>(this.type, id, entry, version, options); }
   delete(id: string, options?: RequestOptions): Promise<void> { return this.#client.delete(this.type, id, options); }
-  publish(id: string, options?: WriteOptions): Promise<PublishResult<T>> { return this.#client.publish<T>(this.type, id, options); }
+  publish(id: string, options?: PublishOptions): Promise<PublishResult<T>> { return this.#client.publish<T>(this.type, id, options); }
   unpublish(id: string, options?: WriteOptions): Promise<T> { return this.#client.unpublish<T>(this.type, id, options); }
 }
 
@@ -244,9 +255,10 @@ export class SingletonClient<T extends Entry> {
   }
 
   get(query?: Query, options?: RequestOptions): Promise<T> { return this.#client.getSingleton<T>(this.type, query, options); }
+  getDraft(id: string, query?: Query, options?: RequestOptions): Promise<Draft<T>> { return this.#client.getDraft<T>(this.type, id, query, options); }
   create(entry: Input<T>, options?: WriteOptions): Promise<T> { return this.#client.create<T>(this.type, entry, options); }
   update(id: string, entry: Input<T>, version: number, options?: WriteOptions): Promise<T> { return this.#client.update<T>(this.type, id, entry, version, options); }
-  publish(id: string, options?: WriteOptions): Promise<PublishResult<T>> { return this.#client.publish<T>(this.type, id, options); }
+  publish(id: string, options?: PublishOptions): Promise<PublishResult<T>> { return this.#client.publish<T>(this.type, id, options); }
   unpublish(id: string, options?: WriteOptions): Promise<T> { return this.#client.unpublish<T>(this.type, id, options); }
 }
 
@@ -267,14 +279,21 @@ function locale(options: WriteOptions | undefined): Query | undefined {
   return options?.locale === undefined ? undefined : { locale: options.locale };
 }
 
-// The fields of the entry; the system fields are the server's.
+// The fields of the entry; the system fields are the server's. The name publishGate is not kept, so a value that is not a
+// gate as the server answers it is a field of the content type.
 function body(entry: object): Record<string, unknown> {
   const fields: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
   for (const name of systemFields) {
-    delete fields[name];
+    if (name !== "publishGate" || isPublishGate(fields[name])) {
+      delete fields[name];
+    }
   }
 
   return fields;
+}
+
+function isPublishGate(value: unknown): boolean {
+  return typeof value === "object" && value !== null && "open" in value && "canBypass" in value && typeof value.open === "boolean" && typeof value.canBypass === "boolean";
 }
 
 // Seconds as the API sends them, or a date, which is read against the Date of the same answer so that no clock of this
