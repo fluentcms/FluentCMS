@@ -76,7 +76,7 @@ internal sealed class WorkflowMailJob(
         }
 
         var subject = new WorkflowSubject(notification.Type, notification.DocumentId, notification.Locale, notification.SiteId is null ? null : site);
-        if (await reader.AsUserAsync(user, subject, site, cancellationToken) is not { } draft
+        if (await reader.AsUserAsync(user, subject, site, update: false, cancellationToken) is not { } draft
             || (notification.Kind == NotificationKind.Assigned && !await IsAssignedAsync(user.Id, subject, draft.Version, site, cancellationToken)))
         {
             return;

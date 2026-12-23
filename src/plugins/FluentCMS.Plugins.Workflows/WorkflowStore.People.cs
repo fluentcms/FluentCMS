@@ -154,10 +154,10 @@ internal sealed partial class WorkflowStore
         Task<int> UpdateAsync() => database.Set<WorkflowPreference>().Where(row => row.UserId == user).ExecuteUpdateAsync(row => row.SetProperty(item => item.Email, email), cancellationToken);
     }
 
+    // The preference stays, so that a user who turned email off and is reactivated still gets none.
     public Task<int> RemoveUserAsync(Guid user, CancellationToken cancellationToken) => InWriteAsync(
         async () => await database.Set<WorkflowAssignment>().Where(row => row.UserId == user).ExecuteDeleteAsync(cancellationToken)
-            + await database.Set<WorkflowNotification>().Where(row => row.UserId == user).ExecuteDeleteAsync(cancellationToken)
-            + await database.Set<WorkflowPreference>().Where(row => row.UserId == user).ExecuteDeleteAsync(cancellationToken),
+            + await database.Set<WorkflowNotification>().Where(row => row.UserId == user).ExecuteDeleteAsync(cancellationToken),
         cancellationToken);
 
     // One batch of the notifications made before a moment, and how many it removed.

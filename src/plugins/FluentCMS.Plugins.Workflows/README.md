@@ -73,9 +73,13 @@ A transition needs its permission in the site and a content permission on the en
 
 ## Assignees and the queue
 
-An entry is assigned to admin users in a locale while it is at its stage, at most 20: with `assignees` on a transition, which are of the stage it leads to and need no other permission, or with `PUT .../assignees`, which needs `workflows.{workflow}.assign`. An assignee is an active admin user who holds a transition out of the stage in the site of the entry, and may read the entry in its locale, or update it at the first stage. That is asked again on every read, so a user who is deactivated or loses the role is an assignee no longer. When the stage changes, by a transition or an edit, the assignment ends.
+An entry is assigned to admin users in a locale while it is at its stage, at most 20: with `assignees` on a transition, which are of the stage it leads to and need no other permission, or with `PUT .../assignees`, which needs `workflows.{workflow}.assign`. An assignee is an active admin user who holds a transition out of the stage in the site of the entry, and may read the entry in its locale, and update it too at the first stage, with the row rules of those grants. The permissions are asked again on every read, so a user who is deactivated or loses the role is an assignee no longer. A row rule is asked when the entry is assigned: one that later lets the entry through no more leaves the user named, but the entry is not in that user's queue. When the stage changes, by a transition or an edit, the assignment ends.
+
+`GET .../assignable` lists who may be assigned, by the same rules, so whoever it lists is accepted: at the stage the entry is at, or with `transition` at the one that transition leads to. It gives ids and names, the user name, which is often an email address, so it is only for a caller who may read the entry and holds `workflows.{workflow}.assign` or, with `transition`, may take that transition now. The entry has to be at the stage the transition leaves. It lists at most 50 by name, and `search` narrows it to names that hold a text; `hasMore` says that there may be others.
 
 The queue holds the entries that wait for a transition the caller may take, those longest at their stage first, assigned to the caller, to others or to nobody. It has only entries whose draft the caller may read, and takes the draft as it is: one that was edited is not at the stage it left. An edited entry is at its new stage in the queue once the events of the edit are delivered. An entry that never moved nor was assigned is at the first stage of its workflow without a row, and is not in the queue.
+
+**Types that are not localized.** Such an entry has one stage and an empty `locale`, and core reads and moves it in whichever locale of the site a request names, by the grants in that locale. So it is in the queue, a user may be assigned it and is notified of it when there is one locale of the site in which that user may do what the stage asks, and a user whose grants are limited to a locale names that one to open it. `GET /queue?locale=fr` holds the entries in French and those of such types that the caller may take in French.
 
 ## Notifications and email
 
@@ -126,9 +130,10 @@ Under `/api/management/v1/workflows`:
 | `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, the assignees, the newest 100 moves with their comments, and the gate |
 | `POST /entries/{type}/{id}/transitions/{transition}?locale=` | takes the transition, and answers as the read does |
 | `PUT /entries/{type}/{id}/assignees?locale=` | assigns the entry to exactly the users of `{ "assignees": [id] }`, nobody with an empty list, and answers as the read does |
+| `GET /entries/{type}/{id}/assignable?locale=&transition=&search=` | who may be assigned the entry, as `items` with `id` and `name`, and `hasMore` |
 | `GET /queue?stage=&type=&assignee=&locale=` | the entries that wait for the caller; `assignee` is `me`, `none` or the id of a user |
 | `GET /notifications` | the notifications of the caller in the site, the newest first |
-| `POST /notifications/read` | marks those of `{ "ids": [id] }`, or all with `{ "all": true }`, and answers how many it marked as `read` |
+| `POST /notifications/read` | marks those of `{ "ids": [id] }`, or all with `{ "all": true }`, and answers 204 |
 | `GET /me/preferences`, `PUT /me/preferences` | whether the caller gets email, `{ "email": true }` |
 
 The queue and the notifications are paged with `pageSize`, 20 by default and at most 100, and `cursor`, the `nextCursor` of the page before. A page may hold fewer items than asked for, or none, and still have a `nextCursor`, since a request looks at 500 rows at most; the last page has none. Notifications and preferences belong to an admin user, so an API key has none.
@@ -167,4 +172,4 @@ A move raises `EntryStageChangedEvent` once it is committed, and the activity lo
 
 The [webhooks plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md#the-body) delivers the two events as `content.stage_changed` and `content.assigned`.
 
-The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments, notifications and preferences. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.
+The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments and notifications, and keeps whether the user gets email, so that a user who turned it off still gets none once reactivated. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.

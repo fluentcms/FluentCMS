@@ -89,6 +89,21 @@ public sealed class AssigneeTests : IAsyncDisposable
         (await admin.TakeAsync(_workflows, popular, "submit", assignees: refused[^1])).Assignees.ShouldHaveSingleItem();
     }
 
+    // A transition out of the first stage takes the update of the entry.
+    [Fact]
+    public async Task AtTheFirstStageTheRowRuleOfTheUpdateHoldsToo()
+    {
+        var admin = await _workflows.UserAsync("Super Admin");
+        var popular = await _workflows.UserAsync(("content.article.read", null), ("content.article.update", new PermissionConstraints { RowRule = WorkflowHost.PopularRule }), ("workflows.editorial.*", null));
+        var (one, two) = (await admin.CreateAsync(views: 1), await admin.CreateAsync(views: 9));
+
+        (await InvalidAsync(() => admin.AssignAsync(_workflows, one, popular))).ShouldBe("FCMS1832");
+        (await admin.AssignAsync(_workflows, two, popular)).Assignees.ShouldHaveSingleItem();
+        (await admin.WorkflowAsync(two)).Version.ShouldBe(1);
+        // Out of any other stage a read is enough.
+        (await admin.TakeAsync(_workflows, one, "submit", assignees: popular)).Assignees.ShouldHaveSingleItem();
+    }
+
     [Fact]
     public async Task AssigningNeedsItsPermissionWhichForAGlobalTypeHasNoSiteLimit()
     {

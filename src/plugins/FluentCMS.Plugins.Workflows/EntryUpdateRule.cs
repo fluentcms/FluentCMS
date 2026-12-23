@@ -2,12 +2,17 @@ using FluentCMS.Content;
 
 namespace FluentCMS.Plugins.Workflows;
 
-// Asks the content service whether the caller may update an entry, with its row rule and its locales, by a write based on a
-// version that no entry has: the service answers the conflict only once it would have let the caller write.
-internal sealed class EntryUpdateRule(IContentService content)
+// Whether the caller of the current operation may update an entry, with its row rule and its locales.
+internal sealed class EntryUpdateRule(IContentService content, EntryLocales locales)
 {
+    // The entry must be one the caller was let read.
     public async Task<bool> AllowsAsync(WorkflowEntry entry, CancellationToken cancellationToken)
     {
+        if (await locales.UpdatesAllAsync(entry.Subject.Type, cancellationToken))
+        {
+            return true;
+        }
+
         try
         {
             await RequireAsync(entry, cancellationToken);
@@ -19,6 +24,8 @@ internal sealed class EntryUpdateRule(IContentService content)
         }
     }
 
+    // Asks the content service by a write based on a version that no entry has: it answers the conflict only once it would
+    // have let the caller write.
     public async Task RequireAsync(WorkflowEntry entry, CancellationToken cancellationToken)
     {
         try

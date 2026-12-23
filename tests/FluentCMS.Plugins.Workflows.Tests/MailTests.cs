@@ -158,9 +158,21 @@ public sealed class MailTests : IAsyncDisposable
         (await InvalidAsync(() => PreferAsync(ann, null))).ShouldBe("FCMS1830");
         var key = await _workflows.KeyOfAsync(admin);
         (await RefusedAsync(() => PreferAsync(key, true))).ShouldBe("FCMS1833");
+    }
+
+    [Fact]
+    public async Task AUserWhoTurnedEmailOffStillGetsNoneOnceReactivated()
+    {
+        var (admin, ann) = (await _workflows.UserAsync("Super Admin"), await _workflows.UserAsync("Editor"));
+        await PreferAsync(ann, false);
         await _workflows.DeactivateAsync(ann);
         await _workflows.PumpAsync();
-        (await _workflows.ReadAsync(database => database.Set<WorkflowPreference>().CountAsync(Token))).ShouldBe(0);
+        await _workflows.ReactivateAsync(ann);
+
+        (await ann.RunAsync<WorkflowInbox, WorkflowPreferences>(inbox => inbox.PreferencesAsync(Token))).Email.ShouldBe(false);
+        await admin.TakeAsync(_workflows, await admin.CreateAsync(), "submit", assignees: ann);
+        (await _workflows.RunMailAsync()).ShouldBe(1);
+        _workflows.Mail.Sent.ShouldBeEmpty();
     }
 
     [Theory]

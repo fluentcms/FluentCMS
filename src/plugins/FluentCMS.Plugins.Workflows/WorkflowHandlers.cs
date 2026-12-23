@@ -12,7 +12,8 @@ internal sealed class EditedEntryWorkflow<TEvent>(WorkflowService workflows) : I
         await workflows.RewriteStaleAsync(message, cancellationToken);
 }
 
-// The user is no admin user any more. One reactivated before this ran keeps the rows.
+// The user is no admin user any more. One reactivated before this ran keeps the rows, and the choice of email stays in any
+// case, for whoever is reactivated later.
 internal sealed class DeactivatedUserWorkflows(WorkflowStore store, IUserDirectory users) : IOutboxEventHandler<UserDeactivatedEvent>
 {
     public async ValueTask HandleAsync(UserDeactivatedEvent message, EventDelivery delivery, CancellationToken cancellationToken)

@@ -8,17 +8,26 @@ namespace FluentCMS.Plugins.Workflows;
 internal sealed record StagedEntry(WorkflowSubject Subject, Workflow Workflow, Stage Stage);
 
 // Who an entry is and may be assigned to, and who is told of a move. An assignee holds a transition out of the stage, asked
-// as the transition itself is, and the content permission it needs in the locale. This is asked again on every read, so a
-// user who was deactivated or lost a role is an assignee no longer, whatever the rows say.
-internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, WorkflowLabels labels, WorkflowReader reader)
+// as the transition itself is, and the content permission it needs in a locale the entry is reached in. This is asked again
+// on every read, so a user who was deactivated or lost a role is an assignee no longer, whatever the rows say.
+internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, EntryLocales locales, WorkflowReader reader)
 {
     public const int MaxAssignees = 20;
 
     // Of a move to a stage where nobody is assigned.
     public const int MaxWaiting = 50;
 
+    // Of an answer to who may be assigned an entry.
+    public const int MaxAssignable = 50;
+
+    // How many of them are asked about the entry itself, which takes a read of it as each.
+    public const int MaxAsked = 200;
+
     // How many holders of a transition are looked at to find those who may read the type too.
     private const int WaitingCandidates = 500;
+
+    // The search of a name is over all of them, so this is more than the reviewers of any instance.
+    private const int AssignableCandidates = 5000;
 
     // The ids given, once each, when every one may be assigned the entry.
     public async Task<IReadOnlyList<Guid>> RequireAssignableAsync(IReadOnlyList<Guid>? asked, StagedEntry entry, SiteId site, CancellationToken cancellationToken)
@@ -38,14 +47,33 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
         List<ValidationError> errors = [];
         for (var at = 0; at < ids.Count; at++)
         {
-            // The directory counts a grant with a row rule, whose entries only a read tells.
-            if (!able.TryGetValue(ids[at], out var user) || await reader.AsUserAsync(user, entry.Subject, site, cancellationToken) is null)
+            if (!able.TryGetValue(ids[at], out var user) || !await IsReachedAsync(user, entry, site, cancellationToken))
             {
                 errors.Add(Error($"assignees[{at}]", $"{ids[at]} is no active admin user who may take this entry out of the stage '{entry.Stage.Name}'."));
             }
         }
 
         return errors.Count == 0 ? ids : throw new ValidationException(errors);
+    }
+
+    // Those RequireAssignableAsync takes, by name.
+    public async Task<WorkflowAssignable> AssignableAsync(StagedEntry entry, SiteId site, string? search, CancellationToken cancellationToken)
+    {
+        var part = search?.Trim() ?? "";
+        List<DirectoryUser> able = [.. (await AbleAsync(entry, site, new Lookup(users, among: null, AssignableCandidates), cancellationToken))
+            .Where(user => user.DisplayName.Contains(part, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(user => user.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(user => user.Id)];
+        List<WorkflowUser> found = [];
+        var asked = 0;
+        for (; asked < able.Count && asked < MaxAsked && found.Count < MaxAssignable; asked++)
+        {
+            if (await IsReachedAsync(able[asked], entry, site, cancellationToken))
+            {
+                found.Add(new WorkflowUser(able[asked].Id, able[asked].DisplayName));
+            }
+        }
+
+        return new WorkflowAssignable(found, asked < able.Count);
     }
 
     // The assignees of many entries, whose rows are of the stage given. The directory is asked once for each permission.
@@ -150,26 +178,33 @@ internal sealed class WorkflowPeople(IUserDirectory users, WorkflowStore store, 
             return [];
         }
 
-        string locale;
-        try
-        {
-            locale = await labels.ContentLocaleAsync(entry.Subject.Locale, site, cancellationToken);
-        }
-        catch (ValidationException)
-        {
-            return [];
-        }
-
         // Asked about everyone, it narrows this to the holders found.
         var second = lookup.IsOfEveryone ? new Lookup(users, [.. able.Select(user => user.Id)], able.Count) : lookup;
-        foreach (var operation in entry.Stage == entry.Workflow.First ? (string[])["read", "update"] : ["read"])
+        HashSet<Guid> reached = [];
+        foreach (var locale in await locales.OfAsync(entry.Subject.Type, entry.Subject.Locale, site, cancellationToken))
         {
-            var holders = (await second.HoldersAsync($"content.{entry.Subject.Type}.{operation}", site, locale, cancellationToken)).Select(user => user.Id).ToHashSet();
-            able.RemoveAll(user => !holders.Contains(user.Id));
+            HashSet<Guid> here = [.. able.Select(user => user.Id)];
+            foreach (var operation in LeavesFirst(entry) ? (string[])["read", "update"] : ["read"])
+            {
+                here.IntersectWith((await second.HoldersAsync($"content.{entry.Subject.Type}.{operation}", site, locale, cancellationToken)).Select(user => user.Id));
+            }
+
+            reached.UnionWith(here);
+            if (able.TrueForAll(user => reached.Contains(user.Id)))
+            {
+                break;
+            }
         }
 
-        return able;
+        return able.FindAll(user => reached.Contains(user.Id));
     }
+
+    // The directory counts a grant with a row rule, and which entries that lets through only a read as the user tells.
+    private async Task<bool> IsReachedAsync(DirectoryUser user, StagedEntry entry, SiteId site, CancellationToken cancellationToken) =>
+        await reader.AsUserAsync(user, entry.Subject, site, LeavesFirst(entry), cancellationToken) is not null;
+
+    // What a transition out of the first stage needs of the content permissions is the update too.
+    private static bool LeavesFirst(StagedEntry entry) => entry.Stage == entry.Workflow.First;
 
     // Who took the entry out of the first stage for the review it is in, or null when it is in none.
     private async Task<Guid?> SubmitterAsync(WorkflowSubject subject, Workflow workflow, CancellationToken cancellationToken)
