@@ -76,7 +76,8 @@ internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges chan
                 if (!string.Equals(before.SecurityStamp, user.SecurityStamp, StringComparison.Ordinal)
                     && await sessions.RevokeAllAsync(user.Id, cancellationToken) > 0)
                 {
-                    var reason = before.DeactivatedAt is null && user.DeactivatedAt is not null ? SessionEndReasons.Deactivated
+                    var reason = EndingSessions ? SessionEndReasons.Revoked
+                        : before.DeactivatedAt is null && user.DeactivatedAt is not null ? SessionEndReasons.Deactivated
                         : !string.Equals(before.PasswordHash, user.PasswordHash, StringComparison.Ordinal) ? SessionEndReasons.PasswordChanged
                         : logins.Exists(login => !login.Linked) ? SessionEndReasons.LoginRemoved
                         : SessionEndReasons.SecurityChanged;
@@ -340,6 +341,9 @@ internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges chan
     // Set by CmsUserManager while a password is checked: a check that rehashes the password saves it again, which changes
     // its hash and its security stamp like a new password would.
     internal bool Rehashing { get; set; }
+
+    // Set by CmsUserManager while the new security stamp of a save is the end of every session itself, and no other change.
+    internal bool EndingSessions { get; set; }
 
     // What an admin would call a change. The stamps, the normalized copies and the counters of failed sign-ins are not.
     private List<string> Changes(CmsUser before, CmsUser after)

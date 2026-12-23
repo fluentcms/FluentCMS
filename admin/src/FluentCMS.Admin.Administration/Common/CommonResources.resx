@@ -118,10 +118,10 @@
     <value>End the session?</value>
   </data>
   <data name="Common.Sessions.EndText" xml:space="preserve">
-    <value>The session of {0}, signed in {1}, ends at its next request. {2} signs in again to go on there.</value>
+    <value>The session of {0}, signed in {1}, ends at its next request. {2} can start a new one without a password in a browser that is still signed in.</value>
   </data>
   <data name="Common.Sessions.EndTextNoTime" xml:space="preserve">
-    <value>The session of {0} ends at its next request. {1} signs in again to go on there.</value>
+    <value>The session of {0} ends at its next request. {1} can start a new one without a password in a browser that is still signed in.</value>
   </data>
   <data name="Common.Sessions.EndConfirm" xml:space="preserve">
     <value>End the session</value>
@@ -139,10 +139,10 @@
     <value>End all sessions?</value>
   </data>
   <data name="Common.Sessions.EndAllText" xml:space="preserve">
-    <value>Every session of {0}, in every app, ends at its next request. {0} signs in again to go on there; the account stays active.</value>
+    <value>Every session of {0}, in every app, ends at its next request, and every browser is signed out. {0} signs in again to go on. The account and its password stay, but a password link mailed earlier no longer works.</value>
   </data>
   <data name="Common.Sessions.EndAllTextOwn" xml:space="preserve">
-    <value>Every other session of yours, in every app, ends at its next request. This sign-in stays.</value>
+    <value>Every other session of yours, in every app, ends at its next request. This sign-in stays. A browser where you are still signed in can start a new session without a password; change your password to end that too.</value>
   </data>
   <data name="Common.Sessions.EndAllConfirm" xml:space="preserve">
     <value>End all sessions</value>

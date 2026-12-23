@@ -4,6 +4,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.IntegrationTests.Identity;
+using FluentCMS.Core.Storage;
 using FluentCMS.Events;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -369,6 +370,51 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
         Details(ended.Details).GetValueOrDefault("session").ShouldBeNull();
 
         (await fixture.ManageAsync(HttpMethod.Delete, $"members/{Guid.NewGuid():D}/sessions")).Status.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // The browser's sign-in to the member pages ends with the sessions, and so does a reset link that was mailed. The end is
+    // the one row, with its own reason (#4231).
+    [Fact]
+    public async Task EndingEverySessionOfAMemberEndsItsBrowserSignInAndItsResetLink()
+    {
+        var member = await fixture.Host.CreateMemberAsync(password: Password, cancellationToken: Token);
+        using var browser = new HostedPagesBrowser(fixture.Host, "10.9.1.1");
+        await SignInAsync(browser);
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
+
+        await using (var scope = fixture.Host.Services.CreateAsyncScope())
+        {
+            var members = scope.ServiceProvider.GetRequiredService<MemberManager>();
+            var stored = (await members.FindByIdAsync(member.Id.ToString()))!;
+            var link = await members.GeneratePasswordResetTokenAsync(stored);
+            (await fixture.ManageAsync(HttpMethod.Delete, $"members/{member.Id:D}/sessions")).Status.ShouldBe(HttpStatusCode.NoContent);
+            (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
+
+            await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Entry(stored).ReloadAsync(Token);
+            (await members.ResetPasswordAsync(stored, link, MemberFixture.NewPassword)).Errors.ShouldHaveSingleItem().Code.ShouldBe("InvalidToken");
+        }
+
+        var ended = (await fixture.ActivityAsync("member.sessions_ended", member.Id.ToString("D"))).ShouldHaveSingleItem();
+        Details(ended.Details)["reason"].ShouldBe(SessionEndReasons.Revoked);
+
+        // With nothing live, a sign-in in a browser still ends, and writes no row.
+        await SignInAsync(browser);
+        (await fixture.ManageAsync(HttpMethod.Delete, $"members/{member.Id:D}/sessions")).Status.ShouldBe(HttpStatusCode.NoContent);
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
+        (await fixture.ActivityAsync("member.sessions_ended", member.Id.ToString("D"))).ShouldHaveSingleItem();
+
+        async Task SignInAsync(HostedPagesBrowser at)
+        {
+            using var response = await at.SubmitAsync("/account/members/login", MemberTokenTests.Credentials(member.Email, Password));
+            response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        }
+
+        static async Task<string> AuthorizeSilentlyAsync(HostedPagesBrowser at)
+        {
+            using var response = await at.GetAsync("/connect/authorize" + MemberPagesTests.AuthorizeRequest.Query(FluentCmsTestHost.OAuthMemberClientId, "openid") + "&prompt=none");
+            response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+            return response.Headers.Location!.OriginalString;
+        }
     }
 
     // The end of every session of a member is a row of the administrator with its reason only when a session was live

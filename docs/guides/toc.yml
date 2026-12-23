@@ -102,6 +102,8 @@
   items:
   - name: Change log
     href: ../../CHANGELOG.md
+  - name: 1.3.0
+    href: ../releases/1.3.0.md
   - name: 1.2.0
     href: ../releases/1.2.0.md
   - name: 1.1.0
