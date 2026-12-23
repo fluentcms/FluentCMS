@@ -16,9 +16,12 @@ internal sealed class SessionRowFailure(Func<Exception>? failure = null) : SaveC
 
     public int Failed => Volatile.Read(ref _failed);
 
+    // Lets every save through again.
+    public bool Over { get; set; }
+
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        if (eventData.Context!.ChangeTracker.Entries<OutboxMessage>().Any(entry => entry.State == EntityState.Added && Ended.Contains(entry.Entity.EventType)))
+        if (!Over && eventData.Context!.ChangeTracker.Entries<OutboxMessage>().Any(entry => entry.State == EntityState.Added && Ended.Contains(entry.Entity.EventType)))
         {
             Interlocked.Increment(ref _failed);
             throw failure?.Invoke() ?? new DbUpdateException("The save fails for the test.");

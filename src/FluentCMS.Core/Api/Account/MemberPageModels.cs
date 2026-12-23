@@ -467,7 +467,7 @@ public sealed class MemberLoginsModel : MemberPageModel
 
         try
         {
-            await Service<MemberExternalSignIn>().UnlinkAsync(member, provider ?? "", HttpContext.RequestAborted);
+            await Service<MemberExternalSignIn>().UnlinkAsync(member, provider ?? "");
         }
         catch (ValidationException exception)
         {

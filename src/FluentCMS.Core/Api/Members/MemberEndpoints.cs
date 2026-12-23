@@ -112,7 +112,7 @@ internal static class MemberEndpoints
         var next = body.String("newPassword", required: true);
         body.ThrowIfInvalid();
 
-        await account.ChangePasswordAsync(current!, next!, httpContext.RequestAborted);
+        await account.ChangePasswordAsync(current!, next!);
         return Results.NoContent();
     }
 
@@ -127,7 +127,7 @@ internal static class MemberEndpoints
     private static async Task<IResult> RemoveMyLoginAsync(string provider, HttpContext httpContext, [FromServices] MemberAccountService account)
     {
         ManagementQuery.Only(httpContext.Request);
-        await account.RemoveMyLoginAsync(provider, httpContext.RequestAborted);
+        await account.RemoveMyLoginAsync(provider);
         return Results.NoContent();
     }
 

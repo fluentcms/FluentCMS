@@ -135,7 +135,24 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
         return await UpdateSecurityStampAsync(user);
     }
 
-    // A new security stamp ends the member's codes and refresh tokens; MemberSessions ends its access tokens.
+    // A change that gives a new security stamp, which ends the member's cookie, codes and refresh tokens, and ends its
+    // sessions with their access tokens in the same transaction, under the reason (#4239).
+    public async Task<IdentityResult> EndingSessionsAsync(string reason, Func<Task<IdentityResult>> change)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(change);
+
+        MemberStore.EndingSessions = reason;
+        try
+        {
+            return await change();
+        }
+        finally
+        {
+            MemberStore.EndingSessions = null;
+        }
+    }
+
     public async Task<IdentityResult> DeactivateAsync(CmsMember user)
     {
         ThrowIfDisposed();
@@ -156,8 +173,8 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
         return result;
     }
 
-    // A new security stamp and nothing else, which ends the member's cookie, codes, refresh tokens and mailed links;
-    // MemberSessions ends its access tokens. A save that loses to another is made again on what is stored then (#4231).
+    // A new security stamp and nothing else, which ends the member's cookie, codes, refresh tokens and mailed links. A save
+    // that loses to another is made again on what is stored then (#4231).
     public async Task<IdentityResult> EndSignInsAsync(CmsMember user)
     {
         ThrowIfDisposed();
@@ -297,11 +314,21 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
             }
 
             // Identity's new security stamp, with no password to hash; the hash made once is set after it.
-            var result = await UpdatePasswordHash(user, null!, validatePassword: false);
-            if (result.Succeeded)
+            IdentityResult result;
+            try
             {
-                await MemberStore.SetPasswordHashAsync(user, hash, CancellationToken);
-                result = await UpdateUserAsync(user);
+                result = await UpdatePasswordHash(user, null!, validatePassword: false);
+                if (result.Succeeded)
+                {
+                    await MemberStore.SetPasswordHashAsync(user, hash, CancellationToken);
+                    result = await UpdateUserAsync(user);
+                }
+            }
+            catch
+            {
+                // The end of the sessions is part of the save, so where it fails the count is not started again either.
+                await MemberStore.GiveBackFailurePlaceAsync(user, place, reset: true, Options.Lockout, CancellationToken);
+                throw;
             }
 
             if (result.Succeeded)

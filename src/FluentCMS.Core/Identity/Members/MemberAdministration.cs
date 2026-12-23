@@ -102,8 +102,7 @@ internal sealed class MemberAdministration(
     {
         await RequireAsync(cancellationToken);
         var member = await FindAsync(id);
-        MemberViews.Check(await members.DeactivateAsync(member));
-        await sessions.RevokeAllAsync(member, SessionEndReasons.Deactivated, cancellationToken);
+        MemberViews.Check(await members.EndingSessionsAsync(SessionEndReasons.Deactivated, () => members.DeactivateAsync(member)));
         return await InfoAsync(member, cancellationToken);
     }
 
@@ -115,13 +114,11 @@ internal sealed class MemberAdministration(
         return await InfoAsync(member, cancellationToken);
     }
 
-    // The member goes first: from then on it gets no new token, and the tokens it has are ended next.
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await RequireAsync(cancellationToken);
         var member = await FindAsync(id);
         MemberViews.Check(await members.DeleteAsync(member));
-        await sessions.RevokeAllAsync(member, SessionEndReasons.Deleted, cancellationToken);
     }
 
     public async Task<IReadOnlyList<UserSession>> SessionsAsync(Guid id, CancellationToken cancellationToken)
@@ -147,8 +144,7 @@ internal sealed class MemberAdministration(
     {
         await RequireAsync(cancellationToken);
         var member = await FindAsync(id);
-        MemberViews.Check(await members.EndSignInsAsync(member));
-        await sessions.RevokeAllAsync(member, SessionEndReasons.Revoked, cancellationToken);
+        MemberViews.Check(await members.EndingSessionsAsync(SessionEndReasons.Revoked, () => members.EndSignInsAsync(member)));
     }
 
     public async Task<IReadOnlyList<MemberLogin>> LoginsAsync(Guid id, CancellationToken cancellationToken)
@@ -160,7 +156,7 @@ internal sealed class MemberAdministration(
     public async Task RemoveLoginAsync(Guid id, string provider, CancellationToken cancellationToken)
     {
         await RequireAsync(cancellationToken);
-        await logins.RemoveAsync(await FindAsync(id), provider, cancellationToken);
+        await logins.RemoveAsync(await FindAsync(id), provider);
     }
 
     public async Task<MemberInfo> AddToGroupAsync(Guid id, Guid groupId, CancellationToken cancellationToken)
