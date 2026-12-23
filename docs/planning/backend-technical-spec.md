@@ -16,7 +16,7 @@ How to read it: sections 1 to 3 set scope and architecture; sections 4 to 6 desc
 | Core engine: schema, storage, content service, versioning, publishing, localization, sites, identity, authorization, activity log, events, hooks, job runner, settings, plugin host | Admin halves of plugins (Razor Class Libraries, field editors, pages, widgets) |
 | Delivery API and Management API (REST), error model, OpenAPI document, caching, rate limiting, CORS | Admin distributions (`fluentcms-admin` template, static build) |
 | Authorization server (OpenIddict), including the server-rendered login, consent, two-factor, invitation and reset pages it needs | Preview iframe and `postMessage` protocol (the backend ships only preview keys and draft reads) |
-| First-party plugins, server side: media, webhooks, GraphQL, MCP, AI assist, multi-site, search | The frontend starter kit (Next.js) |
+| First-party plugins, server side: media, webhooks, GraphQL, MCP, AI assist, multi-site, search, workflows | The frontend starter kit (Next.js) |
 | Infrastructure: configuration, health, observability, multi-instance safety, export and import, startup diagnostics, reference host image | Documentation site, `llms.txt`, agent skills and repository instructions |
 | Tooling that targets the backend: CLI, `fluentcms` and `fluentcms-plugin` templates (server half), test host, source generator, analyzers | The full C# and TypeScript client packages and their publishing (M6 builds only what generated code needs; the rest is tracked with the frontend work) |
 

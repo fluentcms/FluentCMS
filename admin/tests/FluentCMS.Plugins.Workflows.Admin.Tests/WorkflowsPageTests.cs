@@ -92,6 +92,25 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
         page.FindAll("table").ShouldBeEmpty();
     }
 
+    // The reference host before an administrator turns its workflow on.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhileNoTypeUsesAWorkflowThePageSaysSoAndLeadsWhoMayToTheSettings(bool manages)
+    {
+        Server.Answers["GET workflows"] = _ => """{ "items": [] }""";
+        if (!manages)
+        {
+            Admin.Held.Remove("settings.workflows.manage");
+        }
+
+        var page = Render<WorkflowsPage>();
+
+        page.WaitForAssertion(() => page.Find("h2").TextContent.ShouldBe("There is nothing to review"));
+        page.FindAll("a[href='settings/workflows']").Count.ShouldBe(manages ? 1 : 0);
+        page.FindAll("table").ShouldBeEmpty();
+    }
+
     [Fact]
     public void ANotificationIsMarkedAsReadAlone()
     {

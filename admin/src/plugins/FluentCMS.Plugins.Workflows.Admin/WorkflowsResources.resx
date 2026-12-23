@@ -513,6 +513,15 @@
   <data name="Workflows.Queue.NoMatch" xml:space="preserve">
     <value>No entry matches these filters</value>
   </data>
+  <data name="Workflows.Queue.NotUsed" xml:space="preserve">
+    <value>There is nothing to review</value>
+  </data>
+  <data name="Workflows.Queue.NotUsedText" xml:space="preserve">
+    <value>None of the content types you can see in {0} uses a workflow, so no entry waits for a review. An administrator chooses the workflow of each type in the settings.</value>
+  </data>
+  <data name="Workflows.Queue.Choose" xml:space="preserve">
+    <value>Choose workflows</value>
+  </data>
   <data name="Workflows.Queue.NoStep" xml:space="preserve">
     <value>No step of a review is yours</value>
   </data>

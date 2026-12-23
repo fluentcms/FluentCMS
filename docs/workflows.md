@@ -23,7 +23,7 @@ public sealed class Article : ContentItem
 }
 ```
 
-A host whose articles need the approval of a second person:
+A host whose articles need the approval of a second person. It reads its database from the connection string `FluentCms`, such as `ConnectionStrings:FluentCms` set to `Data Source=fluentcms.db` in `appsettings.json`:
 
 ```csharp
 using FluentCMS.Core.DependencyInjection;
@@ -52,7 +52,7 @@ app.MapFluentCms();
 await app.RunAsync();
 ```
 
-In a project of `dotnet new fluentcms`, the call to `AddPlugin` goes into `CmsSetup.Configure`, beside the plugins that are there.
+In a project of `dotnet new fluentcms`, the call to `AddPlugin` goes into `CmsSetup.Configure`, beside the plugins that are there. Such a project has what this host leaves out, the admin and the commands that make its users among them.
 
 The plugin has tables of its own. On SQLite the host creates them at start. On PostgreSQL and SQL Server `fluentcms migrate` does, unless `FluentCms:Database:MigrateOnStartup` is on. An editor who creates an article and publishes it is now refused (the answer also has a `traceId`):
 
@@ -280,11 +280,11 @@ Content-Type: application/json
 
 From then on the entries of that type start at the first stage, and their next publish needs the review. Look at the pending schedules of the type first. One whose draft is not approved by its time fails, and the admin does not tell: the entry is not published, and the log of the host has event 9412. "No workflow" turns the review off again.
 
-Until a type of the site uses a workflow, the review queue tells everybody that no step of a review is theirs, a Super Admin included.
+Until a type of the site uses a workflow, the review queue says that there is nothing to review, with a button to these settings for whoever may change them.
 
 Under the settings, the page shows each workflow of the host with its stages, its steps and the permission of each.
 
-A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). The page says which type it is.
+A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). A name written over the API is not checked when it is saved. The page says which type it is.
 
 ### Give people their steps
 
@@ -397,7 +397,7 @@ An agent on the [MCP plugin](../src/plugins/FluentCMS.Plugins.Mcp/README.md) dra
 
 Both work with `expectedVersion`, as the endpoint does. On `FCMS1822`, `FCMS1823` or `FCMS1824` an agent calls `workflow_state` again.
 
-With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage by itself, and those who may take it further are notified. The history shows the client the agent used. It does not show the prompt, which the host never receives. An agent tells the reviewers something with the `comment` of `workflow_transition`. The person whose agent wrote the draft cannot approve it, since the agent counts as that person.
+With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage by itself, and those who may take it further are notified. The history shows the client the agent used. It does not show the prompt, which the host never receives. An agent that submits a draft itself, such as one a person saved, tells the reviewers something with the `comment` of `workflow_transition`; the move into this stage by itself has no comment. The person whose agent wrote the draft cannot approve it, since the agent counts as that person.
 
 `FluentCms:Mcp:ExposedTypes` limits the content tools of the MCP plugin, not these two: they reach every type with a workflow that the caller may read.
 
@@ -408,6 +408,6 @@ With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage
 - **`OnEdit` on a stage of the review.** With `OnEdit("review")`, a save of an entry in review keeps it there and starts no new round. Whoever submitted the version before may then approve the text that somebody else saved over it. Leave `OnEdit` at the first stage where that matters.
 - **Stages are not in transfer packages.** An imported entry keeps the states of its package and starts at the first stage. One exception: an entry that was purged while the plugin was disabled leaves its rows behind, and an import that creates it again under the same id finds them. It has its old stage back if the version of the draft is the same too.
 - **A crash right after a move can lose its event.** The move, its history and its notifications are written together. The event follows the commit, so a host that stops in between can leave no row in the activity log, no webhook and no email for that move.
-- **SQLite takes one writer at a time.** Reading the stage of an entry at the first stage asks for the write lock for a moment, to find out whether the caller may update the entry. On a busy SQLite database such a read can be told to try again (`FCMS2411`, 503).
+- **SQLite takes one writer at a time.** Reading the stage of an entry at the first stage asks for the write lock for a moment, to find out whether the caller may update the entry, unless their role may update every entry of the type. On a busy SQLite database such a read can be told to try again (`FCMS2411`, 503).
 - **Former workflows.** A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as `review`.
 - **What it does not have.** Approval by a group, an external check, a stage that waits for a time, due dates and roles as assignees are not in this version. Other kinds of tasks come later (row 6.13 of the [specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/06-publishing-workflow-versioning.md)).

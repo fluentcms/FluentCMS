@@ -761,8 +761,8 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(tiles.Locator(".fl-stat-tile__label")).ToHaveTextAsync([Ai("Ai.Usage.Calls"), Ai("Ai.Usage.PromptTokens"), Ai("Ai.Usage.CompletionTokens")]);
     }
 
-    // The queue has its tabs once a type of the site uses a workflow, as after WorkflowTests, and says that no step is the
-    // user's before that.
+    // The queue has its tabs once a type of the site uses a workflow, as after WorkflowTests, and says that nothing
+    // is reviewed before that.
     private async Task WorkflowsAsync(AdminTab tab)
     {
         var page = tab.Page;
@@ -770,7 +770,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, "workflows").AbsoluteUri);
         await Expect(page.Locator("main h1")).ToHaveTextAsync(Workflows("Workflows.Page.Heading"));
         await Expect(page.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = Workflows("Workflows.Page.Waiting"), Exact = true })
-            .Or(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Workflows("Workflows.Queue.NoStep"), Exact = true }))).ToBeVisibleAsync();
+            .Or(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Workflows("Workflows.Queue.NotUsed"), Exact = true }))).ToBeVisibleAsync();
 
         await page.GotoAsync(new Uri(Host.Admin, "settings/workflows").AbsoluteUri);
         await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Workflows("Workflows.Settings.Title"), Exact = true })).ToBeVisibleAsync();
