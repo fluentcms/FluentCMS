@@ -141,6 +141,7 @@
 </ul>
 <h2 id="fixes">Fixes</h2>
 <ul>
+<li>A change of a member that ends its sessions and that end are one transaction: &quot;End all sessions&quot;, deactivating or deleting the member, removing a login, and a reset or a change of its password. Where the second of the two failed, the change stayed without a <code>member.sessions_ended</code> row, and access tokens issued before it worked until they expired, except those of a member that was deactivated or deleted. Now the call fails as a whole and can be made again (<a href="https://github.com/fluentcms/FluentCMS/issues/4239">#4239</a>).</li>
 <li>The questions before ending one session or all of them say what ends and what stays: the sign-in of a browser, a mailed password link and the account (<a href="https://github.com/fluentcms/FluentCMS/issues/4231">#4231</a>).</li>
 <li>The image of the reference host and the Dockerfile of <code>dotnet new fluentcms</code> build on newer <code>dotnet/sdk</code> and <code>dotnet/aspnet</code> images of .NET 10 (<a href="https://github.com/fluentcms/FluentCMS/pull/4223">#4223</a>, <a href="https://github.com/fluentcms/FluentCMS/pull/4224">#4224</a>, <a href="https://github.com/fluentcms/FluentCMS/pull/4225">#4225</a>, <a href="https://github.com/fluentcms/FluentCMS/pull/4226">#4226</a>). A project made with an earlier template keeps the digests in its own Dockerfile until you move them.</li>
 </ul>
