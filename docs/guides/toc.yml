@@ -68,6 +68,8 @@
       href: ../../src/plugins/FluentCMS.Plugins.MultiSite/README.md
     - name: Search
       href: ../../src/plugins/FluentCMS.Plugins.Search/README.md
+    - name: Workflows
+      href: ../../src/plugins/FluentCMS.Plugins.Workflows/README.md
 - name: Editors
   href: ../editors.md
 - name: Administrators

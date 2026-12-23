@@ -33,6 +33,7 @@ public class LayeringRulesTests
     private const string WebhooksPlugin = "FluentCMS.Plugins.Webhooks";
     private const string AiAssistPlugin = "FluentCMS.Plugins.AiAssist";
     private const string SearchPlugin = "FluentCMS.Plugins.Search";
+    private const string WorkflowsPlugin = "FluentCMS.Plugins.Workflows";
 
     private static readonly string[] McpSiteData = ["McpModel", "McpInstructions", "McpStoredPrompts", "McpInstructionService", "McpPromptService"];
 
@@ -322,6 +323,29 @@ public class LayeringRulesTests
             .Check(everything.Value);
         ServiceCalls.In(SearchPlugin).ShouldBe(
             ["FluentCMS.Content.IContentService.GetAsync", "FluentCMS.Content.IContentService.QueryAsync"],
+            ignoreOrder: true);
+    }
+
+    // ADR 0014: the workflows plugin gates a publish through the contract of the SDK, and reads entries as the caller. The one
+    // write it names is asked with a version no entry has, to learn whether the caller may write.
+    [Fact]
+    public void TheWorkflowsPluginReferencesTheSdkAndThePluginAbstractionsOnly()
+    {
+        var workflows = ProjectFile.SourceProjects.Single(project => project.Name == WorkflowsPlugin);
+
+        workflows.ProjectReferences.ShouldBe([Sdk, PluginAbstractions], ignoreOrder: true);
+        workflows.PackageReferences.Where(package => !package.DevelopmentOnly).ShouldBeEmpty();
+        Types().That().ResideInNamespaceOrBelow(WorkflowsPlugin)
+            .Should().NotDependOnAnyTypesThat().ResideInNamespaceOrBelow("FluentCMS.Core")
+            .AndShould().NotDependOnAnyTypesThat().HaveName("CmsDbContext")
+            .Check(everything.Value);
+        ServiceCalls.In(WorkflowsPlugin).ShouldBe(
+            [
+                "FluentCMS.Content.IContentService.DiffAsync",
+                "FluentCMS.Content.IContentService.GetAsync",
+                "FluentCMS.Content.IContentService.GetVersionsAsync",
+                "FluentCMS.Content.IContentService.RestoreVersionAsync",
+            ],
             ignoreOrder: true);
     }
 

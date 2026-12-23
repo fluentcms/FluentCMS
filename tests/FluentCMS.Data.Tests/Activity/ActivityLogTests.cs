@@ -99,9 +99,10 @@ public sealed class ActivityLogTests
     [Fact]
     public void EveryEventOfTheCatalogueHasASampleHere()
     {
-        // The media plugin logs its own events, and its tests cover them.
+        // The media and workflows plugins log their own events, and their tests cover them.
         var catalogue = typeof(CmsEvent).Assembly.GetTypes()
-            .Where(type => !type.IsAbstract && type.IsAssignableTo(typeof(CmsEvent)) && !type.IsAssignableTo(typeof(MediaAssetEvent)));
+            .Where(type => !type.IsAbstract && type.IsAssignableTo(typeof(CmsEvent)) && !type.IsAssignableTo(typeof(MediaAssetEvent))
+                && type != typeof(EntryStageChangedEvent) && type != typeof(EntryAssignedEvent));
 
         catalogue.ShouldBe(Samples.Select(sample => sample.GetType()), ignoreOrder: true);
     }

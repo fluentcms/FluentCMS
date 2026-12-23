@@ -1,0 +1,194 @@
+using FluentCMS.Content;
+using FluentCMS.Sites;
+using Microsoft.EntityFrameworkCore;
+
+namespace FluentCMS.Plugins.Workflows;
+
+// A document in a locale, which is what has a stage. Site is null for a global type.
+internal sealed record WorkflowSubject(string Type, Guid Id, string Locale, SiteId? Site);
+
+// A move of a subject to a stage at a version of its draft. By is null where the plugin moves it as nobody.
+internal sealed record WorkflowMoveRequest(WorkflowSubject Subject, Workflow Workflow, Stage From, Stage To, int Version, Transition? Transition, OperationContext Operation, Principal By, string? Comment);
+
+// The rows of the plugin. A move writes the state against the revision that was read, so of two at once one alone is written,
+// on every provider: the other finds the row changed, or for the first move of an entry the key taken.
+internal sealed class WorkflowStore(PluginDbContext<WorkflowsPlugin> database, TimeProvider time)
+{
+    public Task<WorkflowState?> FindAsync(Guid id, string locale, CancellationToken cancellationToken) =>
+        database.Set<WorkflowState>().AsNoTracking().FirstOrDefaultAsync(state => state.DocumentId == id && state.Locale == locale, cancellationToken);
+
+    public Task<List<WorkflowTask>> TasksAsync(Guid id, string locale, CancellationToken cancellationToken) =>
+        database.Set<WorkflowTask>().AsNoTracking().Where(task => task.DocumentId == id && task.Locale == locale).OrderBy(task => task.Task).ToListAsync(cancellationToken);
+
+    // The newest first.
+    public Task<List<WorkflowMove>> HistoryAsync(Guid id, string locale, int limit, CancellationToken cancellationToken) =>
+        database.Set<WorkflowMove>().AsNoTracking()
+            .Where(move => move.DocumentId == id && move.Locale == locale)
+            .OrderByDescending(move => move.OccurredAt).ThenByDescending(move => move.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+    public Task<List<WorkflowMove>> MovesAtAsync(Guid id, string locale, string workflow, int version, CancellationToken cancellationToken) =>
+        database.Set<WorkflowMove>().AsNoTracking()
+            .Where(move => move.DocumentId == id && move.Locale == locale && move.Workflow == workflow && move.Version == version)
+            .ToListAsync(cancellationToken);
+
+    // False when another write of the state came first, and then nothing is written. verify runs inside the transaction and
+    // before its first row, and throws to call the move off: the entry may have been saved, or purged with its rows, since it
+    // was read. The site is held to the commit, so that its deletion waits and takes these rows along.
+    public async Task<bool> TryMoveAsync(WorkflowState? read, WorkflowMoveRequest move, Func<CancellationToken, Task>? verify, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        database.ChangeTracker.Clear();
+        try
+        {
+            await using var transaction = await database.BeginWriteAsync(cancellationToken);
+            if (move.Subject.Site is { } site)
+            {
+                await database.HoldSiteAsync(site, cancellationToken);
+            }
+
+            if (verify is not null)
+            {
+                await verify(cancellationToken);
+            }
+
+            WriteState(read, move, now);
+            await database.SaveChangesAsync(cancellationToken);
+
+            var (id, locale) = (move.Subject.Id, move.Subject.Locale);
+            await database.Set<WorkflowTask>().Where(task => task.DocumentId == id && task.Locale == locale).ExecuteDeleteAsync(cancellationToken);
+            if (move.Workflow.HasWayOut(move.To))
+            {
+                database.Add(new WorkflowTask { DocumentId = id, Locale = locale, Task = WorkflowTasks.Approval, Type = WorkflowTasks.Approval, Status = WorkflowTasks.Open, UpdatedAt = now });
+            }
+
+            if (move.From != move.To)
+            {
+                database.Add(History(move, now));
+            }
+
+            await database.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(CancellationToken.None);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+        catch (DbUpdateException)
+        {
+            database.ChangeTracker.Clear();
+            if (read is null && await FindAsync(move.Subject.Id, move.Subject.Locale, cancellationToken) is not null)
+            {
+                return false;
+            }
+
+            throw;
+        }
+        finally
+        {
+            database.ChangeTracker.Clear();
+        }
+    }
+
+    // A purge deletes the entry in every locale.
+    public Task RemoveEntryAsync(Guid id, CancellationToken cancellationToken) => InWriteAsync(
+        async () =>
+        {
+            await database.Set<WorkflowState>().Where(state => state.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
+            await database.Set<WorkflowTask>().Where(task => task.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
+            await database.Set<WorkflowMove>().Where(move => move.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
+            return true;
+        },
+        cancellationToken);
+
+    public Task<int> RemoveSiteAsync(Guid site, CancellationToken cancellationToken) => InWriteAsync(
+        async () =>
+        {
+            var removed = await RemoveStatesAsync(database.Set<WorkflowState>().Where(state => state.SiteId == site), cancellationToken);
+            return removed + await database.Set<WorkflowMove>().Where(move => move.SiteId == site).ExecuteDeleteAsync(cancellationToken);
+        },
+        cancellationToken);
+
+    // Which workflow the states of each type name in each site.
+    public async Task<List<(Guid? Site, string Type, string Workflow)>> AttachedAsync(CancellationToken cancellationToken)
+    {
+        var rows = await database.Set<WorkflowState>().AsNoTracking()
+            .Select(state => new { state.SiteId, state.Type, state.Workflow })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(row => (row.SiteId, row.Type, row.Workflow))];
+    }
+
+    // The states that entries of the type entered before a moment. The history of the entries stays.
+    public Task<int> RemoveAttachedAsync(Guid? site, string type, string workflow, DateTimeOffset before, CancellationToken cancellationToken) => InWriteAsync(
+        () => RemoveStatesAsync(
+            database.Set<WorkflowState>().Where(state => state.SiteId == site && state.Type == type && state.Workflow == workflow && state.EnteredAt < before),
+            cancellationToken),
+        cancellationToken);
+
+    private async Task<int> RemoveStatesAsync(IQueryable<WorkflowState> states, CancellationToken cancellationToken)
+    {
+        await database.Set<WorkflowTask>()
+            .Where(task => states.Any(state => state.DocumentId == task.DocumentId && state.Locale == task.Locale))
+            .ExecuteDeleteAsync(cancellationToken);
+        return await states.ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private async Task<T> InWriteAsync<T>(Func<Task<T>> write, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
+        var result = await write();
+        await transaction.CommitAsync(CancellationToken.None);
+        return result;
+    }
+
+    private void WriteState(WorkflowState? read, WorkflowMoveRequest move, DateTimeOffset now)
+    {
+        var state = new WorkflowState { DocumentId = move.Subject.Id, Locale = move.Subject.Locale, Revision = read?.Revision ?? 0 };
+        if (read is null)
+        {
+            database.Add(state);
+        }
+        else
+        {
+            database.Attach(state);
+            database.Entry(state).State = EntityState.Modified;
+        }
+
+        state.SiteId = move.Subject.Site?.Value;
+        state.Type = move.Subject.Type;
+        state.Workflow = move.Workflow.Name;
+        state.Stage = move.To.Name;
+        state.Version = move.Version;
+        state.EnteredAt = now;
+        state.EnteredByKind = move.By.Kind;
+        state.EnteredById = move.By.Id;
+        state.EnteredByName = Cut(move.By.Name, WorkflowModel.ActorNameMaxLength)!;
+        state.Revision++;
+    }
+
+    private static WorkflowMove History(WorkflowMoveRequest move, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        DocumentId = move.Subject.Id,
+        Locale = move.Subject.Locale,
+        SiteId = move.Subject.Site?.Value,
+        Workflow = move.Workflow.Name,
+        Transition = move.Transition?.Name,
+        FromStage = move.From.Name,
+        ToStage = move.To.Name,
+        Version = move.Version,
+        ActorKind = move.By.Kind,
+        ActorId = move.By.Id,
+        ActorName = Cut(move.By.Name, WorkflowModel.ActorNameMaxLength)!,
+        Origin = move.Operation.Origin,
+        ClientId = Cut(move.Operation.ClientId, WorkflowModel.ClientIdMaxLength),
+        Comment = move.Comment,
+        OccurredAt = now,
+    };
+
+    // Never between the two halves of a character, which PostgreSQL would refuse.
+    private static string? Cut(string? text, int length) => text is null || text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
+}

@@ -12,12 +12,33 @@ FluentCMS.Authorization.DirectoryUser.Id.init -> void
 FluentCMS.Authorization.IUserDirectory
 FluentCMS.Authorization.IUserDirectory.FindAsync(System.Collections.Generic.IEnumerable<System.Guid>! ids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
 FluentCMS.Authorization.IUserDirectory.HoldersAsync(string! permission, FluentCMS.Sites.SiteId? site, string? locale, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Authorization.DirectoryUser!>!>
+FluentCMS.Authorization.IUserDirectory.KeyMakersAsync(System.Collections.Generic.IEnumerable<System.Guid>! keyIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyDictionary<System.Guid, System.Guid>!>
 FluentCMS.Content.BulkRequest.BypassGate.get -> bool
 FluentCMS.Content.BulkRequest.BypassGate.init -> void
 FluentCMS.Content.IContentService.PublishAsync(string! type, System.Guid id, FluentCMS.Publishing.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.PublishResult<FluentCMS.Content.ContentDocument!>!>!
 FluentCMS.Content.IContentService<T>.PublishAsync(System.Guid id, FluentCMS.Publishing.PublishOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.PublishResult<T!>!>!
+FluentCMS.Events.EntryAssignedEvent
+FluentCMS.Events.EntryAssignedEvent.AssigneeIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+FluentCMS.Events.EntryAssignedEvent.AssigneeIds.init -> void
+FluentCMS.Events.EntryAssignedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version, out string! Workflow, out System.Collections.Generic.IReadOnlyList<System.Guid>! AssigneeIds) -> void
+FluentCMS.Events.EntryAssignedEvent.EntryAssignedEvent(string! Type, System.Guid EntryId, string! Locale, int Version, string! Workflow, System.Collections.Generic.IReadOnlyList<System.Guid>! AssigneeIds) -> void
+FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryAssignedEvent? other) -> bool
+FluentCMS.Events.EntryAssignedEvent.Workflow.get -> string!
+FluentCMS.Events.EntryAssignedEvent.Workflow.init -> void
 FluentCMS.Events.EntryPublishedEvent.GateBypassed.get -> bool
 FluentCMS.Events.EntryPublishedEvent.GateBypassed.init -> void
+FluentCMS.Events.EntryStageChangedEvent
+FluentCMS.Events.EntryStageChangedEvent.Deconstruct(out string! Type, out System.Guid EntryId, out string! Locale, out int Version, out string! Workflow, out string? Transition, out string! FromStage, out string! ToStage) -> void
+FluentCMS.Events.EntryStageChangedEvent.EntryStageChangedEvent(string! Type, System.Guid EntryId, string! Locale, int Version, string! Workflow, string? Transition, string! FromStage, string! ToStage) -> void
+FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryStageChangedEvent? other) -> bool
+FluentCMS.Events.EntryStageChangedEvent.FromStage.get -> string!
+FluentCMS.Events.EntryStageChangedEvent.FromStage.init -> void
+FluentCMS.Events.EntryStageChangedEvent.ToStage.get -> string!
+FluentCMS.Events.EntryStageChangedEvent.ToStage.init -> void
+FluentCMS.Events.EntryStageChangedEvent.Transition.get -> string?
+FluentCMS.Events.EntryStageChangedEvent.Transition.init -> void
+FluentCMS.Events.EntryStageChangedEvent.Workflow.get -> string!
+FluentCMS.Events.EntryStageChangedEvent.Workflow.init -> void
 FluentCMS.Publishing.IPublishGate
 FluentCMS.Publishing.IPublishGate.CheckAsync(FluentCMS.Publishing.PublishGateContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<FluentCMS.Publishing.PublishGateResult!>
 FluentCMS.Publishing.PublishGateClosedException
@@ -69,6 +90,14 @@ FluentCMS.Publishing.ScheduleRequest.BypassGate.init -> void
 override FluentCMS.Authorization.DirectoryUser.Equals(object? obj) -> bool
 override FluentCMS.Authorization.DirectoryUser.GetHashCode() -> int
 override FluentCMS.Authorization.DirectoryUser.ToString() -> string!
+override FluentCMS.Events.EntryAssignedEvent.<Clone>$() -> FluentCMS.Events.EntryAssignedEvent!
+override FluentCMS.Events.EntryAssignedEvent.Equals(object? obj) -> bool
+override FluentCMS.Events.EntryAssignedEvent.GetHashCode() -> int
+override FluentCMS.Events.EntryAssignedEvent.ToString() -> string!
+override FluentCMS.Events.EntryStageChangedEvent.<Clone>$() -> FluentCMS.Events.EntryStageChangedEvent!
+override FluentCMS.Events.EntryStageChangedEvent.Equals(object? obj) -> bool
+override FluentCMS.Events.EntryStageChangedEvent.GetHashCode() -> int
+override FluentCMS.Events.EntryStageChangedEvent.ToString() -> string!
 override FluentCMS.Publishing.PublishGateContext.Equals(object? obj) -> bool
 override FluentCMS.Publishing.PublishGateContext.GetHashCode() -> int
 override FluentCMS.Publishing.PublishGateContext.ToString() -> string!
@@ -78,8 +107,14 @@ override FluentCMS.Publishing.PublishGateResult.ToString() -> string!
 override FluentCMS.Publishing.PublishOptions.Equals(object? obj) -> bool
 override FluentCMS.Publishing.PublishOptions.GetHashCode() -> int
 override FluentCMS.Publishing.PublishOptions.ToString() -> string!
+override sealed FluentCMS.Events.EntryAssignedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
+override sealed FluentCMS.Events.EntryStageChangedEvent.Equals(FluentCMS.Events.EntryEvent? other) -> bool
 static FluentCMS.Authorization.DirectoryUser.operator !=(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
 static FluentCMS.Authorization.DirectoryUser.operator ==(FluentCMS.Authorization.DirectoryUser? left, FluentCMS.Authorization.DirectoryUser? right) -> bool
+static FluentCMS.Events.EntryAssignedEvent.operator !=(FluentCMS.Events.EntryAssignedEvent? left, FluentCMS.Events.EntryAssignedEvent? right) -> bool
+static FluentCMS.Events.EntryAssignedEvent.operator ==(FluentCMS.Events.EntryAssignedEvent? left, FluentCMS.Events.EntryAssignedEvent? right) -> bool
+static FluentCMS.Events.EntryStageChangedEvent.operator !=(FluentCMS.Events.EntryStageChangedEvent? left, FluentCMS.Events.EntryStageChangedEvent? right) -> bool
+static FluentCMS.Events.EntryStageChangedEvent.operator ==(FluentCMS.Events.EntryStageChangedEvent? left, FluentCMS.Events.EntryStageChangedEvent? right) -> bool
 static FluentCMS.Publishing.PublishGateContext.operator !=(FluentCMS.Publishing.PublishGateContext? left, FluentCMS.Publishing.PublishGateContext? right) -> bool
 static FluentCMS.Publishing.PublishGateContext.operator ==(FluentCMS.Publishing.PublishGateContext? left, FluentCMS.Publishing.PublishGateContext? right) -> bool
 static FluentCMS.Publishing.PublishGateResult.Closed(string! code, string! message, string? bypassPermission = null) -> FluentCMS.Publishing.PublishGateResult!

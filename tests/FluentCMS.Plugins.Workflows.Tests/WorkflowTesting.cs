@@ -1,0 +1,223 @@
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Events;
+using FluentCMS.Core.Identity.ApiKeys;
+using FluentCMS.Core.Jobs;
+using FluentCMS.Core.Plugins;
+using FluentCMS.Core.Sites;
+using FluentCMS.Core.Storage;
+using FluentCMS.Settings;
+using FluentCMS.Sites;
+using FluentCMS.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Xunit;
+using Role = FluentCMS.Core.Storage.Entities.Role;
+using RoleGrant = FluentCMS.Core.Storage.Entities.RoleGrant;
+
+namespace FluentCMS.Plugins.Workflows.Tests;
+
+// A host with the workflow of ADR 0014 on articles, pages and terms, and a second one that no type uses until a setting says
+// so. Its job runner has no workers, so what the outbox delivers is delivered when a test says so.
+public sealed class WorkflowHost : IAsyncDisposable
+{
+    public const string PopularRule = "popular";
+
+    public WorkflowHost(Action<WorkflowsPlugin>? define = null)
+    {
+        Host = new FluentCmsTestHost()
+            .WithContentTypes(typeof(Article), typeof(Page), typeof(Term), typeof(Note))
+            .Configure(cms =>
+            {
+                cms.Jobs.Options.MaintenanceInterval = TimeSpan.FromDays(1);
+                cms.Jobs.Options.Queues[JobRunnerOptions.DefaultQueue] = 0;
+                cms.Jobs.Options.Queues[OutboxDrainJob.Queue] = 0;
+                cms.Authorization.AddRowRule<Article>(PopularRule, _ => article => article.Views >= 5);
+                cms.AddPlugin<WorkflowsPlugin>(define ?? Define);
+            });
+    }
+
+    public FluentCmsTestHost Host { get; }
+
+    public IServiceProvider Services => Host.Services;
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public static void Define(WorkflowsPlugin workflows) => workflows
+        .Add("editorial", "Editorial review", workflow => workflow
+            .Stage("draft", "Draft")
+            .Stage("review", "In review", stage => stage.FormerNames("in-review"))
+            .Stage("approved", "Approved", stage => stage.RequiredForPublish())
+            .Transition("submit", "draft", "review", transition => transition.ForAuthors().AllowAgents())
+            .Transition("approve", "review", "approved")
+            .Transition("reject", "review", "draft", transition => transition.CommentRequired())
+            .Transition("reopen", "approved", "review")
+            .ForTypes("article", "page", "term"))
+        .Add("legal", "Legal review", workflow => workflow
+            .Stage("open", "Open")
+            .Stage("cleared", "Cleared", stage => stage.RequiredForPublish())
+            .Transition("clear", "open", "cleared", transition => transition.FourEyes(false)));
+
+    public async Task<TestActor> UserAsync(string role) => Host.As(await Host.CreateUserAsync(role, cancellationToken: Token));
+
+    // A user whose one role holds these permissions, each with its constraints.
+    public async Task<TestActor> UserAsync(params (string Permission, PermissionConstraints? Constraints)[] grants)
+    {
+        var role = new Role { Id = Guid.CreateVersion7(), Name = $"role-{Guid.NewGuid():N}" };
+        await using (var scope = Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
+            context.Add(role);
+            context.AddRange(grants.Select(grant => new RoleGrant { Id = Guid.CreateVersion7(), RoleId = role.Id, Permission = grant.Permission, Constraints = grant.Constraints?.ToJson() }));
+            await context.SaveChangesAsync(Token);
+        }
+
+        return await UserAsync(role.Name);
+    }
+
+    // A Management key of Super Admin that the actor makes, as the admin's page of keys does for its user.
+    public async Task<TestActor> KeyOfAsync(TestActor maker)
+    {
+        var id = await maker.RunAsync<ApiKeyService, Guid>(async keys => (await keys.CreateAsync(new ApiKeyRequest($"key-{Guid.NewGuid():N}", Core.Identity.ApiKeys.ApiKeyClass.Management, BuiltInRoles.SuperAdmin), Token)).Key.Id);
+        await using var scope = Services.CreateAsyncScope();
+        var principal = (await scope.ServiceProvider.GetRequiredService<ApiKeyPrincipals>().CurrentAsync(id, Token)).ShouldNotBeNull();
+        return Host.As(new TestApiKey(id, "key", Testing.ApiKeyClass.Management, BuiltInRoles.SuperAdminName, BuiltInRoles.SuperAdmin, "", principal));
+    }
+
+    public async Task<HttpClient> ClientAsync(string role = BuiltInRoles.SuperAdminName, Testing.ApiKeyClass keyClass = Testing.ApiKeyClass.Management) =>
+        Host.AsKey(await Host.CreateApiKeyAsync(keyClass, role, cancellationToken: Token));
+
+    public async Task<SiteId> SiteAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return new SiteId((await scope.ServiceProvider.GetRequiredService<SiteManager>().CreateAsync("Docs", $"docs-{Guid.NewGuid():N}", "en", Token)).Id);
+    }
+
+    public async Task AddLocaleAsync(string locale)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SiteManager>().EnsureLocaleAsync(DefaultSite.Id, locale, Token);
+    }
+
+    public async Task SetEnabledAsync(bool enabled) =>
+        await AsSystemAsync<PluginAdministration>(plugins => plugins.SetEnabledAsync(WorkflowsPlugin.Name, DefaultSite.Id, enabled, Token));
+
+    // Null for the instance default.
+    public async Task AttachAsync(SiteId? site, params (string Type, string Workflow)[] types)
+    {
+        Host.Time.Advance(TimeSpan.FromSeconds(1));
+        var value = new WorkflowsSettings { Types = types.ToDictionary(item => item.Type, item => item.Workflow) };
+        await AsSystemAsync<ISettings<WorkflowsSettings>>(async settings =>
+        {
+            if (site is { } one)
+            {
+                await settings.SetAsync(one, value, Token);
+            }
+            else
+            {
+                await settings.SetDefaultAsync(value, Token);
+            }
+        });
+    }
+
+    public async Task PumpAsync()
+    {
+        while (await Services.GetRequiredService<OutboxDrainer>().DrainAsync(Token) > 0)
+        {
+        }
+    }
+
+    public async Task AsSystemAsync<TService>(Func<TService, Task> work)
+        where TService : notnull
+    {
+        await using var scope = Services.CreateAsyncScope();
+        using var system = SystemOperation.Begin(scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>(), scope.ServiceProvider.GetRequiredService<TimeProvider>(), Origin.Seed, new SiteId(DefaultSite.Id));
+        await work(scope.ServiceProvider.GetRequiredService<TService>());
+    }
+
+    internal async Task<T> ReadAsync<T>(Func<PluginDbContext<WorkflowsPlugin>, Task<T>> read)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await read(scope.ServiceProvider.GetRequiredService<PluginDbContext<WorkflowsPlugin>>());
+    }
+
+    internal Task<WorkflowState?> StateAsync(Guid id, string locale = "en") =>
+        ReadAsync(database => database.Set<WorkflowState>().AsNoTracking().FirstOrDefaultAsync(state => state.DocumentId == id && state.Locale == locale, Token));
+
+    internal Task<(int States, int Tasks, int Moves)> RowsAsync(Guid id) => ReadAsync(async database => (
+        await database.Set<WorkflowState>().CountAsync(row => row.DocumentId == id, Token),
+        await database.Set<WorkflowTask>().CountAsync(row => row.DocumentId == id, Token),
+        await database.Set<WorkflowMove>().CountAsync(row => row.DocumentId == id, Token)));
+
+    // What a deployment that renamed or removed a stage finds.
+    internal Task<int> RenameStoredStageAsync(Guid id, string stage) =>
+        ReadAsync(database => database.Set<WorkflowState>().Where(state => state.DocumentId == id).ExecuteUpdateAsync(state => state.SetProperty(row => row.Stage, stage), Token));
+
+    // The rows of the activity log of an action, the oldest first.
+    internal async Task<List<Core.Storage.Entities.ActivityRow>> ActivityAsync(string action)
+    {
+        await PumpAsync();
+        await using var scope = Services.CreateAsyncScope();
+        return [.. (await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<Core.Storage.Entities.ActivityRow>().AsNoTracking().Where(row => row.Action == action).ToListAsync(Token)).OrderBy(row => row.OccurredAt)];
+    }
+
+    public ValueTask DisposeAsync() => Host.DisposeAsync();
+}
+
+internal static class WorkflowTesting
+{
+    public const string Api = "/api/management/v1/workflows";
+
+    public static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public static async Task<Guid> CreateAsync(this TestActor actor, string type = "article", string title = "One", int? views = null)
+    {
+        ContentDocument entry = new() { [type == "term" ? "name" : "title"] = title };
+        if (views is not null)
+        {
+            entry["views"] = views;
+        }
+
+        return (Guid)(await actor.Content().CreateAsync(type, entry, Token))["id"]!;
+    }
+
+    public static async Task<int> EditAsync(this TestActor actor, Guid id, int version, string title, string type = "article") =>
+        (await actor.Content().PatchAsync(type, id, new ContentDocument { ["title"] = title }, version, Token)).Get<int>("version");
+
+    public static Task<EntryWorkflow> WorkflowAsync(this TestActor actor, Guid id, string type = "article", string? locale = null) =>
+        actor.RunAsync<IWorkflowService, EntryWorkflow>(workflows => workflows.GetAsync(type, id, locale, Token));
+
+    public static async Task AddFrenchAsync(this TestActor actor, Guid id) =>
+        await actor.In("fr").Content().PatchAsync("article", id, new ContentDocument { ["title"] = "Un" }, 0, Token);
+
+    // For the version of the draft as it is when none is given.
+    public static async Task<EntryWorkflow> TakeAsync(this TestActor actor, WorkflowHost host, Guid id, string transition, int? version = null, string? comment = null, string type = "article", string? locale = null)
+    {
+        host.Host.Time.Advance(TimeSpan.FromSeconds(1));
+        var expected = version ?? (await actor.WorkflowAsync(id, type, locale)).Version;
+        return await actor.RunAsync<IWorkflowService, EntryWorkflow>(workflows => workflows.TransitionAsync(type, id, transition, new WorkflowTransitionRequest(expected, comment), locale, Token));
+    }
+
+    public static async Task PublishAsync(this TestActor actor, Guid id, string type = "article", string? locale = null) =>
+        await actor.Content().PublishAsync(type, id, new LocaleWriteOptions { Locale = locale }, Token);
+
+    public static async Task<string> RefusedAsync(Func<Task> call) => (await Should.ThrowAsync<PluginException>(call)).Code;
+
+    public static async Task<string> InvalidAsync(Func<Task> call) => (await Should.ThrowAsync<ValidationException>(call)).Errors.ShouldHaveSingleItem().Code;
+
+    // The gate of the plugin, which core names beside its own code.
+    public static async Task<string> GateAsync(Func<Task> publish) => (await Should.ThrowAsync<Publishing.PublishGateClosedException>(publish)).GateCode;
+
+    public static async Task<JsonNode> JsonAsync(HttpResponseMessage response, System.Net.HttpStatusCode expected)
+    {
+        var text = await response.Content.ReadAsStringAsync(Token);
+        response.StatusCode.ShouldBe(expected, text);
+        return JsonNode.Parse(text)!;
+    }
+
+    public static Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path, object? body = null) =>
+        client.SendAsync(new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) }, Token);
+}

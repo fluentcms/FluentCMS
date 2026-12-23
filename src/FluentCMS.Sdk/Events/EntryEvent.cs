@@ -83,3 +83,29 @@ public sealed record EntryScheduledEvent(string Type, Guid EntryId, string Local
 /// <param name="Version">The version the schedule was for.</param>
 /// <param name="Action"><c>publish</c> or <c>unpublish</c>.</param>
 public sealed record EntryScheduleCancelledEvent(string Type, Guid EntryId, string Locale, int Version, string Action) : EntryEvent(Type, EntryId, Locale, Version);
+
+/// <summary>
+/// A locale of an entry entered another stage of its workflow, by a transition or because the plugin moved it. It never
+/// carries the comment of the transition.
+/// </summary>
+/// <param name="Type">The name of the content type.</param>
+/// <param name="EntryId">The id of the entry.</param>
+/// <param name="Locale">The locale that moved, or an empty text for a type that is not localized.</param>
+/// <param name="Version">The version of the draft that is at the new stage.</param>
+/// <param name="Workflow">The name of the workflow.</param>
+/// <param name="Transition">
+/// The name of the transition that was taken, or <see langword="null"/> when none was: the draft changed after it entered
+/// the stage, or the workflow no longer has the stage it was at.
+/// </param>
+/// <param name="FromStage">The name of the stage it left.</param>
+/// <param name="ToStage">The name of the stage it entered.</param>
+public sealed record EntryStageChangedEvent(string Type, Guid EntryId, string Locale, int Version, string Workflow, string? Transition, string FromStage, string ToStage) : EntryEvent(Type, EntryId, Locale, Version);
+
+/// <summary>The users an entry is assigned to in its workflow were changed. It carries their ids, and no name or email address.</summary>
+/// <param name="Type">The name of the content type.</param>
+/// <param name="EntryId">The id of the entry.</param>
+/// <param name="Locale">The locale that was assigned, or an empty text for a type that is not localized.</param>
+/// <param name="Version">The version of the draft.</param>
+/// <param name="Workflow">The name of the workflow.</param>
+/// <param name="AssigneeIds">The ids of the admin users it is assigned to now. Empty when it is assigned to no one.</param>
+public sealed record EntryAssignedEvent(string Type, Guid EntryId, string Locale, int Version, string Workflow, IReadOnlyList<Guid> AssigneeIds) : EntryEvent(Type, EntryId, Locale, Version);

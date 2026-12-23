@@ -11,6 +11,7 @@ using FluentCMS.Plugins.Media;
 using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Plugins.Search;
 using FluentCMS.Plugins.Webhooks;
+using FluentCMS.Plugins.Workflows;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +46,7 @@ public sealed class DeletedSitePluginTests : IDisposable
                 cms.AddPlugin<MediaPlugin>();
                 cms.AddPlugin<SearchPlugin>();
                 cms.AddPlugin<MultiSitePlugin>();
+                cms.AddPlugin<WorkflowsPlugin>();
             });
     }
 
@@ -111,6 +113,11 @@ public sealed class DeletedSitePluginTests : IDisposable
 
         var multiSite = services.GetRequiredService<PluginDbContext<MultiSitePlugin>>();
         (await SitesOfAsync(multiSite.Set<SiteHost>().Select(host => host.SiteId), both)).ShouldBe([kept]);
+
+        var workflows = services.GetRequiredService<PluginDbContext<WorkflowsPlugin>>();
+        (await SitesOfAsync(workflows.Set<WorkflowState>().Select(state => state.SiteId!.Value), both)).ShouldBe([kept]);
+        (await SitesOfAsync(workflows.Set<WorkflowMove>().Select(move => move.SiteId!.Value), both)).ShouldBe([kept]);
+        (await workflows.Set<WorkflowTask>().Where(task => task.DocumentId == goneRows.Entry || task.DocumentId == keptRows.Entry).Select(task => task.DocumentId).ToListAsync(Token)).ShouldBe([keptRows.Entry]);
     }
 
     private static Task<List<Guid>> SitesOfAsync(IQueryable<Guid> sites, Guid[] of) =>
@@ -160,7 +167,15 @@ public sealed class DeletedSitePluginTests : IDisposable
         multiSite.Add(new SiteHost { SiteId = site, Hostname = $"{site:N}.example.com", IsPrimary = true, CreatedAt = now });
         await multiSite.SaveChangesAsync(Token);
 
-        return new SiteRows(webhook.Id, asset.Id, [asset.StorageKey, variant.StorageKey]);
+        var workflows = services.GetRequiredService<PluginDbContext<WorkflowsPlugin>>();
+        var entry = Guid.CreateVersion7();
+        workflows.AddRange(
+            new WorkflowState { DocumentId = entry, Locale = "en", SiteId = site, Type = "article", Workflow = "editorial", Stage = "review", Version = 1, EnteredAt = now, EnteredByKind = PrincipalKind.AdminUser, EnteredById = actor, EnteredByName = "Ann" },
+            new WorkflowTask { DocumentId = entry, Locale = "en", Task = WorkflowTasks.Approval, Type = WorkflowTasks.Approval, Status = WorkflowTasks.Open, UpdatedAt = now },
+            new WorkflowMove { Id = Guid.CreateVersion7(), DocumentId = entry, Locale = "en", SiteId = site, Workflow = "editorial", Transition = "submit", FromStage = "draft", ToStage = "review", Version = 1, ActorKind = PrincipalKind.AdminUser, ActorId = actor, ActorName = "Ann", Origin = Origin.Admin, OccurredAt = now });
+        await workflows.SaveChangesAsync(Token);
+
+        return new SiteRows(webhook.Id, asset.Id, entry, [asset.StorageKey, variant.StorageKey]);
     }
 
     private async Task<TResult> AsSystemAsync<TService, TResult>(Func<TService, Task<TResult>> work)
@@ -172,5 +187,5 @@ public sealed class DeletedSitePluginTests : IDisposable
     }
 
     // The parents of the rows that are found by their parent's id, and the keys of the media files.
-    private sealed record SiteRows(Guid Webhook, Guid Asset, string[] Files);
+    private sealed record SiteRows(Guid Webhook, Guid Asset, Guid Entry, string[] Files);
 }
