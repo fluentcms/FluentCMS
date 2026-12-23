@@ -189,13 +189,18 @@ public sealed class UserDirectoryTests : IDisposable
         (await HoldersAsync(Approve, SiteA, "en", among: [])).ShouldBeEmpty();
     }
 
+    // A user made in the admin, invited or signed in through a provider has its address as its name.
     [Fact]
     public async Task AUserPrintsNoEmailAddress()
     {
-        var found = (await FindAsync((await UserAsync("ann")).Id)).ShouldHaveSingleItem();
+        var ann = await UserAsync("ann");
+        await ChangeAsync(ann, user => user.UserName = user.Email);
 
+        var found = (await FindAsync(ann.Id)).ShouldHaveSingleItem();
+
+        found.DisplayName.ShouldBe("ann@example.com");
         found.Email.ShouldBe("ann@example.com");
-        found.ToString().ShouldBe($"DirectoryUser {{ Id = {found.Id}, DisplayName = ann }}");
+        found.ToString().ShouldBe($"DirectoryUser {{ Id = {ann.Id} }}");
     }
 
     [Fact]

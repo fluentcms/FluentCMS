@@ -59,13 +59,19 @@ public sealed record DirectoryUser
     /// <summary>The id of the user, which is the id of its principal.</summary>
     public required Guid Id { get; init; }
 
-    /// <summary>The name to show for the user, which is its user name.</summary>
+    /// <summary>
+    /// The name to show for the user, which is its user name. That is the email address of a user who was given no other
+    /// name, so log the id instead.
+    /// </summary>
     public required string DisplayName { get; init; }
 
     /// <summary>The email address of the user, or <see langword="null"/> when it has none.</summary>
     public string? Email { get; init; }
 
-    /// <summary>Gives the id and the name, and leaves out the email address, so that a log of a user holds none.</summary>
-    /// <returns>The id and the name.</returns>
-    public override string ToString() => $"{nameof(DirectoryUser)} {{ Id = {Id}, DisplayName = {DisplayName} }}";
+    /// <summary>
+    /// Gives the id alone, so that a log of a user holds no email address: the name is left out too, since it is often the
+    /// address.
+    /// </summary>
+    /// <returns>The id of the user.</returns>
+    public override string ToString() => $"{nameof(DirectoryUser)} {{ Id = {Id} }}";
 }
