@@ -21,7 +21,7 @@ FluentCMS is a headless CMS for .NET 10. It ships as NuGet packages that a host 
 | `src/FluentCMS.Generators`, `src/FluentCMS.Analyzers` | the source generator (typed field builders) and the schema analyzers |
 | `src/FluentCMS.Testing` | `FluentCmsTestHost`, the in-process test host |
 | `src/plugins/` | the first-party plugins: media (with S3 and Azure Blob), webhooks, GraphQL, MCP, AI assist, multi-site, search |
-| `admin/src/`, `admin/tests/` | the admin: the app, its libraries, the hosting package and the six first-party admin halves |
+| `admin/src/`, `admin/tests/` | the admin: the app, its libraries, the hosting package and the seven first-party admin halves |
 | `templates/` | `fluentcms`, `fluentcms-admin` and `fluentcms-plugin`, packed by `templates/FluentCMS.Templates.csproj` |
 | `samples/Blog` | the Blog sample host that the docs and tests use |
 | `tests/` | one test project per package, plus `FluentCMS.Architecture.Tests` and the data tests |

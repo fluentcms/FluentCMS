@@ -27,7 +27,7 @@ public class AdminRulesTests
     private const string AdminEditor = "FluentCMS.Admin.Editor";
 
     // The repository's own halves, which every list of halves holds.
-    private static readonly string[] RepositoryHalves = ["AiAssist", "Mcp", "Media", "MultiSite", "Search", "Webhooks"];
+    private static readonly string[] RepositoryHalves = ["AiAssist", "Mcp", "Media", "MultiSite", "Search", "Webhooks", "Workflows"];
     private const string AdminHosting = "FluentCMS.Admin.Hosting";
     private const string Core = "FluentCMS.Core";
     private const string Client = "FluentCMS.Client";
@@ -62,9 +62,9 @@ public class AdminRulesTests
     private static readonly string[] CompilerPackages = ["FluentCMS.Analyzers", "FluentCMS.Generators"];
 
     // Spec 3.1: the types that may use JavaScript interop, the document module, the tab's sessionStorage of the sign-in,
-    // localStorage for the theme's one key, the copy of the interface culture (A-41), the column names of the lists, and
-    // the messages of the preview frame (A-29). The component library's script is the library's own, and no type of the admin
-    // calls it. Each type with the one assembly it is in, so that a type moved to another assembly fails the rule below.
+    // localStorage for the theme's one key, the copy of the interface culture (A-41), the column names of the lists, the
+    // messages of the preview frame (A-29), and the return to the window that reads the review queue again (#4219). The
+    // component library's script is the library's own, and no type of the admin calls it. Each type with the one assembly it is in, so that a type moved to another assembly fails the rule below.
     private static readonly (string Type, string Assembly)[] InteropTypesByAssembly =
     [
         ("FluentCMS.Admin.Interop.ColumnStorageInterop", Admin),
@@ -75,6 +75,7 @@ public class AdminRulesTests
         ("FluentCMS.Admin.Interop.TabChannelInterop", Admin),
         ("FluentCMS.Admin.Interop.ThemeStorageInterop", Admin),
         ("FluentCMS.Admin.RichText.RichTextFieldEditor", AdminRichText),
+        ("FluentCMS.Plugins.Workflows.Admin.WindowInterop", HalfName("Workflows")),
     ];
 
     private static readonly string[] InteropTypes = [.. InteropTypesByAssembly.Select(listed => listed.Type)];
@@ -391,8 +392,8 @@ public class AdminRulesTests
             type.Assembly.Name.Split(',')[0].ShouldBe(assembly, $"{name} is listed in {assembly}.");
         }
 
-        // The shell and the rich text editor.
-        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, AdminRichText], ignoreOrder: true);
+        // The shell, the rich text editor and the workflows half.
+        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, AdminRichText, HalfName("Workflows")], ignoreOrder: true);
     }
 
     // Spec 2.6: the administration pages and the entry form are parts of the shell that load lazily, so the shell does not

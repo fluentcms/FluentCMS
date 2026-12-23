@@ -7,7 +7,7 @@ dotnet new install FluentCMS.Templates
 dotnet new fluentcms-admin -n FluentCms-AdminApp
 ```
 
-It is the app that `FluentCMS.Admin.Hosting` carries prebuilt, `FluentCMS.Admin.App` of the FluentCMS repository, built from packages: the shell, the administration pages, the rich text editor and the six first-party admin halves, of the media, webhooks, MCP, AI assist, multi-site and search plugins. Make it when the admin needs a half the prebuilt build does not have, such as the half of a plugin of your own, or to build and host the admin yourself. The template has no option.
+It is the app that `FluentCMS.Admin.Hosting` carries prebuilt, `FluentCMS.Admin.App` of the FluentCMS repository, built from packages: the shell, the administration pages, the rich text editor and the seven first-party admin halves, of the media, webhooks, MCP, AI assist, multi-site, search and workflows plugins. Make it when the admin needs a half the prebuilt build does not have, such as the half of a plugin of your own, or to build and host the admin yourself. The template has no option.
 
 ## What is here
 

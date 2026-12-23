@@ -14,7 +14,7 @@
 <main class="mock-page">
   <header>
     <h1>FluentCMS admin: mockups of slices S1 to S5</h1>
-    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites, the account, administration and media of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 1.0.0 before any of it is coded. The screens of slice S4 (settings, sites, account, administration, media) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
+    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites, the account, administration and media of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 1.0.0 before any of it is coded. The screens of slice S4 (settings, sites, account, administration, media) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2. The last groups are the admin half of the workflows plugin (issue #4219), drawn on 22 December 2026 and not approved yet.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
@@ -733,6 +733,144 @@
     </div>
   </section>
   <!-- /slice S5: MCP, AI assist, plugin template -->
+  <!-- the workflows half -->
+  <section class="fl-card" aria-labelledby="group-workflows-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-1">The review panel of an entry, for who decides</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-entry.html">workflows-entry.html</a><span><code>content/article/{id}</code></span><span>An entry in review that waits for the caller, who is assigned to it. The panel “Review” is the first card of the side column: the stage, what the caller is asked, who moved the entry there and what they wrote, the steps, who it is assigned to, and the two moves before. The editor’s notice of the closed gate stands over the form as it does today.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#unassigned">workflows-entry.html#unassigned</a><span><code>content/article/{id}</code></span><span>In review with nobody assigned: it is in the queue of everyone who may decide, and the caller is one of them.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#others">workflows-entry.html#others</a><span><code>content/article/{id}</code></span><span>In review and assigned to somebody else, while the caller may decide too.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#four-eyes">workflows-entry.html#four-eyes</a><span><code>content/article/{id}</code></span><span>In review and not the caller’s to approve: they moved it there themselves, so the panel says that the step needs a second person and keeps the step they may take.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#four-eyes-open">workflows-entry.html#four-eyes-open</a><span><code>content/article/{id}</code></span><span>The same with nobody assigned: it waits for a second person.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#approved">workflows-entry.html#approved</a><span><code>content/article/{id}</code></span><span>Approved: the gate is open, Publish is the main button again, and the panel says which version is approved.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#agent">workflows-entry.html#agent</a><span><code>content/article/{id}</code></span><span>A draft that an agent saved and that entered the review by itself: the client is named, and nobody is assigned.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#unsaved">workflows-entry.html#unsaved</a><span><code>content/article/{id}</code></span><span>Changes in the form that are not saved: the steps are off, and the panel says that a step is taken on a saved version and what saving does.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#approve-dialog">workflows-entry.html#approve-dialog</a><span><code>content/article/{id}</code></span><span>Approve: an optional comment, and nobody to assign at the last stage.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#reject-dialog">workflows-entry.html#reject-dialog</a><span><code>content/article/{id}</code></span><span>Reject: the comment is required, and the entry can be assigned to who may take it further.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#reject-filled">workflows-entry.html#reject-filled</a><span><code>content/article/{id}</code></span><span>Reject, written and assigned to the author.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#reject-assign-popover">workflows-entry.html#reject-assign-popover</a><span><code>content/article/{id}</code></span><span>The people who may be assigned at the stage the step leads to, by name.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#reject-missing">workflows-entry.html#reject-missing</a><span><code>content/article/{id}</code></span><span>Reject without a comment: the field says what is missing.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#reject-failed">workflows-entry.html#reject-failed</a><span><code>content/article/{id}</code></span><span>A step the server did not answer: the dialog stays with what was written.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#assign-dialog">workflows-entry.html#assign-dialog</a><span><code>content/article/{id}</code></span><span>Change who the entry is assigned to without moving it.</span></li>
+        <li><a class="fl-link" href="workflows-entry.html#history-drawer">workflows-entry.html#history-drawer</a><span><code>content/article/{id}</code></span><span>The whole history: ten moves with their comments in full, the step and the stage each came from, the agent’s client, and the plugin’s own moves.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-workflows-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-2">The review panel of an entry, for its author</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-entry-author.html">workflows-entry-author.html</a><span><code>content/article/{id}</code></span><span>An author who may not publish: a first draft that was never sent. No notice of the gate, since they have no Publish; the panel says at which stage the entry can be published.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#in-review">workflows-entry-author.html#in-review</a><span><code>content/article/{id}</code></span><span>Sent and waiting for the person it is assigned to.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#in-review-open">workflows-entry-author.html#in-review-open</a><span><code>content/article/{id}</code></span><span>Sent with nobody assigned: it waits for a decision, in the queue of everyone who may decide.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#in-review-several">workflows-entry-author.html#in-review-several</a><span><code>content/article/{id}</code></span><span>Sent and assigned to two people.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#sent-back">workflows-entry-author.html#sent-back</a><span><code>content/article/{id}</code></span><span>Sent back: the reviewer’s reason stands right under the first line.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#stale">workflows-entry-author.html#stale</a><span><code>content/article/{id}</code></span><span>Edited after the approval: the review starts again, and the panel says why.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#approved">workflows-entry-author.html#approved</a><span><code>content/article/{id}</code></span><span>Approved, read by an author who waits for somebody to publish.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#published">workflows-entry-author.html#published</a><span><code>content/article/{id}</code></span><span>Approved and published: the panel at rest.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#submit-dialog">workflows-entry-author.html#submit-dialog</a><span><code>content/article/{id}</code></span><span>Submit: an optional comment and an optional reviewer.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#submit-filled">workflows-entry-author.html#submit-filled</a><span><code>content/article/{id}</code></span><span>Submit, written and assigned.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#submit-search-assign-popover">workflows-entry-author.html#submit-search-assign-popover</a><span><code>content/article/{id}</code></span><span>The search of the people who may be assigned.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#submit-nobody-assign-popover">workflows-entry-author.html#submit-nobody-assign-popover</a><span><code>content/article/{id}</code></span><span>A search that finds nobody.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#submit-many">workflows-entry-author.html#submit-many</a><span><code>content/article/{id}</code></span><span>More than fifty people may be assigned: the help says that the list has the first fifty.</span></li>
+        <li><a class="fl-link" href="workflows-entry-author.html#submit-refused">workflows-entry-author.html#submit-refused</a><span><code>content/article/{id}</code></span><span>An assignee who lost the access meanwhile: the field says who, and the step is not taken.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-workflows-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-3">The review panel, its other states</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-entry-states.html">workflows-entry-states.html</a><span><code>content/article/{id}</code></span><span>An entry of a type that uses no workflow in the site: no panel, no skeleton, and the editor as it is without the plugin.</span></li>
+        <li><a class="fl-link" href="workflows-entry-states.html#loading">workflows-entry-states.html#loading</a><span><code>content/article/{id}</code></span><span>The panel while it loads, for a type that is known to use a workflow.</span></li>
+        <li><a class="fl-link" href="workflows-entry-states.html#failed">workflows-entry-states.html#failed</a><span><code>content/article/{id}</code></span><span>The panel could not be loaded; the form works as before.</span></li>
+        <li><a class="fl-link" href="workflows-entry-states.html#moved">workflows-entry-states.html#moved</a><span><code>content/article/{id}</code></span><span>A step refused because the draft was saved meanwhile: the panel has read the entry again and shows the stage it is at now, with the step the caller holds there.</span></li>
+        <li><a class="fl-link" href="workflows-entry-states.html#taken">workflows-entry-states.html#taken</a><span><code>content/article/{id}</code></span><span>A step refused because somebody else decided first.</span></li>
+        <li><a class="fl-link" href="workflows-entry-states.html#busy">workflows-entry-states.html#busy</a><span><code>content/article/{id}</code></span><span>A step refused because two moves met; nothing changed, and it can be tried again.</span></li>
+        <li><a class="fl-link" href="workflows-entry-states.html#unknown-workflow">workflows-entry-states.html#unknown-workflow</a><span><code>content/article/{id}</code></span><span>The settings name a workflow the host does not have: the editor says so once, in its notice, and the panel leads to the settings.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-workflows-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-4">The review panel, where the editor puts it</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-entry-place.html">workflows-entry-place.html</a><span><code>content/article/{id}</code></span><span>For the maintainer’s choice. The place the editor gives an entry panel today, after “Status and schedule”: the decision of a reviewer starts below the first screen.</span></li>
+        <li><a class="fl-link" href="workflows-entry-place.html#before-form">workflows-entry-place.html#before-form</a><span><code>content/article/{id}</code></span><span>The panel first in the side column, and before the form once the side column stands under it, in place of the one line under the header that the other files draw.</span></li>
+        <li><a class="fl-link" href="workflows-entry-place-author.html">workflows-entry-place-author.html</a><span><code>content/article/{id}</code></span><span>The same two places for an author whose entry was sent back: today’s place.</span></li>
+        <li><a class="fl-link" href="workflows-entry-place-author.html#before-form">workflows-entry-place-author.html#before-form</a><span><code>content/article/{id}</code></span><span>First in the side column, and before the form when narrow.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-workflows-5">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-5">The review queue and the notifications</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-queue.html">workflows-queue.html</a><span><code>workflows</code></span><span>What waits for a step the caller may take, the longest waiting first: the entry, who it is assigned to, its stage, how long it waits and who moved it there. “You” is the one coloured thing of a row. Filters by who it is assigned to, stage, type and locale.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#by-assigned-menu">workflows-queue.html#by-assigned-menu</a><span><code>workflows</code></span><span>The filter “Assigned to”: anyone, me, nobody, or one of the people.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#mine">workflows-queue.html#mine</a><span><code>workflows</code></span><span>Filtered to the entries assigned to the caller.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#end">workflows-queue.html#end</a><span><code>workflows</code></span><span>Every page loaded: no “Load more”.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#more-failed">workflows-queue.html#more-failed</a><span><code>workflows</code></span><span>The next page could not be loaded; the rows stay.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#more-none">workflows-queue.html#more-none</a><span><code>workflows</code></span><span>The next part of the queue held no row for the caller, and there is more of it.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#notifications">workflows-queue.html#notifications</a><span><code>workflows</code></span><span>The notifications: three unread, each with a button that marks it as read, the four kinds told apart, “Mark all as read”, and the caller’s own email switch.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#all-read">workflows-queue.html#all-read</a><span><code>workflows</code></span><span>All read.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#email-off">workflows-queue.html#email-off</a><span><code>workflows</code></span><span>The caller turned their email off.</span></li>
+        <li><a class="fl-link" href="workflows-queue.html#read-toast">workflows-queue.html#read-toast</a><span><code>workflows</code></span><span>After “Mark all as read”.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html">workflows-queue-states.html</a><span><code>workflows</code></span><span>Nothing waits.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#so-far">workflows-queue-states.html#so-far</a><span><code>workflows</code></span><span>No row so far, and more of the queue to look at: never the text of an empty queue while a cursor is left.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#no-match">workflows-queue-states.html#no-match</a><span><code>workflows</code></span><span>No entry matches the filters.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#loading">workflows-queue-states.html#loading</a><span><code>workflows</code></span><span>The queue while it loads.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#failed">workflows-queue-states.html#failed</a><span><code>workflows</code></span><span>The queue could not be loaded.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#no-step">workflows-queue-states.html#no-step</a><span><code>workflows</code></span><span>A user none of whose roles holds a step of a workflow.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#no-notifications">workflows-queue-states.html#no-notifications</a><span><code>workflows</code></span><span>No notification yet.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#notifications-so-far">workflows-queue-states.html#notifications-so-far</a><span><code>workflows</code></span><span>No notification to show so far, and older ones left.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#notifications-loading">workflows-queue-states.html#notifications-loading</a><span><code>workflows</code></span><span>The notifications while they load.</span></li>
+        <li><a class="fl-link" href="workflows-queue-states.html#notifications-failed">workflows-queue-states.html#notifications-failed</a><span><code>workflows</code></span><span>The notifications could not be loaded, and the email switch could not be saved.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-workflows-6">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-6">The widget “My reviews”</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-widget.html">workflows-widget.html</a><span><code>(home)</code></span><span>Small, first in the side column: the entries assigned to the caller with their count, and how many more wait with nobody assigned.</span></li>
+        <li><a class="fl-link" href="workflows-widget.html#medium">workflows-widget.html#medium</a><span><code>(home)</code></span><span>Medium, at the end of the main column: a table with the stage and the wait.</span></li>
+        <li><a class="fl-link" href="workflows-widget.html#wide">workflows-widget.html#wide</a><span><code>(home)</code></span><span>Wide, a row under the tiles: the table with who moved each entry.</span></li>
+        <li><a class="fl-link" href="workflows-widget.html#none">workflows-widget.html#none</a><span><code>(home)</code></span><span>Nothing assigned to the caller, and entries that wait with nobody assigned.</span></li>
+        <li><a class="fl-link" href="workflows-widget.html#many">workflows-widget.html#many</a><span><code>(home)</code></span><span>More than the first page of the queue holds: the count says “20+”.</span></li>
+        <li><a class="fl-link" href="workflows-widget.html#so-far">workflows-widget.html#so-far</a><span><code>(home)</code></span><span>Nothing of the caller’s so far, and more of the queue to look at.</span></li>
+        <li><a class="fl-link" href="workflows-widget.html#loading">workflows-widget.html#loading</a><span><code>(home)</code></span><span>Loading.</span></li>
+        <li><a class="fl-link" href="workflows-widget.html#failed">workflows-widget.html#failed</a><span><code>(home)</code></span><span>Could not be loaded.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-workflows-7">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-7">The settings of the workflows</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-settings.html">workflows-settings.html</a><span><code>settings/workflows</code></span><span>A site that follows the defaults of the instance: the workflow of each type, the email of reviews, and each workflow of the host read only, as its stages with the steps that leave each and the permission of each step.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#own">workflows-settings.html#own</a><span><code>settings/workflows</code></span><span>The site’s own choices, changed and not saved: what the save does to the entries of the types that change.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#instance">workflows-settings.html#instance</a><span><code>settings/workflows</code></span><span>The defaults of the instance, over what the code gives each type.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#unknown">workflows-settings.html#unknown</a><span><code>settings/workflows</code></span><span>A type that names a workflow the host does not have.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#refused">workflows-settings.html#refused</a><span><code>settings/workflows</code></span><span>A save refused because the settings changed meanwhile.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#none">workflows-settings.html#none</a><span><code>settings/workflows</code></span><span>A host that defines no workflow.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#loading">workflows-settings.html#loading</a><span><code>settings/workflows</code></span><span>Loading.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#failed">workflows-settings.html#failed</a><span><code>settings/workflows</code></span><span>Could not be loaded.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#reset-dialog">workflows-settings.html#reset-dialog</a><span><code>settings/workflows</code></span><span>Back to the defaults of the instance, asked first.</span></li>
+        <li><a class="fl-link" href="workflows-settings.html#saved-toast">workflows-settings.html#saved-toast</a><span><code>settings/workflows</code></span><span>Saved.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-workflows-8">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-workflows-8">The workflows half, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="workflows-narrow.html">workflows-narrow.html</a><span></span><span>The screens of the workflows half at 390.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /the workflows half -->
 </main>
 </body>
 </html>

@@ -1,0 +1,84 @@
+@* "Change" and "Assign" of the review panel (admin/design/workflows-entry.html#assign-dialog): who the entry is assigned to while
+   it is at its stage. Nobody is an answer too. *@
+@inject IStringLocalizer<WorkflowsResources> L
+
+<FlDialog id="workflow-assign-dialog" Size="FlSize.Small" Title="@L["Workflows.Assign.Title"]" aria-describedby="workflow-assign-text"
+          Open="@Open" OpenChanged="@(open => { if (!open) return CancelAsync(); return Task.CompletedTask; })">
+    <ChildContent>
+        @if (Open)
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                @if (problem?.Alert is { } failed)
+                {
+                    <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Assign.NotSaved"]">@failed</FlAlert>
+                }
+                <p class="admin-text" id="workflow-assign-text">@Sentence.Of(L["Workflows.Assign.Text"], Entry, Stage)</p>
+                <ReviewPeople Id="workflow-assign-people" Always Entry="@Address" Value="@people" ValueChanged="@(chosen => (people, problem) = (chosen, null))"
+                              Error="@problem?.People" Help="@($"{L["Workflows.People.Help"]} {L["Workflows.People.Limit"]}")" />
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton Disabled="@busy" OnClick="CancelAsync">@L["Workflows.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" OnClick="SaveAsync">@L["Workflows.Assign.Save"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private bool shown;
+    private IReadOnlyList<WorkflowUser> people = [];
+    private StepProblem? problem;
+    private bool busy;
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter, EditorRequired]
+    public EntryAddress Address { get; set; } = null!;
+
+    // The title of the entry with its locale.
+    [Parameter]
+    public RenderFragment? Entry { get; set; }
+
+    [Parameter]
+    public string Stage { get; set; } = "";
+
+    [Parameter]
+    public IReadOnlyList<WorkflowAssignee> Assignees { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<StepRequest, Task<StepProblem?>> Take { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !shown)
+        {
+            (people, problem) = ([.. Assignees.Select(user => new WorkflowUser(user.Id, user.Name))], null);
+        }
+
+        shown = Open;
+    }
+
+    private Task CancelAsync() => busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private async Task SaveAsync()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (busy, problem) = (true, null);
+        try
+        {
+            problem = await Take(new StepRequest(null, null, people));
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

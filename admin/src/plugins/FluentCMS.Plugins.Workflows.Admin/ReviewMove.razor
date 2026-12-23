@@ -1,0 +1,65 @@
+@* One move of an entry as a line of a timeline (W13): a person's step with their avatar, a save that moved the entry back with a
+   pencil, and an agent's with the agent's drawing and the client it came through. *@
+@inject IStringLocalizer<WorkflowsResources> L
+
+<li class="fl-timeline__item">
+    <span class="fl-timeline__marker">
+        @if (Move.IsOfAgent)
+        {
+            <FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.Bot" Category="5" />
+        }
+        else if (IsStageGone)
+        {
+            <FlIcon Icon="FlIcons.Undo2" />
+        }
+        else if (Move.Transition is null)
+        {
+            <FlIcon Icon="FlIcons.Pencil" />
+        }
+        else
+        {
+            <FlAvatar Size="FlAvatarSize.Small" Decorative Person="@Who" />
+        }
+    </span>
+    <div class="fl-timeline__text">
+        @Sentence.Of(L[IsStageGone ? "Workflows.Move.StageGone" : Move.Transition is not null ? "Workflows.Move.Moved" : Move.IsOfAgent && Move.To != Workflow.OnEdit ? "Workflows.Move.Entered" : "Workflows.Move.WentBack"], Sentence.Strong(Who), Move.Version, WorkflowTexts.Stage(Workflow.Stages, Move.To), Move.From)
+        @if (Full && Move.Transition is { } step)
+        {
+            <span class="fl-timeline__detail">@L["Workflows.Move.StepFrom", WorkflowTexts.Step(step), WorkflowTexts.Stage(Workflow.Stages, Move.From)]</span>
+        }
+        @if (Move.IsOfAgent && Move.ClientId is { Length: > 0 } client)
+        {
+            <span class="fl-timeline__detail">@L["Workflows.Move.Client"] <code dir="ltr">@client</code></span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Move.Comment))
+        {
+            <blockquote class="@(Full ? "admin-comment" : "admin-comment admin-comment--clip")">@Move.Comment</blockquote>
+        }
+    </div>
+    <span class="fl-timeline__time">
+        <time datetime="@WorkflowTime.Machine(Move.OccurredAt)">@(Full ? Clock.Moment(Move.OccurredAt) : Clock.Ago(Move.OccurredAt))</time>
+        @if (Move.IsOfAgent)
+        {
+            @(" ")<FlBadge Square Tone="FlTone.Accent">@L["Workflows.Move.Mcp"]</FlBadge>
+        }
+    </span>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public WorkflowHistoryItem Move { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public WorkflowInfo Workflow { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public WorkflowTime Clock { get; set; } = null!;
+
+    // In the drawer of the whole history: the step and the stage it came from, the whole comment and the full date.
+    [Parameter]
+    public bool Full { get; set; }
+
+    private bool IsStageGone => ReviewReading.IsStageGone(Move, Workflow);
+
+    private string Who => string.IsNullOrWhiteSpace(Move.Actor.Name) ? L["Workflows.Move.System"] : Move.Actor.Name;
+}

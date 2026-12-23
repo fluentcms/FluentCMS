@@ -50,17 +50,35 @@ FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges.get -> bool
 FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges.set -> void
 FluentCMS.Admin.Plugins.EntryPanelBase.Status.get -> string!
 FluentCMS.Admin.Plugins.EntryPanelBase.Status.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Plugins.EntryPanelSummary?>
+FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged.set -> void
 FluentCMS.Admin.Plugins.EntryPanelBase.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
 FluentCMS.Admin.Plugins.EntryPanelBase.Type.set -> void
 FluentCMS.Admin.Plugins.EntryPanelBase.Version.get -> int
 FluentCMS.Admin.Plugins.EntryPanelBase.Version.set -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary
+FluentCMS.Admin.Plugins.EntryPanelSummary.<Clone>$() -> FluentCMS.Admin.Plugins.EntryPanelSummary!
+FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct(out string! Title, out string! Text) -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.EntryPanelSummary(string! Title, string! Text) -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(FluentCMS.Admin.Plugins.EntryPanelSummary? other) -> bool
+FluentCMS.Admin.Plugins.EntryPanelSummary.Icon.get -> string?
+FluentCMS.Admin.Plugins.EntryPanelSummary.Icon.init -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.Text.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelSummary.Text.init -> void
+FluentCMS.Admin.Plugins.EntryPanelSummary.Title.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelSummary.Title.init -> void
 override FluentCMS.Admin.Api.PublishGateInfo.Equals(object? obj) -> bool
 override FluentCMS.Admin.Api.PublishGateInfo.GetHashCode() -> int
 override FluentCMS.Admin.Api.PublishGateInfo.ToString() -> string!
 override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(object? obj) -> bool
 override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode() -> int
 override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString() -> string!
+override FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(object? obj) -> bool
+override FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode() -> int
+override FluentCMS.Admin.Plugins.EntryPanelSummary.ToString() -> string!
 static FluentCMS.Admin.Api.PublishGateInfo.operator !=(FluentCMS.Admin.Api.PublishGateInfo? left, FluentCMS.Admin.Api.PublishGateInfo? right) -> bool
 static FluentCMS.Admin.Api.PublishGateInfo.operator ==(FluentCMS.Admin.Api.PublishGateInfo? left, FluentCMS.Admin.Api.PublishGateInfo? right) -> bool
 static FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator !=(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? left, FluentCMS.Admin.Plugins.AdminManifestEntryPanel? right) -> bool
 static FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator ==(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? left, FluentCMS.Admin.Plugins.AdminManifestEntryPanel? right) -> bool
+static FluentCMS.Admin.Plugins.EntryPanelSummary.operator !=(FluentCMS.Admin.Plugins.EntryPanelSummary? left, FluentCMS.Admin.Plugins.EntryPanelSummary? right) -> bool
+static FluentCMS.Admin.Plugins.EntryPanelSummary.operator ==(FluentCMS.Admin.Plugins.EntryPanelSummary? left, FluentCMS.Admin.Plugins.EntryPanelSummary? right) -> bool

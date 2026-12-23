@@ -47,6 +47,8 @@
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.MultiSite.Admin.wasm" />
     <PackageReference Include="FluentCMS.Plugins.Search.Admin" Version="{{version:FluentCMS}}" />
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.Search.Admin.wasm" />
+    <PackageReference Include="FluentCMS.Plugins.Workflows.Admin" Version="{{version:FluentCMS}}" />
+    <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.Workflows.Admin.wasm" />
   </ItemGroup>
 
   <!-- The licence and the third-party notices travel with every copy of the compiled code, beside index.html, from the

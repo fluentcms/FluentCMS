@@ -271,6 +271,11 @@ body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-frame-1 {
   inline-size: 48rem;
 }
 
+/* A phone of today: 390 CSS pixels, where a page was drawn for that width. */
+.mock-frames > figure.mock-frame--phone {
+  inline-size: 24.375rem;
+}
+
 .mock-frames figcaption {
   color: var(--fl-color-text-muted);
   font-size: var(--fl-font-size-s);
@@ -285,4 +290,21 @@ body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-frame-1 {
   border: 1px solid var(--fl-color-border-strong);
   border-radius: var(--fl-radius-l);
   background-color: var(--fl-color-canvas);
+}
+
+/* The workflows half: a part of workflows-entry-place*.html that stands in one
+   place while the side column of the entry is beside the form and in another
+   while it is under it, to compare two places of the review panel. */
+.mock-narrow-only {
+  display: none;
+}
+
+@container fl-app-shell (inline-size < 68rem) {
+  .mock-narrow-only {
+    display: block;
+  }
+
+  .mock-wide-only {
+    display: none;
+  }
 }

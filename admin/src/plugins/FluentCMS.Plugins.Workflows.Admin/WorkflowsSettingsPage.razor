@@ -1,0 +1,417 @@
+@using System.Text.Json.Nodes
+@* The settings of the plugin in place of the generated page (W24 to W28; admin/design/workflows-settings.html): the workflow of
+   each type and the email about reviews, for the site or as the defaults of the instance, and under them the workflows the
+   code of the host defines, read only. The admin draws the header and the areas; the page of the scope is the route. *@
+@attribute [SettingsPage("workflows", AllResources = true)]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminContext Context
+@inject IAdminPluginServices Plugins
+@inject IAdminSchema Schema
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WorkflowsResources> L
+
+@if (settings is not null && definitions is { Count: 0 })
+{
+    <FlCard aria-label="@L["Workflows.Settings.Title"]">
+        <FlEmptyState HeadingLevel="2" Icon="FlIcons.CircleCheck" Title="@L["Workflows.Settings.None"]" Text="@L["Workflows.Settings.NoneText"]">
+            <Actions><FlButton Href="@Guide" target="_blank" rel="noopener">@L["Workflows.Settings.Guide"]</FlButton></Actions>
+        </FlEmptyState>
+    </FlCard>
+}
+else if (settings is not null)
+{
+    <FlCard Title="@L["Workflows.Settings.Title"]">
+        <Actions><FlBadge Tone="@(IsOwn ? FlTone.Accent : FlTone.Neutral)">@SourceText</FlBadge></Actions>
+        <ChildContent>
+            <div class="fl-stack fl-stack--gap-4">
+                @if (HasBoth)
+                {
+                    <nav class="fl-tabs" aria-label="@L["Workflows.Settings.Scopes"]">
+                        <div class="fl-tabs__list">
+                            <a class="fl-tabs__tab" href="@WorkflowTexts.SettingsRoute" aria-current="@(isDefaults ? null : "page")">@L["Workflows.Settings.ThisSite"]</a>
+                            <a class="fl-tabs__tab" href="@DefaultsRoute" aria-current="@(isDefaults ? "page" : null)">@L["Workflows.Settings.Instance"]</a>
+                        </div>
+                    </nav>
+                }
+                @if (refused is { } problem)
+                {
+                    <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Workflows.Settings.NotSaved"]" Actions="@(changedByOther ? Reload : null)">@problem</FlAlert>
+                }
+                @if (rows.Any(IsBroken))
+                {
+                    <FlAlert Tone="FlTone.Danger" Title="@L["Workflows.Settings.Unknown"]">@L["Workflows.Settings.UnknownText"]</FlAlert>
+                }
+                @if (Moving is { Count: > 0 } moving)
+                {
+                    <FlAlert Tone="FlTone.Warning" Title="@L[moving.Count == 1 ? "Workflows.Settings.OneMoves" : "Workflows.Settings.Moves", WorkflowTexts.List(moving, L)]">@L["Workflows.Settings.MovesText"]</FlAlert>
+                }
+                <p class="admin-text" tabindex="-1" @ref="intro">@L[isDefaults ? "Workflows.Settings.IntroInstance" : IsOwn ? "Workflows.Settings.IntroOwn" : "Workflows.Settings.IntroFollows"]</p>
+                <div class="admin-fields">
+                    @foreach (var row in rows)
+                    {
+                        var held = !isDefaults && row.IsGlobal;
+                        <FlField @key="row.Type" class="admin-span-6" Label="@row.Label" Hint="@(row.IsGlobal ? L["Workflows.Settings.Global"].Value : null)"
+                                 Help="@(held ? L["Workflows.Settings.GlobalHelp"].Value : null)" Error="@(IsBroken(row) ? L["Workflows.Settings.UnknownError"].Value : null)">
+                            <FlSelect Options="@OptionsOf(row)" Value="@(row.Value ?? Inherit)" ValueExpression="@(() => row.Value)" ValueChanged="@(value => row.Value = value == Inherit ? null : value)" Disabled="@(held || busy)" />
+                        </FlField>
+                    }
+                </div>
+                <hr class="fl-divider">
+                <div class="admin-fields">
+                    <FlField class="admin-span-6" Label="@L["Workflows.Settings.Email"]" Help="@L[isDefaults ? "Workflows.Settings.EmailHelpInstance" : "Workflows.Settings.EmailHelp"]">
+                        <FlSelect Options="@EmailOptions" Value="@email" ValueExpression="@(() => email)" ValueChanged="@(value => email = value ?? EmailDefault)" Disabled="@busy" />
+                    </FlField>
+                </div>
+            </div>
+        </ChildContent>
+        <Footer>
+            <FlButton Variant="FlButtonVariant.Primary" Disabled="@(!IsChanged)" Busy="@saving" OnClick="SaveAsync">@L["Workflows.Settings.Save"]</FlButton>
+            @if (IsOwn)
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Danger Icon="FlIcons.Undo2" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => resetting = true)">@L[isDefaults ? "Workflows.Settings.ResetInstance" : "Workflows.Settings.Reset"]</FlButton>
+            }
+        </Footer>
+    </FlCard>
+    @foreach (var workflow in definitions ?? [])
+    {
+        <WorkflowCard @key="workflow.Name" Workflow="@workflow" Uses="@UsesOf(workflow)" />
+    }
+
+    <FlDialog id="workflow-reset-dialog" Alert Size="FlSize.Small" Title="@L[isDefaults ? "Workflows.Reset.TitleInstance" : "Workflows.Reset.Title"]"
+              Description="@L[isDefaults ? "Workflows.Reset.TextInstance" : "Workflows.Reset.Text"]" Open="@resetting" OpenChanged="@(open => { if (!busy) resetting = open; })">
+        <Footer>
+            <FlButton autofocus Disabled="@busy" OnClick="@(() => resetting = false)">@L["Workflows.Dialog.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Danger Busy="@busy" OnClick="ResetAsync">@L["Workflows.Reset.Reset"]</FlButton>
+        </Footer>
+    </FlDialog>
+    <WorkflowsLeaveGuard Asks="@(() => IsChanged)" />
+}
+else if (failed)
+{
+    <FlCard aria-label="@L["Workflows.Settings.Title"]" role="alert">
+        <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Settings.Failed"]" Text="@L["Workflows.Common.NoAnswer"]">
+            <Actions><FlButton @ref="tryAgain" Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+        </FlEmptyState>
+    </FlCard>
+}
+else
+{
+    <FlCard Title="@L["Workflows.Settings.Title"]" aria-busy="true">
+        <div class="fl-stack fl-stack--gap-4" aria-hidden="true"><span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span></div>
+        <span class="fl-visually-hidden" role="status">@L["Workflows.Settings.Loading"]</span>
+    </FlCard>
+}
+
+@code {
+    private const string DefaultsRoute = WorkflowTexts.SettingsRoute + "/defaults";
+    private const string Guide = "https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Workflows/README.md";
+
+    // Names of the choices that no workflow can have.
+    private const string Inherit = ":inherit";
+    private const string None = "none";
+    private const string On = "on";
+    private const string Off = "off";
+
+    // A type with the workflow the scope gives it, null for what the scope inherits.
+    private sealed record Row(string Type, string Label, bool IsGlobal, string? Stored)
+    {
+        public string? Value { get; set; } = Stored;
+    }
+
+    private readonly CancellationTokenSource closing = new();
+
+    private bool isDefaults;
+    private WorkflowSettingsRead? settings;
+    private IReadOnlyList<WorkflowDefinition>? definitions;
+    private IReadOnlyList<Row> rows = [];
+
+    // What the site takes when it says nothing, by type, or null where the caller may not read it.
+    private Dictionary<string, string>? inherited;
+    private bool? inheritedEmail;
+    private string storedEmail = "";
+    private string email = "";
+    private bool failed;
+    private bool saving;
+    private bool resetting;
+    private bool busy;
+    private string? refused;
+    private bool changedByOther;
+    private ElementReference intro;
+    private FlButton? tryAgain;
+
+    private bool HasBoth => Context.Access.Allows(WorkflowTexts.Manage) && Context.Access.AllowsForInstance(WorkflowTexts.Manage);
+
+    private bool IsOwn => settings?.Source == (isDefaults ? "default" : "site");
+
+    private bool IsChanged => settings is not null && (email != storedEmail || rows.Any(row => row.Value != row.Stored));
+
+    private string EmailDefault => isDefaults ? On : Inherit;
+
+    private string SourceText => L[isDefaults ? IsOwn ? "Workflows.Settings.OfInstance" : "Workflows.Settings.OfCode" : IsOwn ? "Workflows.Settings.Own" : "Workflows.Settings.Follows"];
+
+    private IReadOnlyList<FlSelectOption> EmailOptions => isDefaults
+        ? [new(On, L["Workflows.Settings.On"]), new(Off, L["Workflows.Settings.Off"])]
+        : [new(Inherit, inherited is null ? L["Workflows.Settings.AsInstance"] : L["Workflows.Settings.AsInstanceIs", L[inheritedEmail == false ? "Workflows.Settings.Off" : "Workflows.Settings.On"]]), new(On, L["Workflows.Settings.On"]), new(Off, L["Workflows.Settings.Off"])];
+
+    // The types whose workflow another choice than the stored one changes, not those that name what they inherit.
+    private List<string> Moving => [.. rows.Where(row => row.Value != row.Stored && Effective(row, row.Value) != Effective(row, row.Stored)).Select(row => row.Label)];
+
+    private RenderFragment Reload => @<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Settings.Reload"]</FlButton>;
+
+    protected override Task OnInitializedAsync()
+    {
+        isDefaults = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.TrimEnd('/').EndsWith("/" + DefaultsRoute, StringComparison.Ordinal);
+        return ReadAsync();
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        (settings, failed, refused, changedByOther) = (null, false, null, false);
+        StateHasChanged();
+        try
+        {
+            var schema = Schema.GetSchemaAsync(closing.Token);
+            var hosted = Api.GetWorkflowDefinitionsAsync(closing.Token);
+            var read = Api.GetSettingsAsync(isDefaults, closing.Token);
+            var above = !isDefaults && Context.Access.AllowsForInstance(WorkflowTexts.Manage) ? Api.GetSettingsAsync(defaults: true, closing.Token) : null;
+            definitions = await hosted;
+            Show(await read, above is null ? null : await above, (await schema).Types);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            failed = true;
+        }
+    }
+
+    private void Show(WorkflowSettingsRead read, WorkflowSettingsRead? above, IReadOnlyList<SchemaTypeDescription> types)
+    {
+        settings = read;
+        var instance = isDefaults ? null : above ?? (read.Source == "site" ? null : read);
+        inherited = isDefaults || instance is not null ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
+        if (inherited is not null)
+        {
+            foreach (var workflow in definitions ?? [])
+            {
+                foreach (var type in workflow.Types)
+                {
+                    inherited[type] = workflow.Name;
+                }
+            }
+
+            foreach (var (type, workflow) in instance is null ? [] : TypesOf(instance))
+            {
+                inherited[type] = workflow;
+            }
+        }
+
+        inheritedEmail = instance is null ? null : EmailOf(instance);
+        var own = IsOwn ? TypesOf(read) : [];
+        rows = [.. types.Where(type => type.Kind is "collection" or "singleton")
+            .Select(type => new Row(type.Name, Schema.TypeLabel(type), type.Scope == "global", type.Scope == "global" && !isDefaults ? null : own.GetValueOrDefault(type.Name)))
+            .OrderBy(row => row.Label, StringComparer.CurrentCultureIgnoreCase)];
+        storedEmail = email = (IsOwn ? EmailOf(read) : null) switch
+        {
+            false => Off,
+            true => On,
+            _ => EmailDefault,
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy || !IsChanged || settings is not { } read)
+        {
+            return;
+        }
+
+        (busy, saving, refused, changedByOther) = (true, true, null, false);
+        try
+        {
+            await Api.SaveSettingsAsync(isDefaults, Body(read), read.Version, closing.Token);
+            await StoredAsync(L["Workflows.Settings.Saved"]);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            changedByOther = WorkflowProblems.IsChanged(exception);
+            refused = L[changedByOther ? "Workflows.Settings.ChangedByOther"
+                : exception is ApiProblemException ? "Workflows.Settings.Refused" : "Workflows.Settings.NoAnswer"];
+        }
+        finally
+        {
+            (busy, saving) = (false, false);
+        }
+    }
+
+    // The whole value, as the route replaces it. What the page does not show stays: a type the schema has no more, and the
+    // site's value for a type that has become global.
+    private JsonObject Body(WorkflowSettingsRead read)
+    {
+        var types = new JsonObject();
+        foreach (var (type, workflow) in IsOwn ? TypesOf(read) : [])
+        {
+            if (rows.All(row => row.Type != type || (row.IsGlobal && !isDefaults)))
+            {
+                types[type] = workflow;
+            }
+        }
+
+        foreach (var row in rows.Where(row => row.Value is not null))
+        {
+            types[row.Type] = row.Value;
+        }
+
+        var body = new JsonObject { ["types"] = types };
+        if (email == Off || (email == On && !isDefaults))
+        {
+            body["email"] = email == On;
+        }
+
+        return body;
+    }
+
+    private async Task ResetAsync()
+    {
+        if (busy || settings is not { } read)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Api.ResetSettingsAsync(isDefaults, read.Version, closing.Token);
+            resetting = false;
+            await StoredAsync(L["Workflows.Reset.Done"]);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
+        {
+            resetting = false;
+            if (WorkflowProblems.IsChanged(exception))
+            {
+                await ReadAsync();
+                Toasts.Show(new FlToastMessage { Title = L["Workflows.Reset.Changed"], Tone = FlTone.Warning });
+            }
+            else
+            {
+                Toasts.Show(new FlToastMessage { Title = L["Workflows.Reset.Failed"], Text = L["Workflows.Common.NoAnswer"], Tone = FlTone.Danger });
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task StoredAsync(string told)
+    {
+        Plugins.ProviderOf(GetType()).GetRequiredService<WorkflowsOfSite>().Forget();
+        Toasts.Show(new FlToastMessage { Title = told, Tone = FlTone.Success });
+        await ReadAgainAsync();
+    }
+
+    // The button that was pressed goes with the card it stood in, or is off once nothing is changed.
+    private async Task ReadAgainAsync()
+    {
+        await ReadAsync();
+        if (!closing.IsCancellationRequested)
+        {
+            _ = FocusAsync();
+        }
+    }
+
+    private async Task FocusAsync()
+    {
+        try
+        {
+            await Task.Delay(WindowInterop.AfterDialog, closing.Token);
+            if (failed && tryAgain is not null)
+            {
+                await tryAgain.FocusAsync();
+            }
+            else
+            {
+                await WindowInterop.TryFocusAsync(intro);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private IReadOnlyList<FlSelectOption> OptionsOf(Row row)
+    {
+        var from = inherited is null ? L["Workflows.Settings.AsInstance"].Value
+            : L[(isDefaults, inherited.GetValueOrDefault(row.Type, None) == None) switch
+            {
+                (true, true) => "Workflows.Settings.AsCodeNone",
+                (true, false) => "Workflows.Settings.AsCodeIs",
+                (false, true) => "Workflows.Settings.AsInstanceNone",
+                _ => "Workflows.Settings.AsInstanceIs",
+            }, NameOf(inherited.GetValueOrDefault(row.Type, None))];
+        List<FlSelectOption> options = [new(Inherit, from)];
+        // The one that is stored stays a choice, so that the select says what is wrong.
+        if (IsUnknown(row.Stored))
+        {
+            options.Add(new(row.Stored!, L["Workflows.Settings.NotOfHost", row.Stored!]));
+        }
+
+        options.AddRange((definitions ?? []).Select(workflow => new FlSelectOption(workflow.Name, workflow.DisplayName)));
+        options.Add(new(None, L["Workflows.Settings.NoWorkflow"]));
+        return options;
+    }
+
+    private string NameOf(string workflow) => definitions?.FirstOrDefault(defined => defined.Name == workflow)?.DisplayName ?? workflow;
+
+    private bool IsUnknown(string? workflow) => workflow is not (null or None) && definitions?.All(defined => defined.Name != workflow) == true;
+
+    // Of its own, or as what it inherits.
+    private bool IsBroken(Row row) => Effective(row, row.Value) is var workflow && workflow != Inherit && IsUnknown(workflow);
+
+    private string? Effective(Row row, string? value) => value ?? (inherited is null ? Inherit : inherited.GetValueOrDefault(row.Type, None));
+
+    // Who uses a workflow by what is stored, so that the cards do not follow a choice that is not saved.
+    private string UsesOf(WorkflowDefinition workflow)
+    {
+        var known = rows.Where(row => Effective(row, row.Stored) == workflow.Name).Select(row => row.Label).ToList();
+        return known.Count == 0 ? L[isDefaults ? "Workflows.Card.UnusedInstance" : "Workflows.Card.Unused"]
+            : L[(isDefaults, known.Count == 1) switch
+            {
+                (true, true) => "Workflows.Card.OneUsesInstance",
+                (true, false) => "Workflows.Card.UsedInstance",
+                _ => "Workflows.Card.Used",
+            }, WorkflowTexts.List(known, L)];
+    }
+
+    private static Dictionary<string, string> TypesOf(WorkflowSettingsRead read)
+    {
+        var types = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (type, workflow) in read.Value["types"] as JsonObject ?? [])
+        {
+            if (workflow is JsonValue value && value.TryGetValue<string>(out var name))
+            {
+                types[type] = name;
+            }
+        }
+
+        return types;
+    }
+
+    private static bool? EmailOf(WorkflowSettingsRead read) => read.Value["email"] is JsonValue value && value.TryGetValue<bool>(out var on) ? on : null;
+}

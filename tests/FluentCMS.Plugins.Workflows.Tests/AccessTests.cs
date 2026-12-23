@@ -2,6 +2,7 @@ using FluentCMS.Authorization;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Sites;
+using FluentCMS.Publishing;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
 using Shouldly;
@@ -46,25 +47,50 @@ public sealed class AccessTests : IAsyncDisposable
         var id = await admin.CreateAsync("term");
         await admin.TakeAsync(_workflows, id, "submit", type: "term");
 
-        (await limited.WorkflowAsync(id, "term")).Transitions.ShouldBeEmpty();
+        var read = await limited.WorkflowAsync(id, "term");
+        read.Transitions.ShouldBeEmpty();
+        read.NeedsSecondPerson.ShouldBeEmpty();
+        read.MayAssign.ShouldBeFalse();
         (await Should.ThrowAsync<PermissionDeniedException>(() => limited.TakeAsync(_workflows, id, "approve", type: "term"))).Permission.ShouldBe("workflows.editorial.approve");
         (await GateAsync(() => admin.PublishAsync(id, "term"))).ShouldBe("FCMS1820");
 
-        (await reviewer.WorkflowAsync(id, "term")).Transitions.Select(transition => transition.Name).ShouldBe(["approve", "reject"]);
+        read = await reviewer.WorkflowAsync(id, "term");
+        read.Transitions.Select(transition => transition.Name).ShouldBe(["approve", "reject"]);
+        read.MayAssign.ShouldBeTrue();
         (await reviewer.TakeAsync(_workflows, id, "approve", type: "term")).Stage.Name.ShouldBe("approved");
         await admin.PublishAsync(id, "term");
     }
 
     [Fact]
-    public async Task TheBypassOfAGlobalTypeIsOfferedForAGrantWithNoSiteLimit()
+    public async Task TheBypassOfAGlobalTypeNeedsAGrantWithNoSiteLimit()
     {
         var site = await _workflows.SiteAsync();
         var limited = (await _workflows.UserAsync(("content.term.*", null), ("workflows.editorial.bypass", new PermissionConstraints { Sites = [site] }))).In(site);
         var everywhere = (await _workflows.UserAsync(("content.term.*", null), ("workflows.editorial.bypass", null))).In(site);
         var id = await everywhere.CreateAsync("term");
 
-        (await limited.WorkflowAsync(id, "term")).Gate.CanBypass.ShouldBeFalse();
-        (await everywhere.WorkflowAsync(id, "term")).Gate.CanBypass.ShouldBeTrue();
+        var past = new PublishOptions { BypassGate = true };
+        (await GateAsync(() => limited.Content().PublishAsync("term", id, past, Token))).ShouldBe("FCMS1820");
+        await Should.NotThrowAsync(() => everywhere.Content().PublishAsync("term", id, past, Token));
+    }
+
+    // A workflow that no type uses is among them, with the types the code gives each, whatever the settings say.
+    [Fact]
+    public async Task TheDefinitionsAreForWhoeverManagesTheSettingsInTheSite()
+    {
+        var site = await _workflows.SiteAsync();
+        var manager = await _workflows.UserAsync(("settings.workflows.manage", new PermissionConstraints { Sites = [site] }));
+        var editor = await _workflows.UserAsync("Editor");
+        await _workflows.AttachAsync(site, ("article", "legal"), ("page", "none"));
+
+        var definitions = await DefinitionsAsync(manager.In(site));
+
+        definitions.Select(workflow => (workflow.Name, string.Join(',', workflow.Types))).ShouldBe([("editorial", "article,page,term"), ("legal", "")]);
+        (await Should.ThrowAsync<PermissionDeniedException>(() => DefinitionsAsync(manager))).Permission.ShouldBe("settings.workflows.manage");
+        await Should.ThrowAsync<PermissionDeniedException>(() => DefinitionsAsync(editor));
+
+        static Task<IReadOnlyList<WorkflowDefinitionInfo>> DefinitionsAsync(Testing.TestActor actor) =>
+            actor.RunAsync<IWorkflowService, IReadOnlyList<WorkflowDefinitionInfo>>(workflows => workflows.DefinitionsAsync(Token));
     }
 
     [Fact]

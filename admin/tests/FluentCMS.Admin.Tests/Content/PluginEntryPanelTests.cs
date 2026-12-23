@@ -7,6 +7,7 @@ using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
+using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -16,8 +17,8 @@ using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 namespace FluentCMS.Admin.Tests.Content;
 
 // The entry panels of the halves beside the form (ADR 0014, section 10), through the sample half: which entries show one,
-// what it is given as the form saves, changes and moves to another locale, the read its Changed asks for, and a panel that
-// fails alone.
+// what it is given as the form saves, changes and moves to another locale, the read its Changed asks for, its line under the
+// header, and a panel that fails alone.
 public sealed class PluginEntryPanelTests : ContentFormTestContext
 {
     private const string Sample = "FluentCMS.Admin.Plugins.Sample.";
@@ -38,12 +39,12 @@ public sealed class PluginEntryPanelTests : ContentFormTestContext
     }
 
     [Fact]
-    public void TheSamplesPanelShowsBesideTheStatusAndTheVersionsOfItsTypesOnly()
+    public void TheSamplesPanelShowsOverTheStatusOfItsTypesOnly()
     {
         var app = LoadEntry(Reviews, $"content/review/{review:D}");
 
         app.WaitForAssertion(() => Panel(app, "Review").TextContent.ShouldContain("Version 3 waits for a review."));
-        app.FindAll("aside.fl-columns__side > .fl-card").Select(card => card.QuerySelector("h2")?.TextContent).Take(2).ShouldBe(["Status and schedule", "Review"]);
+        app.FindAll("aside.fl-columns__side .fl-card").Select(card => card.QuerySelector("h2")?.TextContent).Take(2).ShouldBe(["Review", "Status and schedule"]);
         loader.Loads.ShouldBe(1);
 
         Panel(app, "Review").QuerySelector("button")!.Click();
@@ -62,6 +63,62 @@ public sealed class PluginEntryPanelTests : ContentFormTestContext
 
         app.FindAll("aside h2").Select(heading => heading.TextContent).ShouldNotContain("Review");
         loader.Loads.ShouldBe(0);
+    }
+
+    // The style sheet shows the line only while the panels stand under the form.
+    [Fact]
+    public void ThePanelSaysItsLineUnderTheHeaderAndTheLineLeadsToThePanel()
+    {
+        var app = LoadEntry(Reviews, $"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => Lines(app).ShouldBe(["Review: Version 3 waits for a review."]));
+
+        Panel(app, "Review").QuerySelector("button")!.Click();
+        app.WaitForAssertion(() => Lines(app).ShouldBe(["Review: Version 3 is approved."]));
+
+        app.Find(".admin-panel-line").Click();
+        var led = OnRenderer(() => Document.Invocations.Single(call => call.Identifier == "focusPanel").Arguments[0]);
+        app.Find($"[id='{led}'] h2").TextContent.ShouldBe("Review");
+
+        Navigation.NavigateTo($"content/review/{review:D}?locale=fr");
+        app.WaitForAssertion(() => app.FindAll("aside h2").Select(heading => heading.TextContent).ShouldNotContain("Review"));
+        Lines(app).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ThePanelsLineGoesWithThePanelAndNoneIsDrawnForAPanelThatSaysNothing()
+    {
+        var app = LoadEntry(With("ThrowingPanel", "ParametersPanel"), $"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => Lines(app).ShouldBe(["Fragile: It holds for now."]));
+
+        HeaderButton(app, "Publish").Click();
+
+        app.WaitForAssertion(() => Failed(app).Length.ShouldBe(1));
+        app.WaitForAssertion(() => Lines(app).ShouldBeEmpty());
+    }
+
+    // The approval is the panel's own state, which a new instance would not have.
+    [Fact]
+    public async Task APanelStaysTheSameWhenAnotherBeforeItGoes()
+    {
+        var both = Reviews with
+        {
+            EntryPanels =
+            [
+                new AdminManifestEntryPanel { Type = Sample + "ParametersPanel", Name = "parameters", Permission = Permission },
+                new AdminManifestEntryPanel { Type = Sample + "ReviewPanel", Name = "review" },
+            ],
+        };
+        var app = LoadEntry(both, $"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => app.Find(".parameters"));
+        app.WaitForAssertion(() => Panel(app, "Review").QuerySelector("button")!.Click());
+        app.WaitForAssertion(() => Panel(app, "Review").TextContent.ShouldContain("Version 3 is approved."));
+
+        Management.Access[MainSite]["permissions"] = new JsonArray();
+        await app.InvokeAsync(() => Services.GetRequiredService<AdminContext>().ReadAccessAsync());
+        Input(app, "title").Input("greater");
+
+        app.WaitForAssertion(() => app.FindAll(".parameters").ShouldBeEmpty());
+        Panel(app, "Review").TextContent.ShouldContain("Version 3 is approved.");
     }
 
     // The panel is about a saved draft: a new entry has none until its first save, and a locale not added yet neither.
@@ -149,9 +206,18 @@ public sealed class PluginEntryPanelTests : ContentFormTestContext
         app.WaitForAssertion(() => Toasts(app).ShouldBe([Text("Content.Form.ChangedElsewhere")]));
         Input(app, "title").GetAttribute("value").ShouldBe("mine");
 
+        // Told once for each version, though a panel may ask any number of times.
+        Content.Gate(review, "A review is missing.");
+        app.Find("button.changed").Click();
+        app.WaitForAssertion(() => app.FindAll("[id='publish-gate']").Count.ShouldBe(1));
+        Toasts(app).Length.ShouldBe(1);
+        Content.ChangeElsewhere(review, "title", "theirs again");
+        app.Find("button.changed").Click();
+        app.WaitForAssertion(() => Toasts(app).Length.ShouldBe(2));
+
         Save(app);
         app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Conflict.Title")).Instance.Open).ShouldBeTrue());
-        Content.Fields(review)["title"]!.GetValue<string>().ShouldBe("theirs");
+        Content.Fields(review)["title"]!.GetValue<string>().ShouldBe("theirs again");
     }
 
     // A panel that raises Changed while a save runs has its read after the save, so the save's answer is not lost.
@@ -231,6 +297,37 @@ public sealed class PluginEntryPanelTests : ContentFormTestContext
         app.WaitForAssertion(() => Content.Reads.Count(IsRead).ShouldBe(reads + 1));
     }
 
+    // The read finds the entry gone before the answer of the trash has come, which is no reason to load the form again.
+    [Fact]
+    public void AReadThatATrashOvertakesDoesNotKeepTheTrashFromEnding()
+    {
+        var app = LoadEntry(With("ParametersPanel"), $"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => app.Find(".parameters"));
+        app.Settle();
+        var (read, trash) = (new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        var requests = Management.Calls.Count;
+        Management.HoldPath = _ => read.Task;
+        app.Find("button.changed").Click();
+        app.WaitForAssertion(() => Management.Calls.Count.ShouldBe(requests + 1));
+
+        Management.HoldPath = _ => trash.Task;
+        MenuItem(app, "Move to trash").Click();
+        Answer(app, "Move this entry to the trash?", "Move to trash");
+        app.WaitForAssertion(() => Management.Calls.Count.ShouldBe(requests + 2));
+        Content.MoveToTrash(review, Content.Now);
+        Content.NextWrite = _ => new HttpResponseMessage(HttpStatusCode.NoContent);
+        Management.HoldPath = null;
+        var reads = Content.Reads.Count;
+        read.SetResult();
+        // The second asks whether the entry has another locale.
+        app.WaitForAssertion(() => Content.Reads.Count.ShouldBe(reads + 2));
+        app.Settle();
+        trash.SetResult();
+
+        app.WaitForAssertion(() => new Uri(Navigation.Uri).AbsolutePath.ShouldEndWith("content/review"));
+        app.WaitForAssertion(() => Toasts(app).ShouldHaveSingleItem().ShouldContain("great"));
+    }
+
     private static AdminPluginManifest Reviews => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
 
     // The sample's half with panels of the test's own, on every type and for everyone.
@@ -242,6 +339,9 @@ public sealed class PluginEntryPanelTests : ContentFormTestContext
 
     private static string[] Failed(IRenderedComponent<AdminApp> app) =>
         [.. app.FindAll("aside .fl-card").Where(card => card.QuerySelector("h2")?.TextContent == "Panel of reviews unavailable").Select(card => card.TextContent)];
+
+    private static string[] Lines(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindAll(".admin-panel-line").Select(line => $"{line.QuerySelector(".admin-panel-line__title")!.TextContent}: {line.QuerySelector(".admin-panel-line__text")!.TextContent}")];
 
     private bool IsRead(string read) => read.Contains($"content/review/{review:D}?", StringComparison.Ordinal) && !read.Contains("locale=all", StringComparison.Ordinal);
 

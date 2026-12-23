@@ -1,0 +1,261 @@
+@* The entries that wait for a step the caller may take, the longest waiting first (W16 to W19). A row of the table is a block on
+   a narrow screen, which the library's table cannot be, so the table is drawn here with the library's classes. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminContext Context
+@inject IAdminFormats Formats
+@inject IAdminSchema Schema
+@inject TimeProvider Clock
+@inject IStringLocalizer<WorkflowsResources> L
+
+<section class="fl-card" aria-label="@L["Workflows.Queue.Label"]" aria-busy="@(list.Items is null && !list.Failed ? "true" : null)">
+    <div class="fl-card__body fl-card__body--flush">
+        <div class="fl-toolbar" role="group" aria-label="@L["Workflows.Queue.Filters"]">
+            <div class="fl-toolbar__group">
+                <QueueMenu Id="workflow-queue-assignee" Label="@L["Workflows.Queue.AssignedTo"]" Value="@filter.Assignee" Choices="@Assignees" ValueChanged="@(value => FilterAsync(filter with { Assignee = value }))" />
+                <QueueMenu Id="workflow-queue-stage" Label="@L["Workflows.Queue.Stage"]" Value="@filter.Stage" Choices="@Stages" ValueChanged="@(value => FilterAsync(filter with { Stage = value }))" />
+                <QueueMenu Id="workflow-queue-type" Label="@L["Workflows.Queue.Type"]" Value="@filter.Type" Choices="@TypesUsed" ValueChanged="@(value => FilterAsync(filter with { Type = value }))" />
+                <QueueMenu Id="workflow-queue-locale" Label="@L["Workflows.Queue.Locale"]" Value="@filter.Locale" Choices="@Locales" ValueChanged="@(value => FilterAsync(filter with { Locale = value }))" />
+                @if (IsFiltered)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" OnClick="ClearAsync">@L["Workflows.Queue.Clear"]</FlButton>
+                }
+            </div>
+        </div>
+        <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="@L["Workflows.Queue.TableLabel"]" tabindex="0" @ref="table">
+            <table class="fl-table admin-queue" role="table">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">@L["Workflows.Queue.Entry"]</th>
+                        <th scope="col" role="columnheader">@L["Workflows.Queue.AssignedTo"]</th>
+                        <th scope="col" role="columnheader">@L["Workflows.Queue.Stage"]</th>
+                        <th scope="col" role="columnheader">@L["Workflows.Queue.Waiting"]</th>
+                        <th scope="col" role="columnheader">@L["Workflows.Queue.MovedBy"]</th>
+                        <th role="columnheader" class="fl-table__actions"><span class="fl-visually-hidden">@L["Workflows.Queue.Open"]</span></th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    @if (list.Items is { Count: > 0 } items)
+                    {
+                        foreach (var item in items)
+                        {
+                            var href = WorkflowTexts.Entry(item.Type, item.EntryId, item.ReadLocale);
+                            <tr @key="(item.EntryId, item.Locale)" role="row">
+                                <th scope="row" role="rowheader">
+                                    <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@href" lang="@LangOf(item.Locale)" dir="auto">@item.Label</a></span>
+                                    <span class="fl-table__meta">@WorkflowTexts.Type(Types, Schema, item.Type)@if (item.Locale.Length > 0) { @(" ")<FlBadge Square>@WorkflowTexts.LocaleCode(item.Locale)</FlBadge> }</span>
+                                </th>
+                                <td role="cell" data-label="@L["Workflows.Queue.AssignedTo"]">@AssigneesOf(item)</td>
+                                <td role="cell" data-label="@L["Workflows.Queue.Stage"]">@item.Stage.DisplayName</td>
+                                <td role="cell" data-label="@L["Workflows.Queue.Waiting"]"><time datetime="@WorkflowTime.Machine(item.EnteredAt)">@time!.Waiting(item.EnteredAt)</time></td>
+                                <td role="cell" data-label="@L["Workflows.Queue.MovedBy"]">
+                                    @if (item.EnteredBy is { } by)
+                                    {
+                                        <span dir="auto">@by.Name</span>
+                                    }
+                                    else
+                                    {
+                                        <span aria-hidden="true">–</span><span class="fl-visually-hidden">@L["Workflows.People.Nobody"]</span>
+                                    }
+                                </td>
+                                <td role="cell" class="fl-table__actions"><FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.ArrowRight" DirectionalIcon Href="@href" Label="@L["Workflows.Queue.OpenEntry", item.Label]" /></td>
+                            </tr>
+                        }
+                    }
+                    else if (list.Items is null && !list.Failed)
+                    {
+                        for (var row = 0; row < 3; row++)
+                        {
+                            <tr role="row" aria-hidden="true">
+                                <th scope="row" role="rowheader"><span class="fl-skeleton"></span></th>
+                                @for (var cell = 0; cell < 4; cell++)
+                                {
+                                    <td role="cell"><span class="fl-skeleton"></span></td>
+                                }
+                                <td role="cell" class="fl-table__actions"></td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr role="row"><td role="cell" class="fl-table__empty" colspan="6">@EmptyList</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <span class="fl-visually-hidden" role="status">@Told</span>
+    </div>
+    @if (list.Items is { Count: > 0 } shown)
+    {
+        <footer class="fl-card__footer">
+            @if (list.Next is not null)
+            {
+                <FlButton Icon="@(list.Failed ? FlIcons.RefreshCw : FlIcons.ChevronDown)" Busy="@list.Loading" OnClick="MoreAsync">@L[list.Failed ? "Workflows.Common.TryAgain" : list.CameEmpty ? "Workflows.Common.KeepLooking" : "Workflows.Queue.More"]</FlButton>
+            }
+            <span role="status">@FooterText(shown.Count)</span>
+        </footer>
+    }
+</section>
+
+@code {
+    private readonly CancellationTokenSource closing = new();
+    private readonly CursorList<WorkflowQueueItem> list = new();
+
+    // The people seen in the rows, by id, since no read lists who has entries (W17).
+    private readonly SortedDictionary<string, string> people = new(StringComparer.Ordinal);
+
+    private QueueFilter filter = new();
+    private WorkflowTime? time;
+    private ElementReference table;
+
+    [Parameter]
+    public IReadOnlyList<WorkflowInfo>? Workflows { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<SchemaTypeDescription> Types { get; set; } = [];
+
+    private bool IsFiltered => filter != new QueueFilter();
+
+    // The empty results, for a screen reader; the footer tells of rows, and a failure is an alert.
+    private string? Told => list.Items is null ? list.Failed ? null : L["Workflows.Queue.Loading"].Value
+        : list.Items.Count > 0 || list.Failed ? null
+        : L[list.Next is not null ? "Workflows.Queue.SoFar" : IsFiltered ? "Workflows.Queue.NoMatch" : "Workflows.Queue.Done"].Value;
+
+    private IReadOnlyList<QueueMenu.Choice> Assignees =>
+    [
+        new("", L["Workflows.Queue.Anyone"]),
+        new(QueueFilter.Me, L["Workflows.Queue.Me"]),
+        new(QueueFilter.Nobody, L["Workflows.People.Nobody"]),
+        .. people.OrderBy(person => person.Value, StringComparer.CurrentCultureIgnoreCase).Select(person => new QueueMenu.Choice(person.Key, person.Value, Group: L["Workflows.Queue.Somebody"])),
+    ];
+
+    // By the names of the stages that a step leaves; two workflows may share one.
+    private IReadOnlyList<QueueMenu.Choice> Stages =>
+    [
+        new("", L["Workflows.Queue.Any"]),
+        .. (Workflows ?? []).SelectMany(workflow => workflow.Stages.Where(stage => workflow.Transitions.Any(step => step.From == stage.Name)))
+            .DistinctBy(stage => stage.Name).Select(stage => new QueueMenu.Choice(stage.Name, stage.DisplayName)),
+    ];
+
+    private IReadOnlyList<QueueMenu.Choice> TypesUsed =>
+    [
+        new("", L["Workflows.Queue.Any"]),
+        .. (Workflows ?? []).SelectMany(workflow => workflow.Types).Distinct(StringComparer.Ordinal)
+            .Select(type => new QueueMenu.Choice(type, WorkflowTexts.Type(Types, Schema, type))).OrderBy(choice => choice.Text, StringComparer.CurrentCultureIgnoreCase),
+    ];
+
+    private IReadOnlyList<QueueMenu.Choice> Locales =>
+    [
+        new("", L["Workflows.Queue.Any"]),
+        .. (Context.Site?.Locales ?? []).Where(locale => locale.Enabled).OrderBy(locale => locale.Position)
+            .Select(locale => new QueueMenu.Choice(locale.Code, L["Workflows.Queue.LocaleName", WorkflowTexts.LocaleCode(locale.Code), WorkflowTexts.LocaleName(locale.Code)], WorkflowTexts.LocaleCode(locale.Code))),
+    ];
+
+    protected override Task OnInitializedAsync() => StartAsync(keep: false);
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    // The first page again, over the rows shown, which go once it answers.
+    public Task RefreshAsync() => StartAsync(keep: true);
+
+    private async Task StartAsync(bool keep)
+    {
+        if (closing.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var reading = list.StartAsync(PageAsync, keep, closing.Token);
+        StateHasChanged();
+        await reading;
+        Read();
+    }
+
+    private async Task MoreAsync()
+    {
+        var wasEmpty = list.Items is { Count: 0 };
+        await list.MoreAsync(PageAsync, closing.Token);
+        Read();
+        if (list.Next is null || (wasEmpty && list.Items is { Count: > 0 }))
+        {
+            await FocusTableAsync();
+        }
+    }
+
+    // Where the button that was pressed goes with what it did, the focus stays here and not at the start of the page.
+    private ValueTask FocusTableAsync() => WindowInterop.TryFocusAsync(table, preventScroll: true);
+
+    private void Read()
+    {
+        time = new WorkflowTime(Formats, Clock, L);
+        foreach (var user in (list.Items ?? []).SelectMany(item => item.Assignees).Where(user => user.Id != Context.User?.Id))
+        {
+            people[user.Id.ToString("D")] = user.Name;
+        }
+
+        if (!closing.IsCancellationRequested)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task<(IReadOnlyList<WorkflowQueueItem> Items, string? Next)> PageAsync(string? cursor, CancellationToken cancellationToken)
+    {
+        var page = await Api.GetQueueAsync(filter, cursor, cancellationToken);
+        return (page.Items, page.NextCursor);
+    }
+
+    private Task FilterAsync(QueueFilter changed)
+    {
+        filter = changed;
+        return StartAsync(keep: false);
+    }
+
+    private async Task ClearAsync()
+    {
+        await FilterAsync(new QueueFilter());
+        await FocusTableAsync();
+    }
+
+    private async Task StartAgainAsync()
+    {
+        await StartAsync(keep: false);
+        await FocusTableAsync();
+    }
+
+    private RenderFragment EmptyList =>
+        list.Failed ? @<div role="alert"><FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Queue.Failed"]" Text="@L["Workflows.Common.NoAnswer"]">
+                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="StartAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
+            </FlEmptyState></div>
+        : list.Next is not null ? @<FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Workflows.Queue.SoFar"]" Text="@L["Workflows.Queue.SoFarText"]">
+                <Actions><FlButton Icon="FlIcons.ChevronDown" Busy="@list.Loading" OnClick="MoreAsync">@L["Workflows.Common.KeepLooking"]</FlButton></Actions>
+            </FlEmptyState>
+        : IsFiltered ? @<FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Workflows.Queue.NoMatch"]">
+                <Actions><FlButton Icon="FlIcons.X" OnClick="ClearAsync">@L["Workflows.Queue.Clear"]</FlButton></Actions>
+            </FlEmptyState>
+        : @<FlEmptyState Size="FlSize.Small" Icon="FlIcons.CircleCheck" Title="@L["Workflows.Queue.Done"]" Text="@L["Workflows.Queue.DoneText"]" />;
+
+    private string FooterText(int count) =>
+        list.Failed ? L["Workflows.Queue.MoreFailed"]
+        : list.CameEmpty ? L[count == 1 ? "Workflows.Queue.OneCameEmpty" : "Workflows.Queue.CameEmpty", time!.Number(count)]
+        : list.Next is not null ? L[count == 1 ? "Workflows.Queue.OneShown" : "Workflows.Queue.Shown", time!.Number(count)]
+        : IsFiltered ? L[count == 1 ? "Workflows.Queue.OneMatches" : "Workflows.Queue.AllMatch", time!.Number(count)]
+        : L[count == 1 ? "Workflows.Queue.OneWaits" : "Workflows.Queue.All", time!.Number(count)];
+
+    // "You" is the one coloured thing of a row (W16).
+    private RenderFragment AssigneesOf(WorkflowQueueItem item)
+    {
+        List<string> others = [.. item.Assignees.Where(user => user.Id != Context.User?.Id).Select(user => user.Name)];
+        var mine = others.Count < item.Assignees.Count;
+        return item.Assignees.Count == 0 ? @<span class="fl-table__meta">@L["Workflows.People.Nobody"]</span>
+            : !mine ? @<span dir="auto">@WorkflowTexts.List(others, L)</span>
+            : others.Count == 0 ? @<FlBadge Tone="FlTone.Accent">@L["Workflows.Common.You"]</FlBadge>
+            : @<span class="fl-cluster fl-cluster--gap-2"><FlBadge Tone="FlTone.Accent">@L["Workflows.Common.You"]</FlBadge>@(" ")<span>@L["Workflows.Queue.AndOthers", WorkflowTexts.List(others, L)]</span></span>;
+    }
+
+    private static string? LangOf(string locale) => locale.Length == 0 ? null : locale;
+}

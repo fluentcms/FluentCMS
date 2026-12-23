@@ -64,6 +64,45 @@ public sealed class ApiTests : IAsyncDisposable
         ((string)(await JsonAsync(await SendAsync(key, HttpMethod.Put, entry + "/assignees", new { assignees = new[] { Guid.CreateVersion7() } }), HttpStatusCode.UnprocessableEntity))["errors"]![0]!["code"]!).ShouldBe("FCMS1832");
     }
 
+    [Fact]
+    public async Task TheDefinitionsNameTheStageOfAnAgentsDraftAndTheRulesOfEachStep()
+    {
+        await using var workflows = new WorkflowHost(plugin => plugin
+            .Add("editorial", "Editorial review", flow => flow
+                .Stage("draft", "Draft").Stage("review", "In review").Stage("approved", "Approved", stage => stage.RequiredForPublish())
+                .Transition("submit", "draft", "review", transition => transition.AllowAgents())
+                .Transition("approve", "review", "approved")
+                .AgentDraftStage("review")
+                .ForTypes("article"))
+            .Add("plain", "Plain", flow => flow.Stage("open", "Open")));
+        using var manager = await workflows.ClientAsync();
+        using var editor = await workflows.ClientAsync("Editor");
+
+        var definitions = await JsonAsync(await SendAsync(manager, HttpMethod.Get, Api + "/definitions"), HttpStatusCode.OK);
+
+        JsonNode.DeepEquals(definitions, JsonNode.Parse("""
+            {
+              "items": [
+                {
+                  "name": "editorial", "displayName": "Editorial review",
+                  "stages": [
+                    { "name": "draft", "displayName": "Draft", "requiredForPublish": false },
+                    { "name": "review", "displayName": "In review", "requiredForPublish": false },
+                    { "name": "approved", "displayName": "Approved", "requiredForPublish": true }
+                  ],
+                  "transitions": [
+                    { "name": "submit", "from": "draft", "to": "review", "commentRequired": false, "fourEyes": false, "allowAgents": true },
+                    { "name": "approve", "from": "review", "to": "approved", "commentRequired": false, "fourEyes": true, "allowAgents": false }
+                  ],
+                  "onEdit": "draft", "agentDraftStage": "review", "types": ["article"]
+                },
+                { "name": "plain", "displayName": "Plain", "stages": [{ "name": "open", "displayName": "Open", "requiredForPublish": false }], "transitions": [], "onEdit": "open", "agentDraftStage": null, "types": [] }
+              ]
+            }
+            """)).ShouldBeTrue(definitions.ToJsonString());
+        (await SendAsync(editor, HttpMethod.Get, Api + "/definitions")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     // The gate reaches a client of the entry itself, with the code of the plugin beside core's.
     [Fact]
     public async Task APublishOfADraftWithoutItsReviewAnswersTheProblemOfTheGate()

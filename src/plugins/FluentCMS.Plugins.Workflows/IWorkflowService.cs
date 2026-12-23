@@ -9,6 +9,10 @@ public interface IWorkflowService
     // The workflows that a type the caller may read uses, each with those types.
     Task<IReadOnlyList<WorkflowInfo>> ListAsync(CancellationToken cancellationToken = default);
 
+    // Every workflow the host defines, also one that no type uses, for whoever says which type uses which: the caller needs the
+    // permission of the settings area in the site.
+    Task<IReadOnlyList<WorkflowDefinitionInfo>> DefinitionsAsync(CancellationToken cancellationToken = default);
+
     // Where an entry is in its workflow. The caller needs to read its draft in the locale.
     Task<EntryWorkflow> GetAsync(string type, Guid id, string? locale = null, CancellationToken cancellationToken = default);
 
@@ -85,13 +89,25 @@ public sealed record WorkflowAssignee(Guid Id, string Name, DateTimeOffset Assig
 
 public sealed record WorkflowInfo(string Name, string DisplayName, IReadOnlyList<WorkflowStageInfo> Stages, IReadOnlyList<WorkflowTransitionInfo> Transitions, string OnEdit, IReadOnlyList<string> Types);
 
+// Types are those the code gives the workflow in every site, whatever the settings say. AgentDraftStage is null where the
+// draft of an agent is treated as anybody's.
+public sealed record WorkflowDefinitionInfo(
+    string Name,
+    string DisplayName,
+    IReadOnlyList<WorkflowStageInfo> Stages,
+    IReadOnlyList<WorkflowTransitionInfo> Transitions,
+    string OnEdit,
+    string? AgentDraftStage,
+    IReadOnlyList<string> Types);
+
 public sealed record WorkflowStageInfo(string Name, string DisplayName, bool RequiredForPublish);
 
 public sealed record WorkflowTransitionInfo(string Name, string From, string To, bool CommentRequired, bool FourEyes, bool AllowAgents);
 
 // Version is the version of the draft, which a transition names. EnteredVersion is the one the entry entered its stage with,
 // and Stale says that they differ, so that the entry is at the stage of an edit. An entry that never moved has none.
-// Transitions holds those the caller may take now, and History the newest moves first.
+// Transitions holds those the caller may take now, NeedsSecondPerson the names of those that only the four-eyes rule keeps
+// from the caller, and History the newest moves first. MayAssign is whether the caller may assign the entry.
 public sealed record EntryWorkflow(
     string Type,
     Guid EntryId,
@@ -104,6 +120,8 @@ public sealed record EntryWorkflow(
     DateTimeOffset? EnteredAt,
     WorkflowActor? EnteredBy,
     IReadOnlyList<WorkflowTransitionInfo> Transitions,
+    IReadOnlyList<string> NeedsSecondPerson,
+    bool MayAssign,
     IReadOnlyList<WorkflowTaskInfo> Tasks,
     IReadOnlyList<WorkflowAssignee> Assignees,
     IReadOnlyList<WorkflowHistoryItem> History,
@@ -126,4 +144,6 @@ public sealed record WorkflowHistoryItem(
     string? Comment,
     DateTimeOffset OccurredAt);
 
-public sealed record WorkflowGateInfo(bool Open, string? Code, string? Message, bool CanBypass);
+// Whether the caller may publish past a closed gate is core's to say, with publishGate of the entry's own read: it takes the
+// permission to publish the entry too.
+public sealed record WorkflowGateInfo(bool Open, string? Code, string? Message);

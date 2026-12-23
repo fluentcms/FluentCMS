@@ -27,7 +27,7 @@ public sealed class TransitionTests : IAsyncDisposable
         atStart.Transitions.Select(transition => transition.Name).ShouldBe(["submit"]);
         atStart.Tasks.ShouldBe([new WorkflowTaskInfo("approval", "approval", "open")]);
         atStart.History.ShouldBeEmpty();
-        atStart.Gate.ShouldBe(new WorkflowGateInfo(false, "FCMS1820", "The draft is at the stage 'Draft' of the workflow 'Editorial review', and is published from 'Approved'.", false));
+        atStart.Gate.ShouldBe(new WorkflowGateInfo(false, "FCMS1820", "The draft is at the stage 'Draft' of the workflow 'Editorial review', and is published from 'Approved'."));
         (await _workflows.StateAsync(id)).ShouldBeNull();
         (await GateAsync(() => editor.PublishAsync(id))).ShouldBe("FCMS1820");
 
@@ -38,7 +38,7 @@ public sealed class TransitionTests : IAsyncDisposable
 
         (await editor.WorkflowAsync(id)).Transitions.Select(transition => transition.Name).ShouldBe(["approve", "reject"]);
         var approved = await editor.TakeAsync(_workflows, id, "approve");
-        (approved.Stage, approved.Gate).ShouldBe((new WorkflowStageInfo("approved", "Approved", true), new WorkflowGateInfo(true, null, null, false)));
+        (approved.Stage, approved.Gate).ShouldBe((new WorkflowStageInfo("approved", "Approved", true), new WorkflowGateInfo(true, null, null)));
         approved.History.Select(move => (move.Transition, move.From, move.To, move.Version, move.Actor.Id, move.Comment)).ShouldBe(
         [
             ("approve", "review", "approved", 1, editor.Principal.Id, null),
@@ -181,7 +181,6 @@ public sealed class TransitionTests : IAsyncDisposable
 
         (await GateAsync(() => editor.Content().ScheduleAsync("article", id, schedule, cancellationToken: Token))).ShouldBe("FCMS1820");
         (await GateAsync(() => editor.Content().PublishAsync("article", id, new PublishOptions { BypassGate = true }, Token))).ShouldBe("FCMS1820");
-        (await bypasser.WorkflowAsync(id)).Gate.CanBypass.ShouldBeTrue();
         await bypasser.Content().PublishAsync("article", id, new PublishOptions { BypassGate = true }, Token);
 
         // The draft was published past the gate, which leaves the entry at its stage.

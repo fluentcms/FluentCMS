@@ -1,5 +1,5 @@
 // The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
-// property and its favicon, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question
+// property and its favicon, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on a panel beside a form, focus on the page's heading, the question
 // before a tab with unsaved forms closes, the keyboard shortcuts of a form, a text put on the clipboard, and the drag of an
 // item that orders by drag.
 
@@ -64,6 +64,19 @@ export function closeDialog(id) {
 
 export function focusElement(id) {
     document.getElementById(id)?.focus();
+}
+
+// The panel is a plugin's own markup, so nothing in it need take focus: its title, or else its first element, is made to.
+export function focusPanel(id) {
+    const panel = document.getElementById(id);
+    const target = panel?.querySelector("h1, h2, h3, h4, h5, h6") ?? panel?.firstElementChild;
+    if (target instanceof HTMLElement) {
+        if (target.tabIndex < 0) {
+            target.tabIndex = -1;
+        }
+
+        target.focus();
+    }
 }
 
 // A delay lets a timer that gives focus back to a dialog's opener run first; timers of the page run in the order they expire.

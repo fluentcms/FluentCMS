@@ -99,8 +99,8 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         }
     }
 
-    // As the Management API answers it, less the ids of the people and the bypass, which no tool takes. The user name of a
-    // person is an email address until the user is given another, and is then not told.
+    // As the Management API answers it, less the ids of the people. The user name of a person is an email address
+    // until the user is given another, and is then not told.
     private McpToolResult Result(EntryWorkflow entry) => McpToolResult.FromJson(JsonSerializer.SerializeToElement(
         new
         {
@@ -114,7 +114,7 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
             entry.Stale,
             Transitions = entry.Transitions.Select(transition => new { transition.Name, transition.To, transition.CommentRequired }),
             AssignedTo = AssignedTo(entry),
-            Gate = new { entry.Gate.Open, entry.Gate.Code, entry.Gate.Message },
+            entry.Gate,
             Next = NextOf(entry),
             History = entry.History.Take(HistoryLimit).Select(move => new { move.Transition, move.From, move.To, move.Version, By = NameOf(move.Actor.Name), move.Origin, move.ClientId, move.Comment, move.OccurredAt }),
         },

@@ -1,0 +1,915 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Workflows.Menu" xml:space="preserve">
+    <value>Review queue</value>
+  </data>
+  <data name="Workflows.List.And" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="Workflows.List.Or" xml:space="preserve">
+    <value>{0} or {1}</value>
+  </data>
+  <data name="Workflows.List.Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Workflows.Common.You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Workflows.Common.TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Workflows.Common.NoAnswer" xml:space="preserve">
+    <value>The server did not answer.</value>
+  </data>
+  <data name="Workflows.Common.KeepLooking" xml:space="preserve">
+    <value>Keep looking</value>
+  </data>
+  <data name="Workflows.Dialog.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Workflows.Dialog.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Workflows.Time.Now" xml:space="preserve">
+    <value>Just now</value>
+  </data>
+  <data name="Workflows.Time.NowWithin" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="Workflows.Time.MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Workflows.Time.HoursAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="Workflows.Time.Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Workflows.Time.YesterdayWithin" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="Workflows.Time.DayAndTime" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Workflows.Time.WaitsShort" xml:space="preserve">
+    <value>under a minute</value>
+  </data>
+  <data name="Workflows.Time.WaitsMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Workflows.Time.WaitsHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Workflows.Time.WaitsDay" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="Workflows.Time.WaitsDays" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Workflows.Panel.Title" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="Workflows.Panel.Stage" xml:space="preserve">
+    <value>Stage:</value>
+  </data>
+  <data name="Workflows.Panel.Loading" xml:space="preserve">
+    <value>Loading the review…</value>
+  </data>
+  <data name="Workflows.Panel.Failed" xml:space="preserve">
+    <value>The review could not be loaded</value>
+  </data>
+  <data name="Workflows.Panel.Unavailable" xml:space="preserve">
+    <value>The review is not available</value>
+  </data>
+  <data name="Workflows.Panel.UnavailableText" xml:space="preserve">
+    <value>The workflows settings of this site need a correction.</value>
+  </data>
+  <data name="Workflows.Panel.OpenSettings" xml:space="preserve">
+    <value>Open the settings</value>
+  </data>
+  <data name="Workflows.Panel.EntryInLocale" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Workflows.Panel.Quoted" xml:space="preserve">
+    <value>“{0}”</value>
+  </data>
+  <data name="Workflows.Panel.Moved" xml:space="preserve">
+    <value>{0} moved version {1} to {2}, {3}.</value>
+  </data>
+  <data name="Workflows.Panel.YouMoved" xml:space="preserve">
+    <value>{0} moved version {1} to {2}, {3}.</value>
+  </data>
+  <data name="Workflows.Panel.Saved" xml:space="preserve">
+    <value>{0} saved version {1}, so the entry went back to {2}, {3}.</value>
+  </data>
+  <data name="Workflows.Panel.YouSaved" xml:space="preserve">
+    <value>{0} saved version {1}, so the entry went back to {2}, {3}.</value>
+  </data>
+  <data name="Workflows.Panel.SavedApproved" xml:space="preserve">
+    <value>{0} saved version {1}, {2}. Version {3} was approved, and an edited draft needs a new review.</value>
+  </data>
+  <data name="Workflows.Panel.YouSavedApproved" xml:space="preserve">
+    <value>{0} saved version {1}, {2}. Version {3} was approved, and an edited draft needs a new review.</value>
+  </data>
+  <data name="Workflows.Panel.StageGone" xml:space="preserve">
+    <value>The stage “{0}” is no longer in the workflow, so the entry went back to {1}, {2}.</value>
+  </data>
+  <data name="Workflows.Panel.SavedSince" xml:space="preserve">
+    <value>The draft was saved since. An edited draft needs a new review.</value>
+  </data>
+  <data name="Workflows.Panel.SentBack" xml:space="preserve">
+    <value>Version {0}, from {1}, {2}.</value>
+  </data>
+  <data name="Workflows.Panel.AgentSaved" xml:space="preserve">
+    <value>{0} saved version {1}, which entered {2}, {3}.</value>
+  </data>
+  <data name="Workflows.Panel.PublishedFrom" xml:space="preserve">
+    <value>It can be published once it is at {0}.</value>
+  </data>
+  <data name="Workflows.Panel.IsPublished" xml:space="preserve">
+    <value>It is the published version.</value>
+  </data>
+  <data name="Workflows.Panel.MayBePublished" xml:space="preserve">
+    <value>Somebody who may publish can publish it now.</value>
+  </data>
+  <data name="Workflows.Panel.InTheQueue" xml:space="preserve">
+    <value>Nobody is assigned, so it is in the queue of everyone who may decide.</value>
+  </data>
+  <data name="Workflows.Panel.YouToo" xml:space="preserve">
+    <value>You may decide too.</value>
+  </data>
+  <data name="Workflows.Panel.SecondPerson" xml:space="preserve">
+    <value>{0} needs a second person</value>
+  </data>
+  <data name="Workflows.Panel.SecondPersonText" xml:space="preserve">
+    <value>You wrote this version or moved it to this stage, so somebody else takes that step.</value>
+  </data>
+  <data name="Workflows.Panel.Unsaved" xml:space="preserve">
+    <value>Save or discard your changes first</value>
+  </data>
+  <data name="Workflows.Panel.UnsavedText" xml:space="preserve">
+    <value>A step is taken on a saved version.</value>
+  </data>
+  <data name="Workflows.Panel.UnsavedMoves" xml:space="preserve">
+    <value>Saving makes version {0}, which goes back to {1}.</value>
+  </data>
+  <data name="Workflows.Panel.Steps" xml:space="preserve">
+    <value>Steps you may take</value>
+  </data>
+  <data name="Workflows.Panel.Step" xml:space="preserve">
+    <value>{0}…</value>
+  </data>
+  <data name="Workflows.Panel.SavingMoves" xml:space="preserve">
+    <value>Saving a change sends the entry back to {0}.</value>
+  </data>
+  <data name="Workflows.Panel.SavingStartsReview" xml:space="preserve">
+    <value>Saving a change sends the entry back to {0}, where it needs a new review.</value>
+  </data>
+  <data name="Workflows.Panel.AssignedTo" xml:space="preserve">
+    <value>Assigned to</value>
+  </data>
+  <data name="Workflows.Panel.Assign" xml:space="preserve">
+    <value>Assign</value>
+  </data>
+  <data name="Workflows.Panel.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Workflows.Panel.WhoItIsAssignedTo" xml:space="preserve">
+    <value>who it is assigned to</value>
+  </data>
+  <data name="Workflows.Panel.Workflow" xml:space="preserve">
+    <value>Workflow</value>
+  </data>
+  <data name="Workflows.Panel.Earlier" xml:space="preserve">
+    <value>Earlier</value>
+  </data>
+  <data name="Workflows.Panel.EarlierMoves" xml:space="preserve">
+    <value>Earlier moves</value>
+  </data>
+  <data name="Workflows.Panel.History" xml:space="preserve">
+    <value>Review history</value>
+  </data>
+  <data name="Workflows.Panel.OneMove" xml:space="preserve">
+    <value>(1 move)</value>
+  </data>
+  <data name="Workflows.Panel.Moves" xml:space="preserve">
+    <value>({0} moves)</value>
+  </data>
+  <data name="Workflows.Panel.MovesNewest" xml:space="preserve">
+    <value>(the newest {0} moves)</value>
+  </data>
+  <data name="Workflows.Line.NotSent" xml:space="preserve">
+    <value>Not sent for review yet</value>
+  </data>
+  <data name="Workflows.Line.StartsAgain" xml:space="preserve">
+    <value>The review starts again</value>
+  </data>
+  <data name="Workflows.Line.SentBack" xml:space="preserve">
+    <value>Sent back by {0}</value>
+  </data>
+  <data name="Workflows.Line.SentBackByYou" xml:space="preserve">
+    <value>Sent back by you</value>
+  </data>
+  <data name="Workflows.Line.Approved" xml:space="preserve">
+    <value>Version {0} is approved</value>
+  </data>
+  <data name="Workflows.Line.AgentDraft" xml:space="preserve">
+    <value>An agent’s draft waits for a decision</value>
+  </data>
+  <data name="Workflows.Line.Yours" xml:space="preserve">
+    <value>Waiting for your decision</value>
+  </data>
+  <data name="Workflows.Line.Anyones" xml:space="preserve">
+    <value>Waiting for a decision</value>
+  </data>
+  <data name="Workflows.Line.SecondPerson" xml:space="preserve">
+    <value>Waiting for a second person</value>
+  </data>
+  <data name="Workflows.Line.WaitingFor" xml:space="preserve">
+    <value>Waiting for {0}</value>
+  </data>
+  <data name="Workflows.Line.WaitingForMore" xml:space="preserve">
+    <value>Waiting for {0}, {1} and {2} more</value>
+  </data>
+  <data name="Workflows.Move.Moved" xml:space="preserve">
+    <value>{0} moved version {1} to {2}</value>
+  </data>
+  <data name="Workflows.Move.WentBack" xml:space="preserve">
+    <value>{0} saved version {1}, so the entry went back to {2}</value>
+  </data>
+  <data name="Workflows.Move.StageGone" xml:space="preserve">
+    <value>The stage “{3}” is no longer in the workflow, so version {1} went back to {2}</value>
+  </data>
+  <data name="Workflows.Move.Entered" xml:space="preserve">
+    <value>{0} saved version {1}, which entered {2}</value>
+  </data>
+  <data name="Workflows.Move.StepFrom" xml:space="preserve">
+    <value>{0}, from {1}</value>
+  </data>
+  <data name="Workflows.Move.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Workflows.Move.Mcp" xml:space="preserve">
+    <value>MCP</value>
+  </data>
+  <data name="Workflows.Move.System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Workflows.History.IntroLocale" xml:space="preserve">
+    <value>{0} in {1}, in the workflow {2}. The newest move is first.</value>
+  </data>
+  <data name="Workflows.History.Intro" xml:space="preserve">
+    <value>{0}, in the workflow {1}. The newest move is first.</value>
+  </data>
+  <data name="Workflows.History.Moves" xml:space="preserve">
+    <value>All moves, newest first</value>
+  </data>
+  <data name="Workflows.History.Cut" xml:space="preserve">
+    <value>Older moves are not shown.</value>
+  </data>
+  <data name="Workflows.Step.Title" xml:space="preserve">
+    <value>{0} version {1}</value>
+  </data>
+  <data name="Workflows.Step.Moves" xml:space="preserve">
+    <value>{0} moves from {1} to {2}.</value>
+  </data>
+  <data name="Workflows.Step.MovesBack" xml:space="preserve">
+    <value>{0} moves from {1} back to {2}.</value>
+  </data>
+  <data name="Workflows.Step.Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="Workflows.Step.CommentHelp" xml:space="preserve">
+    <value>Shown with this step in the history of the entry.</value>
+  </data>
+  <data name="Workflows.Step.BackHelp" xml:space="preserve">
+    <value>Say what has to change. The author reads it at the top of the review.</value>
+  </data>
+  <data name="Workflows.Step.CommentNeeded" xml:space="preserve">
+    <value>This step needs a comment.</value>
+  </data>
+  <data name="Workflows.Step.CommentInvalid" xml:space="preserve">
+    <value>The comment is too long, or holds a character that cannot be stored.</value>
+  </data>
+  <data name="Workflows.Step.NotMoved" xml:space="preserve">
+    <value>The entry was not moved</value>
+  </data>
+  <data name="Workflows.Step.Failed" xml:space="preserve">
+    <value>The server did not answer. Your comment is kept; try again.</value>
+  </data>
+  <data name="Workflows.Step.Forbidden" xml:space="preserve">
+    <value>Your roles do not allow this step any more.</value>
+  </data>
+  <data name="Workflows.People.Label" xml:space="preserve">
+    <value>Assign to</value>
+  </data>
+  <data name="Workflows.People.Nobody" xml:space="preserve">
+    <value>Nobody</value>
+  </data>
+  <data name="Workflows.People.Help" xml:space="preserve">
+    <value>They are told, and the entry shows as theirs in the review queue.</value>
+  </data>
+  <data name="Workflows.People.Search" xml:space="preserve">
+    <value>Type to search by name.</value>
+  </data>
+  <data name="Workflows.People.First" xml:space="preserve">
+    <value>The list has the first {0} by name; type to find others.</value>
+  </data>
+  <data name="Workflows.People.Limit" xml:space="preserve">
+    <value>At most 20.</value>
+  </data>
+  <data name="Workflows.People.NoMatch" xml:space="preserve">
+    <value>Nobody of that name may take this entry further.</value>
+  </data>
+  <data name="Workflows.People.Refused" xml:space="preserve">
+    <value>{0} may no longer take this entry further. Remove the name and submit again.</value>
+  </data>
+  <data name="Workflows.People.RefusedSeveral" xml:space="preserve">
+    <value>{0} may no longer take this entry further. Remove the names and submit again.</value>
+  </data>
+  <data name="Workflows.People.TooMany" xml:space="preserve">
+    <value>An entry is assigned to 20 people at most.</value>
+  </data>
+  <data name="Workflows.Assign.Title" xml:space="preserve">
+    <value>Assign the entry</value>
+  </data>
+  <data name="Workflows.Assign.Text" xml:space="preserve">
+    <value>Who looks at {0} while it is {1}.</value>
+  </data>
+  <data name="Workflows.Assign.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Workflows.Assign.NotSaved" xml:space="preserve">
+    <value>The entry was not assigned</value>
+  </data>
+  <data name="Workflows.Assign.Failed" xml:space="preserve">
+    <value>The server did not answer. Your choice is kept; try again.</value>
+  </data>
+  <data name="Workflows.Refused.Busy" xml:space="preserve">
+    <value>“{0}” was not taken yet</value>
+  </data>
+  <data name="Workflows.Refused.NotAssigned" xml:space="preserve">
+    <value>The entry was not assigned yet</value>
+  </data>
+  <data name="Workflows.Refused.BusyText" xml:space="preserve">
+    <value>Others moved the entry at the same moment. Nothing was changed.</value>
+  </data>
+  <data name="Workflows.Refused.DraftChanged" xml:space="preserve">
+    <value>“{0}” was not taken: the draft changed</value>
+  </data>
+  <data name="Workflows.Refused.DraftChangedBy" xml:space="preserve">
+    <value>{0} saved version {1} while you were deciding. Read it, then decide again once it is sent.</value>
+  </data>
+  <data name="Workflows.Refused.DraftChangedText" xml:space="preserve">
+    <value>The draft was saved while you were deciding. Read it, then decide again.</value>
+  </data>
+  <data name="Workflows.Refused.Decided" xml:space="preserve">
+    <value>Already decided</value>
+  </data>
+  <data name="Workflows.Refused.DecidedBy" xml:space="preserve">
+    <value>{0} took a step while you were deciding, so yours was not taken.</value>
+  </data>
+  <data name="Workflows.Refused.DecidedText" xml:space="preserve">
+    <value>The entry changed while you were deciding, so your step was not taken.</value>
+  </data>
+  <data name="Workflows.Page.Heading" xml:space="preserve">
+    <value>Review queue</value>
+  </data>
+  <data name="Workflows.Page.Intro" xml:space="preserve">
+    <value>Entries that wait for a step you may take, and what you were told about them.</value>
+  </data>
+  <data name="Workflows.Page.Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Workflows.Page.Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Workflows.Page.NotificationsMore" xml:space="preserve">
+    <value>Notifications {0}+</value>
+  </data>
+  <data name="Workflows.Page.UnreadLabel" xml:space="preserve">
+    <value>Notifications, {0} unread</value>
+  </data>
+  <data name="Workflows.Page.UnreadMoreLabel" xml:space="preserve">
+    <value>Notifications, more than {0} unread</value>
+  </data>
+  <data name="Workflows.Queue.Label" xml:space="preserve">
+    <value>Entries that wait</value>
+  </data>
+  <data name="Workflows.Queue.TableLabel" xml:space="preserve">
+    <value>Entries that wait, the longest waiting first</value>
+  </data>
+  <data name="Workflows.Queue.Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Workflows.Queue.AssignedTo" xml:space="preserve">
+    <value>Assigned to</value>
+  </data>
+  <data name="Workflows.Queue.Stage" xml:space="preserve">
+    <value>Stage</value>
+  </data>
+  <data name="Workflows.Queue.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Workflows.Queue.Locale" xml:space="preserve">
+    <value>Locale</value>
+  </data>
+  <data name="Workflows.Queue.LocaleName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Workflows.Queue.Any" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="Workflows.Queue.Anyone" xml:space="preserve">
+    <value>Anyone</value>
+  </data>
+  <data name="Workflows.Queue.Me" xml:space="preserve">
+    <value>Me</value>
+  </data>
+  <data name="Workflows.Queue.Somebody" xml:space="preserve">
+    <value>Somebody</value>
+  </data>
+  <data name="Workflows.Queue.Clear" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Workflows.Queue.Entry" xml:space="preserve">
+    <value>Entry</value>
+  </data>
+  <data name="Workflows.Queue.Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Workflows.Queue.MovedBy" xml:space="preserve">
+    <value>Moved by</value>
+  </data>
+  <data name="Workflows.Queue.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Workflows.Queue.OpenEntry" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
+  <data name="Workflows.Queue.AndOthers" xml:space="preserve">
+    <value>and {0}</value>
+  </data>
+  <data name="Workflows.Queue.Loading" xml:space="preserve">
+    <value>Loading the queue…</value>
+  </data>
+  <data name="Workflows.Queue.Failed" xml:space="preserve">
+    <value>The queue could not be loaded</value>
+  </data>
+  <data name="Workflows.Queue.More" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="Workflows.Queue.MoreFailed" xml:space="preserve">
+    <value>The next entries could not be loaded.</value>
+  </data>
+  <data name="Workflows.Queue.Shown" xml:space="preserve">
+    <value>{0} entries shown, the longest waiting first</value>
+  </data>
+  <data name="Workflows.Queue.OneShown" xml:space="preserve">
+    <value>1 entry shown</value>
+  </data>
+  <data name="Workflows.Queue.CameEmpty" xml:space="preserve">
+    <value>{0} entries shown. The next part of the queue holds none for you, and there is more of it.</value>
+  </data>
+  <data name="Workflows.Queue.OneCameEmpty" xml:space="preserve">
+    <value>1 entry shown. The next part of the queue holds none for you, and there is more of it.</value>
+  </data>
+  <data name="Workflows.Queue.All" xml:space="preserve">
+    <value>All {0} entries that wait are shown</value>
+  </data>
+  <data name="Workflows.Queue.OneWaits" xml:space="preserve">
+    <value>The one entry that waits is shown</value>
+  </data>
+  <data name="Workflows.Queue.AllMatch" xml:space="preserve">
+    <value>All {0} entries that match are shown</value>
+  </data>
+  <data name="Workflows.Queue.OneMatches" xml:space="preserve">
+    <value>The one entry that matches is shown</value>
+  </data>
+  <data name="Workflows.Queue.Done" xml:space="preserve">
+    <value>Nothing waits for you</value>
+  </data>
+  <data name="Workflows.Queue.DoneText" xml:space="preserve">
+    <value>Every entry you may take a step on has been dealt with.</value>
+  </data>
+  <data name="Workflows.Queue.SoFar" xml:space="preserve">
+    <value>Nothing for you so far</value>
+  </data>
+  <data name="Workflows.Queue.SoFarText" xml:space="preserve">
+    <value>The first part of the queue holds entries that are not yours to read or to move. There is more of it.</value>
+  </data>
+  <data name="Workflows.Queue.NoMatch" xml:space="preserve">
+    <value>No entry matches these filters</value>
+  </data>
+  <data name="Workflows.Queue.NoStep" xml:space="preserve">
+    <value>No step of a review is yours</value>
+  </data>
+  <data name="Workflows.Queue.NoStepText" xml:space="preserve">
+    <value>Entries show here when they wait for a step that one of your roles may take in {0}. Your roles hold none, so nothing waits for you and nobody can assign you an entry.</value>
+  </data>
+  <data name="Workflows.Notes.Title" xml:space="preserve">
+    <value>Your notifications</value>
+  </data>
+  <data name="Workflows.Notes.Label" xml:space="preserve">
+    <value>Notifications, newest first</value>
+  </data>
+  <data name="Workflows.Notes.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Workflows.Notes.KindAssigned" xml:space="preserve">
+    <value>Assigned:</value>
+  </data>
+  <data name="Workflows.Notes.KindWaiting" xml:space="preserve">
+    <value>Waiting:</value>
+  </data>
+  <data name="Workflows.Notes.KindMoved" xml:space="preserve">
+    <value>Moved:</value>
+  </data>
+  <data name="Workflows.Notes.KindRejected" xml:space="preserve">
+    <value>Sent back:</value>
+  </data>
+  <data name="Workflows.Notes.MovedAndAssigned" xml:space="preserve">
+    <value>{0} moved {1} to {2} and assigned it to you</value>
+  </data>
+  <data name="Workflows.Notes.Assigned" xml:space="preserve">
+    <value>{0} was assigned to you</value>
+  </data>
+  <data name="Workflows.Notes.Moved" xml:space="preserve">
+    <value>{0} moved {1} to {2}</value>
+  </data>
+  <data name="Workflows.Notes.WasMoved" xml:space="preserve">
+    <value>{1} was moved to {2}</value>
+  </data>
+  <data name="Workflows.Notes.Rejected" xml:space="preserve">
+    <value>{0} sent {1} back to {2}</value>
+  </data>
+  <data name="Workflows.Notes.WasRejected" xml:space="preserve">
+    <value>{1} was sent back to {2}</value>
+  </data>
+  <data name="Workflows.Notes.Waiting" xml:space="preserve">
+    <value>{0} waits at {1} with nobody assigned</value>
+  </data>
+  <data name="Workflows.Notes.MovedBy" xml:space="preserve">
+    <value>moved there by {0}</value>
+  </data>
+  <data name="Workflows.Notes.SavedBy" xml:space="preserve">
+    <value>saved by {0}</value>
+  </data>
+  <data name="Workflows.Notes.Reason" xml:space="preserve">
+    <value>the reason is at the top of its review</value>
+  </data>
+  <data name="Workflows.Notes.MarkRead" xml:space="preserve">
+    <value>Mark as read</value>
+  </data>
+  <data name="Workflows.Notes.MarkOneRead" xml:space="preserve">
+    <value>Mark as read: {0}</value>
+  </data>
+  <data name="Workflows.Notes.MarkAll" xml:space="preserve">
+    <value>Mark all as read</value>
+  </data>
+  <data name="Workflows.Notes.Marked" xml:space="preserve">
+    <value>{0} notifications marked as read</value>
+  </data>
+  <data name="Workflows.Notes.OneMarked" xml:space="preserve">
+    <value>1 notification marked as read</value>
+  </data>
+  <data name="Workflows.Notes.AllMarked" xml:space="preserve">
+    <value>All notifications marked as read</value>
+  </data>
+  <data name="Workflows.Notes.NotMarked" xml:space="preserve">
+    <value>The notifications were not marked as read</value>
+  </data>
+  <data name="Workflows.Notes.Older" xml:space="preserve">
+    <value>Load older</value>
+  </data>
+  <data name="Workflows.Notes.OlderFailed" xml:space="preserve">
+    <value>The older notifications could not be loaded.</value>
+  </data>
+  <data name="Workflows.Notes.Loading" xml:space="preserve">
+    <value>Loading the notifications…</value>
+  </data>
+  <data name="Workflows.Notes.Failed" xml:space="preserve">
+    <value>The notifications could not be loaded</value>
+  </data>
+  <data name="Workflows.Notes.None" xml:space="preserve">
+    <value>No notifications</value>
+  </data>
+  <data name="Workflows.Notes.NoneText" xml:space="preserve">
+    <value>You are told here when an entry is assigned to you, when one of yours is moved or sent back, and when one waits with nobody assigned.</value>
+  </data>
+  <data name="Workflows.Notes.SoFar" xml:space="preserve">
+    <value>Nothing to show so far</value>
+  </data>
+  <data name="Workflows.Notes.SoFarText" xml:space="preserve">
+    <value>The newest notifications are about entries you can no longer read. There are older ones.</value>
+  </data>
+  <data name="Workflows.Email.Title" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Workflows.Email.Label" xml:space="preserve">
+    <value>Send me these by email too</value>
+  </data>
+  <data name="Workflows.Email.TextTo" xml:space="preserve">
+    <value>To {0}, for an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</value>
+  </data>
+  <data name="Workflows.Email.Text" xml:space="preserve">
+    <value>For an entry that is assigned to you, moved or sent back. An entry that waits with nobody assigned is not mailed.</value>
+  </data>
+  <data name="Workflows.Email.NotSaved" xml:space="preserve">
+    <value>The choice was not saved</value>
+  </data>
+  <data name="Workflows.Email.NotSavedText" xml:space="preserve">
+    <value>The server did not answer. The switch is as it was.</value>
+  </data>
+  <data name="Workflows.Widget.Title" xml:space="preserve">
+    <value>My reviews</value>
+  </data>
+  <data name="Workflows.Widget.AssignedToYou" xml:space="preserve">
+    <value>assigned to you</value>
+  </data>
+  <data name="Workflows.Widget.Label" xml:space="preserve">
+    <value>Entries assigned to you, the longest waiting first</value>
+  </data>
+  <data name="Workflows.Widget.Waiting" xml:space="preserve">
+    <value>Waiting {0}</value>
+  </data>
+  <data name="Workflows.Widget.MoreOpen" xml:space="preserve">
+    <value>{0} more wait with nobody assigned.</value>
+  </data>
+  <data name="Workflows.Widget.OneMoreOpen" xml:space="preserve">
+    <value>1 more waits with nobody assigned.</value>
+  </data>
+  <data name="Workflows.Widget.Open" xml:space="preserve">
+    <value>{0} entries wait with nobody assigned.</value>
+  </data>
+  <data name="Workflows.Widget.OneOpen" xml:space="preserve">
+    <value>1 entry waits with nobody assigned.</value>
+  </data>
+  <data name="Workflows.Widget.OpenMore" xml:space="preserve">
+    <value>More than {0} entries wait with nobody assigned.</value>
+  </data>
+  <data name="Workflows.Widget.Others" xml:space="preserve">
+    <value>The queue has the others, and those that wait with nobody assigned.</value>
+  </data>
+  <data name="Workflows.Widget.Queue" xml:space="preserve">
+    <value>Open the review queue</value>
+  </data>
+  <data name="Workflows.Widget.Empty" xml:space="preserve">
+    <value>Nothing is assigned to you</value>
+  </data>
+  <data name="Workflows.Widget.SoFar" xml:space="preserve">
+    <value>Nothing of yours so far</value>
+  </data>
+  <data name="Workflows.Widget.SoFarText" xml:space="preserve">
+    <value>The first part of the queue holds nothing that is assigned to you. There is more of it.</value>
+  </data>
+  <data name="Workflows.Widget.Loading" xml:space="preserve">
+    <value>Loading your reviews…</value>
+  </data>
+  <data name="Workflows.Widget.Failed" xml:space="preserve">
+    <value>Your reviews could not be loaded</value>
+  </data>
+  <data name="Workflows.Settings.Title" xml:space="preserve">
+    <value>Workflow of each type</value>
+  </data>
+  <data name="Workflows.Settings.Scopes" xml:space="preserve">
+    <value>Whose settings</value>
+  </data>
+  <data name="Workflows.Settings.ThisSite" xml:space="preserve">
+    <value>This site</value>
+  </data>
+  <data name="Workflows.Settings.Instance" xml:space="preserve">
+    <value>Instance defaults</value>
+  </data>
+  <data name="Workflows.Settings.Follows" xml:space="preserve">
+    <value>Follows the defaults</value>
+  </data>
+  <data name="Workflows.Settings.Own" xml:space="preserve">
+    <value>Own values</value>
+  </data>
+  <data name="Workflows.Settings.OfInstance" xml:space="preserve">
+    <value>Set for the instance</value>
+  </data>
+  <data name="Workflows.Settings.OfCode" xml:space="preserve">
+    <value>Defaults of the code</value>
+  </data>
+  <data name="Workflows.Settings.IntroFollows" xml:space="preserve">
+    <value>This site follows the defaults of the instance. Saving makes the settings the site’s own.</value>
+  </data>
+  <data name="Workflows.Settings.IntroOwn" xml:space="preserve">
+    <value>These are the site’s own settings. A type set to “As the instance” follows the defaults of the instance.</value>
+  </data>
+  <data name="Workflows.Settings.IntroInstance" xml:space="preserve">
+    <value>What a site uses when it says nothing itself. A type set to “As the code” uses the workflow that the code of the host gives it.</value>
+  </data>
+  <data name="Workflows.Settings.AsInstance" xml:space="preserve">
+    <value>As the instance</value>
+  </data>
+  <data name="Workflows.Settings.AsInstanceIs" xml:space="preserve">
+    <value>As the instance: {0}</value>
+  </data>
+  <data name="Workflows.Settings.AsInstanceNone" xml:space="preserve">
+    <value>As the instance: no workflow</value>
+  </data>
+  <data name="Workflows.Settings.AsCodeIs" xml:space="preserve">
+    <value>As the code: {0}</value>
+  </data>
+  <data name="Workflows.Settings.AsCodeNone" xml:space="preserve">
+    <value>As the code: no workflow</value>
+  </data>
+  <data name="Workflows.Settings.NoWorkflow" xml:space="preserve">
+    <value>No workflow</value>
+  </data>
+  <data name="Workflows.Settings.NotOfHost" xml:space="preserve">
+    <value>{0} (not a workflow of this host)</value>
+  </data>
+  <data name="Workflows.Settings.Global" xml:space="preserve">
+    <value>Global</value>
+  </data>
+  <data name="Workflows.Settings.GlobalHelp" xml:space="preserve">
+    <value>A global type is shared by every site, so it takes what the instance says.</value>
+  </data>
+  <data name="Workflows.Settings.Email" xml:space="preserve">
+    <value>Email about reviews</value>
+  </data>
+  <data name="Workflows.Settings.EmailHelp" xml:space="preserve">
+    <value>Off sends no email about the entries of this site, whatever a user chose. Each user turns their own off on the review queue.</value>
+  </data>
+  <data name="Workflows.Settings.EmailHelpInstance" xml:space="preserve">
+    <value>Off sends no email in a site that says nothing itself, whatever a user chose. Each user turns their own off on the review queue.</value>
+  </data>
+  <data name="Workflows.Settings.On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Workflows.Settings.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Workflows.Settings.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Workflows.Settings.Saved" xml:space="preserve">
+    <value>The settings are saved.</value>
+  </data>
+  <data name="Workflows.Settings.Reset" xml:space="preserve">
+    <value>Reset to the defaults…</value>
+  </data>
+  <data name="Workflows.Settings.ResetInstance" xml:space="preserve">
+    <value>Reset to the code’s defaults…</value>
+  </data>
+  <data name="Workflows.Settings.Moves" xml:space="preserve">
+    <value>{0} change with this save</value>
+  </data>
+  <data name="Workflows.Settings.OneMoves" xml:space="preserve">
+    <value>{0} changes with this save</value>
+  </data>
+  <data name="Workflows.Settings.MovesText" xml:space="preserve">
+    <value>The entries of a type that gets another workflow start at its first stage, and those that were approved need a new review. The entries of a type without a workflow are published without one.</value>
+  </data>
+  <data name="Workflows.Settings.Unknown" xml:space="preserve">
+    <value>A type names a workflow this host does not have</value>
+  </data>
+  <data name="Workflows.Settings.UnknownText" xml:space="preserve">
+    <value>Its entries cannot be published until the type is given a workflow of the host, or none.</value>
+  </data>
+  <data name="Workflows.Settings.UnknownError" xml:space="preserve">
+    <value>Choose a workflow of this host, or no workflow.</value>
+  </data>
+  <data name="Workflows.Settings.NotSaved" xml:space="preserve">
+    <value>The settings were not saved</value>
+  </data>
+  <data name="Workflows.Settings.ChangedByOther" xml:space="preserve">
+    <value>They were changed by somebody else since you opened them. Reload to see them, then make your change again.</value>
+  </data>
+  <data name="Workflows.Settings.NoAnswer" xml:space="preserve">
+    <value>The server did not answer. Your changes are kept; try again.</value>
+  </data>
+  <data name="Workflows.Settings.Refused" xml:space="preserve">
+    <value>The server refused them. Your changes are kept.</value>
+  </data>
+  <data name="Workflows.Settings.Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Workflows.Settings.Loading" xml:space="preserve">
+    <value>Loading the settings…</value>
+  </data>
+  <data name="Workflows.Settings.Failed" xml:space="preserve">
+    <value>The settings could not be loaded</value>
+  </data>
+  <data name="Workflows.Settings.None" xml:space="preserve">
+    <value>This host defines no workflow</value>
+  </data>
+  <data name="Workflows.Settings.NoneText" xml:space="preserve">
+    <value>A workflow is written in the code of the host, with its stages and its steps. Until the host has one, no type goes through a review and entries are published as before.</value>
+  </data>
+  <data name="Workflows.Settings.Guide" xml:space="preserve">
+    <value>Read how to define one</value>
+  </data>
+  <data name="Workflows.Reset.Title" xml:space="preserve">
+    <value>Reset the settings of Workflows in this site?</value>
+  </data>
+  <data name="Workflows.Reset.Text" xml:space="preserve">
+    <value>This site’s own choices are removed, and every type follows the defaults of the instance again.</value>
+  </data>
+  <data name="Workflows.Reset.TitleInstance" xml:space="preserve">
+    <value>Reset the instance defaults of Workflows?</value>
+  </data>
+  <data name="Workflows.Reset.TextInstance" xml:space="preserve">
+    <value>The choices of the instance are removed, and every type follows the code of the host again, in each site that says nothing itself.</value>
+  </data>
+  <data name="Workflows.Reset.Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Workflows.Reset.Done" xml:space="preserve">
+    <value>The settings are reset.</value>
+  </data>
+  <data name="Workflows.Reset.Changed" xml:space="preserve">
+    <value>The settings changed since you opened them, so nothing was reset. They are shown as they are now.</value>
+  </data>
+  <data name="Workflows.Reset.Failed" xml:space="preserve">
+    <value>The settings were not reset</value>
+  </data>
+  <data name="Workflows.Leave.Title" xml:space="preserve">
+    <value>Leave with unsaved changes?</value>
+  </data>
+  <data name="Workflows.Leave.Text" xml:space="preserve">
+    <value>These settings have changes that are not saved. They are lost when you leave.</value>
+  </data>
+  <data name="Workflows.Leave.Stay" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="Workflows.Leave.Leave" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="Workflows.Card.Used" xml:space="preserve">
+    <value>Used by {0} in this site.</value>
+  </data>
+  <data name="Workflows.Card.Unused" xml:space="preserve">
+    <value>No type uses it in this site.</value>
+  </data>
+  <data name="Workflows.Card.UsedInstance" xml:space="preserve">
+    <value>{0} use it where a site says nothing else.</value>
+  </data>
+  <data name="Workflows.Card.OneUsesInstance" xml:space="preserve">
+    <value>{0} uses it where a site says nothing else.</value>
+  </data>
+  <data name="Workflows.Card.UnusedInstance" xml:space="preserve">
+    <value>No type uses it where a site says nothing else.</value>
+  </data>
+  <data name="Workflows.Card.Intro" xml:space="preserve">
+    <value>Its stages and steps are written in the code of the host and are changed there. Each step is listed at the stage it leaves, with the permission a role needs to take it.</value>
+  </data>
+  <data name="Workflows.Card.First" xml:space="preserve">
+    <value>The first stage.</value>
+  </data>
+  <data name="Workflows.Card.OnEdit" xml:space="preserve">
+    <value>An edited draft returns here.</value>
+  </data>
+  <data name="Workflows.Card.AgentDraft" xml:space="preserve">
+    <value>An agent’s draft enters here.</value>
+  </data>
+  <data name="Workflows.Card.Publishes" xml:space="preserve">
+    <value>An entry is published from here.</value>
+  </data>
+  <data name="Workflows.Card.NoStep" xml:space="preserve">
+    <value>No step leaves it.</value>
+  </data>
+  <data name="Workflows.Card.StepsOf" xml:space="preserve">
+    <value>Steps that leave {0}</value>
+  </data>
+  <data name="Workflows.Card.LeadsTo" xml:space="preserve">
+    <value>leads to</value>
+  </data>
+  <data name="Workflows.Card.FourEyes" xml:space="preserve">
+    <value>Four eyes</value>
+  </data>
+  <data name="Workflows.Card.CommentRequired" xml:space="preserve">
+    <value>Comment required</value>
+  </data>
+  <data name="Workflows.Card.Agents" xml:space="preserve">
+    <value>Open to agents</value>
+  </data>
+  <data name="Workflows.Card.AnyStage" xml:space="preserve">
+    <value>At any stage</value>
+  </data>
+  <data name="Workflows.Card.OtherPermissions" xml:space="preserve">
+    <value>Permissions of {0} that belong to no step</value>
+  </data>
+  <data name="Workflows.Card.Assign" xml:space="preserve">
+    <value>Assign an entry to people</value>
+  </data>
+  <data name="Workflows.Card.Bypass" xml:space="preserve">
+    <value>Publish without review</value>
+  </data>
+</root>

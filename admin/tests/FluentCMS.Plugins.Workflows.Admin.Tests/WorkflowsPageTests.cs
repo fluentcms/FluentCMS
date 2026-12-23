@@ -1,0 +1,204 @@
+using Bunit;
+using FluentCMS.Admin.Testing;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Plugins.Workflows.Admin.Tests;
+
+public sealed class WorkflowsPageTests : WorkflowsTestContext
+{
+    private const string Queue = "GET workflows/queue";
+    private const string Notifications = "GET workflows/notifications";
+
+    public WorkflowsPageTests()
+    {
+        Server.Answers[Queue] = _ => Page(null, QueueItem(1, Assignee(Elena, "Elena Marsh") + "," + Assignee(Ada, "Ada Lindqvist")), QueueItem(2));
+        Server.Answers[Notifications] = _ => Page(null, Note(1, "assigned"), Note(2, "rejected", read: true));
+        Server.Answers["GET workflows/me/preferences"] = _ => """{ "email": null }""";
+        Server.Answers["POST workflows/notifications/read"] = _ => "";
+    }
+
+    [Fact]
+    public void ThePageHoldsTheQueueAndTheCountOfTheUnread()
+    {
+        var page = Show();
+
+        page.FindAll(".admin-queue tbody a.fl-link").Select(link => link.GetAttribute("href"))
+            .ShouldBe(["content/article/0193a1b2-0000-7000-8000-000000000001?locale=en", "content/article/0193a1b2-0000-7000-8000-000000000002?locale=en"]);
+        page.FindAll(".admin-queue tbody td:nth-child(2)").Select(cell => cell.TextContent.Trim()).ShouldBe(["You and Ada Lindqvist", "Nobody"]);
+        page.Find(".admin-queue tbody time").TextContent.ShouldBe("3 days");
+        page.Find("[aria-label='Notifications, 1 unread']");
+        page.Markup.ShouldContain("All 2 entries that wait are shown");
+    }
+
+    [Fact]
+    public void AFilterIsReadFromTheStartWithItsParameter()
+    {
+        var page = Show();
+
+        page.FindAll("#workflow-queue-assignee [role=menuitemradio]").Single(item => item.TextContent.Trim() == "Ada Lindqvist").Click();
+
+        page.WaitForAssertion(() => Server.Calls(Queue).Last().ShouldBe($"workflows/queue?assignee={Ada}"));
+        page.WaitForAssertion(() => page.Markup.ShouldContain("All 2 entries that match are shown"));
+    }
+
+    [Fact]
+    public void AFilterThatFindsNothingIsAnnounced()
+    {
+        var page = Show();
+        Server.Answers[Queue] = _ => Page(null);
+
+        page.FindAll("#workflow-queue-assignee [role=menuitemradio]").Single(item => item.TextContent.Trim() == "Me").Click();
+
+        page.WaitForAssertion(() => page.FindAll("[role=status]").Select(status => status.TextContent).ShouldContain("No entry matches these filters"));
+    }
+
+    [Fact]
+    public void AWorkflowThatATypeGotSinceIsInThePageOpenedAgain()
+    {
+        Show();
+
+        Render<WorkflowsPage>().WaitForAssertion(() => Server.Calls("GET workflows").Count().ShouldBe(2));
+    }
+
+    // W31: a page without a row is not the end while there is a cursor.
+    [Fact]
+    public void EmptyPagesAreFollowedAndThenSaidToHaveMore()
+    {
+        var pages = 0;
+        Server.Answers[Queue] = _ => ++pages < 6 ? Page($"c{pages}") : Page(null, QueueItem(1));
+
+        var page = Show();
+        page.WaitForAssertion(() => page.Markup.ShouldContain("Nothing for you so far"));
+        pages.ShouldBe(4);
+        page.Settle();
+        Button(page, "Keep looking").Click();
+        page.WaitForAssertion(() => pages.ShouldBe(5));
+        page.Settle();
+        Button(page, "Keep looking").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".admin-queue tbody a.fl-link").Count.ShouldBe(1));
+        Server.Calls(Queue).Last().ShouldBe("workflows/queue?cursor=c5");
+    }
+
+    [Fact]
+    public void AUserWithoutAStepIsToldWhyThePageIsEmpty()
+    {
+        Admin.Held.Clear();
+
+        var page = Render<WorkflowsPage>();
+
+        page.WaitForAssertion(() => page.Markup.ShouldContain("No step of a review is yours"));
+        page.FindAll("table").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ANotificationIsMarkedAsReadAlone()
+    {
+        var page = Show();
+        page.Find(".admin-notes .fl-timeline__text").TextContent.ShouldContain("Jonas Weber moved Entry 1 to In review and assigned it to you");
+        page.FindAll(".admin-notes .fl-timeline__detail")[1].TextContent.ShouldBe("Article · EN · the reason is at the top of its review");
+
+        page.Find("button[aria-label='Mark as read: Entry 1']").Click();
+
+        page.WaitForAssertion(() => page.FindAll("[aria-label$=unread]").ShouldBeEmpty());
+        Server.Body("POST workflows/notifications/read")!["ids"]!.AsArray().Count.ShouldBe(1);
+    }
+
+    // The read was answered before the mark, and arrives after it.
+    [Fact]
+    public async Task AReadOnItsWayDoesNotUndoTheMarks()
+    {
+        var page = Show();
+        var reading = new TaskCompletionSource();
+        Server.Holds[Notifications] = reading.Task;
+        var refreshed = page.InvokeAsync(page.FindComponent<ReviewNotifications>().Instance.RefreshAsync);
+        page.WaitForState(() => Server.Calls(Notifications).Count() == 2);
+        var (early, answers) = (Server.Requests.Last(), 0);
+        Server.Answers[Notifications] = request =>
+        {
+            answers++;
+            return Page(null, Note(1, "assigned", read: request != early), Note(2, "rejected", read: true));
+        };
+
+        Button(page, "Mark all as read").Click();
+        page.WaitForAssertion(() => page.FindAll("[aria-label$=unread]").ShouldBeEmpty());
+        page.WaitForState(() => Server.Calls(Notifications).Count() == 3);
+        reading.SetResult();
+        await refreshed;
+
+        page.WaitForAssertion(() => answers.ShouldBe(2));
+        page.Settle();
+        page.FindAll("[aria-label$=unread]").ShouldBeEmpty();
+        page.FindAll(".admin-notes .fl-badge").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheSwitchStaysInUseWhileItIsSavedAndTheLastChoiceIsStored()
+    {
+        var saving = new TaskCompletionSource();
+        var stored = true;
+        Server.Holds["PUT workflows/me/preferences"] = saving.Task;
+        Server.Answers["PUT workflows/me/preferences"] = request =>
+        {
+            stored = request.Body!["email"]!.GetValue<bool>();
+            return request.Body.ToJsonString();
+        };
+        var page = Show();
+
+        page.Find("input[role=switch]").Change(false);
+        page.Find("input[role=switch]").HasAttribute("disabled").ShouldBeFalse();
+        page.Find("input[role=switch]").Change(true);
+        saving.SetResult();
+
+        page.WaitForAssertion(() => Server.Calls("PUT workflows/me/preferences").Count().ShouldBe(2));
+        page.WaitForAssertion(() => stored.ShouldBeTrue());
+        page.Find("input[role=switch]").HasAttribute("checked").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void AChoiceOfEmailThatIsNotSavedIsTakenBack()
+    {
+        var page = Show();
+        page.Find("input[role=switch]").HasAttribute("checked").ShouldBeTrue();
+
+        page.Find("input[role=switch]").Change(false);
+
+        page.WaitForAssertion(() => page.Markup.ShouldContain("The choice was not saved"));
+        page.Find("input[role=switch]").HasAttribute("checked").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void TheWidgetShowsWhatIsAssignedToTheCaller()
+    {
+        Server.Answers[Queue] = request => request.Path.EndsWith("assignee=me", StringComparison.Ordinal) ? Page(null, QueueItem(1)) : Page(null, QueueItem(2), QueueItem(3));
+
+        var widget = Render<MyReviewsWidget>();
+
+        widget.WaitForAssertion(() => widget.Markup.ShouldContain("2 more wait with nobody assigned."));
+        widget.Find(".fl-timeline__time").TextContent.ShouldBe("Waiting 3 days");
+        widget.Find(".fl-badge").TextContent.ShouldBe("1 assigned to you");
+
+        Admin.Held.Clear();
+        Render<MyReviewsWidget>().Markup.ShouldBeEmpty();
+    }
+
+    private IRenderedComponent<WorkflowsPage> Show()
+    {
+        var page = Render<WorkflowsPage>();
+        page.WaitForState(() => page.FindAll(".fl-skeleton").Count == 0 && page.FindAll("input[role=switch]").Count == 1);
+        page.Settle();
+        return page;
+    }
+
+    private static AngleSharp.Dom.IElement Button(IRenderedComponent<WorkflowsPage> page, string text) =>
+        page.FindAll("button").First(button => button.TextContent.Trim() == text);
+
+    private static string Note(int number, string kind, bool read = false) => $$"""
+        {
+          "id": "0193a1b2-0000-7000-8000-{{number + 100:D12}}", "kind": "{{kind}}", "type": "article", "entryId": "0193a1b2-0000-7000-8000-{{number:D12}}", "locale": "en", "readLocale": "en",
+          "label": "Entry {{number}}", "transition": "{{(kind == "rejected" ? "reject" : "submit")}}", "from": "draft", "to": "review",
+          "actor": { "kind": "adminUser", "id": "{{Jonas}}", "name": "Jonas Weber" }, "createdAt": "2026-12-02T08:50:00Z", "readAt": {{(read ? "\"2026-12-02T08:55:00Z\"" : "null")}}
+        }
+        """;
+}

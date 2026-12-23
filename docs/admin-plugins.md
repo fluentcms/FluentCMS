@@ -198,7 +198,7 @@ A half has no action on one entry: the contract had one, which no view drew, and
 
 ### Entry panels
 
-An entry panel is a component beside the form of a saved entry, between the status and schedule card and the versions, such as one that shows the reviews of the draft. `ReviewPanel.razor` of the sample:
+An entry panel is a component beside the form of a saved entry, at the top of the column of the entry's details, over the status and schedule card, such as one that shows the reviews of the draft. `ReviewPanel.razor` of the sample:
 
 ```razor
 @attribute [EntryPanel("review", ContentTypes = ["review", "note"], Permission = "reviews.notes.manage")]
@@ -218,11 +218,13 @@ An entry panel is a component beside the form of a saved entry, between the stat
 | `Status` | `draft`, `published`, `modified` or `unpublished`, in this locale |
 | `HasUnsavedChanges` | whether the form holds changes that `Version` does not have |
 | `Changed` | the callback to raise after the panel changed something the form shows |
+| `SummaryChanged` | the callback to raise with what the panel says in one line, an `EntryPanelSummary` with a title, a text and an optional icon, or with null for no line |
 
 - **It is about the saved draft.** A new entry, and a locale the entry does not have yet, show no panel until their first save. With `HasUnsavedChanges` the panel tells the user that what it does is about the version saved, or waits for the save, as the sample's button does.
 - **Another entry or locale is another instance.** Otherwise the parameters are set again as they change, such as `Version` after a save, so a panel that reads its data reads it again in `OnParametersSetAsync` when `Version` is another.
 - **`Changed` makes the form read the entry again**: its status, its schedules, whether it may be published, and a newer draft. The form keeps unsaved changes; when the draft has a newer version too, the next save asks which values to keep. A call while the form saves is answered by a read after the save.
 - **It draws its own card and title**, an `FlCard` with its `Title` from the half's resources. The column is narrow, about a third of the page, and goes under the form on a phone.
+- **It says its line for a narrow screen.** While the column stands under the form, a user would not learn that the panel waits for them, so the form shows the panel's `EntryPanelSummary` in a row under its header, which leads to the panel and moves the focus to its title. The panel raises `SummaryChanged` once it knows what to say and again when that changes, as the sample does in `OnParametersSetAsync` and after its button, whatever the width of the screen, which the form minds. `Icon` names a member of `FlIcons` as a menu item does. A panel that never raises it has no row, and one that fails loses it.
 - **A panel that fails fails alone.** One that does not load, cannot be created or throws while it renders or handles an event is replaced by a card that says so, and the form goes on.
 
 The side panel that opens an entry over a list shows no entry panels, as it shows no versions.

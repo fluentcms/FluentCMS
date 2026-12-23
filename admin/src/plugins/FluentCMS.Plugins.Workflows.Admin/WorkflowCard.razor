@@ -1,0 +1,102 @@
+@* A workflow of the host, read only (W27): its stages in their order, each with the steps that leave it, their rules and the
+   permission a role needs, and the permissions that belong to no step. *@
+@inject IStringLocalizer<WorkflowsResources> L
+
+<FlCard Title="@Workflow.DisplayName">
+    <Actions><code>@Workflow.Name</code></Actions>
+    <ChildContent>
+        <p class="fl-card__intro">@Uses @L["Workflows.Card.Intro"]</p>
+        <dl class="fl-description-list">
+            @foreach (var stage in Workflow.Stages)
+            {
+                var steps = Workflow.Transitions.Where(step => step.From == stage.Name).ToList();
+                <div @key="stage.Name" class="fl-description-list__item">
+                    <dt class="admin-stage">
+                        <FlBadge Tone="@WorkflowTexts.Tone(Workflow.Stages, stage)">@stage.DisplayName</FlBadge>
+                        @if (NoteOf(stage) is { Length: > 0 } note)
+                        {
+                            <span class="admin-stage__note">@note</span>
+                        }
+                    </dt>
+                    <dd>
+                        @if (steps.Count == 0)
+                        {
+                            <span class="admin-stage__note">@L["Workflows.Card.NoStep"]</span>
+                        }
+                        else
+                        {
+                            <ul class="admin-steps" aria-label="@L["Workflows.Card.StepsOf", stage.DisplayName]">
+                                @foreach (var step in steps)
+                                {
+                                    <li @key="step.Name">
+                                        <span class="fl-cluster fl-cluster--gap-2">
+                                            <strong>@WorkflowTexts.Step(step.Name)</strong><FlIcon Icon="FlIcons.ArrowRight" Directional /><span class="fl-visually-hidden">@($" {L["Workflows.Card.LeadsTo"]} ")</span>
+                                            @WorkflowTexts.Stage(Workflow.Stages, step.To)
+                                            @if (step.FourEyes)
+                                            {
+                                                <FlBadge Square>@L["Workflows.Card.FourEyes"]</FlBadge>
+                                            }
+                                            @if (step.CommentRequired)
+                                            {
+                                                <FlBadge Square>@L["Workflows.Card.CommentRequired"]</FlBadge>
+                                            }
+                                            @if (step.AllowAgents)
+                                            {
+                                                <FlBadge Square>@L["Workflows.Card.Agents"]</FlBadge>
+                                            }
+                                        </span>
+                                        <code>@WorkflowTexts.Permission(Workflow.Name, step.Name)</code>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </dd>
+                </div>
+            }
+            <div class="fl-description-list__item">
+                <dt>@L["Workflows.Card.AnyStage"]</dt>
+                <dd>
+                    <ul class="admin-steps" aria-label="@L["Workflows.Card.OtherPermissions", Workflow.DisplayName]">
+                        <li><span>@L["Workflows.Card.Assign"]</span><code>@WorkflowTexts.Permission(Workflow.Name, "assign")</code></li>
+                        <li><span>@L["Workflows.Card.Bypass"]</span><code>@WorkflowTexts.Permission(Workflow.Name, "bypass")</code></li>
+                    </ul>
+                </dd>
+            </div>
+        </dl>
+    </ChildContent>
+</FlCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public WorkflowDefinition Workflow { get; set; } = null!;
+
+    // The sentence that names the types that use it.
+    [Parameter]
+    public string Uses { get; set; } = "";
+
+    private string NoteOf(WorkflowStageInfo stage)
+    {
+        List<string> notes = [];
+        if (Workflow.Stages[0].Name == stage.Name)
+        {
+            notes.Add(L["Workflows.Card.First"]);
+        }
+
+        if (Workflow.OnEdit == stage.Name)
+        {
+            notes.Add(L["Workflows.Card.OnEdit"]);
+        }
+
+        if (Workflow.AgentDraftStage == stage.Name)
+        {
+            notes.Add(L["Workflows.Card.AgentDraft"]);
+        }
+
+        if (stage.RequiredForPublish)
+        {
+            notes.Add(L["Workflows.Card.Publishes"]);
+        }
+
+        return string.Join(" ", notes);
+    }
+}

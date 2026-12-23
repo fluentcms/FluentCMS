@@ -8,7 +8,7 @@ The app is a client of the Management API of a FluentCMS host. It holds no serve
 
 | Path | Holds |
 | --- | --- |
-| `FluentCms-AdminApp.csproj` | the package of the admin, the administration pages, the editor and the six first-party admin halves, each half with its `BlazorWebAssemblyLazyLoad` line, and the trimmed publish |
+| `FluentCms-AdminApp.csproj` | the package of the admin, the administration pages, the editor and the seven first-party admin halves, each half with its `BlazorWebAssemblyLazyLoad` line, and the trimmed publish |
 | `Program.cs` | `AddFluentCmsAdmin`, which reads `config.json` and the halves, and the root component `AdminApp` |
 | `wwwroot/index.html` | the page, with its `<base href>` |
 | `wwwroot/config.json` | where the API is and which client signs in: a host of `dotnet new fluentcms` at `https://localhost:5443` |

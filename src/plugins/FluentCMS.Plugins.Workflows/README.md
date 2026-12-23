@@ -2,7 +2,7 @@
 
 Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
 
-The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Pages in the admin are not in it yet.
+The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its [pages in the admin](#in-the-admin) are a package of their own.
 
 ```csharp
 builder.Services.AddFluentCms(cms =>
@@ -127,7 +127,8 @@ Under `/api/management/v1/workflows`:
 | Request | Answer |
 | --- | --- |
 | `GET /` | the workflows that the types the caller may read use in the site |
-| `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, the assignees, the newest 100 moves with their comments, and the gate |
+| `GET /definitions` | every workflow the host defines, also one that no type uses, each with its `agentDraftStage` (null for none) and with `types` as `ForTypes` gives them, whatever the settings say; for a caller with `settings.workflows.manage` |
+| `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, `needsSecondPerson` with the names of those that only the four-eyes rule keeps from the caller, `mayAssign`, the assignees, the newest 100 moves with their comments, and the gate |
 | `POST /entries/{type}/{id}/transitions/{transition}?locale=` | takes the transition, and answers as the read does |
 | `PUT /entries/{type}/{id}/assignees?locale=` | assigns the entry to exactly the users of `{ "assignees": [id] }`, nobody with an empty list, and answers as the read does |
 | `GET /entries/{type}/{id}/assignable?locale=&transition=&search=` | who may be assigned the entry, as `items` with `id` and `name`, and `hasMore` |
@@ -135,6 +136,8 @@ Under `/api/management/v1/workflows`:
 | `GET /notifications` | the notifications of the caller in the site, the newest first |
 | `POST /notifications/read` | marks those of `{ "ids": [id] }`, or all with `{ "all": true }`, and answers 204 |
 | `GET /me/preferences`, `PUT /me/preferences` | whether the caller gets email, `{ "email": true }` |
+
+The `gate` of an entry says whether the draft may be published. Whether the caller may publish past a closed one is `publishGate.canBypass` of the entry's own read, since that takes the permission to publish the entry too.
 
 The queue and the notifications are paged with `pageSize`, 20 by default and at most 100, and `cursor`, the `nextCursor` of the page before. A page may hold fewer items than asked for, or none, and still have a `nextCursor`, since a request looks at 500 rows at most; the last page has none. Notifications and preferences belong to an admin user, so an API key has none.
 
@@ -165,6 +168,15 @@ Content-Type: application/json
 | `FCMS1833` | 403 | notifications and preferences are an admin user's, and the caller is none |
 
 Host code does the same through `IWorkflowService`, which checks the caller of the current operation.
+
+## In the admin
+
+`FluentCMS.Plugins.Workflows.Admin` is the admin half of the plugin, which the admin of the reference host and of the templates has. In a site where the plugin is enabled it adds:
+
+- the panel "Review" beside the form of an entry whose type uses a workflow: the stage, what the entry waits for, the transitions the user may take, the assignees and the history. It is the first card beside the form, and where the cards go under the form a row under the header says what the entry waits for and leads to it;
+- the page "Review queue" (`/admin/workflows`): the queue with its filters, the notifications, and the user's choice to get them by email;
+- the widget "My reviews" on the home page: the entries assigned to the user;
+- the settings page of the area `workflows`: the workflow of each type and the email, for the site and for the instance, and the workflows of the host with their stages, transitions and permissions.
 
 ## Events and data
 
