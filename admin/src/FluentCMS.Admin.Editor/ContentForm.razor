@@ -237,9 +237,9 @@
                         @StatusCard()
                         @if (read?.Entry is { } drafted)
                         {
-                            foreach (var item in Plugins.EntryPanels(type!.Name))
+                            foreach (var (at, item) in Plugins.EntryPanels(type!.Name).Index())
                             {
-                                <EntryPanelTile @key="(item.Half.Name, item.Declared.Name, generation)" Half="@item.Half" Declared="@item.Declared" ContentType="@type" Entry="@drafted" ContentLocale="@(type.Localized ? ContentCode : null)"
+                                <EntryPanelTile @key="(item.Half.Name, item.Declared.Name, at, generation)" Half="@item.Half" Declared="@item.Declared" ContentType="@type" Entry="@drafted" ContentLocale="@(type.Localized ? ContentCode : null)"
                                                 Unsaved="@IsDirty" OnChanged="@PanelChangedIn(generation)" />
                             }
                         }
@@ -2430,6 +2430,11 @@
         {
             running = null;
             focusAfterDialog = focusProblem;
+        }
+
+        if (current == generation && panelWaits)
+        {
+            AfterWrite();
         }
     }
 

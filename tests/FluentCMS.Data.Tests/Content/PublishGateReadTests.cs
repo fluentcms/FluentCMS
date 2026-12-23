@@ -3,6 +3,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Data.Tests.Authorization;
 using FluentCMS.Hooks;
 using FluentCMS.Publishing;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,8 +34,8 @@ public sealed class PublishGateReadTests : IDisposable
 
     public void Dispose() => _fixture.Dispose();
 
-    private Task<ContentDocument?> ReadAsync(Principal principal, Guid id, string? locale = null) =>
-        _fixture.Database.AsAsync(principal, services => services.GetRequiredService<ContentService>().ReadPublishGateAsync("article", id, locale, Token), origin: principal.IsSystem ? Origin.Job : Origin.Api);
+    private Task<ContentDocument?> ReadAsync(Principal principal, Guid id, string? locale = null, string type = "article") =>
+        _fixture.Database.AsAsync(principal, services => services.GetRequiredService<ContentService>().ReadPublishGateAsync(type, id, locale, Token), origin: principal.IsSystem ? Origin.Job : Origin.Api);
 
     private async Task<bool> MayBypassAsync(Principal principal, Guid id, string? locale = null)
     {
@@ -73,6 +74,28 @@ public sealed class PublishGateReadTests : IDisposable
         (await MayBypassAsync(english, id)).ShouldBeTrue();
     }
 
+    // Every site shares the entry, so a bypass that a grant gives in one site alone would publish past the gate for all of them.
+    [Fact]
+    public async Task ABypassOnAGlobalTypeNeedsAGrantWithNoSiteLimit()
+    {
+        var database = _fixture.Database;
+        var id = IdOf(await database.CreateAsync(Editor, new ContentDocument { ["name"] = "news" }, "tag"));
+        _gate.Close();
+        var limited = WithRole(database.Database.AddRoleForTest(
+            Guid.NewGuid().ToString("N"),
+            [("content.tag.*", null), ("content.article.*", null), (GateState.Bypass, new PermissionConstraints { Sites = [AuthorizationDatabase.SiteA] })]));
+        var everywhere = WithRole(_fixture.RoleWith("content.tag.*", GateState.Bypass));
+
+        (await ReadAsync(limited, id, type: "tag")).ShouldNotBeNull()["canBypass"].ShouldBe(false);
+        await Should.ThrowAsync<PublishGateClosedException>(() => PublishAsync(limited));
+        (await ReadAsync(everywhere, id, type: "tag")).ShouldNotBeNull()["canBypass"].ShouldBe(true);
+        await PublishAsync(everywhere);
+        (await MayBypassAsync(limited, await _fixture.DraftAsync())).ShouldBeTrue();
+
+        Task PublishAsync(Principal principal) =>
+            database.AsAsync(principal, services => services.GetRequiredService<IContentService>().PublishAsync("tag", id, new PublishOptions { BypassGate = true }, Token));
+    }
+
     [Fact]
     public async Task AGateThatThrowsAnswersAClosedOneThatNobodyBypassesAndIsLogged()
     {
@@ -87,6 +110,21 @@ public sealed class PublishGateReadTests : IDisposable
         _logs.Failures.Select(failure => failure.Message).ShouldBe(["The review store is gone.", "The review store is gone."]);
         (await Should.ThrowAsync<InvalidOperationException>(() => _fixture.Database.PublishAsync(Editor, id))).Message.ShouldBe("The review store is gone.");
         _fixture.Database.Document(id).Status.ShouldBe(EntryStatus.Draft);
+    }
+
+    [Fact]
+    public async Task AGateThatCannotBeMadeAnswersAClosedOne()
+    {
+        using var fixture = new SchedulingFixture(more: cms =>
+        {
+            cms.Services.AddSingleton<ILoggerProvider>(_logs);
+            cms.Services.AddScoped<IPublishGate>(_ => throw new InvalidOperationException("The review store is gone."));
+        });
+        var id = await fixture.DraftAsync();
+
+        ShouldNotBeAsked(await fixture.Database.AsAsync(Editor, services => services.GetRequiredService<ContentService>().ReadPublishGateAsync("article", id, null, Token)));
+
+        _logs.Failures.ShouldHaveSingleItem().Message.ShouldBe("The review store is gone.");
     }
 
     [Fact]

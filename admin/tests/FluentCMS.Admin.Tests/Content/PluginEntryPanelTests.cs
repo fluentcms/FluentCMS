@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
@@ -194,6 +195,40 @@ public sealed class PluginEntryPanelTests : ContentFormTestContext
         Save(app);
         app.WaitForAssertion(() => Content.Fields(review)["title"]!.GetValue<string>().ShouldBe("still here"));
         app.WaitForAssertion(() => app.Find(".parameters").TextContent.ShouldEndWith(" en v4 modified"));
+    }
+
+    // The manifest check refuses it, but a half that got past it does not take the form down.
+    [Fact]
+    public void TwoPanelsOfOneNameAreBothShown()
+    {
+        var app = LoadEntry(With("ParametersPanel", "ParametersPanel"), $"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => app.FindAll(".parameters").Count.ShouldBe(2));
+
+        Input(app, "title").Input("mine");
+
+        app.WaitForAssertion(() => app.FindAll(".parameters").ShouldAllBe(panel => panel.TextContent.EndsWith(" unsaved", StringComparison.Ordinal)));
+    }
+
+    // Nothing of the entry moved, but what the panel changed is still to be read.
+    [Fact]
+    public void ChangedDuringATrashThatFailsIsReadAfterIt()
+    {
+        var app = LoadEntry(With("ParametersPanel"), $"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => app.Find(".parameters"));
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reads = Content.Reads.Count(IsRead);
+        Management.HoldPath = _ => held.Task;
+        Content.NextWrite = _ => ServerProblem(HttpStatusCode.Conflict, "FCMS2409", "Not moved", "The server says no.");
+        MenuItem(app, "Move to trash").Click();
+        Answer(app, "Move this entry to the trash?", "Move to trash");
+
+        app.Find("button.changed").Click();
+        Content.Reads.Count(IsRead).ShouldBe(reads);
+        Management.HoldPath = null;
+        held.SetResult();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldContain("The server says no."));
+        app.WaitForAssertion(() => Content.Reads.Count(IsRead).ShouldBe(reads + 1));
     }
 
     private static AdminPluginManifest Reviews => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));

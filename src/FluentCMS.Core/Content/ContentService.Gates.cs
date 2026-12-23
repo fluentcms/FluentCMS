@@ -9,7 +9,8 @@ using FluentCMS.Schema;
 namespace FluentCMS.Core.Content;
 
 // The publish gates (spec 4.5). A closed gate refuses a publish, a schedule of one and its run, unless who publishes asked to
-// bypass it and holds the permission the gate names in the site, or is the system principal. In a scheduled run the
+// bypass it and holds the permission the gate names in the site, with no site limit for a global type, which every site
+// shares, or is the system principal. In a scheduled run the
 // system principal publishes for the one that made the schedule, so what counts is what that one may do by then.
 internal sealed partial class ContentService
 {
@@ -32,7 +33,7 @@ internal sealed partial class ContentService
         var closed = await ClosedGatesAsync(write.Operation, write.Type.Name, document.DocumentId, document.Locale, document.DraftVersion, kind, cancellationToken);
         foreach (var gate in closed)
         {
-            if (!permissions.IsSystem && !(bypass && MayBypass(permissions, gate, write.Operation)))
+            if (!permissions.IsSystem && !(bypass && MayBypass(permissions, gate, write.Type, write.Operation)))
             {
                 throw new PublishGateClosedException(gate.Code!, gate.Message!);
             }
@@ -61,15 +62,22 @@ internal sealed partial class ContentService
             return null;
         }
 
-        // Before the gates: one that runs past its time is left running, and may still use the context of the scope.
-        var permissions = await evaluator.ResolveAsync(operation, cancellationToken);
-        var target = new AccessTarget(operation.Site, resolved) { EntryLocales = [.. documents.Select(item => item.Locale)], Found = true };
-        var mayPublish = await evaluator.CanAccessEntryAsync(operation, type, ContentOperation.Publish, id, target, QueryStatus.Draft, cancellationToken);
-
-        List<PublishGateResult> closed;
         try
         {
-            closed = await ClosedGatesAsync(operation, type.Name, id, documentLocale, document.DraftVersion, PublishGateOperation.Publish, cancellationToken);
+            if (!await gates.AnyAsync(operation.Site, cancellationToken))
+            {
+                return Gate(null, null, canBypass: false);
+            }
+
+            // Before the gates: one that runs past its time is left running, and may still use the context of the scope.
+            var permissions = await evaluator.ResolveAsync(operation, cancellationToken);
+            var target = new AccessTarget(operation.Site, resolved) { EntryLocales = [.. documents.Select(item => item.Locale)], Found = true };
+            var mayPublish = await evaluator.CanAccessEntryAsync(operation, type, ContentOperation.Publish, id, target, QueryStatus.Draft, cancellationToken);
+
+            var closed = await ClosedGatesAsync(operation, type.Name, id, documentLocale, document.DraftVersion, PublishGateOperation.Publish, cancellationToken);
+            return closed is [var first, ..]
+                ? Gate(first.Code, first.Message, mayPublish && closed.All(gate => MayBypass(permissions, gate, type, operation)))
+                : Gate(null, null, canBypass: false);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -77,10 +85,6 @@ internal sealed partial class ContentService
             ContentLog.PublishGateNotAsked(logger, exception, type.Name, id, documentLocale);
             return Gate(ContentErrorCodes.PublishGateNotAsked, "Whether this draft may be published could not be checked. Try again later.", canBypass: false);
         }
-
-        return closed is [var first, ..]
-            ? Gate(first.Code, first.Message, mayPublish && closed.All(gate => MayBypass(permissions, gate, operation)))
-            : Gate(null, null, canBypass: false);
     }
 
     private static ContentDocument Gate(string? code, string? message, bool canBypass) => new()
@@ -94,8 +98,8 @@ internal sealed partial class ContentService
     private ValueTask<List<PublishGateResult>> ClosedGatesAsync(OperationContext operation, string type, Guid id, string locale, int version, PublishGateOperation kind, CancellationToken cancellationToken) =>
         gates.ClosedAsync(new PublishGateContext(type, id, locale, operation.Site, version, kind, operation), cancellationToken);
 
-    private static bool MayBypass(EffectivePermissions permissions, PublishGateResult gate, OperationContext operation) =>
-        permissions.IsSystem || (gate.BypassPermission is { } permission && permissions.Allows(permission, new AccessTarget(operation.Site, null)));
+    private static bool MayBypass(EffectivePermissions permissions, PublishGateResult gate, SchemaType type, OperationContext operation) =>
+        permissions.IsSystem || (gate.BypassPermission is { } permission && permissions.Allows(permission, new AccessTarget(type.Scope == ContentScope.Global ? null : operation.Site, null)));
 
     private static bool HasField(SchemaType type, string name) => type.Fields.Any(field => field.Name == name);
 }
