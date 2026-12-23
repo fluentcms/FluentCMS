@@ -2,7 +2,7 @@
 
 Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. This page is the reference. The [guide](../../../docs/workflows.md) goes from the smallest workflow to a review with several people, for developers, administrators, editors and the authors of clients and agents, and [ADR 0014](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md) has the full design.
 
-The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its [pages in the admin](#in-the-admin) are a package of their own.
+The plugin is named `workflows`. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its [pages in the admin](#in-the-admin) are a package of their own. The reference host adds the plugin with one workflow, `editorial`, that no content type uses until an administrator turns it on in the settings.
 
 ```csharp
 builder.Services.AddFluentCms(cms =>
@@ -43,13 +43,13 @@ A definition that breaks a rule stops the host:
 
 ## Which types use it
 
-The settings area `workflows` (`settings.workflows.manage`) gives a type a workflow by name, or `none`, for the instance or a site:
+The settings area `workflows` (`settings.workflows.manage`) gives a type a workflow by name, or `none`, for a site (`PUT /api/management/v1/settings/workflows`) or the instance (`/settings/workflows/defaults`):
 
 ```json
 { "types": { "article": "editorial", "page": "none" } }
 ```
 
-A type that a site leaves out takes the instance's setting, and then `ForTypes`. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with `FCMS1829`, rather than let it be published without a review.
+A type that a site leaves out takes the instance's setting, and then `ForTypes`. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with `FCMS1829`, rather than let it be published without a review. In a site where the plugin is disabled the gate is not asked, for the entries of a global type either.
 
 Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage.
 
@@ -102,7 +102,7 @@ A user turns the email off with `PUT /me/preferences`. The settings area turns i
 | Option of `FluentCms:Workflows` | Default | Meaning |
 | --- | --- | --- |
 | `NotificationRetention` | `90.00:00:00` | how long a notification is kept, read or not; the job `workflows.retention` removes older ones daily |
-| `AdminUrl` | none | the address the links in emails begin with, such as `https://cms.example.com/admin`; without it the links use `FluentCms:PublicOrigin` and the path base of the configuration, and without that an email has no link |
+| `AdminUrl` | none | the address the links in emails begin with, such as `https://cms.example.com/admin`; without it the links use `/admin` at `FluentCms:PublicOrigin`, under `FluentCms:ReverseProxy:PathBase`, and without that an email has no link |
 
 ## Agents
 
@@ -184,4 +184,4 @@ A move raises `EntryStageChangedEvent` once it is committed, and the activity lo
 
 The [webhooks plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md#the-body) delivers the two events as `content.stage_changed` and `content.assigned`.
 
-The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments and notifications, and keeps whether the user gets email, so that a user who turned it off still gets none once reactivated. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing; nothing shows them.
+The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transition`, `cms_workflows_assignee`, `cms_workflows_notification` and `cms_workflows_preference` are the stream `cms_workflows__migrations`, in a set per provider. A purge removes the rows of an entry, and the deletion of a site those of the site. The deactivation of a user removes the user's assignments and notifications, and keeps whether the user gets email, so that a user who turned it off still gets none once reactivated. An entry purged while the plugin is disabled in its site keeps its rows until the site is deleted, since a disabled plugin hears nothing. Nothing shows them, unless a transfer package creates an entry under the same id again: its stage counts once more if the version of the draft is the same.

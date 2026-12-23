@@ -54,7 +54,7 @@ await app.RunAsync();
 
 In a project of `dotnet new fluentcms`, the call to `AddPlugin` goes into `CmsSetup.Configure`, beside the plugins that are there.
 
-The plugin has tables of its own. The host creates them at start, or `fluentcms migrate` does. An editor who creates an article and publishes it is now refused:
+The plugin has tables of its own. On SQLite the host creates them at start. On PostgreSQL and SQL Server `fluentcms migrate` does, unless `FluentCms:Database:MigrateOnStartup` is on. An editor who creates an article and publishes it is now refused (the answer also has a `traceId`):
 
 ```json
 {
@@ -67,7 +67,7 @@ The plugin has tables of its own. The host creates them at start, or `fluentcms 
 }
 ```
 
-Another editor approves it, in the admin or with `POST /api/management/v1/workflows/entries/article/{id}/transitions/approve`, and then either of them publishes it. An approval publishes nothing by itself.
+Another editor approves it, in the admin or with `POST /api/management/v1/workflows/entries/article/{id}/transitions/approve` and the version they read, `{ "expectedVersion": 1 }`, and then either of them publishes it. An approval publishes nothing by itself.
 
 ## What the gate stops
 
@@ -262,13 +262,25 @@ The clock of the test host stands still. Move it with `cms.Time.Advance` between
 
 ### Turn a workflow on
 
-A developer writes the workflows of a host. The reference host image has one, "Editorial review" (Draft, In review, Approved), which no type uses until you turn it on:
+A developer writes the workflows of a host. The reference host has one, "Editorial review", which no type uses until you turn it on. An author or an agent submits a draft, and an editor approves it or sends it back with a comment. A draft that an agent saves goes to In review by itself.
 
 1. Open Settings, then Workflows. It needs the permission `settings.workflows.manage`.
 2. Choose "This site", or "Instance defaults" for every site that says nothing itself.
 3. Give a type its workflow under "Workflow of each type", and save.
 
+A script does the same with `PUT /api/management/v1/settings/workflows` for the site, or `/settings/workflows/defaults` for the instance. It needs `If-Match` with the `ETag` that a `GET` of the same address answers:
+
+```http
+PUT /api/management/v1/settings/workflows
+If-Match: "0"
+Content-Type: application/json
+
+{ "types": { "article": "editorial" } }
+```
+
 From then on the entries of that type start at the first stage, and their next publish needs the review. Look at the pending schedules of the type first. One whose draft is not approved by its time fails, and the admin does not tell: the entry is not published, and the log of the host has event 9412. "No workflow" turns the review off again.
+
+Until a type of the site uses a workflow, the review queue tells everybody that no step of a review is theirs, a Super Admin included.
 
 Under the settings, the page shows each workflow of the host with its stages, its steps and the permission of each.
 
@@ -284,7 +296,7 @@ A user who approves also needs to read the entries of the type, and a user who p
 
 An email goes to a user when an entry is assigned to them, and when an entry that is assigned to them, or that they submitted, is moved or sent back. An entry that waits with nobody assigned is told in the admin only.
 
-- The host needs an email sender, such as SMTP ([host configuration](host-configuration.md#email)). Without one nothing is sent, and the log has event 9335.
+- The host needs an email sender, such as SMTP ([host configuration](host-configuration.md#email)). Without one nothing is sent, and the log has event 9335. In Development the log has each email instead.
 - The link in an email comes from `FluentCms:PublicOrigin`, or from `FluentCms:Workflows:AdminUrl` where the admin has another address. Without either an email has no link.
 - "Email about reviews" on the settings page turns email off for a site or the instance. A user turns their own off on the review queue.
 
