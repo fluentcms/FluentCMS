@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Components;
 namespace FluentCMS.Admin.Plugins;
 
 /// <summary>
-/// The base class of an entry panel: a component that the editor draws beside the versions and the schedules of the entry it
-/// shows, declared with <see cref="EntryPanelAttribute"/>. The panel draws its own card and title. It is about the draft as
-/// it is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.
+/// The base class of an entry panel: a component that the editor draws at the top of the column beside the form of the entry
+/// it shows, declared with <see cref="EntryPanelAttribute"/>. The panel draws its own card and title. It is about the draft
+/// as it is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.
 /// </summary>
 /// <remarks>
 /// The editor makes a new instance for another entry or another locale, and otherwise sets the parameters again as they
@@ -48,4 +48,12 @@ public abstract class EntryPanelBase : ComponentBase
     /// </summary>
     [Parameter]
     public EventCallback Changed { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback the panel raises with what it says in one line, and again when that changes, or with
+    /// <see langword="null"/> to say nothing any more. On a narrow screen the panels stand under the form, and the editor
+    /// then shows each line under its header, as a button that leads to the panel. A panel that raises it never has no line.
+    /// </summary>
+    [Parameter]
+    public EventCallback<EntryPanelSummary?> SummaryChanged { get; set; }
 }

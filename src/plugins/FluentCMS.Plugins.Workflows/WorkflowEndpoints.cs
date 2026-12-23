@@ -8,6 +8,8 @@ namespace FluentCMS.Plugins.Workflows;
 
 internal sealed record WorkflowList(IReadOnlyList<WorkflowInfo> Items);
 
+internal sealed record WorkflowDefinitionList(IReadOnlyList<WorkflowDefinitionInfo> Items);
+
 // /api/management/v1/workflows. The services check every permission, for the site of the request.
 internal static class WorkflowEndpoints
 {
@@ -25,6 +27,9 @@ internal static class WorkflowEndpoints
     {
         group.MapGet("", async (IWorkflowService workflows, CancellationToken cancellationToken) =>
             Results.Ok(new WorkflowList(await workflows.ListAsync(cancellationToken)))).Produces<WorkflowList>();
+
+        group.MapGet("/definitions", async (IWorkflowService workflows, CancellationToken cancellationToken) =>
+            Results.Json(new WorkflowDefinitionList(await workflows.DefinitionsAsync(cancellationToken)), Json)).Produces<WorkflowDefinitionList>();
 
         group.MapGet("/entries/{type}/{id:guid}", async (string type, Guid id, string? locale, IWorkflowService workflows, CancellationToken cancellationToken) =>
             Results.Json(await workflows.GetAsync(type, id, locale, cancellationToken), Json)).Produces<EntryWorkflow>();

@@ -57,6 +57,19 @@ internal sealed partial class WorkflowService(
             types[workflow.Name]))];
     }
 
+    public async Task<IReadOnlyList<WorkflowDefinitionInfo>> DefinitionsAsync(CancellationToken cancellationToken = default)
+    {
+        await permissions.RequireAsync(WorkflowPermissions.ManageSettings, Current().Site, cancellationToken);
+        return [.. definitions.Workflows.Select(workflow => new WorkflowDefinitionInfo(
+            workflow.Name,
+            workflow.DisplayName,
+            [.. workflow.Stages.Select(Info)],
+            [.. workflow.Transitions.Select(Info)],
+            workflow.OnEdit.Name,
+            workflow.AgentDraftStage?.Name,
+            workflow.Types))];
+    }
+
     public async Task<EntryWorkflow> GetAsync(string type, Guid id, string? locale = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(type);
@@ -339,7 +352,7 @@ internal sealed partial class WorkflowService(
             entered is null || position.Stale ? TasksOf(workflow, position.Stage) : [.. (await store.TasksAsync(id, locale, cancellationToken)).Select(task => new WorkflowTaskInfo(task.Task, task.Type, task.Status))],
             workflow.IsAt(state, position) ? await people.AssigneesAsync(new StagedEntry(entry.Subject, workflow, position.Stage), operation.Site, cancellationToken) : [],
             [.. history.Select(move => new WorkflowHistoryItem(move.Id, move.Transition, move.FromStage, move.ToStage, move.Version, new WorkflowActor(move.ActorKind, move.ActorId, move.ActorName), move.Origin, move.ClientId, move.Comment, move.OccurredAt))],
-            new WorkflowGateInfo(gate.IsOpen, gate.Code, gate.Message, !gate.IsOpen && await permissions.AllowsAsync(workflow.BypassPermission, entry.Subject.Site, cancellationToken)));
+            new WorkflowGateInfo(gate.IsOpen, gate.Code, gate.Message));
     }
 
     // What TransitionAsync would let the caller take now.

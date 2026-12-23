@@ -577,3 +577,80 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
     min-inline-size: 0;
   }
 }
+
+/* Entry editor with the entry panels of the plugins (workflows-entry*.html):
+   a panel has an element of the editor around it, which the line below leads
+   to and which takes no part in the layout, so that a panel that draws nothing
+   leaves no gap. */
+.admin-entry-panel {
+  display: contents;
+}
+
+/* While the side column stands under the form, a panel says its word in one
+   line under the header, and the line leads to the panel. The side column goes
+   under the form where the two do not fit beside each other, which is below
+   68rem of the shell with its sidebar and at any width without it, and below
+   96rem with the preview at the width of a phone beside the form. The library
+   has a link and a button; a row that is one target with a name, a value and
+   an arrow is neither. */
+.admin-panel-lines {
+  display: none;
+}
+
+@container fl-app-shell (inline-size < 68rem) {
+  .admin-panel-lines {
+    display: grid;
+    gap: var(--fl-space-2);
+  }
+}
+
+@container fl-app-shell (inline-size < 96rem) {
+  .admin-panel-lines:has(~ .admin-preview--phone) {
+    display: grid;
+    gap: var(--fl-space-2);
+  }
+}
+
+.admin-panel-line {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-2);
+  inline-size: 100%;
+  min-block-size: var(--fl-control-height-l);
+  padding: var(--fl-space-2) var(--fl-space-3);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background: var(--fl-color-surface);
+  color: var(--fl-color-text);
+  font: inherit;
+  font-size: var(--fl-font-size-s);
+  line-height: var(--fl-line-height-tight);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--fl-color-surface), var(--fl-color-text) 6%);
+  }
+
+  &:focus-visible {
+    outline: var(--fl-focus-ring);
+    outline-offset: var(--fl-focus-ring-offset);
+    box-shadow: var(--fl-focus-halo);
+  }
+
+  & > .fl-icon {
+    flex: none;
+    color: var(--fl-color-text-subtle);
+  }
+
+  & > .admin-panel-line__title {
+    flex: none;
+    color: var(--fl-color-text-muted);
+  }
+
+  & > .admin-panel-line__text {
+    flex: 1;
+    min-inline-size: 0;
+    font-weight: var(--fl-font-weight-semibold);
+  }
+}

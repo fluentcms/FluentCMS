@@ -5,6 +5,9 @@ namespace FluentCMS.Plugins.Workflows;
 // A permission per transition of each workflow, and the two that are kept of each: assign and bypass.
 internal sealed class WorkflowPermissions(WorkflowDefinitions definitions) : IPermissionProvider
 {
+    // Core declares it, of the settings area.
+    public const string ManageSettings = "settings.workflows.manage";
+
     public static string Of(string workflow, string transition) => $"workflows.{workflow}.{transition}";
 
     public IEnumerable<Permission> GetPermissions() => definitions.Workflows.SelectMany(workflow => workflow.Transitions

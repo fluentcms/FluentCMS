@@ -11,7 +11,8 @@
    problem stays on the page. A field action's value for another locale moves the form there (A-17) and goes into that
    locale's draft once it has loaded. Its version history (A-28) is a side panel, whose restore the form runs as a status
    action, and its preview (A-29) a pane beside the form or under it. A closed publish gate disables publish and schedule with
-   its message, and the entry panels of the halves stand beside the versions (ADR 0014, section 10). *@
+   its message, and the entry panels of the halves stand first beside the form, each with a line under the header while they
+   are under the form (ADR 0014, section 10; admin/design/workflows-entry.html). *@
 @implements IUnsavedForm
 @implements IEntryForm
 @implements IAsyncDisposable
@@ -148,6 +149,7 @@
             }
             else if (state == FormState.Ready)
             {
+                @PanelLines()
                 @PanelStatus()
                 @if (!MaySave)
                 {
@@ -234,15 +236,14 @@
                         @FormMain()
                     </div>
                     <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
-                        @StatusCard()
-                        @if (read?.Entry is { } drafted)
+                        @foreach (var (key, item) in EntryPanels())
                         {
-                            foreach (var (at, item) in Plugins.EntryPanels(type!.Name).Index())
-                            {
-                                <EntryPanelTile @key="(item.Half.Name, item.Declared.Name, at, generation)" Half="@item.Half" Declared="@item.Declared" ContentType="@type" Entry="@drafted" ContentLocale="@(type.Localized ? ContentCode : null)"
-                                                Unsaved="@IsDirty" OnChanged="@PanelChangedIn(generation)" />
-                            }
+                            <div @key="key" id="@PanelId(key)" class="admin-entry-panel">
+                                <EntryPanelTile Half="@item.Half" Declared="@item.Declared" ContentType="@(type!)" Entry="@(read!.Entry!)" ContentLocale="@(type!.Localized ? ContentCode : null)"
+                                                Unsaved="@IsDirty" OnChanged="@PanelChangedIn(generation)" OnSummary="@SummaryOf(key)" />
+                            </div>
                         }
+                        @StatusCard()
                         @if (MayShowHistory)
                         {
                             <EntryLastVersions Type="@Type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" Version="@read.Entry!.Version"
@@ -371,6 +372,10 @@
     // never in storage or the address, so it goes with the form, its entry, a sign-out or the end of the session.
     private sealed record PendingValue(Guid Entry, string Field, string Locale, JsonNode? Value, string Action);
 
+    // A panel beside the form: the place is the one among the panels of its half and name, so that it stays the same panel when
+    // another before it comes or goes.
+    private readonly record struct EntryPanelKey(string Half, string Name, int Place, int Generation);
+
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> Empty = new Dictionary<string, IReadOnlyList<PluginFieldAction>>();
 
     private const string GateClosedCode = "FCMS2413";
@@ -470,6 +475,12 @@
     // waits for one.
     private int rereads;
     private bool panelWaits;
+
+    // The version of a draft changed elsewhere that the user was told of last.
+    private int? toldVersion;
+
+    // What each panel says in its line.
+    private readonly Dictionary<EntryPanelKey, EntryPanelSummary> summaries = [];
 
     // The version a restore makes the draft from, while it runs.
     private int restoring;
@@ -650,6 +661,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         RefreshPanelFoot();
+        ForgetSummaries();
         if (firstRender && !InPanel)
         {
             await ListenForShortcutsAsync();
@@ -775,7 +787,7 @@
         keptFields.Clear();
         (conflict, conflictOpen, comparing, locales) = (null, false, false, null);
         (compare, namedBy, historyOpen, lastSaved) = (null, null, false, null);
-        (gate, gateUntold, panelWaits) = (null, false, false);
+        (gate, gateUntold, panelWaits, toldVersion) = (null, false, false, null);
         ClearErrors();
         try
         {
@@ -1349,6 +1361,76 @@
         return Busy ? Task.CompletedTask : ReadAgainAsync();
     });
 
+    private List<(EntryPanelKey Key, PluginEntryPanel Panel)> EntryPanels()
+    {
+        List<(EntryPanelKey, PluginEntryPanel)> panels = [];
+        if (InPanel || state != FormState.Ready || read?.Entry is null)
+        {
+            return panels;
+        }
+
+        Dictionary<(string, string), int> places = [];
+        foreach (var panel in Plugins.EntryPanels(type!.Name))
+        {
+            var name = (panel.Half.Name, panel.Declared.Name);
+            var place = places.GetValueOrDefault(name);
+            places[name] = place + 1;
+            panels.Add((new EntryPanelKey(panel.Half.Name, panel.Declared.Name, place, generation), panel));
+        }
+
+        return panels;
+    }
+
+    private string PanelId(EntryPanelKey key) => IdOf($"entry-panel-{key.Half}-{key.Name}-{key.Place}");
+
+    private EventCallback<EntryPanelSummary?> SummaryOf(EntryPanelKey key) => EventCallback.Factory.Create<EntryPanelSummary?>(this, said =>
+    {
+        if (said is null)
+        {
+            summaries.Remove(key);
+        }
+        else if (key.Generation == generation)
+        {
+            summaries[key] = said;
+        }
+    });
+
+    // A panel that is gone says nothing any more, and one that comes back in its place starts without a line.
+    private void ForgetSummaries()
+    {
+        if (summaries.Count > 0)
+        {
+            var shownPanels = EntryPanels().Select(panel => panel.Key).ToHashSet();
+            foreach (var gone in summaries.Keys.Where(key => !shownPanels.Contains(key)).ToList())
+            {
+                summaries.Remove(gone);
+            }
+        }
+    }
+
+    // The style sheet shows the lines while the side column stands under the form.
+    private RenderFragment PanelLines() => __builder =>
+    {
+        var lines = EntryPanels().Where(panel => summaries.ContainsKey(panel.Key)).Select(panel => (panel.Key, Said: summaries[panel.Key])).ToList();
+        if (lines.Count > 0)
+        {
+            <div class="admin-panel-lines">
+                @foreach (var (key, said) in lines)
+                {
+                    <button @key="key" class="admin-panel-line" type="button" @onclick="@(() => Document.FocusPanelAsync(PanelId(key)).AsTask())">
+                        @if (ShellNavigation.Named(said.Icon) is { } icon)
+                        {
+                            <FlIcon Icon="icon" />
+                        }
+                        <span class="admin-panel-line__title">@said.Title</span>
+                        <span class="admin-panel-line__text">@said.Text</span>
+                        <FlIcon Icon="FlIcons.ArrowDown" Size="FlSize.Small" />
+                    </button>
+                }
+            </div>
+        }
+    };
+
     private async Task ReadAgainAsync()
     {
         if (entryId is not { } id || read is not { } held)
@@ -1407,7 +1489,11 @@
             if (IsDirty)
             {
                 read = held with { Entry = now with { Version = held.Entry.Version, Fields = held.Entry.Fields } };
-                Tell(L["Content.Form.ChangedElsewhere"], FlTone.Info);
+                if (toldVersion != now.Version)
+                {
+                    toldVersion = now.Version;
+                    Tell(L["Content.Form.ChangedElsewhere"], FlTone.Info);
+                }
             }
             else
             {
@@ -2399,6 +2485,7 @@
         }
 
         running = EntryAction.Trash;
+        rereads++;
         saveFailure = null;
         var (current, name) = (generation, Heading);
         try
@@ -2412,6 +2499,7 @@
             await DropChangesAsync();
             Tell(L["Content.Form.Trashed", name], FlTone.Success);
             NavigateAway(ListRoute);
+            return;
         }
         catch (ApiProblemException exception) when (current == generation)
         {

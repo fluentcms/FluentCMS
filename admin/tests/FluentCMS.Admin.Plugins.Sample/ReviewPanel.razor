@@ -6,7 +6,7 @@
 @* The panel is about the saved draft, so with unsaved changes it says so and waits for the save. *@
 <FlCard Title="Review">
     <ChildContent>
-        <p>@(approved == Version ? $"Version {Version} is approved." : $"Version {Version} waits for a review.")</p>
+        <p>@Line</p>
         @if (HasUnsavedChanges)
         {
             <p>Save your changes to have them reviewed.</p>
@@ -20,10 +20,18 @@
 @code {
     private int? approved;
 
+    private string Line => approved == Version ? $"Version {Version} is approved." : $"Version {Version} waits for a review.";
+
+    // Shown under the header of the form while the panel stands under the form.
+    private Task SayAsync() => SummaryChanged.InvokeAsync(new EntryPanelSummary("Review", Line) { Icon = "circle-check" });
+
+    protected override Task OnParametersSetAsync() => SayAsync();
+
     private async Task ApproveAsync()
     {
         Plugins.ProviderOf(GetType()).GetRequiredService<ReviewsApi>().Approved++;
         approved = Version;
+        await SayAsync();
         await Changed.InvokeAsync();
     }
 }

@@ -1,7 +1,8 @@
 @* An entry panel of an admin half beside the form (ADR 0014, section 10; spec 2.6). The form draws a tile only for a panel the
    user may see and a saved draft, so the half is loaded when the tile first shows. A half that does not load, or a panel that
    cannot be created or throws, leaves a failed card in its place and nothing else, and the form goes on. The panel draws its
-   own card and title, from the half's resources, which the form cannot read. *@
+   own card and title, from the half's resources, which the form cannot read, and says its line of the form with
+   SummaryChanged, which goes with a panel that failed. *@
 @implements IDisposable
 @using Microsoft.Extensions.Logging
 @inject AdminPlugins Plugins
@@ -22,10 +23,10 @@ else if (type is null)
 }
 else
 {
-    <ErrorBoundary>
+    <EntryPanelBoundary OnFailed="BreakAsync">
         <ChildContent>@Component</ChildContent>
         <ErrorContent>@Failure</ErrorContent>
-    </ErrorBoundary>
+    </EntryPanelBoundary>
 }
 
 @code {
@@ -33,6 +34,7 @@ else
 
     private Type? type;
     private bool failed;
+    private bool broken;
 
     // The form renders at each change of a field, and the panel only when something it is given changed.
     private (int Version, string Status, bool Unsaved)? given;
@@ -60,6 +62,9 @@ else
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
+    [Parameter]
+    public EventCallback<EntryPanelSummary?> OnSummary { get; set; }
+
     private RenderFragment Failure => @<FlCard Title="@L["Content.EntryPanel.Failed.Heading", Half.Name]">
         <FlAlert Tone="FlTone.Danger" Announce="false">@L["Content.EntryPanel.Failed", Half.Name]</FlAlert>
     </FlCard>;
@@ -77,7 +82,17 @@ else
         builder.AddComponentParameter(5, nameof(EntryPanelBase.Status), Entry.Status ?? "");
         builder.AddComponentParameter(6, nameof(EntryPanelBase.HasUnsavedChanges), Unsaved);
         builder.AddComponentParameter(7, nameof(EntryPanelBase.Changed), OnChanged);
+        builder.AddComponentParameter(8, nameof(EntryPanelBase.SummaryChanged), EventCallback.Factory.Create<EntryPanelSummary?>(this, SayAsync));
         builder.CloseComponent();
+    }
+
+    // What a panel still says once it threw, as at the end of a call, is of a card that is not there.
+    private Task SayAsync(EntryPanelSummary? said) => broken ? Task.CompletedTask : OnSummary.InvokeAsync(said);
+
+    private Task BreakAsync()
+    {
+        broken = true;
+        return OnSummary.InvokeAsync(null);
     }
 
     protected override void OnParametersSet()

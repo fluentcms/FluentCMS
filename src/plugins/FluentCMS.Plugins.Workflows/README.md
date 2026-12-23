@@ -127,6 +127,7 @@ Under `/api/management/v1/workflows`:
 | Request | Answer |
 | --- | --- |
 | `GET /` | the workflows that the types the caller may read use in the site |
+| `GET /definitions` | every workflow the host defines, also one that no type uses, each with its `agentDraftStage` (null for none) and with `types` as `ForTypes` gives them, whatever the settings say; for a caller with `settings.workflows.manage` |
 | `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, the assignees, the newest 100 moves with their comments, and the gate |
 | `POST /entries/{type}/{id}/transitions/{transition}?locale=` | takes the transition, and answers as the read does |
 | `PUT /entries/{type}/{id}/assignees?locale=` | assigns the entry to exactly the users of `{ "assignees": [id] }`, nobody with an empty list, and answers as the read does |
@@ -135,6 +136,8 @@ Under `/api/management/v1/workflows`:
 | `GET /notifications` | the notifications of the caller in the site, the newest first |
 | `POST /notifications/read` | marks those of `{ "ids": [id] }`, or all with `{ "all": true }`, and answers 204 |
 | `GET /me/preferences`, `PUT /me/preferences` | whether the caller gets email, `{ "email": true }` |
+
+The `gate` of an entry says whether the draft may be published. Whether the caller may publish past a closed one is `publishGate.canBypass` of the entry's own read, since that takes the permission to publish the entry too.
 
 The queue and the notifications are paged with `pageSize`, 20 by default and at most 100, and `cursor`, the `nextCursor` of the page before. A page may hold fewer items than asked for, or none, and still have a `nextCursor`, since a request looks at 500 rows at most; the last page has none. Notifications and preferences belong to an admin user, so an API key has none.
 

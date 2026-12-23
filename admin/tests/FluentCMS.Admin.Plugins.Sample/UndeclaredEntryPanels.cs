@@ -11,6 +11,8 @@ public sealed class ThrowingPanel : EntryPanelBase
 {
     protected override void BuildRenderTree(RenderTreeBuilder builder) =>
         builder.AddMarkupContent(0, Status == "published" ? throw new InvalidOperationException("The panel broke.") : "<p>It holds for now.</p>");
+
+    protected override Task OnInitializedAsync() => SummaryChanged.InvokeAsync(new EntryPanelSummary("Fragile", "It holds for now.") { Icon = "no-such-icon" });
 }
 
 // Shows every parameter it is given, with a button that raises Changed.
