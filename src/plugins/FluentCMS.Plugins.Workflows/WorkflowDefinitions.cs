@@ -24,17 +24,22 @@ internal sealed record Workflow(string Name, string DisplayName, IReadOnlyList<S
 
     public string BypassPermission => WorkflowPermissions.Of(Name, WorkflowRules.Bypass);
 
+    public string AssignPermission => WorkflowPermissions.Of(Name, WorkflowRules.Assign);
+
     public string PermissionOf(Transition transition) => WorkflowPermissions.Of(Name, transition.Name);
 
     public Transition? FindTransition(string name) => Transitions.FirstOrDefault(transition => transition.Name == name);
 
     public bool HasWayOut(Stage stage) => Transitions.Any(transition => transition.From == stage);
 
+    // Whether the rows kept beside the state, such as its assignees, are of the stage the entry is at.
+    public bool IsAt(WorkflowState? state, Position position) => state?.Workflow == Name && !position.Lost && position.Stage.IsNamed(state.Stage);
+
     // Reads the state against the version asked about, and never against what a handler may have written since. A row of
     // another workflow is of the time before this one was put on the type, so the entry starts at the first stage.
     public Position PositionOf(WorkflowState? state, int version)
     {
-        if (state is null || state.Workflow != Name)
+        if (state is null || state.Workflow != Name || state.Version == WorkflowState.NeverMoved)
         {
             return new Position(First, Stale: false, Lost: false);
         }

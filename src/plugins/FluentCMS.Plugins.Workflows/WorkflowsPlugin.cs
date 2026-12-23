@@ -16,6 +16,7 @@ public sealed class WorkflowsPlugin : IPlugin
     internal const string Name = "workflows";
 
     private const string StageChanged = "workflows.stage_changed";
+    private const string Assigned = "workflows.assigned";
 
     private readonly List<Workflow> _workflows = [];
 
@@ -51,15 +52,28 @@ public sealed class WorkflowsPlugin : IPlugin
     {
         ArgumentNullException.ThrowIfNull(plugin);
 
+        plugin.Services.AddOptions<WorkflowsOptions>()
+            .BindConfiguration(WorkflowsOptions.Section)
+            .Validate(options => options.IsValid, $"{WorkflowsOptions.Section}: NotificationRetention must be positive, and AdminUrl, when set, an absolute http or https URL without a query.")
+            .ValidateOnStart();
         plugin.Services.AddSingleton(new WorkflowDefinitions([.. _workflows]));
         plugin.Services.AddScoped<WorkflowAttachments>();
         plugin.Services.AddScoped<WorkflowStore>();
         plugin.Services.AddScoped<DetachedWorkflows>();
         plugin.Services.AddScoped<FourEyesRule>();
+        plugin.Services.AddScoped<EntryUpdateRule>();
+        plugin.Services.AddScoped<WorkflowLabels>();
+        plugin.Services.AddScoped<WorkflowReader>();
+        plugin.Services.AddScoped<WorkflowPeople>();
+        plugin.Services.AddScoped<WorkflowQueue>();
+        plugin.Services.AddScoped<WorkflowInbox>();
+        plugin.Services.AddScoped<WorkflowMailer>();
+        plugin.Services.AddSingleton<WorkflowLinks>();
         plugin.Services.AddScoped<WorkflowService>();
         plugin.Services.AddScoped<IWorkflowService>(services => services.GetRequiredService<WorkflowService>());
         plugin.Services.AddScoped<IPublishGate, WorkflowGate>();
         plugin.Services.AddHostedService<WorkflowStartup>();
+        plugin.Services.AddHostedService<WorkflowRetentionSchedule>();
 
         plugin
             .AddMcpTools<WorkflowTools>()
@@ -67,11 +81,14 @@ public sealed class WorkflowsPlugin : IPlugin
             .AddSettings<WorkflowsSettings>()
             .AddModel<WorkflowModel>()
             .AddMigrations(typeof(WorkflowsPlugin).Assembly)
+            .AddJob<WorkflowMailJob, WorkflowMailPayload>(WorkflowMailJob.Type, WorkflowMailJob.AttemptTimeout)
+            .AddJob<WorkflowRetentionJob, WorkflowRetentionPayload>(WorkflowRetentionJob.Type, WorkflowRetentionJob.AttemptTimeout, resumable: true)
             .AddOutboxHandler<EntryDraftSavedEvent, EditedEntryWorkflow<EntryDraftSavedEvent>>("workflows.edited.content.draft_saved")
             .AddOutboxHandler<EntryDraftDiscardedEvent, EditedEntryWorkflow<EntryDraftDiscardedEvent>>("workflows.edited.content.draft_discarded")
             .AddOutboxHandler<EntryVersionRestoredEvent, EditedEntryWorkflow<EntryVersionRestoredEvent>>("workflows.edited.content.version_restored")
             .AddOutboxHandler<EntryPurgedEvent, PurgedEntryWorkflow>("workflows.cleanup.content.purged")
             .AddOutboxHandler<SiteDeletedEvent, DeletedSiteWorkflows>("workflows.cleanup.site.deleted")
+            .AddOutboxHandler<UserDeactivatedEvent, DeactivatedUserWorkflows>("workflows.cleanup.user.deactivated")
             .AddOutboxHandler<SettingsChangedEvent, ChangedWorkflowSettings>("workflows.cleanup.settings.changed")
             .AddErrorCode(WorkflowErrorCodes.InvalidName, 500, "Invalid workflow name")
             .AddErrorCode(WorkflowErrorCodes.DuplicateName, 500, "Repeated workflow name")
@@ -93,6 +110,8 @@ public sealed class WorkflowsPlugin : IPlugin
             .AddErrorCode(WorkflowErrorCodes.UnknownWorkflow, 409, "Unknown workflow in the settings")
             .AddErrorCode(WorkflowErrorCodes.InvalidRequest, 422, "Invalid workflow request")
             .AddErrorCode(WorkflowErrorCodes.NotForAgents, 403, "Transition not for agents")
+            .AddErrorCode(WorkflowErrorCodes.InvalidAssignee, 422, "Invalid assignee")
+            .AddErrorCode(WorkflowErrorCodes.ForUsers, 403, "For admin users only")
             .AddActivity<EntryStageChangedEvent>(StageChanged, changed => new ActivityEntry(StageChanged)
             {
                 TargetType = changed.Type,
@@ -105,6 +124,19 @@ public sealed class WorkflowsPlugin : IPlugin
                     ["transition"] = changed.Transition,
                     ["from"] = changed.FromStage,
                     ["to"] = changed.ToStage,
+                },
+            })
+            .AddActivity<EntryAssignedEvent>(Assigned, assigned => new ActivityEntry(Assigned)
+            {
+                TargetType = assigned.Type,
+                TargetId = assigned.EntryId.ToString("D"),
+                Locale = assigned.Locale.Length == 0 ? null : assigned.Locale,
+                Details = new Dictionary<string, string?>
+                {
+                    ["version"] = assigned.Version.ToString(CultureInfo.InvariantCulture),
+                    ["workflow"] = assigned.Workflow,
+                    ["count"] = assigned.AssigneeIds.Count.ToString(CultureInfo.InvariantCulture),
+                    ["assignees"] = string.Join(' ', assigned.AssigneeIds),
                 },
             });
     }

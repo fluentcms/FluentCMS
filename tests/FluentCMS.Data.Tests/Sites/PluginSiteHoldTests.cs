@@ -411,6 +411,19 @@ public sealed class PluginSiteHoldTests : IDisposable
         Read<WorkflowsPlugin, int>(workflows => workflows.Set<WorkflowState>().Count() + workflows.Set<WorkflowMove>().Count()).ShouldBe(0);
     }
 
+    [Fact]
+    public async Task AnAssignmentWhoseSiteIsDeletedAsItsSaveBeginsIsRefused()
+    {
+        var site = await CreateSiteAsync();
+        var user = Guid.CreateVersion7();
+        var workflow = _host.Services.GetRequiredService<WorkflowDefinitions>().Workflows.ShouldHaveSingleItem();
+        var assign = new WorkflowAssignmentWrite(new WorkflowSubject("article", Guid.CreateVersion7(), "en", new SiteId(site)), workflow, [user], Principal.System, [new WorkflowNotice(user, NotificationKind.Assigned)]);
+
+        await RefusedAsync<WorkflowsPlugin, WorkflowStore>(site, store => store.TryAssignAsync(read: null, assign, _ => Task.FromResult(true), Token));
+
+        Read<WorkflowsPlugin, int>(workflows => workflows.Set<WorkflowState>().Count() + workflows.Set<WorkflowAssignment>().Count() + workflows.Set<WorkflowNotification>().Count()).ShouldBe(0);
+    }
+
     // Runs a write of a plugin in a system operation of the site, with the site deleted as the write's transaction begins,
     // and expects the hold to refuse it.
     private async Task RefusedAsync<TPlugin, TService>(Guid site, Func<TService, Task> write)

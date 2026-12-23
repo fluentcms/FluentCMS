@@ -14,10 +14,54 @@ public interface IWorkflowService
 
     // Takes a transition for the version of the draft the caller acted on. The caller needs the permission of the transition
     // in the site, and the entry through the content service: its update to leave the first stage, else its read.
+    // Assignees given with it are who the entry is assigned to at the stage it enters.
     Task<EntryWorkflow> TransitionAsync(string type, Guid id, string transition, WorkflowTransitionRequest request, string? locale = null, CancellationToken cancellationToken = default);
+
+    // Assigns an entry to exactly these admin users while it is at its stage, each of whom may take a transition out of it. The
+    // caller needs the assign permission of the workflow in the site, and to read the entry.
+    Task<EntryWorkflow> AssignAsync(string type, Guid id, WorkflowAssignRequest request, string? locale = null, CancellationToken cancellationToken = default);
+
+    // The entries that wait for a transition the caller may take, the longest waiting first.
+    Task<WorkflowQueuePage> QueueAsync(WorkflowQueueQuery query, CancellationToken cancellationToken = default);
 }
 
-public sealed record WorkflowTransitionRequest(int? ExpectedVersion, string? Comment = null);
+public sealed record WorkflowTransitionRequest(int? ExpectedVersion, string? Comment = null, IReadOnlyList<Guid>? Assignees = null);
+
+public sealed record WorkflowAssignRequest(IReadOnlyList<Guid>? Assignees);
+
+// Assignee is me, none or the id of a user. What is left out does not narrow the queue.
+public sealed record WorkflowQueueQuery
+{
+    public string? Stage { get; init; }
+
+    public string? Type { get; init; }
+
+    public string? Assignee { get; init; }
+
+    public string? Locale { get; init; }
+
+    public int? PageSize { get; init; }
+
+    public string? Cursor { get; init; }
+}
+
+// A page may hold fewer entries than asked for, or none, and still have a next one.
+public sealed record WorkflowQueuePage(IReadOnlyList<WorkflowQueueItem> Items, string? NextCursor);
+
+// EnteredBy is null for an entry that never moved, and for one whose draft changed since.
+public sealed record WorkflowQueueItem(
+    string Type,
+    Guid EntryId,
+    string Locale,
+    int Version,
+    string Label,
+    string Workflow,
+    WorkflowStageInfo Stage,
+    DateTimeOffset EnteredAt,
+    WorkflowActor? EnteredBy,
+    IReadOnlyList<WorkflowAssignee> Assignees);
+
+public sealed record WorkflowAssignee(Guid Id, string Name, DateTimeOffset AssignedAt);
 
 public sealed record WorkflowInfo(string Name, string DisplayName, IReadOnlyList<WorkflowStageInfo> Stages, IReadOnlyList<WorkflowTransitionInfo> Transitions, string OnEdit, IReadOnlyList<string> Types);
 
@@ -41,6 +85,7 @@ public sealed record EntryWorkflow(
     WorkflowActor? EnteredBy,
     IReadOnlyList<WorkflowTransitionInfo> Transitions,
     IReadOnlyList<WorkflowTaskInfo> Tasks,
+    IReadOnlyList<WorkflowAssignee> Assignees,
     IReadOnlyList<WorkflowHistoryItem> History,
     WorkflowGateInfo Gate);
 

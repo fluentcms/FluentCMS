@@ -25,4 +25,6 @@ internal static class WorkflowErrorCodes
     public const string UnknownWorkflow = "FCMS1829";
     public const string InvalidRequest = "FCMS1830";
     public const string NotForAgents = "FCMS1831";
+    public const string InvalidAssignee = "FCMS1832";
+    public const string ForUsers = "FCMS1833";
 }

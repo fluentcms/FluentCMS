@@ -8,6 +8,10 @@ namespace FluentCMS.Plugins.Workflows;
 // stage of its workflow.
 internal sealed class WorkflowState
 {
+    // The version of a state that an assignment made of an entry that never moved. It stays at the first stage however often
+    // its draft is saved.
+    public const int NeverMoved = 0;
+
     public Guid DocumentId { get; set; }
 
     // Empty for a type that is not localized.
@@ -129,6 +133,8 @@ internal sealed class WorkflowModel : IPluginModelContributor
             state.Property(item => item.EnteredByName).HasColumnName("entered_by_name").HasMaxLength(ActorNameMaxLength).IsRequired();
             state.Property(item => item.Revision).HasColumnName("revision").IsConcurrencyToken();
             state.HasIndex(item => new { item.SiteId, item.Type, item.Workflow, item.Stage }).HasDatabaseName("ix_cms_workflows_state_site_type");
+            // The order of the queue.
+            state.HasIndex(item => new { item.SiteId, item.EnteredAt, item.DocumentId, item.Locale }).HasDatabaseName("ix_cms_workflows_state_site_entered");
         });
 
         modelBuilder.Entity<WorkflowTask>(task =>
@@ -167,6 +173,8 @@ internal sealed class WorkflowModel : IPluginModelContributor
             move.HasIndex(item => new { item.DocumentId, item.Locale, item.OccurredAt }).HasDatabaseName("ix_cms_workflows_transition_document");
             move.HasIndex(item => item.SiteId).HasDatabaseName("ix_cms_workflows_transition_site");
         });
+
+        WorkflowPeopleModel.Configure(modelBuilder);
     }
 
     private static void Name(PropertyBuilder<string> property, string column) =>
