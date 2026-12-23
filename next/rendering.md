@@ -4,7 +4,7 @@
 
 The package runs in the frontend, never in the CMS host, and references no FluentCMS package but the client ([decision record 0013](decisions/0013-rendering-plugin.md)). The delivery key stays on the frontend's server, so static server-side rendering is the supported Blazor render mode. The rich text and image components need no request and render in any mode, but Blazor WebAssembly is not supported, since the key would reach the browser.
 
-For a Blazor site you can also start from [fluentcms/starter-blazor](https://github.com/fluentcms/starter-blazor), which moves to this package after 1.2.0. The examples here use the content types of the Blog sample (`dotnet new fluentcms --sample blog`) and the classes `fluentcms generate csharp` writes for them ([Scaffold a frontend](agents/frontend.md#2b-c)).
+For a Blazor site you can also start from [fluentcms/starter-blazor](https://github.com/fluentcms/starter-blazor), which is built on this package. The examples here use the content types of the Blog sample (`dotnet new fluentcms --sample blog`) and the classes `fluentcms generate csharp` writes for them ([Scaffold a frontend](agents/frontend.md#2b-c)).
 
 ## Install and configure
 
