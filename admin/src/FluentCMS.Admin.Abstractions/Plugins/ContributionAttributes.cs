@@ -208,6 +208,35 @@ public sealed class BulkActionAttribute : Attribute
     public bool AllResources { get; set; }
 }
 
+/// <summary>Declares an <see cref="EntryPanelBase"/> as a panel of the entry the editor shows.</summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+public sealed class EntryPanelAttribute : Attribute
+{
+    /// <summary>Declares an entry panel.</summary>
+    /// <param name="name">The name of the panel, unique in the plugin.</param>
+    public EntryPanelAttribute(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name;
+    }
+
+    /// <summary>Gets the name of the panel.</summary>
+    public string Name { get; }
+
+    /// <summary>Gets or sets the content types whose entries show the panel; every type when empty.</summary>
+    public string[] ContentTypes { get; set; } = [];
+
+    /// <summary>Gets or sets the permission a user needs to see the panel; none when <see langword="null"/>.</summary>
+    public string? Permission { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user needs <see cref="Permission"/> with no limit to resources, as for a panel whose calls
+    /// refuse a grant limited to some resources; for some resources at least when <see langword="false"/>. It needs a
+    /// <see cref="Permission"/>.
+    /// </summary>
+    public bool AllResources { get; set; }
+}
+
 /// <summary>Declares a <see cref="Actions.FieldActionBase"/> as an action on a field of a form.</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class FieldActionAttribute : Attribute

@@ -1112,6 +1112,9 @@
   <data name="Home.Activity.Action.content.published" xml:space="preserve">
     <value>published</value>
   </data>
+  <data name="Home.Activity.Action.content.publish_gate_bypassed" xml:space="preserve">
+    <value>skipped the review of</value>
+  </data>
   <data name="Home.Activity.Action.content.unpublished" xml:space="preserve">
     <value>unpublished</value>
   </data>

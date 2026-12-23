@@ -73,9 +73,9 @@ internal sealed class ContentSchemas(SchemaModel schema, OpenApiDocumentOptions 
                 ["properties"] = new JsonObject
                 {
                     ["open"] = SharedComponents.Boolean("Whether a publish of this draft is let through."),
-                    ["code"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["description"] = "The code of the closed gate." },
+                    ["code"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["description"] = "The code of the closed gate, or FCMS2414 when a gate could not be asked." },
                     ["message"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["description"] = "Why the gate is closed." },
-                    ["canBypass"] = SharedComponents.Boolean("Whether the caller may publish past the closed gate with bypassGate=true."),
+                    ["canBypass"] = SharedComponents.Boolean("Whether the caller, who may publish this entry, may publish past the closed gate with bypassGate=true."),
                 },
                 ["description"] = "What a publish of the draft would meet at the publish gates. Only on the Management read of one entry as its draft, in a locale the entry has and without fields=.",
             }),

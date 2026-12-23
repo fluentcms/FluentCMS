@@ -1,5 +1,6 @@
 using FluentCMS.Core.Plugins;
 using FluentCMS.Publishing;
+using FluentCMS.Sites;
 
 namespace FluentCMS.Core.Content.Hooks;
 
@@ -10,17 +11,14 @@ internal sealed class PublishGates(IServiceProvider services, HookPipeline hooks
 {
     private List<IPublishGate>? _gates;
 
+    public async ValueTask<bool> AnyAsync(SiteId site, CancellationToken cancellationToken) =>
+        (await EnabledAsync(site, cancellationToken)).Count > 0;
+
     // The answers of the closed gates, in the order of registration.
     public async ValueTask<List<PublishGateResult>> ClosedAsync(PublishGateContext context, CancellationToken cancellationToken)
     {
-        var gates = _gates ??= [.. services.GetService(typeof(IEnumerable<IPublishGate>)) as IEnumerable<IPublishGate> ?? []];
-        if (gates.Count > 0 && services.GetService(typeof(PluginState)) is PluginState plugins)
-        {
-            gates = await plugins.EnabledAsync(gates, gate => gate.GetType(), context.Site.Value, cancellationToken);
-        }
-
         List<PublishGateResult> closed = [];
-        foreach (var gate in gates)
+        foreach (var gate in await EnabledAsync(context.Site, cancellationToken))
         {
             var result = await hooks.AskAsync(gate, context, cancellationToken);
             if (!result.IsOpen)
@@ -30,5 +28,13 @@ internal sealed class PublishGates(IServiceProvider services, HookPipeline hooks
         }
 
         return closed;
+    }
+
+    private async ValueTask<List<IPublishGate>> EnabledAsync(SiteId site, CancellationToken cancellationToken)
+    {
+        var gates = _gates ??= [.. services.GetService(typeof(IEnumerable<IPublishGate>)) as IEnumerable<IPublishGate> ?? []];
+        return gates.Count > 0 && services.GetService(typeof(PluginState)) is PluginState plugins
+            ? await plugins.EnabledAsync(gates, gate => gate.GetType(), site.Value, cancellationToken)
+            : gates;
     }
 }

@@ -11,11 +11,17 @@ namespace FluentCMS.Admin.Api;
 [JsonConverter(typeof(ContentEntryConverter))]
 public sealed record ContentEntry
 {
-    /// <summary>The names of the system members, which no field may have; they are never part of <see cref="Fields"/> and a save leaves them out.</summary>
+    internal const string PublishGateMember = "publishGate";
+
+    /// <summary>
+    /// The names of the system members; they are never part of <see cref="Fields"/> and a save leaves them out. No field may
+    /// have one of them but <c>publishGate</c>, which a type of an earlier version may have as a field, and which is then in
+    /// <see cref="Fields"/>.
+    /// </summary>
     public static IReadOnlySet<string> SystemMembers { get; } = new[]
     {
         "id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "fallbacks",
-        "scheduledPublishAt", "scheduledUnpublishAt", "deletedAt", "deletedBy",
+        "scheduledPublishAt", "scheduledUnpublishAt", "deletedAt", "deletedBy", PublishGateMember,
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The id of the entry.</summary>
@@ -51,6 +57,12 @@ public sealed record ContentEntry
     /// <summary>When this locale is scheduled to be unpublished, if it is.</summary>
     public DateTimeOffset? ScheduledUnpublishAt { get; init; }
 
+    /// <summary>
+    /// What a publish of the draft by the user would meet at the publish gates. Only the read of one draft in one locale says
+    /// it, so it is <see langword="null"/> on an entry of a list and on the answer of a write.
+    /// </summary>
+    public PublishGateInfo? PublishGate { get; init; }
+
     /// <summary>When the entry was moved to the trash, on a read of the trash.</summary>
     public DateTimeOffset? DeletedAt { get; init; }
 
@@ -65,4 +77,10 @@ public sealed record ContentEntry
 
     /// <summary>The fields of the entry's type, keyed by their names, without the system members; a save sends them back.</summary>
     public JsonObject Fields { get; init; } = [];
+
+    // The server answers a field of a type under the name publishGate in place of the gate, so the value tells the two apart.
+    internal static bool IsSystemMember(string name, JsonNode? value) =>
+        SystemMembers.Contains(name)
+        && (!string.Equals(name, PublishGateMember, StringComparison.OrdinalIgnoreCase)
+            || (value is JsonObject gate && gate["open"] is JsonValue open && open.TryGetValue<bool>(out _) && gate.ContainsKey("canBypass")));
 }

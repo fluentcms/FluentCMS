@@ -166,6 +166,7 @@ public static class ErrorCodeRegistry
         new(ContentErrorCodes.EntryBusy, StatusCodes.Status503ServiceUnavailable, "Entry busy"),
         new(ContentErrorCodes.EntryGone, StatusCodes.Status404NotFound, "Entry not found"),
         new(ContentErrorCodes.PublishGateClosed, StatusCodes.Status409Conflict, "Publishing needs a review"),
+        new(ContentErrorCodes.PublishGateNotAsked, StatusCodes.Status503ServiceUnavailable, "Publish gate not asked"),
 
         // 25xx jobs
         Startup(JobErrorCodes.UnknownJobType, "Unknown job type"),
