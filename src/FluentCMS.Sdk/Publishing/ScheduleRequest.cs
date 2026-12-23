@@ -28,7 +28,8 @@ public sealed record ScheduleRequest
 
     /// <summary>
     /// Schedules a publish although a gate is closed, for a principal that holds the bypass permission of every closed gate in
-    /// the site. The schedule keeps it for its run, which checks the permission again with the roles the principal has by then.
+    /// the site, from a grant with no site limit when the type is global. The schedule keeps it for its run, which checks the
+    /// permission again with the roles the principal has by then.
     /// For <see cref="ScheduleAction.Publish"/> only.
     /// </summary>
     public bool BypassGate { get; init; }

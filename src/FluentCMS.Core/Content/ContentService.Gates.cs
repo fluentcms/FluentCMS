@@ -62,6 +62,7 @@ internal sealed partial class ContentService
             return null;
         }
 
+        var readingPermissions = false;
         try
         {
             if (!await gates.AnyAsync(operation.Site, cancellationToken))
@@ -70,9 +71,11 @@ internal sealed partial class ContentService
             }
 
             // Before the gates: one that runs past its time is left running, and may still use the context of the scope.
+            readingPermissions = true;
             var permissions = await evaluator.ResolveAsync(operation, cancellationToken);
             var target = new AccessTarget(operation.Site, resolved) { EntryLocales = [.. documents.Select(item => item.Locale)], Found = true };
             var mayPublish = await evaluator.CanAccessEntryAsync(operation, type, ContentOperation.Publish, id, target, QueryStatus.Draft, cancellationToken);
+            readingPermissions = false;
 
             var closed = await ClosedGatesAsync(operation, type.Name, id, documentLocale, document.DraftVersion, PublishGateOperation.Publish, cancellationToken);
             return closed is [var first, ..]
@@ -82,7 +85,15 @@ internal sealed partial class ContentService
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             // A publish fails on this, but whoever reads the draft can still work on it.
-            ContentLog.PublishGateNotAsked(logger, exception, type.Name, id, documentLocale);
+            if (readingPermissions)
+            {
+                ContentLog.PublishGatePermissionsNotRead(logger, exception, type.Name, id, documentLocale);
+            }
+            else
+            {
+                ContentLog.PublishGateNotAsked(logger, exception, type.Name, id, documentLocale);
+            }
+
             return Gate(ContentErrorCodes.PublishGateNotAsked, "Whether this draft may be published could not be checked. Try again later.", canBypass: false);
         }
     }

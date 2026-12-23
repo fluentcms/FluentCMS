@@ -35,4 +35,8 @@ internal static partial class ContentLog
 
     [LoggerMessage(EventId = 9410, Level = LogLevel.Error, Message = "A publish gate failed while the draft of {Type} {Id} in locale '{Locale}' was read; the read answers that it could not be asked, and a publish fails while the gate does.")]
     public static partial void PublishGateNotAsked(ILogger logger, Exception exception, string type, Guid id, string locale);
+
+    // 9411 and 9412 are those of ScheduledJobs.
+    [LoggerMessage(EventId = 9413, Level = LogLevel.Error, Message = "The permissions of the caller could not be read for the publish gates of the draft of {Type} {Id} in locale '{Locale}'; no gate was asked, and the read answers that the draft could not be checked.")]
+    public static partial void PublishGatePermissionsNotRead(ILogger logger, Exception exception, string type, Guid id, string locale);
 }
