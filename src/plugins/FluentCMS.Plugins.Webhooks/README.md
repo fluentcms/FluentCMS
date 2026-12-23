@@ -47,6 +47,15 @@ Webhooks saved before the headers were protected hold them in plain JSON. They a
 
 The body names the entry and carries none of its fields. A receiver that needs the entry fetches it when the delivery arrives: it reads `data.type`, `data.documentId` and `data.locale`, and gets the entry from `links.delivery` with a Delivery key and `locale`, or from `links.management` with a Management key for a draft. It then has the entry as its own key sees it and as it is now, even for a retry that arrives hours later, and `data.version` tells it whether what it read is older or newer than the event. For `content.unpublished`, `data.version` is the version that was live until the unpublish, not the draft's.
 
+Two events come from the review of an entry, when the host has the workflows plugin. They change nothing of the entry, so their `data` has no `status`:
+
+| Event | `data` |
+| --- | --- |
+| `content.stage_changed` | `type`, `documentId`, `locale`, `version`, `workflow`, `transition`, `fromStage`, `toStage` |
+| `content.assigned` | `type`, `documentId`, `locale`, `version`, `workflow`, `assigneeIds` |
+
+`version` is the draft's. `transition` is `null` where nobody took one: the draft changed after it entered the stage, an agent saved it, or the workflow no longer has the stage. `assigneeIds` are the ids of the admin users the entry is assigned to now, and none when it is assigned to nobody. Neither event carries the comment of a move or an email address, so `actor.name` is empty for a user whose user name is an address, as it is for an invited user until they change it; `actor.id` names them. As for every event of an entry, the webhooks of the site it happened in get it, for a global type too, and those that name types only for these.
+
 A `cache.invalidated` delivery carries `data.tags`, the tags the host evicted, and `data.types`, the content types they name, for a receiver that tags its own cache by type: every content type for a `site:{id}` tag, the type of each `type:{site}:{type}` tag, and none for an `entry:{id}` tag alone. When the references to a removed target go, such as an asset deleted while entries name it, `data.types` names the types of those entries too, whether or not the host sets `CacheTagHeader`; `data.tags` holds their type tags only while it does.
 
 A `content.published`, `content.unpublished`, `content.trashed` or `content.restored` delivery goes out only once the host has evicted the Delivery API's output cache for that change, or the eviction has run out of attempts, so `links.delivery` does not answer with a copy from before it. The eviction reaches the store of the instance that ran it, every instance with a shared store; with several instances on the in-memory store, the others serve their copies until `OutputCacheDuration` ends ([host configuration](../../../docs/host-configuration.md#delivery-caching)).

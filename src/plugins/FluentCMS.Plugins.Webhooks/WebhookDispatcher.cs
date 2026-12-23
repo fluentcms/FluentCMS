@@ -110,6 +110,8 @@ internal static class WebhookPayload
         var source = message.Source;
         object data = message switch
         {
+            EntryStageChangedEvent moved => new StageData(moved.Type, moved.EntryId, moved.Locale, moved.Version, moved.Workflow, moved.Transition, moved.FromStage, moved.ToStage),
+            EntryAssignedEvent assigned => new AssignmentData(assigned.Type, assigned.EntryId, assigned.Locale, assigned.Version, assigned.Workflow, assigned.AssigneeIds),
             EntryEvent entry => new EntryData(entry.Type, entry.EntryId, entry.Locale, WebhookEvents.StatusOf(entry), entry.Version),
             CacheInvalidatedEvent cache => new CacheData(cache.Tags, TypesOf(cache, schema)),
             MediaAssetEvent asset => new MediaData(asset.AssetId, asset.FolderId, asset.FileName),
@@ -122,8 +124,13 @@ internal static class WebhookPayload
             _ => new { },
         };
 
-        return Serialize(message.EventId, name, source.OccurredAt, source.SiteId, source.Origin, new Actor(source.ActorKind, source.ActorId, source.ActorName), data, links);
+        return Serialize(message.EventId, name, source.OccurredAt, source.SiteId, source.Origin, new Actor(source.ActorKind, source.ActorId, NameOf(message)), data, links);
     }
+
+    // The user name of an invited user is the address of the invitation until they choose another, and the events of a
+    // workflow carry no address (ADR 0014, section 8). The id says who it is.
+    private static string NameOf(CmsEvent message) =>
+        message is EntryStageChangedEvent or EntryAssignedEvent && message.Source.ActorName.Contains('@', StringComparison.Ordinal) ? "" : message.Source.ActorName;
 
     // The content types whose Delivery reads the tags evicted, for a receiver that tags its own cache by type (#4104): every
     // type for a site's tag, which evicts all the site reads, and the type of each type tag. An entry's tag names no type,
@@ -158,6 +165,11 @@ internal static class WebhookPayload
     private sealed record Actor(PrincipalKind Kind, Guid Id, string Name);
 
     private sealed record EntryData(string Type, Guid DocumentId, string Locale, string Status, int Version);
+
+    // Of a workflow, which changes nothing of the entry, so neither says a status.
+    private sealed record StageData(string Type, Guid DocumentId, string Locale, int Version, string Workflow, string? Transition, string FromStage, string ToStage);
+
+    private sealed record AssignmentData(string Type, Guid DocumentId, string Locale, int Version, string Workflow, IReadOnlyList<Guid> AssigneeIds);
 
     private sealed record CacheData(IReadOnlyList<string> Tags, IReadOnlyList<string> Types);
 

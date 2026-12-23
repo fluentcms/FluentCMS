@@ -31,7 +31,7 @@ internal static class WebhookTesting
 
     public static FluentCmsTestHost Host(bool allowPrivateNetworks = true, LogCapture? logs = null) =>
         new FluentCmsTestHost()
-            .WithContentTypes<Article, Page>()
+            .WithContentTypes<Article, Page, Term>()
             .WithServices(services =>
             {
                 services.PostConfigure<WebhooksOptions>(options => options.AllowPrivateNetworks = allowPrivateNetworks);
