@@ -11,7 +11,7 @@ internal sealed record MemberLogin(string Provider, string? DisplayName);
 // to sign in while its provider is one of cms.Members.Providers, and a password is one while the member has it; removing
 // the last way is refused, since the member could then not sign in again. Removing a login gives a new security stamp
 // and ends the member's sessions, access tokens included, as a new password does.
-internal sealed class MemberLogins(MemberManager members, MemberOptions options, MemberSessions sessions)
+internal sealed class MemberLogins(MemberManager members, MemberOptions options)
 {
     public async Task<IReadOnlyList<MemberLogin>> ListAsync(CmsMember member) =>
         [.. (await members.GetLoginsAsync(member))
@@ -19,7 +19,7 @@ internal sealed class MemberLogins(MemberManager members, MemberOptions options,
             .Select(login => new MemberLogin(login.LoginProvider, login.ProviderDisplayName))];
 
     // Every login of the provider, which is one.
-    public async Task RemoveAsync(CmsMember member, string provider, CancellationToken cancellationToken)
+    public async Task RemoveAsync(CmsMember member, string provider)
     {
         ArgumentNullException.ThrowIfNull(member);
         ArgumentNullException.ThrowIfNull(provider);
@@ -38,7 +38,6 @@ internal sealed class MemberLogins(MemberManager members, MemberOptions options,
             throw new ValidationException([new ValidationError("provider", MemberErrorCodes.LastWayIn, "This login is the member's last way to sign in. Link another provider, or choose a password with a reset link, first.")]);
         }
 
-        MemberViews.Check(await members.RemoveLoginsAsync(member, removed));
-        await sessions.RevokeAllAsync(member, SessionEndReasons.LoginRemoved, cancellationToken);
+        MemberViews.Check(await members.EndingSessionsAsync(SessionEndReasons.LoginRemoved, () => members.RemoveLoginsAsync(member, removed)));
     }
 }

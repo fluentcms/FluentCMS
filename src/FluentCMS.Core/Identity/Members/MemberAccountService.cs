@@ -26,7 +26,6 @@ internal sealed record MemberProfile(
 internal sealed class MemberAccountService(
     MemberManager members,
     MemberMail mail,
-    MemberSessions sessions,
     MemberLogins logins,
     MemberOptions options,
     SystemDbContext context,
@@ -156,11 +155,10 @@ internal sealed class MemberAccountService(
             MemberViews.Check(await changes.RunAsync(
                 async () =>
                 {
-                    var reset = await members.ResetPasswordAsync(member, token, password);
+                    var reset = await members.EndingSessionsAsync(SessionEndReasons.PasswordChanged, () => members.ResetPasswordAsync(member, token, password));
                     return reset.Succeeded && unproven.Count > 0 ? await members.RemoveLoginsAsync(member, unproven) : reset;
                 },
                 cancellationToken));
-            await sessions.RevokeAllAsync(member, SessionEndReasons.PasswordChanged, cancellationToken);
         }
     }
 
@@ -177,13 +175,13 @@ internal sealed class MemberAccountService(
 
     // MemberManager counts a wrong current password towards the lockout before it checks it, and a locked-out member gets
     // the answer a wrong password gets.
-    public async Task ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken)
+    public async Task ChangePasswordAsync(string currentPassword, string newPassword)
     {
         ArgumentNullException.ThrowIfNull(currentPassword);
         ArgumentNullException.ThrowIfNull(newPassword);
 
         var member = await CallerAsync();
-        var changed = await members.ChangePasswordAsync(member, currentPassword, newPassword);
+        var changed = await members.EndingSessionsAsync(SessionEndReasons.PasswordChanged, () => members.ChangePasswordAsync(member, currentPassword, newPassword));
         if (!changed.Succeeded && member.DeactivatedAt is not null)
         {
             throw new MemberAccessDeniedException("This needs the access token of a member.");
@@ -195,14 +193,13 @@ internal sealed class MemberAccountService(
         }
 
         MemberViews.Check(changed);
-        await sessions.RevokeAllAsync(member, SessionEndReasons.PasswordChanged, cancellationToken);
     }
 
     public async Task<IReadOnlyList<MemberLogin>> MyLoginsAsync() =>
         await logins.ListAsync(await CallerAsync());
 
-    public async Task RemoveMyLoginAsync(string provider, CancellationToken cancellationToken) =>
-        await logins.RemoveAsync(await CallerAsync(), provider, cancellationToken);
+    public async Task RemoveMyLoginAsync(string provider) =>
+        await logins.RemoveAsync(await CallerAsync(), provider);
 
     private async Task LeaveGroupsAsync(CmsMember member, CancellationToken cancellationToken)
     {

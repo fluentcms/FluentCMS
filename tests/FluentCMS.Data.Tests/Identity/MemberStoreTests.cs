@@ -2,18 +2,22 @@ using System.Text.Json;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Events;
+using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Authorization;
 using FluentCMS.Data.Tests.Content;
+using FluentCMS.Events;
 using FluentCMS.Sites;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Data.Tests.Identity.IdentityFixture;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace FluentCMS.Data.Tests.Identity;
 
@@ -112,12 +116,147 @@ public sealed class MemberStoreTests : IDisposable
         rows.ShouldAllBe(row => row.SiteId == null && row.TargetType == "member");
     }
 
+    // #4239: a change that ends the sessions revokes them with every token of the member in its transaction, so a change that
+    // is rolled back ends none. Another member's, and those of a change that ends none, are left.
+    [Theory]
+    [InlineData(SessionEndReasons.Deactivated)]
+    [InlineData(SessionEndReasons.Deleted)]
+    public async Task AChangeThatEndsTheSessionsAndTheirEndAreOneTransaction(string reason)
+    {
+        using var fixture = new IdentityFixture(activity: true);
+        var member = new CmsMember { Email = "mia@example.com", EmailConfirmed = true };
+        var other = new CmsMember { Email = "ann@example.com", EmailConfirmed = true };
+        await fixture.WithAsync(async services =>
+        {
+            var members = services.GetRequiredService<MemberManager>();
+            Succeeded(await members.CreateAsync(member));
+            Succeeded(await members.CreateAsync(other));
+            return true;
+        });
+        await SessionAsync(fixture, member);
+        await SessionAsync(fixture, other);
+
+        await fixture.WithAsync(async services =>
+        {
+            var members = services.GetRequiredService<MemberManager>();
+            var stored = (await members.FindByIdAsync(member.Id.ToString("D")))!;
+            stored.DisplayName = "Mia";
+            Succeeded(await members.UpdateAsync(stored));
+            return true;
+        });
+        (await StatusesAsync(fixture, member)).ShouldBe([Statuses.Valid, Statuses.Valid, Statuses.Valid]);
+
+        await Should.ThrowAsync<TimeoutException>(() => fixture.WithAsync(services => services.GetRequiredService<IdentityChanges>().RunAsync<bool>(
+            async () =>
+            {
+                await ChangeAsync(services);
+                throw new TimeoutException("Rolls back for the test.");
+            },
+            Token)));
+        (await StatusesAsync(fixture, member)).ShouldBe([Statuses.Valid, Statuses.Valid, Statuses.Valid]);
+        fixture.Read(context => context.Set<CmsMember>().Count(row => row.DeactivatedAt == null)).ShouldBe(2);
+
+        await fixture.WithAsync(ChangeAsync);
+
+        (await StatusesAsync(fixture, member)).ShouldBe([Statuses.Revoked, Statuses.Revoked, Statuses.Revoked]);
+        (await StatusesAsync(fixture, other)).ShouldBe([Statuses.Valid, Statuses.Valid, Statuses.Valid]);
+        await fixture.WithAsync(services => services.GetRequiredService<OutboxDrainer>().DrainAsync(Token));
+        var ended = fixture.ActivityRows().Where(row => row.Action == "member.sessions_ended").ShouldHaveSingleItem();
+        ended.TargetId.ShouldBe(member.Id.ToString("D"));
+        Detail(ended, "reason").ShouldBe(reason);
+
+        async Task<bool> ChangeAsync(IServiceProvider services)
+        {
+            var members = services.GetRequiredService<MemberManager>();
+            var stored = (await members.FindByIdAsync(member.Id.ToString("D")))!;
+            Succeeded(reason == SessionEndReasons.Deleted
+                ? await members.DeleteAsync(stored)
+                : await members.EndingSessionsAsync(reason, () => members.DeactivateAsync(stored)));
+            return true;
+        }
+    }
+
+    // The end of every session whose save loses to another save of the member is made again, sessions included, and its row is
+    // written once.
+    [Fact]
+    public async Task TheEndOfEverySessionThatLosesItsSaveIsMadeAgainAsOne()
+    {
+        using var fixture = new IdentityFixture(activity: true);
+        var member = new CmsMember { Email = "mia@example.com", EmailConfirmed = true };
+        await fixture.WithAsync(async services =>
+        {
+            Succeeded(await services.GetRequiredService<MemberManager>().CreateAsync(member));
+            return true;
+        });
+        await SessionAsync(fixture, member);
+
+        await fixture.WithAsync(async services =>
+        {
+            var members = services.GetRequiredService<MemberManager>();
+            var stored = (await members.FindByIdAsync(member.Id.ToString("D")))!;
+            fixture.Read(context => context.Set<CmsMember>().Where(row => row.Id == member.Id).ExecuteUpdate(setters => setters
+                .SetProperty(row => row.DisplayName, "Mia")
+                .SetProperty(row => row.ConcurrencyStamp, "another-request"))).ShouldBe(1);
+            Succeeded(await members.EndingSessionsAsync(SessionEndReasons.Revoked, () => members.EndSignInsAsync(stored)));
+            return true;
+        });
+
+        (await StatusesAsync(fixture, member)).ShouldBe([Statuses.Revoked, Statuses.Revoked, Statuses.Revoked]);
+        var after = fixture.Read(context => context.Set<CmsMember>().Single(row => row.Id == member.Id));
+        after.DisplayName.ShouldBe("Mia");
+        after.SecurityStamp.ShouldNotBe(member.SecurityStamp);
+        await fixture.WithAsync(services => services.GetRequiredService<OutboxDrainer>().DrainAsync(Token));
+        fixture.ActivityRows().Count(row => row.Action == "member.sessions_ended").ShouldBe(1);
+    }
+
+    private static string? Provider(ActivityRow row) => Detail(row, "provider");
+
     // The details are JSON, which each database writes its own way, so they are read and not compared as text.
-    private static string? Provider(ActivityRow row)
+    private static string? Detail(ActivityRow row, string name)
     {
         using var details = JsonDocument.Parse(row.Details ?? "{}");
-        return details.RootElement.TryGetProperty("provider", out var provider) ? provider.GetString() : null;
+        return details.RootElement.TryGetProperty(name, out var value) ? value.GetString() : null;
     }
+
+    // A sign-in through the browser, with an authorization and its token, and a direct login, a token alone.
+    private static Task<bool> SessionAsync(IdentityFixture fixture, CmsMember member) =>
+        fixture.WithAsync(async services =>
+        {
+            var authorizations = services.GetRequiredService<IOpenIddictAuthorizationManager>();
+            var tokens = services.GetRequiredService<IOpenIddictTokenManager>();
+            var subject = member.Id.ToString("D");
+            var authorization = await authorizations.CreateAsync(
+                new OpenIddictAuthorizationDescriptor { Subject = subject, Status = Statuses.Valid, Type = AuthorizationTypes.AdHoc, CreationDate = Start },
+                Token);
+            foreach (var id in new[] { await authorizations.GetIdAsync(authorization, Token), null })
+            {
+                await tokens.CreateAsync(
+                    new OpenIddictTokenDescriptor { AuthorizationId = id, Subject = subject, Status = Statuses.Valid, Type = TokenTypeHints.AccessToken, CreationDate = Start, ExpirationDate = Start.AddHours(1) },
+                    Token);
+            }
+
+            return true;
+        });
+
+    // The status of the authorization, then of the two tokens.
+    private static Task<List<string?>> StatusesAsync(IdentityFixture fixture, CmsMember member) =>
+        fixture.WithAsync(async services =>
+        {
+            var authorizations = services.GetRequiredService<IOpenIddictAuthorizationManager>();
+            var tokens = services.GetRequiredService<IOpenIddictTokenManager>();
+            List<string?> statuses = [];
+            await foreach (var authorization in authorizations.FindBySubjectAsync(member.Id.ToString("D"), Token))
+            {
+                statuses.Add(await authorizations.GetStatusAsync(authorization, Token));
+            }
+
+            await foreach (var token in tokens.FindBySubjectAsync(member.Id.ToString("D"), Token))
+            {
+                statuses.Add(await tokens.GetStatusAsync(token, Token));
+            }
+
+            return statuses;
+        });
 
     [Fact]
     public async Task AnAddressIsOneMemberAndADeletedMemberTakesItsLoginsTokensAndGroupsAlong()

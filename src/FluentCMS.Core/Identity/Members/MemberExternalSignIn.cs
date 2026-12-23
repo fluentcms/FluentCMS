@@ -197,14 +197,14 @@ internal sealed class MemberExternalSignIn(
 
     // The member removes a login on the hosted pages. Removing it gives a new security stamp, which ends every sign-in
     // of the member; the cookie of the browser that asked is made again, so that the member stays on the page.
-    public async Task UnlinkAsync(CmsMember member, string provider, CancellationToken cancellationToken)
+    public async Task UnlinkAsync(CmsMember member, string provider)
     {
         ArgumentNullException.ThrowIfNull(member);
         ArgumentNullException.ThrowIfNull(provider);
 
         using (MemberOperation.Begin(accessor, member, time))
         {
-            await logins.RemoveAsync(member, provider, cancellationToken);
+            await logins.RemoveAsync(member, provider);
         }
 
         await signIn.RefreshSignInAsync(member);

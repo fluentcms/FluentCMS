@@ -331,7 +331,7 @@ public sealed class MemberPasswordGuessTests : IDisposable
         using var caller = MemberOperation.Begin(services.GetRequiredService<IOperationContextAccessor>(), member, services.GetRequiredService<TimeProvider>());
         try
         {
-            await services.GetRequiredService<MemberAccountService>().ChangePasswordAsync(current, NewPassword, Token);
+            await services.GetRequiredService<MemberAccountService>().ChangePasswordAsync(current, NewPassword);
             return "";
         }
         catch (ValidationException refused)

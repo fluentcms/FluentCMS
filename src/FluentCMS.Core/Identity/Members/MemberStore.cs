@@ -12,13 +12,17 @@ namespace FluentCMS.Core.Identity.Members;
 // lookup by name is a lookup by address, and a member has no claims of its own. A change is described from what was
 // stored before it and raised as the member events of the catalogue, in the transaction of the change; an external
 // login that is added or removed is one of them. A member can be deleted, unlike an admin user: its logins, tokens and
-// group memberships go with it, and activity rows keep its id.
-internal sealed class MemberStore(SystemDbContext context, IdentityChanges changes, TimeProvider time, ILogger<MemberStore> logger, IdentityErrorDescriber? describer = null)
+// group memberships go with it, and activity rows keep its id. The end of the member's sessions is in the transaction of
+// the change that ends them, so that neither is there without the other (#4239).
+internal sealed class MemberStore(SystemDbContext context, IdentityChanges changes, MemberSessions sessions, TimeProvider time, ILogger<MemberStore> logger, IdentityErrorDescriber? describer = null)
     : UserOnlyStore<CmsMember, SystemDbContext, Guid, CmsMemberClaim, CmsMemberLogin, CmsMemberToken>(context, describer)
 {
     // Set by MemberManager while a password is checked: a check that rehashes the password saves it again, which is not
     // a new password.
     internal bool Rehashing { get; set; }
+
+    // Set by MemberManager while it makes a change that ends every session: the reason of their end.
+    internal string? EndingSessions { get; set; }
 
     public override Task<IdentityResult> CreateAsync(CmsMember user, CancellationToken cancellationToken = default)
     {
@@ -65,6 +69,11 @@ internal sealed class MemberStore(SystemDbContext context, IdentityChanges chang
                     return result;
                 }
 
+                if (EndingSessions is { } reason && !string.Equals(before.SecurityStamp, user.SecurityStamp, StringComparison.Ordinal))
+                {
+                    await sessions.RevokeAllAsync(user, reason, cancellationToken);
+                }
+
                 var email = user.Email ?? "";
                 if (!before.EmailConfirmed && user.EmailConfirmed)
                 {
@@ -97,6 +106,7 @@ internal sealed class MemberStore(SystemDbContext context, IdentityChanges chang
                 var result = await base.DeleteAsync(user, cancellationToken);
                 if (result.Succeeded)
                 {
+                    await sessions.RevokeAllAsync(user, SessionEndReasons.Deleted, cancellationToken);
                     await changes.RaiseAsync(new MemberDeletedEvent(user.Id, user.Email ?? ""), cancellationToken);
                 }
 
