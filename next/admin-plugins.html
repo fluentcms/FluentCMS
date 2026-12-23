@@ -368,7 +368,7 @@ public void TheManifestMatchesTheAttributesOfTheHalf() =&gt;
 </ul>
 <p>A half has no action on one entry: the contract had one, which no view drew, and it was taken out before the packages are released (#3610).</p>
 <h3 id="entry-panels">Entry panels</h3>
-<p>An entry panel is a component beside the form of a saved entry, between the status and schedule card and the versions, such as one that shows the reviews of the draft. <code>ReviewPanel.razor</code> of the sample:</p>
+<p>An entry panel is a component beside the form of a saved entry, at the top of the column of the entry's details, over the status and schedule card, such as one that shows the reviews of the draft. <code>ReviewPanel.razor</code> of the sample:</p>
 <pre><code class="lang-razor">@attribute [EntryPanel(&quot;review&quot;, ContentTypes = [&quot;review&quot;, &quot;note&quot;], Permission = &quot;reviews.notes.manage&quot;)]
 @inherits EntryPanelBase
 </code></pre>
@@ -410,6 +410,10 @@ public void TheManifestMatchesTheAttributesOfTheHalf() =&gt;
 <td><code>Changed</code></td>
 <td>the callback to raise after the panel changed something the form shows</td>
 </tr>
+<tr>
+<td><code>SummaryChanged</code></td>
+<td>the callback to raise with what the panel says in one line, an <code>EntryPanelSummary</code> with a title, a text and an optional icon, or with null for no line</td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -417,6 +421,7 @@ public void TheManifestMatchesTheAttributesOfTheHalf() =&gt;
 <li><strong>Another entry or locale is another instance.</strong> Otherwise the parameters are set again as they change, such as <code>Version</code> after a save, so a panel that reads its data reads it again in <code>OnParametersSetAsync</code> when <code>Version</code> is another.</li>
 <li><strong><code>Changed</code> makes the form read the entry again</strong>: its status, its schedules, whether it may be published, and a newer draft. The form keeps unsaved changes; when the draft has a newer version too, the next save asks which values to keep. A call while the form saves is answered by a read after the save.</li>
 <li><strong>It draws its own card and title</strong>, an <code>FlCard</code> with its <code>Title</code> from the half's resources. The column is narrow, about a third of the page, and goes under the form on a phone.</li>
+<li><strong>It says its line for a narrow screen.</strong> While the column stands under the form, a user would not learn that the panel waits for them, so the form shows the panel's <code>EntryPanelSummary</code> in a row under its header, which leads to the panel and moves the focus to its title. The panel raises <code>SummaryChanged</code> once it knows what to say and again when that changes, as the sample does in <code>OnParametersSetAsync</code> and after its button, whatever the width of the screen, which the form minds. <code>Icon</code> names a member of <code>FlIcons</code> as a menu item does. A panel that never raises it has no row, and one that fails loses it.</li>
 <li><strong>A panel that fails fails alone.</strong> One that does not load, cannot be created or throws while it renders or handles an event is replaced by a card that says so, and the form goes on.</li>
 </ul>
 <p>The side panel that opens an entry over a list shows no entry panels, as it shows no versions.</p>

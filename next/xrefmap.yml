@@ -11644,6 +11644,18 @@ references:
   commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.Status
   fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Status
   nameWithType: EntryPanelBase.Status
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged
+  name: SummaryChanged
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_SummaryChanged
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged
+  nameWithType: EntryPanelBase.SummaryChanged
+- uid: FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged*
+  name: SummaryChanged
+  href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_SummaryChanged_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged
+  fullName: FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged
+  nameWithType: EntryPanelBase.SummaryChanged
 - uid: FluentCMS.Admin.Plugins.EntryPanelBase.Type
   name: Type
   href: api/FluentCMS.Admin.Plugins.EntryPanelBase.html#FluentCMS_Admin_Plugins_EntryPanelBase_Type
@@ -11668,6 +11680,165 @@ references:
   commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelBase.Version
   fullName: FluentCMS.Admin.Plugins.EntryPanelBase.Version
   nameWithType: EntryPanelBase.Version
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary
+  name: EntryPanelSummary
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html
+  commentId: T:FluentCMS.Admin.Plugins.EntryPanelSummary
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary
+  nameWithType: EntryPanelSummary
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.#ctor(System.String,System.String)
+  name: EntryPanelSummary(string, string)
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary__ctor_System_String_System_String_
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.#ctor(System.String,System.String)
+  name.vb: New(String, String)
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.EntryPanelSummary(string, string)
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.New(String, String)
+  nameWithType: EntryPanelSummary.EntryPanelSummary(string, string)
+  nameWithType.vb: EntryPanelSummary.New(String, String)
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.#ctor*
+  name: EntryPanelSummary
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary__ctor_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.#ctor
+  name.vb: New
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.EntryPanelSummary
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.New
+  nameWithType: EntryPanelSummary.EntryPanelSummary
+  nameWithType.vb: EntryPanelSummary.New
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct(System.String@,System.String@)
+  name: Deconstruct(out string, out string)
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Deconstruct_System_String__System_String__
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct(System.String@,System.String@)
+  name.vb: Deconstruct(String, String)
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct(out string, out string)
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct(String, String)
+  nameWithType: EntryPanelSummary.Deconstruct(out string, out string)
+  nameWithType.vb: EntryPanelSummary.Deconstruct(String, String)
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Deconstruct_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Deconstruct
+  nameWithType: EntryPanelSummary.Deconstruct
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(FluentCMS.Admin.Plugins.EntryPanelSummary)
+  name: Equals(EntryPanelSummary?)
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Equals_FluentCMS_Admin_Plugins_EntryPanelSummary_
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(FluentCMS.Admin.Plugins.EntryPanelSummary)
+  name.vb: Equals(EntryPanelSummary)
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(FluentCMS.Admin.Plugins.EntryPanelSummary?)
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(FluentCMS.Admin.Plugins.EntryPanelSummary)
+  nameWithType: EntryPanelSummary.Equals(EntryPanelSummary?)
+  nameWithType.vb: EntryPanelSummary.Equals(EntryPanelSummary)
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Equals_System_Object_
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(object?)
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals(Object)
+  nameWithType: EntryPanelSummary.Equals(object?)
+  nameWithType.vb: EntryPanelSummary.Equals(Object)
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals*
+  name: Equals
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Equals_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.Equals
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Equals
+  nameWithType: EntryPanelSummary.Equals
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_GetHashCode
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode()
+  nameWithType: EntryPanelSummary.GetHashCode()
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_GetHashCode_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.GetHashCode
+  nameWithType: EntryPanelSummary.GetHashCode
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Icon
+  name: Icon
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Icon
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelSummary.Icon
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Icon
+  nameWithType: EntryPanelSummary.Icon
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Icon*
+  name: Icon
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Icon_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.Icon
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Icon
+  nameWithType: EntryPanelSummary.Icon
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Text
+  name: Text
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Text
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelSummary.Text
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Text
+  nameWithType: EntryPanelSummary.Text
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Text*
+  name: Text
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Text_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.Text
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Text
+  nameWithType: EntryPanelSummary.Text
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Title
+  name: Title
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Title
+  commentId: P:FluentCMS.Admin.Plugins.EntryPanelSummary.Title
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Title
+  nameWithType: EntryPanelSummary.Title
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.Title*
+  name: Title
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_Title_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.Title
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.Title
+  nameWithType: EntryPanelSummary.Title
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.ToString
+  name: ToString()
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_ToString
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.ToString
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.ToString()
+  nameWithType: EntryPanelSummary.ToString()
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.ToString*
+  name: ToString
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_ToString_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.ToString
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.ToString
+  nameWithType: EntryPanelSummary.ToString
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.op_Equality(FluentCMS.Admin.Plugins.EntryPanelSummary,FluentCMS.Admin.Plugins.EntryPanelSummary)
+  name: operator ==(EntryPanelSummary?, EntryPanelSummary?)
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_op_Equality_FluentCMS_Admin_Plugins_EntryPanelSummary_FluentCMS_Admin_Plugins_EntryPanelSummary_
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.op_Equality(FluentCMS.Admin.Plugins.EntryPanelSummary,FluentCMS.Admin.Plugins.EntryPanelSummary)
+  name.vb: =(EntryPanelSummary, EntryPanelSummary)
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.operator ==(FluentCMS.Admin.Plugins.EntryPanelSummary?, FluentCMS.Admin.Plugins.EntryPanelSummary?)
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.=(FluentCMS.Admin.Plugins.EntryPanelSummary, FluentCMS.Admin.Plugins.EntryPanelSummary)
+  nameWithType: EntryPanelSummary.operator ==(EntryPanelSummary?, EntryPanelSummary?)
+  nameWithType.vb: EntryPanelSummary.=(EntryPanelSummary, EntryPanelSummary)
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_op_Equality_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.operator ==
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.=
+  nameWithType: EntryPanelSummary.operator ==
+  nameWithType.vb: EntryPanelSummary.=
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.op_Inequality(FluentCMS.Admin.Plugins.EntryPanelSummary,FluentCMS.Admin.Plugins.EntryPanelSummary)
+  name: operator !=(EntryPanelSummary?, EntryPanelSummary?)
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_op_Inequality_FluentCMS_Admin_Plugins_EntryPanelSummary_FluentCMS_Admin_Plugins_EntryPanelSummary_
+  commentId: M:FluentCMS.Admin.Plugins.EntryPanelSummary.op_Inequality(FluentCMS.Admin.Plugins.EntryPanelSummary,FluentCMS.Admin.Plugins.EntryPanelSummary)
+  name.vb: <>(EntryPanelSummary, EntryPanelSummary)
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.operator !=(FluentCMS.Admin.Plugins.EntryPanelSummary?, FluentCMS.Admin.Plugins.EntryPanelSummary?)
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.<>(FluentCMS.Admin.Plugins.EntryPanelSummary, FluentCMS.Admin.Plugins.EntryPanelSummary)
+  nameWithType: EntryPanelSummary.operator !=(EntryPanelSummary?, EntryPanelSummary?)
+  nameWithType.vb: EntryPanelSummary.<>(EntryPanelSummary, EntryPanelSummary)
+- uid: FluentCMS.Admin.Plugins.EntryPanelSummary.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Admin.Plugins.EntryPanelSummary.html#FluentCMS_Admin_Plugins_EntryPanelSummary_op_Inequality_
+  commentId: Overload:FluentCMS.Admin.Plugins.EntryPanelSummary.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Admin.Plugins.EntryPanelSummary.operator !=
+  fullName.vb: FluentCMS.Admin.Plugins.EntryPanelSummary.<>
+  nameWithType: EntryPanelSummary.operator !=
+  nameWithType.vb: EntryPanelSummary.<>
 - uid: FluentCMS.Admin.Plugins.FieldActionAttribute
   name: FieldActionAttribute
   href: api/FluentCMS.Admin.Plugins.FieldActionAttribute.html

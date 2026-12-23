@@ -1681,7 +1681,21 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Admin.Plugins.EntryPanelBase",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Plugins.EntryPanelBase.yml\" sourcestartlinenumber=\"1\">The base class of an entry panel: a component that the editor draws beside the versions and the schedules of the entry it\nshows, declared with <xref href=\"FluentCMS.Admin.Plugins.EntryPanelAttribute\" data-throw-if-not-resolved=\"false\"></xref>. The panel draws its own card and title. It is about the draft as\nit is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Plugins.EntryPanelBase.yml\" sourcestartlinenumber=\"1\">The base class of an entry panel: a component that the editor draws at the top of the column beside the form of the entry\nit shows, declared with <xref href=\"FluentCMS.Admin.Plugins.EntryPanelAttribute\" data-throw-if-not-resolved=\"false\"></xref>. The panel draws its own card and title. It is about the draft\nas it is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Admin.Plugins.EntryPanelSummary.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Admin.Plugins.EntryPanelSummary.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Admin.Plugins.EntryPanelSummary",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Plugins.EntryPanelSummary.yml\" sourcestartlinenumber=\"1\">What an entry panel says in one line while it stands under the form, given with <xref href=\"FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",

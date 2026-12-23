@@ -94,7 +94,7 @@
 <h1 id="fluentcmspluginsworkflows">FluentCMS.Plugins.Workflows</h1>
 
 <p>Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one. The workflows are defined in code, and a setting says which one a content type uses in a site. <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0014-approval-workflows.md">ADR 0014</a> has the full design.</p>
-<p>The plugin is named <code>workflows</code>. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Pages in the admin are not in it yet.</p>
+<p>The plugin is named <code>workflows</code>. It has definitions, state, transitions, assignees, a review queue, notifications, the gate of a publish and the Management endpoints below. Its <a href="#in-the-admin">pages in the admin</a> are a package of their own.</p>
 <pre><code class="lang-csharp">builder.Services.AddFluentCms(cms =&gt;
 {
     cms.UsePostgreSql(builder.Configuration.GetConnectionString(&quot;cms&quot;));
@@ -264,8 +264,12 @@
 <td>the workflows that the types the caller may read use in the site</td>
 </tr>
 <tr>
+<td><code>GET /definitions</code></td>
+<td>every workflow the host defines, also one that no type uses, each with its <code>agentDraftStage</code> (null for none) and with <code>types</code> as <code>ForTypes</code> gives them, whatever the settings say; for a caller with <code>settings.workflows.manage</code></td>
+</tr>
+<tr>
 <td><code>GET /entries/{type}/{id}?locale=</code></td>
-<td>the stage, its version, whether it is stale, the transitions the caller may take now, the assignees, the newest 100 moves with their comments, and the gate</td>
+<td>the stage, its version, whether it is stale, the transitions the caller may take now, <code>needsSecondPerson</code> with the names of those that only the four-eyes rule keeps from the caller, <code>mayAssign</code>, the assignees, the newest 100 moves with their comments, and the gate</td>
 </tr>
 <tr>
 <td><code>POST /entries/{type}/{id}/transitions/{transition}?locale=</code></td>
@@ -297,6 +301,7 @@
 </tr>
 </tbody>
 </table>
+<p>The <code>gate</code> of an entry says whether the draft may be published. Whether the caller may publish past a closed one is <code>publishGate.canBypass</code> of the entry's own read, since that takes the permission to publish the entry too.</p>
 <p>The queue and the notifications are paged with <code>pageSize</code>, 20 by default and at most 100, and <code>cursor</code>, the <code>nextCursor</code> of the page before. A page may hold fewer items than asked for, or none, and still have a <code>nextCursor</code>, since a request looks at 500 rows at most; the last page has none. Notifications and preferences belong to an admin user, so an API key has none.</p>
 <pre><code class="lang-http">POST /api/management/v1/workflows/entries/article/{id}/transitions/reject?locale=en
 Content-Type: application/json
@@ -386,6 +391,14 @@ Content-Type: application/json
 </tbody>
 </table>
 <p>Host code does the same through <code>IWorkflowService</code>, which checks the caller of the current operation.</p>
+<h2 id="in-the-admin">In the admin</h2>
+<p><code>FluentCMS.Plugins.Workflows.Admin</code> is the admin half of the plugin, which the admin of the reference host and of the templates has. In a site where the plugin is enabled it adds:</p>
+<ul>
+<li>the panel &quot;Review&quot; beside the form of an entry whose type uses a workflow: the stage, what the entry waits for, the transitions the user may take, the assignees and the history. It is the first card beside the form, and where the cards go under the form a row under the header says what the entry waits for and leads to it;</li>
+<li>the page &quot;Review queue&quot; (<code>/admin/workflows</code>): the queue with its filters, the notifications, and the user's choice to get them by email;</li>
+<li>the widget &quot;My reviews&quot; on the home page: the entries assigned to the user;</li>
+<li>the settings page of the area <code>workflows</code>: the workflow of each type and the email, for the site and for the instance, and the workflows of the host with their stages, transitions and permissions.</li>
+</ul>
 <h2 id="events-and-data">Events and data</h2>
 <p>A move raises <code>EntryStageChangedEvent</code> once it is committed, and the activity log has it as <code>workflows.stage_changed</code>, without the comment. Its <code>Transition</code> is null where the plugin moved the entry, after an edit or because its stage is gone. An assignment raises <code>EntryAssignedEvent</code> with the ids of all assignees, and is <code>workflows.assigned</code> in the activity log.</p>
 <p>The <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md#the-body">webhooks plugin</a> delivers the two events as <code>content.stage_changed</code> and <code>content.assigned</code>.</p>

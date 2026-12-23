@@ -28,7 +28,7 @@ All three are the same app, built from the same packages. They differ in who bui
 
 **The prebuilt static build.** Each release attaches `fluentcms-admin-{version}.zip`: the published app with the first-party halves. Unzip it, edit `config.json` and the `<base href>` of `index.html`, and serve it with the headers and caching that [hosting the admin](admin-hosting.md) describes. The API host then needs the two settings of [an admin on another origin](admin-configuration.md#an-admin-on-another-origin).
 
-**An admin app of your own.** `dotnet new fluentcms-admin` writes the app as a project of your own, with the administration pages, the rich text editor and the six first-party halves as package references. Add the halves of your own plugins to it ([writing an admin half](admin-plugins.md#use-the-half-in-an-admin-app)), then either reference its project from a host with `FluentCMS.Admin.Hosting`, which then serves it at `/admin` in place of the prebuilt build, or publish it and host it as static files ([the template's README](templates/fluentcms-admin/README.md)).
+**An admin app of your own.** `dotnet new fluentcms-admin` writes the app as a project of your own, with the administration pages, the rich text editor and the seven first-party halves as package references. Add the halves of your own plugins to it ([writing an admin half](admin-plugins.md#use-the-half-in-an-admin-app)), then either reference its project from a host with `FluentCMS.Admin.Hosting`, which then serves it at `/admin` in place of the prebuilt build, or publish it and host it as static files ([the template's README](templates/fluentcms-admin/README.md)).
 
 A project made by a template references the FluentCMS packages, the admin's among them, at the version of the templates.
 

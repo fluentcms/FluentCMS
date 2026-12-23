@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class EntryPanelBase | FluentCMS ">
       
-      <meta name="description" content="The base class of an entry panel: a component that the editor draws beside the versions and the schedules of the entry it shows, declared with . The panel draws its own card and title. It is about the draft as it is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.">
+      <meta name="description" content="The base class of an entry panel: a component that the editor draws at the top of the column beside the form of the entry it shows, declared with . The panel draws its own card and title. It is about the draft as it is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -104,9 +104,9 @@
   <dl><dt>Assembly</dt><dd>FluentCMS.Admin.Abstractions.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>The base class of an entry panel: a component that the editor draws beside the versions and the schedules of the entry it
-shows, declared with <a class="xref" href="FluentCMS.Admin.Plugins.EntryPanelAttribute.html">EntryPanelAttribute</a>. The panel draws its own card and title. It is about the draft as
-it is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.</p>
+  <div class="markdown summary"><p>The base class of an entry panel: a component that the editor draws at the top of the column beside the form of the entry
+it shows, declared with <a class="xref" href="FluentCMS.Admin.Plugins.EntryPanelAttribute.html">EntryPanelAttribute</a>. The panel draws its own card and title. It is about the draft
+as it is saved, so the editor draws none for a new entry, or for a locale the entry does not have yet.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -231,11 +231,13 @@ editor goes on.</p>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/EntryPanelBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="FluentCMS.Admin.Plugins.EntryPanelBase.html">EntryPanelBase</a> class.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">protected EntryPanelBase()</code></pre>
+    <pre><code class="lang-csharp hljs">[DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(EntryPanelBase))]
+protected EntryPanelBase()</code></pre>
   </div>
 
 
@@ -413,6 +415,41 @@ public string Status { get; set; }</code></pre>
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_EntryPanelBase_SummaryChanged_" data-uid="FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_EntryPanelBase_SummaryChanged" data-uid="FluentCMS.Admin.Plugins.EntryPanelBase.SummaryChanged">
+    <span dir="auto">SummaryChanged</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/EntryPanelBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the callback the panel raises with what it says in one line, and again when that changes, or with
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> to say nothing any more. On a narrow screen the panels stand under the form, and the editor
+then shows each line under its header, as a button that leads to the panel. A panel that raises it never has no line.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public EventCallback&lt;EntryPanelSummary?&gt; SummaryChanged { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.eventcallback-1">EventCallback</a>&lt;<a class="xref" href="FluentCMS.Admin.Plugins.EntryPanelSummary.html">EntryPanelSummary</a>&gt;</dt>
     <dd></dd>
   </dl>
 
