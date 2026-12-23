@@ -145,11 +145,12 @@ public sealed class WriteTests
         created.Entry!.Fields["name"]!.GetValue<string>().ShouldBe("Replayed");
     }
 
-    // Every name the server reserves is a system member of the admin's entry, so none of them stays in Fields.
+    // Every name the server reserves is a system member of the admin's entry, so none of them stays in Fields; the publish gate
+    // is one the server adds to a read of a draft and does not reserve.
     [Fact]
     public void TheSystemMembersAreTheNamesTheServerReserves()
     {
-        ContentEntry.SystemMembers.ShouldBe(ContentItem.ReservedFieldNames, ignoreOrder: true);
+        ContentEntry.SystemMembers.ShouldBe([.. ContentItem.ReservedFieldNames, "publishGate"], ignoreOrder: true);
         var everyName = new JsonObject(ContentItem.ReservedFieldNames.Select(name => KeyValuePair.Create<string, JsonNode?>(name, null)));
         everyName["title"] = "kept";
 

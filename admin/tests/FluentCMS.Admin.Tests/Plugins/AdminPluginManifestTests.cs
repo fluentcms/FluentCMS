@@ -60,6 +60,9 @@ public sealed class AdminPluginManifestTests
         manifest.ListCells.ShouldHaveSingleItem().ShouldBe(new AdminManifestFieldComponent { Type = Sample + "RatingCell", FieldType = "rating" });
         manifest.BulkActions.ShouldHaveSingleItem().Name.ShouldBe("approveAll");
         manifest.FieldActions.ShouldHaveSingleItem().FieldTypes.ShouldBe(["text", "longText"]);
+        var panel = manifest.EntryPanels.ShouldHaveSingleItem();
+        (panel.Type, panel.Name, panel.Permission, panel.AllResources).ShouldBe((Sample + "ReviewPanel", "review", "reviews.notes.manage", false));
+        panel.ContentTypes.ShouldBe(["review", "note"]);
         manifest.Widgets.ShouldHaveSingleItem().ShouldBe(new AdminManifestWidget
         {
             Type = Sample + "LatestReviewsWidget",
@@ -286,6 +289,25 @@ public sealed class AdminPluginManifestTests
         manifest.MenuItems.ShouldHaveSingleItem().AllResources.ShouldBeFalse();
     }
 
+    // The form reads the panels of a type before the half loads, so the file must say what the attribute says.
+    [Fact]
+    public void ADifferentMemberOfAnEntryPanelIsNamedAndAMissingOneToo()
+    {
+        var file = File with { EntryPanels = [File.EntryPanels[0] with { ContentTypes = [], Permission = null, AllResources = true }] };
+
+        AdminPluginManifestCheck.Compare(file, Declared).ShouldBe(
+        [
+            $"entry panel 'review' of {Sample}ReviewPanel: contentTypes is 'note, review' in the assembly and '' in the manifest",
+            $"entry panel 'review' of {Sample}ReviewPanel: permission is 'reviews.notes.manage' in the assembly and not set in the manifest",
+            $"entry panel 'review' of {Sample}ReviewPanel: allResources is not set in the assembly and 'true' in the manifest",
+        ]);
+        AdminPluginManifestCheck.Compare(AdminPluginManifestJson.Read(AdminPluginManifestJson.Write(file)), file).ShouldBeEmpty();
+        AdminPluginManifestCheck.Compare(File with { EntryPanels = [] }, Declared).ShouldBe(
+            [$"entry panel 'review' of {Sample}ReviewPanel: declared by the assembly and missing from the manifest"]);
+        AdminPluginManifestCheck.Compare(File with { EntryPanels = [null!] }, Declared).ShouldContain("entryPanels holds a null in the manifest");
+        (File with { EntryPanels = [null!] }).IsValid.ShouldBeFalse();
+    }
+
     // The form reads FieldsFrom before the half loads, so the file must say what the attribute says.
     [Fact]
     public void ADifferentFieldsFromOfAFieldActionIsNamed()
@@ -461,6 +483,8 @@ public sealed class AdminPluginManifestTests
             $"field action 'careless' of {Types}CarelessAction: the class does not derive from FieldActionBase",
             $"field action 'careless' of {Types}CarelessAction: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing",
             $"field action 'careless' of {Types}CarelessAction: FieldsFrom '../ai/fields#fields' is not a read of the Management API and a member of its answer, such as ai/fields#fields",
+            $"entry panel 'careless' of {Types}CarelessAction: the class does not derive from EntryPanelBase",
+            $"entry panel 'careless' of {Types}CarelessAction: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing",
             $"service 'System.IDisposable' of {Types}CarelessAction: the class does not implement it",
             $"page '/system/export.csv' of {Types}CarelessFile: its last segment has a dot, which a host takes for a file, so the page cannot be opened by its address",
             $"menu item 'Careless.Menu' of {Types}CarelessMenuItem: the component declares no [AdminPage] for it to link to",

@@ -1,6 +1,7 @@
 @* The schedules of the form's locale in the status card (spec 4.10, A-27; admin/design/entry.html, entry-inspector.html): each
    pending moment as a notice, with "Move" and "Cancel" for a caller who may change it, and a notice with "Schedule" while an
-   action is free to schedule. A caller who may not publish, or not unpublish, sees the pending moment and has no control. *@
+   action is free to schedule. A caller who may not publish, or not unpublish, sees the pending moment and has no control.
+   While the publish gate is closed no publish is scheduled or moved, with the gate's message; one pending can be cancelled. *@
 @inject ManagementClient Client
 @inject FormatService Formats
 @inject IFlToastService Toasts
@@ -10,12 +11,21 @@
 @foreach (var (pending, moment) in Pending)
 {
     var may = pending == Publish ? MayPublish : MayUnpublish;
+    var closed = pending == Publish && ClosedGate is not null;
     var popover = EntryPanel.IdIn(Panel, $"move-{pending}-popover");
     <FlAlert @key="pending" Tone="FlTone.Pending" Icon="FlIcons.Clock" Title="@($"{Admin[pending == Publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} {DashboardTime.FullDayAndTime(Formats, Admin, moment)}")"
-             Actions="@(may ? MoveAndCancel(pending, popover) : null)">
-        @Where
+             Actions="@(may ? MoveAndCancel(pending, closed ? null : popover) : null)">
+        @if (may && closed)
+        {
+            <p>@Where</p>
+            <p>@L["Content.Schedule.MoveGateClosed", ClosedGate!]</p>
+        }
+        else
+        {
+            @Where
+        }
     </FlAlert>
-    @if (may)
+    @if (may && !closed)
     {
         <SchedulePopover @key="popover" Id="@popover" Type="@Type" Entry="@Entry" Site="@Site" Locale="@Locale" LocaleCode="@LocaleCode" Moving="@pending" Unsaved="@Unsaved" OnScheduled="OnChanged" />
     }
@@ -31,6 +41,12 @@
     </FlAlert>
     <SchedulePopover Id="@NewPopover" Type="@Type" Entry="@Entry" Site="@Site" Locale="@Locale" LocaleCode="@LocaleCode" Actions="@Offered" Unsaved="@Unsaved" OnScheduled="OnChanged" />
 }
+@if (MayPublish && ClosedGate is not null && Entry.ScheduledPublishAt is null)
+{
+    <FlAlert Icon="FlIcons.Lock" Announce="false" Actions="@(Free.Count == 0 ? NoSchedule : null)">
+        <span id="@ClosedId">@L["Content.Schedule.GateClosed", ClosedGate]</span>
+    </FlAlert>
+}
 
 @code {
     private const string Publish = "publish";
@@ -40,6 +56,8 @@
 
     [CascadingParameter]
     private EntryPanel? Panel { get; set; }
+
+    private string ClosedId => EntryPanel.IdIn(Panel, "schedule-gate");
 
     private string NewPopover => EntryPanel.IdIn(Panel, "schedule-popover");
 
@@ -65,6 +83,10 @@
 
     [Parameter]
     public bool MayUnpublish { get; set; }
+
+    // Why the draft may not be published now, or null while it may.
+    [Parameter]
+    public string? ClosedGate { get; set; }
 
     [Parameter]
     public bool Unsaved { get; set; }
@@ -99,7 +121,7 @@
         get
         {
             var free = new List<string>();
-            if (MayPublish && Entry.ScheduledPublishAt is null)
+            if (MayPublish && ClosedGate is null && Entry.ScheduledPublishAt is null)
             {
                 free.Add(Publish);
             }
@@ -119,7 +141,7 @@
         get
         {
             var offered = Free;
-            offered.AddRange(new[] { (Publish, MayPublish), (Unpublish, MayUnpublish) }.Where(item => item.Item2 && !offered.Contains(item.Item1)).Select(item => item.Item1).ToList());
+            offered.AddRange(new[] { (Publish, MayPublish && ClosedGate is null), (Unpublish, MayUnpublish) }.Where(item => item.Item2 && !offered.Contains(item.Item1)).Select(item => item.Item1).ToList());
             return offered;
         }
     }
@@ -157,9 +179,15 @@
         }
     }
 
-    private RenderFragment MoveAndCancel(string pending, string popover) => __builder =>
+    private RenderFragment NoSchedule => @<FlButton Size="FlSize.Small" Disabled aria-describedby="@ClosedId">@L["Content.Schedule.Open"]</FlButton>;
+
+    // Without a popover the pending moment cannot be moved.
+    private RenderFragment MoveAndCancel(string pending, string? popover) => __builder =>
     {
-        <FlButton Size="FlSize.Small" aria-haspopup="dialog" popovertarget="@popover">@L[$"Content.Schedule.Move.{pending}"]</FlButton>
+        @if (popover is not null)
+        {
+            <FlButton Size="FlSize.Small" aria-haspopup="dialog" popovertarget="@popover">@L[$"Content.Schedule.Move.{pending}"]</FlButton>
+        }
         <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="@(() => CancelAsync(pending))">@L[$"Content.Schedule.Cancel.{pending}"]</FlButton>
     };
 

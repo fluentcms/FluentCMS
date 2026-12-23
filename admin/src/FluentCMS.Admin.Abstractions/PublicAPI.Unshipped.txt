@@ -1,1 +1,66 @@
 #nullable enable
+FluentCMS.Admin.Api.ContentEntry.PublishGate.get -> FluentCMS.Admin.Api.PublishGateInfo?
+FluentCMS.Admin.Api.ContentEntry.PublishGate.init -> void
+FluentCMS.Admin.Api.PublishGateInfo
+FluentCMS.Admin.Api.PublishGateInfo.<Clone>$() -> FluentCMS.Admin.Api.PublishGateInfo!
+FluentCMS.Admin.Api.PublishGateInfo.CanBypass.get -> bool
+FluentCMS.Admin.Api.PublishGateInfo.CanBypass.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.Code.get -> string?
+FluentCMS.Admin.Api.PublishGateInfo.Code.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.Equals(FluentCMS.Admin.Api.PublishGateInfo? other) -> bool
+FluentCMS.Admin.Api.PublishGateInfo.Message.get -> string?
+FluentCMS.Admin.Api.PublishGateInfo.Message.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.Open.get -> bool
+FluentCMS.Admin.Api.PublishGateInfo.Open.init -> void
+FluentCMS.Admin.Api.PublishGateInfo.PublishGateInfo() -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.<Clone>$() -> FluentCMS.Admin.Plugins.AdminManifestEntryPanel!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AdminManifestEntryPanel() -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources.get -> bool
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.AllResources.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ContentTypes.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? other) -> bool
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name.get -> string!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Name.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission.get -> string?
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Permission.init -> void
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type.get -> string!
+FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Type.init -> void
+FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Admin.Plugins.AdminManifestEntryPanel!>!
+FluentCMS.Admin.Plugins.AdminPluginManifest.EntryPanels.init -> void
+FluentCMS.Admin.Plugins.EntryPanelAttribute
+FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources.get -> bool
+FluentCMS.Admin.Plugins.EntryPanelAttribute.AllResources.set -> void
+FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes.get -> string![]!
+FluentCMS.Admin.Plugins.EntryPanelAttribute.ContentTypes.set -> void
+FluentCMS.Admin.Plugins.EntryPanelAttribute.EntryPanelAttribute(string! name) -> void
+FluentCMS.Admin.Plugins.EntryPanelAttribute.Name.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission.get -> string?
+FluentCMS.Admin.Plugins.EntryPanelAttribute.Permission.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase
+FluentCMS.Admin.Plugins.EntryPanelBase.Changed.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Plugins.EntryPanelBase.Changed.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale.get -> string?
+FluentCMS.Admin.Plugins.EntryPanelBase.ContentLocale.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.EntryId.get -> System.Guid
+FluentCMS.Admin.Plugins.EntryPanelBase.EntryId.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.EntryPanelBase() -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges.get -> bool
+FluentCMS.Admin.Plugins.EntryPanelBase.HasUnsavedChanges.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.Status.get -> string!
+FluentCMS.Admin.Plugins.EntryPanelBase.Status.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
+FluentCMS.Admin.Plugins.EntryPanelBase.Type.set -> void
+FluentCMS.Admin.Plugins.EntryPanelBase.Version.get -> int
+FluentCMS.Admin.Plugins.EntryPanelBase.Version.set -> void
+override FluentCMS.Admin.Api.PublishGateInfo.Equals(object? obj) -> bool
+override FluentCMS.Admin.Api.PublishGateInfo.GetHashCode() -> int
+override FluentCMS.Admin.Api.PublishGateInfo.ToString() -> string!
+override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.Equals(object? obj) -> bool
+override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.GetHashCode() -> int
+override FluentCMS.Admin.Plugins.AdminManifestEntryPanel.ToString() -> string!
+static FluentCMS.Admin.Api.PublishGateInfo.operator !=(FluentCMS.Admin.Api.PublishGateInfo? left, FluentCMS.Admin.Api.PublishGateInfo? right) -> bool
+static FluentCMS.Admin.Api.PublishGateInfo.operator ==(FluentCMS.Admin.Api.PublishGateInfo? left, FluentCMS.Admin.Api.PublishGateInfo? right) -> bool
+static FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator !=(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? left, FluentCMS.Admin.Plugins.AdminManifestEntryPanel? right) -> bool
+static FluentCMS.Admin.Plugins.AdminManifestEntryPanel.operator ==(FluentCMS.Admin.Plugins.AdminManifestEntryPanel? left, FluentCMS.Admin.Plugins.AdminManifestEntryPanel? right) -> bool
