@@ -8,10 +8,12 @@ namespace FluentCMS.Plugins.Workflows.Admin;
 // name stages and steps from them.
 internal sealed class WorkflowsOfSite(IManagementApi api, IAdminContext context)
 {
-    private ((Guid? Site, Guid? User) Of, Task<IReadOnlyList<WorkflowInfo>> Read)? held;
+    private ((Guid? Site, Guid? User) Of, Task<WorkflowList> Read)? held;
+
+    public async Task<IReadOnlyList<WorkflowInfo>> GetAsync(CancellationToken cancellationToken) => (await ReadAsync(cancellationToken)).Items;
 
     // One read for all who ask at once, so it is not the caller's to cancel. A read that failed is not kept.
-    public Task<IReadOnlyList<WorkflowInfo>> GetAsync(CancellationToken cancellationToken)
+    public Task<WorkflowList> ReadAsync(CancellationToken cancellationToken)
     {
         var of = (context.Site?.Id, context.User?.Id);
         if (held is not { } kept || kept.Of != of || kept.Read.IsFaulted || kept.Read.IsCanceled)

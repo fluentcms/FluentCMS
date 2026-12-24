@@ -111,6 +111,24 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
         page.FindAll("table").ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATypeThatNamesAWorkflowTheHostDoesNotHaveIsToldWhereNoOtherUsesOne(bool manages)
+    {
+        Server.Answers["GET workflows"] = _ => """{ "items": [], "unknown": [{ "type": "article", "workflow": "press" }, { "type": "gone", "workflow": "press" }] }""";
+        if (!manages)
+        {
+            Admin.Held.Remove("settings.workflows.manage");
+        }
+
+        var page = Render<WorkflowsPage>();
+
+        page.WaitForAssertion(() => page.Find("h2").TextContent.ShouldBe("A workflow is missing"));
+        page.Markup.ShouldContain("entries of Article and gone cannot be published");
+        page.FindAll("a[href='settings/workflows']").Count.ShouldBe(manages ? 1 : 0);
+    }
+
     [Fact]
     public async Task AnEmptyQueueIsNotDoneBeforeTheWorkflowsAreRead()
     {

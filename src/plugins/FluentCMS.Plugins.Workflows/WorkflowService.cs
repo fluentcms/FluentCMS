@@ -32,20 +32,23 @@ internal sealed partial class WorkflowService(
 
     private const int Attempts = 3;
 
-    public async Task<IReadOnlyList<WorkflowInfo>> ListAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<WorkflowInfo>> ListAsync(CancellationToken cancellationToken = default) =>
+        (await OfSiteAsync(cancellationToken)).Items;
+
+    public async Task<WorkflowList> OfSiteAsync(CancellationToken cancellationToken)
     {
         var operation = Current();
-        if (definitions.Workflows.Count == 0 || !await permissions.CanManageAsync(cancellationToken))
+        if (!await permissions.CanManageAsync(cancellationToken))
         {
-            return [];
+            return new WorkflowList([], []);
         }
 
         Dictionary<string, string> attached = new(StringComparer.Ordinal);
         foreach (var type in schema.ContentTypes)
         {
-            if ((await attachments.FindAsync(type.Name, operation.Site, cancellationToken)).Workflow is { } workflow)
+            if ((await attachments.FindAsync(type.Name, operation.Site, cancellationToken)).Name is { } workflow)
             {
-                attached[type.Name] = workflow.Name;
+                attached[type.Name] = workflow;
             }
         }
 
@@ -53,13 +56,17 @@ internal sealed partial class WorkflowService(
             .GroupBy(type => attached[type], StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Order(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
 
-        return [.. definitions.Workflows.Where(workflow => types.ContainsKey(workflow.Name)).Select(workflow => new WorkflowInfo(
-            workflow.Name,
-            workflow.DisplayName,
-            [.. workflow.Stages.Select(Info)],
-            [.. workflow.Transitions.Select(Info)],
-            workflow.OnEdit.Name,
-            types[workflow.Name]))];
+        return new WorkflowList(
+            [.. definitions.Workflows.Where(workflow => types.ContainsKey(workflow.Name)).Select(workflow => new WorkflowInfo(
+                workflow.Name,
+                workflow.DisplayName,
+                [.. workflow.Stages.Select(Info)],
+                [.. workflow.Transitions.Select(Info)],
+                workflow.OnEdit.Name,
+                types[workflow.Name]))],
+            [.. types.Where(used => definitions.Find(used.Key) is null)
+                .SelectMany(used => used.Value.Select(type => new UnknownWorkflow(type, used.Key)))
+                .OrderBy(unknown => unknown.Type, StringComparer.Ordinal)]);
     }
 
     public async Task<IReadOnlyList<WorkflowDefinitionInfo>> DefinitionsAsync(CancellationToken cancellationToken = default)

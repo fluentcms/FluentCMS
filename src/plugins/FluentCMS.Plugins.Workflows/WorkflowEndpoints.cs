@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Routing;
 
 namespace FluentCMS.Plugins.Workflows;
 
-internal sealed record WorkflowList(IReadOnlyList<WorkflowInfo> Items);
+// Unknown holds the types whose setting names a workflow the host does not have. Their entries cannot be published.
+internal sealed record WorkflowList(IReadOnlyList<WorkflowInfo> Items, IReadOnlyList<UnknownWorkflow> Unknown);
+
+internal sealed record UnknownWorkflow(string Type, string Workflow);
 
 internal sealed record WorkflowDefinitionList(IReadOnlyList<WorkflowDefinitionInfo> Items);
 
@@ -25,8 +28,8 @@ internal static class WorkflowEndpoints
 
     public static RouteGroupBuilder MapWorkflowEndpoints(this RouteGroupBuilder group)
     {
-        group.MapGet("", async (IWorkflowService workflows, CancellationToken cancellationToken) =>
-            Results.Ok(new WorkflowList(await workflows.ListAsync(cancellationToken)))).Produces<WorkflowList>();
+        group.MapGet("", async (WorkflowService workflows, CancellationToken cancellationToken) =>
+            Results.Ok(await workflows.OfSiteAsync(cancellationToken))).Produces<WorkflowList>();
 
         group.MapGet("/definitions", async (IWorkflowService workflows, CancellationToken cancellationToken) =>
             Results.Json(new WorkflowDefinitionList(await workflows.DefinitionsAsync(cancellationToken)), Json)).Produces<WorkflowDefinitionList>();

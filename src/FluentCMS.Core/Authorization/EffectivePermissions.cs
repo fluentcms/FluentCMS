@@ -112,6 +112,10 @@ internal sealed class EffectivePermissions(
 
     private OperationContext? _ruleContext;
 
+    // The same grants for the operation in another locale.
+    public EffectivePermissions In(string locale) =>
+        new(context with { Locale = locale }, grants, rules, limit?.In(locale), groups, publishedTargets?.In(locale));
+
     public bool IsSystem => context.Principal.IsSystem;
 
     // The role of the client the principal came through, as permissions of its own; null when there is none.

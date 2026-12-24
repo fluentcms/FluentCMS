@@ -22,13 +22,19 @@ internal sealed class AuthorizationEvaluator(
     // By reference: two principals with one id are equal even when their claims, and so their scopes, differ.
     private readonly Dictionary<OperationContext, EffectivePermissions> _resolved = new(ReferenceEqualityComparer.Instance);
 
+    private (OperationContext Context, EffectivePermissions Permissions)? _last;
+
     public async ValueTask<EffectivePermissions> ResolveAsync(OperationContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         if (!_resolved.TryGetValue(context, out var permissions))
         {
-            if (context.Principal.IsSystem)
+            if (InAnotherLocale(context) is { } known)
+            {
+                permissions = known;
+            }
+            else if (context.Principal.IsSystem)
             {
                 permissions = new EffectivePermissions(context, [], rules);
             }
@@ -50,10 +56,21 @@ internal sealed class AuthorizationEvaluator(
             }
 
             _resolved[context] = permissions;
+            _last = (context, permissions);
         }
 
         return permissions;
     }
+
+    // Roles and grants do not depend on the locale, so an operation asked again in another one keeps those just read. A copy
+    // equal to an operation resolved before asks for a new read, as the checks inside the transaction of a change do.
+    private EffectivePermissions? InAnotherLocale(OperationContext context) =>
+        _last is { } last
+        && ReferenceEquals(last.Context.Principal, context.Principal)
+        && last.Context with { Locale = context.Locale } == context
+        && !_resolved.Keys.Any(resolved => ReferenceEquals(resolved.Principal, context.Principal) && resolved == context)
+            ? last.Permissions.In(context.Locale)
+            : null;
 
     public async ValueTask<bool> CanAccessEntryAsync(
         OperationContext context,

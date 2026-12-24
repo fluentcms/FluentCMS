@@ -76,6 +76,40 @@ public sealed class WorkflowsSettingsPageTests : WorkflowsTestContext
         page.FindAll("select")[0].TextContent.ShouldContain("press (not a workflow of this host)");
     }
 
+    [Fact]
+    public void AHostWithNoWorkflowSaysSoWhenNoSettingNamesOne()
+    {
+        Server.Answers["GET workflows/definitions"] = _ => """{ "items": [] }""";
+        Server.Answers["GET " + Site] = _ => Read("site", """{ "types": { "article": "none" } }""", version: 2);
+        Server.Answers["GET " + Defaults] = _ => Read("default", "{}");
+
+        var page = Render<WorkflowsSettingsPage>();
+
+        page.WaitForAssertion(() => page.Find("h2").TextContent.ShouldBe("This host defines no workflow"));
+        page.FindAll("select").ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASettingLeftOnAHostWithNoWorkflowIsToldAndCanBeCleared(bool own)
+    {
+        var left = Read(own ? "site" : "default", """{ "types": { "article": "press" } }""", version: 2);
+        Server.Answers["GET workflows/definitions"] = _ => """{ "items": [] }""";
+        Server.Answers["GET " + Site] = _ => left;
+        Server.Answers["GET " + Defaults] = _ => own ? Read("default", "{}") : left;
+        Server.Answers["PUT " + Site] = _ => Read("site", "{}", version: 3);
+
+        var page = Show();
+        page.Find(".fl-alert__title").TextContent.ShouldBe("A type names a workflow this host does not have");
+        page.FindAll("select")[0].Change("none");
+        page.FindAll("select").ShouldNotBeEmpty();
+        Save(page);
+
+        page.WaitForAssertion(() => Toasts.Shown.ShouldHaveSingleItem().Title.ShouldBe("The settings are saved."));
+        ((string)Server.Body("PUT " + Site)!["types"]!["article"]!).ShouldBe("none");
+    }
+
     // A caller who manages the site alone cannot read the defaults, so what a type inherits is not named.
     [Fact]
     public void ACallerOfTheSiteAloneReadsNoDefaults()

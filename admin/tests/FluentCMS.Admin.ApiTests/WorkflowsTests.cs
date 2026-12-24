@@ -25,7 +25,7 @@ public sealed class WorkflowsTests
         List<string> gaps = [];
         var json = WorkflowsJsonContext.Default;
 
-        Check(json.ItemListWorkflowInfo, "workflows");
+        Check(json.WorkflowList, "workflows");
         Check(json.ItemListWorkflowDefinition, "workflows/definitions");
         Check(json.EntryWorkflow, Entry);
         Check(json.EntryWorkflow, Entry + "/transitions/{transition}", "post");
@@ -61,7 +61,7 @@ public sealed class WorkflowsTests
         // The type is not localized, so its calls name no locale.
         var entry = new EntryAddress("author", created.Id, null);
 
-        (await sender.Api.GetWorkflowsAsync(Token)).ShouldHaveSingleItem().Types.ShouldBe(["author"]);
+        (await sender.Api.GetWorkflowsAsync(Token)).Items.ShouldHaveSingleItem().Types.ShouldBe(["author"]);
         (await sender.Api.GetAssignableAsync(entry, "submit", null, Token)).Items.ShouldContain(user => user.Id == me);
         var sent = await sender.Api.TakeStepAsync(entry, "submit", created.Version, " Please look. ", [me], Token);
         (sent.Stage.Name, sent.History[0].Comment, sent.Assignees.ShouldHaveSingleItem().Id).ShouldBe(("review", "Please look.", me));

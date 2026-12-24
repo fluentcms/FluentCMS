@@ -519,6 +519,12 @@
   <data name="Workflows.Queue.NotUsedText" xml:space="preserve">
     <value>None of the content types you can see in {0} uses a workflow, so no entry waits for you. An administrator chooses the workflow of each type in the settings.</value>
   </data>
+  <data name="Workflows.Queue.Unknown" xml:space="preserve">
+    <value>A workflow is missing</value>
+  </data>
+  <data name="Workflows.Queue.UnknownText" xml:space="preserve">
+    <value>In {0}, entries of {1} cannot be published, because the settings name a workflow this host does not have. An administrator corrects it in the settings.</value>
+  </data>
   <data name="Workflows.Queue.Choose" xml:space="preserve">
     <value>Choose workflows</value>
   </data>

@@ -191,6 +191,24 @@ public sealed class AccessTests : IAsyncDisposable
         (await ListAsync(notes)).ShouldBeEmpty();
     }
 
+    // Also when the host has no workflow at all, since the gate of the type is closed there too.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATypeThatNamesAWorkflowTheHostDoesNotHaveIsListedForWhoReadsIt(bool others)
+    {
+        await using var host = new WorkflowHost(others ? null : _ => { });
+        await host.AddLocaleAsync("fr");
+        await host.AttachAsync(null, ("note", "missing"));
+        var admin = await host.UserAsync("Super Admin");
+        var pages = await host.UserAsync(("content.page.read", null));
+
+        var listed = await OfSiteAsync(admin);
+        listed.Unknown.ShouldBe([new UnknownWorkflow("note", "missing")]);
+        listed.Items.Count.ShouldBe(others ? 1 : 0);
+        (await OfSiteAsync(pages)).Unknown.ShouldBeEmpty();
+    }
+
     // A translator's queue holds French entries, while the request that lists the workflows is of the site's default locale.
     [Fact]
     public async Task TheListHoldsATypeThatTheCallerReadsInAnotherLocaleAlone()
@@ -213,6 +231,9 @@ public sealed class AccessTests : IAsyncDisposable
             (await workflows.TransitionAsync("article", id, "approve", new WorkflowTransitionRequest(1), "en", Token)).EnteredBy!.Kind.ShouldBe(PrincipalKind.System);
         });
     }
+
+    private static Task<WorkflowList> OfSiteAsync(TestActor actor) =>
+        actor.RunAsync<WorkflowService, WorkflowList>(workflows => workflows.OfSiteAsync(Token));
 
     private static Task<IReadOnlyList<WorkflowInfo>> ListAsync(TestActor actor) =>
         actor.RunAsync<IWorkflowService, IReadOnlyList<WorkflowInfo>>(workflows => workflows.ListAsync(Token));

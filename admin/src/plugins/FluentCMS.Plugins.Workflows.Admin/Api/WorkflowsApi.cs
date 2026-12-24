@@ -20,6 +20,11 @@ public sealed record WorkflowInfo(
     string OnEdit,
     IReadOnlyList<string> Types);
 
+// A type whose setting names a workflow the host does not have.
+internal sealed record UnknownWorkflow(string Type, string Workflow);
+
+internal sealed record WorkflowList(IReadOnlyList<WorkflowInfo> Items, IReadOnlyList<UnknownWorkflow>? Unknown);
+
 // A workflow the host defines, also one no type uses, with the types the code of the host gives it in every site.
 public sealed record WorkflowDefinition(
     string Name,
@@ -138,8 +143,8 @@ internal static class WorkflowsApi
 {
     private static WorkflowsJsonContext Json => WorkflowsJsonContext.Default;
 
-    public static async Task<IReadOnlyList<WorkflowInfo>> GetWorkflowsAsync(this IManagementApi api, CancellationToken cancellationToken) =>
-        (await api.SendAsync(Request(HttpMethod.Get, "workflows"), Json.ItemListWorkflowInfo, cancellationToken)).Value.Items;
+    public static async Task<WorkflowList> GetWorkflowsAsync(this IManagementApi api, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Request(HttpMethod.Get, "workflows"), Json.WorkflowList, cancellationToken)).Value;
 
     public static async Task<IReadOnlyList<WorkflowDefinition>> GetWorkflowDefinitionsAsync(this IManagementApi api, CancellationToken cancellationToken) =>
         (await api.SendAsync(Request(HttpMethod.Get, "workflows/definitions"), Json.ItemListWorkflowDefinition, cancellationToken)).Value.Items;
@@ -272,7 +277,7 @@ internal static class WorkflowProblems
 }
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-[JsonSerializable(typeof(ItemList<WorkflowInfo>))]
+[JsonSerializable(typeof(WorkflowList))]
 [JsonSerializable(typeof(ItemList<WorkflowDefinition>))]
 [JsonSerializable(typeof(EntryWorkflow))]
 [JsonSerializable(typeof(WorkflowAssignable))]

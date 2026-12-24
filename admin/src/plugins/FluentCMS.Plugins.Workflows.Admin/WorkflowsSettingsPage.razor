@@ -12,7 +12,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<WorkflowsResources> L
 
-@if (settings is not null && definitions is { Count: 0 })
+@if (settings is not null && definitions is { Count: 0 } && !rows.Any(MayBeBroken))
 {
     <FlCard aria-label="@L["Workflows.Settings.Title"]">
         <FlEmptyState HeadingLevel="2" Icon="FlIcons.CircleCheck" Title="@L["Workflows.Settings.None"]" Text="@L["Workflows.Settings.NoneText"]">
@@ -383,6 +383,9 @@ else
 
     // Of its own, or as what it inherits.
     private bool IsBroken(Row row) => Effective(row, row.Value) is var workflow && workflow != Inherit && IsUnknown(workflow);
+
+    // As stored, so that the page stays while a choice is not saved. What a type inherits may not be readable, and then it may be.
+    private bool MayBeBroken(Row row) => IsUnknown(Effective(row, row.Stored));
 
     private string? Effective(Row row, string? value) => value ?? (inherited is null ? Inherit : inherited.GetValueOrDefault(row.Type, None));
 
