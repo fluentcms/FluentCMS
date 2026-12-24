@@ -284,7 +284,7 @@ Until a type of the site uses a workflow, the review queue says that there is no
 
 Under the settings, the page shows each workflow of the host with its stages, its steps and the permission of each.
 
-A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). Whether the host has the workflow is not checked when the setting is written over the API. The page says which type it is.
+A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). Whether the host has the workflow is not checked when the setting is written over the API. The settings page says which type it is, also on a host that has no workflow left. So does the review queue while no type of the site uses a workflow the host has.
 
 ### Give people their steps
 

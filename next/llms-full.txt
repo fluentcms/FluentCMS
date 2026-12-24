@@ -783,7 +783,7 @@ Until a type of the site uses a workflow, the review queue says that there is no
 
 Under the settings, the page shows each workflow of the host with its stages, its steps and the permission of each.
 
-A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). Whether the host has the workflow is not checked when the setting is written over the API. The page says which type it is.
+A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (`FCMS1829`). Whether the host has the workflow is not checked when the setting is written over the API. The settings page says which type it is, also on a host that has no workflow left. So does the review queue while no type of the site uses a workflow the host has.
 
 ### Give people their steps
 
@@ -4591,7 +4591,7 @@ Under `/api/management/v1/workflows`:
 
 | Request | Answer |
 | --- | --- |
-| `GET /` | the workflows that the types the caller may read, in whichever locale of the site, use there |
+| `GET /` | in `items` the workflows that the types the caller may read, in whichever locale of the site, use there, and in `unknown` those of these types whose setting names a workflow the host does not have, each with `type` and `workflow` |
 | `GET /definitions` | every workflow the host defines, also one that no type uses, each with its `agentDraftStage` (null for none) and with `types` as `ForTypes` gives them, whatever the settings say; for a caller with `settings.workflows.manage` |
 | `GET /entries/{type}/{id}?locale=` | the stage, its version, whether it is stale, the transitions the caller may take now, `needsSecondPerson` with the names of those that only the four-eyes rule keeps from the caller, `mayAssign`, the assignees, the newest 100 moves with their comments, and the gate |
 | `POST /entries/{type}/{id}/transitions/{transition}?locale=` | takes the transition, and answers as the read does |
