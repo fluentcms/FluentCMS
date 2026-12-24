@@ -400,6 +400,50 @@ public sealed class EvaluatorTests : IDisposable
         (await evaluator.ResolveAsync(operation, TestContext.Current.CancellationToken)).ShouldBeSameAs(first);
     }
 
+    // What the role was granted since tells a new read from the answer that was kept.
+    [Fact]
+    public async Task AnotherLocaleKeepsTheGrantsAndACopyReadsThemAgain()
+    {
+        var role = _database.AddRole("French", null, ("content.article.read", new PermissionConstraints { Locales = ["fr"] }));
+        var english = AuthorizationDatabase.Operation(Manager(role));
+        var inFrench = new AccessTarget(AuthorizationDatabase.SiteA, "fr");
+        using var scope = Rows.NewScope();
+        var evaluator = scope.ServiceProvider.GetRequiredService<IAuthorizationEvaluator>();
+        async Task<bool> UpdatesAsync(OperationContext context) =>
+            (await evaluator.ResolveAsync(context, TestContext.Current.CancellationToken)).Allows(Article, ContentOperation.Update, inFrench);
+
+        (await UpdatesAsync(english)).ShouldBeFalse();
+        _database.Grant(role, "content.article.update");
+
+        var french = english with { Locale = "fr" };
+        (await UpdatesAsync(french)).ShouldBeFalse();
+        (await evaluator.ResolveAsync(french, TestContext.Current.CancellationToken)).Allows(Article, ContentOperation.Read, inFrench).ShouldBeTrue();
+        (await UpdatesAsync(english with { })).ShouldBeTrue();
+        (await UpdatesAsync(french with { })).ShouldBeTrue();
+        (await UpdatesAsync(english)).ShouldBeFalse();
+    }
+
+    // The other principal has the id of the first, so that the two operations are equal but for the locale.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnotherSiteOrPrincipalInAnotherLocaleIsReadOfItsOwn(bool site)
+    {
+        var role = _database.AddRole("Reader", null, ("content.article.read", null));
+        var operation = AuthorizationDatabase.Operation(Manager(role));
+        using var scope = Rows.NewScope();
+        var evaluator = scope.ServiceProvider.GetRequiredService<IAuthorizationEvaluator>();
+        async Task<bool> UpdatesAsync(OperationContext context) =>
+            (await evaluator.ResolveAsync(context, TestContext.Current.CancellationToken)).Allows(Article, ContentOperation.Update, new AccessTarget(context.Site, "fr"));
+
+        (await UpdatesAsync(operation)).ShouldBeFalse();
+        _database.Grant(role, "content.article.update");
+
+        (await UpdatesAsync(site
+            ? operation with { Locale = "fr", Site = AuthorizationDatabase.SiteB }
+            : operation with { Locale = "fr", Principal = AuthorizationDatabase.User([role], [TokenScopes.Management], operation.Principal.Id) })).ShouldBeTrue();
+    }
+
     [Fact]
     public async Task TwoPrincipalsWithOneIdAndDifferentScopesDoNotShareAnAnswer()
     {

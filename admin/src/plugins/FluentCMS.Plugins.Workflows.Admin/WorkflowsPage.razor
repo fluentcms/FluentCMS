@@ -26,6 +26,12 @@
             </FlEmptyState>
         </FlCard>
     }
+    else if (workflows is { Count: 0 } && unknown.Count > 0)
+    {
+        <FlCard aria-label="@L["Workflows.Page.Heading"]">
+            <FlEmptyState HeadingLevel="2" Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Queue.Unknown"]" Text="@L["Workflows.Queue.UnknownText", Context.Site?.Name ?? "", WorkflowTexts.List(unknown, L)]" Actions="@(Context.Access.Allows(WorkflowTexts.Manage) ? Choose : null)" />
+        </FlCard>
+    }
     else if (workflows is { Count: 0 })
     {
         <FlCard aria-label="@L["Workflows.Page.Heading"]">
@@ -60,6 +66,9 @@
 
     private IReadOnlyList<WorkflowInfo>? workflows;
     private IReadOnlyList<SchemaTypeDescription> types = [];
+
+    // The types that name a workflow the host does not have, by their labels.
+    private IReadOnlyList<string> unknown = [];
     private bool? hasStep;
     private bool failed;
     private string? tab = WaitingTab;
@@ -124,8 +133,9 @@
 
         try
         {
-            var read = await ofSite.GetAsync(token);
-            (workflows, hasStep) = (read, ofSite.HasStep(read));
+            var read = await ofSite.ReadAsync(token);
+            (workflows, hasStep) = (read.Items, ofSite.HasStep(read.Items));
+            unknown = [.. (read.Unknown ?? []).Select(item => types.FirstOrDefault(type => type.Name == item.Type) is { } known ? Schema.TypeLabel(known) : item.Type)];
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
