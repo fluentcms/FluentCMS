@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Rendering;
 
-internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReader reader, IOptions<RenderingOptions> options) : IPreviewContext
+internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReader reader, PreviewMapped mapped, IOptions<RenderingOptions> options) : IPreviewContext
 {
     private PreviewSession? session;
     private bool read;
@@ -21,7 +21,7 @@ internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReade
         {
             if (!read)
             {
-                session = accessor.HttpContext is { } context ? PreviewCookie.Read(context.Request, options.Value) : null;
+                session = mapped.IsMapped && accessor.HttpContext is { } context ? PreviewCookie.Read(context.Request, options.Value) : null;
                 read = true;
             }
 
