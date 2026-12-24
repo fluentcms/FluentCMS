@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Rendering | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Rendering | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../resources/icon.png">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Rendering/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
+
+<p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
+<p>This version holds the site's settings, renders rich text, images and the SEO head, with components and with <a href="#razor-pages-and-views">Razor tag helpers</a>, serves the sitemap and robots, and previews drafts.</p>
+<h2 id="the-site">The site</h2>
+<pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
+{
+    rendering.Routes.Map(&quot;article&quot;, [&quot;slug&quot;], entry =&gt; $&quot;/{entry.Locale}/articles/{entry[&quot;slug&quot;]}&quot;);
+});
+</code></pre>
+<pre><code class="lang-json">{
+  &quot;FluentCms&quot;: {
+    &quot;Rendering&quot;: {
+      &quot;Origin&quot;: &quot;https://www.example.com&quot;,
+      &quot;MediaUrl&quot;: &quot;https://cms.example.com&quot;,
+      &quot;Locales&quot;: [&quot;en&quot;, &quot;fr-CA&quot;]
+    }
+  }
+}
+</code></pre>
+<ul>
+<li><strong><code>Origin</code></strong> is the public origin of the site, an <code>http</code> or <code>https</code> origin with no path, query or fragment, kept as scheme, host and port (<code>https://www.example.com/</code> becomes <code>https://www.example.com</code>). Absolute URLs are built from it, never from a request's <code>Host</code>.</li>
+<li><strong><code>MediaUrl</code></strong> is the base URL a visitor's browser loads <code>/media/...</code> from, an <code>http</code> or <code>https</code> URL that may have a path, with no user, query or fragment: the public host of the CMS, a CDN in front of it, or your own <code>Origin</code> where the site proxies <code>/media</code> to the CMS. It is not the address your <code>FluentCmsClient</code> calls the Delivery API at, which may be internal, and it is never taken from the client. It is needed to draw images whose URLs are relative.</li>
+<li><strong><code>Locales</code></strong> are the locales of the site, well-formed BCP 47 tags written in the casing of FluentCMS (<code>en-us</code> becomes <code>en-US</code>), each once; the first is the default. The locales of configuration and those the code adds are one list, so a locale listed in both is refused as a duplicate.</li>
+<li><strong><code>Routes</code></strong> say once how an entry of a type becomes a path of the site, with the fields the path reads. A route reads only the entry's <code>Type</code>, <code>Id</code>, <code>Locale</code> and the fields it lists, and returns a path that starts with a single <code>/</code>. A field is the entry's own or a component's, such as <code>seo.slug</code>, not a related entry's such as <code>category.slug</code>; a relation or a media field gives its id. It is not routing: the app keeps its own <code>@page</code> routes.</li>
+</ul>
+<p><code>AddFluentCmsRendering</code> binds the section <code>FluentCms:Rendering</code> and then applies the code, and the app does not start when <code>Origin</code> is missing or not an origin, or <code>Locales</code> is empty, malformed or lists a locale twice; the error names each key.</p>
+<h2 id="draft-preview">Draft preview</h2>
+<p>The admin shows a draft in a frame of the site. The site maps the preview endpoints, and the type's preview template in the admin's settings area <code>preview</code> points to the start endpoint:</p>
+<pre><code class="lang-csharp">builder.Services.AddHttpClient&lt;FluentCmsClient&gt;(http =&gt;
+{
+    http.BaseAddress = new Uri(&quot;https://cms.example.com/&quot;);
+    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(&quot;ApiKey&quot;, builder.Configuration[&quot;FluentCms:Key&quot;]);
+});
+app.MapFluentCmsPreview();
+</code></pre>
+<pre><code class="lang-json">{ &quot;FluentCms&quot;: { &quot;Rendering&quot;: { &quot;Preview&quot;: { &quot;AdminOrigin&quot;: &quot;https://cms.example.com&quot; } } } }
+</code></pre>
+<pre><code class="lang-text">https://www.example.com/fluentcms/preview?type=article&amp;id={id}&amp;locale={locale}&amp;token={token}
+</code></pre>
+<p>The template of a type that is not localized, the default of the SDK, has no <code>{locale}</code>, which the host refuses there; such a link is read in the site's default locale, the first of <code>Locales</code>.</p>
+<ul>
+<li><strong><code>Preview:AdminOrigin</code></strong> is the origin of the admin, which <code>MapFluentCmsPreview</code> needs and throws without; the app does not start when it is not an <code>http</code> or <code>https</code> origin or is the site's own <code>Origin</code>, since the admin keeps its refresh token on its origin. <strong><code>Preview:Path</code></strong> is where the endpoints are mapped, <code>/fluentcms/preview</code> by default; the admin's <code>PreviewOrigins</code> lists the site's origin.</li>
+<li><strong>Start</strong>, <code>GET {Path}</code>, answers only a navigation of a frame (<code>Sec-Fetch-Dest: iframe</code>), since the admin opens it in its preview pane; any other gets 403. It reads the draft with the token, on a client of its own at the address of the app's <code>FluentCmsClient</code> that carries the token and never the app's key, which proves the token for that entry and locale. It then sets the cookie <code>__Host-fluentcms-preview</code> (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=None</code>, <code>Partitioned</code>, <code>Path=/</code>, for the token's remaining life and at most a day) with the token, type, id and locale, and redirects with 303 to the path the type's route builds from the draft's own fields, never from the query, below the request's <code>PathBase</code>. A malformed link, a type without a route or a locale outside the site's answers 400, a token that has ended or that the host refuses 401, a host that does not answer or fails 502, a 400 without an API code, as from a proxy, included, and a route that throws or does not give a local path 400. A 400 of the API for the app's own read, such as a field of the route that the type does not have, is not the token's: it answers 500 and is logged as an error that names the type. The template without its token, as the admin opens the published page, ends the preview as exit does.</li>
+<li><strong>Exit</strong>, <code>GET {Path}/exit</code>, ends the cookie and goes to the published page of the entry the query or the cookie names, read with the app's key, or to the site's root below the <code>PathBase</code> when there is none.</li>
+<li><strong>Pages.</strong> <code>IPreviewContext</code> is scoped: <code>IsActive</code> and <code>Entry</code> come from the cookie, and <code>ReadDraftAsync&lt;T&gt;</code> reads the draft with the token only at the path of the draft's route and for a <code>T</code> of its type, and is null otherwise or when the host refuses the token; a 400 of the host for the page's own query is thrown, as for a published read. A cookie of that name that is not of the shape the start sets is no preview. Every other read stays published, with the key. A token reads no media route, so the media of a draft's rich text is read with the key, and only public assets show.</li>
+</ul>
+<pre><code class="lang-razor">@inject IPreviewContext Preview
+@inject FluentCmsClient Cms
+
+@if (article is not null)
+{
+    @if (draft) { &lt;PreviewBridge /&gt; }
+    &lt;h1&gt;@article.Title&lt;/h1&gt;
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = &quot;&quot;;
+    private Article? article;
+    private bool draft;
+
+    protected override async Task OnInitializedAsync()
+    {
+        article = await Preview.ReadDraftAsync&lt;Article&gt;();
+        draft = article is not null;
+        article ??= await Cms.GetByAsync&lt;Article&gt;(&quot;slug&quot;, Slug, new ContentQuery { Locale = &quot;en&quot; });
+    }
+}
+</code></pre>
+<ul>
+<li><strong>Headers.</strong> An answer to a request with a well-formed preview cookie, or to the endpoints, has <code>Cache-Control: no-store</code>, <code>Referrer-Policy: no-referrer</code>, <code>X-Robots-Tag: noindex</code> and <code>Content-Security-Policy: frame-ancestors</code> with the admin's origin, beside any policy of the app, whatever the page wrote. The package adds a base policy of the output cache that stores no such answer and gives such a request a key of its own, so it never gets a page the cache stored, whatever policy the page has. A CDN in front of the site must pass a request with the cookie to the app. A cache of the app's own, such as <code>HybridCache</code>, <code>IMemoryCache</code> or the <code>&lt;cache&gt;</code> tag helper, must not keep what <code>ReadDraftAsync</code> returns or a page built from it.</li>
+<li><strong><code>PreviewBridge</code></strong> writes the custom element <code>fluentcms-preview</code> with the entry and the admin's origin, and its module <code>_content/FluentCMS.Rendering/preview-bridge.js</code>, on the page at the draft's path only, which it checks with the same read as <code>ReadDraftAsync</code>, so the admin hears <code>ready</code> from no other page of the frame. Put it in the page that shows the draft, or in the layout. It speaks version 2 of the admin's <code>fluentcms-preview</code> protocol to the admin's origin only: <code>ready</code> when the draft is shown and on the admin's <code>hello</code>, a reload on <code>refresh</code>, and <code>navigated</code> when an enhanced navigation leaves the page. No message carries the token. On a <code>[StreamRendering]</code> page it arrives in a streamed update, and its script runs. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one.</li>
+<li><strong>The token</strong> is never written to a page, a cookie the page can read or a log of the package. The start URL holds it in its query, so whatever records request URLs records it too: the &quot;Request starting&quot; line of <code>Microsoft.AspNetCore.Hosting.Diagnostics</code> at <code>Information</code> (keep <code>Microsoft.AspNetCore.Hosting</code> at <code>Warning</code> in production, as the templates of ASP.NET Core do), the access logs of a reverse proxy or a CDN, and the request telemetry of classic Application Insights.</li>
+<li><strong>Cookies.</strong> The preview works in a browser that keeps partitioned (CHIPS) or third-party cookies in a frame of another site. A <code>CookiePolicy</code> whose <code>MinimumSameSitePolicy</code> is stricter than <code>None</code> rewrites the cookie and breaks the preview.</li>
+</ul>
+<h2 id="rich-text">Rich text</h2>
+<p><code>CmsRichText</code> renders a rich text value as the Delivery API returns it, the stored JSON document, as a <code>JsonElement</code>. The <code>JsonElement?</code> of a class made by <code>fluentcms generate csharp</code> is taken as it is, and null renders nothing; <code>RichTextReferences.Find</code> and <code>&lt;cms-rich-text&gt;</code> take it too:</p>
+<pre><code class="lang-razor">&lt;CmsRichText Value=&quot;article.Body&quot; /&gt;
+</code></pre>
+<p>It writes the elements FluentCMS's own renderer writes for the same document: paragraphs, headings, lists, block quotes, code blocks, rules, line breaks, and the marks bold, italic, underline, strike, code and links. Text and attributes go through the render tree, which encodes them, and nothing the document holds is written as markup. It needs no <code>HttpContext</code>, so it renders in any render mode.</p>
+<ul>
+<li><strong>Links</strong> pass the URL rule of the host: a URL with no scheme, or with a scheme of <code>FluentCms:Rendering:RichText:LinkSchemes</code>, which takes the place of <code>http</code>, <code>https</code>, <code>mailto</code> and <code>tel</code>. A link that fails the rule keeps its text. A link that opens in a new tab gets <code>rel=&quot;noopener noreferrer&quot;</code>. Schemes that run script or reach local content, such as <code>javascript</code> and <code>data</code>, are refused at start, and dropped from options given to one <code>CmsRichText</code>.</li>
+<li><strong>Entry links and media</strong> get their <code>href</code> and their image from the references the page loads (below). An entry link is an <code>&lt;a&gt;</code> with <code>data-entry-type</code> and <code>data-entry-id</code>, and has no <code>href</code> when it is not loaded; a media node is drawn by <code>CmsImage</code>, in a <code>&lt;figure&gt;</code> between blocks, and renders nothing when it is not loaded.</li>
+<li><strong>Unknown content.</strong> A node of a type this version does not know renders its children, and an unknown mark is ignored, so content of a newer host still renders.</li>
+<li><strong>Inline blocks</strong> render the component registered for their type, which takes the block as its parameter <code>Block</code>, a <code>RichTextBlock</code> with the block's <code>Type</code>, <code>Id</code>, <code>Data</code> (an object) and <code>IsInline</code>. A block of a type with no component renders nothing.</li>
+<li><strong>Built-in nodes</strong> can be replaced by a component, which takes the node as its parameter <code>Node</code>, a <code>RichTextNode</code> with the node's <code>Type</code>, <code>Attributes</code> (an object, as stored), <code>IsInline</code> and its rendered <code>Children</code>. A URL in the attributes has not been checked. A component that replaces <code>media</code> gets the loaded <code>Image</code>, an <code>ImageAsset</code>, and the <code>&lt;img&gt;</code> of <code>CmsImage</code> as <code>Children</code>, for a figure with a caption.</li>
+<li><strong>Classes</strong> set a class for each element by its name: <code>p</code>, <code>h1</code> to <code>h6</code>, <code>ul</code>, <code>ol</code>, <code>li</code>, <code>blockquote</code>, <code>pre</code>, <code>hr</code>, <code>br</code>, <code>a</code>, <code>strong</code>, <code>em</code>, <code>u</code>, <code>s</code>, <code>code</code> (inline code; a code block takes the class of <code>pre</code>), <code>figure</code> and <code>img</code> (of a media node).</li>
+<li><strong>Depth.</strong> A node nested deeper than 128 levels, the most FluentCMS stores, renders nothing.</li>
+</ul>
+<pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
+{
+    rendering.RichText.Block&lt;CalloutBlock&gt;(&quot;callout&quot;);
+    rendering.RichText.Node&lt;AnchoredHeading&gt;(&quot;heading&quot;);
+    rendering.RichText.Classes[&quot;h2&quot;] = &quot;text-2xl font-semibold&quot;;
+});
+</code></pre>
+<pre><code class="lang-razor">@* CalloutBlock.razor *@
+&lt;aside class=&quot;callout&quot;&gt;@Block.Data.GetProperty(&quot;text&quot;).GetString()&lt;/aside&gt;
+
+@code {
+    [Parameter] public RichTextBlock Block { get; set; } = default!;
+}
+</code></pre>
+<p>A component without that parameter is refused when it is registered. <code>LinkSchemes</code> and <code>Classes</code> are read from <code>FluentCms:Rendering:RichText</code> too. <code>Options</code> of one <code>CmsRichText</code> takes the place of the app's rich text options for that use, and a change to its <code>LinkSchemes</code> applies from the next render.</p>
+<h3 id="entry-links-and-media">Entry links and media</h3>
+<p>A rich text value holds only ids for its entry links and media nodes. <code>RichTextReferences.Find</code> lists them, of one value or of every rich text field of the page, and <code>RichTextLoader</code>, which <code>AddFluentCmsRendering</code> registers, reads them through the app's <code>FluentCmsClient</code> before the page renders:</p>
+<pre><code class="lang-csharp">builder.Services.AddHttpClient&lt;FluentCmsClient&gt;(http =&gt; http.BaseAddress = new Uri(&quot;https://cms.internal&quot;));
+</code></pre>
+<pre><code class="lang-razor">@inject FluentCmsClient Cms
+@inject RichTextLoader Loader
+
+&lt;CmsRichText Value=&quot;article.Body&quot; References=&quot;references&quot; /&gt;
+
+@code {
+    [Parameter] public string Slug { get; set; } = &quot;&quot;;
+
+    private Article article = default!;
+    private ResolvedReferences? references;
+
+    protected override async Task OnInitializedAsync()
+    {
+        article = await Cms.GetByAsync&lt;Article&gt;(&quot;slug&quot;, Slug, new ContentQuery { Locale = &quot;en&quot; });
+        references = await Loader.LoadAsync(RichTextReferences.Find(article.Body), &quot;en&quot;);
+    }
+}
+</code></pre>
+<ul>
+<li><strong>Entry links</strong> are read published, in the locale given (the site's default when left out), with one list read per type for every 99 ids, which asks only the fields of the type's route, and get the path the route gives. A host whose <code>MaxPageSize</code> is under the batch is read in its default page size, and one whose <code>MaxFilterNodes</code> refuses the batch in smaller batches. A singleton, whose route refuses a filter, is read whole; the loader learns once which routed types are singletons. A link to a type with no route is not read. A link to an entry that is not published in the locale, whose route fields are empty or read from another locale, whose route gives no path of the site, or whose type cannot be read keeps its text without <code>href</code>; a read that fails is logged as a warning the first time for its type and at <code>Debug</code> after, and the page still renders.</li>
+<li><strong>Query length.</strong> A batch of 99 ids makes a query string of about 3.7 KB. A server or proxy between the app and the CMS must take it: IIS allows 2,048 characters by default (<code>requestFiltering/requestLimits/@maxQueryString</code>), so raise that limit where the CMS runs behind IIS.</li>
+<li><strong>Media nodes</strong> are read from the Delivery media route, <code>GET /api/delivery/v1/media/{id}</code>, one read per asset. A node whose asset is private, is not an image or cannot be read renders nothing. Images need <code>MediaUrl</code>, as <code>CmsImage</code> does.</li>
+<li><code>ResolvedReferences.PathOf(type, id)</code> gives the path of a linked entry and <code>ImageOf(id)</code> its image, for markup of the app's own.</li>
+</ul>
+<h2 id="images">Images</h2>
+<pre><code class="lang-razor">@using FluentCMS.Rendering
+
+&lt;CmsImage Image=&quot;ImageAsset.From(Article.Cover)&quot; Sizes=&quot;(min-width: 60rem) 50vw, 100vw&quot; /&gt;
+&lt;CmsImage Image=&quot;ImageAsset.From(Article.Cover)&quot; loading=&quot;eager&quot; class=&quot;hero&quot; /&gt;
+&lt;CmsImage Image=&quot;ImageAsset.From(Article.Avatar)&quot; Preset=&quot;avatar&quot; Alt=&quot;&quot; width=&quot;64&quot; height=&quot;64&quot; /&gt;
+</code></pre>
+<p><code>Article.Cover</code> is a populated media field of <code>FluentCMS.Client</code>. <code>ImageAsset.From</code> answers null, and <code>CmsImage</code> draws nothing, for no asset, a field that was not populated, a private asset, which has no URLs, and a file that is not an image. An image read another way is an <code>ImageAsset</code> with its <code>MediaUrls</code>.</p>
+<ul>
+<li><strong><code>src</code> and <code>srcset</code></strong> come from <code>urls.sources</code>, the widths the media plugin signs (<code>responsiveWidths</code> of the site): <code>srcset</code> lists them all and <code>src</code> is the widest of up to 1280 pixels, or the narrowest where all are wider. An image with none, such as an SVG, gets its original as <code>src</code> and no <code>srcset</code>. A URL that is not <code>http</code> or <code>https</code> is not written.</li>
+<li><strong><code>Sizes</code></strong> says how wide the page draws the image, <code>100vw</code> by default.</li>
+<li><strong><code>width</code> and <code>height</code></strong> are the asset's, so the layout does not shift when the image loads. Let your CSS size it, such as <code>img { max-width: 100%; height: auto; }</code>.</li>
+<li><strong><code>Alt</code></strong> replaces the asset's alternative text, and <code>Alt=&quot;&quot;</code> marks the image decorative. When neither has a text, the attribute is left out, so that an accessibility audit finds the image.</li>
+<li><strong><code>Preset</code></strong> writes that preset's one URL, for a cropped aspect ratio, without <code>srcset</code>, <code>width</code> or <code>height</code>: give the dimensions of the preset yourself. An image without that preset, such as an SVG, is drawn as with no preset.</li>
+<li>The image is <code>loading=&quot;lazy&quot;</code> and <code>decoding=&quot;async&quot;</code>. Any other attribute is written on the <code>&lt;img&gt;</code>, and replaces the component's own of the same name.</li>
+</ul>
+<h2 id="razor-pages-and-views">Razor pages and views</h2>
+<p>Razor Pages and MVC views write the same markup with tag helpers, which render the components above:</p>
+<pre><code class="lang-cshtml">@using FluentCMS.Rendering
+@addTagHelper *, FluentCMS.Rendering
+
+&lt;cms-head title=&quot;@Model.Article.Title&quot; image=&quot;ImageAsset.From(Model.Article.Hero)&quot; entry=&quot;Model.Article&quot;
+          translations=&quot;Model.Translations&quot; open-graph-type=&quot;article&quot; /&gt;
+
+&lt;cms-img image=&quot;ImageAsset.From(Model.Article.Cover)&quot; sizes=&quot;50vw&quot; class=&quot;hero&quot; /&gt;
+&lt;cms-rich-text value=&quot;Model.Article.Body&quot; references=&quot;Model.References&quot; /&gt;
+</code></pre>
+<p>The two lines at the top can go in <code>_ViewImports.cshtml</code>. The app registers <code>AddRazorPages</code> or <code>AddControllersWithViews</code>, and <code>AddFluentCmsRendering</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Attributes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;cms-rich-text&gt;</code></td>
+<td><code>value</code>, <code>options</code>, <code>references</code></td>
+</tr>
+<tr>
+<td><code>&lt;cms-img&gt;</code></td>
+<td><code>image</code>, <code>sizes</code>, <code>alt</code>, <code>preset</code>, and any other attribute of the <code>&lt;img&gt;</code></td>
+</tr>
+<tr>
+<td><code>&lt;cms-head&gt;</code></td>
+<td><code>title</code>, <code>description</code>, <code>image</code>, <code>entry</code>, <code>translations</code>, <code>path</code>, <code>locale</code>, <code>no-index</code>, <code>open-graph-type</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The element</strong> is not written, so <code>&lt;cms-rich-text&gt;</code> and <code>&lt;cms-head&gt;</code> drop an attribute they do not list, such as a <code>class</code>: put it on an element around them.</li>
+<li><strong>Null values.</strong> Razor gives a string attribute an empty string where its <code>@</code> expression is null. An empty <code>sizes</code>, <code>path</code> or <code>open-graph-type</code> counts as not given, but <code>alt=&quot;@x&quot;</code> with a null <code>x</code> is <code>alt=&quot;&quot;</code>, which marks the image decorative, so for a text that may be missing write <code>alt=&quot;@(caption ?? Model.Article.Cover?.Alt)&quot;</code>. An attribute of <code>&lt;cms-img&gt;</code> it does not list is written the same way: <code>class=&quot;@null&quot;</code> is <code>class=&quot;&quot;</code> on the <code>&lt;img&gt;</code>, so leave out an attribute that has no value.</li>
+<li><strong><code>&lt;cms-head&gt;</code></strong> writes the head where it stands, so put it inside <code>&lt;head&gt;</code>, in the layout or in a section of it, once for a page, and without a <code>&lt;title&gt;</code> of the layout's own when it has a <code>title</code>. It needs no <code>&lt;HeadOutlet /&gt;</code>.</li>
+</ul>
+<h2 id="sitemap-and-robots">Sitemap and robots</h2>
+<pre><code class="lang-csharp">builder.Services.AddHttpClient&lt;FluentCmsClient&gt;(http =&gt; { /* the host's address and a delivery key */ });
+builder.Services.AddOutputCache();
+builder.Services.AddFluentCmsRendering(rendering =&gt;
+{
+    rendering.Routes.Map(&quot;article&quot;, [&quot;slug&quot;], entry =&gt; $&quot;/{entry.Locale}/articles/{entry[&quot;slug&quot;]}&quot;).Sitemap = true;
+});
+
+var app = builder.Build();
+app.UseOutputCache();
+app.MapFluentCmsSitemap();
+app.MapFluentCmsRobots();
+</code></pre>
+<p><strong><code>MapFluentCmsSitemap</code></strong> maps <code>/sitemap.xml</code>, the published entries of the routed types whose <code>Sitemap</code> is <code>true</code>, in each locale of the site, read through the app's <code>FluentCmsClient</code>.</p>
+<ul>
+<li>Each URL has <code>lastmod</code> and, when the entry has another address in another locale, <code>xhtml:link</code> alternates with <code>x-default</code> for the default locale. An address that locales share is listed once.</li>
+<li>A row with a field of its route that is empty, or that was read from a fallback locale, is left out.</li>
+<li>A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.</li>
+<li>Past 50,000 URLs <code>/sitemap.xml</code> is a sitemap index of <code>/sitemap-1.xml</code>, <code>/sitemap-2.xml</code> and on.</li>
+<li>With an output cache (<code>AddOutputCache</code>), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged <code>sitemap</code> and with the name of each listed type, so that the app's webhook refreshes them with <code>EvictByTagAsync</code>. Without an output cache, every request reads them again.</li>
+<li><code>app.MapFluentCmsSitemap().CacheOutput(policy =&gt; policy.Expire(TimeSpan.FromHours(1)))</code> sets another duration.</li>
+<li>A very large site may still meet the rate limit of its key, 600 requests a minute by default (<a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits">rate limits</a>).</li>
+</ul>
+<p><strong><code>MapFluentCmsRobots</code></strong> maps <code>/robots.txt</code>, which names the sitemap when the app maps <code>MapFluentCmsSitemap</code> and disallows the preview path, <code>Preview:Path</code> below the request's <code>PathBase</code>. Outside the <code>Production</code> environment it disallows the whole site.</p>
+<ul>
+<li><code>FluentCms:Rendering:Robots:Lines</code> are written after the lines for every user agent, such as <code>Disallow: /search</code>.</li>
+<li><code>FluentCms:Rendering:Robots:IndexOutsideProduction</code> set to <code>true</code> writes the production file in every environment.</li>
+</ul>
+<h2 id="seo-head">SEO head</h2>
+<p><code>CmsHead</code> writes the head of a page from what the page gives it, mapped from its own fields. The app's root component needs <code>&lt;HeadOutlet /&gt;</code> in its <code>&lt;head&gt;</code>.</p>
+<pre><code class="lang-razor">&lt;CmsHead Title=&quot;@Article.Title&quot; Description=&quot;@Article.Seo?.MetaDescription&quot; Image=&quot;ImageAsset.From(Article.Hero)&quot;
+         Entry=&quot;Article&quot; Translations=&quot;translations&quot; OpenGraphType=&quot;article&quot; /&gt;
+
+&lt;CmsHead Title=&quot;Blog&quot; Path=&quot;@($&quot;/{Locale}/blog&quot;)&quot; Locale=&quot;@Locale&quot; /&gt;
+</code></pre>
+<ul>
+<li><strong>It writes</strong> the title, <code>description</code>, <code>robots</code>, the canonical link, <code>hreflang</code> alternates, <code>og:type</code> (<code>website</code> unless <code>OpenGraphType</code> says another), <code>og:title</code>, <code>og:description</code>, <code>og:url</code>, <code>og:locale</code> and its alternates (for a locale with a region only, such as <code>fr-CA</code> as <code>fr_CA</code>, since consumers such as Facebook ignore a bare <code>fr</code>), <code>og:image</code> with its size and alternative text, and <code>twitter:card</code>. What has no value is left out.</li>
+<li><strong>Title</strong> is followed by <code>FluentCms:Rendering:TitleSuffix</code>, such as <code>&quot; | Example&quot;</code>, in <code>&lt;title&gt;</code>; <code>og:title</code> has no suffix.</li>
+<li><strong>Canonical</strong> is <code>Origin</code> and the path the route of <code>Entry</code> gives, or <code>Path</code> where the page has no routed entry or wants another one. <code>Origin</code> has no path, so a site under a base path such as <code>/shop</code> includes it in the paths its routes give and in <code>Path</code>. An entry with an empty field of its route has none. The type is the <code>[ContentType]</code> of the entry's class, and it needs a route.</li>
+<li><strong>Alternates.</strong> <code>Translations</code> are the same entry read in the other locales of the site, which costs the page one read for each locale. They are written as the sitemap writes them: when the entry has more than one address, with <code>x-default</code> for the default locale. A translation whose route field was read from a fallback locale is left out, which the classes of <code>fluentcms generate csharp</code> tell by their <code>Fallbacks</code>.</li>
+<li><strong><code>Locale</code></strong> is the locale of the page where the entry does not say it: a page with no entry, or a type that is not localized, whose alternates are every locale of the site. A route field must be read for the alternates and the canonical URL, so keep it in the <code>Fields</code> of the read; a read with <code>Fields</code> still answers the entry's <code>locale</code>, by which the head tells the page's locale and matches each translation to its own. With several locales, an entry of a type that is not localized and no <code>Locale</code> has a canonical URL only when the route gives every locale the same path; otherwise neither it nor the alternates are written.</li>
+<li><strong><code>Image</code></strong> is drawn from its source nearest 1200 pixels wide.</li>
+<li><strong><code>NoIndex</code></strong> writes <code>&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;</code>, which a <a href="#draft-preview">draft preview</a> always has.</li>
+<li>Blazor keeps the head of one <code>HeadContent</code> of a page, so another on the same page takes the place of this one. Put head elements of every page in the root's <code>&lt;head&gt;</code>.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Rendering/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0009 Give plugins a key-value store with compare-and-set in cms_plugin_store | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0009 Give plugins a key-value store with compare-and-set in cms_plugin_store | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0009-plugin-store.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0009-give-plugins-a-key-value-store-with-compare-and-set-in-cms_plugin_store">0009 Give plugins a key-value store with compare-and-set in <code>cms_plugin_store</code></h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-26</p>
+<h2 id="context">Context</h2>
+<p><a href="https://github.com/fluentcms/FluentCMS/issues/3606">#3606</a>, found in <a href="https://github.com/fluentcms/FluentCMS/issues/3484">#3484</a> and <a href="https://github.com/fluentcms/FluentCMS/issues/3603">#3603</a>, asks for a place where a plugin keeps the state of a job, such as where a backfill stands, across the instances that share a database.</p>
+<p>What the code did before:</p>
+<ul>
+<li><strong>The media backfill</strong> (<code>media.dimensions.backfill</code>, <a href="https://github.com/fluentcms/FluentCMS/issues/3482">#3482</a>) kept its cursor in row 2 of <code>cms_media_signing_key</code>, the signing key's table and the only store of the plugin with a conditional update and no side effect. A start claimed the check by inserting that row, or by moving the time of a stale claim; each run moved the cursor on with an update conditional on the cursor it read.</li>
+<li><strong>What a plugin has.</strong> Its own tables through <code>PluginDbContext&lt;TPlugin&gt;</code>, in a migration stream of its own; its settings through <code>ISettings&lt;T&gt;</code>, which raise an event and write an activity row; and <code>IPluginState</code>, which says whether a plugin is enabled for a site. None of these is a small conditional store: a table of its own costs every plugin a model and three migration sets, and settings are for people.</li>
+<li><strong>The model.</strong> A table in core uses the repository's one model slot and, before 1.0.0, folds into the system stream's <code>Initial</code>; a database made by an earlier build is then refused with <code>FCMS1308</code> and recreated (<a href="../system-migrations.html">system migrations</a>).</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<ul>
+<li><strong>The interface.</strong> <code>IPluginStore&lt;TPlugin&gt;</code> in the namespace <code>FluentCMS.Plugins</code> of <code>FluentCMS.Sdk</code>, beside <code>IPluginState</code>, whose name is taken by the enabled state. A value reads as <code>PluginStoreValue(Key, Value, Version, UpdatedAt)</code>. The members are <code>GetAsync(key)</code>, <code>TryAddAsync(key, value)</code>, which adds only when the key has none, <code>TrySetAsync(key, value, version)</code>, which writes only at the version read, and <code>DeleteAsync(key, version?)</code>. A write that loses answers <code>null</code> or <code>false</code>, never an exception, since losing is the expected outcome for one of two instances; an argument outside the limits throws <code>ArgumentException</code> before any statement.</li>
+<li><strong>Scope.</strong> A plugin resolves the store of its own type from a scope, as it does <code>PluginDbContext&lt;TPlugin&gt;</code>. Core registers it as an open generic scoped service and finds the plugin's name in the registry by <code>typeof(TPlugin)</code>, so a type that is not a plugin of the host is refused when it is resolved. No member takes a plugin's name, so no member reaches another plugin's rows.</li>
+<li><strong>Limits.</strong> A key has 1 to 128 characters: lower case letters and digits, in groups joined by a single <code>.</code>, <code>-</code>, <code>_</code> or <code>:</code>. Lower case ASCII compares the same under every collation of the three providers. A value is text of at most 4,000 characters, which SQL Server keeps in the row, and holds no U+0000, which PostgreSQL cannot store in text and the other two would; a plugin that keeps a structure serializes it.</li>
+<li><strong>An exception leaves the outcome unknown.</strong> A call that throws for anything but its arguments or an open transaction, such as a lost connection, may have landed; the caller reads the key again before it decides.</li>
+<li><strong>The table.</strong> <code>cms_plugin_store (plugin, key, value, version, updated_at)</code> with the primary key (<code>plugin</code>, <code>key</code>): <code>plugin</code> and <code>key</code> are text of 32 and 128 characters, <code>value</code> of 4,000, <code>version</code> a 64-bit integer, and <code>updated_at</code> the time of the last write by the host's clock. It folds into the system <code>Initial</code> of the three providers.</li>
+<li><strong>The version is a token.</strong> A row that is added starts at a random positive version below 2^62, so that one more per write never overflows, and each write adds one. A version is compared for equality only and is not a count of writes. A row added again after a delete starts at a version unrelated to the earlier row's, so a writer that read the earlier row loses: with a version that started at 1 on every add, a writer that read 1, a delete and an add of the key at 1 again would let that writer overwrite the new value and tell both that they won. No tombstone or column is needed for it.</li>
+<li><strong>One statement per call.</strong> An add is one insert, and a key that has a value is told by the provider's unique violation. A write is one <code>UPDATE ... SET value, version = version + 1, updated_at WHERE plugin, key and version = @read</code>, and a delete one <code>DELETE</code> with the same filter when a version is given; one affected row is a win. Each provider makes the second of two such statements on one row see the first's result: SQLite has one writer, PostgreSQL checks the filter again on the row it locked, and SQL Server reads the latest committed row for an update even under <code>READ_COMMITTED_SNAPSHOT</code> (<a href="0005-sql-server-read-committed-snapshot.html">ADR 0005</a>). <code>updated_at</code> is never compared for equality; the version is what a write compares.</li>
+<li><strong>Outside the caller's transaction.</strong> Each call runs on a context of its own and commits on its own, so a call while the caller has a transaction open on a core or plugin context is refused with <code>InvalidOperationException</code>, as <code>ISettings.SetAsync</code> is: a rollback of the transaction would not take the write back, and the caller would believe it had.</li>
+<li><strong>Per instance.</strong> Values belong to the instance, not to a site, and nothing is cached: a value another instance wrote reads at once.</li>
+<li><strong>Who deletes.</strong> Only the plugin, through <code>DeleteAsync</code>. Core never does: a plugin that is no longer registered keeps its rows, which say nothing then, as its rows of <code>cms_plugin_site</code> do. Nothing of the store goes into a transfer package or an export.</li>
+<li><strong>The media backfill.</strong> Its cursor moves to the media plugin's value <code>media.dimensions.backfill</code>. A start claims the check by adding the value, or by writing a stale one again at its version, and the claim is the version it wrote; a run writes the next cursor at the version it read.</li>
+</ul>
+<h2 id="not-taken">Not taken</h2>
+<ul>
+<li><strong>A JSON column.</strong> PostgreSQL's <code>jsonb</code> gives back other text than was written, and a check of the JSON on every write costs for a value that is often not JSON, such as the cursor.</li>
+<li><strong>Bytes.</strong> Text covers what a job keeps, and reads in a query or a log; the providers' binary types also differ more than their text types.</li>
+<li><strong>A per-site scope.</strong> Deferred until a plugin needs one. It would need a site column with a foreign key that cascades, so that the deletion of a site takes its values, and a key that cannot be the primary key while the site is nullable. A plugin that needs it now names the site in the key and removes its values on <code>SiteDeletedEvent</code>.</li>
+<li><strong>Joining the caller's transaction.</strong> It would tie a call to a connection of the caller's context, which on SQLite is a second writer, and make the outcome of a compare-and-set depend on a commit that comes later.</li>
+<li><strong>A migration step for the media marker.</strong> A preview upgrades no database: one made by an earlier build lacks <code>cms_plugin_store</code> and is refused with <code>FCMS1308</code> before anything is applied, so no database that this build runs on can hold row 2. A step would also need a second migration in the media stream, which has only <code>Initial</code>.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>A plugin keeps the state of a job without a table of its own, and two instances that write it at once cannot both win.</li>
+<li>Every database made before this change is refused with <code>FCMS1308</code>, naming <code>cms_plugin_store</code>, and recreated. The token keys of <a href="0008-token-key-rotation.html">ADR 0008</a> already refuse every database of <code>1.0.0-preview.2</code>, so the next preview breaks no database that would otherwise start.</li>
+<li>On a recreated database the media check runs once more, over a library that is empty then.</li>
+<li>The media check changes in one case: when a start takes over a stale claim while a run of the old chain is still reading its batch, that run loses its write and enqueues nothing, and the new chain reads that batch again. Before, the two chains took turns on the row. Writing a width and height again is harmless.</li>
+<li><code>plugin_store</code> joins the system tables, so a content type may not take that name.</li>
+<li>The store is not a security boundary between plugins: code that names another plugin's type resolves that plugin's store, as it can resolve that plugin's <code>PluginDbContext&lt;TPlugin&gt;</code>. Plugins are compiled into the host and trusted as its code is.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0009-plugin-store.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

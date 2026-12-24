@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Review entries before they are published | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Review entries before they are published | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/workflows.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="review-entries-before-they-are-published">Review entries before they are published</h1>
+
+<p>The workflows plugin, <code>FluentCMS.Plugins.Workflows</code>, takes an entry through stages such as Draft, In review and Approved, and core publishes its draft only from the stage the workflow requires. This guide takes you from the smallest workflow to a review with several people and agents. It has a part for <a href="#define-a-workflow">.NET developers</a>, <a href="#run-it-administrators">administrators</a>, <a href="#review-an-entry-editors">editors</a> and <a href="#call-it-clients-and-agents">authors of clients and agents</a>. The <a href="src/plugins/FluentCMS.Plugins.Workflows/README.html">README of the plugin</a> is the reference for every rule, route, option and code, and <a href="decisions/0014-approval-workflows.html">decision record 0014</a> says why it is built so.</p>
+<h2 id="the-smallest-workflow">The smallest workflow</h2>
+<p>Add the package at the version of the host's FluentCMS packages:</p>
+<pre><code class="lang-bash">dotnet add package FluentCMS.Plugins.Workflows --version &lt;version&gt;
+</code></pre>
+<p>A content type:</p>
+<pre><code class="lang-csharp">using FluentCMS.Schema;
+
+[Collection(&quot;article&quot;)]
+public sealed class Article : ContentItem
+{
+    [Text, Required]
+    public string Title { get; set; } = &quot;&quot;;
+}
+</code></pre>
+<p>A host whose articles need the approval of a second person. It reads its database from the connection string <code>FluentCms</code>, such as <code>ConnectionStrings:FluentCms</code> set to <code>Data Source=fluentcms.db</code> in <code>appsettings.json</code>:</p>
+<pre><code class="lang-csharp">using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Schema;
+using FluentCMS.Data.Sqlite;
+using FluentCMS.Plugins.Workflows;
+using FluentCMS.Schema;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSingleton(services =&gt;
+    new SchemaBuilder(services.GetRequiredService&lt;IFieldTypeRegistry&gt;()).AddContentType&lt;Article&gt;().Build());
+builder.Services.AddFluentCms(cms =&gt;
+{
+    cms.UseSqlite(builder.Configuration.GetConnectionString(&quot;FluentCms&quot;));
+    cms.AddPlugin&lt;WorkflowsPlugin&gt;(workflows =&gt; workflows.Add(&quot;editorial&quot;, &quot;Editorial review&quot;, workflow =&gt; workflow
+        .Stage(&quot;draft&quot;, &quot;Draft&quot;)
+        .Stage(&quot;approved&quot;, &quot;Approved&quot;, stage =&gt; stage.RequiredForPublish())
+        .Transition(&quot;approve&quot;, &quot;draft&quot;, &quot;approved&quot;)
+        .ForTypes(&quot;article&quot;)));
+});
+
+await using var app = builder.Build();
+app.UseFluentCms();
+app.MapFluentCms();
+await app.RunAsync();
+</code></pre>
+<p>In a project of <code>dotnet new fluentcms</code>, the call to <code>AddPlugin</code> goes into <code>CmsSetup.Configure</code>, beside the plugins that are there. Such a project has what this host leaves out, the admin and the commands that make its users among them.</p>
+<p>The plugin has tables of its own. On SQLite the host creates them at start. On PostgreSQL and SQL Server <code>fluentcms migrate</code> does, unless <code>FluentCms:Database:MigrateOnStartup</code> is on. An editor who creates an article and publishes it is now refused (the answer also has a <code>traceId</code>):</p>
+<pre><code class="lang-json">{
+  &quot;type&quot;: &quot;urn:fluentcms:error:FCMS2413&quot;,
+  &quot;title&quot;: &quot;Publishing needs a review&quot;,
+  &quot;status&quot;: 409,
+  &quot;detail&quot;: &quot;The draft is at the stage 'Draft' of the workflow 'Editorial review', and is published from 'Approved'.&quot;,
+  &quot;code&quot;: &quot;FCMS2413&quot;,
+  &quot;errors&quot;: [{ &quot;path&quot;: &quot;&quot;, &quot;code&quot;: &quot;FCMS1820&quot;, &quot;message&quot;: &quot;The draft is at the stage 'Draft' of the workflow 'Editorial review', and is published from 'Approved'.&quot; }]
+}
+</code></pre>
+<p>Another editor approves it, in the admin or with <code>POST /api/management/v1/workflows/entries/article/{id}/transitions/approve</code> and the version they read, <code>{ &quot;expectedVersion&quot;: 1 }</code>, and then either of them publishes it. An approval publishes nothing by itself.</p>
+<h2 id="what-the-gate-stops">What the gate stops</h2>
+<p>Core asks the plugin before it publishes, so the rule holds on every way to publish: the admin, the Management API, GraphQL, MCP and <code>IContentService</code> in the code of the host.</p>
+<table>
+<thead>
+<tr>
+<th>Stopped until the draft is approved</th>
+<th>Not stopped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a publish, and each entry of a bulk publish</td>
+<td>unpublish, discard, restore of a version, trash and delete</td>
+</tr>
+<tr>
+<td>making or moving the schedule of a publish</td>
+<td>an import of a package, which keeps the states of its entries</td>
+</tr>
+<tr>
+<td>a scheduled publish, asked again at its time</td>
+<td>code that runs as the system, such as a seeder or a job of a plugin</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>What is published stays.</strong> Adding the plugin, or giving a type a workflow, unpublishes nothing and changes no read of the Delivery API. Every entry starts at the first stage, and its next publish needs the review.</li>
+<li><strong>A schedule made before the workflow fails at its time</strong>, with <code>FCMS2413</code>, unless its draft was approved by then. The entry stays as it was, and only the log of the host says so, with event 9412.</li>
+<li><strong>An approval is of one version of the draft.</strong> Any later save needs a new one (<a href="#stages-and-versions">Stages and versions</a>).</li>
+<li><strong>A publish of the system is recorded.</strong> It passes the closed gate, and the activity log has it as <code>content.publish_gate_bypassed</code>, as it has a bypass by a person.</li>
+<li><strong>A gate decides about the publish only.</strong> Who may read, edit or publish an entry is still decided by the permissions of a role. An approval gives nobody the permission to publish.</li>
+</ul>
+<p><a href="#limits">Limits</a> names the cases that a review does not cover.</p>
+<h2 id="define-a-workflow">Define a workflow</h2>
+<p>Most sites have a reviewer who is not the author, so a stage between the two others. It is also what fills the review queue, which leaves out an entry that never moved:</p>
+<pre><code class="lang-csharp">using FluentCMS.Plugins.Workflows;
+
+public static class Editorial
+{
+    public static void Define(WorkflowsPlugin workflows) =&gt; workflows
+        .Add(&quot;editorial&quot;, &quot;Editorial review&quot;, workflow =&gt; workflow
+            .Stage(&quot;draft&quot;, &quot;Draft&quot;)
+            .Stage(&quot;review&quot;, &quot;In review&quot;)
+            .Stage(&quot;approved&quot;, &quot;Approved&quot;, stage =&gt; stage.RequiredForPublish())
+            .Transition(&quot;submit&quot;, &quot;draft&quot;, &quot;review&quot;, transition =&gt; transition.ForAuthors().AllowAgents())
+            .Transition(&quot;approve&quot;, &quot;review&quot;, &quot;approved&quot;)
+            .Transition(&quot;reject&quot;, &quot;review&quot;, &quot;draft&quot;, transition =&gt; transition.CommentRequired())
+            .AgentDraftStage(&quot;review&quot;)
+            .ForTypes(&quot;article&quot;));
+}
+</code></pre>
+<p>Pass it with <code>cms.AddPlugin&lt;WorkflowsPlugin&gt;(Editorial.Define)</code>. A host may define several workflows, and a type uses one at most. A definition with a mistake, such as a transition from a stage that does not exist, stops the host at start with a code of <code>FCMS1800</code> to <code>FCMS1807</code> (<a href="src/plugins/FluentCMS.Plugins.Workflows/README.html#defining-a-workflow">the rules</a>).</p>
+<h3 id="stages-and-versions">Stages and versions</h3>
+<p>The first stage is where every entry starts. <code>RequiredForPublish()</code> marks the stage a draft is published from. A workflow without such a stage gates nothing: it only shows where an entry is.</p>
+<p>A stage is entered with one version of the draft. When the draft changes, the entry goes back to the first stage, or to the one <code>OnEdit</code> names, and its approval no longer counts. This holds at once, since the gate compares the versions itself. A publish does not change the draft, so the approved version may be published again.</p>
+<p>A type that is localized has a stage for each locale of an entry: French can be in review while English is published. A change of a field that the locales share changes the draft of each of them, so each needs a new review.</p>
+<h3 id="transitions-and-who-may-take-them">Transitions and who may take them</h3>
+<p>A transition is a step from one stage to another, and a permission of its own, <code>workflows.{workflow}.{transition}</code>:</p>
+<table>
+<thead>
+<tr>
+<th>In the definition</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing</td>
+<td><code>Editor</code> gets the permission by default</td>
+</tr>
+<tr>
+<td><code>ForAuthors()</code></td>
+<td><code>Author</code> gets it too</td>
+</tr>
+<tr>
+<td><code>CommentRequired()</code></td>
+<td>the step is refused without a comment</td>
+</tr>
+<tr>
+<td><code>FourEyes()</code>, <code>FourEyes(false)</code></td>
+<td>whether a second person has to take the step; it is on for a step into the required stage</td>
+</tr>
+<tr>
+<td><code>AllowAgents()</code></td>
+<td>an agent may take the step over MCP</td>
+</tr>
+</tbody>
+</table>
+<p>The defaults are given once, when the host first starts with the transition. After that the roles page of the admin decides. A role whose grants of the plugin were limited before gets no default.</p>
+<p>The permission is not enough alone: the caller also needs <code>content.{type}.update</code> on the entry to take it out of the first stage, and <code>content.{type}.read</code> from any other. An <code>Author</code> may update only their own entries, so an author submits only those.</p>
+<p>Two more permissions belong to each workflow: <code>workflows.{workflow}.assign</code>, for <code>Editor</code>, and <code>workflows.{workflow}.bypass</code>, to publish without the review, which no built-in role has but Super Admin, who holds every permission.</p>
+<h3 id="four-eyes">Four eyes</h3>
+<p>With four eyes, the person who wrote the version, or moved it into the stage it is at, does not take the step. Writing the same text again, or having a colleague save it unchanged, does not get around the rule, and an API key counts as the person who made it. Four eyes needs two people: on an instance with one user, turn it off with <code>FourEyes(false)</code>, or nothing is ever approved.</p>
+<h3 id="which-types-use-it">Which types use it</h3>
+<p><code>ForTypes</code> gives a type the workflow in every site. An administrator can change that for the instance or for a site in the settings, without a deployment (<a href="#turn-a-workflow-on">below</a>). Leave <code>ForTypes</code> out to define a workflow that no type uses until an administrator says so. The reference host does that with its workflow <code>editorial</code>.</p>
+<h3 id="change-a-workflow-later">Change a workflow later</h3>
+<ul>
+<li><strong>Rename a stage</strong> with its old name kept, <code>.Stage(&quot;review&quot;, &quot;In review&quot;, stage =&gt; stage.FormerNames(&quot;in-review&quot;))</code>, so that its entries stay at it. The entries of a stage that is gone start at the first one again.</li>
+<li><strong>Rename a transition</strong> and its permission is a new one: a grant of the old name does nothing any more, and the default roles are given the new one at the next start.</li>
+<li><strong>Take the workflow off a type</strong> and its entries are published without a review. Their history stays. Put back, every entry starts at the first stage.</li>
+</ul>
+<h2 id="read-and-move-entries-from-code">Read and move entries from code</h2>
+<p><code>IWorkflowService</code> is what the endpoints call too. It acts as the caller of the current operation, with every check above, so code that serves a request can use it directly:</p>
+<pre><code class="lang-csharp">using FluentCMS.Plugins.Workflows;
+
+public sealed class Reviews(IWorkflowService workflows)
+{
+    public async Task SendBackAsync(Guid id, string comment, CancellationToken cancellationToken)
+    {
+        var entry = await workflows.GetAsync(&quot;article&quot;, id, cancellationToken: cancellationToken);
+        if (entry.Transitions.Any(transition =&gt; transition.Name == &quot;reject&quot;))
+        {
+            await workflows.TransitionAsync(&quot;article&quot;, id, &quot;reject&quot;, new WorkflowTransitionRequest(entry.Version, comment), cancellationToken: cancellationToken);
+        }
+    }
+}
+</code></pre>
+<p><code>Transitions</code> holds the steps the caller may take now. The version goes with the step, so that nobody approves a text they did not read: a draft that changed since is refused with <code>FCMS1824</code>.</p>
+<p>Code without a caller, such as a background service, runs as the system, and names the site:</p>
+<pre><code class="lang-csharp">using FluentCMS.Content;
+using FluentCMS.Plugins.Workflows;
+using FluentCMS.Sites;
+
+public sealed class QueueReport(IWorkflowService workflows, IOperationContextAccessor operations, TimeProvider time)
+{
+    public async Task&lt;int&gt; WaitingAsync(SiteId site, CancellationToken cancellationToken)
+    {
+        using var system = SystemOperation.Begin(operations, time, Origin.Job, site);
+        var page = await workflows.QueueAsync(new WorkflowQueueQuery { Stage = &quot;review&quot;, PageSize = 100 }, cancellationToken);
+        return page.Items.Count;
+    }
+}
+</code></pre>
+<p>The system passes every permission and four eyes, so take steps as the system only where no person has to decide. <code>IWorkflowService</code> is a scoped service, as <code>IContentService</code> is.</p>
+<h3 id="events">Events</h3>
+<p>Each move raises <code>EntryStageChangedEvent</code>, and each assignment <code>EntryAssignedEvent</code>, both in <code>FluentCMS.Events</code> of the SDK. A handler in the host:</p>
+<pre><code class="lang-csharp">using FluentCMS.Events;
+
+public sealed class ApprovedHandler(ILogger&lt;ApprovedHandler&gt; logger) : IEventHandler&lt;EntryStageChangedEvent&gt;
+{
+    public ValueTask HandleAsync(EntryStageChangedEvent message, CancellationToken cancellationToken)
+    {
+        if (message.ToStage == &quot;approved&quot;)
+        {
+            logger.LogInformation(&quot;{Type} {EntryId} may be published at version {Version}.&quot;, message.Type, message.EntryId, message.Version);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}
+</code></pre>
+<p>Register it with <code>cms.Events.AddHandler&lt;EntryStageChangedEvent, ApprovedHandler&gt;()</code>. <code>Transition</code> is null where nobody took a step: the draft changed, an agent saved it, or its stage is gone. Neither event holds the comment.</p>
+<h3 id="test-a-workflow">Test a workflow</h3>
+<p><code>FluentCmsTestHost</code> of <a href="src/FluentCMS.Testing/README.html"><code>FluentCMS.Testing</code></a> runs a workflow on SQLite, with a user for each role:</p>
+<pre><code class="lang-csharp">using FluentCMS.Plugins.Workflows;
+using FluentCMS.Publishing;
+using FluentCMS.Testing;
+using Xunit;
+
+public sealed class EditorialTests
+{
+    [Fact]
+    public async Task AnArticleIsPublishedOnceItIsApproved()
+    {
+        await using var cms = new FluentCmsTestHost()
+            .WithContentTypes&lt;Article&gt;()
+            .Configure(host =&gt; host.AddPlugin&lt;WorkflowsPlugin&gt;(Editorial.Define));
+        var author = cms.As(await cms.CreateUserAsync(&quot;Author&quot;));
+        var editor = cms.As(await cms.CreateUserAsync(&quot;Editor&quot;));
+
+        var article = await author.Content&lt;Article&gt;().CreateAsync(new Article { Title = &quot;First post&quot; });
+
+        var refused = await Assert.ThrowsAsync&lt;PublishGateClosedException&gt;(() =&gt; editor.Content&lt;Article&gt;().PublishAsync(article.Id));
+        Assert.Equal(&quot;FCMS1820&quot;, refused.GateCode);
+
+        await TakeAsync(author, article.Id, &quot;submit&quot;);
+        await TakeAsync(editor, article.Id, &quot;approve&quot;);
+        await editor.Content&lt;Article&gt;().PublishAsync(article.Id);
+    }
+
+    private static Task&lt;EntryWorkflow&gt; TakeAsync(TestActor actor, Guid id, string transition) =&gt;
+        actor.RunAsync&lt;IWorkflowService, EntryWorkflow&gt;(async workflows =&gt;
+        {
+            var entry = await workflows.GetAsync(&quot;article&quot;, id);
+            return await workflows.TransitionAsync(&quot;article&quot;, id, transition, new WorkflowTransitionRequest(entry.Version));
+        });
+}
+</code></pre>
+<p>The clock of the test host stands still. Move it with <code>cms.Time.Advance</code> between two steps when a test reads the order of the history.</p>
+<h2 id="run-it-administrators">Run it (administrators)</h2>
+<h3 id="turn-a-workflow-on">Turn a workflow on</h3>
+<p>A developer writes the workflows of a host. The reference host has one, &quot;Editorial review&quot;, which no type uses until you turn it on. An author or an agent submits a draft, and an editor approves it or sends it back with a comment. A draft that an agent saves goes to In review by itself.</p>
+<ol>
+<li>Open Settings, then Workflows. It needs the permissions <code>settings.workflows.manage</code> and <code>schema.read</code>.</li>
+<li>Choose &quot;This site&quot;, or &quot;Instance defaults&quot; for every site that says nothing itself.</li>
+<li>Give a type its workflow under &quot;Workflow of each type&quot;, and save.</li>
+</ol>
+<p>A script does the same with <code>PUT /api/management/v1/settings/workflows</code> for the site, or <code>/settings/workflows/defaults</code> for the instance. It needs <code>If-Match</code> with the <code>ETag</code> that a <code>GET</code> of the same address answers:</p>
+<pre><code class="lang-http">PUT /api/management/v1/settings/workflows
+If-Match: &quot;0&quot;
+Content-Type: application/json
+
+{ &quot;types&quot;: { &quot;article&quot;: &quot;editorial&quot; } }
+</code></pre>
+<p>From then on the entries of that type start at the first stage, and their next publish needs the review. Look at the pending schedules of the type first. One whose draft is not approved by its time fails, and the admin does not tell: the entry is not published, and the log of the host has event 9412. &quot;No workflow&quot; turns the review off again.</p>
+<p>Until a type of the site uses a workflow, the review queue says that there is nothing to review, with a button to these settings for whoever may change them.</p>
+<p>Under the settings, the page shows each workflow of the host with its stages, its steps and the permission of each.</p>
+<p>A type whose settings name a workflow that the host no longer has cannot be published, by anybody but the system, until the setting is corrected (<code>FCMS1829</code>). Whether the host has the workflow is not checked when the setting is written over the API. The page says which type it is.</p>
+<h3 id="give-people-their-steps">Give people their steps</h3>
+<p>The steps are permissions of roles, on the roles page. By default an Editor may take every step and assign entries, and an Author may take the steps the workflow opens to authors. For a team where only some may approve, make a role with <code>workflows.editorial.approve</code>, and take that permission from Editor.</p>
+<p>A user who approves also needs to read the entries of the type, and a user who publishes needs the permission to publish. Give <code>workflows.editorial.bypass</code> to few: who holds it and may publish can publish without a review. Each bypass is a row of the activity log, <code>content.publish_gate_bypassed</code>, with the user, the version and the gate.</p>
+<h3 id="email">Email</h3>
+<p>An email goes to a user when an entry is assigned to them, and when an entry that is assigned to them, or that they submitted, is moved or sent back. An entry that waits with nobody assigned is told in the admin only.</p>
+<ul>
+<li>The host needs an email sender, such as SMTP (<a href="host-configuration.html#email">host configuration</a>). Without one nothing is sent, and the log has event 9335. In Development the log has each email instead.</li>
+<li>The link in an email comes from <code>FluentCms:PublicOrigin</code>, or from <code>FluentCms:Workflows:AdminUrl</code> where the admin has another address. Without either an email has no link.</li>
+<li>&quot;Email about reviews&quot; on the settings page turns email off for a site or the instance. A user turns their own off on the review queue.</li>
+</ul>
+<p>The options of the host are under <a href="host-configuration.html#workflows"><code>FluentCms:Workflows</code></a>. Notifications are kept for 90 days unless <code>NotificationRetention</code> says otherwise. The history of an entry is kept as long as the entry.</p>
+<h3 id="several-sites">Several sites</h3>
+<p>A site may use another workflow for a type, or none. The types that are global are shared by every site, so they take what the instance defaults say, and a step of their entries needs a role that is not limited to a site. The same holds for a bypass.</p>
+<h3 id="turn-the-plugin-off">Turn the plugin off</h3>
+<p>The plugin can be disabled for a site, on the plugins page. The gate, the review panel and the queue are then gone there, and everything is published without a review, the entries of global types included. Stages and history stay in the database. After the plugin is enabled again, an entry whose draft changed in the meantime needs a new review.</p>
+<h2 id="review-an-entry-editors">Review an entry (editors)</h2>
+<h3 id="the-review-panel">The review panel</h3>
+<p>An entry whose type has a workflow shows the panel &quot;Review&quot; beside its form: the stage it is at, what it waits for, the steps you may take, who it is assigned to and the review history.</p>
+<ol>
+<li>Write and save the entry. A step is taken on a saved version, so save or discard your changes first.</li>
+<li>Take the step, such as &quot;Submit…&quot;. A comment for the reviewer is optional, unless the step asks for one. You may assign the entry to up to 20 people who can take it further.</li>
+<li>A reviewer opens the entry, reads it, and approves it or sends it back with a comment.</li>
+<li>Once it is at the required stage, publish it or schedule it. Approving does not publish.</li>
+</ol>
+<ul>
+<li><strong>A saved change sends the entry back</strong>, to Draft in most workflows, and it needs a new review. The panel says so before you save. A save also ends a pending schedule of the publish. What is published stays as it is until the next publish.</li>
+<li><strong>&quot;needs a second person&quot;</strong> beside a step means that you wrote this version or moved it to this stage, so somebody else takes that step.</li>
+<li><strong>Another language</strong> of the entry has a review of its own.</li>
+</ul>
+<h3 id="publish-without-a-review">Publish without a review</h3>
+<p>While the draft is not approved, the form says &quot;This draft cannot be published yet&quot; and Publish is disabled. If you may skip the review, &quot;Publish without review&quot; is beside that message. It asks for a confirmation, and the activity log records that you skipped the review. In the admin a schedule cannot skip the review.</p>
+<h3 id="the-review-queue">The review queue</h3>
+<p>&quot;Review queue&quot; in the sidebar lists the entries that wait for a step you may take, those that wait longest first, with filters for the person, stage, type and locale. &quot;Notifications&quot; beside it lists what was assigned to you, moved or sent back, and what waits for anybody who may take it further. &quot;Send me these by email too&quot; is on the same tab. &quot;My reviews&quot; on the home page shows the entries assigned to you.</p>
+<p>The queue and the notifications are read when you open the page or come back to its window. They do not refresh while you look at them. An entry that was never submitted or assigned is not in the queue.</p>
+<h2 id="call-it-clients-and-agents">Call it (clients and agents)</h2>
+<h3 id="over-http">Over HTTP</h3>
+<p>A client that publishes meets the gate as any other caller. It can look before it tries: the Management read of one draft has <code>publishGate</code>, which says whether the draft may be published now, why not, and whether the caller may bypass.</p>
+<pre><code class="lang-http">GET /api/management/v1/content/article/{id}
+</code></pre>
+<pre><code class="lang-json">{
+  &quot;id&quot;: &quot;01a2a219-8448-7e95-9e3e-52f5471be0e8&quot;,
+  &quot;version&quot;: 1,
+  &quot;title&quot;: &quot;First post&quot;,
+  &quot;publishGate&quot;: {
+    &quot;open&quot;: false,
+    &quot;code&quot;: &quot;FCMS1820&quot;,
+    &quot;message&quot;: &quot;The draft is at the stage 'Draft' of the workflow 'Editorial review', and is published from 'Approved'.&quot;,
+    &quot;canBypass&quot;: false
+  }
+}
+</code></pre>
+<p>(Some fields are left out here.) A list does not have it, nor does a read of the published version, of every locale, or with <code>fields</code>.</p>
+<p>The stage and the steps are the plugin's own endpoints, under <code>/api/management/v1/workflows</code>:</p>
+<pre><code class="lang-http">POST /api/management/v1/workflows/entries/article/{id}/transitions/submit
+Content-Type: application/json
+
+{ &quot;expectedVersion&quot;: 1, &quot;comment&quot;: &quot;Ready for a look.&quot; }
+</code></pre>
+<p>The answer has the new stage, the transitions the caller may take now, the assignees, the history and the gate. Read the entry with <code>GET .../entries/article/{id}</code>, and what waits for the caller with <code>GET .../queue</code>. The README lists <a href="src/plugins/FluentCMS.Plugins.Workflows/README.html#management-api">every endpoint</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FCMS2413</code></td>
+<td>409</td>
+<td>the publish needs a review; <code>errors</code> has the code of the gate</td>
+</tr>
+<tr>
+<td><code>FCMS1823</code>, <code>FCMS1824</code></td>
+<td>409</td>
+<td>the entry or its draft moved; read it again, and decide again</td>
+</tr>
+<tr>
+<td><code>FCMS1828</code></td>
+<td>409</td>
+<td>others kept moving the entry; send the same request again</td>
+</tr>
+<tr>
+<td><code>FCMS1825</code></td>
+<td>422</td>
+<td>the step needs a comment</td>
+</tr>
+<tr>
+<td><code>FCMS1827</code></td>
+<td>403</td>
+<td>somebody else has to take the step</td>
+</tr>
+</tbody>
+</table>
+<p>To publish past the gate, a caller who may do so asks for it: <code>bypassGate=true</code> in the query of a publish, or <code>&quot;bypassGate&quot;: true</code> in the body of a schedule or a bulk publish. A scheduled bypass is checked again at its time, with the permissions the scheduler has then.</p>
+<p>The <a href="src/FluentCMS.Client/README.html">C# client</a> and the <a href="clients/typescript/README.html">TypeScript client</a> read <code>publishGate</code> with <code>GetDraftAsync</code> and <code>getDraft</code>, and publish with <code>bypassGate</code>. They have no calls for the stages and steps, which are plain requests as above.</p>
+<h3 id="webhooks">Webhooks</h3>
+<p>The <a href="src/plugins/FluentCMS.Plugins.Webhooks/README.html#the-body">webhooks plugin</a> delivers a move as <code>content.stage_changed</code> and an assignment as <code>content.assigned</code>. Neither holds the comment or an email address, and neither says that something was published: that is still <code>content.published</code>.</p>
+<h3 id="agents">Agents</h3>
+<p>An agent on the <a href="src/plugins/FluentCMS.Plugins.Mcp/README.html">MCP plugin</a> drafts as before, and its <code>publish</code> tool is refused as a person's publish is, with no way to bypass. The plugin adds two tools:</p>
+<ul>
+<li><code>workflow_state</code> reads where an entry is, what may be done next, and the comments of the reviewers.</li>
+<li><code>workflow_transition</code> takes a step that the workflow opens with <code>AllowAgents()</code>, for the user or key the agent signed in as, and only one. No step into the required stage can be opened to agents, so an agent never approves over MCP.</li>
+</ul>
+<p>Both work with <code>expectedVersion</code>, as the endpoint does. On <code>FCMS1822</code>, <code>FCMS1823</code> or <code>FCMS1824</code> an agent calls <code>workflow_state</code> again.</p>
+<p>With <code>AgentDraftStage(&quot;review&quot;)</code>, a draft that an agent saves goes to that stage by itself, and those who may take it further are notified. The history shows the client the agent used. It does not show the prompt, which the host never receives. An agent that submits a draft itself, such as one a person saved, tells the reviewers something with the <code>comment</code> of <code>workflow_transition</code>; the move into this stage by itself has no comment. The person whose agent wrote the draft cannot approve it, since the agent counts as that person.</p>
+<p><code>FluentCms:Mcp:ExposedTypes</code> limits the content tools of the MCP plugin, not these two: they reach every type with a workflow that the caller may read.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>A global type and a site without the plugin.</strong> An entry of a global type can be published from every site. In a site where the plugin is disabled no gate is asked, so whoever may publish it there needs no review. Keep the plugin enabled in every site when a global type has a workflow.</li>
+<li><strong>An agent with a key of its own on the Management API</strong> is a caller like any other there. <code>AllowAgents()</code> and <code>AgentDraftStage</code> are about MCP. Four eyes still counts the key as the person who made it.</li>
+<li><strong><code>OnEdit</code> on a stage of the review.</strong> With <code>OnEdit(&quot;review&quot;)</code>, a save of an entry in review keeps it there and starts no new round. Whoever submitted the version before may then approve the text that somebody else saved over it. Leave <code>OnEdit</code> at the first stage where that matters.</li>
+<li><strong>Stages are not in transfer packages.</strong> An imported entry keeps the states of its package and starts at the first stage. One exception: an entry that was purged while the plugin was disabled leaves its rows behind, and an import that creates it again under the same id finds them. It has its old stage back if the version of the draft is the same too.</li>
+<li><strong>A crash right after a move can lose its event.</strong> The move, its history and its notifications are written together. The event follows the commit, so a host that stops in between can leave no row in the activity log, no webhook and no email for that move.</li>
+<li><strong>SQLite takes one writer at a time.</strong> Reading the stage of an entry at the first stage asks for the write lock for a moment, to find out whether the caller may update the entry, unless their role may update every entry of the type. On a busy SQLite database such a read can be told to try again (<code>FCMS2411</code>, 503).</li>
+<li><strong>Former workflows.</strong> A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as <code>review</code>.</li>
+<li><strong>What it does not have.</strong> Approval by a group, an external check, a stage that waits for a time, due dates and roles as assignees are not in this version. Other kinds of tasks come later (row 6.13 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/06-publishing-workflow-versioning.md">specification</a>).</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/workflows.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

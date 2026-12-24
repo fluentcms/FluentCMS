@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class AdminConfiguration | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class AdminConfiguration | FluentCMS ">
+      
+      <meta name="description" content="The runtime configuration of the admin, read from config.json at start and validated before anything else runs. It is registered as a singleton only when the file is valid, so a component or service that takes it never sees an invalid one.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Admin.Configuration.AdminConfiguration">
+
+
+
+  <h1 id="FluentCMS_Admin_Configuration_AdminConfiguration" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration" class="text-break">
+    <span dir="auto">Class AdminConfiguration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Admin.html">Admin</a>.<a class="xref" href="FluentCMS.Admin.Configuration.html">Configuration</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Admin.Abstractions.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>The runtime configuration of the admin, read from <code>config.json</code> at start and validated before anything else runs. It is
+registered as a singleton only when the file is valid, so a component or service that takes it never sees an invalid one.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record AdminConfiguration : IEquatable&lt;AdminConfiguration&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">AdminConfiguration</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Admin.Configuration.AdminConfiguration.html">AdminConfiguration</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration__ctor_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration__ctor" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.#ctor">
+    <span dir="auto">AdminConfiguration()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AdminConfiguration()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_ApiBaseUrl_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.ApiBaseUrl*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_ApiBaseUrl" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.ApiBaseUrl">
+    <span dir="auto">ApiBaseUrl</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The origin and path base of the API host, such as <code>https://cms.example.com/</code> or <code>https://example.com/cms/</code>. Read
+from <code>config.json</code>, it always ends with a slash, so that a relative address resolves under the path base.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public required Uri ApiBaseUrl { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><span class="xref">Uri</span></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_Authority_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Authority*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_Authority" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Authority">
+    <span dir="auto">Authority</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The issuer of the authorization server, as <code>config.json</code> wrote it, without a slash added, since the issuer of the
+discovery document is compared as an exact string with <span class="xref">System.Uri.OriginalString</span>. When not set, it is
+<code>apiBaseUrl</code> as the file wrote it; a record built in code without it falls back to <a class="xref" href="FluentCMS.Admin.Configuration.AdminConfiguration.html#FluentCMS_Admin_Configuration_AdminConfiguration_ApiBaseUrl">ApiBaseUrl</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Uri Authority { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><span class="xref">Uri</span></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_Branding_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Branding*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_Branding" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Branding">
+    <span dir="auto">Branding</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The name, logo, favicon and accent color of the admin.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AdminBranding Branding { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Configuration.AdminBranding.html">AdminBranding</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_ClientId_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.ClientId*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_ClientId" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.ClientId">
+    <span dir="auto">ClientId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The OAuth client id of the admin; <code>fluentcms-admin</code> when not set.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string ClientId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_Cultures_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Cultures*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_Cultures" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Cultures">
+    <span dir="auto">Cultures</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The interface cultures offered, and the default one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AdminCultures Cultures { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Configuration.AdminCultures.html">AdminCultures</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_PreviewEnabled_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.PreviewEnabled*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_PreviewEnabled" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.PreviewEnabled">
+    <span dir="auto">PreviewEnabled</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether preview is on, which it is when at least one origin is configured.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool PreviewEnabled { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_PreviewOrigins_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.PreviewOrigins*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_PreviewOrigins" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.PreviewOrigins">
+    <span dir="auto">PreviewOrigins</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The origins the preview frame may load, each as <code>scheme://host[:port]</code> without a trailing slash. Empty when not set,
+which turns preview off.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;string&gt; PreviewOrigins { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_Scopes_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Scopes*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_Scopes" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Scopes">
+    <span dir="auto">Scopes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The scopes asked at sign-in; <code>openid profile email offline_access management</code> when not set.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;string&gt; Scopes { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_Equals_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_Equals_FluentCMS_Admin_Configuration_AdminConfiguration_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Equals(FluentCMS.Admin.Configuration.AdminConfiguration)">
+    <span dir="auto">Equals(AdminConfiguration?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(AdminConfiguration? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Admin.Configuration.AdminConfiguration.html">AdminConfiguration</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_Equals_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_Equals_System_Object_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_GetHashCode_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.GetHashCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_GetHashCode" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_ToString_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.ToString*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_ToString" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_op_Equality_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.op_Equality*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_op_Equality_FluentCMS_Admin_Configuration_AdminConfiguration_FluentCMS_Admin_Configuration_AdminConfiguration_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.op_Equality(FluentCMS.Admin.Configuration.AdminConfiguration,FluentCMS.Admin.Configuration.AdminConfiguration)">
+    <span dir="auto">operator ==(AdminConfiguration?, AdminConfiguration?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(AdminConfiguration? left, AdminConfiguration? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Admin.Configuration.AdminConfiguration.html">AdminConfiguration</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Admin.Configuration.AdminConfiguration.html">AdminConfiguration</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Configuration_AdminConfiguration_op_Inequality_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.op_Inequality*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Configuration_AdminConfiguration_op_Inequality_FluentCMS_Admin_Configuration_AdminConfiguration_FluentCMS_Admin_Configuration_AdminConfiguration_" data-uid="FluentCMS.Admin.Configuration.AdminConfiguration.op_Inequality(FluentCMS.Admin.Configuration.AdminConfiguration,FluentCMS.Admin.Configuration.AdminConfiguration)">
+    <span dir="auto">operator !=(AdminConfiguration?, AdminConfiguration?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(AdminConfiguration? left, AdminConfiguration? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Admin.Configuration.AdminConfiguration.html">AdminConfiguration</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Admin.Configuration.AdminConfiguration.html">AdminConfiguration</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Configuration/AdminConfiguration.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

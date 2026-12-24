@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0008 Rotate the token keys through dated states in cms_signing_key, with validation-only certificates and a separate revocation | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0008 Rotate the token keys through dated states in cms_signing_key, with validation-only certificates and a separate revocation | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0008-token-key-rotation.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0008-rotate-the-token-keys-through-dated-states-in-cms_signing_key-with-validation-only-certificates-and-a-separate-revocation">0008 Rotate the token keys through dated states in <code>cms_signing_key</code>, with validation-only certificates and a separate revocation</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-24</p>
+<h2 id="context">Context</h2>
+<p><a href="https://github.com/fluentcms/FluentCMS/issues/3313">#3313</a> asks that the keys of the authorization server (spec 4.7) can be replaced without signing everyone out, on a schedule and on demand, and for this record before any code.</p>
+<p>What the code does today:</p>
+<ul>
+<li><strong>Signing has two modes.</strong> With <code>FluentCms:Security:SigningCertificate</code> set, <code>ServerCredentials</code> hands OpenIddict that one certificate. Without it, it hands over the RSA 2048 keys of <code>cms_signing_key</code> with <code>use = sig</code>, of which there is one: <code>SigningKeyStore</code> inserts a key only when a use has none, under a fixed id. Outside Development the generated key needs <code>AllowGeneratedSigningKey</code> (<code>FCMS1102</code>).</li>
+<li><strong>Encryption has one.</strong> The 256-bit key with <code>use = enc</code> is always generated and kept in the same table, in both modes. It wraps (<code>A256KW</code>, content <code>A256CBC-HS512</code>) authorization codes and refresh tokens, which only the server reads. Access tokens are not encrypted (<code>DisableAccessTokenEncryption</code>) and identity tokens never are.</li>
+<li><strong>What a key signs.</strong> Access tokens (<code>AccessTokenLifetime</code>, an hour), identity tokens (20 minutes), codes (5 minutes) and refresh tokens (<code>RefreshTokenLifetime</code>, 14 days, at most 365; a used one is taken again for 30 seconds). All are self-contained JWTs: reference tokens are not turned on. <code>PreviewTokenIssuer</code> signs preview tokens with the same key and stores nothing (<code>FluentCms:PreviewTokens:MaximumLifetime</code>, at most a day), and the logout endpoint checks the signature of an <code>id_token_hint</code> whatever its age.</li>
+<li><strong>Who validates.</strong> Only the host itself: OpenIddict's validation on the local server, which is the bearer scheme of the FluentCMS APIs and of <code>/mcp</code>, then <code>PreviewTokenIssuer</code> and the hint check. All three take the keys from <code>OpenIddictServerOptions</code>. Nothing in the repository reads <code>/.well-known/jwks</code>; it is there for a client that checks an identity token, which the admin does not (<a href="0007-admin-sign-in-flow.html">ADR 0007</a>), and for a resource server or gateway of the host's own, which FluentCMS neither ships nor documents.</li>
+<li><strong>Read once.</strong> The options are built on the first request and never again, so an instance sees a row that a command or another instance adds only when it restarts.</li>
+<li><strong>At rest.</strong> The columns are <code>id</code>, <code>use</code>, <code>algorithm</code>, <code>protected_key</code> and <code>created_at</code>. <code>protected_key</code> is the material under Data Protection (purpose <code>FluentCMS.SigningKeys</code>), bound to the ring key that protected it.</li>
+</ul>
+<p>What OpenIddict 7.8.0 does, read in its source at that tag:</p>
+<ul>
+<li>It takes several credentials &quot;to support key rollover&quot;. It signs with the first signing credential and encrypts with the first encryption credential, validates and decrypts with all of them, and lists every asymmetric signing credential in the key set and no encryption key.</li>
+<li>It sorts both lists when the options are built: certificates first, the one that expires last ahead, one not yet valid behind. Two keys that are not certificates compare as equal, and <code>List&lt;T&gt;.Sort</code> does not keep the order of equal items. So with two generated keys OpenIddict does not say which signs, and with two certificates it is the one that expires last, which need not be the one the operator means.</li>
+<li>It refuses to build the options when every signing credential is a certificate outside its validity period.</li>
+<li>The server and the validation each take <code>IOptionsMonitor&lt;T&gt;.CurrentValue</code> per request, and the validation copies the server's keys when its own options are built.</li>
+<li>The entry checks of the validation (<code>EnableTokenEntryValidation</code>, <code>EnableAuthorizationEntryValidation</code>) run for a token that names an entry. A token signed with a stolen key that names none passes them, so revoking entries does not stop a forged token; only refusing the key does.</li>
+</ul>
+<p>What constrains the design:</p>
+<ul>
+<li><strong>Instances.</strong> They share the database and nothing else: no signal reaches a running instance, a command runs in a process of its own, and each instance sees another's change of sites or settings within 30 seconds by reading again (4.15).</li>
+<li><strong>The model.</strong> A change of <code>cms_signing_key</code> uses the repository's one model slot and folds into <code>Initial</code>; a database made by an earlier build of the baseline is then refused with <code>FCMS1308</code> and recreated (<a href="../system-migrations.html">system migrations</a>).</li>
+<li><strong>The key ring.</strong> Its certificate is replaced with previous certificates that only read (<a href="https://github.com/fluentcms/FluentCMS/issues/3435">#3435</a>), and <a href="https://github.com/fluentcms/FluentCMS/issues/3584">#3584</a> notes that a row of <code>cms_signing_key</code> stays under the ring key that protected it.</li>
+<li><strong>The key set over HTTP.</strong> The well-known group takes the security headers, whose default for an answer outside Delivery is <code>Cache-Control: no-store</code>.</li>
+</ul>
+<p>Options considered for where a key's state lives:</p>
+<ul>
+<li><strong>A. Worked out from <code>created_at</code> and the options (not taken).</strong> A key signs once it is <code>PublishLead</code> old and is deleted an overlap after its successor signs. No model change. But what signs then depends on options that can differ between instances during a rolling deploy and change later, an emergency can only delete rows, a key that a certificate replaced has no date to retire at, and the dates an operator sees are a computation and not a record.</li>
+<li><strong>B. Dates on the row (taken).</strong> Each key carries when it starts to sign and when it stops being accepted, written once by whoever made its successor. Every instance works out the same state from the same rows and its clock.</li>
+<li><strong>C. Tokens under Data Protection</strong> (<code>OpenIddict.Server.DataProtection</code>), so that the ring's own rotation covers codes and refresh tokens. A new package and a second token format, not tried here; access, identity and preview tokens stay signed JWTs, so the signing key needs a rotation anyway.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>Option B is adopted, for the signing and the encryption key alike:</p>
+<ul>
+<li><strong>States.</strong> A key is upcoming from <code>created_at</code> until <code>active_from</code>, active while it is the key of its use with the highest <code>sequence</code> whose <code>active_from</code> has passed and that has not retired, retiring once a later key is active, and retired from <code>retired_at</code>. An upcoming, active or retiring key is accepted, and a signing key in any of the three is listed in the key set; only the active key signs or encrypts. Because OpenIddict's order does not say which that is, FluentCMS puts the active credential first after OpenIddict has sorted, and a test holds it to that. Rejected: relying on the sort, and a status column, which an instance would have to be told about when it changes.</li>
+<li><strong>Published before it signs.</strong> <code>active_from</code> is <code>created_at</code> plus <code>PublishLead</code>, a day by default and at least 10 minutes. The lower bound is what the instances need: each has read the row before any of them signs with it. The rest of the day is for validators outside the host, whose caches FluentCMS does not control. The encryption key is not published, and keeps the same lead so that there is one rule.</li>
+<li><strong>Overlap.</strong> When a successor is made, its predecessor gets <code>retired_at</code>: the successor's <code>active_from</code>, plus the longest lifetime of anything the key signed or encrypted (the largest token lifetime of <code>OpenIddictServerOptions</code> and <code>PreviewTokens:MaximumLifetime</code>), plus the 30 seconds of reuse leeway and 5 minutes for clocks. By default that is 14 days and under 6 minutes. A token is verified by its signature before its entry is read, so the entries in the database change nothing here; turning reference tokens on would need this looked at again. The job only ever moves <code>retired_at</code> later, when a lifetime was raised meanwhile. Rejected: a fixed overlap, which a host with a longer <code>RefreshTokenLifetime</code> would outlive.</li>
+<li><strong>Removal.</strong> The job deletes a row at its first run after <code>retired_at</code>, material included. No row is kept for the record; the log is the record.</li>
+<li><strong>Generated keys.</strong> When routine rotation is on, a recurring job, <code>oidc.keys</code> (daily, attempt timeout 5 minutes, scheduled a minute after the start as <code>oidc.prune</code> is), makes a successor when the active key of a use is <code>Interval</code> minus <code>PublishLead</code> old and none is upcoming, sets the dates above and deletes what has retired. A run writes a few rows, so it is not resumable, and a run that is missed only makes a rotation late. Routine rotation is off by default and a host turns it on with <code>KeyRotation:Enabled</code>. <code>fluentcms keys rotate [--use sig|enc]</code> makes the successor now, with the same lead, for both uses when <code>--use</code> is left out; it does nothing when one is upcoming, and refuses <code>sig</code> while a certificate signs. <code>fluentcms keys list</code> shows id, use, algorithm, state and dates, and the configured certificates by thumbprint and validity. The <code>keys</code> commands run in the host only, as <code>settings reprotect</code> does.</li>
+<li><strong>Configured certificates.</strong> <code>SigningCertificate</code> signs. A new list, <code>FluentCms:Security:PreviousSigningCertificates</code> (<code>Path</code> and <code>Password</code> per entry, as <code>FluentCms:DataProtection:PreviousCertificates</code>), is accepted and listed in the key set and never signs. It holds the previous certificate for the overlap, and the next one for the lead before it becomes the signing certificate. An entry that cannot be loaded stops the host with <code>FCMS3022</code>, and so does a <code>SigningCertificate</code> outside its validity period, since FluentCMS and no longer OpenIddict's sort decides that it signs. Outside Development the startup report lists <code>signing-validation-certificates</code> with their thumbprints while any is set. Rejected: one <code>Secondary</code> certificate, which cannot hold the previous and the next one at the same time.</li>
+<li><strong>Moving between the modes.</strong> With a certificate configured, the generated signing keys still in the table stay accepted until they retire: the job gives each one without a <code>retired_at</code> the overlap from its run. Going back, the certificate that signed is listed under <code>PreviousSigningCertificates</code> for the overlap, and the newest generated key that has not retired signs, or a new one.</li>
+<li><strong>Encryption keys.</strong> They follow the same states, job and command in both modes, since the key is generated in both. Nothing is encrypted for longer than a refresh token lives, so the same overlap holds. Rejected: an encryption certificate, a second configured secret for a key nobody outside the host reads.</li>
+<li><strong>How instances learn.</strong> Each instance reads the rows every 30 seconds, as it does sites and settings, and rebuilds the OpenIddict options when the set changed or a date has passed. An instance that cannot read keeps the set it has and still moves keys between states by its clock. Routine rotation therefore never has an instance sign with a key another does not hold, since <code>PublishLead</code> is far above 30 seconds. Rejected: reading on an unknown <code>kid</code>, which lets an unauthenticated caller cause database reads, and a signal, which the host does not have.</li>
+<li><strong>Storage.</strong> <code>cms_signing_key</code> gets <code>sequence</code> (int), <code>active_from</code> and <code>retired_at</code> (nullable), and a unique index on <code>use</code> and <code>sequence</code>. This is the one model change: it uses the model slot and folds into <code>Initial</code>. Whoever makes a key inserts the next <code>sequence</code>; of two that try at once, the index lets one in and the other reads the winner's, as the fixed ids do for the first key today. The ids become random, so a <code>kid</code> is never used for two keys. Rejected: <code>IDistributedLock</code>, which is asynchronous only while the keys are read as the options are built, and which lets two in when it is lost.</li>
+<li><strong>Protection at rest.</strong> Unchanged: a new key is protected under the ring's default key of that moment. A row the ring cannot read is skipped with an error that names its id, and is never replaced silently; when it is the active key the server issues nothing until the operator restores the ring or revokes. For #3584, rotation is the answer for this table, and #3584 leaves <code>cms_signing_key</code> to it without protecting those rows again in place: once <code>keys rotate</code> has run after the ring's new default key exists, no row is under an older ring key after <code>PublishLead</code> plus the overlap, and the previous ring certificate is no longer needed for it.</li>
+<li><strong>Revocation, when a key is suspected.</strong> <code>fluentcms keys revoke [--use sig|enc] --force</code> is a separate command, because it does the opposite of a rotation. It sets <code>retired_at</code> to now on every stored key of the use, upcoming ones included, without reading them; makes a new key that is active at once, with no lead; and revokes every valid token and every ad-hoc authorization of every user and client, leaving consents. Without <code>--force</code> it changes nothing and says what it would end; <code>restore</code> asks for the same flag before it replaces what the host has. Every access token, refresh token, code, logout hint and preview token is refused from then on: at once on an instance that restarts, within 30 seconds on one that does not. For those 30 seconds an instance that has not read still accepts the old key and refuses the tokens of the new one, which is the only time an instance signs with a key another does not hold. A revocation writes one activity row for the instance, and not <code>user.sessions_ended</code> or <code>member.sessions_ended</code> for every user it ends. Revoking the entries makes the instances that have not read yet refuse the tokens the server did issue, and keeps the session lists true. It does not stop a forged token, which is why the key is retired and not only the entries revoked. A suspected certificate is replaced without listing it under <code>PreviousSigningCertificates</code>, every instance restarted, and the command run for the entries and the encryption key. Rejected: an endpoint of the Management API, whose caller would authenticate with a token of the key in doubt.</li>
+<li><strong>What the key set promises.</strong> It lists every key that may have signed a token that has not expired, and a new key for <code>PublishLead</code> before it signs, except after <code>keys revoke</code>. It keeps <code>Cache-Control: no-store</code>, so that a cache that honours it holds no revoked key. A validator outside the host reads the set again at least once per <code>PublishLead</code> and on a <code>kid</code> it does not know, accepts every listed key, and pins none. Rejected: a <code>max-age</code>, which is how long a gateway would go on accepting a revoked key.</li>
+<li><strong>Options and messages.</strong> <code>FluentCms:Security:KeyRotation</code> has <code>Enabled</code> (false: a host turns routine rotation on; the values below apply when it does), <code>Interval</code> (<code>90.00:00:00</code>, more than <code>PublishLead</code>), <code>PublishLead</code> (<code>1.00:00:00</code>) and <code>Overlap</code> (unset, which is the derived one; a shorter one stops the host). The 30 seconds are fixed. The startup report also lists <code>signing-key-rotation-off</code> outside Development when a generated key signs with <code>Enabled</code> off. New events of <code>OidcLog</code> say that a key was made, signs, retired, was removed or could not be read, and that keys were revoked, each with the key's id, use and dates and never its material or <code>protected_key</code>.</li>
+</ul>
+<h2 id="scenarios">Scenarios</h2>
+<table>
+<thead>
+<tr>
+<th>What the operator wants</th>
+<th>What the operator does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Routine, generated keys</td>
+<td>Turn on <code>KeyRotation:Enabled</code>; then nothing more: the job rotates every 90 days. <code>fluentcms keys rotate</code> does it now.</td>
+</tr>
+<tr>
+<td>Replace the certificate, one instance</td>
+<td>Set the new one as <code>SigningCertificate</code> and the old one under <code>PreviousSigningCertificates</code>, restart, and remove the old one after the overlap.</td>
+</tr>
+<tr>
+<td>Replace the certificate, several instances or validators outside</td>
+<td>First list the new one under <code>PreviousSigningCertificates</code> on every instance and wait <code>PublishLead</code>; then swap the two as above. Without the first step, an instance not yet restarted refuses the tokens of one that is.</td>
+</tr>
+<tr>
+<td>A generated key is suspected</td>
+<td><code>fluentcms keys revoke --force</code>, then restart every instance. If the database or the ring is what leaked, follow <a href="../host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a> first; the command also works on rows the ring can no longer read.</td>
+</tr>
+<tr>
+<td>The certificate is suspected</td>
+<td>Replace it with no validation entry for it, restart every instance, then <code>fluentcms keys revoke --force</code>.</td>
+</tr>
+<tr>
+<td>Retire the previous key ring certificate</td>
+<td>After the ring's new default key exists, <code>fluentcms keys rotate</code>, then wait until <code>keys list</code> shows no older key, which is <code>PublishLead</code>, the overlap and the job's next run.</td>
+</tr>
+</tbody>
+</table>
+<p>How the acceptance of #3313 is met:</p>
+<table>
+<thead>
+<tr>
+<th>Acceptance</th>
+<th>Part of the decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ADR accepted</td>
+<td>This record, accepted on 24 November 2026.</td>
+</tr>
+<tr>
+<td>A token issued before a rotation validates until it expires</td>
+<td>Overlap: the retiring key, or the previous certificate, is accepted for the longest lifetime after its successor signs.</td>
+</tr>
+<tr>
+<td>A retired key is removed after the overlap</td>
+<td>Removal: the job deletes the row. A validation certificate is removed by the operator, and the startup report lists it until then.</td>
+</tr>
+<tr>
+<td>Replacing the configured certificate with the previous one set as secondary signs nobody out</td>
+<td>Configured certificates: <code>PreviousSigningCertificates</code> is accepted and never signs, whatever the two certificates' expiry dates.</td>
+</tr>
+<tr>
+<td>The discovery document lists both keys during the overlap</td>
+<td>States: the key set lists every upcoming, active and retiring signing key and every validation certificate.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="decisions">Decisions</h2>
+<p>The maintainer decided the points this record left open, on 24 November 2026:</p>
+<ul>
+<li>The model change is taken: <code>sequence</code>, <code>active_from</code>, <code>retired_at</code> and a unique index on <code>cms_signing_key</code>, in the model slot, folded into <code>Initial</code>, with preview databases recreated. Option A, which needs none, is not taken.</li>
+<li>Routine rotation is off by default, and a host turns it on. When it is on, the proposed values stand: every 90 days, a day of lead, and an overlap derived from the longest token lifetime. A validator outside the host that pinned a key breaks at the first rotation, which is why a host chooses it.</li>
+<li>The setting is named <code>FluentCms:Security:PreviousSigningCertificates</code>, to match #3435, and not <code>ValidationCertificates</code>.</li>
+<li><code>fluentcms keys revoke --force</code> is a command of its own, as described above: it retires every stored key at once, revokes every token and ad-hoc authorization, keeps consents and leaves the sign-in cookie of the hosted pages, which is under Data Protection and not under these keys, so a browser gets new tokens without a prompt.</li>
+<li>A revocation writes one activity row for the instance, and not <code>user.sessions_ended</code> and <code>member.sessions_ended</code> for every user it ends.</li>
+<li>#3584 leaves <code>cms_signing_key</code> to rotation, as above, and does not protect its rows again in place.</li>
+<li>The key set keeps <code>Cache-Control: no-store</code>, and a <code>SigningCertificate</code> outside its validity period stops the host at start.</li>
+<li>The implementation, the six pull requests listed under Consequences, starts after 1.0.0-preview.2. The first needs the model slot.</li>
+</ul>
+<p>Not verified, and to be proven by a test in the pull request that depends on it:</p>
+<ul>
+<li>That OpenIddict works with options rebuilt at run time through a change token. Its factories take <code>CurrentValue</code> per request, but its documentation does not promise it as far as we found. If it does not, an instance learns keys only at its start and this record is revised.</li>
+<li>Whether a key that only validates can be handed over without its private half, so that a wrong order fails a signature instead of signing with the wrong key. OpenIddict's builder refuses a signing key without one; adding to the options directly, as <code>ServerCredentials</code> does today, is not refused in 7.8.0.</li>
+<li>That a signature made by a certificate that has since expired still validates while the certificate is listed.</li>
+<li>That the key set answers <code>no-store</code> today: read in <code>SecurityHeadersMiddleware</code>, not asserted by a test.</li>
+<li>How long common validators keep a key set. The promise is stated as a number for that reason.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>An operator can replace either key, or the certificate, without ending a session, and can end every token at once when a key is in doubt. Nothing that validates a token today is weakened: every key accepted is one the operator configured or the server generated and protects as today, and a retired one stops being accepted, where today a key is accepted for as long as its row or its setting exists.</li>
+<li>A host keeps two keys of a use for most of a rotation, and more when <code>RefreshTokenLifetime</code> is longer than <code>Interval</code>: five with the longest lifetime and the default interval, and a sixth for the day of lead.</li>
+<li>An identity token of a retired key is no longer taken as a logout hint, so such a logout asks on the logout page, as spec 4.7 says of a hint that is not the server's.</li>
+<li>A revocation with no lead makes a validator outside the host that cached the set refuse new tokens until it reads the set again.</li>
+<li>A host in certificate mode still depends on the key ring for the encryption key, and its rotation runs there too.</li>
+<li>The model change makes every preview database be recreated, once, so no deployment runs a build from before it beside one from after. Later builds read the same rows and agree on what signs.</li>
+<li>Out of scope:
+<ul>
+<li>Rotating the Data Protection ring or its certificate, which #3435 and #3584 cover.</li>
+<li>The secrets of sign-in providers, API keys, webhook secrets and the media URL signing key, each of which has or needs its own rotation.</li>
+<li>Keys held in a vault or hardware module, which a host can already hand to OpenIddict itself.</li>
+<li>A change of algorithm from RS256.</li>
+<li>An admin page or API for any of this.</li>
+<li>Refusing a bearer token that names no entry, which would let a revocation of entries stop some forged tokens and deserves an issue of its own.</li>
+</ul>
+</li>
+<li>The implementation starts after 1.0.0-preview.2, each a pull request small enough to review:
+<ol>
+<li>The columns and the index in <code>Initial</code> (the model slot), with <code>SigningKeyStore</code> reading several keys by state and FluentCMS ordering the credentials. With one key nothing changes.</li>
+<li>The 30-second read and the rebuilt options, which proves the first unverified point.</li>
+<li>The job <code>oidc.keys</code>, the options, their start checks, the report line and the log events.</li>
+<li><code>fluentcms keys list</code> and <code>keys rotate</code>.</li>
+<li><code>PreviousSigningCertificates</code>, the move between the modes, and the guide in <code>docs/host-configuration.md</code>.</li>
+<li><code>fluentcms keys revoke</code>, with its guide.</li>
+</ol>
+</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0008-token-key-rotation.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title> | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content=" | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.1.0.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+
+<p>The first minor release after 1.0.0. It carries the follow-ups of the reviews of 1.0.0, the command <code>fluentcms settings remove-area</code>, and the admin on <code>FluentCMS.Components</code> 1.1.0. Every package is on nuget.org as <code>1.1.0</code>, the twelve of the admin among them, and the image of the reference host is <code>ghcr.io/fluentcms/fluentcms:1.1.0</code>, also tagged <code>latest</code>, for <code>linux/amd64</code> and <code>linux/arm64</code>; the prebuilt static build of the admin, <code>fluentcms-admin-1.1.0.zip</code>, is on the GitHub release; <code>@fluentcms/client</code> for TypeScript is on npm as <code>@fluentcms/client@1.1.0</code> under the dist-tag <code>latest</code>.</p>
+<p>These notes name the changes since 1.0.0: what to do when upgrading first, then what was added and what was fixed.</p>
+<h2 id="upgrading-from-100">Upgrading from 1.0.0</h2>
+<h3 id="database">Database</h3>
+<p>The stream of the search plugin has one new migration, <code>AddEntryVersion</code>, which adds the column <code>version</code> to <code>cms_search_entry</code> with 0 for the rows already there (<a href="https://github.com/fluentcms/FluentCMS/issues/4055">#4055</a>); start the host, or run <code>fluentcms migrate</code>, to apply it. No migration of the system stream or of another plugin's stream changed since 1.0.0, so a database of 1.0.0 without the search plugin upgrades in place with nothing to apply.</p>
+<h3 id="hosts-plugins-and-admin-halves">Hosts, plugins and admin halves</h3>
+<ul>
+<li>Move every FluentCMS package of a host, the <code>fluentcms</code> tool of <code>.config/dotnet-tools.json</code> among them, to <code>1.1.0</code> at once, as for 1.0.0 (<a href="1.0.0.html#hosts-plugins-and-admin-halves">notes of 1.0.0</a>). Install the templates of the release with <code>dotnet new install FluentCMS.Templates@1.1.0</code>.</li>
+<li>No public member of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Client</code> or <code>FluentCMS.Admin.Abstractions</code> was removed or changed since 1.0.0; the new members are below. A plugin, a host or an admin half built against 1.0.0 compiles against 1.1.0 without a change of code.</li>
+<li>The admin and its halves reference <code>FluentCMS.Components</code> at exactly <code>1.1.0</code>, a stable version of the library, where 1.0.0 had <code>0.1.0-preview.8</code>. A half or an app of <code>dotnet new fluentcms-admin</code> that references the library itself moves to that version; the <code>fluentcms-plugin</code> template references it. The admin packages no longer depend on a pre-release.</li>
+<li><code>AdminPluginManifestCheck</code>, the test helper of an admin half, names a page of <code>fluentcms-admin.json</code> that has <code>titleLabels</code> without a <code>title</code>, or <code>groupLabels</code> without a <code>group</code>, which the breadcrumbs never show. A half's manifest test that passed with such a page fails until those labels are removed from the manifest; nothing changes in the running admin (<a href="../admin-plugins.html">writing an admin half</a>).</li>
+<li><code>AdminPluginManifestCheck</code> also names a page that has both <code>InstanceOnly</code> and <code>AllResources</code>: the shell asks <code>InstanceOnly</code> alone. A half's manifest test that passed with such a page fails until one of the two is dropped (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>An item of a bulk answer (<code>POST /api/management/v1/content/{type}/bulk</code>, and the <code>bulk</code> tool of the MCP plugin) whose entry is gone, in the trash or out of the caller's reach carries the new code <code>FCMS2412</code>, where it carried <code>FCMS3104</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>). Its <code>status</code> stays <code>failed</code> and its <code>problem.status</code> stays 404. A client that checks the code of a bulk item for <code>FCMS3104</code> accepts <code>FCMS2412</code> too; a hook may still reject an item with <code>FCMS3104</code>. A replay with an <code>Idempotency-Key</code> answers the code the first run gave.</li>
+<li>The AI field actions, and the widget and the settings page of a plugin made with the <code>fluentcms-plugin</code> template of this release, are no longer shown to a user whose grant of their permission is limited to resources, since their calls refuse such a grant with 403 (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>). They set the new <code>AllResources</code> (below).</li>
+<li>Where two admin halves give the editor, the list cell or the filters of one field type, a site uses the first half by plugin name whose plugin is enabled there, and the browser console warns once (<code>PluginFieldComponentConflict</code>); the last half registered won silently (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>). The filter operators a half names in its <code>Configure</code> count only in the sites where its plugin is enabled, where they applied in every site. A half that calls <code>AddLazy</code> of <code>FieldEditorRegistry</code> or <code>ListCellRegistry</code> itself keeps the rule of 1.0.0 (<a href="../admin-plugins.html">writing an admin half</a>).</li>
+<li>The entry form's own texts moved from <code>AdminResources.resx</code> of <code>FluentCMS.Admin</code> to <code>EditorResources.resx</code> of <code>FluentCMS.Admin.Editor</code>, and come with the form instead of the first download (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>). A translation of the admin kept outside the repository moves those keys to <code>EditorResources.{culture}.resx</code>; until then the form shows them in English (<a href="../admin-translating.html">translating the admin</a>). A host that changes nothing in the admin's texts does nothing.</li>
+<li>Log event 9243 of the webhooks plugin now means only that an attempt was not sent because its webhook is deleted. An attempt not sent because the site of the webhook is deleted is event 9253, and because the webhook is disabled event 9254. A host that watches 9243 for those cases watches the new events too.</li>
+<li>A decimal field with a precision and no scale takes whole numbers only: validation refuses a fraction, which PostgreSQL and SQL Server dropped while the version history kept it, and a whole value such as <code>123.00</code> is stored as <code>123</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4043">#4043</a>). Nothing changes in the schema or the columns. Give the field a scale to keep a fraction.</li>
+<li>On SQL Server, a decimal field with neither precision nor scale, whose column is <code>decimal(18,2)</code>, refuses a value with more than two decimal places or more than 16 whole digits, where it stored the value rounded while the version history kept it whole (<a href="https://github.com/fluentcms/FluentCMS/issues/4112">#4112</a>). Saving or restoring a version that holds such a value fails with <code>InvalidValue</code>. Give the field a precision and a scale if it needs more places. PostgreSQL and SQLite are unchanged, and no column changes.</li>
+<li>The image of the reference host carries <code>appsettings.Production.json</code>, which sets the log category <code>Microsoft.AspNetCore</code> to <code>Warning</code>, so the request lines, whose query string can hold a password reset or an invitation token, are no longer logged (<a href="https://github.com/fluentcms/FluentCMS/issues/4061">#4061</a>). A host that wants them sets the category back, and keeps the log as it keeps a secret (<a href="../docker.html">Docker</a>, <a href="../host-configuration.html">host configuration</a>).</li>
+<li><code>EntryUnpublishedEvent.Version</code> is the version that was live, where it was the draft's (<a href="https://github.com/fluentcms/FluentCMS/issues/4048">#4048</a>). A handler or a webhook receiver that read it as the draft's version reads the entry instead.</li>
+<li>A create replayed with its <code>Idempotency-Key</code> reads the entry again as the caller may read it now: it answers 201 with <code>Location</code> and no body when the caller may no longer read the entry or the entry is gone, where it answered the stored body (<a href="https://github.com/fluentcms/FluentCMS/issues/4064">#4064</a>).</li>
+<li><code>fluentcms restore</code> refuses with <code>FCMS3256</code> a symbolic link or a junction below the media root, on the way to a media file or at the file itself, before it replaces anything (<a href="https://github.com/fluentcms/FluentCMS/issues/4063">#4063</a>). Replace the link with a folder, or restore to another media root (<a href="../backups.html">backups</a>).</li>
+<li>An outbox handler with a <code>[HookOrder]</code> above 0 gets an event only once the host's eviction of the Delivery API's output cache for that event is delivered or has run out of attempts (<a href="https://github.com/fluentcms/FluentCMS/issues/4104">#4104</a>). The webhooks plugin uses it; a handler of a host or a plugin that has such an order waits the same way, so one that must not wait keeps the order 0.</li>
+<li>Log event 9171, &quot;The command … ended with exit code …&quot;, is of level Debug, where it was Information, so that the last line a failed command prints is its error (<a href="https://github.com/fluentcms/FluentCMS/issues/4095">#4095</a>). A host that watches it lowers the level of its category.</li>
+<li>The startup report's entry <code>data-protection-stored-keys-unencrypted</code> counts the keys written by <code>NullXmlEncryptor</code> as unencrypted, since that encryptor leaves the key's secret as it was, so a host on it now sees the entry (<a href="https://github.com/fluentcms/FluentCMS/issues/4112">#4112</a>). Its message points to <code>fluentcms keyring revoke --unencrypted</code>.</li>
+<li><code>fluentcms clients remove-stale</code> refuses the admin's client under the <code>AdminClientId</code> of the configuration (<code>FCMS3395</code>) whether the options list it or not; with the admin off or without origins it removed that client and its sessions (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>The image of the reference host keeps the media files of the local storage in its <code>/data</code> volume, in <code>/data/media</code> (<code>FluentCms__Media__Local__Root</code>), where they were in the container's own layer under <code>/app/App_Data/media</code> and were lost with it (<a href="https://github.com/fluentcms/FluentCMS/issues/4113">#4113</a>). Before an upgraded container replaces one of 1.0.0, copy its files into the volume, with the old container stopped and not yet removed: <code>docker cp fluentcms:/app/App_Data/media - | docker cp -a - fluentcms:/data</code>, in a POSIX shell, keeps the files' owner, the image's user. A host that keeps them where they were sets <code>FluentCms__Media__Local__Root=App_Data/media</code> (<a href="../docker.html">Docker</a>).</li>
+</ul>
+<h2 id="additions">Additions</h2>
+<ul>
+<li><strong><code>fluentcms settings remove-area &lt;area&gt;</code></strong> lists the stored rows of a settings area that no settings class of the host registers, by scope and never a value, and removes them with <code>--yes</code>, so that <code>settings reprotect</code> no longer names them (<a href="https://github.com/fluentcms/FluentCMS/issues/3587">#3587</a>). It refuses a name outside the area pattern (<code>FCMS3359</code>) and a registered area, compared ignoring case and surrounding white space (<code>FCMS3392</code>); without <code>--yes</code> it removes nothing (<code>FCMS3393</code>); it rolls back when the rows changed between the listing and the removal (<code>FCMS3394</code>). It logs event 9806 and writes the activity row <code>settings.area_removed</code>. A plugin that is only not loaded looks the same as a removed one, so read the listing first (<a href="../host-configuration.html">host configuration</a>).</li>
+<li><strong><code>fluentcms clients list-stale</code> and <code>fluentcms clients remove-stale &lt;client-id&gt;</code></strong> list the OAuth clients that the host registered from <code>FluentCms:Clients</code> and no longer lists, such as the admin's client under the old id after a change of <code>FluentCms:Clients:AdminClientId</code>, and remove one with its sessions, consents and tokens with <code>--yes</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>). Without <code>--yes</code> nothing is removed (<code>FCMS3398</code>); a client the configuration lists (<code>FCMS3395</code>), one registered some other way, such as an MCP client (<code>FCMS3397</code>), and an unknown client id (<code>FCMS3396</code>) are refused. It logs event 9026, <code>OidcStaleClientRemoved</code>, and writes the activity row <code>oidc.client_removed</code>. Warning 9003, which names the clients kept when the configuration lists no client of the operator's, now names the command (<a href="../host-configuration.html#authorization-server">host configuration</a>).</li>
+<li>New warning 9050, <code>RoleLocaleLimitsOutsideContent</code>: at each start, the roles that hold a <code>locales</code> limit on a grant outside content, saved before <code>FCMS3053</code> refused one, by name and, for a role of a site, its site (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>). Nothing is changed: such a grant is kept and gives nothing, as before, and removing its limit gives the permission to the holders of the role; the roles page of the admin marks it invalid, and the role cannot be saved until the grant is removed or its limit is removed (<a href="../host-configuration.html#startup-report-and-diagnostics">host configuration</a>).</li>
+<li>For code on the SDK: <code>ProtectedValue</code> takes sub-purposes, with a new constructor <code>(table, id, column, purpose, subPurposes, stored)</code> and <code>SubPurposes</code>. A plugin that protects under a chain of purposes is covered by <code>fluentcms keyring reprotect</code>.</li>
+<li>For a plugin: <code>PluginDbContext&lt;T&gt;.BeginWriteAsync</code> begins a write transaction. On SQLite a <code>BEGIN IMMEDIATE</code> behind another writer, a site's deletion among them, gives up at <code>FluentCms:Content:LockTimeout</code> with 503 <code>FCMS2411</code> and <code>Retry-After</code>, instead of a 500 at the command timeout of the connection; on PostgreSQL and SQL Server it begins the transaction as <code>Database.BeginTransactionAsync</code> does. Every first-party plugin uses it.</li>
+<li>The 503 of the end of a consent to an MCP client whose lock is not free within 45 seconds (<code>FCMS3106</code>) carries <code>Retry-After: 5</code>. Every other 503 is unchanged.</li>
+<li>New warning 9025, <code>OidcConsentsBusy</code>: the lock of the consents to MCP clients was not free within 45 seconds.</li>
+<li>In <code>FluentCMS.Admin</code>, a preview package: <code>EntryForm</code> implements <code>IDisposable</code>, with a new public <code>Dispose</code>.</li>
+<li>The package-validation baselines of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code> and <code>FluentCMS.Admin.Abstractions</code> are 1.0.0, so <code>dotnet pack</code> fails on a member of 1.0.0 that is removed or changed.</li>
+<li>The startup report has the entry <code>data-protection-stored-keys-unencrypted</code>: with an encryptor set, the count of plaintext keys that are not revoked and still in <code>cms_data_protection_key</code>, never their material (<a href="https://github.com/fluentcms/FluentCMS/issues/4065">#4065</a>). The guides say how to retire them (<a href="../host-configuration.html">host configuration</a>).</li>
+<li><strong><code>fluentcms keyring revoke --unencrypted | --key &lt;key-id&gt; [--yes]</code></strong>, in the host project and the image, revokes keys of the key ring through Data Protection, so the guide no longer deletes rows by SQL (<a href="https://github.com/fluentcms/FluentCMS/issues/4112">#4112</a>). Without <code>--yes</code> it lists the keys by id and dates, never their material, and ends with <code>FCMS3388</code>; it refuses the default key of the ring (<code>FCMS3387</code>) and an id the ring does not hold (<code>FCMS3386</code>). With <code>--yes</code> it logs the new warning 9028, <code>DataProtectionKeysRevoked</code>, and writes the activity row <code>data_protection.keys_revoked</code>; restart every instance afterwards (<a href="../host-configuration.html">host configuration</a>).</li>
+<li>A <code>cache.invalidated</code> webhook carries <code>data.types</code> beside <code>data.tags</code>: every content type for a <code>site:</code> tag, the type of each <code>type:</code> tag, and none for an <code>entry:</code> tag alone (<a href="https://github.com/fluentcms/FluentCMS/issues/4104">#4104</a>). When the references to a removed target go, such as an asset deleted while entries name it, <code>data.types</code> names the types of those entries whether or not the host sets <code>CacheTagHeader</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4112">#4112</a>). A receiver that reads only <code>data.tags</code> is not affected. For code on the SDK: <code>CacheInvalidatedEvent.Types</code>, a new init property, carries those types.</li>
+<li>The bulk removal of MCP clients (<code>POST /api/management/v1/mcp/clients/remove</code>) answers a new member, <code>skipped</code>, beside <code>removed</code> and <code>more</code>: the ids of the clients it left because a consent or a token arrived while it deleted them (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>). For code on the SDK: <code>IMcpClients.RemoveOpenApprovedClientsAsync</code>, which has a default implementation that names none, and the record <code>McpClientRemovalOutcome</code>.</li>
+<li>New code <code>FCMS3399</code>: <code>clients remove-stale</code> ends with it, and exit code 1, when the database refuses the delete, as when a running instance writes a token of the client meanwhile; nothing is removed (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>New warning 9027, <code>UnsavedCopyDropped</code>: the lockout's count detached another loaded copy of the user that had unsaved changes (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li><code>backup.json</code> lists under <code>incompleteOriginals</code> the originals that a backup with <code>--allow-incomplete-media</code> left out, and <code>fluentcms restore</code> names them with the warning <code>FCMS3255</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4046">#4046</a>).</li>
+<li><code>fluentcms mcp</code> forwards at most 16 calls at once and holds at most 32 MiB of messages read and not yet answered, then stops reading standard input until one is answered; a cancellation is forwarded at once (<a href="https://github.com/fluentcms/FluentCMS/issues/4059">#4059</a>).</li>
+<li>In <code>FluentCMS.Admin.Abstractions</code>: the constant <code>ContentPage.MaxFilterIds</code> (99), the most ids one <code>in</code> filter of a list read names.</li>
+<li>In <code>FluentCMS.Admin.Abstractions</code>: <code>AdminPluginManifestCheck.Differences</code>, <code>Verify</code> and <code>VerifyFile</code> have overloads that take the marker class of the half's resources (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>). With it, a text of <code>labels</code>, <code>titleLabels</code> or <code>groupLabels</code> that is not the value of its key in the <code>.resx</code>, or a label, title or group that is not a key of the neutral <code>.resx</code>, fails the manifest test; a call without it checks as before. The <code>fluentcms-plugin</code> template passes it (<a href="../admin-plugins.html">writing an admin half</a>).</li>
+<li>In <code>FluentCMS.Admin.Abstractions</code>: <code>AllResources</code> on <code>DashboardWidgetAttribute</code>, <code>BulkActionAttribute</code>, <code>FieldActionAttribute</code> and <code>SettingsPageAttribute</code>, and <code>allResources</code> on their entries of <code>fluentcms-admin.json</code> (<code>AdminManifestWidget</code>, <code>AdminManifestAction</code>, <code>AdminManifestFieldAction</code>, <code>AdminManifestSettingsPage</code>), as pages have it (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>). With it the contribution is shown only to a user who holds its permission with no limit to resources. A half sets it, on the attribute and in the manifest, where its calls refuse a limited grant, as any <code>IPermissionChecker.RequireAsync</code> and every settings area do; <code>AdminPluginManifestCheck</code> compares the two and names a widget or an action that sets it without a permission. Without it nothing changes, and an admin app older than this release ignores the member (<a href="../admin-plugins.html">writing an admin half</a>).</li>
+<li>In <code>FluentCMS.Admin.Abstractions</code>: <code>AdminPluginManifestCheck.Conflicts</code> names the field types that more than one of the given halves gives an editor or a list cell for, for the test of an app that carries several halves (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>The Management API of the MCP plugin takes an optional <code>If-Match</code> on the <code>DELETE</code> of the guidelines, of the instructions of a type and of a stored prompt (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>). A version that is no longer the stored one is answered 412 with <code>FCMS3105</code> and nothing is deleted; without the header, or with <code>*</code>, a delete works as before (<a href="../src/plugins/FluentCMS.Plugins.Mcp/README.html">MCP</a>).</li>
+<li><code>SECURITY.md</code> says which versions get security fixes: the latest 1.x release only; earlier 1.x releases and the previews do not (<a href="https://github.com/fluentcms/FluentCMS/issues/4049">#4049</a>).</li>
+</ul>
+<h2 id="fixes">Fixes</h2>
+<h3 id="admin">Admin</h3>
+<ul>
+<li>A sign-in answered again, as after Back, in a tab that holds a session keeps that session when the storage cannot keep the new sign-in, and returns to the route the earlier sign-in returned to, where it went to the start page (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>). The &quot;storage full&quot; card of the callback offers &quot;Start again&quot;.</li>
+<li>On the roles page, an old locale limit outside content is no longer dropped by &quot;Remove limits&quot; or by unticking its last locale without the text on what the holders get and the duplicate check (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>On the roles page, &quot;Keep it without the locale limit&quot; on a grant the role already holds without the limit no longer loses the grant when another session removed the unlimited one before the save was merged after <code>FCMS3045</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>After a change of the user's own roles, a schema read that fails for another reason than a refusal no longer leaves in the shell the types the new access does not let the user read, and an older read of the access that ends after a later one failed is not applied; the shell reads the access again (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>The command palette's failed search and the upload's &quot;more files were not added&quot; texts are read from the admin's resources, so a translation carries them (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>A search longer than 256 characters in a list's address is cut to 256 instead of being ignored.</li>
+<li>After the server ends a session while a page holds unsaved changes, the sentence that the changes are lost also shows on a failed sign-in.</li>
+<li>Changing your own roles keeps the new access when the schema read fails, and a slow read of the user no longer holds back the access.</li>
+<li>Try again on an entry form that failed to load draws every form that failed, of the page and of the side panel. In the side panel the heading of the failure is of level 2, under the panel's title.</li>
+<li>The mark that opens the two-factor setup after a sign-in counts only for a sign-in's lifetime.</li>
+<li>A member delete that ends after the page moved to another member stays on that member.</li>
+<li>The roles of the invitation dialog are read once, Try again included, and an older read no longer overwrites a newer one.</li>
+<li>A failed search in a relation filter says that it failed, where it showed that no option matched. It is logged to the browser's console, and its text is one of the admin's resources, so a translation carries it.</li>
+<li>The media upload takes up to 100 files from one choice and says how many it left out. The folder tree holds more than 10,000 folders.</li>
+<li>Webhooks: turning a webhook on or off whose stored settings the server refuses says to edit the webhook. The form shows the stored types that the schema does not have once the schema arrives.</li>
+<li>AI assist: the usage tiles no longer show the totals of the previous filter while a new one is read.</li>
+<li>MCP: a role the server refused is no longer offered when the roles cannot be read again.</li>
+<li>The settings page of the <code>fluentcms-plugin</code> template says so when another user saved the same value meanwhile.</li>
+<li>The address of the invitation dialog and the name and allowed addresses of an API key are taken as they are typed, so leaving with a value typed and not yet left asks first, as the settings form already did.</li>
+<li>The rate limit of a new API key and the overlap of a rotation are taken as they are typed too, so leaving a new key with a rate limit typed and not yet left asks first, and Rotate pressed straight from the overlap sends the overlap typed.</li>
+<li>A boolean field reads its error before its help, as the other field editors do, where its switch named the help first.</li>
+<li>The Stop buttons of a bulk run and of the AI assist panel carry the stop icon.</li>
+<li>The controls of the field editors are named after their field, where they carried a name of the editor's own, such as <code>on</code> for a switch.</li>
+<li>Back to the hosted sign-in form after a sign-in, then a sign-in there as another user, signs the tab in as that user, where the tab went on as the earlier one.</li>
+<li>A full storage of the tab at sign-in says so, and to open the admin in a new tab, where it said that the browser blocks the storage. A session that ends while the storage refuses the sign-in's key shows that card, where it stayed on &quot;Signing in…&quot;.</li>
+<li>In a role, the box of a row or a column of the grid ticks and clears only the permissions you may grant: a locked grant, one you do not hold, stays as it is and is cleared by its own box. The pattern of a row or a column is always ticked by its own box, where a tick of the last box of a full row or column was refused with a toast.</li>
+<li>A role with a grant outside content that carries a locale limit, stored before <code>FCMS3053</code> refused one, marks the grant invalid on its box, under &quot;All grants&quot; and in its limits, where the server refused every save of such a role with a bare refusal. The role is not saved until the grant is removed or kept without the limit, two actions of its limits; the second says that holders of the role then get the permission, which the limit kept from them. A grant the role already holds without the limit is not added twice.</li>
+<li>The handle of an ordered list's item takes its help, its move buttons and what it announces when an item is picked up, dropped or put back from the admin's resources, so a translation carries them.</li>
+<li>With <code>FluentCMS.Components</code> 1.1.0 the first download of the admin, without its lazy assemblies, measured 3,515,260 B in Brotli, under its budget of 3,600,000 B; the <code>Pack</code> job of CI checks the budget on the commit of the release.</li>
+<li>Keep mine after a 412 on a form restored from a draft writes back only the fields the user changed, so a field another editor changed meanwhile keeps their value (<a href="https://github.com/fluentcms/FluentCMS/issues/4050">#4050</a>). A draft holds the changed fields only; one written by 1.0.0 is still restored whole.</li>
+<li>A save in a relation's side panel that ends after the form loaded another entry, site or locale chooses nothing in the entry shown now (<a href="https://github.com/fluentcms/FluentCMS/issues/4051">#4051</a>).</li>
+<li>The schedule popover reports the action it sent, in its toast, its badge and to the form, when the choice is switched while the request runs (<a href="https://github.com/fluentcms/FluentCMS/issues/4052">#4052</a>).</li>
+<li>The picker of a relation to one entry offers Load more, so an entry past the first 25 is chosen without a search (<a href="https://github.com/fluentcms/FluentCMS/issues/4053">#4053</a>).</li>
+<li>Relation fields, relation filters, the version comparison, rich-text links and the usage list of a media asset show the labels of 100 or more related entries, where the read was refused with <code>FCMS2207</code> and they showed ids (<a href="https://github.com/fluentcms/FluentCMS/issues/4054">#4054</a>).</li>
+<li>After a bulk run, the entries that were not found, gone or out of the user's reach, are shown as &quot;Not found&quot;, are not counted as failed and leave the selection, and the result says how many; an entry that failed for another reason stays selected (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>A screen reader hears &quot;All N entries that match are selected.&quot; and the progress and the result of a bulk run once, where two live regions read each (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>On the roles page, a permission the user does not hold shows its lock before it is ticked too, and a box of a row or a column that left such boxes as they were says how many (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>After a site switch, focus stays on the site switcher, where it went to the sidebar (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>The sign-in time of a session wraps at narrow widths on the user and the member pages, where it was cut (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>Two sessions of one app signed in within the same minute show the seconds of their sign-in time on the account, user and member pages, where they read the same (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>The cards of a failed sign-in, such as &quot;The session ended right after sign-in&quot; and the two of a refused or full storage, move focus to their heading (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>The text shade of the accent is sought at 4.55:1, so the rounding of a browser's own colour mix no longer takes it under 4.5:1; the library's accent and the documented <code>#0f6cbd</code> keep their shades (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>Rich-text links, inline blocks and the &quot;Used in&quot; list of a media asset name a content type as the sidebar does, with the app's own <code>ContentType.{name}</code> text first (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>A bulk run sends the entries that another write held past the lock timeout (<code>FCMS2411</code>) once more after its other chunks; an entry still busy then counts as failed and stays selected (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>The result of a bulk run with one entry not found, or one sent without an answer, says so in the singular (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>When an admin half and the core editor or cell it replaces both fail to load, the error shown is the half's (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li>The list of cultures on the account page follows the interface language, also after another language was shown first (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li><code>FluentCMS.Admin.Hosting</code> no longer keeps a configuration chained to the host's for the life of the app (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+</ul>
+<h3 id="content">Content</h3>
+<ul>
+<li>A scheduled publish or unpublish that fails, or whose job is dead-lettered, closes its schedule and clears <code>scheduledPublishAt</code> or <code>scheduledUnpublishAt</code> in one transaction; a reschedule made at the same moment keeps its time.</li>
+<li>An import refuses with <code>FCMS3200</code> a package whose stored (uncompressed) file declares a compressed size that differs from its size, and a package whose central directory cannot be read as its end record declares, the same way on every .NET 10 runtime.</li>
+<li>A request whose <code>Idempotency-Key</code> was removed while it ran puts the key back only until <code>InProgressTimeout</code> before the window ends. The message of <code>FCMS3142</code> also covers a key that was only removed.</li>
+<li>A save that read an entry before a forced media delete removed its references no longer writes the reference back.</li>
+<li>A save answers with the relations of the version it answers, where a write committed by another caller right after it could pair that version and ETag with this save's relations (<a href="https://github.com/fluentcms/FluentCMS/issues/4044">#4044</a>).</li>
+<li>An entry imported from a package whose draft is numbered after its published version, as after publish, edit and discard, has that draft version in its history, so the version its row names can be read, compared and restored (<a href="https://github.com/fluentcms/FluentCMS/issues/4045">#4045</a>).</li>
+<li>A block that a publish hook adds gets a stable id, as one added by a save does (<a href="https://github.com/fluentcms/FluentCMS/issues/4047">#4047</a>).</li>
+<li>On SQL Server, a filter on a decimal field compares the value with all its digits, so <code>eq 1.2345</code> no longer matches a stored <code>1.23</code>, and <code>lt</code>, <code>gt</code> and <code>in</code> compare with the exact value; EF Core sent the value cut to the column's scale (<a href="https://github.com/fluentcms/FluentCMS/issues/4112">#4112</a>). It held for a field with a precision and scale of its own too. PostgreSQL and SQLite compared exactly already.</li>
+</ul>
+<h3 id="identity-and-access">Identity and access</h3>
+<ul>
+<li>The password sign-ins of admin users and of members, on the admin login page, the member login page and the direct login grant, count a password before they check it: each takes a place in the lockout's count first, so wrong passwords sent at once check no more passwords than the lockout's limit. A right password gives its place back: it starts the count again, or, while a second factor is still to come, undoes only its own place, and lifts the lockout its own place set, never one another request set. A member's password change takes its place the same way, and one whose saves keep losing still answers as a wrong password but gives its place back too (<a href="../decisions/0012-count-password-failures-first.html">decision record 0012</a>).</li>
+<li>An admin user whose lockout is off, as with <code>FluentCms:Users:Lockout:AllowedForNewUsers</code> set to <code>false</code>, gets a wrong password answered as a wrong password on every try, and no lockout end is written; the try that took the lockout's last place answered that the account was locked out and wrote an end (<a href="https://github.com/fluentcms/FluentCMS/issues/4034">#4034</a>).</li>
+<li>A password sign-in whose count of failures keeps missing because other requests change the user's row meanwhile is refused as a wrong password, with the password unchecked, where it was answered as a lockout of a user who was not locked out (<a href="https://github.com/fluentcms/FluentCMS/issues/4035">#4035</a>).</li>
+<li>After counting a sign-in, a user that a failed save left apart from another loaded copy of the same user is read again, so the sign-in goes on with the stored count, lockout end and concurrency stamp, where it kept the earlier ones (<a href="https://github.com/fluentcms/FluentCMS/issues/4036">#4036</a>).</li>
+<li>A member's password change whose save is refused for another reason than a lost race, or whose lost save finds the member deactivated, gives its place in the lockout's count back, as one whose saves keep losing does; it stayed counted, and on the last place left the member locked out (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>An admin user's own password change with the right current password whose saves keep losing gives its place in the count of the user's sessions back, and lifts the lockout of the sessions its own place set; it stayed counted, and on the last place kept the user's sessions out of a password change and of two-factor for the lockout's time. It is still answered as a wrong password (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>A grant outside content with a <code>locales</code> limit, which gives no permission, no longer puts its site in the user's list of sites (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>A member's password change that finds the member deactivated starts the lockout's count again only when the stored password is still the one that was checked; a reload that brought a new password as well only gives the place back (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>At the start, a role whose stored limits cannot be read is skipped by the check of warning 9050 whatever the failure, where anything but invalid JSON failed the start (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>A failure counted after its check, such as a wrong recovery code, of an admin user whose lockout is off starts the count again at the limit and writes no lockout end, as the password sign-in does since <a href="https://github.com/fluentcms/FluentCMS/issues/4034">#4034</a>. Such a user was never locked out by it.</li>
+<li>After counting a sign-in, the user that a failed save left apart from another loaded copy is tracked in place of that copy, so a later save of it in the same request goes through, where it threw (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>A member's password change hashes the new password once and checks the current one again only against another password that a lost save reloaded, as for admin users, so a right and a wrong current password each make one hash and one check.</li>
+<li>The end of a consent to an MCP client (<code>DELETE /api/management/v1/mcp/consents/{id}</code>) answers <code>FCMS1609</code> (409) when the database chooses it as the victim of a deadlock, where it answered 500. A failure that is not a race with a consent is no longer answered as <code>FCMS1609</code>.</li>
+<li>Event 9013, <code>OidcClientDeleteFailed</code>, names the type of the failure and no longer carries the exception; the cleanup run still fails with the exception itself.</li>
+</ul>
+<h3 id="storage-plugins-and-tools">Storage, plugins and tools</h3>
+<ul>
+<li>A queued webhook attempt of a deleted site is no longer sent before its webhooks are removed.</li>
+<li>A search row moved into a site holds that site, as a new row does.</li>
+<li><code>MediaAssetReplacedEvent</code> is written even when the replace or <code>fluentcms media sanitize-svg</code> is cancelled after the row is saved.</li>
+<li><code>fluentcms media sanitize-svg</code> prints the asset it stopped at and its counts when it fails with <code>FCMS3302</code>.</li>
+<li>An outbox claim whose update fails releases what it may have taken, unless the database was only busy, which changed nothing and is tried again.</li>
+<li>The automatic disable of a webhook after <code>DisableAfter</code> acts only on the webhook as the failed attempt read it, so a webhook edited while a failing delivery was in flight stays enabled (<a href="https://github.com/fluentcms/FluentCMS/issues/4057">#4057</a>).</li>
+<li>The search index keeps the version of the entry each row was read at and skips an older write, so a late or reordered delivery, or a rebuild running beside the outbox handlers, never puts older text back (<a href="https://github.com/fluentcms/FluentCMS/issues/4055">#4055</a>).</li>
+<li>A purge removes every row of the entry from the search index, its head rows too, which stayed until the next rebuild (<a href="https://github.com/fluentcms/FluentCMS/issues/4055">#4055</a>).</li>
+<li>An upload or a move into a media folder that is being deleted is refused with <code>FCMS1586</code>, or the deletion with the folder not empty, where both succeeded and the asset was left in a folder that no longer exists (<a href="https://github.com/fluentcms/FluentCMS/issues/4056">#4056</a>).</li>
+<li>A media import holds the folder of an asset while it saves the row, so a folder deleted at the same moment refuses the line with <code>FCMS1586</code>, and the refusal keeps its code (<a href="https://github.com/fluentcms/FluentCMS/issues/4056">#4056</a>).</li>
+<li>The media export reads folders and assets in pages, so its memory no longer grows with the library (<a href="https://github.com/fluentcms/FluentCMS/issues/4058">#4058</a>).</li>
+<li>With <code>--allow-incomplete-media</code>, a backup leaves out an original whose bytes differ from the database's snapshot, as it leaves out a missing one (<a href="https://github.com/fluentcms/FluentCMS/issues/4046">#4046</a>).</li>
+<li>A SQLite database restored by <code>fluentcms restore</code> is created with mode 600, for its owner only (<a href="https://github.com/fluentcms/FluentCMS/issues/4062">#4062</a>).</li>
+<li><code>fluentcms restore</code> and <code>fluentcms export</code> refuse a file of the archive that does not hold what its zip entry declares, in size or checksum, with <code>FCMS3242</code> and <code>FCMS3253</code>, before anything is replaced or written (<a href="https://github.com/fluentcms/FluentCMS/issues/3992">#3992</a>).</li>
+<li><code>@fluentcms/client</code>: <code>timeoutMs</code> and the abort signal also cover the resolution of asynchronous headers, so a call that was stopped never sends its request later (<a href="https://github.com/fluentcms/FluentCMS/issues/4060">#4060</a>).</li>
+<li>A <code>content.published</code>, <code>content.unpublished</code>, <code>content.trashed</code> or <code>content.restored</code> webhook is sent only after the Delivery API's output cache for that change is evicted, so a receiver that reads the entry when the delivery arrives, as a frontend that revalidates on a webhook does, no longer gets the copy from before the change (<a href="https://github.com/fluentcms/FluentCMS/issues/4104">#4104</a>). With several instances on the in-memory store, the other instances still serve their copies until <code>OutputCacheDuration</code> ends.</li>
+<li><code>fluentcms user create</code> states the password rules of <code>FluentCms:Users:Password</code> before it asks, and a password the policy refuses ends with its <code>FCMS3049</code> lines and <code>No user was created.</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4095">#4095</a>).</li>
+<li><code>eng/admin-zip.cs check</code> takes a file under <code>_framework/</code> as fingerprinted only when the fingerprint in its name is the one of its content, so a name that only has the shape of a fingerprint is refused (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+</ul>
+<h2 id="clarifications">Clarifications</h2>
+<ul>
+<li>GraphQL answers values nested to about 60 levels: its result writer has a depth of 64 and no setting for it, so a rich text nested deeper is answered <code>FCMS3199</code>. Read such an entry through REST (<a href="../src/plugins/FluentCMS.Plugins.GraphQL/README.html">GraphQL</a>).</li>
+<li>The idempotency part of <a href="../host-configuration.html">host configuration</a> says that &quot;up to three times <code>InProgressTimeout</code>&quot; holds only for work that honours its token, and that with <code>InProgressTimeout</code> equal to <code>Window</code> a key is never put back.</li>
+<li>Content text on SQL Server keeps <code>nvarchar</code> under <code>Latin1_General_100_BIN2</code>, so its order around U+FFFF still differs from SQLite and PostgreSQL; storing it as UTF-8 <code>varchar</code> was measured and decided against (<a href="../decisions/0011-sql-server-keeps-utf16-text-order.html">decision record 0011</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/3581">#3581</a>).</li>
+<li>A host that maps the static web assets of <code>FluentCMS.Admin.Hosting</code> itself, with <code>MapStaticAssets()</code> in Development and <code>ReloadStaticAssetsAtRuntime</code> on, can get a gzip body labelled <code>br</code> under <code>/_content/FluentCMS.Admin.Hosting/</code>, and a host with a static files middleware of its own serves the package's files there too; <code>/admin</code> is not affected (<a href="../host-configuration.html">host configuration</a>).</li>
+</ul>
+<h2 id="known-and-left">Known and left</h2>
+<ul>
+<li>The follow-ups after 1.0.0 that are still open: the admin (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>), tests and test fixtures (<a href="https://github.com/fluentcms/FluentCMS/issues/3992">#3992</a>), identity and access (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>), and what the audit fixes left (<a href="https://github.com/fluentcms/FluentCMS/issues/4112">#4112</a>).</li>
+<li>The frontend starters are not part of this release: they are template repositories of their own, <a href="https://github.com/fluentcms/starter-nextjs">fluentcms/starter-nextjs</a> (<a href="https://github.com/fluentcms/FluentCMS/issues/3981">#3981</a>) and <a href="https://github.com/fluentcms/starter-blazor">fluentcms/starter-blazor</a> (<a href="https://github.com/fluentcms/FluentCMS/issues/4091">#4091</a>).</li>
+<li><code>settings remove-area</code> cannot tell a removed plugin from one that is only not loaded in the run; a record of the areas each plugin declared can be added later without a break.</li>
+<li>No command makes a new key of the key ring; after a leaked certificate that still takes a host of your own.</li>
+<li><code>FluentCMS.Client</code> is not in the .NET API of the documentation site, since it has no XML docs yet, and has no package validation.</li>
+<li>The test <code>AHangingReceiverDoesNotDelayAScheduledPublishOnTheSameNode</code> of the webhooks plugin still fails now and then on CI with a 30 second wait on SQLite's write lock; the cause is not found, and what is known is on <a href="https://github.com/fluentcms/FluentCMS/issues/4038">#4038</a>. When it fails, the test now prints the open write transactions with their stacks, the slow commands, and the thread pool's counts with each sample that came late.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.1.0.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

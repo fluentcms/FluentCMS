@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IFieldType | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IFieldType | FluentCMS ">
+      
+      <meta name="description" content="Describes one field type: the CLR types it maps to, how it is stored, what a query may do with it, which settings it accepts, how a raw value becomes the value of the field and how it appears in OpenAPI. Rules such as required, length, range, pattern and option membership are not part of a descriptor; the validation pipeline applies them.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Schema.IFieldType">
+
+
+
+  <h1 id="FluentCMS_Schema_IFieldType" data-uid="FluentCMS.Schema.IFieldType" class="text-break">
+    <span dir="auto">Interface IFieldType</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Schema.html">Schema</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Describes one field type: the CLR types it maps to, how it is stored, what a query may do with it, which
+settings it accepts, how a raw value becomes the value of the field and how it appears in OpenAPI.
+Rules such as required, length, range, pattern and option membership are not part of a descriptor; the
+validation pipeline applies them.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IFieldType</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Schema_IFieldType_AcceptsAnySetting_" data-uid="FluentCMS.Schema.IFieldType.AcceptsAnySetting*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_AcceptsAnySetting" data-uid="FluentCMS.Schema.IFieldType.AcceptsAnySetting">
+    <span dir="auto">AcceptsAnySetting</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether the type accepts settings that <a class="xref" href="FluentCMS.Schema.IFieldType.html#FluentCMS_Schema_IFieldType_Settings">Settings</a> does not list, without checking their value.
+Core types do not; a plugin type that keeps free-form options can. The default is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool AcceptsAnySetting { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_ClrTypes_" data-uid="FluentCMS.Schema.IFieldType.ClrTypes*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_ClrTypes" data-uid="FluentCMS.Schema.IFieldType.ClrTypes">
+    <span dir="auto">ClrTypes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The property types a class may use for a field of this type. An open generic type, such as <code>Ref&lt;&gt;</code>, stands for every closed form.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IReadOnlyList&lt;Type&gt; ClrTypes { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_FilterOperators_" data-uid="FluentCMS.Schema.IFieldType.FilterOperators*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_FilterOperators" data-uid="FluentCMS.Schema.IFieldType.FilterOperators">
+    <span dir="auto">FilterOperators</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The filter operators a query may apply to the type. Whether a field is stored as JSON narrows what the engine can compile.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IReadOnlySet&lt;FilterOperator&gt; FilterOperators { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlyset-1">IReadOnlySet</a>&lt;<a class="xref" href="FluentCMS.Content.FilterOperator.html">FilterOperator</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_Name_" data-uid="FluentCMS.Schema.IFieldType.Name*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_Name" data-uid="FluentCMS.Schema.IFieldType.Name">
+    <span dir="auto">Name</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The name used in <a class="xref" href="FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_FieldType">FieldType</a>, in camelCase: an ASCII letter followed by ASCII letters,
+digits, <code>.</code>, <code>-</code> or <code>_</code>, because generated code names it. A plugin's type with another name stops the host.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">string Name { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_Settings_" data-uid="FluentCMS.Schema.IFieldType.Settings*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_Settings" data-uid="FluentCMS.Schema.IFieldType.Settings">
+    <span dir="auto">Settings</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The settings the type accepts in <a class="xref" href="FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Settings">Settings</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IReadOnlyList&lt;FieldSettingDescriptor&gt; Settings { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Schema.FieldSettingDescriptor.html">FieldSettingDescriptor</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_SupportsMultiple_" data-uid="FluentCMS.Schema.IFieldType.SupportsMultiple*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_SupportsMultiple" data-uid="FluentCMS.Schema.IFieldType.SupportsMultiple">
+    <span dir="auto">SupportsMultiple</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether a field of this type may be marked <a class="xref" href="FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Multiple">Multiple</a>. A type that answers <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>
+fails schema validation when a field sets it, because a list needs a type that stores and coerces one. The default is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool SupportsMultiple { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Schema_IFieldType_Indexable_" data-uid="FluentCMS.Schema.IFieldType.Indexable*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_Indexable_FluentCMS_Schema_SchemaField_" data-uid="FluentCMS.Schema.IFieldType.Indexable(FluentCMS.Schema.SchemaField)">
+    <span dir="auto">Indexable(SchemaField)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether the field may be marked as indexed. A JSON column is indexed only where the type says so: <code>json</code> and <code>blocks</code> are, a multi select is not.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool Indexable(SchemaField field)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>field</code> <a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a></dt>
+    <dd><p>The field.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p><a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if the field can be indexed.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_OpenApiSchema_" data-uid="FluentCMS.Schema.IFieldType.OpenApiSchema*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_OpenApiSchema_FluentCMS_Schema_SchemaField_" data-uid="FluentCMS.Schema.IFieldType.OpenApiSchema(FluentCMS.Schema.SchemaField)">
+    <span dir="auto">OpenApiSchema(SchemaField)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Describes the value of the field as an OpenAPI 3.1 schema, without nullability or the required marker, which belong to
+the object that holds the field. Core takes a copy of the fragment at each use, so a type may return the same node every time.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">JsonObject OpenApiSchema(SchemaField field)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>field</code> <a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a></dt>
+    <dd><p>The field.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
+    <dd><p>The schema fragment.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_Sortable_" data-uid="FluentCMS.Schema.IFieldType.Sortable*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_Sortable_FluentCMS_Schema_SchemaField_" data-uid="FluentCMS.Schema.IFieldType.Sortable(FluentCMS.Schema.SchemaField)">
+    <span dir="auto">Sortable(SchemaField)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether a query may sort by the field. Core types answer <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a> for a field stored as <a class="xref" href="FluentCMS.Schema.FieldStorageKind.html#FluentCMS_Schema_FieldStorageKind_Json">Json</a>, such as a multi select.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool Sortable(SchemaField field)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>field</code> <a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a></dt>
+    <dd><p>The field.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p><a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if the field can be sorted.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_StorageKind_" data-uid="FluentCMS.Schema.IFieldType.StorageKind*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_StorageKind_FluentCMS_Schema_SchemaField_" data-uid="FluentCMS.Schema.IFieldType.StorageKind(FluentCMS.Schema.SchemaField)">
+    <span dir="auto">StorageKind(SchemaField)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>How a field of this type is stored; some types depend on the field, such as a component that repeats.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">FieldStorageKind StorageKind(SchemaField field)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>field</code> <a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a></dt>
+    <dd><p>The field.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Schema.FieldStorageKind.html">FieldStorageKind</a></dt>
+    <dd><p>The storage kind.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Schema_IFieldType_TryCoerce_" data-uid="FluentCMS.Schema.IFieldType.TryCoerce*" data-overload></a>
+
+  <h3 id="FluentCMS_Schema_IFieldType_TryCoerce_System_Object_FluentCMS_Schema_SchemaField_System_Object__System_String__" data-uid="FluentCMS.Schema.IFieldType.TryCoerce(System.Object,FluentCMS.Schema.SchemaField,System.Object@,System.String@)">
+    <span dir="auto">TryCoerce(object?, SchemaField, out object?, out string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns a raw value into the canonical CLR value of the field. A raw value is a CLR value (a string, a number, a
+boolean, a date, an enum member or a value that already has the right type), a <code>JsonElement</code> or a
+<code>JsonNode</code>. The canonical value is a CLR value, except that a field holding JSON gives a <code>JsonNode</code>.
+A <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> value, or a JSON null, is accepted and gives <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>; whether the field
+may be empty is a validation rule.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool TryCoerce(object? value, SchemaField field, out object? result, out string? message)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>The raw value.</p>
+</dd>
+    <dt><code>field</code> <a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a></dt>
+    <dd><p>The field.</p>
+</dd>
+    <dt><code>result</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>The canonical value when the call succeeds.</p>
+</dd>
+    <dt><code>message</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>A message that names what is wrong when the call fails.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p><a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if the type can hold the value.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IFieldType.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
