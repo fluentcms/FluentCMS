@@ -17,7 +17,7 @@
   <!-- One version for every package. A release passes the version of its tag (-p:Version=1.0.0); any other build
        is a pre-release that no release has: ci.{run id}.{attempt} on GitHub Actions, which no two runs share, and dev elsewhere. -->
   <PropertyGroup>
-    <VersionPrefix>1.3.0</VersionPrefix>
+    <VersionPrefix>1.4.0</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == '' And '$(GITHUB_ACTIONS)' == 'true'">ci.$(GITHUB_RUN_ID).$(GITHUB_RUN_ATTEMPT)</VersionSuffix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">dev</VersionSuffix>
   </PropertyGroup>
