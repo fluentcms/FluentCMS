@@ -501,6 +501,19 @@ public sealed class PreviewTests : IDisposable
     }
 
     [Fact]
+    public async Task WithoutTheEndpointsTheCookieIsNoPreviewAndItsTokenIsNotSent()
+    {
+        var preview = PreviewContextOf(CookieValue(Token(Now.AddMinutes(10))), "/en/articles/a", mapped: false);
+
+        var draft = await preview.ReadDraftAsync<Article>(cancellationToken: TestContext.Current.CancellationToken);
+
+        draft.ShouldBeNull();
+        preview.IsActive.ShouldBeFalse();
+        preview.Entry.ShouldBeNull();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task TheBridgeNamesTheEntryAndTheAdminButNotTheToken()
     {
         host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
@@ -720,9 +733,10 @@ public sealed class PreviewTests : IDisposable
     private RenderingOptions Options(Action<RenderingOptions> configure) =>
         Services(configure).GetRequiredService<IOptions<RenderingOptions>>().Value;
 
-    private DefaultHttpContext HttpContextWith(string? cookie, string path = "/", string query = "")
+    private DefaultHttpContext HttpContextWith(string? cookie, string path = "/", string query = "", bool mapped = true)
     {
         var context = new DefaultHttpContext { RequestServices = Services().CreateScope().ServiceProvider };
+        context.RequestServices.GetRequiredService<PreviewMapped>().IsMapped = mapped;
         context.Request.Path = path;
         context.Request.QueryString = new QueryString(query.Length == 0 ? "" : "?" + query);
         context.Response.Body = new MemoryStream();
@@ -753,9 +767,9 @@ public sealed class PreviewTests : IDisposable
         return context;
     }
 
-    private IPreviewContext PreviewContextOf(string? cookie, string path)
+    private IPreviewContext PreviewContextOf(string? cookie, string path, bool mapped = true)
     {
-        var context = HttpContextWith(cookie, path);
+        var context = HttpContextWith(cookie, path, mapped: mapped);
         context.RequestServices.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
         return context.RequestServices.GetRequiredService<IPreviewContext>();
     }
@@ -776,10 +790,9 @@ public sealed class PreviewTests : IDisposable
     // The pipeline of the startup filter around an app that writes its own caching and policy headers.
     private async Task<HttpContext> RunPipelineAsync(string path, string? cookie, bool mapped)
     {
-        var context = HttpContextWith(cookie, path);
+        var context = HttpContextWith(cookie, path, mapped: mapped);
         var response = new StartingResponseFeature();
         context.Features.Set<IHttpResponseFeature>(response);
-        context.RequestServices.GetRequiredService<PreviewMapped>().IsMapped = mapped;
 
         var filter = context.RequestServices.GetServices<IStartupFilter>().OfType<PreviewHeaders>().Single();
         var app = new ApplicationBuilder(context.RequestServices);

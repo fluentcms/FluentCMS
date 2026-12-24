@@ -13,7 +13,7 @@ using Xunit;
 namespace FluentCMS.Rendering.Tests;
 
 // The output cache of a real app on a loopback port: a request with a well-formed preview cookie is never answered from
-// the cache and its answer never stored, whatever policy the page has.
+// the cache and its answer never stored, whatever policy the page has, unless the app does not map the preview.
 public sealed class PreviewCacheTests : IAsyncLifetime
 {
     private static readonly string Cookie = $"__Host-fluentcms-preview={CookieValue()}";
@@ -22,7 +22,9 @@ public sealed class PreviewCacheTests : IAsyncLifetime
     private HttpClient http = default!;
     private int rendered;
 
-    public async ValueTask InitializeAsync()
+    public async ValueTask InitializeAsync() => await StartAsync(mapPreview: true);
+
+    private async Task StartAsync(bool mapPreview)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -39,7 +41,11 @@ public sealed class PreviewCacheTests : IAsyncLifetime
 
         app = builder.Build();
         app.UseOutputCache();
-        app.MapFluentCmsPreview();
+        if (mapPreview)
+        {
+            app.MapFluentCmsPreview();
+        }
+
         app.MapGet("/named", Render).CacheOutput("pages");
         app.MapGet("/default", Render).CacheOutput();
         await app.StartAsync();
@@ -88,6 +94,23 @@ public sealed class PreviewCacheTests : IAsyncLifetime
 
         answer.Body.ShouldBe("1");
         answer.Robots.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("/named")]
+    [InlineData("/default")]
+    public async Task WithoutTheEndpointsTheCookieDoesNotChangeTheCache(string path)
+    {
+        await DisposeAsync();
+        await StartAsync(mapPreview: false);
+
+        var stored = await GetAsync(path, preview: true);
+        stored.Body.ShouldBe("1");
+        stored.CacheControl.ShouldBeNull();
+        stored.Robots.ShouldBeNull();
+
+        (await GetAsync(path, preview: false)).Body.ShouldBe("1");
+        (await GetAsync(path, preview: true)).Body.ShouldBe("1");
     }
 
     [Theory]

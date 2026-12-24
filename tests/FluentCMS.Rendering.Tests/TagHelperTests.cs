@@ -281,6 +281,7 @@ public class TagHelperTests
         if (cookie is not null)
         {
             context.Request.Headers.Cookie = $"__Host-fluentcms-preview={cookie}";
+            services.GetRequiredService<PreviewMapped>().IsMapped = true;
         }
 
         services.GetRequiredService<IHttpContextAccessor>().HttpContext = context;

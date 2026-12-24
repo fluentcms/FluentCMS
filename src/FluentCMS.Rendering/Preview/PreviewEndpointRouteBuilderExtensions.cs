@@ -179,7 +179,7 @@ public static partial class PreviewEndpointRouteBuilderExtensions
     };
 }
 
-// Set when the endpoints are mapped: the headers of the preview are written only for an app that previews.
+// Set when the endpoints are mapped: in an app that does not preview, the preview cookie means nothing.
 internal sealed class PreviewMapped
 {
     public bool IsMapped { get; set; }

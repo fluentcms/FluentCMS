@@ -5,7 +5,8 @@ namespace FluentCMS.Rendering;
 // The preview of the current request, scoped to it. Every read but ReadDraftAsync stays published, with the app's key.
 public interface IPreviewContext
 {
-    // The request carries a well-formed preview cookie; the token in it is proved again by each draft read.
+    // The app maps the preview and the request carries a well-formed preview cookie; the token in it is proved again by
+    // each draft read.
     bool IsActive { get; }
 
     PreviewEntry? Entry { get; }
