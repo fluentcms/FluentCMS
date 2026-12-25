@@ -25,8 +25,20 @@ public static class SitemapEndpointRouteBuilderExtensions
 
         var group = endpoints.MapGroup("");
         group.MapMethods(EndpointResponse.SitemapPath, EndpointResponse.Reads, context => WriteSitemapAsync(context, source, file: null));
-        group.MapMethods("/sitemap-{file:int}.xml", EndpointResponse.Reads, context =>
-            WriteSitemapAsync(context, source, int.Parse((string)context.Request.RouteValues["file"]!, CultureInfo.InvariantCulture)));
+
+        // Routing compares the method before the whole of a segment that mixes text and a parameter, so a route with methods
+        // here would make a 405 of another method at any missing address of one segment. The handler refuses it instead.
+        group.Map("/sitemap-{file:int}.xml", context =>
+        {
+            if (!EndpointResponse.Reads.Contains(context.Request.Method))
+            {
+                context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
+                context.Response.Headers.Allow = string.Join(", ", EndpointResponse.Reads);
+                return Task.CompletedTask;
+            }
+
+            return WriteSitemapAsync(context, source, int.Parse((string)context.Request.RouteValues["file"]!, CultureInfo.InvariantCulture));
+        });
 
         // Neither the query nor the Host header changes the answer, so neither makes another copy.
         group.CacheOutput(policy => policy.Expire(SitemapSource.DefaultLifetime).SetVaryByQuery(Array.Empty<string>()).SetVaryByHost(false));
