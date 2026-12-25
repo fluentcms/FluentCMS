@@ -246,6 +246,28 @@ public class SitemapTests
         (await site.StatusAsync("/sitemap-1.xml")).ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Theory]
+    [InlineData("/sitemap.xml", HttpStatusCode.MethodNotAllowed)]
+    [InlineData("/sitemap-1.xml", HttpStatusCode.MethodNotAllowed)]
+    [InlineData("/sitemap-x.xml", HttpStatusCode.NotFound)]
+    [InlineData("/missing", HttpStatusCode.NotFound)]
+    public async Task RefusesAnotherMethodOnlyAtItsOwnAddresses(string path, HttpStatusCode expected)
+    {
+        var cms = new Delivery();
+        await using var site = await Site.StartAsync(cms);
+
+        foreach (var method in new[] { HttpMethod.Post, HttpMethod.Put, HttpMethod.Delete })
+        {
+            using var request = new HttpRequestMessage(method, path);
+            using var answer = await site.Http.SendAsync(request, TestContext.Current.CancellationToken);
+
+            answer.StatusCode.ShouldBe(expected);
+            answer.Content.Headers.Allow.ShouldBe(expected == HttpStatusCode.MethodNotAllowed ? ["GET", "HEAD"] : []);
+        }
+
+        cms.Requests.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task KeepsTheAnswerInTheOutputCacheUntilATypeIsEvicted()
     {
