@@ -17,12 +17,13 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 - **The rendering plugin**, shipped in 1.2.0: `FluentCMS.Rendering`, Blazor components and Razor tag helpers for a frontend app on `FluentCMS.Client`, for rich text, image URLs, the SEO head, draft preview, a sitemap and robots ([ADR 0013](docs/decisions/0013-rendering-plugin.md), [locked decisions](docs/planning/specification/00-scope-tiers-locked-decisions.md#locked-decisions), and the sequencing note of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Approval workflows**, shipped in 1.3.0: stages per content type, transitions per role and a required stage before publishing (row 6.12 of the [specification](docs/planning/specification/06-publishing-workflow-versioning.md), and the [decisions log](docs/planning/specification/12-decisions-log.md)). `FluentCMS.Plugins.Workflows` is a first-party plugin on a publish gate in core ([ADR 0014](docs/decisions/0014-approval-workflows.md)).
+- **Autosave of drafts**, planned as the main feature of 1.4.0: what an editor types is kept without a version until an explicit save (rows 3.20 and 6.15) ([ADR 0015](docs/decisions/0015-autosave.md)).
 - **Task types for workflows**, such as approval by a group, an external check or a timed wait, that plugins add (row 6.13), in 1.4.0 or later, with a decision record of its own first.
 - **Live updates over SignalR**, such as document locks and job progress, where the first release polls (decision 16 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Row rules written as JSON**, beside the C# predicates of the first release (decision 32 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Plugin data in transfer packages** for the first-party plugins other than media, in a minor release (P11 of the [backend technical specification](docs/planning/backend-technical-spec.md)).
 - **The `fluentcms` tool as standalone binaries, with an interactive login** (P3 and P12 of the [backend technical specification](docs/planning/backend-technical-spec.md)).
-- **The other Should rows of the specification**, such as autosave, saved views, passkeys, SAML 2.0 and semantic search ([admin UI](docs/planning/specification/03-admin-ui.md), [identity](docs/planning/specification/04-identity-permissions.md), [AI and agents](docs/planning/specification/09-ai-agents.md)). Their order is not decided.
+- **The other Should rows of the specification**, such as saved views, passkeys, SAML 2.0 and semantic search ([admin UI](docs/planning/specification/03-admin-ui.md), [identity](docs/planning/specification/04-identity-permissions.md), [AI and agents](docs/planning/specification/09-ai-agents.md)). Their order is not decided.
 
 ## Not planned
 
