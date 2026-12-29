@@ -30,7 +30,7 @@ Edit nothing else: the names of the other files and their copies are fixed by th
    ```
 
    `{api}` is the origin of `apiBaseUrl`, such as `https://cms.example.com`, where the signed URLs of images point; `{authority}` the origin of `authority` when it is another; add the origin of an absolute `logoUrl` or `faviconUrl` to `img-src`; and leave `frame-src` out without preview origins. This is the policy the reference host sends, with the API on another origin ([host configuration](host-configuration.md#admin) says why each source is there).
-7. **Serve it over https** and serve nothing else on its origin. The sign-in keeps its refresh token and the unsaved drafts in `sessionStorage`, which any page of the same origin in the same tab can read, and outside `localhost` a browser gives the sign-in's cryptography to https pages only.
+7. **Serve it over https** and serve nothing else on its origin. The sign-in keeps its refresh token in `sessionStorage`, and so does the end of a session the unsaved changes that the server does not keep, which any page of the same origin in the same tab can read, and outside `localhost` a browser gives the sign-in's cryptography to https pages only.
 
 ## The API host
 
