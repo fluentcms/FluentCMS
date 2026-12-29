@@ -94,7 +94,7 @@
 <h1 id="fluentcmsrendering">FluentCMS.Rendering</h1>
 
 <p>Renders <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> content in an ASP.NET Core frontend app that reads the Delivery API through <code>FluentCMS.Client</code>. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.</p>
-<p>This version holds the site's settings, renders rich text, images and the SEO head, with components and with <a href="#razor-pages-and-views">Razor tag helpers</a>, serves the sitemap and robots, and previews drafts.</p>
+<p>This version holds the site's settings, renders rich text, images and the SEO head, with components and with <a href="#razor-pages-and-views">Razor tag helpers</a>, serves the sitemap and robots, previews drafts, and evicts cached pages when a webhook of the CMS says that content changed.</p>
 <h2 id="the-site">The site</h2>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
@@ -297,7 +297,7 @@ app.MapFluentCmsRobots();
 <li>A row with a field of its route that is empty, or that was read from a fallback locale, is left out.</li>
 <li>A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.</li>
 <li>Past 50,000 URLs <code>/sitemap.xml</code> is a sitemap index of <code>/sitemap-1.xml</code>, <code>/sitemap-2.xml</code> and on.</li>
-<li>With an output cache (<code>AddOutputCache</code>), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged <code>sitemap</code> and with the name of each listed type, so that the app's webhook refreshes them with <code>EvictByTagAsync</code>. Without an output cache, every request reads them again.</li>
+<li>With an output cache (<code>AddOutputCache</code>), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged <code>sitemap</code> and with the name of each listed type, so that the <a href="#webhook">webhook</a> refreshes them. Without an output cache, every request reads them again.</li>
 <li><code>app.MapFluentCmsSitemap().CacheOutput(policy =&gt; policy.Expire(TimeSpan.FromHours(1)))</code> sets another duration.</li>
 <li>A very large site may still meet the rate limit of its key, 600 requests a minute by default (<a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits">rate limits</a>).</li>
 </ul>
@@ -305,6 +305,49 @@ app.MapFluentCmsRobots();
 <ul>
 <li><code>FluentCms:Rendering:Robots:Lines</code> are written after the lines for every user agent, such as <code>Disallow: /search</code>.</li>
 <li><code>FluentCms:Rendering:Robots:IndexOutsideProduction</code> set to <code>true</code> writes the production file in every environment.</li>
+</ul>
+<h2 id="webhook">Webhook</h2>
+<pre><code class="lang-csharp">builder.Services.AddOutputCache();
+
+app.UseOutputCache();
+app.MapFluentCmsWebhook();
+</code></pre>
+<p><strong><code>MapFluentCmsWebhook</code></strong> maps the target of a webhook of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md">webhooks plugin</a>, which evicts pages from the output cache. It throws at start-up in an app with no output cache.</p>
+<ul>
+<li><strong><code>Webhook:Secret</code></strong> is the signing secret the CMS shows once, from the environment or a secret store. Without one the endpoint answers 404, and the app logs a warning at start. <strong><code>Webhook:Path</code></strong> is where the endpoint is mapped, <code>/fluentcms/webhook</code> by default.</li>
+<li><strong>Tags.</strong> Tag a cached page with the name of each type it reads, or with <code>entry:&lt;id&gt;</code> for an entry it shows. The sitemap has its tags already.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Evicts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>content.published</code>, <code>content.unpublished</code>, <code>content.trashed</code>, <code>content.restored</code>, <code>content.purged</code></td>
+<td>the name of the type and <code>entry:&lt;id&gt;</code></td>
+</tr>
+<tr>
+<td><code>media.updated</code>, <code>media.replaced</code>, <code>media.deleted</code></td>
+<td>every cached answer of the app, tagged or not</td>
+</tr>
+<tr>
+<td><code>cache.invalidated</code></td>
+<td>the types it names and its <code>entry:&lt;id&gt;</code> tags; every cached answer for a tag of an asset, of the image presets or of the site</td>
+</tr>
+<tr>
+<td>any other, such as <code>ping</code> or <code>content.draft_saved</code></td>
+<td>nothing</td>
+</tr>
+</tbody>
+</table>
+<p>The CMS sends <code>cache.invalidated</code> for a move of an asset too. The <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/rendering.md#evict-pages-when-content-changes">guide</a> names the changes that do not reach a webhook.</p>
+<ul>
+<li><strong>It answers</strong> 200 with the tags it evicted, 401 for a signature that is missing, does not match or is more than five minutes from the app's clock, 413 for a body over 1 MiB, and 400 for a body that is no delivery. A refused signature is logged as a warning with its reason.</li>
+<li><strong>While a secret is rotated</strong> the CMS signs with the old and the new one, so the app takes the new one at any time before the old one ends.</li>
+<li><strong>Several instances</strong> need an output cache store they share, since a delivery reaches one of them.</li>
 </ul>
 <h2 id="seo-head">SEO head</h2>
 <p><code>CmsHead</code> writes the head of a page from what the page gives it, mapped from its own fields. The app's root component needs <code>&lt;HeadOutlet /&gt;</code> in its <code>&lt;head&gt;</code>.</p>

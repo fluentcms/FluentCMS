@@ -464,8 +464,35 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
 <ul>
 <li><strong>Pages.</strong> Cache a page with an output cache policy or <code>@attribute [OutputCache(Duration = 300, Tags = [&quot;article&quot;])]</code>, and evict it by tag when content changes. On a site that maps the preview, a request with a well-formed preview cookie is never served from the cache or stored in it; without <code>MapFluentCmsPreview</code> the cookie does not change the cache.</li>
 <li><strong>Sitemap.</strong> With <code>AddOutputCache</code>, the sitemap and its files are kept for six hours and tagged <code>sitemap</code> and with the name of each listed type. <code>app.MapFluentCmsSitemap().CacheOutput(policy =&gt; policy.Expire(TimeSpan.FromHours(1)))</code> sets another duration. Without an output cache, every request reads the entries again.</li>
-<li><strong>Eviction.</strong> The package has no webhook endpoint. Add one that checks the signature of the <a href="src/plugins/FluentCMS.Plugins.Webhooks/README.html#receivers">webhooks plugin</a> and calls <code>IOutputCacheStore.EvictByTagAsync</code> for the type and for <code>sitemap</code>; <a href="https://github.com/fluentcms/starter-blazor">starter-blazor</a> has one to copy.</li>
-<li><strong>Delivery answers.</strong> The host caches its own Delivery answers. A change of the media settings, such as <code>responsiveWidths</code> or a transform limit, does not evict them, so an answer cached before the change can list a source the new settings refuse until it expires.</li>
+<li><strong>Eviction.</strong> A webhook of the CMS evicts what a change touches (<a href="#evict-pages-when-content-changes">below</a>). Without one, a page stays as it is until its duration ends.</li>
+<li><strong>Delivery answers.</strong> The host caches its own Delivery answers, and evicts them itself when content, an image or the media settings change.</li>
+</ul>
+<h3 id="evict-pages-when-content-changes">Evict pages when content changes</h3>
+<p><code>MapFluentCmsWebhook</code>, new in 1.4.0, maps the target of a webhook of the CMS, <code>POST /fluentcms/webhook</code>, which evicts pages from the output cache by their tags:</p>
+<pre><code class="lang-csharp">builder.Services.AddOutputCache();
+
+app.UseOutputCache();
+app.MapFluentCmsWebhook();
+</code></pre>
+<ol>
+<li>Create a webhook in the admin with the URL <code>https://www.example.com/fluentcms/webhook</code>, for no types in particular, and the events <code>content.published</code>, <code>content.unpublished</code>, <code>content.trashed</code>, <code>content.restored</code>, <code>content.purged</code>, <code>media.updated</code>, <code>media.replaced</code>, <code>media.deleted</code> and <code>cache.invalidated</code>. The host needs the <a href="src/plugins/FluentCMS.Plugins.Webhooks/README.html">webhooks plugin</a>.</li>
+<li>Give the app the secret that the admin shows once, as <code>FluentCms:Rendering:Webhook:Secret</code>, from the environment (<code>FluentCms__Rendering__Webhook__Secret</code>) or a secret store. Without it the endpoint answers 404, and the app says so in its log at start.</li>
+<li>Tag each cached page with the name of every type it reads, as the sitemap is:</li>
+</ol>
+<pre><code class="lang-razor">@page &quot;/{Locale}/articles&quot;
+@attribute [OutputCache(Duration = 3600, Tags = [&quot;article&quot;, &quot;author&quot;])]
+</code></pre>
+<p>A page that shows one entry can carry <code>entry:&lt;id&gt;</code> in place of the entry's type, so that a change of another entry leaves it cached. The id is known only once the entry is read:</p>
+<pre><code class="lang-csharp">httpContext.Features.Get&lt;IOutputCacheFeature&gt;()?.Context.Tags.Add($&quot;entry:{article.Id}&quot;);
+</code></pre>
+<p>A change of an entry evicts its type and <code>entry:&lt;id&gt;</code>. A change of an image, of the image presets or of the site itself evicts every cached answer of the app, tagged or not, since a page does not say which images it shows. So does a move of an asset to another folder, which the host reports as a change of the asset. Other events are answered with 200 and evict nothing. The <a href="src/FluentCMS.Rendering/README.html#webhook">package README</a> lists what each event evicts and what the endpoint answers.</p>
+<p>With several instances of the app, each has its own in-memory cache and a delivery reaches one of them, so use a store that they share, such as <code>AddStackExchangeRedisOutputCache</code>.</p>
+<p>Some changes do not reach the webhook, so give a cached page a duration you can accept for them:</p>
+<ul>
+<li>A webhook gets the events of its own site. On a CMS with several sites, a change made in another site to a global type, to the shared media library or to the media settings of the whole instance is not among them.</li>
+<li><code>cache.invalidated</code> is sent only while the host caches its Delivery answers or sets a <code>CacheTagHeader</code> (<a href="host-configuration.html#delivery-caching">host configuration</a>).</li>
+<li>When several instances of the CMS each keep their own output cache, a page that is rendered right after the eviction can still read the old answer from another instance.</li>
+<li>A page that is being rendered while the eviction runs is cached with what it had read.</li>
 </ul>
 <h2 id="limits">Limits</h2>
 <p>What 1.2.0 does not do, and what to know:</p>
@@ -479,7 +506,7 @@ public sealed class ShowModel(FluentCmsClient cms, RichTextLoader loader) : Page
 <li><strong>Sitemap.</strong> Files are split by URL count only, not by the 50 MB limit of the protocol.</li>
 <li><strong>References.</strong> <code>ResolvedReferences</code> has no public constructor, so a test or a loader of the app's own cannot build one.</li>
 <li><strong>Tag helpers.</strong> <code>alt=&quot;@x&quot;</code> with a null <code>x</code> marks the image decorative (above).</li>
-<li><strong>Cache.</strong> Eviction is the app's, from its own webhook endpoint.</li>
+<li><strong>Cache.</strong> The webhook endpoint takes one secret, and has no hook for the app's own handling of an event; an app that needs one maps an endpoint of its own.</li>
 </ul>
 <p>Several of these are follow-ups on the <a href="https://github.com/fluentcms/FluentCMS/issues/4185">tracking issue</a>.</p>
 

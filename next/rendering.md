@@ -436,8 +436,45 @@ The package works with the ASP.NET Core output cache and adds none of its own:
 
 - **Pages.** Cache a page with an output cache policy or `@attribute [OutputCache(Duration = 300, Tags = ["article"])]`, and evict it by tag when content changes. On a site that maps the preview, a request with a well-formed preview cookie is never served from the cache or stored in it; without `MapFluentCmsPreview` the cookie does not change the cache.
 - **Sitemap.** With `AddOutputCache`, the sitemap and its files are kept for six hours and tagged `sitemap` and with the name of each listed type. `app.MapFluentCmsSitemap().CacheOutput(policy => policy.Expire(TimeSpan.FromHours(1)))` sets another duration. Without an output cache, every request reads the entries again.
-- **Eviction.** The package has no webhook endpoint. Add one that checks the signature of the [webhooks plugin](src/plugins/FluentCMS.Plugins.Webhooks/README.md#receivers) and calls `IOutputCacheStore.EvictByTagAsync` for the type and for `sitemap`; [starter-blazor](https://github.com/fluentcms/starter-blazor) has one to copy.
-- **Delivery answers.** The host caches its own Delivery answers. A change of the media settings, such as `responsiveWidths` or a transform limit, does not evict them, so an answer cached before the change can list a source the new settings refuse until it expires.
+- **Eviction.** A webhook of the CMS evicts what a change touches ([below](#evict-pages-when-content-changes)). Without one, a page stays as it is until its duration ends.
+- **Delivery answers.** The host caches its own Delivery answers, and evicts them itself when content, an image or the media settings change.
+
+### Evict pages when content changes
+
+`MapFluentCmsWebhook`, new in 1.4.0, maps the target of a webhook of the CMS, `POST /fluentcms/webhook`, which evicts pages from the output cache by their tags:
+
+```csharp
+builder.Services.AddOutputCache();
+
+app.UseOutputCache();
+app.MapFluentCmsWebhook();
+```
+
+1. Create a webhook in the admin with the URL `https://www.example.com/fluentcms/webhook`, for no types in particular, and the events `content.published`, `content.unpublished`, `content.trashed`, `content.restored`, `content.purged`, `media.updated`, `media.replaced`, `media.deleted` and `cache.invalidated`. The host needs the [webhooks plugin](src/plugins/FluentCMS.Plugins.Webhooks/README.md).
+2. Give the app the secret that the admin shows once, as `FluentCms:Rendering:Webhook:Secret`, from the environment (`FluentCms__Rendering__Webhook__Secret`) or a secret store. Without it the endpoint answers 404, and the app says so in its log at start.
+3. Tag each cached page with the name of every type it reads, as the sitemap is:
+
+```razor
+@page "/{Locale}/articles"
+@attribute [OutputCache(Duration = 3600, Tags = ["article", "author"])]
+```
+
+A page that shows one entry can carry `entry:<id>` in place of the entry's type, so that a change of another entry leaves it cached. The id is known only once the entry is read:
+
+```csharp
+httpContext.Features.Get<IOutputCacheFeature>()?.Context.Tags.Add($"entry:{article.Id}");
+```
+
+A change of an entry evicts its type and `entry:<id>`. A change of an image, of the image presets or of the site itself evicts every cached answer of the app, tagged or not, since a page does not say which images it shows. So does a move of an asset to another folder, which the host reports as a change of the asset. Other events are answered with 200 and evict nothing. The [package README](src/FluentCMS.Rendering/README.md#webhook) lists what each event evicts and what the endpoint answers.
+
+With several instances of the app, each has its own in-memory cache and a delivery reaches one of them, so use a store that they share, such as `AddStackExchangeRedisOutputCache`.
+
+Some changes do not reach the webhook, so give a cached page a duration you can accept for them:
+
+- A webhook gets the events of its own site. On a CMS with several sites, a change made in another site to a global type, to the shared media library or to the media settings of the whole instance is not among them.
+- `cache.invalidated` is sent only while the host caches its Delivery answers or sets a `CacheTagHeader` ([host configuration](host-configuration.md#delivery-caching)).
+- When several instances of the CMS each keep their own output cache, a page that is rendered right after the eviction can still read the old answer from another instance.
+- A page that is being rendered while the eviction runs is cached with what it had read.
 
 ## Limits
 
@@ -452,6 +489,6 @@ What 1.2.0 does not do, and what to know:
 - **Sitemap.** Files are split by URL count only, not by the 50 MB limit of the protocol.
 - **References.** `ResolvedReferences` has no public constructor, so a test or a loader of the app's own cannot build one.
 - **Tag helpers.** `alt="@x"` with a null `x` marks the image decorative (above).
-- **Cache.** Eviction is the app's, from its own webhook endpoint.
+- **Cache.** The webhook endpoint takes one secret, and has no hook for the app's own handling of an event; an app that needs one maps an endpoint of its own.
 
 Several of these are follow-ups on the [tracking issue](https://github.com/fluentcms/FluentCMS/issues/4185).

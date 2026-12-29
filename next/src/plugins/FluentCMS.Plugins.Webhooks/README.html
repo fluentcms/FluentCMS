@@ -189,7 +189,7 @@
 <li>refuses a <code>t</code> more than five minutes from its own clock, so a captured delivery cannot be replayed later;</li>
 <li>answers 2xx quickly, and ignores a delivery whose <code>X-FluentCMS-Delivery</code> it has already handled, since a retry or an attempt whose result was lost sends it again.</li>
 </ol>
-<p>In C#:</p>
+<p>An ASP.NET Core site that uses <a href="../../FluentCMS.Rendering/README.html#webhook">FluentCMS.Rendering</a> maps a receiver that evicts its cached pages, <code>app.MapFluentCmsWebhook()</code>. In an endpoint of your own, in C#:</p>
 <pre><code class="lang-csharp">static bool Verifies(string signature, string secret, string body, DateTimeOffset now)
 {
     var parts = signature.Split(',').Select(part =&gt; part.Split('=', 2)).Where(part =&gt; part.Length == 2).ToList();

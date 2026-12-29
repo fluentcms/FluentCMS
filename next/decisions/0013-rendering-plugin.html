@@ -248,8 +248,18 @@
 <li>A standard <code>Seo</code> content component, JSON-LD and other structured data.</li>
 <li>Width ladders of a cropped preset, and art direction with <code>&lt;picture&gt;</code>.</li>
 <li>A Delivery route for a site's locales, a Delivery read of several assets by id, and several sites in one app.</li>
-<li>Webhook-driven cache eviction in the package; the starter's endpoint stays the example.</li>
+<li>Webhook-driven cache eviction in the package. <a href="https://github.com/fluentcms/FluentCMS/issues/4248">#4248</a> added it for 1.4.0 (below).</li>
 <li>Blazor WebAssembly, Markdown output, live preview of unsaved changes, and templates, themes, layouts or a page builder (Won't).</li>
+</ul>
+<h3 id="the-webhook-receiver-added-for-140">The webhook receiver, added for 1.4.0</h3>
+<p>Decided on 29 December 2026 in <a href="https://github.com/fluentcms/FluentCMS/issues/4248">#4248</a>. The endpoint each site copied from the starter had faults that a fix in the starter does not reach: it evicted on drafts, evicted nothing for a change of images, and failed without a secret. The package has the names its sitemap is tagged with, so it takes the receiver too.</p>
+<ul>
+<li><strong>API.</strong> <code>app.MapFluentCmsWebhook()</code> and <code>RenderingOptions.Webhook</code>, with <code>Path</code> (<code>/fluentcms/webhook</code>) and <code>Secret</code>.</li>
+<li><strong>Tags.</strong> A page carries the name of each type it reads, or <code>entry:&lt;id&gt;</code>, the host's own tag. The app sets them, since only the page knows what it reads.</li>
+<li><strong>Media.</strong> A page does not say which images it shows, so a base policy of the output cache tags every answer once the webhook is mapped, and a change of an image, of the presets or of the site evicts them all.</li>
+<li><strong>Events.</strong> Only those that change published content evict. An event the package does not know is answered with 200, so that the CMS neither retries it nor disables the webhook.</li>
+<li><strong>Without a secret</strong> the endpoint answers 404 and the app logs it at start, so that a site runs before its webhook exists.</li>
+<li><strong>Left out:</strong> a handler of the app for an event, and several secrets at once, since the CMS signs with both while it rotates one.</li>
 </ul>
 <h2 id="not-taken">Not taken</h2>
 <ul>
