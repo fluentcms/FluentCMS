@@ -43,6 +43,25 @@ internal sealed class JobExecutor(
 
     private int _returned;
 
+    // Linked to the shutdown. The dispose of a linked source of the framework waits for the shutdown's callback, which a
+    // job's own callback can hold, so a stop that had given up on the job could wait for it all the same. This one only
+    // unregisters, and leaves itself to the collector when the callback has begun.
+    private sealed class AttemptSource : CancellationTokenSource
+    {
+        private readonly CancellationTokenRegistration _shutdown;
+
+        public AttemptSource(CancellationToken shutdown) =>
+            _shutdown = shutdown.UnsafeRegister(static attempt => ((AttemptSource)attempt!).Cancel(), this);
+
+        protected override void Dispose(bool disposing)
+        {
+            if (_shutdown.Unregister())
+            {
+                base.Dispose(disposing);
+            }
+        }
+    }
+
     private enum Invocation
     {
         Ran,
@@ -77,7 +96,7 @@ internal sealed class JobExecutor(
     public async Task RunAsync(ClaimedJob job, CancellationToken shutdown = default, CancellationToken abandon = default)
     {
         // An abandoned invocation keeps its token, so the source is disposed when the invocation ends.
-        var attempt = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
+        var attempt = new AttemptSource(shutdown);
         var leftRunning = false;
         using var stopHeartbeat = CancellationTokenSource.CreateLinkedTokenSource(abandon);
 
