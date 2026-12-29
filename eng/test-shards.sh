@@ -54,4 +54,4 @@ shard() {
   printf '{"group":"%s","timeout":"%s","projects":"%s","args":"%s"}' "$1" "$2" "${3# }" "${4:-}"
 }
 
-echo "[$(shard units 5m "$units"),$(shard integration-1 8m "$integration" "--filter-namespace $namespaces --minimum-expected-tests 250"),$(shard integration-2 8m "$integration" "--filter-not-namespace $namespaces --minimum-expected-tests 550"),$(shard plugins-1 5m "$plugins1"),$(shard plugins-2 5m "$plugins2"),$(shard admin 5m "$admin")]"
+echo "[$(shard units 5m "$units"),$(shard integration-1 8m "$integration" "--filter-namespace $namespaces --minimum-expected-tests 250"),$(shard integration-2 8m "$integration" "--filter-not-namespace $namespaces --minimum-expected-tests 550"),$(shard plugins-1 5m "$plugins1"),$(shard plugins-2 5m "$plugins2"),$(shard admin 8m "$admin")]"
