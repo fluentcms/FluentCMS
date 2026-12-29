@@ -122,7 +122,7 @@ Cross-Origin-Opener-Policy: same-origin
 </code></pre>
 <p><code>{api}</code> is the origin of <code>apiBaseUrl</code>, such as <code>https://cms.example.com</code>, where the signed URLs of images point; <code>{authority}</code> the origin of <code>authority</code> when it is another; add the origin of an absolute <code>logoUrl</code> or <code>faviconUrl</code> to <code>img-src</code>; and leave <code>frame-src</code> out without preview origins. This is the policy the reference host sends, with the API on another origin (<a href="host-configuration.html#admin">host configuration</a> says why each source is there).</p>
 </li>
-<li><p><strong>Serve it over https</strong> and serve nothing else on its origin. The sign-in keeps its refresh token and the unsaved drafts in <code>sessionStorage</code>, which any page of the same origin in the same tab can read, and outside <code>localhost</code> a browser gives the sign-in's cryptography to https pages only.</p>
+<li><p><strong>Serve it over https</strong> and serve nothing else on its origin. The sign-in keeps its refresh token in <code>sessionStorage</code>, and so does the end of a session the unsaved changes that the server does not keep, which any page of the same origin in the same tab can read, and outside <code>localhost</code> a browser gives the sign-in's cryptography to https pages only.</p>
 </li>
 </ol>
 <h2 id="the-api-host">The API host</h2>

@@ -268,7 +268,7 @@ A component of a half injects these services of the admin, all in `FluentCMS.Adm
 | `IAdminOverlays` | a dialog or another overlay shown over the page |
 | `IBulkProgressService` | the progress of a long task of a page; `Start` throws while another run reads or sends, and an item's `BulkItemResult.Label` names it in the results |
 | `IRelationPicker` | the admin's picker of entries |
-| `IFormDraftStore` | the unsaved forms, kept across the end of a session |
+| `IFormDraftStore` | the unsaved forms, kept across the end of a session. An entry form is among them only while the server does not keep all of its changes (autosave) |
 | `IAdminPluginServices` | the provider of a loaded half, and the services of other halves |
 | `AdminConfiguration` | the admin's `config.json` ([admin configuration](admin-configuration.md#configjson)) |
 
