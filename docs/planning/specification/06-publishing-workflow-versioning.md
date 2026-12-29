@@ -18,7 +18,7 @@ Every write creates a version; publishing is an explicit step that humans or sch
 | 12 | Approval workflows | Should | Configurable stages per type (Draft, In review, Approved), per-role transitions, assignees, comments on transitions, a required stage before publish, notifications by email and in the admin. In 1.3.0 as `FluentCMS.Plugins.Workflows`: stages and transitions are C#, and a setting says which workflow a type uses in a site. |
 | 13 | Workflow engine extension point | Should | Pluggable task types (group approval, external check, timed) in the Wagtail style, so plugins can add stages without forking the engine. Not in 1.3.0: it needs a decision record of its own, for 1.4.0 or later ([ADR 0014](../../decisions/0014-approval-workflows.md), section 11). |
 | 14 | Document locking | Should | Lock on open with heartbeat, visible holder, take-over with notification; relies on the SignalR channel. |
-| 15 | Autosave | Should | Debounced draft saves that do not create full versions until an explicit save; conflict-aware. |
+| 15 | Autosave | Should | Debounced draft saves that do not create full versions until an explicit save; conflict-aware. In 1.4.0, kept per user beside the entry ([ADR 0015](../../decisions/0015-autosave.md)). |
 | 16 | Version comments and labels | Should | Named versions ("Spring launch copy") and messages on save. |
 | 17 | Bulk publish and schedule | Should | Publish, unpublish or schedule many entries from the list view with a result report. |
 | 18 | Content calendar | Should | Calendar view of scheduled and recently published items across types. |

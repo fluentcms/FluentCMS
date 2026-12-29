@@ -23,7 +23,7 @@ A Blazor WebAssembly app generated from the schema and driven only by the Manage
 | 17 | Settings | Must | Site settings, locales, plugin settings pages, webhooks, MCP clients. |
 | 18 | Admin localization | Must | Resource-based translations of the admin UI, RTL layout, date and number formats per user. |
 | 19 | Accessibility baseline | Must | Keyboard navigation for all core flows, focus management, ARIA on generated controls, visible focus; WCAG 2.2 AA as the target. |
-| 20 | Autosave of drafts | Should | Debounced autosave with conflict detection against the entry's version. |
+| 20 | Autosave of drafts | Should | Debounced autosave with conflict detection against the entry's version. In 1.4.0 ([ADR 0015](../../decisions/0015-autosave.md)). |
 | 21 | Document locking indicator | Should | Who else has the entry open, with take-over; needs the SignalR channel. |
 | 22 | Saved views | Should | Named filter, sort and column sets per type, private or shared with roles. |
 | 23 | Live preview | Should | Side-by-side preview updating with unsaved changes via `postMessage`. |
