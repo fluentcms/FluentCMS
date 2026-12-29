@@ -182,7 +182,7 @@ public partial class OfflineProviderTests
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<SystemDbContext>().Database;
 
-        database.GetMigrations().ShouldHaveSingleItem().ShouldEndWith("_Initial");
+        database.GetMigrations().Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave"]);
         database.HasPendingModelChanges().ShouldBeFalse();
     }
 
@@ -193,7 +193,7 @@ public partial class OfflineProviderTests
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<SystemDbContext>().Database;
 
-        database.GetMigrations().ShouldHaveSingleItem().ShouldEndWith("_Initial");
+        database.GetMigrations().Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave"]);
         database.HasPendingModelChanges().ShouldBeFalse();
     }
 

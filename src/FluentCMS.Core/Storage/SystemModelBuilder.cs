@@ -61,6 +61,7 @@ internal sealed class SystemModelBuilder(IStorageConventions conventions)
         modelBuilder.Entity<OutboxMessage>(MapOutbox);
         modelBuilder.Entity<ActivityRow>(MapActivity);
         modelBuilder.Entity<ScheduleRow>(MapSchedule);
+        modelBuilder.Entity<AutosaveRow>(MapAutosave);
         modelBuilder.Entity<SettingRow>(MapSetting);
         modelBuilder.Entity<PluginSiteRow>(MapPluginSite);
         modelBuilder.Entity<PluginStoreRow>(MapPluginStore);
@@ -691,6 +692,29 @@ internal sealed class SystemModelBuilder(IStorageConventions conventions)
         // For the lookup of what an entry has scheduled, and for its purge.
         entity.HasIndex(row => row.DocumentId)
             .HasDatabaseName("ix_cms_schedule_document");
+    }
+
+    private void MapAutosave(EntityTypeBuilder<AutosaveRow> entity)
+    {
+        entity.ToTable(StorageNames.Autosave);
+        MapColumnNames(entity);
+        conventions.ConfigureKey(entity.Property(row => row.Id));
+        entity.Property(row => row.Type).HasMaxLength(NameLength);
+        entity.Property(row => row.Locale).HasMaxLength(StorageNames.LocaleLength);
+        entity.Property(row => row.Stamp).IsConcurrencyToken();
+
+        entity.HasOne<CmsUser>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
+        entity.HasOne<Site>().WithMany().HasForeignKey(row => row.SiteId).OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasIndex(row => new { row.UserId, row.SiteId, row.Type, row.EntryId, row.Locale })
+            .IsUnique()
+            .HasDatabaseName("uq_cms_autosave_key");
+
+        entity.HasIndex(row => row.SiteId).HasDatabaseName("ix_cms_autosave_site");
+
+        // For the purge of an entry and for the daily prune.
+        entity.HasIndex(row => row.EntryId).HasDatabaseName("ix_cms_autosave_entry");
+        entity.HasIndex(row => row.UpdatedAt).HasDatabaseName("ix_cms_autosave_updated_at");
     }
 
     private void MapSetting(EntityTypeBuilder<SettingRow> entity)

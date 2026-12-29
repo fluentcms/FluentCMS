@@ -14,6 +14,7 @@ internal static class ContentRequests
 {
     private static readonly string[] ScheduleKeys = ["action", "at", "timeZone", "bypassGate"];
     private static readonly string[] PreviewTokenKeys = ["minutes", "locale"];
+    private static readonly string[] AutosaveKeys = ["baseVersion", "fields"];
     private static readonly string[] BulkKeys = ["operation", "entries", "items", "cap", "patch", "bypassGate"];
     private static readonly string[] ItemKeys = ["id", "patch", "expectedVersion"];
     private const string FallbackParameter = "fallback";
@@ -57,6 +58,23 @@ internal static class ContentRequests
             : null;
 
         return errors.Count > 0 ? throw new ValidationException(errors) : new PreviewTokenRequest(minutes, locale);
+    }
+
+    // The fields are not looked into here: the service leaves out those the caller may not write, and checks no value.
+    public static (int BaseVersion, JsonElement Fields) Autosave(JsonElement body)
+    {
+        List<ValidationError> errors = [];
+        Unknown(body, AutosaveKeys, "", errors);
+        var version = body.TryGetProperty("baseVersion", out var versionValue)
+            ? versionValue.ValueKind == JsonValueKind.Number && versionValue.TryGetInt32(out var number) && number >= 0
+                ? number
+                : Invalid<int>("baseVersion", "'baseVersion' is the version the changes were made on; 0 for an entry or a locale not created yet.", errors)
+            : Missing<int>("baseVersion", errors);
+        var fields = body.TryGetProperty("fields", out var fieldsValue)
+            ? fieldsValue.ValueKind == JsonValueKind.Object ? fieldsValue : Invalid<JsonElement>("fields", "'fields' is an object of the changed fields.", errors)
+            : Missing<JsonElement>("fields", errors);
+
+        return errors.Count > 0 ? throw new ValidationException(errors) : (version, fields);
     }
 
     public static ScheduleAction Action(string action) =>

@@ -301,6 +301,32 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
         }
     }
 
+    [Theory]
+    [InlineData("article/autosave", "NewAutosaveArticle")]
+    [InlineData("article/{id}/autosave", "AutosaveArticle")]
+    public void TheAutosaveRoutesHaveTheirBodiesAndTheirTag(string path, string name)
+    {
+        var routes = Paths[$"{Management}/content/{path}"]!;
+        routes.AsObject().Select(route => route.Value!["operationId"]!.GetValue<string>()).ShouldBe([$"get{name}", $"set{name}", $"remove{name}"], ignoreOrder: true);
+
+        string[] ParametersOf(string verb) => [.. routes[verb]!["parameters"]!.AsArray().Select(parameter => parameter!["$ref"]?.GetValue<string>() ?? "").Where(reference => reference.Contains("if-match", StringComparison.Ordinal))];
+        ParametersOf("get").ShouldBeEmpty();
+        ParametersOf("put").ShouldBe(["#/components/parameters/autosave-if-match"]);
+        ParametersOf("delete").ShouldBe(["#/components/parameters/autosave-if-match"]);
+        Parameters["autosave-if-match"]!["required"]!.GetValue<bool>().ShouldBeTrue();
+
+        routes["put"]!["requestBody"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>().ShouldBe("#/components/schemas/autosave-request");
+        foreach (var verb in new[] { "get", "put" })
+        {
+            var answer = routes[verb]!["responses"]!["200"]!;
+            answer["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>().ShouldBe("#/components/schemas/autosave");
+            answer["headers"]!["ETag"].ShouldNotBeNull();
+        }
+
+        routes["get"]!["responses"]!.AsObject().Select(response => response.Key).ShouldBe(["200", "204", "default"]);
+        routes["delete"]!["responses"]!.AsObject().Select(response => response.Key).ShouldBe(["204", "default"]);
+    }
+
     [Fact]
     public void ATypeOfTheSchemaSaysWhetherItIsPreviewable()
     {

@@ -2515,7 +2515,7 @@ A plugin mounts groups under `/api/delivery/v1` and `/api/management/v1` with `M
 | Table | Area |
 | --- | --- |
 | `cms_site`, `cms_site_locale` | sites and locales |
-| `cms_document`, `cms_reference`, `cms_version`, `cms_schedule`, `cms_schema_history` | content and publishing |
+| `cms_document`, `cms_reference`, `cms_version`, `cms_schedule`, `cms_autosave`, `cms_schema_history` | content and publishing |
 | `cms_user`, `cms_user_role`, `cms_user_preference`, `cms_user_claim`, `cms_user_login`, `cms_user_token`, `cms_invitation`, `cms_role`, `cms_role_permission`, `cms_default_grant` | identity and authorization |
 | `cms_oidc_application`, `cms_oidc_authorization`, `cms_oidc_scope`, `cms_oidc_token`, `cms_signing_key`, `cms_data_protection_key` | authorization server |
 | `cms_api_key` | API keys |

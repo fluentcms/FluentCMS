@@ -43,6 +43,23 @@ internal static class ManagementJson
         ["publishedUrl"] = issued.PublishedUrl,
     };
 
+    // A write's answer leaves the fields out, which its caller has.
+    public static JsonObject Autosave(AutosaveInfo autosave)
+    {
+        JsonObject json = new()
+        {
+            ["baseVersion"] = autosave.BaseVersion,
+            ["currentVersion"] = autosave.CurrentVersion,
+            ["updatedAt"] = EntryJson.Moment(autosave.UpdatedAt),
+        };
+        if (autosave.Fields is { } fields)
+        {
+            json["fields"] = fields;
+        }
+
+        return json;
+    }
+
     public static JsonObject Versions(IReadOnlyList<VersionInfo> versions) => new()
     {
         ["items"] = new JsonArray([.. versions.Select(version => (JsonNode)new JsonObject

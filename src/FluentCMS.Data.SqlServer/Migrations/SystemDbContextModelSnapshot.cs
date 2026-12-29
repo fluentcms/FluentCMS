@@ -17,7 +17,7 @@ namespace FluentCMS.Data.SqlServer.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -686,6 +686,73 @@ namespace FluentCMS.Data.SqlServer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FluentCMS.Core.Storage.Entities.AutosaveRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BaseVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("base_version");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("entry_id");
+
+                    b.Property<string>("Fields")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("fields");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("locale");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("site_id");
+
+                    b.Property<Guid>("Stamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("stamp");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId")
+                        .HasDatabaseName("ix_cms_autosave_entry");
+
+                    b.HasIndex("SiteId")
+                        .HasDatabaseName("ix_cms_autosave_site");
+
+                    b.HasIndex("UpdatedAt")
+                        .HasDatabaseName("ix_cms_autosave_updated_at");
+
+                    b.HasIndex("UserId", "SiteId", "Type", "EntryId", "Locale")
+                        .IsUnique()
+                        .HasDatabaseName("uq_cms_autosave_key");
+
+                    b.ToTable("cms_autosave", (string)null);
+                });
+
             modelBuilder.Entity("FluentCMS.Core.Storage.Entities.ContentVersion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1043,12 +1110,12 @@ namespace FluentCMS.Data.SqlServer.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Status", "LeaseUntil")
+                        .HasDatabaseName("ix_cms_job_status_lease");
+
                     b.HasIndex("Status", "CompletedAt", "Id")
                         .IsDescending(false, true, false)
                         .HasDatabaseName("ix_cms_job_status_completed");
-
-                    b.HasIndex("Status", "LeaseUntil")
-                        .HasDatabaseName("ix_cms_job_status_lease");
 
                     b.HasIndex("Queue", "Priority", "RunAt", "Id")
                         .IsDescending(false, true, false, false)
@@ -1197,19 +1264,12 @@ namespace FluentCMS.Data.SqlServer.Migrations
                         .HasDatabaseName("ix_cms_outbox_delivered")
                         .HasFilter("status = 'delivered'");
 
-                    b.HasIndex(new[] { "Handler", "Sequence", "Id" }, "ix_cms_outbox_handler_pending")
-                        .HasFilter("status = 'pending'");
-
-                    b.HasIndex(new[] { "Sequence", "Id" }, "ix_cms_outbox_failed")
-                        .IsDescending(true, false)
+                    b.HasIndex("Handler")
+                        .HasDatabaseName("ix_cms_outbox_failed_handler")
                         .HasFilter("status = 'failed'");
 
                     b.HasIndex("AvailableAt", "Attempts")
                         .HasDatabaseName("ix_cms_outbox_failed_available_at")
-                        .HasFilter("status = 'failed'");
-
-                    b.HasIndex("Handler")
-                        .HasDatabaseName("ix_cms_outbox_failed_handler")
                         .HasFilter("status = 'failed'");
 
                     b.HasIndex("EventId", "Handler")
@@ -1218,6 +1278,13 @@ namespace FluentCMS.Data.SqlServer.Migrations
 
                     b.HasIndex("Sequence", "Id")
                         .HasDatabaseName("ix_cms_outbox_pending")
+                        .HasFilter("status = 'pending'");
+
+                    b.HasIndex(new[] { "Sequence", "Id" }, "ix_cms_outbox_failed")
+                        .IsDescending(true, false)
+                        .HasFilter("status = 'failed'");
+
+                    b.HasIndex(new[] { "Handler", "Sequence", "Id" }, "ix_cms_outbox_handler_pending")
                         .HasFilter("status = 'pending'");
 
                     b.ToTable("cms_outbox", null, t =>
@@ -2325,6 +2392,21 @@ namespace FluentCMS.Data.SqlServer.Migrations
                     b.HasOne("FluentCMS.Core.Identity.Members.CmsMember", null)
                         .WithMany()
                         .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FluentCMS.Core.Storage.Entities.AutosaveRow", b =>
+                {
+                    b.HasOne("FluentCMS.Core.Storage.Entities.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FluentCMS.Core.Identity.CmsUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

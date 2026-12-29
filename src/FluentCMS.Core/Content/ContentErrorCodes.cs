@@ -15,4 +15,5 @@ internal static class ContentErrorCodes
     public const string EntryGone = "FCMS2412";
     public const string PublishGateClosed = "FCMS2413";
     public const string PublishGateNotAsked = "FCMS2414";
+    public const string AutosaveOff = "FCMS2415";
 }

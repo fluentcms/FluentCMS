@@ -17,7 +17,14 @@ internal static class IfMatch
 
     // For a write whose ETag is a hash of what it holds rather than a version, such as the preferences: the tag without its
     // quotes, or null without the header or with *. A weak tag is read by its value, as EntityVersions reads a version.
-    public static string? OptionalTag(HttpRequest request)
+    public static string? OptionalTag(HttpRequest request) => ReadTag(request, allowAny: true);
+
+    // For a write that needs such a tag, as that of an autosave, whose tag is a random value.
+    public static string RequiredTag(HttpRequest request) =>
+        ReadTag(request, allowAny: false)
+            ?? throw new ValidationException([new ValidationError(Header, PreconditionErrorCodes.IfMatchRequired, $"The write needs the entity tag it was based on, as {Header}: \"<tag>\".")]);
+
+    private static string? ReadTag(HttpRequest request, bool allowAny)
     {
         var values = request.Headers.IfMatch;
         if (values.Count == 0)
@@ -31,7 +38,7 @@ internal static class IfMatch
             value = value[2..];
         }
 
-        if (value == "*")
+        if (value == "*" && allowAny)
         {
             return null;
         }

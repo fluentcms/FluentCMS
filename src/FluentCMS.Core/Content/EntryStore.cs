@@ -413,7 +413,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
     // and, when a cutoff is given, were put there before it, so that an entry trashed again since it was read as due is not
     // taken; the caller compares the count with the rows it saw and rolls back on a difference. References to the entry from
     // others are theirs: they are the values of those entries' fields, and a read leaves out a target that is not there.
-    // The schedules and their jobs go last, in the lock order.
+    // The schedules and their jobs go after them, in the lock order, and then what users kept of it unsaved.
     public async Task<int> PurgeAsync(SchemaType type, Guid id, DateTimeOffset? trashedBefore, CancellationToken cancellationToken)
     {
         var typeName = type.Name;
@@ -433,6 +433,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
         await context.Rows(StorageNames.Table(type)).Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id).ExecuteDeleteAsync(cancellationToken);
         await PurgeSchedulesAsync(id, cancellationToken);
+        await context.Set<AutosaveRow>().Where(row => row.EntryId == id && row.Type == typeName).ExecuteDeleteAsync(cancellationToken);
         return removed;
     }
 

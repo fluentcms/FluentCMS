@@ -34,6 +34,7 @@ internal enum ContentPayload
     Diff,
     Bulk,
     PreviewToken,
+    Autosave,
 }
 
 internal enum ContentPrecondition
@@ -41,6 +42,9 @@ internal enum ContentPrecondition
     None,
     Optional,
     Required,
+
+    // The tag of an autosave, which is not a version.
+    Tag,
 }
 
 // What a route under {type} reads and answers. The OpenAPI document writes one operation for each content type from it,
@@ -55,6 +59,9 @@ internal sealed record ContentOperation(string Name, string Summary)
     public ContentPayload Response { get; init; } = ContentPayload.Entry;
 
     public int Status { get; init; } = StatusCodes.Status200OK;
+
+    // What a 204 of the route says, for a read that may have nothing to answer.
+    public string? Empty { get; init; }
 
     public ContentPrecondition IfMatch { get; init; }
 

@@ -52,6 +52,7 @@ public sealed partial class BaselineTests : IDisposable
 
     // What a migration after the baseline adds, which the chain never made: the baselines shipped in 1.0.0, and a change of a
     // model since is a migration of its own.
+    private static readonly string[] TablesAddedAfterTheBaseline = ["cms_autosave"];
     private static readonly (string Table, string Column)[] ColumnsAddedAfterTheBaseline = [("cms_search_entry", "version"), ("cms_media_asset", "frames")];
 
     // Indexes added the same way, by the prefix of their catalog lines.
@@ -568,7 +569,8 @@ public sealed partial class BaselineTests : IDisposable
     // A line names its table after its kind, as in column:cms_default_grant.role_id:..., and what was added must be there.
     private static List<string> WithoutWhatWasAddedToTheBaseline(List<string> catalog)
     {
-        foreach (var table in TablesAddedToTheBaseline)
+        var tables = TablesAddedToTheBaseline.Concat(TablesAddedAfterTheBaseline).ToList();
+        foreach (var table in tables)
         {
             catalog.Any(line => line.StartsWith("table:", StringComparison.Ordinal) && OfTable(line, table)).ShouldBeTrue(table);
         }
@@ -589,7 +591,7 @@ public sealed partial class BaselineTests : IDisposable
             Normalized(catalog.Single(line => line.StartsWith(index, StringComparison.Ordinal))).ShouldBe(index + expected, index);
         }
 
-        return [.. catalog.Where(line => !TablesAddedToTheBaseline.Any(table => OfTable(line, table)) && !columns.Any(added => OfColumn(line, added.Table, added.Column)) && !IndexesAddedToTheBaseline.Any(added => line.StartsWith(added, StringComparison.Ordinal)) && !IndexesChangedInTheBaseline.Any(changed => line.StartsWith(changed.Index, StringComparison.Ordinal)))];
+        return [.. catalog.Where(line => !tables.Any(table => OfTable(line, table)) && !columns.Any(added => OfColumn(line, added.Table, added.Column)) && !IndexesAddedToTheBaseline.Any(added => line.StartsWith(added, StringComparison.Ordinal)) && !IndexesChangedInTheBaseline.Any(changed => line.StartsWith(changed.Index, StringComparison.Ordinal)))];
 
         static bool OfTable(string line, string table)
         {

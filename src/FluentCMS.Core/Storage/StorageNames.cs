@@ -25,6 +25,7 @@ internal static class StorageNames
     public const string Outbox = "cms_outbox";
     public const string Activity = "cms_activity";
     public const string Schedule = "cms_schedule";
+    public const string Autosave = "cms_autosave";
     public const string Setting = "cms_setting";
     public const string PluginSite = "cms_plugin_site";
     public const string PluginStore = "cms_plugin_store";
@@ -75,7 +76,7 @@ internal static class StorageNames
     // a later release maps. Add a table here when the spec does.
     public static readonly FrozenSet<string> SystemTables = new[]
     {
-        "site", "site_locale", "schedule", "schema_history",
+        "site", "site_locale", "schedule", "autosave", "schema_history",
         "user", "user_role", "user_preference", "user_claim", "user_login", "user_token", "invitation", "role", "role_permission", "default_grant",
         "oidc_application", "oidc_authorization", "oidc_scope", "oidc_token", "signing_key", "data_protection_key",
         "api_key",

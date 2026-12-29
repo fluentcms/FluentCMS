@@ -26,6 +26,8 @@ namespace FluentCMS.Core.Api.Management;
 // group answers is in the Management shape, with the pending schedules of its locale.
 internal static class ContentEndpoints
 {
+    private const string NoAutosave = "Nothing is kept.";
+
     private static readonly string Prefix = FluentCmsEndpointGroups.Prefixes.Single(item => item.Group == FluentCmsEndpointGroup.Management).Prefix;
 
     public static IServiceCollection AddManagementContentApi(this IServiceCollection services) =>
@@ -53,6 +55,13 @@ internal static class ContentEndpoints
         content.MapDelete("/trash/{id}", PurgeAsync)
             .Describe(new("purge", "Deletes an entry in the trash for good") { Response = ContentPayload.None, Status = StatusCodes.Status204NoContent });
 
+        content.MapGet("/autosave", GetNewAutosaveAsync)
+            .Describe(new("getNewAutosave", "Reads what the signed-in user typed for an entry not created yet and has not saved") { Response = ContentPayload.Autosave, Empty = NoAutosave });
+        content.MapPut("/autosave", SetNewAutosaveAsync)
+            .Describe(new("setNewAutosave", "Keeps what the signed-in user typed for an entry not created yet") { Request = ContentPayload.Autosave, Response = ContentPayload.Autosave, IfMatch = ContentPrecondition.Tag });
+        content.MapDelete("/autosave", RemoveNewAutosaveAsync)
+            .Describe(new("removeNewAutosave", "Removes what the signed-in user typed for an entry not created yet") { Response = ContentPayload.None, Status = StatusCodes.Status204NoContent, IfMatch = ContentPrecondition.Tag });
+
         content.MapGet("/{id}", GetAsync)
             .Describe(new("get", "Reads an entry, its draft unless status=published is asked") { Query = ContentParameters.Single });
         content.MapPut("/{id}", UpdateAsync)
@@ -75,6 +84,13 @@ internal static class ContentEndpoints
 
         content.MapPost("/{id}/preview-token", PreviewTokenAsync)
             .Describe(new("previewToken", "Mints a short-lived token that reads this entry's draft on the Delivery API") { Request = ContentPayload.PreviewToken, Response = ContentPayload.PreviewToken });
+
+        content.MapGet("/{id}/autosave", GetAutosaveAsync)
+            .Describe(new("getAutosave", "Reads what the signed-in user changed in the entry and has not saved") { Response = ContentPayload.Autosave, Empty = NoAutosave });
+        content.MapPut("/{id}/autosave", SetAutosaveAsync)
+            .Describe(new("setAutosave", "Keeps what the signed-in user changed in the entry, beside its draft") { Request = ContentPayload.Autosave, Response = ContentPayload.Autosave, IfMatch = ContentPrecondition.Tag });
+        content.MapDelete("/{id}/autosave", RemoveAutosaveAsync)
+            .Describe(new("removeAutosave", "Removes what the signed-in user changed in the entry and has not saved") { Response = ContentPayload.None, Status = StatusCodes.Status204NoContent, IfMatch = ContentPrecondition.Tag });
 
         content.MapGet("/{id}/versions", VersionsAsync)
             .Describe(new("listVersions", "Lists the versions of one locale, newest first") { Query = ContentParameters.Limit, Response = ContentPayload.Versions });
@@ -224,6 +240,52 @@ internal static class ContentEndpoints
         return Results.Json(ManagementJson.PreviewToken(issued));
     }
 
+    private static Task<IResult> GetNewAutosaveAsync(string type, HttpContext httpContext, [FromServices] ContentService core) =>
+        ReadAutosaveAsync(httpContext, type, null, core);
+
+    private static Task<IResult> SetNewAutosaveAsync(string type, HttpContext httpContext, [FromServices] ContentService core) =>
+        WriteAutosaveAsync(httpContext, type, null, core);
+
+    private static Task<IResult> RemoveNewAutosaveAsync(string type, HttpContext httpContext, [FromServices] ContentService core) =>
+        DeleteAutosaveAsync(httpContext, type, null, core);
+
+    private static Task<IResult> GetAutosaveAsync(string type, string id, HttpContext httpContext, [FromServices] ContentService core) =>
+        ReadAutosaveAsync(httpContext, type, id, core);
+
+    private static Task<IResult> SetAutosaveAsync(string type, string id, HttpContext httpContext, [FromServices] ContentService core) =>
+        WriteAutosaveAsync(httpContext, type, id, core);
+
+    private static Task<IResult> RemoveAutosaveAsync(string type, string id, HttpContext httpContext, [FromServices] ContentService core) =>
+        DeleteAutosaveAsync(httpContext, type, id, core);
+
+    private static Task<IResult> ReadAutosaveAsync(HttpContext httpContext, string type, string? id, ContentService core) =>
+        VersionReadAsync(httpContext, type, async () =>
+            await core.GetAutosaveAsync(type, AutosaveEntry(id), httpContext.RequestAborted) is { } kept ? Autosave(httpContext, kept) : Results.NoContent());
+
+    private static Task<IResult> WriteAutosaveAsync(HttpContext httpContext, string type, string? id, ContentService core) =>
+        WriteAsync(httpContext, type, async () =>
+        {
+            var entryId = AutosaveEntry(id);
+            var expected = IfMatch.RequiredTag(httpContext.Request);
+            var (baseVersion, fields) = ContentRequests.Autosave(await RequestBody.ObjectAsync(httpContext.Request));
+            return Autosave(httpContext, await core.SetAutosaveAsync(type, entryId, baseVersion, fields, expected, httpContext.RequestAborted));
+        });
+
+    private static Task<IResult> DeleteAutosaveAsync(HttpContext httpContext, string type, string? id, ContentService core) =>
+        WriteAsync(httpContext, type, async () =>
+        {
+            await core.RemoveAutosaveAsync(type, AutosaveEntry(id), IfMatch.RequiredTag(httpContext.Request), httpContext.RequestAborted);
+            return Results.NoContent();
+        });
+
+    private static Guid? AutosaveEntry(string? id) => id is null ? null : EntryId(id);
+
+    private static IResult Autosave(HttpContext httpContext, AutosaveInfo autosave)
+    {
+        httpContext.Response.Headers.ETag = $"\"{autosave.Tag}\"";
+        return Results.Json(ManagementJson.Autosave(autosave));
+    }
+
     private static Task<IResult> VersionsAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content) =>
         VersionReadAsync(httpContext, type, async () =>
         {
@@ -302,7 +364,7 @@ internal static class ContentEndpoints
         }
     }
 
-    // Versions are of one locale and take no query parameters but the site and the locale, and their list a limit.
+    // Versions and an autosave are of one locale and take no query parameters but the site and the locale, and their list a limit.
     private static async Task<IResult> VersionReadAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool limit = false)
     {
         await TypeAccess.EnsureReadableAsync(httpContext, type);
