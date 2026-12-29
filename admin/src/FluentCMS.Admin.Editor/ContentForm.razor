@@ -427,6 +427,7 @@
     private DateTimeOffset? restoredAt;
     private AutosaveRead? offered;
     private bool discardingKept;
+    private bool discarding;
     private IAsyncDisposable? hiding;
 
     // The fields whose value the restored draft changed, so a value put in from another locale says it replaced one of them.
@@ -604,7 +605,7 @@
 
     private string? PreviewLayout => Previewed is null ? null : previewWidth == EntryPreview.Phone ? "admin-preview admin-preview--phone" : "admin-preview";
 
-    private bool Busy => saving || running is not null;
+    private bool Busy => saving || discarding || running is not null;
 
     // The form is tracked while a change is not kept on the server; its own tracking may have been given up by a confirmed
     // site switch or sign-out.
@@ -1087,7 +1088,18 @@
         }
 
         var key = new FormDraftKey(CurrentSite.Site, found.Name, id, Locale ?? ContentLocaleSource.Locale);
-        return new EntryAutosave(Client, Time, key, () => (BaseVersion, Changes()), work => InvokeAsync(work), AutosaveChanged);
+        return new EntryAutosave(Client, Time, key, () => (BaseVersion, Changes()), work => InvokeAsync(() => SendKeptAsync(work)), AutosaveChanged);
+    }
+
+    // An editor that sends its value after a pause, as rich text does, may hold more than the form knows of.
+    private async Task SendKeptAsync(Func<Task> send)
+    {
+        if (!disposed && state == FormState.Ready)
+        {
+            await FlushEditorsAsync();
+        }
+
+        await send();
     }
 
     // The version the changes are based on, which the tag names: 0 for a new entry or a new locale.
@@ -1197,8 +1209,14 @@
             return;
         }
 
+        var current = generation;
         StopTracking();
         await Drafts.RemoveAsync(Key, CancellationToken.None);
+        if (current != generation)
+        {
+            return;
+        }
+
         fields = baseline.DeepClone().AsObject();
         ClearErrors();
         offered = null;
@@ -1244,7 +1262,17 @@
         }
 
         var current = generation;
-        var done = await autosave.DiscardAsync();
+        bool done;
+        discarding = true;
+        try
+        {
+            done = await autosave.DiscardAsync();
+        }
+        finally
+        {
+            discarding = false;
+        }
+
         if (current != generation)
         {
             return;
@@ -1252,7 +1280,7 @@
 
         if (!done)
         {
-            autosave.Changed();
+            MarkUnsaved();
             Tell(L["Content.Form.Autosave.NotDiscarded"], FlTone.Danger);
             return;
         }
@@ -1282,7 +1310,7 @@
                 </Actions>
             </FlAlert>
         }
-        else if (offered is { Answer.UpdatedAt: var textAt })
+        else if (entryId is null && offered is { Answer.UpdatedAt: var textAt })
         {
             <FlAlert Tone="FlTone.Info" Icon="FlIcons.History" Title="@L["Content.Form.Autosave.New.Title"]">
                 <ChildContent>@KeptText("Content.Form.Autosave.New", "Content.Form.Autosave.NewOn", textAt)@(IsDirty ? " " + L["Content.Form.Autosave.New.Replaces"] : null)</ChildContent>
@@ -1451,7 +1479,18 @@
         saveFailure = null;
         var current = generation;
         var (draftKey, keeper, done) = (Key, autosave, false);
-        JsonObject sent;
+
+        // Taken before the save waits for the autosave: the form may show another entry when it goes on.
+        var (typeName, id, basedOn, unkept) = (Type, entryId, read, (BaseVersion, Changes()));
+        if (id is null)
+        {
+            // One key per user action, kept with its body for a retry after the server could not be reached (spec 2.7).
+            pendingCreate ??= (new UserAction(ApiRequest.NewIdempotencyKey(), site, locale), fields.DeepClone().AsObject());
+        }
+
+        var creating = pendingCreate;
+        var sent = id is null ? creating!.Value.Body : fields.DeepClone().AsObject();
+        inFlight = sent;
         try
         {
             if (keeper is not null)
@@ -1459,22 +1498,9 @@
                 await keeper.HoldAsync();
             }
 
-            EntryRead saved;
-            if (entryId is { } id)
-            {
-                sent = fields.DeepClone().AsObject();
-                inFlight = sent;
-                saved = await Client.SaveEntryAsync(Type, id, sent, read!, CancellationToken.None);
-            }
-            else
-            {
-                // One key per user action, kept with its body for a retry after the server could not be reached (spec 2.7).
-                pendingCreate ??= (new UserAction(ApiRequest.NewIdempotencyKey(), site, locale), fields.DeepClone().AsObject());
-                sent = pendingCreate.Value.Body;
-                inFlight = sent;
-                saved = await Client.CreateEntryAsync(Type, sent, pendingCreate.Value.Action, CancellationToken.None);
-            }
-
+            var saved = id is { } existing
+                ? await Client.SaveEntryAsync(typeName, existing, sent, basedOn!, CancellationToken.None)
+                : await Client.CreateEntryAsync(typeName, sent, creating!.Value.Action, CancellationToken.None);
             done = true;
             await Drafts.RemoveAsync(draftKey, CancellationToken.None);
             if (draftKey.Entry is not null || Panel?.TellsCreated != true)
@@ -1502,6 +1528,10 @@
             {
                 fields = saved.Entry.Fields.DeepClone().AsObject();
                 StopTracking();
+            }
+            else
+            {
+                MarkUnsaved();
             }
 
             if (keeper is not null)
@@ -1540,7 +1570,12 @@
         finally
         {
             (saving, inFlight) = (false, null);
-            if (!done)
+            if (!done && current != generation)
+            {
+                // The user left without a question, since the save had the changes.
+                _ = keeper?.KeepLastAsync(unkept);
+            }
+            else if (!done)
             {
                 keeper?.Release();
             }
@@ -1921,7 +1956,7 @@
             else
             {
                 // On the version the answer made.
-                autosave?.Changed();
+                MarkUnsaved();
             }
 
             warnings = found;
@@ -2774,8 +2809,6 @@
 
     // A panel closed on its unsaved changes gives them up, and any draft of them, as a confirmed leave does.
     internal Task DiscardChangesAsync() => LeaveChangesAsync();
-
-    bool IEntryForm.HasUnsavedChanges => HasUnsavedChanges;
 
     RenderFragment IEntryForm.PanelFoot => PanelFoot;
 

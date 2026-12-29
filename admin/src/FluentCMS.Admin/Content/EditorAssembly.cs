@@ -72,8 +72,6 @@ internal sealed class EditorAssembly(IAdminAssemblyLoader loader, ILogger<Editor
 // What the side panel of an entry asks of the form it holds.
 internal interface IEntryForm
 {
-    bool HasUnsavedChanges { get; }
-
     RenderFragment PanelFoot { get; }
 
     Task DiscardChangesAsync();

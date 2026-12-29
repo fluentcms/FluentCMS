@@ -92,8 +92,6 @@
 
     private IEntryForm? Form => host?.Form;
 
-    private bool Unsaved => Form?.HasUnsavedChanges == true;
-
     protected override async Task OnParametersSetAsync()
     {
         if (Open == wasOpen)
@@ -135,7 +133,8 @@
         await FinishAsync();
     }
 
-    private async Task<bool> MustAskAsync() => Unsaved && !await Form!.KeepChangesAsync();
+    // An editor of the form may hold a change it has not told of yet, so the form is asked even while it has none.
+    private async Task<bool> MustAskAsync() => Form is { } form && !await form.KeepChangesAsync();
 
     private async Task SavedAsync(ContentEntry entry)
     {

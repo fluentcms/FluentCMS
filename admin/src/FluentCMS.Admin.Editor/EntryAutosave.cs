@@ -18,6 +18,8 @@ internal sealed class EntryAutosave : IDisposable
     // A save waits for the request under way, so none may hang.
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
+    private const int MostSent = 10;
+
     private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan LastRetry = TimeSpan.FromSeconds(60);
 
@@ -123,12 +125,13 @@ internal sealed class EntryAutosave : IDisposable
         return AllKept;
     }
 
-    // Before a save: the request under way ends, and none starts until the save is done.
+    // Before a save: the request under way ends, and none starts until the save is done. The wait has a limit, since what
+    // follows the save takes its turn after the request in any case.
     public async Task HoldAsync()
     {
         _held = true;
         Stop();
-        await _turn;
+        await Task.WhenAny(_turn, Task.Delay(RequestTimeout, _time));
     }
 
     // The save was not done, and the changes are as they were.
@@ -136,6 +139,15 @@ internal sealed class EntryAutosave : IDisposable
     {
         _held = false;
         Schedule();
+    }
+
+    // The save was not done and the form is left, so these are the last the server can keep of its changes.
+    public async Task KeepLastAsync((int BaseVersion, JsonObject Fields) changes)
+    {
+        if (changes.Fields.Count > 0)
+        {
+            await InTurnAsync(() => SendAsync(changes));
+        }
     }
 
     // The save is done. What the server kept is removed, or replaced when the user typed while the save ran, which is then
@@ -241,6 +253,8 @@ internal sealed class EntryAutosave : IDisposable
         }
     }
 
+    private Task<bool> SendAsync() => SendAsync(null);
+
     private async Task<bool> InTurnAsync(Func<Task<bool>> work)
     {
         var before = _turn;
@@ -257,16 +271,18 @@ internal sealed class EntryAutosave : IDisposable
         }
     }
 
-    private async Task<bool> SendAsync()
+    // A turn may come after the form moved to another entry, whose values are not this autosave's; it sends only what it was
+    // given then.
+    private async Task<bool> SendAsync((int BaseVersion, JsonObject Fields)? last)
     {
-        if (!Active || _held || _typed == _kept)
+        if (!Active || (last is null && (_held || _disposed || _typed == _kept)))
         {
             return AllKept;
         }
 
         Stop();
         var sending = _typed;
-        var (baseVersion, fields) = _capture();
+        var (baseVersion, fields) = last ?? _capture();
         _firstUnkept = null;
         try
         {
@@ -318,7 +334,16 @@ internal sealed class EntryAutosave : IDisposable
     // of this form whose answer was lost, or another tab wrote. Only the last one ends the autosave, as a null.
     private async Task<AutosaveRead?> PutAsync(int baseVersion, JsonObject fields)
     {
-        _sent.Add(fields);
+        if (_sent.Count == 0 || !JsonNode.DeepEquals(_sent[^1], fields))
+        {
+            _sent.Add(fields);
+        }
+
+        if (_sent.Count > MostSent)
+        {
+            _sent.RemoveAt(0);
+        }
+
         try
         {
             return await WriteAsync(baseVersion, fields);

@@ -311,6 +311,109 @@ public sealed class EntryAutosaveTests : ContentFormTestContext
         Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Mine");
     }
 
+    // The save waits for the autosave under way, and the user goes on to another entry meanwhile.
+    [Fact]
+    public void ASaveThatWaitsForTheAutosaveSavesTheEntryItWasMadeOn()
+    {
+        var id = Entry();
+        var other = Content.Add("link", new JsonObject { ["title"] = "Other" });
+        var app = Load($"content/link/{id:D}");
+        var held = HoldAutosaves(id);
+        Enter(app, "Mine");
+        Wait(app, EntryAutosave.Pause);
+        Save(app);
+
+        Navigation.NavigateTo($"content/link/{other:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
+        Content.Writes.ShouldBeEmpty();
+        held.SetResult();
+
+        app.WaitForAssertion(() => Content.Version(id).ShouldBe(2));
+        app.WaitForAssertion(() => Content.Autosaves.ShouldBeEmpty());
+        Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Mine");
+        Content.Writes.Count.ShouldBe(1);
+        Content.Version(other).ShouldBe(1);
+    }
+
+    // A send that waits for its turn as the form moves on would read the next entry's values for the last one's autosave.
+    [Fact]
+    public async Task ASendLeftWaitingDoesNotKeepTheValuesOfTheNextEntry()
+    {
+        var id = Entry();
+        var other = Content.Add("link", new JsonObject { ["title"] = "Other" });
+        var app = Load($"content/link/{id:D}");
+        var held = HoldAutosaves(id);
+        Enter(app, "Mine");
+        Wait(app, EntryAutosave.Pause);
+        Enter(app, "Mine too");
+        Wait(app, EntryAutosave.Pause);
+        var form = app.FindComponent<ContentForm>();
+        await form.InvokeAsync(() => form.Instance.SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(ContentForm.Type)] = "link",
+            [nameof(ContentForm.Id)] = other,
+        })));
+        Management.HoldPath = null;
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
+        Enter(app, "Bee");
+        held.SetResult();
+        app.WaitForAssertion(() => Kept(id).ShouldBe("Mine"));
+        Wait(app, EntryAutosave.Pause);
+
+        app.WaitForAssertion(() => Kept(other).ShouldBe("Bee"));
+        Kept(id).ShouldBe("Mine");
+        Content.AutosaveWrites.Count.ShouldBe(2);
+    }
+
+    // The save sends the body of the create that did not arrive, so what was typed since is unsaved again, and asked about
+    // until it is kept under the new entry.
+    [Fact]
+    public void WhatWasTypedBeforeACreateIsTriedAgainIsNotLost()
+    {
+        var app = Load("content/link/new");
+        Enter(app, "Mine");
+        Content.NextWrite = _ => throw new HttpRequestException("offline");
+        Save(app);
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldNotBeEmpty());
+        EnterAndKeep(app, "Mine and more");
+        HasUnsavedForms.ShouldBeFalse();
+        Content.AutosaveFault = write => write.Method == HttpMethod.Put ? throw new HttpRequestException("offline") : null;
+
+        Save(app);
+        app.WaitForAssertion(() => Navigation.Uri.ShouldNotEndWith("/new"));
+        var id = Guid.Parse(new Uri(Navigation.Uri).Segments[^1]);
+        Wait(app, EntryAutosave.Pause);
+        Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Mine");
+        HasUnsavedForms.ShouldBeTrue();
+
+        Content.AutosaveFault = null;
+        Wait(app, TimeSpan.FromSeconds(60));
+        app.WaitForAssertion(() => Kept(id).ShouldBe("Mine and more"));
+        app.WaitForAssertion(() => HasUnsavedForms.ShouldBeFalse());
+        Kept(null).ShouldBeNull();
+    }
+
+    // Leaving while a save runs asks nothing, so a save that fails then leaves its changes with the server.
+    [Fact]
+    public void ASaveThatFailsAfterTheFormWasLeftKeepsItsChanges()
+    {
+        var id = Entry();
+        var app = Load($"content/link/{id:D}");
+        Enter(app, "Mine");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith($"content/link/{id:D}?fallback=none", StringComparison.Ordinal) ? held.Task : null;
+        Content.NextWrite = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        Save(app);
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+
+        held.SetResult();
+
+        // Nothing renders any more, which WaitForAssertion would wait for.
+        SpinWait.SpinUntil(() => Kept(id) == "Mine", TimeSpan.FromSeconds(10)).ShouldBeTrue();
+        Content.Version(id).ShouldBe(1);
+    }
+
     [Fact]
     public void ANewEntryOpensEmptyAndOffersWhatWasKept()
     {
@@ -465,6 +568,13 @@ public sealed class EntryAutosaveTests : ContentFormTestContext
         app.Settle();
         _clock.Advance(time);
         app.Settle();
+    }
+
+    private TaskCompletionSource HoldAutosaves(Guid id)
+    {
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith($"{id:D}/autosave", StringComparison.Ordinal) ? held.Task : null;
+        return held;
     }
 
     private void EnterAndKeep(IRenderedComponent<AdminApp> app, string title)
