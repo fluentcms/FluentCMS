@@ -1014,7 +1014,15 @@ public sealed class UserStoreTests : IDisposable
         var checks = counting.Checked.ToList();
         checks.ShouldNotBeEmpty(string.Join(", ", answers));
         checks.TakeWhile(check => !check.Right).Count().ShouldBeLessThanOrEqualTo(limit, string.Join(", ", checks));
-        answers.Count(answer => answer == "").ShouldBe(checks.Count(check => check.Right));
+        var accepted = checks.Count(check => check.Right);
+        var answered = answers.Count(answer => answer == "");
+        answered.ShouldBeLessThanOrEqualTo(accepted);
+        if (answered < accepted)
+        {
+            // The save of the new codes lost all its tries to the other requests, as RecoveryCodesWhoseSavesKeepLosingAreRefusedAndTheOldOnesKept pins.
+            answers.ShouldContain(IdentityErrorCodes.InvalidUser, string.Join(", ", answers));
+        }
+
         answers.Where(answer => answer != "").ShouldAllBe(answer => answer == IdentityErrorCodes.InvalidTwoFactorCode || answer == IdentityErrorCodes.InvalidUser, string.Join(", ", answers));
         if (!checks.Any(check => check.Right))
         {

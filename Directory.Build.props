@@ -76,4 +76,11 @@
     <None Include="$(MSBuildThisFileDirectory)tests/xunit.runner.json" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
+  <!-- A test app runs several hosts at once, whose start and whose waits for SQLite's write lock block pool threads. The pool
+       adds threads slowly on a busy machine, so a publish that held the lock waited past the 30 s of a hook for one (#4250).
+       An item and not the ThreadPoolMinThreads property, since IsTestProject is not set yet when properties are read here. -->
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.MinThreads" Value="64" />
+  </ItemGroup>
+
 </Project>
