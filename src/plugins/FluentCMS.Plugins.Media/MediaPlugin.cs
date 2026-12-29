@@ -80,7 +80,7 @@ public sealed class MediaPlugin : IPlugin
             .AddMigrations(typeof(MediaPlugin).Assembly)
             .AddJob<MediaVariantCleanupJob, MediaVariantCleanupPayload>(MediaVariantCleanupJob.Type, MediaVariantCleanupJob.AttemptTimeout, resumable: true)
             .AddJob<MediaDimensionsJob, MediaDimensionsPayload>(MediaDimensionsJob.Type, MediaDimensionsJob.AttemptTimeout)
-            .AddJob<MediaSettingsEvictionJob, MediaSettingsEvictionPayload>(MediaSettingsEvictionJob.Type)
+            .AddJob<MediaSettingsEvictionJob, MediaSettingsEvictionPayload>(MediaSettingsEvictionJob.Type, MediaSettingsEvictionJob.AttemptTimeout)
             .AddErrorCode(MediaErrorCodes.InvalidField, 422, "Invalid media request")
             .AddErrorCode(MediaErrorCodes.TypeNotAllowed, 415, "File type not allowed")
             .AddErrorCode(MediaErrorCodes.TooLarge, 413, "Upload too large")

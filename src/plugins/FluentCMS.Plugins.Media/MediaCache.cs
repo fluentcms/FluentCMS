@@ -98,6 +98,7 @@ internal sealed class MediaSettingsEvictionJob(MediaCache cache) : IJob<MediaSet
     public const string Type = "media.cache.settings-again";
 
     public static readonly TimeSpan Delay = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan AttemptTimeout = TimeSpan.FromMinutes(5);
 
     public async Task ExecuteAsync(MediaSettingsEvictionPayload payload, JobContext context)
     {
