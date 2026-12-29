@@ -123,17 +123,19 @@
     }
 
     // The form's own close, for a form that has nothing at the foot to save or publish.
-    internal Task CloseAsync()
+    internal async Task CloseAsync()
     {
-        if (Unsaved)
+        if (await MustAskAsync())
         {
             asking = true;
             StateHasChanged();
-            return Task.CompletedTask;
+            return;
         }
 
-        return FinishAsync();
+        await FinishAsync();
     }
+
+    private async Task<bool> MustAskAsync() => Unsaved && !await Form!.KeepChangesAsync();
 
     private async Task SavedAsync(ContentEntry entry)
     {
@@ -164,21 +166,21 @@
 
     // Escape, a click outside or the close button closed the drawer already; with unsaved changes it opens again if the user
     // keeps them.
-    private Task OnDismissedAsync(bool open)
+    private async Task OnDismissedAsync(bool open)
     {
         if (open)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         shown = false;
-        if (Unsaved)
+        if (await MustAskAsync())
         {
             asking = true;
-            return Task.CompletedTask;
+            return;
         }
 
-        return FinishAsync();
+        await FinishAsync();
     }
 
     private void Stay() => (asking, shown) = (false, true);

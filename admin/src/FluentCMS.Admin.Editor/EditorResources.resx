@@ -172,6 +172,98 @@
   <data name="Content.Form.Unsaved" xml:space="preserve">
     <value>Unsaved changes</value>
   </data>
+  <data name="Content.Form.UnsavedKept" xml:space="preserve">
+    <value>Unsaved changes, kept at {0}</value>
+    <comment>{0} is a time of today, as 14:05.</comment>
+  </data>
+  <data name="Content.Form.UnsavedKeptOn" xml:space="preserve">
+    <value>Unsaved changes, kept on {0}</value>
+    <comment>{0} is a day and a time, as 30 Nov, 14:05.</comment>
+  </data>
+  <data name="Content.Form.UnsavedNotKept" xml:space="preserve">
+    <value>Unsaved changes, not kept since {0}</value>
+    <comment>{0} is a time of today, or a day and a time.</comment>
+  </data>
+  <data name="Content.Form.Autosave.Restored.Title" xml:space="preserve">
+    <value>Your unsaved changes are back</value>
+  </data>
+  <data name="Content.Form.Autosave.Restored" xml:space="preserve">
+    <value>They were kept at {0} and are not saved yet.</value>
+    <comment>{0} is a time of today, as 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.RestoredOn" xml:space="preserve">
+    <value>They were kept on {0} and are not saved yet.</value>
+    <comment>{0} is a day and a time, as 30 Nov, 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.RestoredChanged" xml:space="preserve">
+    <value>They were kept at {0} and are not saved yet. The entry has changed since, so saving asks which values to keep.</value>
+    <comment>{0} is a time of today, as 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.RestoredChangedOn" xml:space="preserve">
+    <value>They were kept on {0} and are not saved yet. The entry has changed since, so saving asks which values to keep.</value>
+    <comment>{0} is a day and a time, as 30 Nov, 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.Discard" xml:space="preserve">
+    <value>Discard my changes</value>
+  </data>
+  <data name="Content.Form.Autosave.Discard.Title" xml:space="preserve">
+    <value>Discard your unsaved changes?</value>
+  </data>
+  <data name="Content.Form.Autosave.Discard.Text" xml:space="preserve">
+    <value>What you typed and did not save is removed, on your other devices too. The entry stays as it was saved.</value>
+  </data>
+  <data name="Content.Form.Autosave.Discard.Cancel" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="Content.Form.Autosave.Discarded" xml:space="preserve">
+    <value>Your unsaved changes were discarded.</value>
+  </data>
+  <data name="Content.Form.Autosave.NotDiscarded" xml:space="preserve">
+    <value>Your unsaved changes were not discarded. Try again.</value>
+  </data>
+  <data name="Content.Form.Autosave.Elsewhere.Title" xml:space="preserve">
+    <value>You have this form open somewhere else</value>
+  </data>
+  <data name="Content.Form.Autosave.Elsewhere" xml:space="preserve">
+    <value>Your changes are kept as you type in another tab or on another device, and no longer here. Save here, or go on there.</value>
+  </data>
+  <data name="Content.Form.Autosave.TwoSets.Title" xml:space="preserve">
+    <value>There are two sets of unsaved changes</value>
+  </data>
+  <data name="Content.Form.Autosave.TwoSets" xml:space="preserve">
+    <value>The form shows the ones this browser held when your session ended. Others were kept at {0}, maybe on another device. Choose one to go on with; the other is removed, and nothing is kept as you type until then.</value>
+    <comment>{0} is a time of today, as 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.TwoSetsOn" xml:space="preserve">
+    <value>The form shows the ones this browser held when your session ended. Others were kept on {0}, maybe on another device. Choose one to go on with; the other is removed, and nothing is kept as you type until then.</value>
+    <comment>{0} is a day and a time, as 30 Nov, 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.KeepShown" xml:space="preserve">
+    <value>Keep the ones shown</value>
+  </data>
+  <data name="Content.Form.Autosave.UseOthers" xml:space="preserve">
+    <value>Use the others</value>
+  </data>
+  <data name="Content.Form.Autosave.New.Title" xml:space="preserve">
+    <value>You have unsaved text for a new entry</value>
+  </data>
+  <data name="Content.Form.Autosave.New" xml:space="preserve">
+    <value>It was kept at {0}. Discard it if that entry exists by now. What you type here is not kept until you choose.</value>
+    <comment>{0} is a time of today, as 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.NewOn" xml:space="preserve">
+    <value>It was kept on {0}. Discard it if that entry exists by now. What you type here is not kept until you choose.</value>
+    <comment>{0} is a day and a time, as 30 Nov, 14:05.</comment>
+  </data>
+  <data name="Content.Form.Autosave.New.Replaces" xml:space="preserve">
+    <value>Continuing with it replaces what you have typed here.</value>
+  </data>
+  <data name="Content.Form.Autosave.New.Continue" xml:space="preserve">
+    <value>Continue with it</value>
+  </data>
+  <data name="Content.Form.Autosave.New.Discard" xml:space="preserve">
+    <value>Discard it</value>
+  </data>
   <data name="Content.Form.NotSavedYet" xml:space="preserve">
     <value>Not saved yet</value>
   </data>

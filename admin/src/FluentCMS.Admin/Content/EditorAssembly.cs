@@ -77,4 +77,8 @@ internal interface IEntryForm
     RenderFragment PanelFoot { get; }
 
     Task DiscardChangesAsync();
+
+    // Sends the last changes to the server, which keeps them as the user types, and answers whether it holds every one, so
+    // that closing the form loses nothing.
+    Task<bool> KeepChangesAsync();
 }

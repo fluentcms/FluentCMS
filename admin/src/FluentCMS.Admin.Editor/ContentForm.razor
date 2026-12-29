@@ -3,7 +3,8 @@
    each with the editor of its field type. The entry is edited as its JSON document, saved with If-Match, and the problems of
    a refused save are listed in a summary, each a link to its field, and on the field. A new entry is created by its first
    save and the page moves to its route; a singleton's form stays on the type's route. While it has unsaved changes the form
-   is tracked, so the end of a session keeps them as a draft, and leaving the page asks first.
+   is tracked, so the end of a session keeps them as a draft, and leaving the page asks first. The server keeps them too as
+   the user types (ADR 0015; admin/design/entry-autosave.html), and while it holds every one, nothing asks.
    Its behaviours (A-49): conditions evaluated on every change, lengths, range and pattern checked as a field is left and
    required before a publish, fields the caller may not change read-only, the keyboard shortcuts, and the dialogs of a
    conflicting save. Its status actions (A-16): save, publish, unpublish and discard in the form's locale, each shown by the
@@ -155,10 +156,7 @@
                 {
                     <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
                 }
-                @if (restored)
-                {
-                    <FlAlert Tone="FlTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
-                }
+                @AutosaveNotices()
                 @if (saveFailure is { Kind: SaveFailureKind.Invalid } refused)
                 {
                     @Summary(refused)
@@ -281,9 +279,19 @@
             {
                 @Confirmation(EntryAction.Bypass, "Content.Form.Bypass", danger: false)
             }
+            <FlDialog id="@IdOf("discard-kept-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Form.Autosave.Discard.Title"]" aria-describedby="@IdOf("discard-kept-dialog-text")"
+                      Open="@discardingKept" OpenChanged="@(open => { if (!open) discardingKept = false; })">
+                <ChildContent>
+                    <p id="@IdOf("discard-kept-dialog-text")">@L["Content.Form.Autosave.Discard.Text"]</p>
+                </ChildContent>
+                <Footer>
+                    <FlButton autofocus OnClick="@(() => discardingKept = false)">@L["Content.Form.Autosave.Discard.Cancel"]</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" Danger OnClick="DiscardKeptAsync">@L["Content.Form.Autosave.Discard"]</FlButton>
+                </Footer>
+            </FlDialog>
             @if (MayTrash)
             {
-                <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@type!.TrashRetentionDays" Unsaved="@IsDirty" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
+                <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@type!.TrashRetentionDays" Unsaved="@AtRisk" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
             }
             @if (MayShowHistory)
             {
@@ -378,6 +386,9 @@
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> Empty = new Dictionary<string, IReadOnlyList<PluginFieldAction>>();
 
+    // How long a navigation waits for the last change to be kept before the user is asked.
+    private static readonly TimeSpan KeepBeforeLeaving = TimeSpan.FromSeconds(3);
+
     private const string GateClosedCode = "FCMS2413";
     private const string GateNotAskedCode = "FCMS2414";
 
@@ -407,7 +418,16 @@
     // what differs, so a restore over a newer read keeps another editor's change to a field this one did not touch.
     private JsonObject baseline = [];
     private IDisposable? tracking;
+    private bool unsaved;
     private bool restored;
+
+    // The changes the server keeps as the user types; null in a panel with a new entry, which stays without. The time those
+    // it put back were kept at, and the ones the user was asked about, which are not in the form.
+    private EntryAutosave? autosave;
+    private DateTimeOffset? restoredAt;
+    private AutosaveRead? offered;
+    private bool discardingKept;
+    private IAsyncDisposable? hiding;
 
     // The fields whose value the restored draft changed, so a value put in from another locale says it replaced one of them.
     private HashSet<string> keptFields = new(StringComparer.Ordinal);
@@ -586,10 +606,14 @@
 
     private bool Busy => saving || running is not null;
 
-    // The form's own tracking may have been given up by a confirmed site switch or sign-out.
-    private bool IsDirty => tracking is not null && Drafts.HasUnsavedForms;
+    // The form is tracked while a change is not kept on the server; its own tracking may have been given up by a confirmed
+    // site switch or sign-out.
+    private bool IsDirty => unsaved && (tracking is null || Drafts.HasUnsavedForms);
 
-    private bool DialogOpen => leaveAnswer is not null || conflictOpen || showingShortcuts || confirming is not null || historyOpen;
+    // Leaving would lose a change.
+    private bool AtRisk => IsDirty && tracking is not null;
+
+    private bool DialogOpen => leaveAnswer is not null || conflictOpen || showingShortcuts || confirming is not null || historyOpen || discardingKept;
 
     private string Heading => state switch
     {
@@ -626,9 +650,15 @@
         disposed = true;
         generation++;
         StopOffering();
+        autosave?.Dispose();
         tracking?.Dispose();
         leaveAnswer?.TrySetResult(false);
         leaveGuard?.Dispose();
+        if (hiding is not null)
+        {
+            await hiding.DisposeAsync();
+        }
+
         if (shortcuts is not null)
         {
             await shortcuts.DisposeAsync();
@@ -662,9 +692,13 @@
     {
         RefreshPanelFoot();
         ForgetSummaries();
-        if (firstRender && !InPanel)
+        if (firstRender)
         {
-            await ListenForShortcutsAsync();
+            hiding = await ListenAsync(Document.ListenForHiddenAsync(() => InvokeAsync(KeepNowAsync)));
+            if (!InPanel)
+            {
+                shortcuts = await ListenAsync(Document.ListenForShortcutsAsync(RunShortcutAsync));
+            }
         }
 
         if (focusPreviewButton && previewButton is not null)
@@ -713,27 +747,36 @@
         }
     }
 
-    // The form works without its shortcuts when the document's script cannot be reached.
-    private async Task ListenForShortcutsAsync()
+    private async Task KeepNowAsync()
+    {
+        if (autosave is { } keeper)
+        {
+            await FlushEditorsAsync();
+            await keeper.FlushAsync();
+        }
+    }
+
+    // The form works without its shortcuts, and keeps its changes on its timer only, when the document's script cannot be
+    // reached.
+    private async Task<IAsyncDisposable?> ListenAsync(ValueTask<IAsyncDisposable> starting)
     {
         IAsyncDisposable listening;
         try
         {
-            listening = await Document.ListenForShortcutsAsync(RunShortcutAsync);
+            listening = await starting;
         }
         catch (Microsoft.JSInterop.JSException)
         {
-            return;
+            return null;
         }
 
-        if (disposed)
+        if (!disposed)
         {
-            await listening.DisposeAsync();
+            return listening;
         }
-        else
-        {
-            shortcuts = listening;
-        }
+
+        await listening.DisposeAsync();
+        return null;
     }
 
     // The actions of the halves for a form the caller may save, at once for those whose fields are known, and for the others
@@ -781,6 +824,8 @@
         StopOffering();
         offering = new CancellationTokenSource();
         StopTracking();
+        autosave?.Dispose();
+        (autosave, restoredAt, offered, discardingKept) = (null, null, null, false);
         state = FormState.Loading;
         (type, access, tabs, tabbed, read, entryId, activeTab, fieldActions) = (null, null, [], [], null, null, null, Empty);
         (restored, saveFailure, pendingCreate, publishTried, warnings, confirming) = (false, null, null, false, [], null);
@@ -817,6 +862,9 @@
                 id = await FindSingletonAsync(several);
             }
 
+            // Read beside the entry, in the site and locale the entry is read in.
+            var kept = StartAutosave(found, id);
+            var keeping = kept?.ReadAsync();
             EntryRead? entry = null;
             IReadOnlyDictionary<string, ContentEntry>? everyLocale = null;
             if (id is { } existing)
@@ -827,8 +875,10 @@
             }
 
             var other = entry is { IsNewLocale: true } && everyLocale is not null ? await NamedByAsync(found, everyLocale) : null;
+            var held = keeping is null ? null : await keeping;
             if (current != generation)
             {
+                kept?.Dispose();
                 return;
             }
 
@@ -844,7 +894,8 @@
             };
             baseline = fields.DeepClone().AsObject();
             (gate, gateUntold) = (entry?.Entry?.PublishGate, entry?.Entry is { PublishGate: null });
-            await RestoreDraftAsync(current);
+            autosave = kept?.Key == Key with { Type = Type } ? kept : null;
+            await RestoreAsync(current, autosave is null ? null : held);
             if (current == generation)
             {
                 state = FormState.Ready;
@@ -1026,29 +1077,244 @@
         return values;
     }
 
-    // A draft kept when the session ended; its base version is what the next save sends, so a change made meanwhile is a 412.
-    // It holds the fields the user changed, put over the read; a draft of an earlier admin holds every field, all put back.
-    private async Task RestoreDraftAsync(int current)
+    // A form of a caller who may save, but for the one a panel creates an entry with: a panel is closed and opened again, and
+    // would then offer the text of another (ADR 0015, section 8).
+    private EntryAutosave? StartAutosave(SchemaTypeDescription found, Guid? id)
     {
-        if (await Drafts.FindAsync(Key, CancellationToken.None) is not { } draft || current != generation)
+        if ((InPanel && id is null) || Access.ForType(found.Name) is not { } may || !(id is null ? may.Create : may.Update))
+        {
+            return null;
+        }
+
+        var key = new FormDraftKey(CurrentSite.Site, found.Name, id, Locale ?? ContentLocaleSource.Locale);
+        return new EntryAutosave(Client, Time, key, () => (BaseVersion, Changes()), work => InvokeAsync(work), AutosaveChanged);
+    }
+
+    // The version the changes are based on, which the tag names: 0 for a new entry or a new locale.
+    private int BaseVersion => int.TryParse(read?.EntityTag.Trim('"'), System.Globalization.CultureInfo.InvariantCulture, out var version) ? version : 0;
+
+    // Once the server holds every change, nothing is lost by leaving, so the form is not tracked any more and asks nothing.
+    private void AutosaveChanged()
+    {
+        if (autosave is { AllKept: true } && AtRisk)
+        {
+            tracking!.Dispose();
+            tracking = null;
+            _ = Drafts.RemoveAsync(Key, CancellationToken.None);
+        }
+
+        StateHasChanged();
+    }
+
+    // The changes this browser held when the session ended, and those the server keeps. One of them goes back into the form;
+    // where they differ the user is asked, and on a new entry also about the server's alone, since that text may be the one of
+    // an entry another tab is creating.
+    private async Task RestoreAsync(int current, AutosaveRead? held)
+    {
+        var draft = await Drafts.FindAsync(Key, CancellationToken.None);
+        if (current != generation)
         {
             return;
         }
 
-        keptFields = [.. draft.Fields.Select(member => member.Key).Where(name => !JsonNode.DeepEquals(draft.Fields[name], fields[name]))];
-        foreach (var (name, value) in draft.Fields)
+        var kept = held is null ? [] : Differing(held.Answer.Fields ?? [], changeableOnly: true);
+        if (held is not null && kept.Count == 0)
+        {
+            // The entry has the values already, as after a save whose removal was lost.
+            _ = autosave!.DiscardAsync();
+            held = null;
+        }
+
+        if (draft is not null && held is not null && JsonNode.DeepEquals(Differing(draft.Fields, changeableOnly: false), kept))
+        {
+            await Drafts.RemoveAsync(Key, CancellationToken.None);
+            draft = null;
+        }
+        else if (held is not null && (draft is not null || entryId is null))
+        {
+            offered = held;
+            autosave!.Wait();
+        }
+
+        if (draft is not null)
+        {
+            PutBack(draft.Fields, draft.BaseVersion);
+            MarkUnsaved();
+        }
+        else if (held is not null && offered is null)
+        {
+            TakeKept(held);
+        }
+    }
+
+    private void TakeKept(AutosaveRead held)
+    {
+        PutBack(Differing(held.Answer.Fields ?? [], changeableOnly: true), $"\"{held.Answer.BaseVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"");
+        (unsaved, restoredAt) = (true, held.Answer.UpdatedAt);
+        leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        autosave!.Took(held);
+    }
+
+    // The fields the user changed are put over the read; a draft of an earlier admin holds every field, all put back. The base
+    // version is what the next save sends, so a change made meanwhile is a 412.
+    private void PutBack(JsonObject values, string? baseVersion)
+    {
+        keptFields = [.. values.Select(member => member.Key).Where(name => !JsonNode.DeepEquals(values[name], fields[name]))];
+        foreach (var (name, value) in values)
         {
             fields[name] = value?.DeepClone();
         }
 
-        if (read is not null && draft.BaseVersion is { } baseVersion)
+        if (read is not null && baseVersion is not null)
         {
             read = read with { EntityTag = baseVersion };
         }
 
         restored = true;
-        TrackUnsaved();
     }
+
+    // The values that are not those of the read, or of the defaults.
+    private JsonObject Differing(JsonObject values, bool changeableOnly)
+    {
+        var changeable = type!.Fields.Where(Changeable).Select(field => field.Name).ToHashSet(StringComparer.Ordinal);
+        var differing = new JsonObject();
+        foreach (var (name, value) in values)
+        {
+            if ((!changeableOnly || changeable.Contains(name)) && !JsonNode.DeepEquals(value, baseline[name]))
+            {
+                differing[name] = value?.DeepClone();
+            }
+        }
+
+        return differing;
+    }
+
+    // The answers to "which changes": those of the server take the place of what the form shows, on the entry as it was read.
+    private async Task UseOfferedAsync()
+    {
+        if (Busy || offered is not { } held)
+        {
+            return;
+        }
+
+        StopTracking();
+        await Drafts.RemoveAsync(Key, CancellationToken.None);
+        fields = baseline.DeepClone().AsObject();
+        ClearErrors();
+        offered = null;
+        TakeKept(held);
+        copies++;
+    }
+
+    private void KeepShown()
+    {
+        if (!Busy)
+        {
+            offered = null;
+            autosave!.Replace();
+        }
+    }
+
+    private async Task DiscardOfferedAsync()
+    {
+        var current = generation;
+        var done = await autosave!.DiscardOfferedAsync();
+        if (current != generation)
+        {
+            return;
+        }
+
+        if (done)
+        {
+            offered = null;
+        }
+        else
+        {
+            Tell(L["Content.Form.Autosave.NotDiscarded"], FlTone.Danger);
+        }
+    }
+
+    // The form goes back to the entry as it is saved now.
+    private async Task DiscardKeptAsync()
+    {
+        discardingKept = false;
+        if (Busy || autosave is null)
+        {
+            return;
+        }
+
+        var current = generation;
+        var done = await autosave.DiscardAsync();
+        if (current != generation)
+        {
+            return;
+        }
+
+        if (!done)
+        {
+            autosave.Changed();
+            Tell(L["Content.Form.Autosave.NotDiscarded"], FlTone.Danger);
+            return;
+        }
+
+        await ReloadAsync();
+        Tell(L["Content.Form.Autosave.Discarded"], FlTone.Success);
+    }
+
+    // "at 14:05" today, "on 30 Nov, 14:05" for another day.
+    private string KeptText(string today, string otherDay, DateTimeOffset at) => L[IsToday(at) ? today : otherDay, KeptTime(at)];
+
+    private string KeptTime(DateTimeOffset at) => IsToday(at) ? Format.Time(at) : clock!.Moment(at);
+
+    private bool IsToday(DateTimeOffset at) => Format.Local(at).Date == Format.Local(Time.GetUtcNow()).Date;
+
+    // What the user has to know of the changes the server keeps (admin/design/entry-autosave.html).
+    private RenderFragment AutosaveNotices() => __builder =>
+    {
+        var outdated = read?.Entry is { } entry && IsDirty && (autosave?.Outdated == true || entry.Version > BaseVersion);
+        if (offered is { Answer.UpdatedAt: var offeredAt } && restored)
+        {
+            <FlAlert Tone="FlTone.Info" Icon="FlIcons.History" Title="@L["Content.Form.Autosave.TwoSets.Title"]">
+                <ChildContent>@KeptText("Content.Form.Autosave.TwoSets", "Content.Form.Autosave.TwoSetsOn", offeredAt)</ChildContent>
+                <Actions>
+                    <FlButton Size="FlSize.Small" OnClick="KeepShown">@L["Content.Form.Autosave.KeepShown"]</FlButton>
+                    <FlButton Size="FlSize.Small" OnClick="UseOfferedAsync">@L["Content.Form.Autosave.UseOthers"]</FlButton>
+                </Actions>
+            </FlAlert>
+        }
+        else if (offered is { Answer.UpdatedAt: var textAt })
+        {
+            <FlAlert Tone="FlTone.Info" Icon="FlIcons.History" Title="@L["Content.Form.Autosave.New.Title"]">
+                <ChildContent>@KeptText("Content.Form.Autosave.New", "Content.Form.Autosave.NewOn", textAt)@(IsDirty ? " " + L["Content.Form.Autosave.New.Replaces"] : null)</ChildContent>
+                <Actions>
+                    <FlButton Size="FlSize.Small" OnClick="UseOfferedAsync">@L["Content.Form.Autosave.New.Continue"]</FlButton>
+                    <FlButton Size="FlSize.Small" OnClick="DiscardOfferedAsync">@L["Content.Form.Autosave.New.Discard"]</FlButton>
+                </Actions>
+            </FlAlert>
+        }
+        else if (restored && restoredAt is { } at)
+        {
+            <FlAlert Tone="FlTone.Info" Icon="FlIcons.History" Title="@L["Content.Form.Autosave.Restored.Title"]">
+                <ChildContent>@(outdated ? KeptText("Content.Form.Autosave.RestoredChanged", "Content.Form.Autosave.RestoredChangedOn", at) : KeptText("Content.Form.Autosave.Restored", "Content.Form.Autosave.RestoredOn", at))</ChildContent>
+                <Actions>
+                    <FlButton Size="FlSize.Small" aria-haspopup="dialog" OnClick="@(() => discardingKept = true)">@L["Content.Form.Autosave.Discard"]</FlButton>
+                </Actions>
+            </FlAlert>
+        }
+        else if (restored)
+        {
+            <FlAlert Tone="FlTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
+        }
+        else if (outdated && autosave?.Outdated == true)
+        {
+            <FlAlert Tone="FlTone.Info">@L["Content.Form.ChangedElsewhere"]</FlAlert>
+        }
+
+        if (autosave is { Elsewhere: true } && IsDirty)
+        {
+            <FlAlert Tone="FlTone.Warning" Title="@L["Content.Form.Autosave.Elsewhere.Title"]">@L["Content.Form.Autosave.Elsewhere"]</FlAlert>
+        }
+    };
 
     private static bool IsFailure(Exception exception) =>
         exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException;
@@ -1064,6 +1330,10 @@
         if (state == FormState.Ready)
         {
             await Drafts.RemoveAsync(Key, CancellationToken.None);
+            if (autosave is not null)
+            {
+                await autosave.DiscardAsync();
+            }
         }
 
         await LoadAsync();
@@ -1096,11 +1366,7 @@
     {
         fields[field.Name] = value?.Parent is null ? value : value.DeepClone();
         warnings = [];
-        if (!IsDirty)
-        {
-            tracking?.Dispose();
-            TrackUnsaved();
-        }
+        MarkUnsaved();
 
         // A field that shows a finding of the form is checked again as it is typed in, so the finding goes once it is fixed.
         if (ruleErrors.ContainsKey(field.Name))
@@ -1184,10 +1450,15 @@
         rereads++;
         saveFailure = null;
         var current = generation;
-        var draftKey = Key;
+        var (draftKey, keeper, done) = (Key, autosave, false);
         JsonObject sent;
         try
         {
+            if (keeper is not null)
+            {
+                await keeper.HoldAsync();
+            }
+
             EntryRead saved;
             if (entryId is { } id)
             {
@@ -1204,6 +1475,7 @@
                 saved = await Client.CreateEntryAsync(Type, sent, pendingCreate.Value.Action, CancellationToken.None);
             }
 
+            done = true;
             await Drafts.RemoveAsync(draftKey, CancellationToken.None);
             if (draftKey.Entry is not null || Panel?.TellsCreated != true)
             {
@@ -1214,6 +1486,7 @@
             // its. The opener of a panel closed meanwhile still learns of it.
             if (current != generation)
             {
+                _ = keeper?.SavedAsync(keeper.Key, typedMeanwhile: false);
                 await SavedAfterCloseAsync(saved.Entry);
                 return;
             }
@@ -1221,13 +1494,19 @@
             pendingCreate = null;
             (read, entryId, baseline) = (saved, saved.Entry!.Id, saved.Entry.Fields.DeepClone().AsObject());
             locales ??= HasLocales ? new Dictionary<string, ContentEntry>() : null;
-            restored = false;
+            (restored, restoredAt, offered) = (false, null, null);
 
             // A change typed while the save ran is kept, and the form stays tracked with it.
-            if (JsonNode.DeepEquals(fields, sent))
+            var typedMeanwhile = !JsonNode.DeepEquals(fields, sent);
+            if (!typedMeanwhile)
             {
                 fields = saved.Entry.Fields.DeepClone().AsObject();
                 StopTracking();
+            }
+
+            if (keeper is not null)
+            {
+                _ = keeper.SavedAsync(keeper.Key with { Entry = entryId }, typedMeanwhile);
             }
 
             if (draftKey.Entry is null && !IsSingleton && !InPanel)
@@ -1261,6 +1540,10 @@
         finally
         {
             (saving, inFlight) = (false, null);
+            if (!done)
+            {
+                keeper?.Release();
+            }
         }
     }
 
@@ -1552,12 +1835,7 @@
 
         (warnings, saveFailure) = ([], null);
         ClearErrors();
-        if (!IsDirty)
-        {
-            tracking?.Dispose();
-            TrackUnsaved();
-        }
-
+        MarkUnsaved();
         StateHasChanged();
         return true;
     }
@@ -1639,6 +1917,11 @@
                 ClearErrors();
                 fields = answer.Entry!.Fields.DeepClone().AsObject();
                 await DropChangesAsync();
+            }
+            else
+            {
+                // On the version the answer made.
+                autosave?.Changed();
             }
 
             warnings = found;
@@ -1856,12 +2139,7 @@
         else
         {
             // The kept values are unsaved until the save goes through, also on a form that was clean before a refused publish.
-            if (!IsDirty)
-            {
-                tracking?.Dispose();
-                TrackUnsaved();
-            }
-
+            MarkUnsaved();
             await SaveAsync();
             if (open.Publishing && saveFailure is null)
             {
@@ -1912,10 +2190,17 @@
         told.Clear();
     }
 
-    private async Task DropChangesAsync()
+    private Task DropChangesAsync()
+    {
+        _ = autosave?.DiscardAsync();
+        return LeaveChangesAsync();
+    }
+
+    // The user leaves the form: what is only in it goes, and what the server keeps stays for the next time.
+    private async Task LeaveChangesAsync()
     {
         StopTracking();
-        restored = false;
+        (restored, restoredAt) = (false, null);
         await Drafts.RemoveAsync(Key, CancellationToken.None);
     }
 
@@ -1953,6 +2238,11 @@
         }
 
         if (!IsDirty || state != FormState.Ready || (inFlight is not null && JsonNode.DeepEquals(fields, inFlight)))
+        {
+            return;
+        }
+
+        if (await KeepBeforeLeavingAsync() || context.CancellationToken.IsCancellationRequested)
         {
             return;
         }
@@ -2003,7 +2293,21 @@
         }
 
         // The user leaves the unsaved changes, and any draft of them a past session kept.
-        await DropChangesAsync();
+        await LeaveChangesAsync();
+    }
+
+    // The last change may be too young to be kept, so it is sent now; the user is asked when that fails, or takes too long.
+    private async Task<bool> KeepBeforeLeavingAsync()
+    {
+        await FlushEditorsAsync();
+        if (autosave is not { Active: true } keeper)
+        {
+            return !AtRisk;
+        }
+
+        var keeping = keeper.FlushAsync();
+        await Task.WhenAny(keeping, Task.Delay(KeepBeforeLeaving, Time));
+        return keeping.IsCompletedSuccessfully && await keeping && !AtRisk;
     }
 
     private void AnswerLeave(bool leave) => leaveAnswer?.TrySetResult(leave);
@@ -2013,15 +2317,23 @@
 
     // The guard is registered at the first unsaved change, not as the form starts: while a location-changing handler is
     // registered, Blazor takes each Back back, asks and goes again, and a second Back in between lands elsewhere (#3395).
-    private void TrackUnsaved()
+    private void MarkUnsaved()
     {
-        tracking = Drafts.Track(this);
-        leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        if (!AtRisk)
+        {
+            tracking?.Dispose();
+            tracking = Drafts.Track(this);
+            leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        }
+
+        unsaved = true;
+        autosave?.Changed();
     }
 
     // With nothing unsaved the guard goes too, so a clean form, or the next entry the page shows, takes no Back (#3395).
     private void StopTracking()
     {
+        unsaved = false;
         tracking?.Dispose();
         tracking = null;
         leaveGuard?.Dispose();
@@ -2081,7 +2393,9 @@
     {
         if (IsDirty)
         {
-            @L["Content.Form.Unsaved"]
+            @(autosave is { Active: true, KeptAt: { } keptAt } keeper
+                ? keeper.Failing ? L["Content.Form.UnsavedNotKept", KeptTime(keptAt)] : KeptText("Content.Form.UnsavedKept", "Content.Form.UnsavedKeptOn", keptAt)
+                : L["Content.Form.Unsaved"])
         }
         else if (read?.Entry is not { } entry)
         {
@@ -2456,14 +2770,16 @@
 
     private Task SavedAfterCloseAsync(ContentEntry? entry) => disposed && entry is not null ? OnSaved.InvokeAsync(entry) : Task.CompletedTask;
 
-    internal bool HasUnsavedChanges => IsDirty;
+    internal bool HasUnsavedChanges => AtRisk;
 
     // A panel closed on its unsaved changes gives them up, and any draft of them, as a confirmed leave does.
-    internal Task DiscardChangesAsync() => DropChangesAsync();
+    internal Task DiscardChangesAsync() => LeaveChangesAsync();
 
     bool IEntryForm.HasUnsavedChanges => HasUnsavedChanges;
 
     RenderFragment IEntryForm.PanelFoot => PanelFoot;
+
+    Task<bool> IEntryForm.KeepChangesAsync() => KeepBeforeLeavingAsync();
 
     Task IEntryForm.DiscardChangesAsync() => DiscardChangesAsync();
 
@@ -2496,7 +2812,7 @@
                 return;
             }
 
-            await DropChangesAsync();
+            await LeaveChangesAsync();
             Tell(L["Content.Form.Trashed", name], FlTone.Success);
             NavigateAway(ListRoute);
             return;

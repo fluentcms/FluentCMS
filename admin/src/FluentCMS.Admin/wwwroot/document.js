@@ -1,6 +1,6 @@
 // The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
 // property and its favicon, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on a panel beside a form, focus on the page's heading, the question
-// before a tab with unsaved forms closes, the keyboard shortcuts of a form, a text put on the clipboard, and the drag of an
+// before a tab with unsaved forms closes, the moment the tab is hidden, the keyboard shortcuts of a form, a text put on the clipboard, and the drag of an
 // item that orders by drag.
 
 // Firefox starts a drag only when its data is set, which Blazor's drag events cannot do; the item's order is the page's.
@@ -195,5 +195,19 @@ export function listenForShortcuts(target) {
     document.addEventListener("keydown", listener);
     return {
         dispose: () => document.removeEventListener("keydown", listener),
+    };
+}
+
+// Hidden is the last a page is told for certain before the browser may discard it, on a phone above all.
+export function listenForHidden(target) {
+    const listener = () => {
+        if (document.visibilityState === "hidden") {
+            target.invokeMethodAsync("RunAsync");
+        }
+    };
+
+    document.addEventListener("visibilitychange", listener);
+    return {
+        dispose: () => document.removeEventListener("visibilitychange", listener),
     };
 }

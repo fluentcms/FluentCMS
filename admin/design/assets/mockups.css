@@ -110,15 +110,15 @@ body:has(> .mock-bar) .mock-page {
 /* A part beside the states of a page that belongs to some of them, such as
    the header of an entry in its band: mock-with-2 shows it with the second
    state only. */
-:not(:has(> .mock-state:target)):has(> .mock-state) .mock-with:not(.mock-with-1),
-:has(> .mock-state:nth-child(1 of .mock-state):target) .mock-with:not(.mock-with-1),
-:has(> .mock-state:nth-child(2 of .mock-state):target) .mock-with:not(.mock-with-2),
-:has(> .mock-state:nth-child(3 of .mock-state):target) .mock-with:not(.mock-with-3),
-:has(> .mock-state:nth-child(4 of .mock-state):target) .mock-with:not(.mock-with-4),
-:has(> .mock-state:nth-child(5 of .mock-state):target) .mock-with:not(.mock-with-5),
-:has(> .mock-state:nth-child(6 of .mock-state):target) .mock-with:not(.mock-with-6),
-:has(> .mock-state:nth-child(7 of .mock-state):target) .mock-with:not(.mock-with-7),
-:has(> .mock-state:nth-child(8 of .mock-state):target) .mock-with:not(.mock-with-8) {
+body:not(:has(.mock-state:target)):has(.mock-state) .mock-with:not(.mock-with-1),
+body:has(.mock-state:nth-child(1 of .mock-state):target) .mock-with:not(.mock-with-1),
+body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-with:not(.mock-with-2),
+body:has(.mock-state:nth-child(3 of .mock-state):target) .mock-with:not(.mock-with-3),
+body:has(.mock-state:nth-child(4 of .mock-state):target) .mock-with:not(.mock-with-4),
+body:has(.mock-state:nth-child(5 of .mock-state):target) .mock-with:not(.mock-with-5),
+body:has(.mock-state:nth-child(6 of .mock-state):target) .mock-with:not(.mock-with-6),
+body:has(.mock-state:nth-child(7 of .mock-state):target) .mock-with:not(.mock-with-7),
+body:has(.mock-state:nth-child(8 of .mock-state):target) .mock-with:not(.mock-with-8) {
   display: none;
 }
 
@@ -139,6 +139,11 @@ body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-frame-1 {
 /* The page stays at its start when the address names a state. */
 .mock-state {
   scroll-margin-block-start: 100vh;
+}
+
+/* A state that differs only beside the page, as in its header, has nothing in it. */
+.mock-state:empty {
+  display: none;
 }
 
 /* A note of the mockup inside a screen: what another slice draws there. */
