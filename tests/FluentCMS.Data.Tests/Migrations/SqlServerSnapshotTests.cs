@@ -61,7 +61,7 @@ public sealed class SqlServerSnapshotTests : IDisposable
         Migrate(Admin);
 
         IsOn().ShouldBeTrue();
-        Applied().ShouldBe([Baseline()]);
+        Applied().ShouldBe(Migrations());
         Read("SELECT COUNT(*) FROM held").ShouldBe(0);
     }
 
@@ -71,7 +71,7 @@ public sealed class SqlServerSnapshotTests : IDisposable
         Migrate(LimitedUser());
 
         IsOn().ShouldBeTrue();
-        Applied().ShouldBe([Baseline()]);
+        Applied().ShouldBe(Migrations());
     }
 
     [SqlServerFact(Because)]
@@ -116,10 +116,10 @@ public sealed class SqlServerSnapshotTests : IDisposable
         }
     }
 
-    private static string Baseline()
+    private static List<string> Migrations()
     {
         using var context = Context("Server=localhost;Database=never_opened");
-        return context.Database.GetMigrations().ShouldHaveSingleItem();
+        return [.. context.Database.GetMigrations()];
     }
 
     private static void Migrate(string connectionString)

@@ -93,6 +93,30 @@ internal static class SharedComponents
             ["additionalProperties"] = false,
         });
 
+        yield return ("autosave-request", new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["baseVersion"] = new JsonObject { ["type"] = "integer", ["format"] = "int32", ["minimum"] = 0, ["description"] = "The version of the draft the changes were made on; 0 for an entry or a locale not created yet." },
+                ["fields"] = new JsonObject { ["type"] = "object", ["additionalProperties"] = true, ["description"] = "The changed fields with their whole values, which are not validated. A field the type does not have or the caller may not write is left out." },
+            },
+            ["required"] = new JsonArray("baseVersion", "fields"),
+            ["additionalProperties"] = false,
+        });
+        yield return ("autosave", new JsonObject
+        {
+            ["type"] = "object",
+            ["description"] = "What the signed-in user changed and has not saved. No one else reads it, and the entry does not hold it.",
+            ["properties"] = new JsonObject
+            {
+                ["baseVersion"] = new JsonObject { ["type"] = "integer", ["format"] = "int32", ["description"] = "The version of the draft the changes were made on." },
+                ["currentVersion"] = new JsonObject { ["type"] = "integer", ["format"] = "int32", ["description"] = "The version of the draft now, 0 when there is none. It differs from baseVersion when the entry was saved since." },
+                ["updatedAt"] = DateTime(),
+                ["fields"] = new JsonObject { ["type"] = "object", ["additionalProperties"] = true, ["description"] = "The changed fields. Left out of the answer of a write." },
+            },
+            ["required"] = new JsonArray("baseVersion", "currentVersion", "updatedAt"),
+        });
         yield return ("preview-token-request", new JsonObject
         {
             ["type"] = "object",
@@ -249,6 +273,7 @@ internal static class SharedComponents
         yield return (SettingsIfMatch, Header("If-Match", required: true, "The version of the setting read, as its ETag, such as \"7\"; \"0\" when nothing is stored for it, as the read says."));
         yield return (PreferencesIfMatch, Header("If-Match", required: false, "The ETag of the preferences read, a hash of their values. Without it, or with *, the write applies to whatever is stored."));
         yield return (VersionIfMatch, Header("If-Match", required: true, "The version read, as its ETag, such as \"7\". Without it the write is refused with a 428."));
+        yield return ("autosave-if-match", Header("If-Match", required: true, "The ETag of the autosave last read or written; \"0\" when there was none. Without it the write is refused with a 428, and with another a 412."));
         yield return ("idempotency-key", IdempotencyKey());
     }
 

@@ -256,6 +256,7 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddScoped<ValidationPipeline>();
         services.AddScoped<EntryStore>();
         services.AddScoped<ScheduleStore>();
+        services.AddScoped<AutosaveStore>();
         services.AddScoped<ContentService>();
         services.AddScoped<TransferImportMode>();
         services.AddScoped<EntryExport>();
@@ -288,6 +289,8 @@ public static class FluentCmsServiceCollectionExtensions
         builder.Events.AddHandler<JobDeadLetteredEvent, ScheduleDeadLetterHandler>();
         builder.Events.AddHandler<SiteUpdatedEvent, SiteCacheInvalidation>();
         services.AddHostedService<TrashPurgeScheduleService>();
+        builder.Jobs.AddJob<AutosavePruneJob, AutosavePrunePayload>(AutosavePruneJob.Type, AutosavePruneJob.AttemptTimeout);
+        services.AddHostedService<AutosavePruneScheduleService>();
 
         builder.Jobs.AddJob<JobRetentionJob, JobRetentionPayload>(JobRetentionJob.Type, JobRetentionJob.AttemptTimeout);
         services.AddHostedService<JobRetentionScheduleService>();

@@ -115,7 +115,12 @@ internal sealed class ContentPaths(SchemaModel schema, ContentSchemas schemas)
 
         if (described.IfMatch != ContentPrecondition.None)
         {
-            parameters.Add(SharedComponents.ParameterRef(described.IfMatch == ContentPrecondition.Required ? "if-match" : "if-match-optional"));
+            parameters.Add(SharedComponents.ParameterRef(described.IfMatch switch
+            {
+                ContentPrecondition.Required => "if-match",
+                ContentPrecondition.Tag => "autosave-if-match",
+                _ => "if-match-optional",
+            }));
         }
 
         if (described.Idempotent)
@@ -161,6 +166,15 @@ internal sealed class ContentPaths(SchemaModel schema, ContentSchemas schemas)
             };
         }
 
+        if (payload == ContentPayload.Autosave)
+        {
+            headers["ETag"] = new JsonObject
+            {
+                ["description"] = "The tag of the autosave, new at every write, to send back as If-Match.",
+                ["schema"] = SharedComponents.String(),
+            };
+        }
+
         if (described.Idempotent)
         {
             headers[IdempotentRequests.ReplayedHeader] = new JsonObject
@@ -180,6 +194,11 @@ internal sealed class ContentPaths(SchemaModel schema, ContentSchemas schemas)
             [described.Status.ToString(System.Globalization.CultureInfo.InvariantCulture)] = response,
             ["default"] = new JsonObject { ["$ref"] = $"#/components/responses/{SharedComponents.ProblemResponse}" },
         };
+        if (described.Empty is { } empty)
+        {
+            operation["responses"]!.AsObject().Insert(1, "204", new JsonObject { ["description"] = empty });
+        }
+
         return operation;
     }
 
@@ -274,6 +293,7 @@ internal sealed class ContentPaths(SchemaModel schema, ContentSchemas schemas)
             ContentPayload.Bulk when request => BulkRequest(input),
             ContentPayload.Bulk => SharedComponents.Ref("bulk-result"),
             ContentPayload.PreviewToken => SharedComponents.Ref(request ? "preview-token-request" : "preview-token"),
+            ContentPayload.Autosave => SharedComponents.Ref(request ? "autosave-request" : "autosave"),
             _ => null,
         };
     }

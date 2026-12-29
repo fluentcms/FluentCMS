@@ -436,7 +436,7 @@ public sealed class JobTimeoutTests : IDisposable
             .Select(registration => registration.Type)
             .Order(StringComparer.Ordinal);
 
-        string[] expected = [ActivityRetentionJob.Type, TrashPurgeJob.Type, IdempotencyRetentionJob.Type, UnverifiedMembersJob.Type, OidcPruneJob.Type, JobRetentionJob.Type];
+        string[] expected = [ActivityRetentionJob.Type, TrashPurgeJob.Type, AutosavePruneJob.Type, IdempotencyRetentionJob.Type, UnverifiedMembersJob.Type, OidcPruneJob.Type, JobRetentionJob.Type];
         resumable.ShouldBe(expected.Order(StringComparer.Ordinal));
     }
 

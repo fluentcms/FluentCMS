@@ -1,4 +1,5 @@
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Jobs;
 
 namespace FluentCMS.Core.Content;
 
@@ -29,12 +30,20 @@ public sealed class ContentWriteOptions
     // slow hook, so that only a holder far slower than a write should be is given up on.
     public TimeSpan LockTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
+    // Whether the server keeps what a user typed and has not saved (ADR 0015). Off, its routes answer 404 with FCMS2415, and
+    // the prune still removes what was kept before.
+    public bool Autosave { get; set; } = true;
+
+    // How long an autosave stays after it was last written.
+    public TimeSpan AutosaveRetention { get; set; } = TimeSpan.FromDays(30);
+
     internal void Validate()
     {
         Require(MaxItems > 0, $"{nameof(MaxItems)} is {MaxItems}; it must be positive.");
         Require(HookTimeout > TimeSpan.Zero && HookTimeout <= MaxHookTimeout, $"{nameof(HookTimeout)} is {HookTimeout}; it must be more than 00:00:00 and at most {MaxHookTimeout.Days} day.");
         Require(LockTimeout > TimeSpan.Zero && LockTimeout <= MaxHookTimeout, $"{nameof(LockTimeout)} is {LockTimeout}; it must be more than 00:00:00 and at most {MaxHookTimeout.Days} day.");
         Require(SlowHookThreshold > TimeSpan.Zero, $"{nameof(SlowHookThreshold)} is {SlowHookThreshold}; it must be positive.");
+        Require(AutosaveRetention > TimeSpan.Zero && AutosaveRetention <= JobRunnerOptions.LongestRetention, $"{nameof(AutosaveRetention)} is {AutosaveRetention}; it must be more than 00:00:00 and at most {JobRunnerOptions.LongestRetention.TotalDays} days.");
     }
 
     private static void Require(bool condition, string message)

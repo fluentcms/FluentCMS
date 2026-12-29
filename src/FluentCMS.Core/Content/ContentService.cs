@@ -54,6 +54,7 @@ internal sealed partial class ContentService(
     IEnumerable<IEntryChangeStager> stagers,
     EventBuffer events,
     ScheduleStore schedules,
+    AutosaveStore autosaves,
     JobFactory jobs,
     ApiKeyPrincipals keys,
     IDataProvider provider,
@@ -782,6 +783,15 @@ internal sealed partial class ContentService(
         }
     }
 
+    // What a save of the draft is checked against. A locale the entry does not have yet is read against the locale it does
+    // have, and belongs to the same owner.
+    private static AccessTarget SaveTarget(WriteScope write, List<Document> documents, Document? existing) =>
+        (existing is null ? write.Target with { RowLocale = documents[0].Locale } : write.Target) with
+        {
+            EntryLocales = [.. documents.Select(item => item.Locale).Append(write.DocumentLocale).Distinct(StringComparer.OrdinalIgnoreCase)],
+            Found = true,
+        };
+
     private async Task<ContentDocument> SaveAsync(string typeName, Guid id, ContentDocument changes, int expectedVersion, bool isPatch, bool echoes, CancellationToken cancellationToken)
     {
         using var span = Span(isPatch ? "patch" : "update", typeName);
@@ -801,11 +811,9 @@ internal sealed partial class ContentService(
                     throw new EntryNotFoundException(type.Name, id);
                 }
 
-                // A locale the entry does not have yet is read against the locale it does have, and belongs to the same owner.
                 var existing = documents.Find(item => item.Locale == write.DocumentLocale);
                 var addsLocale = existing is null;
-                var target = addsLocale ? write.Target with { RowLocale = documents[0].Locale } : write.Target;
-                target = target with { EntryLocales = [.. documents.Select(item => item.Locale).Append(write.DocumentLocale).Distinct(StringComparer.OrdinalIgnoreCase)], Found = true };
+                var target = SaveTarget(write, documents, existing);
 
                 if (!await evaluator.CanAccessEntryAsync(write.Operation, type, ContentOperation.Update, id, target, QueryStatus.Draft, cancellationToken))
                 {
