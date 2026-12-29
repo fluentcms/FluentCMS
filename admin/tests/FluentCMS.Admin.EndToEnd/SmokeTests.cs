@@ -275,6 +275,8 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await history.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = close, Exact = true }).Filter(Ui.Exactly(close)).ClickAsync();
         await Expect(history).ToBeHiddenAsync();
 
+        // A leave asks only while the server does not keep the change, so the autosave is cut off.
+        await page.RouteAsync("**/autosave", route => route.AbortAsync());
         var title = main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Title", Exact = true });
         await title.FillAsync($"{Mark} Unsaved");
         await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(Repository.EditorText("Content.Form.Unsaved"));

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Lists;
 
 namespace FluentCMS.Admin.Api;
@@ -167,6 +168,32 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
         return Read(await api.SendAsync(request, Json.ContentEntry, cancellationToken), basedOn.Site, basedOn.Locale);
     }
 
+    // The user's own unsaved changes to an entry, or to one not created yet, that the server keeps (ADR 0015), or null when it
+    // keeps none: a 204 has no body, which reads as no JSON.
+    public async Task<AutosaveRead?> GetAutosaveAsync(FormDraftKey key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var answer = await api.SendAsync(Autosave(HttpMethod.Get, key), Json.AutosaveAnswer, cancellationToken);
+            return new AutosaveRead(answer.Value, answer.EntityTag ?? AutosaveRead.NoTag);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    // The tag is that of the last read or write, or AutosaveRead.NoTag for none yet; any other write since is a 412.
+    public async Task<AutosaveRead> KeepAutosaveAsync(FormDraftKey key, int baseVersion, JsonObject fields, string tag, CancellationToken cancellationToken)
+    {
+        var body = new JsonObject { ["baseVersion"] = baseVersion, ["fields"] = WithoutSystemMembers(fields) };
+        var answer = await api.SendAsync(Autosave(HttpMethod.Put, key, body, tag), Json.AutosaveAnswer, cancellationToken);
+        return new AutosaveRead(answer.Value, answer.EntityTag ?? AutosaveRead.NoTag);
+    }
+
+    public async Task RemoveAutosaveAsync(FormDraftKey key, string tag, CancellationToken cancellationToken) =>
+        await api.SendAsync(Autosave(HttpMethod.Delete, key, ifMatch: tag), cancellationToken);
+
     // In the site and locale of the read, as a save. Unpublish takes no If-Match.
     public async Task<PublishedRead> PublishEntryAsync(string type, Guid id, EntryRead basedOn, bool bypassGate, CancellationToken cancellationToken)
     {
@@ -310,6 +337,12 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
             Locale = locale,
             NoLocale = locale is null,
         };
+
+    private static ApiRequest Autosave(HttpMethod method, FormDraftKey key, JsonNode? body = null, string? ifMatch = null)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return Pinned(method, $"{(key.Entry is { } id ? Entry(key.Type, id) : Content(key.Type))}/autosave", key.Site, key.Locale, body, ifMatch);
+    }
 
     private static ApiRequest SiteRead(string path, string? site) => Pinned(HttpMethod.Get, path, site, locale: null);
 

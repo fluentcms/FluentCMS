@@ -450,6 +450,12 @@ The entry editor: the form of an entry, the editor of each field type, the detai
 | `entry-unsaved.html#conflict-dialog` | the same | The conflict: your values beside the saved ones |
 | `entry-unsaved.html#conflict-compare-dialog` | the same | The conflict, field by field |
 | `entry-unsaved.html#warnings` | the same | Published, with warnings about its references |
+| `entry-autosave.html` | the same | Autosave: the line beside Save says when the changes were kept; `#not-kept` when the last try failed |
+| `entry-autosave.html#restored`, `#restored-changed` | the same | The changes kept earlier are back in the form, also on an entry that was saved since; `#discard-kept-dialog` asks before they are discarded |
+| `entry-autosave.html#changed` | the same | Someone saved the entry while the user types |
+| `entry-autosave.html#elsewhere` | the same | The same user has the form open in another tab or on another device |
+| `entry-autosave.html#two-sets` | the same | The browser and the server hold different changes: which to keep |
+| `entry-new.html#kept-text` | `content/article/new` | Text kept for a new entry is offered, to continue with or to discard |
 | `entry-states.html#loading` | the same | The entry is being read |
 | `entry-states.html#not-found` | the same | No entry at this address |
 | `entry-states.html#read-failed` | the same | The read failed: the sentence and "Try again", as today |
@@ -494,7 +500,8 @@ Every part reads the Management API as it is today; none needs a new endpoint. T
 | "New {type}" at a relation and in the empty picker, and an entry opened from a relation | The form in the side panel, as `entry-panel.html` | create or read of the target |
 | A file | `GET /media/{id}`, read by the media half; its picker is the half's | `media.read` |
 | Field actions | The actions the halves declare for the type of a field. AI assist asks `GET /ai/fields` which fields it serves and runs `POST /ai/actions/{action}` | the permission of the half |
-| Restored changes | `sessionStorage`, item `fluentcms-admin/drafts`, per user, site, type, entry and locale. Written when the session ends and when the admin reloads for another interface language, not while typing | |
+| Restored changes | `sessionStorage`, item `fluentcms-admin/drafts`, per user, site, type, entry and locale. Written when the session ends and when the admin reloads for another interface language, for changes the server does not keep | |
+| Kept changes ([ADR 0015](../../docs/decisions/0015-autosave.md)) | `GET`, `PUT` and `DELETE /{id}/autosave`, and `/autosave` of the type for a new entry: read with the entry, written two seconds after the last change, removed by a save or a discard | update, or create for a new entry |
 | What Back and a reload keep | The address: the entry and `locale` | |
 | "Move to trash" on the entry (decided, point 1) | `DELETE /{id}`. The endpoint is there; the admin's client has only the bulk call. The days the confirmation names are the type's `trashRetentionDays`, from the schema | delete |
 | An entry in the trash (decided, point 2) | The read of a trashed entry answers 404. `GET /content/{type}/trash`, filtered by the id, and `POST /content/{type}/trash/{id}/restore` are there; the admin's client has no method for them yet. The trash is read in one locale, with no fallback. The day the entry is removed is its `deletedAt` and the type's `trashRetentionDays`. `/me/access` has no flag for restore, so the admin learns it from the lookup: "Restore" is offered after the lookup succeeded | restore (purge also lets it look) |
@@ -511,7 +518,6 @@ The reference screens of the library's design show more than today's editor can 
 | Part | Why it is left out |
 | --- | --- |
 | "Duplicate" for an entry | No endpoint copies an entry, and today's editor has no such action. A block can be duplicated, as today |
-| Autosave | A save makes a version. Today nothing is saved while typing, and the changes of a session that ends are kept in the browser |
 | Fields in the side column, groups that fold | The schema gives a field a tab, a group and a width, nothing more |
 | Tabs of the locales on the form | The content locale is in the header (decided in S1); the details show the status of each locale and link to it |
 | Entry actions of the halves | Taken out of the contract (#3610, wave 3), since no half declared one and no view drew one. Should they come back, their place is the menu "More entry actions" |
@@ -532,7 +538,7 @@ Each of these is today's behaviour and stays; no file draws it.
 - **An action that failed**: "The entry was not published.", "The entry was not unpublished.", "The changes were not discarded.", "The version was not restored.", "The schedule was not cancelled. Try again.", and "The entry was not saved." with the title and the detail of the server's problem when it is neither a refusal nor a conflict.
 - **Conflict**: "No field you can change differs from the saved version."
 - **Locales**: "This entry has no translation in {0}." for a user who may not add the locale; the confirmation of an unpublish in a type with one locale; side by side, "No translation in {0}" and "The entry in {0} could not be read."
-- **Leaving**: the browser's own question before the tab closes or reloads with unsaved changes.
+- **Leaving**: the browser's own question before the tab closes or reloads with unsaved changes the server does not keep.
 - **Fields**: the placeholder of a text, long text, number, select, slug or JSON field (`entry-new.html` draws one); a hidden field is left out of a form and of the form of a block; the control of each field carries `lang` and `dir` of the content locale; "{0} (no longer an option)" for a stored value that a select no longer offers; "This time does not exist in your time zone, since the clock skips it. Choose another time."
 - **Checks of the form**: "Enter at least {0} characters. This has {1}.", "Enter {0} or less.", "The value does not have the expected format.", "The JSON does not parse. It is not saved until it does."
 - **Relations**: for a target type, or entries, the user may not read, the ids stand for the labels and there is no "Choose" and no "New {type}".
@@ -553,6 +559,8 @@ Approved by the maintainer on 3 December 2026. Each point departs from today's e
 6. **The browser's own date, time and number controls.** Today a date and a time are pickers in the format of the user's culture. Drawn: the library's date, date-time and number inputs, which are the browser's and follow the browser's language. They stay until the library has pickers of its own.
 7. **Every problem in the summary, as a link to its field.** Today the summary names only the server's problems that belong to no field on the screen. Drawn: every problem, each a link that moves to its field and opens its tab, and a dot on a tab that holds one.
 8. **Side by side: only the fields that have a value per locale.** Today every field is shown twice, a field shared by all locales too, with the same value on both sides. Drawn: only a field with a value per locale stands beside its value in the other locale; a shared field is shown once, since it has one value (`entry-side-by-side.html`).
+
+Added on 29 December 2026 with autosave ([ADR 0015](../../docs/decisions/0015-autosave.md), [#4279](https://github.com/fluentcms/FluentCMS/issues/4279)): the changes are kept on the server while the user types, without a version. The line beside "Save" says so, leaving asks only about a change that is not kept, and what was kept is put back with a notice. A panel that creates a related entry has no autosave.
 
 ### Changed with the library's parts in the editor
 
@@ -585,6 +593,8 @@ What changes with the library's parts or follows from S1 and S2, with no feature
 ### New texts of the editor
 
 "Saved {0} by {1}", "Unsaved changes", "Not saved yet", "Not saved yet in {0}", "More publishing actions", "More entry actions", "Back to {0}", "Entry details", "Status and schedule", "No schedule", "No schedule for {0}", "Publish or unpublish at a set time.", "An unpublish can be scheduled too.", "A publish can be scheduled too.", "Date and time", "Status", "Locales", "The same in every locale", "Info", "Copy the ID", "View all", "{0} saved version {1}", "Not saved yet. The entry can be scheduled and translated once it is saved.", "(a value per locale)", "Lock the slug to the title", "Locked to the title", "Lock to the title", "Generated from the title. Unlock to write your own.", "Lock it to generate it from the title again.", "Text style", "Alternative text: {0}", "Add a block", "{0} {1}: {2}" as the name of a block, "Duplicate", "Move up", "Move down" and "Remove" in the menu of a block, "Reorder {0}", "Chosen", "Choose {0}", "Loading the entries…", "Phone", "Tablet", "Move this entry to the trash?" with "While it is in the trash the entry is not shown in any locale. A restore brings it back as it was, published or not; a schedule that falls due meanwhile is skipped. It is kept for {0} days, with its versions, and removed for good after that.", "This entry is in the trash" with "{0} was moved to the trash on {1}. It is removed for good on {2}." and "Restore it to read it and to change it again.", "Restored from the trash.". Not drawn, added with the code: "The ID was copied." and "The ID could not be copied." after "Copy the ID", "The time is not in the future." for a schedule at a time that has passed, which the form refuses before it sends it, and the text of "Move this entry to the trash?" without its last sentence, for a server that does not say how many days the trash keeps an entry. "Your unsaved changes are not kept." after the text of "Move this entry to the trash?" when the form has unsaved changes (decided on 4 December 2026). All other texts are today's.
+
+Autosave: "Unsaved changes, kept at {0}", "Unsaved changes, not kept since {0}", "Your unsaved changes are back", "They were kept at {0} and are not saved yet.", "The entry has changed since, so saving asks which values to keep.", "Discard my changes", "Discard your unsaved changes?" with "What you typed and did not save is removed, on your other devices too. The entry stays as it was saved." and "Keep editing", "You have this form open somewhere else", "There are two sets of unsaved changes" with "Keep the ones shown" and "Use the others", "You have unsaved text for a new entry" with "Continue with it" and "Discard it". For another day than today "at" is "on" and the day is told. Not drawn: "Your unsaved changes were discarded." and "Your unsaved changes were not discarded. Try again.".
 
 ### Rules of design.css for the editor
 

@@ -144,6 +144,80 @@ internal sealed class FakeContent
         _entries[(id, locale)] = (type, version + 1, fields);
     }
 
+    // The user's autosaves, by entry, or null for a new one, and locale. The server keeps them while Autosaving; else it has
+    // autosave turned off, as an older one has none.
+    public Dictionary<(Guid? Id, string Locale), (int Tag, int BaseVersion, JsonObject Fields)> Autosaves { get; } = [];
+
+    public bool Autosaving { get; set; }
+
+    public List<ContentWrite> AutosaveWrites { get; } = [];
+
+    // Answers each write of an autosave instead of the store while it returns an answer, or fails it by throwing; one that
+    // keeps the write first is an answer the browser lost.
+    public Func<ContentWrite, HttpResponseMessage?>? AutosaveFault { get; set; }
+
+    public DateTimeOffset AutosavedAt { get; set; } = new(2026, 11, 19, 9, 4, 0, TimeSpan.Zero);
+
+    public void KeepElsewhere(Guid? id, JsonObject fields, int baseVersion = 1, string locale = DefaultLocale) =>
+        Autosaves[(id, locale)] = (Autosaves.GetValueOrDefault((id, locale)).Tag + 100, baseVersion, fields);
+
+    private HttpResponseMessage Autosave(HttpRequestMessage request, Guid? id, string locale, string? body)
+    {
+        if (!Autosaving)
+        {
+            return FakeManagementServer.Problem(HttpStatusCode.NotFound, "FCMS2415");
+        }
+
+        var held = Autosaves.TryGetValue((id, locale), out var found) ? found : default;
+        if (request.Method == HttpMethod.Get)
+        {
+            return held.Fields is null ? new HttpResponseMessage(HttpStatusCode.NoContent) : AutosaveAnswer(id, locale, withFields: true);
+        }
+
+        var write = new ContentWrite(request.Method, request.RequestUri!.AbsolutePath, string.IsNullOrEmpty(body) ? [] : JsonNode.Parse(body)!.AsObject(), Header(request, "If-Match"), null, locale);
+        AutosaveWrites.Add(write);
+        if (AutosaveFault?.Invoke(write) is { } answer)
+        {
+            return answer;
+        }
+
+        if (write.IfMatch != $"\"{held.Tag}\"")
+        {
+            return FakeManagementServer.Problem(HttpStatusCode.PreconditionFailed, "FCMS3105");
+        }
+
+        if (request.Method == HttpMethod.Delete)
+        {
+            Autosaves.Remove((id, locale));
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        Keep(id, locale, write);
+        return AutosaveAnswer(id, locale, withFields: false);
+    }
+
+    public void Keep(Guid? id, string locale, ContentWrite write) =>
+        Autosaves[(id, locale)] = (Autosaves.GetValueOrDefault((id, locale)).Tag + 1, write.Body["baseVersion"]!.GetValue<int>(), write.Body["fields"]!.DeepClone().AsObject());
+
+    private HttpResponseMessage AutosaveAnswer(Guid? id, string locale, bool withFields)
+    {
+        var (tag, baseVersion, fields) = Autosaves[(id, locale)];
+        var answer = new JsonObject
+        {
+            ["baseVersion"] = baseVersion,
+            ["currentVersion"] = id is { } entry && _entries.TryGetValue((entry, locale), out var stored) ? stored.Version : 0,
+            ["updatedAt"] = AutosavedAt,
+        };
+        if (withFields)
+        {
+            answer["fields"] = fields.DeepClone();
+        }
+
+        var response = FakeManagementServer.Json(answer);
+        response.Headers.ETag = new($"\"{tag}\"");
+        return response;
+    }
+
     public static HttpResponseMessage Invalid(params (string Path, string Message)[] errors) => Problem(HttpStatusCode.UnprocessableEntity, new JsonObject
     {
         ["status"] = 422,
@@ -160,6 +234,11 @@ internal sealed class FakeContent
         }
 
         var locale = LocaleOf(request);
+        if (rest is ["autosave"] or [_, "autosave"])
+        {
+            return Autosave(request, rest is [var of, _] && Guid.TryParse(of, out var entry) ? entry : null, locale, body);
+        }
+
         if (request.Method == HttpMethod.Get)
         {
             Reads.Add(request.RequestUri!.PathAndQuery);

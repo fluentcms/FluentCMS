@@ -42,7 +42,7 @@ public abstract class AdminTestContext : BunitContext
         Document.SetupVoid("focusHeading", _ => true).SetVoidResult();
         Document.SetupVoid("closeDialog", _ => true).SetVoidResult();
         Document.SetupVoid("guardUnload", _ => true).SetVoidResult();
-        Document.SetupModule(invocation => invocation.Identifier == "listenForShortcuts");
+        Document.SetupModule(invocation => invocation.Identifier is "listenForShortcuts" or "listenForHidden");
 
         // HeadOutlet reads the title the page had before the app started.
         JSInterop.Setup<string>("Blazor._internal.PageTitle.getAndRemoveExistingTitle").SetResult("");

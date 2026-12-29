@@ -128,7 +128,24 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
         var target = DotNetObjectReference.Create(new ShortcutTarget(run));
         try
         {
-            return new ShortcutListener(await document.InvokeAsync<IJSObjectReference>("listenForShortcuts", target), target);
+            return new DocumentListener(await document.InvokeAsync<IJSObjectReference>("listenForShortcuts", target), target);
+        }
+        catch
+        {
+            target.Dispose();
+            throw;
+        }
+    }
+
+    // Until the handle is disposed, each time the tab is hidden, as before it closes or when the user turns to another.
+    public async ValueTask<IAsyncDisposable> ListenForHiddenAsync(Func<Task> run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        var document = await Module();
+        var target = DotNetObjectReference.Create(new HiddenTarget(run));
+        try
+        {
+            return new DocumentListener(await document.InvokeAsync<IJSObjectReference>("listenForHidden", target), target);
         }
         catch
         {
@@ -188,7 +205,13 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
         };
     }
 
-    private sealed class ShortcutListener(IJSObjectReference listener, DotNetObjectReference<ShortcutTarget> target) : IAsyncDisposable
+    internal sealed class HiddenTarget(Func<Task> run)
+    {
+        [JSInvokable]
+        public Task RunAsync() => run();
+    }
+
+    private sealed class DocumentListener(IJSObjectReference listener, IDisposable target) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {

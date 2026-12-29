@@ -72,9 +72,11 @@ internal sealed class EditorAssembly(IAdminAssemblyLoader loader, ILogger<Editor
 // What the side panel of an entry asks of the form it holds.
 internal interface IEntryForm
 {
-    bool HasUnsavedChanges { get; }
-
     RenderFragment PanelFoot { get; }
 
     Task DiscardChangesAsync();
+
+    // Sends the last changes to the server, which keeps them as the user types, and answers whether it holds every one, so
+    // that closing the form loses nothing.
+    Task<bool> KeepChangesAsync();
 }

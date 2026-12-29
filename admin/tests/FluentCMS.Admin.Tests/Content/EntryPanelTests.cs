@@ -227,6 +227,7 @@ public sealed class RelationPanelTests : RelationTesting
         Button(editor.Find(".fl-cluster"), "New Author").Click();
         WaitForPanel(editor);
         editor.Find("dialog.fl-drawer .fl-drawer__title").TextContent.ShouldBe("Author: new entry");
+        Management.Requests.ShouldNotContain(request => request.Path.EndsWith("/autosave", StringComparison.Ordinal));
         editor.Find("dialog.fl-drawer input").Input("Marco Rossi");
         await SaveInPanel(editor);
 

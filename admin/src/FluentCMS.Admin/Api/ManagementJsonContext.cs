@@ -21,6 +21,7 @@ namespace FluentCMS.Admin.Api;
 [JsonSerializable(typeof(VersionDiffInfo))]
 [JsonSerializable(typeof(ScheduleAnswer))]
 [JsonSerializable(typeof(PreviewTokenAnswer))]
+[JsonSerializable(typeof(AutosaveAnswer))]
 [JsonSerializable(typeof(ItemList<MySession>))]
 [JsonSerializable(typeof(MyTwoFactor))]
 [JsonSerializable(typeof(AuthenticatorSetup))]
