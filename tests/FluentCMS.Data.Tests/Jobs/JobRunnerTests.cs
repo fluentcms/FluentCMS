@@ -445,6 +445,41 @@ public sealed class JobRunnerTests : IDisposable
         await Eventually.HoldsAsync(() => _fixture.Job(blocking).Status == JobStatus.Pending);
     }
 
+    // The job ends off the thread of its callback, which still blocks, so whatever waited for the callback would show here.
+    // In a stop that has given up on the job, such a wait could hold the stop itself.
+    [Fact]
+    public async Task AJobThatHasEndedIsReleasedWhileItsCancellationStillBlocks()
+    {
+        using var gate = new ManualResetEventSlim();
+        using var shutdown = new CancellationTokenSource();
+        var registered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fixture.Probe.Behavior = (_, context) =>
+        {
+            context.CancellationToken.Register(() => gate.Wait(Token));
+            var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            context.CancellationToken.Register(() => cancelled.TrySetCanceled(context.CancellationToken));
+            registered.TrySetResult();
+            return cancelled.Task;
+        };
+
+        var job = await _fixture.EnqueueAsync();
+        var running = _fixture.Executor.RunNextAsync(JobRunnerOptions.DefaultQueue, "A", Token, shutdown.Token, Token);
+        await Eventually.CompletesAsync(registered.Task);
+        var cancelling = shutdown.CancelAsync();
+        try
+        {
+            await Eventually.CompletesAsync(running);
+            _fixture.ShouldHaveRecorded(job, (1, JobAttemptOutcome.Released));
+            cancelling.IsCompleted.ShouldBeFalse();
+        }
+        finally
+        {
+            gate.Set();
+        }
+
+        await cancelling;
+    }
+
     [Fact]
     public async Task StoppingWithoutStartingDoesNothing() =>
         await ManualInstance().GetRequiredService<IJobRunner>().StopAsync(Token);
