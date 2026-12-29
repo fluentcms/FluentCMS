@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It answers [#4276](https://github.com/fluentcms/FluentCMS/issues/4276), for 1.4.0.
+Accepted. It settles [#4276](https://github.com/fluentcms/FluentCMS/issues/4276), and is built for 1.4.0.
 
 ## Date
 
