@@ -393,6 +393,29 @@ public sealed class EntryAutosaveTests : ContentFormTestContext
         Kept(null).ShouldBeNull();
     }
 
+    [Fact]
+    public void ACreateTriedAgainThatEndsAfterTheFormWasLeftLeavesWhatWasTypedSince()
+    {
+        var app = Load("content/link/new");
+        Enter(app, "Mine");
+        Content.NextWrite = _ => throw new HttpRequestException("offline");
+        Save(app);
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldNotBeEmpty());
+        EnterAndKeep(app, "Mine and more");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Split('?')[0].EndsWith("content/link", StringComparison.Ordinal) ? held.Task : null;
+        Save(app);
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+
+        held.SetResult();
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(toast => toast.Contains(Text("Content.Form.Saved"))));
+        app.Settle();
+
+        Content.Writes.Count.ShouldBe(2);
+        Kept(null).ShouldBe("Mine and more");
+    }
+
     // Leaving while a save runs asks nothing, so a save that fails then leaves its changes with the server.
     [Fact]
     public void ASaveThatFailsAfterTheFormWasLeftKeepsItsChanges()

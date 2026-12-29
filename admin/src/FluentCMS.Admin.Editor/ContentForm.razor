@@ -1490,6 +1490,7 @@
 
         var creating = pendingCreate;
         var sent = id is null ? creating!.Value.Body : fields.DeepClone().AsObject();
+        var all = JsonNode.DeepEquals(fields, sent);
         inFlight = sent;
         try
         {
@@ -1512,7 +1513,13 @@
             // its. The opener of a panel closed meanwhile still learns of it.
             if (current != generation)
             {
-                _ = keeper?.SavedAsync(keeper.Key, typedMeanwhile: false);
+                // A create tried again sends its first body, and what was typed since is only in the autosave: that stays, and is
+                // offered on the next new entry.
+                if (all)
+                {
+                    _ = keeper?.SavedAsync(keeper.Key, typedMeanwhile: false);
+                }
+
                 await SavedAfterCloseAsync(saved.Entry);
                 return;
             }
