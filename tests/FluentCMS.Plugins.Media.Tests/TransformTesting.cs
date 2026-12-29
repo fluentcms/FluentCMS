@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Media;
@@ -112,6 +114,80 @@ internal static class Transforms
 
         gif.Add(0x3B);
         return [.. gif];
+    }
+
+    // An animated WebP of the frames given, each the bands and of the size given.
+    public static byte[] AnimatedWebp(int width, int height, int frames)
+    {
+        static byte[] Chunk(string type, byte[] data) =>
+            [.. Encoding.ASCII.GetBytes(type), .. LittleEndian(data.Length, 4), .. data, .. new byte[data.Length % 2]];
+
+        static byte[] LittleEndian(int value, int length) => [.. Enumerable.Range(0, length).Select(index => (byte)(value >> (8 * index)))];
+
+        // The image alone: the chunk of the pixels after the RIFF header of a WebP of one frame.
+        var image = Bands(width, height, SKEncodedImageFormat.Webp)[12..];
+        while (!image.AsSpan().StartsWith("VP8 "u8) && !image.AsSpan().StartsWith("VP8L"u8))
+        {
+            var length = BinaryPrimitives.ReadInt32LittleEndian(image.AsSpan(4));
+            image = image[(8 + length + (length % 2))..];
+        }
+
+        byte[] size = [.. LittleEndian(width - 1, 3), .. LittleEndian(height - 1, 3)];
+        var frame = Chunk("ANMF", [.. new byte[6], .. size, .. LittleEndian(100, 3), 0x00, .. image]);
+        byte[] body = [.. "WEBP"u8, .. Chunk("VP8X", [0x02, 0x00, 0x00, 0x00, .. size]), .. Chunk("ANIM", new byte[6]), .. Enumerable.Repeat(frame, frames).SelectMany(bytes => bytes)];
+        return [.. "RIFF"u8, .. LittleEndian(body.Length, 4), .. body];
+    }
+
+    // An animated PNG of the frames given, each the bands and of the size given, the first of which is the still image.
+    public static byte[] AnimatedPng(int width, int height, int frames)
+    {
+        static byte[] BigEndian(int value)
+        {
+            var bytes = new byte[4];
+            BinaryPrimitives.WriteInt32BigEndian(bytes, value);
+            return bytes;
+        }
+
+        static byte[] Chunk(string type, byte[] data)
+        {
+            byte[] checkedBytes = [.. Encoding.ASCII.GetBytes(type), .. data];
+            var crc = uint.MaxValue;
+            foreach (var item in checkedBytes)
+            {
+                crc ^= item;
+                for (var bit = 0; bit < 8; bit++)
+                {
+                    crc = (crc & 1) == 0 ? crc >> 1 : (crc >> 1) ^ 0xEDB88320;
+                }
+            }
+
+            return [.. BigEndian(data.Length), .. checkedBytes, .. BigEndian((int)~crc)];
+        }
+
+        var png = Bands(width, height);
+        var header = png[16..29];
+        List<byte> pixels = [];
+        for (var offset = 8; offset < png.Length;)
+        {
+            var length = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(offset));
+            if (png.AsSpan(offset + 4).StartsWith("IDAT"u8))
+            {
+                pixels.AddRange(png[(offset + 8)..(offset + 8 + length)]);
+            }
+
+            offset += length + 12;
+        }
+
+        var sequence = 0;
+        byte[] Control() => Chunk("fcTL", [.. BigEndian(sequence++), .. BigEndian(width), .. BigEndian(height), .. new byte[8], 0x00, 0x01, 0x00, 0x0A, 0x00, 0x00]);
+        List<byte> bytes = [.. png[..8], .. Chunk("IHDR", header), .. Chunk("acTL", [.. BigEndian(frames), .. BigEndian(0)]), .. Control(), .. Chunk("IDAT", [.. pixels])];
+        for (var frame = 1; frame < frames; frame++)
+        {
+            bytes.AddRange(Control());
+            bytes.AddRange(Chunk("fdAT", [.. BigEndian(sequence++), .. pixels]));
+        }
+
+        return [.. bytes, .. Chunk("IEND", [])];
     }
 
     public static async Task<MediaAsset> UploadAsync(HttpClient admin, byte[] bytes, string name = "photo.png")

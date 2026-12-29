@@ -371,6 +371,25 @@ public sealed class MediaTransformTests(TransformHosts hosts) : IClassFixture<Tr
     }
 
     [Fact]
+    public async Task AnAnimationWhoseRecordedFramesPassTheSourcePixelsIsRefusedBeforeItsFileIsRead()
+    {
+        var media = hosts.Recording;
+        var calls = CallsFrom(media);
+        using var admin = await media.AdminAsync();
+        using var anonymous = media.Host.CreateClient();
+        var asset = await UploadAsync(admin, AnimatedGif(20, 10, 4), "animation.gif");
+        await using var limits = await media.ConfigureAsync(settings => settings.MaxSourcePixels = (20 * 10 * 4) - 1);
+
+        using var refused = await FetchAsync(anonymous, await UrlAsync(media, asset, new MediaImageOptions { Width = 10 }));
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await CodeAsync(refused)).ShouldBe(MediaErrorCodes.TransformLimit);
+
+        // The one read is the upload's.
+        calls().ShouldBe((1, 0));
+    }
+
+    [Fact]
     public async Task APrivateOrDeletedAssetIsNeverServedEvenWithAValidSignature()
     {
         var media = hosts.Media;

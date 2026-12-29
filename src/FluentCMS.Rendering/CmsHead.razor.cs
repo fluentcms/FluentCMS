@@ -82,7 +82,8 @@ public sealed partial class CmsHead
         }
 
         // With several locales and none given, an entry has a canonical URL only when every locale gives it the same one:
-        // a guess could contradict its own hreflang, so where they differ neither is written.
+        // a guess could contradict its own hreflang, so where they differ neither is written. An entry whose route field was
+        // read from a fallback locale has none either, since the sitemap leaves its address out.
         var ambiguous = false;
         if (path is null && Entry is not null)
         {
@@ -97,9 +98,11 @@ public sealed partial class CmsHead
         canonical = path is null ? null : Absolute(site, path);
         alternates = ambiguous ? [] : AlternatesOf(site);
         openGraphLocale = locale is null ? null : OpenGraphLocale(locale);
-        otherLocales = [.. alternates.Where(alternate => alternate.Language != "x-default" && alternate.Language != locale)
+        otherLocales = openGraphLocale is null ? [] : [.. alternates.Where(alternate => alternate.Language != "x-default")
             .Select(alternate => OpenGraphLocale(alternate.Language))
-            .OfType<string>()];
+            .OfType<string>()
+            .Where(other => other != openGraphLocale)
+            .Distinct()];
         image = OpenGraphImageOf(site);
     }
 
@@ -127,7 +130,7 @@ public sealed partial class CmsHead
         {
             // An entry of a type that is not localized is the same in every locale.
             var translation = Entry is { Locale: "" } ? Entry : translations.Find(candidate => candidate.Locale == language);
-            if (translation is not null && PathOf(site, translation, language, allowFallbacks: false) is { } path)
+            if (translation is not null && PathOf(site, translation, language) is { } path)
             {
                 found.Add((language, Absolute(site, path)));
             }
@@ -146,8 +149,8 @@ public sealed partial class CmsHead
         return found;
     }
 
-    // The path the entry's route gives in a locale; null when a field the route reads is empty.
-    private string? PathOf(RenderingOptions site, Entry entry, string language, bool allowFallbacks = true)
+    // The path the entry's route gives in a locale; null when a field the route reads is empty or fell back to another one.
+    private string? PathOf(RenderingOptions site, Entry entry, string language)
     {
         var type = entry.GetType().GetCustomAttribute<ContentTypeAttribute>()?.Name
             ?? throw new InvalidOperationException($"{entry.GetType().Name} has no [ContentType] attribute, so CmsHead cannot tell its route.");
@@ -159,7 +162,7 @@ public sealed partial class CmsHead
             rows[entry] = row = JsonSerializer.SerializeToElement(entry, entry.GetType(), Json);
         }
 
-        return route.PathOf(row, entry.Id, language, allowFallbacks);
+        return route.PathOf(row, entry.Id, language);
     }
 
     // Percent-encoded as the sitemap writes it.
@@ -205,7 +208,7 @@ public sealed partial class CmsHead
     {
         var parts = tag.Split('-');
         var region = parts.Skip(1).TakeWhile(part => part.Length > 1).FirstOrDefault(part => part.Length == 2 || (part.Length == 3 && part.All(char.IsAsciiDigit)));
-        return region is null ? null : $"{parts[0]}_{region}";
+        return region is null ? null : $"{parts[0].ToLowerInvariant()}_{region.ToUpperInvariant()}";
     }
 
     private sealed record OpenGraphImage(string Url, int? Width, int? Height);

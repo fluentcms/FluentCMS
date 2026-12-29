@@ -511,18 +511,7 @@ public sealed class MediaDimensionsTests(MediaHost media) : IClassFixture<MediaH
         public Task ProcessAsync(Stream image, ImageTransform transform, Stream output, CancellationToken cancellationToken = default) => inner.ProcessAsync(image, transform, output, cancellationToken);
     }
 
-    private async Task<int> RunJobsAsync()
-    {
-        var runs = 0;
-        await using var scope = media.Services.CreateAsyncScope();
-        var executor = scope.ServiceProvider.GetRequiredService<JobExecutor>();
-        while (await executor.RunNextAsync(JobRunnerOptions.DefaultQueue, "test", Token))
-        {
-            runs++;
-        }
-
-        return runs;
-    }
+    private Task<int> RunJobsAsync() => media.RunJobsAsync();
 }
 
 internal sealed class ThrowingProcessor : IImageProcessor

@@ -34,15 +34,15 @@ public sealed class ContentRoute
     }
 
     // The path of a row the Delivery API answered, or of an entry serialised as one: null when a field the route reads is
-    // empty, or was read from a fallback locale, unless that is allowed, since the row is then no page of its locale.
-    internal string? PathOf(JsonElement row, Guid id, string locale, bool allowFallbacks = false)
+    // empty, or was read from a fallback locale, since the row is then no page of its locale.
+    internal string? PathOf(JsonElement row, Guid id, string locale)
     {
         var hasFallbacks = row.TryGetProperty("fallbacks", out var fallbacks) && fallbacks.ValueKind == JsonValueKind.Object;
         Dictionary<string, string?> values = new(StringComparer.Ordinal);
         foreach (var field in Fields)
         {
             var value = ValueOf(row, field);
-            if (string.IsNullOrEmpty(value) || (!allowFallbacks && hasFallbacks && fallbacks.TryGetProperty(field.Split('.')[0], out _)))
+            if (string.IsNullOrEmpty(value) || (hasFallbacks && fallbacks.TryGetProperty(field.Split('.')[0], out _)))
             {
                 return null;
             }

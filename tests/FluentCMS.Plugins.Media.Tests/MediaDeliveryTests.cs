@@ -239,6 +239,37 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
         (await WidthsAsync()).ShouldBe([30]);
     }
 
+    // Another instance that shares the output cache reads the settings from before the change until its own cache of them
+    // ends, and can keep a copy made with them after the eviction, so a job evicts the same copies once more after that.
+    [Fact]
+    public async Task ACopyMadeWithTheOldSettingsAfterTheEvictionIsEvictedOnceMore()
+    {
+        using var admin = await media.AdminAsync();
+        using var anonymous = media.Host.CreateClient();
+        var asset = await UploadAsync(admin, Bands(40, 20), "late.png");
+
+        async Task<IEnumerable<int>> WidthsAsync() =>
+            (await GetAsync(anonymous, $"{Delivery}/{asset.Id:D}"))["urls"]!["sources"]!.AsArray().Select(source => source!["width"]!.GetValue<int>());
+
+        await using var changed = await media.ConfigureAsync(settings => settings.ResponsiveWidths = [10]);
+        await media.DrainOutboxAsync();
+        (await WidthsAsync()).ShouldBe([10, 40]);
+
+        // The copy just kept stands for the other instance's: the row changes under it.
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(row => row.Id == asset.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.Width, 30).SetProperty(row => row.Height, 15), Token);
+        }
+
+        await media.RunJobsAsync();
+        (await WidthsAsync()).ShouldBe([10, 40]);
+
+        media.Host.Time.Advance(MediaSettingsEvictionJob.Delay);
+        await media.RunJobsAsync();
+        (await WidthsAsync()).ShouldBe([10, 30]);
+    }
+
     // The handler as the outbox runs it, for a change of the instance's settings in the area given.
     private async Task EvictAsync(string area)
     {
@@ -357,6 +388,11 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
         template.ShouldBe($"/media/{image.Id:D}/bands.png?w={{w}}&h={{h}}&fit={{fit}}&q={{q}}&f={{f}}&v={image.Checksum[..16]}");
         Decode((await ImageAsync(filled)).Bytes).Width.ShouldBe(4);
         (await GetAsync(anonymous, $"{Delivery}/{pdf:D}"))["urls"]!["template"].ShouldBeNull();
+
+        // The route refuses an image over maxSourcePixels, so it has none.
+        var large = await UploadAsync(admin, Bands(16, 8), "large.png");
+        await using var limits = await media.ConfigureAsync(settings => settings.MaxSourcePixels = (16 * 8) - 1);
+        (await GetAsync(anonymous, $"{Delivery}/{large.Id:D}"))["urls"]!["template"].ShouldBeNull();
     }
 
     [Fact]

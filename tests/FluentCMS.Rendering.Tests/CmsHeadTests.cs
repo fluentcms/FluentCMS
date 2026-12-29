@@ -65,13 +65,42 @@ public class CmsHeadTests
     public async Task WritesTheOpenGraphLocalesOfTheAlternatesThatHaveARegion()
     {
         var html = await Render(
-            new() { ["Entry"] = Article("en", "boats"), ["Translations"] = new[] { Article("fr-CA", "bateaux"), Article("de", "boote") } },
-            locales: ["en", "fr-CA", "de"]);
+            new() { ["Entry"] = Article("en-US", "boats"), ["Translations"] = new[] { Article("fr-CA", "bateaux"), Article("de", "boote") } },
+            locales: ["en-US", "fr-CA", "de"]);
 
         Alternates(html).Count().ShouldBe(4);
-        html.ShouldNotContain("property=\"og:locale\"");
-        html.Split("og:locale:alternate").Length.ShouldBe(2);
-        html.ShouldContain("<meta property=\"og:locale:alternate\" content=\"fr_CA\" />");
+        html.ShouldContain("<meta property=\"og:locale\" content=\"en_US\" />");
+        OtherLocales(html).ShouldBe(["fr_CA"]);
+    }
+
+    // An alternate is of the og:locale, so a page that has none writes none.
+    [Fact]
+    public async Task WritesNoOpenGraphAlternatesForALocaleWithNoRegion()
+    {
+        var html = await Render(new() { ["Entry"] = Article("en", "boats"), ["Translations"] = new[] { Article("fr-CA", "bateaux") } });
+
+        Alternates(html).Count().ShouldBe(3);
+        html.ShouldNotContain("og:locale");
+    }
+
+    [Fact]
+    public async Task WritesEachOpenGraphLocaleOnce()
+    {
+        string[] locales = ["en-US", "zh-TW", "zh-Hant-TW"];
+        var english = Article("en-US", "boats");
+        var chinese = Article("zh-TW", "chuan");
+        var traditional = Article("zh-Hant-TW", "chuan-zhi");
+
+        OtherLocales(await Render(new() { ["Entry"] = english, ["Translations"] = new[] { chinese, traditional } }, locales: locales)).ShouldBe(["zh_TW"]);
+        OtherLocales(await Render(new() { ["Entry"] = chinese, ["Translations"] = new[] { english, traditional } }, locales: locales)).ShouldBe(["en_US"]);
+    }
+
+    [Fact]
+    public async Task WritesTheOpenGraphLocaleInItsOwnCase()
+    {
+        var html = await Render(new() { ["Entry"] = Article("EN-us", "boats") });
+
+        html.ShouldContain("<meta property=\"og:locale\" content=\"en_US\" />", Case.Sensitive);
     }
 
     [Theory]
@@ -145,8 +174,10 @@ public class CmsHeadTests
         Alternates(html).ShouldBe([("fr-CA", $"{Origin}/fr-CA/articles/bateaux"), ("de", $"{Origin}/de/articles/boote")]);
     }
 
+    // The address of an entry whose route field fell back is no page of its locale, so the sitemap leaves it out and the head
+    // names it nowhere; a Path still gives a canonical URL.
     [Fact]
-    public async Task LeavesThePageOutOfItsAlternatesWhenItsOwnEntryFellBack()
+    public async Task LeavesThePageOutOfItsAlternatesAndCanonicalWhenItsOwnEntryFellBack()
     {
         var french = Article("fr-CA", "boats");
         french.Fallbacks = new() { Slug = "en" };
@@ -155,13 +186,15 @@ public class CmsHeadTests
             new() { ["Entry"] = french, ["Translations"] = new[] { Article("en", "boats"), Article("de", "boote") } },
             locales: ["en", "fr-CA", "de"]);
 
-        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/fr-CA/articles/boats\" />");
+        html.ShouldNotContain("canonical");
+        html.ShouldNotContain("og:url");
         Alternates(html).ShouldBe(
         [
             ("en", $"{Origin}/en/articles/boats"),
             ("de", $"{Origin}/de/articles/boote"),
             ("x-default", $"{Origin}/en/articles/boats"),
         ]);
+        (await Render(new() { ["Entry"] = french, ["Path"] = "/en/articles/boats" })).ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/en/articles/boats\" />");
     }
 
     [Fact]
@@ -331,6 +364,9 @@ public class CmsHeadTests
 
     private static IEnumerable<(string, string)> Alternates(string html) =>
         Regex.Matches(html, "hreflang=\"([^\"]+)\" href=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value));
+
+    private static IEnumerable<string> OtherLocales(string html) =>
+        Regex.Matches(html, "og:locale:alternate\" content=\"([^\"]+)\"").Select(match => match.Groups[1].Value);
 
     private static ArticleEntry Article(string locale, string slug) => new() { Id = Id, Locale = locale, Slug = slug };
 

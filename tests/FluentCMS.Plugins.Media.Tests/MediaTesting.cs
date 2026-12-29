@@ -130,6 +130,20 @@ public class MediaHost : IAsyncDisposable
         }
     }
 
+    // Runs the jobs that are due on the default queue; answers how many ran.
+    public async Task<int> RunJobsAsync()
+    {
+        var runs = 0;
+        await using var scope = Services.CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<JobExecutor>();
+        while (await executor.RunNextAsync(JobRunnerOptions.DefaultQueue, "test", Token))
+        {
+            runs++;
+        }
+
+        return runs;
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Host.DisposeAsync();
