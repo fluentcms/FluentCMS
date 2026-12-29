@@ -16,7 +16,7 @@ namespace FluentCMS.Data.Sqlite;
 public sealed class SqliteDataProvider(string connectionString, bool writeAheadLog = true) : IDataProvider, IDatabaseFile
 {
     // The write interceptors keep writers from starving in the rollback journal, which a host may keep with writeAheadLog false.
-    private static readonly IInterceptor[] WriteInterceptors = [new SqliteWriteInterceptor(), new SqliteCommandTransactions()];
+    private static readonly IInterceptor[] WriteInterceptors = [new SqliteWriteInterceptor(), new SqliteCommandTransactions(), new SqliteWriterWait()];
 
     private readonly IInterceptor[] _interceptors = writeAheadLog ? [new SqliteWriteAheadLog(), .. WriteInterceptors] : WriteInterceptors;
 
@@ -62,10 +62,9 @@ public sealed class SqliteDataProvider(string connectionString, bool writeAheadL
     public bool HasOneWriter => true;
 
     // SQLite locks the database, not a row, so the wait to bound is the one at BEGIN IMMEDIATE for the one write lock, which
-    // any other connection's write transaction holds, of whatever entry or table. Microsoft.Data.Sqlite tries a busy statement
-    // again until the command timeout, which BEGIN takes from the connection's default, so the default is lowered for it alone,
-    // never raised (0 waits without end); once begun the writer waits for no other writer. On a file each try also waits up to
-    // the busy timeout inside SQLite (SqliteWriteAheadLog), so the wait ends at the first try past the bound.
+    // any other connection's write transaction holds, of whatever entry or table. That wait (SqliteWriterWait) ends at the
+    // connection's default timeout, so the default is lowered for it alone, never raised (0 waits without end); once begun the
+    // writer waits for no other writer.
     public async Task<IDbContextTransaction> BeginWriteAsync(DbContext context, TimeSpan lockTimeout, CancellationToken cancellationToken)
     {
         var connection = (SqliteConnection)context.Database.GetDbConnection();
