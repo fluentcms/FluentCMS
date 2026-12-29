@@ -299,7 +299,7 @@ The media plugin signs a ladder of widths for each image, the site's media setti
 `CmsHead` writes the head from what the page gives it, mapped from the page's own fields, since FluentCMS has no standard SEO content type:
 
 - the title with the suffix, `description`, and `robots` when `NoIndex` is set or a draft is previewed;
-- the canonical URL, `Origin` and the path the route of `Entry` gives, or `Path` for a page with no routed entry;
+- the canonical URL, `Origin` and the path the route of `Entry` gives, or `Path` for a page with no routed entry; none for an entry whose route field is empty or was read from a fallback locale, unless `Path` gives one;
 - `hreflang` alternates from `Translations`, the same entry read in the site's other locales, with `x-default` for the default locale, as the sitemap writes them;
 - Open Graph (`og:title`, `og:description`, `og:url`, `og:type`, `og:locale` and its alternates for locales with a region, and `og:image` from the source nearest 1200 pixels wide) and a Twitter card.
 
@@ -446,9 +446,9 @@ What 1.2.0 does not do, and what to know:
 - **One site.** One app renders one site, with its origin and locales in its configuration; the Delivery API has no route for a site's locales. Routes are the app's, not URL patterns stored in the CMS, and there is no slug routing or redirects.
 - **Render modes.** Static server-side rendering is supported; preview, the canonical URL and the endpoints need a request. Blazor WebAssembly is not supported.
 - **Content shapes.** No component for block list fields, no standard SEO content type, no JSON-LD or other structured data.
-- **Images.** No width ladder for a cropped preset and no art direction with `<picture>`. An animated image counts every frame against `maxSourcePixels`, which the asset does not record, so a large animation can get sources the transform route refuses.
+- **Images.** No width ladder for a cropped preset and no art direction with `<picture>`. An animated image counts every frame against `maxSourcePixels`, and one over it has no sources, since the transform route refuses them.
 - **Preview.** No live preview of unsaved changes. The token is in the start URL, so it can reach access logs for its short life. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one. Only public images of a draft's rich text show.
-- **Head.** `og:locale` and its alternates need a locale with a region, such as `en-US`; none is written for a bare `en`, which consumers such as Facebook ignore. An entry whose route field was read from a fallback locale has a canonical URL at its own path, which the sitemap leaves out.
+- **Head.** `og:locale` and its alternates need a locale with a region, such as `en-US`; none is written for a bare `en`, which consumers such as Facebook ignore, nor any alternate on a page in such a locale. An entry whose route field was read from a fallback locale has no canonical URL, as the sitemap leaves it out.
 - **Sitemap.** Files are split by URL count only, not by the 50 MB limit of the protocol.
 - **References.** `ResolvedReferences` has no public constructor, so a test or a loader of the app's own cannot build one.
 - **Tag helpers.** `alt="@x"` with a null `x` marks the image decorative (above).
