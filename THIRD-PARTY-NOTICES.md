@@ -37,24 +37,24 @@ subject to the following conditions:
 - Source: the npm packages below, at the versions that `admin/src/FluentCMS.Admin.RichText/js/package-lock.json` pins; Tiptap at <https://github.com/ueberdosis/tiptap>, ProseMirror at <https://github.com/ProseMirror>, linkifyjs at <https://github.com/nfrasser/linkifyjs>.
 - Used in: `admin/src/FluentCMS.Admin.RichText/wwwroot/rich-text.js`, the rich text editor of the admin, which bundles them minified with `js/src/` of that project.
 - Packages, each under the MIT License:
-  - `@tiptap/core` 3.32.3
-  - `@tiptap/pm` 3.32.3
-  - `@tiptap/extension-blockquote` 3.32.3
-  - `@tiptap/extension-bold` 3.32.3
-  - `@tiptap/extension-code` 3.32.3
-  - `@tiptap/extension-code-block` 3.32.3
-  - `@tiptap/extension-document` 3.32.3
-  - `@tiptap/extension-hard-break` 3.32.3
-  - `@tiptap/extension-heading` 3.32.3
-  - `@tiptap/extension-horizontal-rule` 3.32.3
-  - `@tiptap/extension-italic` 3.32.3
-  - `@tiptap/extension-link` 3.32.3
-  - `@tiptap/extension-list` 3.32.3
-  - `@tiptap/extension-paragraph` 3.32.3
-  - `@tiptap/extension-strike` 3.32.3
-  - `@tiptap/extension-text` 3.32.3
-  - `@tiptap/extension-underline` 3.32.3
-  - `@tiptap/extensions` 3.32.3
+  - `@tiptap/core` 3.35.3
+  - `@tiptap/pm` 3.35.3
+  - `@tiptap/extension-blockquote` 3.35.3
+  - `@tiptap/extension-bold` 3.35.3
+  - `@tiptap/extension-code` 3.35.3
+  - `@tiptap/extension-code-block` 3.35.3
+  - `@tiptap/extension-document` 3.35.3
+  - `@tiptap/extension-hard-break` 3.35.3
+  - `@tiptap/extension-heading` 3.35.3
+  - `@tiptap/extension-horizontal-rule` 3.35.3
+  - `@tiptap/extension-italic` 3.35.3
+  - `@tiptap/extension-link` 3.35.3
+  - `@tiptap/extension-list` 3.35.3
+  - `@tiptap/extension-paragraph` 3.35.3
+  - `@tiptap/extension-strike` 3.35.3
+  - `@tiptap/extension-text` 3.35.3
+  - `@tiptap/extension-underline` 3.35.3
+  - `@tiptap/extensions` 3.35.3
   - `prosemirror-commands` 1.7.2
   - `prosemirror-dropcursor` 1.8.4
   - `prosemirror-gapcursor` 1.4.1

@@ -13,4 +13,4 @@ npm test
 npm run build
 ```
 
-CI rebuilds it the same way and fails when the committed file differs.
+CI rebuilds it the same way and fails when the committed file differs. `npm test` also fails when the packages of the bundle, or their versions, differ from those listed in [THIRD-PARTY-NOTICES.md](https://github.com/fluentcms/FluentCMS/blob/main/THIRD-PARTY-NOTICES.md): update that list with them.
