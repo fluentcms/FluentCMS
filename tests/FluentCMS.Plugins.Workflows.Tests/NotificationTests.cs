@@ -74,6 +74,36 @@ public sealed class NotificationTests : IAsyncDisposable
         (await editor.InboxAsync()).Items.Where(item => item.ReadAt is null && item.Kind == NotificationKind.Waiting && item.To == "review").ShouldHaveSingleItem();
     }
 
+    // The newest one the user has not read says where the entry waits, whatever an older one says.
+    [Fact]
+    public async Task AReviewerWhoReadNothingIsToldThatTheEntryWaitsAtItsStageOnceMore()
+    {
+        var (author, editor, other) = (await _workflows.UserAsync("Author"), await _workflows.UserAsync("Editor"), await _workflows.UserAsync("Editor"));
+        var id = await author.CreateAsync();
+        await author.TakeAsync(_workflows, id, "submit");
+        await other.TakeAsync(_workflows, id, "reject", comment: "No.");
+        await author.TakeAsync(_workflows, id, "submit");
+
+        (await editor.InboxAsync()).Items.Select(item => (item.Kind, item.To)).ShouldBe([(NotificationKind.Waiting, "review"), (NotificationKind.Waiting, "draft"), (NotificationKind.Waiting, "review")]);
+    }
+
+    // The move it tells of has the name the stage had then.
+    [Fact]
+    public async Task AReviewerIsNotToldAgainOfAStageThatWasRenamedSince()
+    {
+        var (author, editor) = (await _workflows.UserAsync("Author"), await _workflows.UserAsync("Editor"));
+        var id = await author.CreateAsync();
+        await author.TakeAsync(_workflows, id, "submit");
+        await _workflows.RenameStoredStageAsync(id, "in-review");
+        await _workflows.ReadAsync(database => database.Set<WorkflowMove>().Where(move => move.DocumentId == id).ExecuteUpdateAsync(move => move.SetProperty(row => row.ToStage, "in-review"), Token));
+        await author.EditAsync(id, 1, "Two");
+        await _workflows.PumpAsync();
+
+        await author.TakeAsync(_workflows, id, "submit");
+
+        (await _workflows.NotificationsAsync(editor)).ShouldHaveSingleItem();
+    }
+
     [Fact]
     public async Task AtMostFiftyAreToldThatAnEntryWaits()
     {

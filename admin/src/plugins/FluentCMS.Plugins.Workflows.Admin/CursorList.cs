@@ -23,6 +23,9 @@ internal sealed class CursorList<T>
 
     public bool Loading { get; private set; }
 
+    // The read on its way is for more, and holds none of the rows shown.
+    public bool LoadingMore { get; private set; }
+
     // The last page brought no row, and there is more to look at.
     public bool CameEmpty { get; private set; }
 
@@ -37,8 +40,9 @@ internal sealed class CursorList<T>
         return ReadAsync(read, start: true, keep, cancellationToken);
     }
 
-    public Task MoreAsync(Func<string?, CancellationToken, Task<(IReadOnlyList<T> Items, string? Next)>> read, CancellationToken cancellationToken) =>
-        Loading ? Task.CompletedTask : ReadAsync(read, start: false, keep: true, cancellationToken);
+    // While again, a read on its way is dropped for this one.
+    public Task MoreAsync(Func<string?, CancellationToken, Task<(IReadOnlyList<T> Items, string? Next)>> read, bool again, CancellationToken cancellationToken) =>
+        Loading && !again ? Task.CompletedTask : ReadAsync(read, start: false, keep: true, cancellationToken);
 
     public void Replace(Func<T, T> change)
     {
@@ -51,7 +55,7 @@ internal sealed class CursorList<T>
     private async Task ReadAsync(Func<string?, CancellationToken, Task<(IReadOnlyList<T> Items, string? Next)>> read, bool start, bool keep, CancellationToken cancellationToken)
     {
         var mine = ++reads;
-        (Loading, CameEmpty) = (true, false);
+        (Loading, LoadingMore, CameEmpty) = (true, !start, false);
         if (!start || !keep)
         {
             Failed = false;
@@ -94,7 +98,7 @@ internal sealed class CursorList<T>
         {
             if (mine == reads)
             {
-                Loading = false;
+                Loading = LoadingMore = false;
             }
         }
     }

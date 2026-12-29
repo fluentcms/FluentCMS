@@ -2,6 +2,7 @@ using FluentCMS.Authorization;
 using FluentCMS.Content;
 using FluentCMS.Events;
 using FluentCMS.Localization;
+using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using FluentCMS.Sites;
 using Microsoft.Extensions.Logging;
@@ -168,7 +169,9 @@ internal sealed partial class WorkflowService(
             if (position.Stale)
             {
                 // The handler of the save has not run yet, and would take the assignees away with the stage.
-                await RewriteAsync(operation, entry.Subject, entry.Version, Principal.System, cancellationToken);
+                var versions = await content.GetVersionsAsync(type, id, new LocaleOptions { Locale = locale }, cancellationToken: cancellationToken);
+                var (save, by) = versions.FirstOrDefault(version => version.Number == entry.Version) is { } saved ? SaveOf(operation, saved) : (operation, Principal.System);
+                await RewriteAsync(save, entry.Subject, entry.Version, by, takenBack: false, cancellationToken);
                 (state, position) = await PositionAsync(operation, entry, workflow, cancellationToken);
             }
 
@@ -252,7 +255,7 @@ internal sealed partial class WorkflowService(
         var subject = new WorkflowSubject(message.Type, message.EntryId, message.Locale, attachments.SiteOf(message.Type, operation.Site));
         if (message is not EntryDraftSavedEvent { Source.Origin: Origin.Mcp } || !await EnterAgentStageAsync(subject, message.Version, saved: true, cancellationToken))
         {
-            await RewriteAsync(operation, subject, message.Version, operation.AuditPrincipal, cancellationToken);
+            await RewriteAsync(operation, subject, message.Version, operation.AuditPrincipal, takenBack: message is not EntryDraftSavedEvent, cancellationToken);
         }
 
         // A shared field, or a locale that is added, moves the drafts of the other locales on, and raises no event for them.
@@ -272,12 +275,14 @@ internal sealed partial class WorkflowService(
             var other = subject with { Locale = locale };
             if (draft?.Get<int>("version") is { } version && !await EnterAgentStageAsync(other, version, saved: false, cancellationToken))
             {
-                await RewriteAsync(operation, other, version, operation.AuditPrincipal, cancellationToken);
+                await RewriteAsync(operation, other, version, operation.AuditPrincipal, takenBack: false, cancellationToken);
             }
         }
     }
 
-    private async Task RewriteAsync(OperationContext operation, WorkflowSubject subject, int version, Principal by, CancellationToken cancellationToken)
+    // takenBack says that the version is of a discard or a restore, which goes to the stage of an edit even when the event of an
+    // agent's save before it sent that version to the stage of agents.
+    private async Task RewriteAsync(OperationContext operation, WorkflowSubject subject, int version, Principal by, bool takenBack, CancellationToken cancellationToken)
     {
         for (var attempt = 1; attempt <= Attempts; attempt++)
         {
@@ -285,13 +290,13 @@ internal sealed partial class WorkflowService(
                 || await store.FindAsync(subject.Id, subject.Locale, cancellationToken) is not { } state
                 || state.Workflow != workflow.Name
                 || state.Version == WorkflowState.NeverMoved
-                || state.Version >= version)
+                || (state.Version >= version && !(takenBack && await WasSentToAgentStageAsync(workflow, state, version, cancellationToken))))
             {
                 return;
             }
 
             var from = workflow.PositionOf(state, state.Version) is { Lost: false } was ? was.Stage : LostStage(state);
-            var to = workflow.PositionOf(state, version).Stage;
+            var to = state.Version < version ? workflow.PositionOf(state, version).Stage : workflow.OnEdit;
             var move = new WorkflowMoveRequest(subject, workflow, from, to, version, Transition: null, operation, by, Comment: null);
             if (await store.TryMoveAsync(state, move, verify: null, cancellationToken))
             {
@@ -302,6 +307,11 @@ internal sealed partial class WorkflowService(
 
         throw new PluginException(WorkflowErrorCodes.StateBusy, $"The state of {subject.Type} {subject.Id} kept changing while it was rewritten.");
     }
+
+    // The operation and the principal of a save, for a move that is written in its name by another operation.
+    private static (OperationContext Operation, Principal By) SaveOf(OperationContext operation, VersionInfo version) => (
+        operation with { Origin = version.Origin, ClientId = version.ClientId },
+        version.AuthorKind is PrincipalKind.System or PrincipalKind.Anonymous ? Principal.System : new Principal(version.AuthorKind, version.AuthorId, version.AuthorName));
 
     // The draft of the entry as the caller may read it, in one locale and never in one it falls back to.
     private async Task<WorkflowEntry> ReadAsync(OperationContext operation, string type, Guid id, string? locale, CancellationToken cancellationToken)

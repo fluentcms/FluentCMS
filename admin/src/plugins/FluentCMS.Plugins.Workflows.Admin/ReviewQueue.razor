@@ -42,7 +42,7 @@
                             var href = WorkflowTexts.Entry(item.Type, item.EntryId, item.ReadLocale);
                             <tr @key="(item.EntryId, item.Locale)" role="row">
                                 <th scope="row" role="rowheader">
-                                    <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@href" lang="@LangOf(item.Locale)" dir="auto">@item.Label</a></span>
+                                    <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@href" lang="@LangOf(item.Locale)" dir="auto" @ref="Links[(item.EntryId, item.Locale)]">@item.Label</a></span>
                                     <span class="fl-table__meta">@WorkflowTexts.Type(Types, Schema, item.Type)@if (item.Locale.Length > 0) { @(" ")<FlBadge Square>@WorkflowTexts.LocaleCode(item.Locale)</FlBadge> }</span>
                                 </th>
                                 <td role="cell" data-label="@L["Workflows.Queue.AssignedTo"]">@AssigneesOf(item)</td>
@@ -114,13 +114,17 @@
     [Parameter]
     public IReadOnlyList<SchemaTypeDescription> Types { get; set; } = [];
 
+    // The links of the entries, for the focus.
+    internal Dictionary<(Guid EntryId, string Locale), ElementReference> Links { get; } = [];
+
     private bool IsFiltered => filter != new QueueFilter();
 
     // Without the workflows it is not known yet why nothing waits, and the page may say so in place of the queue.
     private bool IsLoading => !list.Failed && (list.Items is null || (list.Items.Count == 0 && Workflows is null));
 
-    // The empty results, for a screen reader; the footer tells of rows, and a failure is an alert.
-    private string? Told => IsLoading ? L["Workflows.Queue.Loading"].Value
+    // The empty results, for a screen reader; the footer tells of rows, and a failure is an alert. A look at more of the queue
+    // says so, since a result that is the same as before is not read again.
+    private string? Told => IsLoading || list is { Items.Count: 0, LoadingMore: true } ? L["Workflows.Queue.Loading"].Value
         : list.Failed || list.Items is not { Count: 0 } ? null
         : L[list.Next is not null ? "Workflows.Queue.SoFar" : IsFiltered ? "Workflows.Queue.NoMatch" : "Workflows.Queue.Done"].Value;
 
@@ -180,14 +184,19 @@
 
     private async Task MoreAsync()
     {
-        var wasEmpty = list.Items is { Count: 0 };
-        await list.MoreAsync(PageAsync, closing.Token);
+        var before = list.Items?.Count ?? 0;
+        await list.MoreAsync(PageAsync, again: false, closing.Token);
         Read();
-        if (list.Next is null || (wasEmpty && list.Items is { Count: > 0 }))
+        if (list.Next is null || (before == 0 && list.Items is { Count: > 0 }))
         {
-            await FocusTableAsync();
+            await FocusRowAsync(before);
         }
     }
+
+    // The button is where the first new row is now, or after the last row when the page brought none.
+    private ValueTask FocusRowAsync(int at) => list.Items is { Count: > 0 } items && items[Math.Min(at, items.Count - 1)] is var item && Links.TryGetValue((item.EntryId, item.Locale), out var link)
+        ? WindowInterop.TryFocusAsync(link)
+        : FocusTableAsync();
 
     // Where the button that was pressed goes with what it did, the focus stays here and not at the start of the page.
     private ValueTask FocusTableAsync() => WindowInterop.TryFocusAsync(table, preventScroll: true);

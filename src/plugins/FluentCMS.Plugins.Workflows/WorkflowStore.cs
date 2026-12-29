@@ -13,6 +13,9 @@ internal sealed record WorkflowMoveRequest(WorkflowSubject Subject, Workflow Wor
     // Who the entry is assigned to at its new stage.
     public IReadOnlyList<Guid> Assignees { get; init; } = [];
 
+    // The entry goes back to the stage it was at, and stays with whoever it is assigned to there.
+    public bool KeepsAssignees { get; init; }
+
     public IReadOnlyList<WorkflowNotice> Notices { get; init; } = [];
 }
 
@@ -94,7 +97,11 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
             {
                 var history = History(move, now);
                 database.Add(history);
-                await database.Set<WorkflowAssignment>().Where(assignee => assignee.DocumentId == id && assignee.Locale == locale).ExecuteDeleteAsync(cancellationToken);
+                if (!move.KeepsAssignees)
+                {
+                    await database.Set<WorkflowAssignment>().Where(assignee => assignee.DocumentId == id && assignee.Locale == locale).ExecuteDeleteAsync(cancellationToken);
+                }
+
                 AddAssignees(move.Subject, move.Assignees, move.By.Id, now);
                 AddNotices(move.Subject, await UntoldAsync(move, cancellationToken), history.Id, now);
             }

@@ -165,6 +165,27 @@ public sealed class AssigneeTests : IAsyncDisposable
         (await admin.WorkflowAsync(id)).Assignees.Count.ShouldBe(1);
     }
 
+    // The assignment writes the move that the handler of the save has not written yet, and it is still the move of the save.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAssignmentBeforeTheSaveIsHandledNamesWhoSavedInTheHistory(bool byAnAgent)
+    {
+        var (author, editor) = (await _workflows.UserAsync("Super Admin"), await _workflows.UserAsync("Editor"));
+        var (agent, client) = AgentTests.AgentOf(_workflows, author);
+        var id = await author.CreateAsync();
+        await author.TakeAsync(_workflows, id, "submit");
+        await (byAnAgent ? agent : author).EditAsync(id, 1, "Two");
+
+        var assigned = await editor.AssignAsync(_workflows, id, editor);
+        await _workflows.PumpAsync();
+
+        var move = (await editor.WorkflowAsync(id)).History[0];
+        (move.Transition, move.From, move.To, move.Version, move.Actor.Id).ShouldBe((null, "review", "draft", 2, author.Principal.Id));
+        (move.Origin, move.ClientId).ShouldBe(byAnAgent ? (Origin.Mcp, client) : (Origin.Admin, null));
+        assigned.EnteredBy!.Id.ShouldBe(author.Principal.Id);
+    }
+
     // The state that an assignment makes is of no version: with OnEdit at another stage an edit would move the entry there.
     [Fact]
     public async Task AnEntryThatNeverMovedStaysAtTheFirstStageWhenItIsAssigned()

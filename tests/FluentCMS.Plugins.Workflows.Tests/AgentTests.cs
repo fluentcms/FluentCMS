@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentCMS.Agents;
 using FluentCMS.Content;
+using FluentCMS.Events;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -131,6 +132,41 @@ public sealed class AgentTests : IAsyncDisposable
         // Its user wrote the version, so somebody else approves it.
         (await RefusedAsync(() => user.TakeAsync(_workflows, id, "approve"))).ShouldBe("FCMS1827");
         (await editor.TakeAsync(_workflows, id, "approve")).Stage.Name.ShouldBe("approved");
+    }
+
+    // The save is delivered once its version is no longer the draft, and finds that of the discard or the restore.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADraftThatAnAgentTookBackGoesToTheStageOfAnEdit(bool restored)
+    {
+        var (agent, client) = await AgentAsync();
+        var (author, editor) = (await _workflows.UserAsync("Super Admin"), await _workflows.UserAsync("Editor"));
+        var id = await author.CreateAsync();
+        await author.TakeAsync(_workflows, id, "submit");
+        await editor.TakeAsync(_workflows, id, "approve");
+        await editor.PublishAsync(id);
+        await _workflows.PumpAsync();
+        await agent.EditAsync(id, 1, "Two");
+        if (restored)
+        {
+            await agent.Content().RestoreVersionAsync("article", id, 1, cancellationToken: Token);
+        }
+        else
+        {
+            await agent.Content().DiscardDraftAsync("article", id, cancellationToken: Token);
+        }
+
+        await _workflows.PumpAsync();
+        var state = (await _workflows.StateAsync(id))!;
+        (state.Stage, state.Version).ShouldBe(("draft", 3));
+
+        // Neither event sends the entry anywhere when it comes again, before a person submitted it and after.
+        await RedeliverAsync(agent, client, id, 2);
+        (await _workflows.StateAsync(id))!.Stage.ShouldBe("draft");
+        await author.TakeAsync(_workflows, id, "submit");
+        await _workflows.AsSystemAsync<WorkflowService>(service => service.RewriteStaleAsync(new EntryDraftDiscardedEvent("article", id, "en", 3), Token));
+        (await _workflows.StateAsync(id))!.Stage.ShouldBe("review");
     }
 
     // Those who may take it further hear of it once, in the admin alone. The user of the agent, or the person whose key it
