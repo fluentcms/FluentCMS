@@ -4,7 +4,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## Now
 
-- **After 1.3.0.** `1.3.0` is out, with approval workflows ([notes](docs/releases/1.3.0.md), [guide](docs/workflows.md)). What is left of the follow-ups of the reviews, which no release blocks on, is on the lists for the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)), rendering ([#4185](https://github.com/fluentcms/FluentCMS/issues/4185)) and 1.3.0 ([#4222](https://github.com/fluentcms/FluentCMS/issues/4222), [#4239](https://github.com/fluentcms/FluentCMS/issues/4239)); then comes what "After 1.0.0" lists below.
+- **After 1.3.0.** `1.3.0` is out, with approval workflows ([notes](docs/releases/1.3.0.md), [guide](docs/workflows.md)). What is left of the follow-ups of the reviews, which no release blocks on, is on the lists for the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)), workflows ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)) and rendering and media ([#4262](https://github.com/fluentcms/FluentCMS/issues/4262)); then comes what "After 1.0.0" lists below.
 
 ## Before 1.0.0
 
