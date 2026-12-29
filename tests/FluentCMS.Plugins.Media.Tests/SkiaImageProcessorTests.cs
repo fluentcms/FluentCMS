@@ -116,6 +116,24 @@ public sealed class SkiaImageProcessorTests
         (await processor.IdentifyAsync(pdf, Token)).ShouldBeNull();
     }
 
+    // SkiaSharp reads an animated PNG as its still image alone, so it counts, and decodes, one frame.
+    [Theory]
+    [InlineData("gif", 4)]
+    [InlineData("webp", 4)]
+    [InlineData("png", 1)]
+    public async Task TheFramesOfAnAnimationAreThoseTheProcessorReads(string format, int frames)
+    {
+        var bytes = format switch
+        {
+            "gif" => AnimatedGif(20, 10, 4),
+            "webp" => AnimatedWebp(20, 10, 4),
+            _ => AnimatedPng(20, 10, 4),
+        };
+        await using var image = new MemoryStream(bytes);
+
+        (await new SkiaImageProcessor().IdentifyAsync(image, Token)).ShouldBe(new ImageHeader(20, 10, frames));
+    }
+
     private static void Near(SkiaSharp.SKColor actual, SkiaSharp.SKColor expected) =>
         (Math.Abs(actual.Red - expected.Red) + Math.Abs(actual.Green - expected.Green) + Math.Abs(actual.Blue - expected.Blue)).ShouldBeLessThan(60, $"{actual} is not near {expected}");
 

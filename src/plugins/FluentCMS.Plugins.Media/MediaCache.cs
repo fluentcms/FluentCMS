@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text.Json;
 using FluentCMS.Events;
+using FluentCMS.Jobs;
 using FluentCMS.Media;
 using FluentCMS.Sites;
 using Microsoft.AspNetCore.Http;
@@ -39,9 +40,11 @@ internal sealed class MediaCache(IOutputCacheStore store, IEventBus events, IOpt
 
     public ValueTask HandleAsync(MediaAssetDeletedEvent message, EventDelivery delivery, CancellationToken cancellationToken) => EvictAsync(message, cancellationToken);
 
+    public bool Evicts => delivery.Value.Invalidates;
+
     public async ValueTask EvictAsync(string[] tags, CancellationToken cancellationToken)
     {
-        if (!delivery.Value.Invalidates)
+        if (!Evicts)
         {
             return;
         }
@@ -60,13 +63,14 @@ internal sealed class MediaCache(IOutputCacheStore store, IEventBus events, IOpt
 // The limits and responsiveWidths of the media settings decide which presets and sources an answer lists, so a change to
 // them, or a reset, evicts the presets' tag of the libraries whose answers read them, through the outbox: the library of
 // the site for a site's settings, and every library with an asset for the instance's, which the sites inherit. With a
-// shared library that tag is every site's, so a change in one site evicts the copies of all.
-internal sealed class MediaSettingsEviction(MediaCache cache, MediaLibraries libraries, PluginDbContext<MediaPlugin> database)
+// shared library that tag is every site's, so a change in one site evicts the copies of all. A job then evicts the same
+// tags once more (MediaSettingsEvictionJob).
+internal sealed class MediaSettingsEviction(MediaCache cache, MediaLibraries libraries, PluginDbContext<MediaPlugin> database, IJobScheduler scheduler, TimeProvider time)
     : IOutboxEventHandler<SettingsChangedEvent>
 {
     public async ValueTask HandleAsync(SettingsChangedEvent message, EventDelivery delivery, CancellationToken cancellationToken)
     {
-        if (!string.Equals(message.Area, MediaSettings.Area, StringComparison.Ordinal))
+        if (!cache.Evicts || !string.Equals(message.Area, MediaSettings.Area, StringComparison.Ordinal))
         {
             return;
         }
@@ -77,8 +81,31 @@ internal sealed class MediaSettingsEviction(MediaCache cache, MediaLibraries lib
             : [(await libraries.OfAsync(new SiteId(site), cancellationToken)).Value];
         if (reached.Count > 0)
         {
-            await cache.EvictAsync([.. reached.Select(MediaCache.Presets)], cancellationToken);
+            string[] tags = [.. reached.Select(MediaCache.Presets)];
+            await cache.EvictAsync(tags, cancellationToken);
+            await scheduler.ScheduleAsync<MediaSettingsEvictionJob, MediaSettingsEvictionPayload>(new MediaSettingsEvictionPayload(tags), time.GetUtcNow() + MediaSettingsEvictionJob.Delay, cancellationToken: cancellationToken);
         }
+    }
+}
+
+internal sealed record MediaSettingsEvictionPayload(string[] Tags);
+
+// Another instance keeps the settings it read before the change for the settings cache's duration, and when the instances
+// share the output cache, a read there after the first eviction keeps a copy made with them. The plugin cannot read that
+// duration, which is 30 seconds unless the host sets another, so the delay is twice the default.
+internal sealed class MediaSettingsEvictionJob(MediaCache cache) : IJob<MediaSettingsEvictionPayload>
+{
+    public const string Type = "media.cache.settings-again";
+
+    public static readonly TimeSpan Delay = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan AttemptTimeout = TimeSpan.FromMinutes(5);
+
+    public async Task ExecuteAsync(MediaSettingsEvictionPayload payload, JobContext context)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        ArgumentNullException.ThrowIfNull(context);
+
+        await cache.EvictAsync(payload.Tags, context.CancellationToken);
     }
 }
 

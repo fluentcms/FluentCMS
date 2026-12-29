@@ -997,8 +997,8 @@ internal sealed class MediaService(
     // The original of a public asset, signed without an expiry, and for an image the processor reads, the presets of the
     // site, the sources of its width ladder and, where unsigned URLs are served, a template; each carries v from the
     // checksum, so a replace gives new URLs. The ladder is that of the site the asset is read through, whose limits the
-    // transform route applies; an image whose recorded pixels, every frame counted, pass MaxSourcePixels has neither
-    // presets nor sources, which the route would refuse. A caller that resolves many assets reads the preset names and the
+    // transform route applies; an image whose recorded pixels, every frame counted, pass MaxSourcePixels has no presets,
+    // sources or template, which the route would refuse. A caller that resolves many assets reads the preset names and the
     // settings once.
     internal async Task<MediaUrls> UrlsAsync(Asset asset, MediaSettings rules, CancellationToken cancellationToken, IReadOnlyList<string>? presetNames = null)
     {
@@ -1021,7 +1021,7 @@ internal sealed class MediaService(
                 sources.Add(new MediaSource(await GetImageUrlAsync(info, new MediaImageOptions { Width = width, Format = MediaImageFormat.Auto }, cancellationToken), width));
             }
 
-            if (!options.Value.RequireSignedUrls)
+            if (!options.Value.RequireSignedUrls && !TooLarge(asset, rules))
             {
                 template = $"/media/{asset.Id:D}/{Uri.EscapeDataString(asset.FileName)}?{ImageQuery.Width}={{w}}&{ImageQuery.Height}={{h}}&{ImageQuery.Fit}={{fit}}&{ImageQuery.Quality}={{q}}&{ImageQuery.Format}={{f}}&{ImageQuery.Version}={Uri.EscapeDataString(version)}";
             }
