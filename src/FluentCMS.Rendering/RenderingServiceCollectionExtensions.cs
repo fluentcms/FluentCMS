@@ -29,6 +29,8 @@ public static class RenderingServiceCollectionExtensions
                 provider.GetRequiredService<RichTextLoaderState>(),
                 provider.GetRequiredService<ILogger<RichTextLoader>>()));
             AddPreview(services);
+            services.AddSingleton<WebhookMapped>();
+            services.Configure<OutputCacheOptions>(cache => cache.AddBasePolicy(new WebhookCachePolicy()));
         }
 
         if (configure is not null)

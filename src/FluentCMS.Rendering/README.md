@@ -2,7 +2,7 @@
 
 Renders [FluentCMS](https://github.com/fluentcms/FluentCMS) content in an ASP.NET Core frontend app that reads the Delivery API through `FluentCMS.Client`. It references no other FluentCMS package and runs in the frontend, never in the CMS host. Static server-side rendering is the supported render mode; Blazor WebAssembly is not, since the delivery key would reach the browser.
 
-This version holds the site's settings, renders rich text, images and the SEO head, with components and with [Razor tag helpers](#razor-pages-and-views), serves the sitemap and robots, and previews drafts.
+This version holds the site's settings, renders rich text, images and the SEO head, with components and with [Razor tag helpers](#razor-pages-and-views), serves the sitemap and robots, previews drafts, and evicts cached pages when a webhook of the CMS says that content changed.
 
 ## The site
 
@@ -228,7 +228,7 @@ app.MapFluentCmsRobots();
 - A row with a field of its route that is empty, or that was read from a fallback locale, is left out.
 - A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.
 - Past 50,000 URLs `/sitemap.xml` is a sitemap index of `/sitemap-1.xml`, `/sitemap-2.xml` and on.
-- With an output cache (`AddOutputCache`), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged `sitemap` and with the name of each listed type, so that the app's webhook refreshes them with `EvictByTagAsync`. Without an output cache, every request reads them again.
+- With an output cache (`AddOutputCache`), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged `sitemap` and with the name of each listed type, so that the [webhook](#webhook) refreshes them. Without an output cache, every request reads them again.
 - `app.MapFluentCmsSitemap().CacheOutput(policy => policy.Expire(TimeSpan.FromHours(1)))` sets another duration.
 - A very large site may still meet the rate limit of its key, 600 requests a minute by default ([rate limits](https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits)).
 
@@ -236,6 +236,33 @@ app.MapFluentCmsRobots();
 
 - `FluentCms:Rendering:Robots:Lines` are written after the lines for every user agent, such as `Disallow: /search`.
 - `FluentCms:Rendering:Robots:IndexOutsideProduction` set to `true` writes the production file in every environment.
+
+## Webhook
+
+```csharp
+builder.Services.AddOutputCache();
+
+app.UseOutputCache();
+app.MapFluentCmsWebhook();
+```
+
+**`MapFluentCmsWebhook`** maps the target of a webhook of the [webhooks plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md), which evicts pages from the output cache. It throws at start-up in an app with no output cache.
+
+- **`Webhook:Secret`** is the signing secret the CMS shows once, from the environment or a secret store. Without one the endpoint answers 404, and the app logs a warning at start. **`Webhook:Path`** is where the endpoint is mapped, `/fluentcms/webhook` by default.
+- **Tags.** Tag a cached page with the name of each type it reads, or with `entry:<id>` for an entry it shows. The sitemap has its tags already.
+
+| Event | Evicts |
+| --- | --- |
+| `content.published`, `content.unpublished`, `content.trashed`, `content.restored`, `content.purged` | the name of the type and `entry:<id>` |
+| `media.updated`, `media.replaced`, `media.deleted` | every cached answer of the app, tagged or not |
+| `cache.invalidated` | the types it names and its `entry:<id>` tags; every cached answer for a tag of an asset, of the image presets or of the site |
+| any other, such as `ping` or `content.draft_saved` | nothing |
+
+The CMS sends `cache.invalidated` for a move of an asset too. The [guide](https://github.com/fluentcms/FluentCMS/blob/main/docs/rendering.md#evict-pages-when-content-changes) names the changes that do not reach a webhook.
+
+- **It answers** 200 with the tags it evicted, 401 for a signature that is missing, does not match or is more than five minutes from the app's clock, 413 for a body over 1 MiB, and 400 for a body that is no delivery. A refused signature is logged as a warning with its reason.
+- **While a secret is rotated** the CMS signs with the old and the new one, so the app takes the new one at any time before the old one ends.
+- **Several instances** need an output cache store they share, since a delivery reaches one of them.
 
 ## SEO head
 

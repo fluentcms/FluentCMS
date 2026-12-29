@@ -28,6 +28,8 @@ public sealed class RenderingOptions
 
     public RobotsOptions Robots { get; } = new();
 
+    public WebhookOptions Webhook { get; } = new();
+
     // Lowered by the tests of the sitemap index.
     internal int SitemapUrlLimit { get; set; } = Sitemap.UrlLimit;
 }

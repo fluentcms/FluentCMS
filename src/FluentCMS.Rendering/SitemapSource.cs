@@ -15,7 +15,7 @@ internal sealed class SitemapSource(IServiceProvider services)
     // Long, since eviction by tag is what refreshes a sitemap.
     public static readonly TimeSpan DefaultLifetime = TimeSpan.FromHours(6);
 
-    private const string Tag = "sitemap";
+    public const string Tag = "sitemap";
 
     private readonly string key = $"FluentCMS.Rendering.Sitemap:{Guid.NewGuid():N}";
     private readonly Lock sync = new();

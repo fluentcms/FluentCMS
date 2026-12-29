@@ -97,13 +97,18 @@ internal sealed partial class RenderingOptionsValidator : IValidateOptions<Rende
 
         ValidatePreview(options.Preview, options.Origin, errors);
 
+        if (!IsEndpointPath(options.Webhook.Path))
+        {
+            errors.Add($"{Section}:Webhook:Path is '{options.Webhook.Path}'; it must be a path of letters, digits and -._~ segments, such as /fluentcms/webhook.");
+        }
+
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
 
     // The admin keeps its refresh token on its own origin, so a site there could take it: the two origins differ.
     private static void ValidatePreview(PreviewOptions preview, string? origin, List<string> errors)
     {
-        if (preview.Path is null || !PreviewPath().IsMatch(preview.Path) || preview.Path.Split('/').Any(segment => segment is "." or ".."))
+        if (!IsEndpointPath(preview.Path))
         {
             errors.Add($"{Section}:Preview:Path is '{preview.Path}'; it must be a path of letters, digits and -._~ segments, such as /fluentcms/preview.");
         }
@@ -140,7 +145,10 @@ internal sealed partial class RenderingOptionsValidator : IValidateOptions<Rende
 
     // \z, not $, which also matches before a final line feed.
     [GeneratedRegex(@"\A(?:/[A-Za-z0-9._~-]+)+\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PreviewPath();
+    private static partial Regex EndpointPath();
+
+    private static bool IsEndpointPath(string? path) =>
+        path is not null && EndpointPath().IsMatch(path) && !path.Split('/').Any(segment => segment is "." or "..");
 
     // An http or https base URL, which may have a path, kept without its last '/'.
     private static bool TryNormalizeMediaUrl(string text, out string mediaUrl)
