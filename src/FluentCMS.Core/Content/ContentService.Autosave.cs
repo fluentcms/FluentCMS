@@ -4,6 +4,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content.Query;
+using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
 using FluentCMS.Sites;
@@ -71,6 +72,12 @@ internal sealed partial class ContentService
 
                 if (stored is null)
                 {
+                    // As for a new entry: a site deleted on another instance, whose cache here still has it, is refused.
+                    if (!await provider.LockSiteAsync(context, key.SiteId, exclusive: false, cancellationToken))
+                    {
+                        throw new ValidationException([new ValidationError("site", SiteErrorCodes.SiteNotFound, $"There is no site {key.SiteId}.")]);
+                    }
+
                     await autosaves.AddAsync(next, cancellationToken);
                 }
                 else if (!await autosaves.ReplaceAsync(stored, next, cancellationToken))
@@ -97,8 +104,11 @@ internal sealed partial class ContentService
         await InTransactionAsync(
             async () =>
             {
-                var stored = await autosaves.FindAsync(AutosaveKeyOf(user, operation.Site, known, id, locale), cancellationToken);
-                if (stored is not null && (AutosaveTag(stored) != expectedTag || !await autosaves.RemoveAsync(stored, cancellationToken)))
+                // One that was there and is gone when it is removed went by another removal, unless a newer one took its place.
+                var key = AutosaveKeyOf(user, operation.Site, known, id, locale);
+                if (await autosaves.FindAsync(key, cancellationToken) is { } stored
+                    && (AutosaveTag(stored) != expectedTag
+                        || (!await autosaves.RemoveAsync(stored, cancellationToken) && await autosaves.FindAsync(key, cancellationToken) is not null)))
                 {
                     throw AutosaveConflict();
                 }

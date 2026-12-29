@@ -4,6 +4,7 @@ using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Identity;
+using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Core.Tests.Schema;
 using FluentCMS.Jobs;
@@ -209,6 +210,25 @@ public sealed class AutosaveTests : IDisposable
 
         _database.Read(context => context.Set<Site>().Where(site => site.Id == SiteB.Value).ExecuteDelete()).ShouldBe(1);
         _database.Read(context => context.Set<AutosaveRow>().Select(row => row.SiteId).ToList()).ShouldBe([SiteA.Value]);
+
+        // The caches of this instance still have the site.
+        var refused = await Should.ThrowAsync<ValidationException>(() => SetAsync(stays, null, "{}", site: SiteB));
+        refused.Errors.ShouldHaveSingleItem().Code.ShouldBe(SiteErrorCodes.SiteNotFound);
+    }
+
+    [Fact]
+    public async Task OfTwoRemovalsOnOneTagBothAreDone()
+    {
+        var user = User();
+        var tag = (await SetAsync(user, null, "{}")).Tag;
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => _database.AsAsync(user, async services =>
+        {
+            await services.GetRequiredService<ContentService>().RemoveAutosaveAsync("article", null, tag, Token);
+            return true;
+        })));
+
+        Count().ShouldBe(0);
     }
 
     [Fact]
