@@ -75,7 +75,7 @@ A receiver:
 3. refuses a `t` more than five minutes from its own clock, so a captured delivery cannot be replayed later;
 4. answers 2xx quickly, and ignores a delivery whose `X-FluentCMS-Delivery` it has already handled, since a retry or an attempt whose result was lost sends it again.
 
-In C#:
+An ASP.NET Core site that uses [FluentCMS.Rendering](../../FluentCMS.Rendering/README.md#webhook) maps a receiver that evicts its cached pages, `app.MapFluentCmsWebhook()`. In an endpoint of your own, in C#:
 
 ```csharp
 static bool Verifies(string signature, string secret, string body, DateTimeOffset now)

@@ -110,8 +110,19 @@ Live preview of unsaved changes (row 3.23) stays out; the protocol already leave
 - A standard `Seo` content component, JSON-LD and other structured data.
 - Width ladders of a cropped preset, and art direction with `<picture>`.
 - A Delivery route for a site's locales, a Delivery read of several assets by id, and several sites in one app.
-- Webhook-driven cache eviction in the package; the starter's endpoint stays the example.
+- Webhook-driven cache eviction in the package. [#4248](https://github.com/fluentcms/FluentCMS/issues/4248) added it for 1.4.0 (below).
 - Blazor WebAssembly, Markdown output, live preview of unsaved changes, and templates, themes, layouts or a page builder (Won't).
+
+### The webhook receiver, added for 1.4.0
+
+Decided on 29 December 2026 in [#4248](https://github.com/fluentcms/FluentCMS/issues/4248). The endpoint each site copied from the starter had faults that a fix in the starter does not reach: it evicted on drafts, evicted nothing for a change of images, and failed without a secret. The package has the names its sitemap is tagged with, so it takes the receiver too.
+
+- **API.** `app.MapFluentCmsWebhook()` and `RenderingOptions.Webhook`, with `Path` (`/fluentcms/webhook`) and `Secret`.
+- **Tags.** A page carries the name of each type it reads, or `entry:<id>`, the host's own tag. The app sets them, since only the page knows what it reads.
+- **Media.** A page does not say which images it shows, so a base policy of the output cache tags every answer once the webhook is mapped, and a change of an image, of the presets or of the site evicts them all.
+- **Events.** Only those that change published content evict. An event the package does not know is answered with 200, so that the CMS neither retries it nor disables the webhook.
+- **Without a secret** the endpoint answers 404 and the app logs it at start, so that a site runs before its webhook exists.
+- **Left out:** a handler of the app for an event, and several secrets at once, since the CMS signs with both while it rotates one.
 
 ## Not taken
 
