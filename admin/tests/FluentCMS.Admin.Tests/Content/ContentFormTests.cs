@@ -181,6 +181,42 @@ public sealed class ContentFormTests : ContentFormTestContext
         Content.Writes.ShouldHaveSingleItem().Path.ShouldBe($"content/article/{id:D}/unpublish");
     }
 
+    // An unpublish is not refused for the save, and its answer is on the newer version, which the next save must not name (#4284).
+    [Fact]
+    public void AnUnpublishWithUnsavedChangesDoesNotHideASaveBySomeoneElse()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: "published");
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").Input("Mine");
+        Content.ChangeElsewhere(id, "title", "Theirs");
+
+        CardButton(app, "Unpublish").Click();
+        Answer(app, "Unpublish this entry?", "Unpublish");
+        app.WaitForAssertion(() => app.Find(".fl-page-header__state").TextContent.ShouldStartWith("Unpublished"));
+        app.WaitForAssertion(() => app.Markup.ShouldContain(Text("Content.Form.ChangedElsewhere")));
+        Input(app, "title").GetAttribute("value").ShouldBe("Mine");
+        Save(app);
+
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Conflict.Title")).Instance.Open).ShouldBeTrue());
+        Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Theirs");
+    }
+
+    [Fact]
+    public void AnUnpublishWithUnsavedChangesAndNoOtherSaveLetsThemBeSaved()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: "published");
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").Input("Mine");
+
+        CardButton(app, "Unpublish").Click();
+        Answer(app, "Unpublish this entry?", "Unpublish");
+        app.WaitForAssertion(() => app.Find(".fl-page-header__state").TextContent.ShouldStartWith("Unpublished"));
+        app.Markup.ShouldNotContain(Text("Content.Form.ChangedElsewhere"));
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Mine"));
+    }
+
     [Fact]
     public void ARefusedSaveListsEveryProblemAsALinkToItsFieldAndMarksItsTab()
     {

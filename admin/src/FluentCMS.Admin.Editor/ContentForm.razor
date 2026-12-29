@@ -1333,7 +1333,7 @@
         {
             <FlAlert Tone="FlTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
         }
-        else if (outdated && autosave?.Outdated == true)
+        else if (outdated)
         {
             <FlAlert Tone="FlTone.Info">@L["Content.Form.ChangedElsewhere"]</FlAlert>
         }
@@ -1952,7 +1952,17 @@
                 return;
             }
 
-            (read, baseline) = (answer, answer.Entry!.Fields.DeepClone().AsObject());
+            if (action == EntryAction.Unpublish && IsDirty && answer.Entry!.Version > BaseVersion)
+            {
+                // An unpublish is not refused for a save by someone else, so its answer may hold values the user never saw. The
+                // changes stay on the version they were made on, and their save asks.
+                read = answer with { EntityTag = read.EntityTag };
+            }
+            else
+            {
+                (read, baseline) = (answer, answer.Entry!.Fields.DeepClone().AsObject());
+            }
+
             await OnSaved.InvokeAsync(answer.Entry);
             if (action is EntryAction.Discard or EntryAction.Restore || !IsDirty)
             {
@@ -1962,7 +1972,6 @@
             }
             else
             {
-                // On the version the answer made.
                 MarkUnsaved();
             }
 
