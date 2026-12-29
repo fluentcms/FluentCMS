@@ -109,6 +109,9 @@
     [Parameter]
     public EventCallback<UnreadCount> UnreadChanged { get; set; }
 
+    // The links of the entries, for the focus.
+    internal Dictionary<Guid, ElementReference> Links { get; } = [];
+
     private bool IsLoading => list.Items is null && !list.Failed;
 
     // Older ones may be unread too while the oldest that is loaded is.
@@ -146,12 +149,13 @@
 
     private async Task MoreAsync()
     {
-        var wasEmpty = list.Items is { Count: 0 };
-        await list.MoreAsync(PageAsync, closing.Token);
+        var before = list.Items?.Count ?? 0;
+        await list.MoreAsync(PageAsync, again: false, closing.Token);
         await ReadAsync();
-        if (list.Next is null || (wasEmpty && list.Items is { Count: > 0 }))
+        if (list.Next is null || (before == 0 && list.Items is { Count: > 0 }))
         {
-            await FocusNotesAsync();
+            // The button is where the first new one is now, or after the last when the page brought none.
+            await FocusNoteAsync(list.Items is { Count: > 0 } items ? items[Math.Min(before, items.Count - 1)] : null);
         }
     }
 
@@ -163,6 +167,9 @@
 
     // Where the button that was pressed goes with what it did, the focus stays here and not at the start of the page.
     private ValueTask FocusNotesAsync() => WindowInterop.TryFocusAsync(notes, preventScroll: true);
+
+    private ValueTask FocusNoteAsync(WorkflowNotificationItem? item) =>
+        item is not null && list.Items?.Any(held => held.Id == item.Id) == true && Links.TryGetValue(item.Id, out var link) ? WindowInterop.TryFocusAsync(link) : FocusNotesAsync();
 
     private Task ReadAsync()
     {
@@ -194,7 +201,7 @@
             // The link of an unread one leaves the page at once, and its mark is still sent.
             await Api.MarkReadAsync(item.Id, CancellationToken.None);
             list.Replace(held => held.Id == item.Id ? held with { ReadAt = Clock.GetUtcNow() } : held);
-            await MarkedAsync();
+            await MarkedAsync(all: false);
             return true;
         }
         catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
@@ -208,16 +215,25 @@
     {
         if (await MarkReadAsync(item))
         {
-            await FocusNotesAsync();
+            await FocusNoteAsync(item);
         }
     }
 
-    // A read that was on its way may still answer what was marked as unread, so it is dropped for one that follows the mark.
-    private async Task MarkedAsync()
+    // A read that was on its way may still answer what was marked as unread, so it is dropped for one that follows the mark. One
+    // for older ones is kept after the mark of a single one, which it does not hold.
+    private async Task MarkedAsync(bool all)
     {
-        var reading = list.Loading;
+        var (reading, older) = (list.Loading, list.LoadingMore);
         await ReadAsync();
-        if (reading)
+        if (older)
+        {
+            if (all)
+            {
+                await list.MoreAsync(PageAsync, again: true, closing.Token);
+                await ReadAsync();
+            }
+        }
+        else if (reading)
         {
             await StartAsync(keep: true);
         }
@@ -241,7 +257,7 @@
                 Title = list.Next is not null ? L["Workflows.Notes.AllMarked"] : L[unread == 1 ? "Workflows.Notes.OneMarked" : "Workflows.Notes.Marked", unread],
                 Tone = FlTone.Success,
             });
-            await MarkedAsync();
+            await MarkedAsync(all: true);
             if (list.Next is null)
             {
                 await FocusNotesAsync();
@@ -350,7 +366,7 @@
     }
 
     private RenderFragment Link(WorkflowNotificationItem item) =>
-        @<a class="fl-link fl-link--inline" href="@WorkflowTexts.Entry(item.Type, item.EntryId, item.ReadLocale)" lang="@(item.Locale.Length == 0 ? null : item.Locale)" dir="auto" @onclick="@(() => MarkReadAsync(item))">@item.Label</a>;
+        @<a class="fl-link fl-link--inline" href="@WorkflowTexts.Entry(item.Type, item.EntryId, item.ReadLocale)" lang="@(item.Locale.Length == 0 ? null : item.Locale)" dir="auto" @onclick="@(() => MarkReadAsync(item))" @ref="Links[item.Id]">@item.Label</a>;
 
     private string DetailOf(WorkflowNotificationItem item)
     {

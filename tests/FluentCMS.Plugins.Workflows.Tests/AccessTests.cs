@@ -219,6 +219,51 @@ public sealed class AccessTests : IAsyncDisposable
         (await ListAsync(french)).ShouldHaveSingleItem().Types.ShouldBe(["article"]);
     }
 
+    // What a grant gives in no locale a request may name, or in another site alone, is not read here.
+    [Theory]
+    [InlineData("disabled")]
+    [InlineData("missing")]
+    [InlineData("another site")]
+    public async Task TheListLeavesOutATypeThatTheCallerReadsInNoLocaleOfTheSite(string limit)
+    {
+        await _workflows.AddLocaleAsync("fr");
+        var constraints = limit switch
+        {
+            "disabled" => new PermissionConstraints { Locales = ["fr"] },
+            "missing" => new PermissionConstraints { Locales = ["de"] },
+            _ => new PermissionConstraints { Sites = [await _workflows.SiteAsync()] },
+        };
+        var caller = await _workflows.UserAsync(("content.article.read", constraints), ("content.page.read", null), ("workflows.editorial.approve", null));
+        if (limit == "disabled")
+        {
+            (await ListAsync(caller)).ShouldHaveSingleItem().Types.ShouldBe(["article", "page"]);
+            await _workflows.AsSystemAsync<SiteManager>(sites => sites.UpdateLocaleAsync(DefaultSite.Id, "fr", new SiteLocaleChange { Enabled = false }, Token));
+        }
+
+        (await ListAsync(caller)).ShouldHaveSingleItem().Types.ShouldBe(["page"]);
+        if (constraints.Sites is [var site])
+        {
+            (await ListAsync(caller.In(site))).ShouldHaveSingleItem().Types.ShouldBe(["article", "page"]);
+        }
+    }
+
+    // An MCP client that registered itself is held to its role, which may read in another locale than the request names.
+    [Theory]
+    [InlineData("fr", null, true)]
+    [InlineData("fr", "fr", true)]
+    [InlineData("fr", "en", false)]
+    [InlineData("de", null, false)]
+    public async Task TheListHoldsATypeThatTheRoleOfTheClientReadsInAnotherLocaleToo(string ofClient, string? ofUser, bool listed)
+    {
+        await _workflows.AddLocaleAsync("fr");
+        var role = await _workflows.RoleAsync(("content.article.read", new PermissionConstraints { Locales = [ofClient] }));
+        var user = await _workflows.UserAsync(("content.article.read", ofUser is null ? null : new PermissionConstraints { Locales = [ofUser] }));
+        var principal = new Principal(user.Principal.Kind, user.Principal.Id, user.Principal.Name, user.Principal.Claims.Append(new(CmsClaimTypes.ClientRole, role.Id.ToString("D"))));
+        var client = _workflows.Host.As(new TestApiKey(Guid.CreateVersion7(), "agent", ApiKeyClass.Management, "", Guid.Empty, "", principal), Origin.Mcp);
+
+        (await ListAsync(client)).SelectMany(workflow => workflow.Types).ShouldBe(listed ? ["article"] : []);
+    }
+
     // Host code that runs as the system is trusted, and is the only caller the four-eyes rule does not name.
     [Fact]
     public async Task TheSystemMovesAnEntryAsNobody()

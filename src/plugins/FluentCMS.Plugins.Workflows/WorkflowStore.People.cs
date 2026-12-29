@@ -170,7 +170,7 @@ internal sealed partial class WorkflowStore
     public Task<List<string>> OtherLocalesAsync(Guid id, string locale, CancellationToken cancellationToken) =>
         database.Set<WorkflowState>().AsNoTracking().Where(state => state.DocumentId == id && state.Locale != locale).Select(state => state.Locale).ToListAsync(cancellationToken);
 
-    // Less those that tell a user again that an entry waits at the stage, while the user has not read that it does.
+    // Less those that tell a user again that an entry waits at the stage, while the newest the user has not read says so.
     private async Task<IReadOnlyList<WorkflowNotice>> UntoldAsync(WorkflowMoveRequest move, CancellationToken cancellationToken)
     {
         var notices = move.Notices;
@@ -180,12 +180,13 @@ internal sealed partial class WorkflowStore
             return notices;
         }
 
-        var (id, locale, workflow, stage) = (move.Subject.Id, move.Subject.Locale, move.Workflow.Name, move.To.Name);
-        var told = await database.Set<WorkflowNotification>()
-            .Where(row => row.DocumentId == id && row.Locale == locale && row.Kind == NotificationKind.Waiting && row.ReadAt == null && waiting.Contains(row.UserId)
-                && database.Set<WorkflowMove>().Any(known => known.Id == row.TransitionId && known.Workflow == workflow && known.ToStage == stage))
-            .Select(row => row.UserId)
+        var (id, locale) = (move.Subject.Id, move.Subject.Locale);
+        var unread = await database.Set<WorkflowNotification>()
+            .Where(row => row.DocumentId == id && row.Locale == locale && row.Kind == NotificationKind.Waiting && row.ReadAt == null && waiting.Contains(row.UserId))
+            .Join(database.Set<WorkflowMove>(), row => row.TransitionId, known => (Guid?)known.Id, (row, known) => new { row.Id, row.UserId, row.CreatedAt, known.Workflow, known.ToStage })
+            .OrderByDescending(row => row.CreatedAt).ThenByDescending(row => row.Id)
             .ToListAsync(cancellationToken);
+        HashSet<Guid> told = [.. unread.DistinctBy(row => row.UserId).Where(row => row.Workflow == move.Workflow.Name && move.To.IsNamed(row.ToStage)).Select(row => row.UserId)];
         return [.. notices.Where(notice => notice.Kind != NotificationKind.Waiting || !told.Contains(notice.UserId))];
     }
 

@@ -55,6 +55,7 @@
             <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Workflows.Widget.SoFar"]" Text="@L["Workflows.Widget.SoFarText"]">
                 <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.ChevronDown" Busy="@mine.Loading" OnClick="MoreAsync">@L["Workflows.Common.KeepLooking"]</FlButton></Actions>
             </FlEmptyState>
+            <span class="fl-visually-hidden" role="status">@L[mine.Loading ? "Workflows.Widget.Loading" : "Workflows.Widget.SoFar"]</span>
         }
         else
         {
@@ -128,7 +129,7 @@
 
     private async Task MoreAsync()
     {
-        await mine.MoreAsync(PageAsync, closing.Token);
+        await mine.MoreAsync(PageAsync, again: false, closing.Token);
         failed = mine.Failed;
     }
 

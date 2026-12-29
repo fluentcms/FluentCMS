@@ -39,18 +39,21 @@ internal sealed partial class WorkflowService
                     return false;
                 }
 
-                // A save ends the review the entry was in, so one that was at the stage already is sent there again.
+                // A save ends the review the entry was in, so one that was at the stage already is sent there again. A save of
+                // another locale leaves it with its assignees, who are told nothing new.
                 var draft = versions[0];
+                var keeps = !saved && from == stage && (await people.AssigneesAsync(new StagedEntry(subject, workflow, stage), operation.Site, cancellationToken)).Count > 0;
                 from = from == stage ? workflow.PositionOf(state, draft.Number).Stage : from;
                 if (from == stage)
                 {
                     return false;
                 }
 
-                var by = draft.AuthorKind is PrincipalKind.System or PrincipalKind.Anonymous ? Principal.System : new Principal(draft.AuthorKind, draft.AuthorId, draft.AuthorName);
-                var move = new WorkflowMoveRequest(subject, workflow, from, stage, draft.Number, Transition: null, operation with { Origin = draft.Origin, ClientId = draft.ClientId }, by, Comment: null)
+                var (save, by) = SaveOf(operation, draft);
+                var move = new WorkflowMoveRequest(subject, workflow, from, stage, draft.Number, Transition: null, save, by, Comment: null)
                 {
-                    Notices = await people.OfAgentDraftAsync(by, new StagedEntry(subject, workflow, stage), operation.Site, cancellationToken),
+                    KeepsAssignees = keeps,
+                    Notices = keeps ? [] : await people.OfAgentDraftAsync(by, new StagedEntry(subject, workflow, stage), operation.Site, cancellationToken),
                 };
                 if (await store.TryMoveAsync(stored, move, async token => RequireVersion(await ReadAsync(operation, subject.Type, subject.Id, asked, token), draft.Number), cancellationToken))
                 {
@@ -70,6 +73,12 @@ internal sealed partial class WorkflowService
 
         throw new PluginException(WorkflowErrorCodes.StateBusy, $"The state of {subject.Type} {subject.Id} kept changing while the draft of an agent was moved.");
     }
+
+    // Whether the version is at the stage of agents, and nobody has taken a transition since the plugin moved it there.
+    private async Task<bool> WasSentToAgentStageAsync(Workflow workflow, WorkflowState state, int version, CancellationToken cancellationToken) =>
+        state.Version == version && workflow.AgentDraftStage is { } stage && stage != workflow.OnEdit && stage.IsNamed(state.Stage)
+        && await store.MovesAtAsync(state.DocumentId, state.Locale, workflow.Name, version, cancellationToken) is { Count: > 0 } moves
+        && moves.TrueForAll(move => move.Transition is null);
 
     // Whether a person has the draft of an agent now, though every version of it is the agent's: it was taken out of the stage
     // of agents, or is assigned to somebody.

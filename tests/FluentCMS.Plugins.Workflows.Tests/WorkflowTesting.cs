@@ -84,18 +84,17 @@ public sealed class WorkflowHost : IAsyncDisposable
     }
 
     // A user whose one role holds these permissions, each with its constraints.
-    public async Task<TestActor> UserAsync(params (string Permission, PermissionConstraints? Constraints)[] grants)
+    public async Task<TestActor> UserAsync(params (string Permission, PermissionConstraints? Constraints)[] grants) => await UserAsync((await RoleAsync(grants)).Name);
+
+    internal async Task<Role> RoleAsync(params (string Permission, PermissionConstraints? Constraints)[] grants)
     {
         var role = new Role { Id = Guid.CreateVersion7(), Name = $"role-{Guid.NewGuid():N}" };
-        await using (var scope = Services.CreateAsyncScope())
-        {
-            var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
-            context.Add(role);
-            context.AddRange(grants.Select(grant => new RoleGrant { Id = Guid.CreateVersion7(), RoleId = role.Id, Permission = grant.Permission, Constraints = grant.Constraints?.ToJson() }));
-            await context.SaveChangesAsync(Token);
-        }
-
-        return await UserAsync(role.Name);
+        await using var scope = Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
+        context.Add(role);
+        context.AddRange(grants.Select(grant => new RoleGrant { Id = Guid.CreateVersion7(), RoleId = role.Id, Permission = grant.Permission, Constraints = grant.Constraints?.ToJson() }));
+        await context.SaveChangesAsync(Token);
+        return role;
     }
 
     // A Management key of Super Admin that the actor makes, as the admin's page of keys does for its user.

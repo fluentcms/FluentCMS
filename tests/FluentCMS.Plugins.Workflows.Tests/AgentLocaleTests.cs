@@ -100,16 +100,30 @@ public sealed class AgentLocaleTests : IAsyncLifetime
     public async Task ADraftOfAnAgentThatIsInReviewStaysThereWhoeverItIsAssignedTo()
     {
         var (agent, _) = AgentOf(_workflows, await _workflows.UserAsync("Super Admin"));
-        var editor = await _workflows.UserAsync("Editor");
+        var (editor, other) = (await _workflows.UserAsync("Editor"), await _workflows.UserAsync("Editor"));
         var id = await agent.CreateAsync();
         await _workflows.PumpAsync();
         await editor.AssignAsync(_workflows, id, editor);
+        await other.RunAsync<WorkflowInbox, bool>(async inbox =>
+        {
+            await inbox.MarkReadAsync(new WorkflowReadRequest(null, All: true), Token);
+            return true;
+        });
 
         await agent.AddFrenchAsync(id);
         await _workflows.PumpAsync();
 
         (await AtAsync(id, "en")).ShouldBe(("review", 2));
+        (await editor.WorkflowAsync(id)).Assignees.ShouldHaveSingleItem().Id.ShouldBe(editor.Principal.Id);
         (await editor.QueueAsync()).Items.Select(item => (item.EntryId, item.Locale)).ShouldBe([(id, "en"), (id, "fr")], ignoreOrder: true);
+        // It waits for its assignee, so nobody else is told of it again.
+        (await _workflows.NotificationsAsync(other)).Count(row => row.Locale == "en").ShouldBe(1);
+
+        // What the agent saves in the locale itself is another text to review.
+        await agent.EditAsync(id, 2, "Two");
+        await _workflows.PumpAsync();
+        (await AtAsync(id, "en")).ShouldBe(("review", 3));
+        (await editor.WorkflowAsync(id)).Assignees.ShouldBeEmpty();
     }
 
     // Each writes the state at a version after the one the agent saved, and none is a review of it.

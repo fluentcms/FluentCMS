@@ -81,6 +81,50 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
         Server.Calls(Queue).Last().ShouldBe("workflows/queue?cursor=c5");
     }
 
+    // The text of a live region that stays the same is not read again.
+    [Fact]
+    public async Task KeepLookingThatFindsNothingIsAnnounced()
+    {
+        Server.Answers[Queue] = _ => Page("c1");
+        var page = Show();
+        Told().ShouldBe("Nothing for you so far");
+        var looking = new TaskCompletionSource();
+        Server.Holds[Queue] = looking.Task;
+
+        Button(page, "Keep looking").Click();
+
+        page.WaitForAssertion(() => Told().ShouldBe("Loading the queue…"));
+        await page.InvokeAsync(looking.SetResult);
+        page.WaitForAssertion(() => Told().ShouldBe("Nothing for you so far"));
+
+        string Told() => page.Find("section > .fl-card__body > [role=status]").TextContent;
+    }
+
+    // The button goes with the last page, and the focus goes to what took its place.
+    [Fact]
+    public void TheLastPageOfTheQueueTakesTheFocusToItsFirstEntry()
+    {
+        Server.Answers[Queue] = request => request.Path.Contains("cursor=", StringComparison.Ordinal) ? Page(null, QueueItem(2), QueueItem(3)) : Page("c1", QueueItem(1));
+        var page = Show();
+
+        Button(page, "Load more").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".admin-queue tbody a.fl-link").Count.ShouldBe(3));
+        page.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBe(page.FindComponent<ReviewQueue>().Instance.Links[(Number(2), "en")]));
+    }
+
+    [Fact]
+    public void TheLastOfTheOlderNotificationsTakeTheFocusToTheFirstOfThem()
+    {
+        Server.Answers[Notifications] = request => request.Path.Contains("cursor=", StringComparison.Ordinal) ? Page(null, Note(2, "assigned"), Note(3, "assigned")) : Page("c1", Note(1, "assigned"));
+        var page = Show();
+
+        Button(page, "Load older").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".admin-notes a.fl-link").Count.ShouldBe(3));
+        page.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBe(page.FindComponent<ReviewNotifications>().Instance.Links[Number(102)]));
+    }
+
     [Fact]
     public void AUserWithoutAStepIsToldWhyThePageIsEmpty()
     {
@@ -158,6 +202,32 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
 
         page.WaitForAssertion(() => page.FindAll("[aria-label$=unread]").ShouldBeEmpty());
         Server.Body("POST workflows/notifications/read")!["ids"]!.AsArray().Count.ShouldBe(1);
+        page.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBe(page.FindComponent<ReviewNotifications>().Instance.Links[Number(101)]));
+    }
+
+    // The older page does not hold the one that was marked, but may hold others that were marked with it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMarkKeepsTheOlderNotificationsThatAreOnTheirWay(bool all)
+    {
+        Server.Answers[Notifications] = _ => Page("c1", Note(1, "assigned"));
+        var page = Show();
+        var reading = new TaskCompletionSource();
+        Server.Holds[Notifications] = reading.Task;
+        Button(page, "Load older").Click();
+        page.WaitForState(() => Server.Calls(Notifications).Count() == 2);
+        var early = Server.Requests.Last();
+        Server.Answers[Notifications] = request => Page(null, Note(2, "assigned", read: all && request != early));
+
+        (all ? Button(page, "Mark all as read") : page.Find("button[aria-label='Mark as read: Entry 1']")).Click();
+        page.WaitForState(() => Server.Calls(Notifications).Count() == (all ? 3 : 2) && page.FindAll("button[aria-label='Mark as read: Entry 1']").Count == 0);
+        await page.InvokeAsync(reading.SetResult);
+
+        page.WaitForAssertion(() => page.FindAll(".admin-notes a.fl-link").Select(link => link.TextContent).ShouldBe(["Entry 1", "Entry 2"]));
+        page.Settle();
+        page.FindAll(".admin-notes .fl-badge").Count.ShouldBe(all ? 0 : 1);
+        Server.Calls(Notifications).Skip(1).ShouldAllBe(path => path == "workflows/notifications?cursor=c1");
     }
 
     // The read was answered before the mark, and arrives after it.
@@ -238,6 +308,24 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
         Render<MyReviewsWidget>().Markup.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task KeepLookingInTheWidgetIsAnnounced()
+    {
+        Server.Answers[Queue] = _ => Page("c1");
+        var widget = Render<MyReviewsWidget>();
+        widget.WaitForAssertion(() => Told().ShouldBe("Nothing of yours so far"));
+        var looking = new TaskCompletionSource();
+        Server.Holds[Queue] = looking.Task;
+
+        widget.FindAll("button").Single(button => button.TextContent.Trim() == "Keep looking").Click();
+
+        widget.WaitForAssertion(() => Told().ShouldNotBe("Nothing of yours so far"));
+        await widget.InvokeAsync(looking.SetResult);
+        widget.WaitForAssertion(() => Told().ShouldBe("Nothing of yours so far"));
+
+        string Told() => widget.Find("[role=status]").TextContent;
+    }
+
     private IRenderedComponent<WorkflowsPage> Show()
     {
         var page = Render<WorkflowsPage>();
@@ -248,6 +336,9 @@ public sealed class WorkflowsPageTests : WorkflowsTestContext
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<WorkflowsPage> page, string text) =>
         page.FindAll("button").First(button => button.TextContent.Trim() == text);
+
+    // The id of an entry, and of a notification from 101 on.
+    private static Guid Number(int number) => new($"0193a1b2-0000-7000-8000-{number:D12}");
 
     private static string Note(int number, string kind, bool read = false) => $$"""
         {

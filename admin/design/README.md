@@ -1990,7 +1990,7 @@ What the panel derives, since no read says it directly:
 - **May publish.** The caller holds the publish permission of the type, as the header of the editor decides its Publish button.
 - **The name of a step** is made from the name of its transition, which is lower kebab case: the hyphens become spaces and the first letter a capital (`pass-on` reads "Pass on"). A transition has no display name.
 - **"Assigned to"** shows at every stage but one where nobody is assigned and the caller cannot assign. "Change" or "Assign" shows with `mayAssign` of the read.
-- **The focus.** After a step, and after "Try again" of the failed panel, the focus goes to the first line of the panel. The row of W32 moves it to the title of the panel. In the queue and the notifications it goes to the list when the button that was pressed goes, and on the settings page to the sentence over the types.
+- **The focus.** After a step, and after "Try again" of the failed panel, the focus goes to the first line of the panel. The row of W32 moves it to the title of the panel. In the queue and the notifications, when the button that was pressed goes, it goes to the link of the entry that was marked as read or of the first entry that was loaded, and to the list where there is none, as after "Mark all as read". On the settings page it goes to the sentence over the types.
 
 ### Stand-ins of the workflows half
 
