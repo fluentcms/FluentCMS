@@ -7722,6 +7722,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/decisions/0015-autosave.md",
+      "output": {
+        ".html": {
+          "relative_path": "decisions/0015-autosave.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/decisions/README.md",
       "output": {
         ".html": {
