@@ -249,7 +249,7 @@ public sealed class DistributedLockTests : IAsyncDisposable
     }
 
     // SQLite has one writer, so a renewal waits for another connection's write transaction, such as the holder's own work,
-    // and gives up before it ends: after about 5 seconds here, where a host waits about 35. It then reads the row.
+    // and gives up before it ends: after about a second here, where a host waits 30. It then reads the row.
     [Fact]
     public async Task AHolderKeepsTheLockWhileAWriteTransactionOutlastsItsLease()
     {
@@ -970,8 +970,8 @@ public sealed class DistributedLockTests : IAsyncDisposable
         return connection;
     }
 
-    // Writes of the lock that give up waiting for SQLite's write lock at the first busy timeout, of 5 seconds, rather than
-    // retrying it until the command timeout of 30 seconds.
+    // Writes of the lock that give up waiting for SQLite's write lock after a second, rather than at the command timeout of
+    // 30 seconds.
     private static FluentCmsTestHost Impatient(FluentCmsTestHost host) =>
         host.Configure(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.UseSqlite(sqlite => sqlite.CommandTimeout(1))));
 

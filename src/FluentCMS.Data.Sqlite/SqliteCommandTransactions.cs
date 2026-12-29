@@ -1,5 +1,7 @@
+using System.Data;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace FluentCMS.Data.Sqlite;
@@ -12,14 +14,22 @@ internal sealed class SqliteCommandTransactions : DbCommandInterceptor
 
     public override InterceptionResult<int> NonQueryExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<int> result)
     {
-        Begin(command);
+        if (NeedsTransaction(command))
+        {
+            Own(command, command.Connection!.BeginTransaction());
+        }
+
         return result;
     }
 
-    public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        Begin(command);
-        return ValueTask.FromResult(result);
+        if (NeedsTransaction(command))
+        {
+            Own(command, await SqliteWriterWait.BeginAsync((SqliteConnection)command.Connection!, IsolationLevel.Unspecified, cancellationToken));
+        }
+
+        return result;
     }
 
     public override int NonQueryExecuted(DbCommand command, CommandExecutedEventData eventData, int result)
@@ -58,14 +68,11 @@ internal sealed class SqliteCommandTransactions : DbCommandInterceptor
             || text.StartsWith("DELETE", StringComparison.OrdinalIgnoreCase);
     }
 
-    private void Begin(DbCommand command)
-    {
-        if (command.Transaction is not null || command.Connection is not { } connection || !IsWrite(command.CommandText))
-        {
-            return;
-        }
+    private static bool NeedsTransaction(DbCommand command) =>
+        command is { Transaction: null, Connection: not null } && IsWrite(command.CommandText);
 
-        var transaction = connection.BeginTransaction();
+    private void Own(DbCommand command, DbTransaction transaction)
+    {
         command.Transaction = transaction;
         _owned.Add(command, transaction);
     }

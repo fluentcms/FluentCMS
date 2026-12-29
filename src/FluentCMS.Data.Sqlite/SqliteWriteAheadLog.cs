@@ -7,8 +7,9 @@ namespace FluentCMS.Data.Sqlite;
 
 // In WAL mode readers and the writer do not block each other, where the rollback journal makes every commit wait for a
 // moment with no reader. The mode belongs to the file and outlives the connection, so it is asked for until SQLite reports
-// it once. The busy timeout and synchronous belong to each connection. With the timeout a writer waits for the write lock
-// inside SQLite instead of in the 150 ms retries of Microsoft.Data.Sqlite, which give up the lock between tries.
+// it once. The busy timeout and synchronous belong to each connection. With the timeout a statement waits for a lock inside
+// SQLite instead of in the 150 ms retries of Microsoft.Data.Sqlite, which give up the lock between tries. A transaction begun
+// asynchronously waits in SqliteWriterWait instead.
 internal sealed class SqliteWriteAheadLog : DbConnectionInterceptor
 {
     private const string BusyTimeout = "PRAGMA busy_timeout = 5000";

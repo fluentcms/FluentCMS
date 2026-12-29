@@ -14,13 +14,12 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 namespace FluentCMS.Data.Tests.Content;
 
 // #3573: a write that waits past the lock timeout for what another transaction holds gives up as busy, having changed
-// nothing. The holder takes the entry's row as a hold does; on SQLite its transaction holds the database's one write lock,
-// and the wait for it on a file ends at the first busy timeout of 5 seconds past the lock timeout, not at one second.
+// nothing. The holder takes the entry's row as a hold does; on SQLite its transaction holds the database's one write lock.
 public sealed class LockWaitTests
 {
     private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(1);
 
-    // Well under the drivers' 30 second command timeout, which a write gave up at before, and above SQLite's 5 second steps.
+    // Well under the drivers' 30 second command timeout, which a write gave up at before.
     private static readonly TimeSpan GaveUpWithin = TimeSpan.FromSeconds(15);
 
     private static ServiceDatabase Database() =>

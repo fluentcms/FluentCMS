@@ -16,7 +16,7 @@ namespace FluentCMS.Data.Tests.Migrations;
 // Work on the content tables that keeps SQLite's write transaction for longer than the lease of the lock it holds: the
 // first command that adds a column waits, inside the transaction, until a renewal of the lock gave up waiting for it and
 // read the row, and the commands after it run as they would. The lock has a lease of 300 milliseconds on the real clock,
-// and its writes give up after the first busy timeout, about 5 seconds, where a host's wait about 35.
+// and its writes give up after about a second, where a host's wait 30.
 internal sealed class LongTransaction : DbCommandInterceptor
 {
     // A renewal gives up within seconds. The wait is far longer because a Windows runner once stalled this for 30 seconds
