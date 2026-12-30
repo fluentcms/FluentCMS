@@ -9,5 +9,7 @@ internal sealed class PerSchema<T>(ISchemaAccessor schemas, Func<SchemaModel, T>
 {
     private readonly ConditionalWeakTable<SchemaModel, T> _built = [];
 
-    public T Current => _built.GetValue(schemas.Current, model => create(model));
+    public T Current => Of(schemas.Current);
+
+    public T Of(SchemaModel model) => _built.GetValue(model, key => create(key));
 }

@@ -59,6 +59,24 @@ public class SchemaAccessorTests
         called.ShouldBe(1);
     }
 
+    [Fact]
+    public void AListenerCannotReplaceTheSchema()
+    {
+        var accessor = new SchemaAccessor(First);
+        List<SchemaModel> heard = [];
+        InvalidOperationException? refused = null;
+        using var nesting = accessor.OnChange(_ => refused = Should.Throw<InvalidOperationException>(() => accessor.Swap(Third)));
+        using var other = accessor.OnChange(heard.Add);
+        var version = accessor.Version;
+
+        accessor.Swap(Second);
+
+        refused.ShouldNotBeNull().Message.ShouldContain("cannot replace the schema");
+        accessor.Current.ShouldBeSameAs(Second);
+        accessor.Version.ShouldBe(version + 1);
+        heard.ShouldBe([Second]);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -80,6 +98,29 @@ public class SchemaAccessorTests
         made.Schema.ShouldBeSameAs(First);
         container.GetRequiredService<Singleton>().ShouldBeSameAs(held);
         held.Schema.ShouldBeSameAs(First);
+    }
+
+    [Fact]
+    public void AScopeKeepsTheModelInForceWhenItFirstAsked()
+    {
+        using var container = Container(services => services.AddSingleton(First));
+        using var asked = container.CreateScope();
+        using var opened = container.CreateScope();
+        var built = asked.ServiceProvider.GetRequiredService<Built>();
+
+        container.GetRequiredService<SchemaAccessor>().Swap(Second);
+
+        built.Schema.ShouldBeSameAs(First);
+        asked.ServiceProvider.GetRequiredService<SchemaModel>().ShouldBeSameAs(First);
+        asked.ServiceProvider.GetRequiredService<Scoped>().Schema.ShouldBeSameAs(First);
+        asked.ServiceProvider.GetRequiredService<Built>().ShouldBeSameAs(built);
+
+        // One that a scope is the first to ask for is given the root, and so the model in force.
+        asked.ServiceProvider.GetRequiredService<Singleton>().Schema.ShouldBeSameAs(Second);
+
+        opened.ServiceProvider.GetRequiredService<SchemaModel>().ShouldBeSameAs(Second);
+        opened.ServiceProvider.GetRequiredService<Built>().Schema.ShouldBeSameAs(Second);
+        container.GetRequiredService<Built>().Schema.ShouldBeSameAs(Second);
     }
 
     [Fact]

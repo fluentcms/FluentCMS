@@ -39,6 +39,12 @@ internal sealed class SchemaAccessor(SchemaModel initial, ILogger<SchemaAccessor
             throw new InvalidOperationException($"The schema cannot be replaced: the host registers its {nameof(SchemaModel)} after AddFluentCms, so the container keeps giving that one. Register it before AddFluentCms.");
         }
 
+        // The lock lets its own thread in again, and the listeners after this one would then hear of the two models in reverse.
+        if (_swap.IsHeldByCurrentThread)
+        {
+            throw new InvalidOperationException($"A listener of {nameof(ISchemaAccessor)}.{nameof(OnChange)} cannot replace the schema: the change it was told of has not reached every listener yet.");
+        }
+
         lock (_swap)
         {
             Volatile.Write(ref _inForce, new InForce(model, _inForce.Version + 1));

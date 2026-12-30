@@ -2,7 +2,9 @@ using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Caching;
 using FluentCMS.Core.Identity.ApiKeys;
 using FluentCMS.Core.Identity.PreviewTokens;
+using FluentCMS.Core.Schema;
 using FluentCMS.Core.Telemetry;
+using FluentCMS.Schema;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,8 +20,7 @@ namespace FluentCMS.Core.Api.Delivery;
 // middleware inside the cache encoded, since the key does not vary on Accept-Encoding. A HEAD is stored apart from its GET,
 // since the key carries the method. Beside the host name, which the framework puts in the key, the key carries the site
 // that host name resolves to, so that a host name which moves to another site reads none of the copies it left. That site
-// is resolved once for the request, and the endpoint reads the same one, so a copy is never stored under another site. An answer
-// during which the schema was replaced is not stored either.
+// is resolved once for the request, and the endpoint reads the same one, so a copy is never stored under another site.
 internal sealed class DeliveryOutputCachePolicy : IOutputCachePolicy
 {
     public const string CacheName = "delivery";
@@ -67,7 +68,7 @@ internal sealed class DeliveryOutputCachePolicy : IOutputCachePolicy
         vary["site"] = string.Join('\n', request.Headers[RequestBridge.SiteHeader].ToArray());
         vary["locale"] = string.Join('\n', request.Headers[RequestBridge.LocaleHeader].ToArray());
         vary["caller"] = caller ?? "";
-        CachedSchema.Vary(context);
+        vary["schema"] = SchemaSnapshot.Of(http.RequestServices.GetRequiredService<SchemaModel>()).Hash;
 
         // The header, the parameter and a key's binding, which win over the host name, are in the key already.
         vary["hostSite"] = caller is null ? "" : await HostSiteAsync(http, cancellationToken);
@@ -92,7 +93,7 @@ internal sealed class DeliveryOutputCachePolicy : IOutputCachePolicy
         var http = context.HttpContext;
         http.Items.Remove(HitItem);
         var response = http.Response;
-        if (response.StatusCode == StatusCodes.Status200OK && response.Headers.SetCookie.Count == 0 && !CachedEncoding.EncodedInside(http) && !CachedSchema.Replaced(context)
+        if (response.StatusCode == StatusCodes.Status200OK && response.Headers.SetCookie.Count == 0 && !CachedEncoding.EncodedInside(http)
             && http.Features.Get<ApiRequest>() is { } request)
         {
             context.Tags.Add(CacheTags.Site(request.Operation.Site.Value));

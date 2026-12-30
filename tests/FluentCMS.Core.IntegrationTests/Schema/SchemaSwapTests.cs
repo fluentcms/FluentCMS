@@ -23,6 +23,8 @@ public class SchemaSwapTests
 {
     private const string Event = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text", "required": true }] }] }""";
 
+    private const string EventWithPlace = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text", "required": true }, { "name": "place", "type": "text" }] }] }""";
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -49,6 +51,46 @@ public class SchemaSwapTests
 
         (await management.GetAsync(Management("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await delivery.GetAsync(Delivery($"event/{id}"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task AWriteThatASwapFallsIntoEndsOnItsModel()
+    {
+        var during = new DuringRequest();
+        await using var host = Host().WithServices(services => services.AddSingleton<IStartupFilter>(during));
+        await host.CreateRoleAsync("all", ["content.*.*"], Token);
+        using var management = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, "all", cancellationToken: Token));
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+
+        during.Next = () => host.SwapSchemaAsync(_ => { }, Token);
+        using var response = await management.PostAsJsonAsync(Management("event"), new JsonObject { ["title"] = "Launch" }, Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Token));
+        var created = response.Headers.Location.ShouldNotBeNull();
+        (await management.GetAsync(created, Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        (await ReadAsync(management, created))["title"]!.GetValue<string>().ShouldBe("Launch");
+    }
+
+    [Fact]
+    public async Task ACachedReadThatASwapFallsIntoIsServedUnderItsOwnSchemaOnly()
+    {
+        var during = new DuringRequest();
+        await using var host = Host().WithServices(services => services.AddSingleton<IStartupFilter>(during));
+        await host.CreateRoleAsync("all", ["content.*.*"], Token);
+        using var management = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, "all", cancellationToken: Token));
+        using var delivery = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Delivery, "all", cancellationToken: Token));
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        var id = await CreateAsync(management, "event", new JsonObject { ["title"] = "Launch" });
+        (await management.PostAsync(Management($"event/{id}/publish"), null, Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        during.Next = () => host.SwapSchemaAsync(schema => schema.AddSchemaJson(EventWithPlace), Token);
+        (await ReadAsync(delivery, Delivery($"event/{id}"))).ContainsKey("place").ShouldBeFalse();
+
+        (await ReadAsync(delivery, Delivery($"event/{id}"))).ContainsKey("place").ShouldBeTrue();
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        (await ReadAsync(delivery, Delivery($"event/{id}"))).ContainsKey("place").ShouldBeFalse();
     }
 
     [Fact]
@@ -83,6 +125,20 @@ public class SchemaSwapTests
     }
 
     [Fact]
+    public async Task ADocumentThatASwapFallsIntoIsServedUnderItsOwnSchemaOnly()
+    {
+        var during = new DuringRequest();
+        await using var host = Host().WithServices(services => services.AddSingleton<IStartupFilter, OpenApiRoute>().AddSingleton<IStartupFilter>(during));
+        using var client = host.CreateClient();
+        var address = new Uri("/openapi/v1.json", UriKind.Relative);
+
+        during.Next = () => host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        Paths(await ReadAsync(client, address)).ShouldNotContain(path => path.EndsWith("/content/event", StringComparison.Ordinal));
+
+        Paths(await ReadAsync(client, address)).ShouldContain(path => path.EndsWith("/content/event", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task AListenerIsCalledOnceForEachSwapWithTheVersionRaised()
     {
         await using var host = Host();
@@ -103,7 +159,7 @@ public class SchemaSwapTests
     }
 
     [Fact]
-    public async Task ASwapThatChangesNoTableKeepsTheEfModel()
+    public async Task AnEqualSchemaKeepsTheEfModelAndAnotherTypeBuildsANewOne()
     {
         await using var host = Host();
         var first = EfModel(host);
@@ -194,6 +250,32 @@ public class SchemaSwapTests
     private static Uri Management(string path) => new($"/api/management/v1/content/{path}", UriKind.Relative);
 
     private static Uri Delivery(string path) => new($"/api/delivery/v1/{path}", UriKind.Relative);
+
+    // Acts once inside a request, after its scope has made its first service from the schema and before the endpoint.
+    private sealed class DuringRequest : IStartupFilter
+    {
+        private Func<Task>? _next;
+
+        public Func<Task> Next
+        {
+            set => _next = value;
+        }
+
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use(async (http, rest) =>
+            {
+                if (Interlocked.Exchange(ref _next, null) is { } act)
+                {
+                    http.RequestServices.GetRequiredService<CmsDbContext>();
+                    await act();
+                }
+
+                await rest(http);
+            });
+            next(app);
+        };
+    }
 
     // A host maps the document itself, which the test host's pipeline does not.
     private sealed class OpenApiRoute : IStartupFilter

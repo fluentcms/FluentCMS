@@ -1,6 +1,7 @@
-using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Caching;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Schema;
+using FluentCMS.Schema;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,11 +9,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FluentCMS.Core.Api.OpenApi;
 
 // The document walks every type, route, component and block of the schema, so it is built once and kept. It is the same
-// for every caller; what changes it is the schema and the server it names, which is the
+// for every caller; what changes it is the schema, which each request keeps one of, and the server it names, which is the
 // public origin or else the request's path base alone. The key never varies by host, so forged Host headers cannot each
 // cost a build and push other copies out of the shared cache; a path base is set by the pipeline, so its values are few.
-// The key carries the schema hash, so a store that outlives the process never serves a copy made for another schema, and a
-// document is not kept when the schema was replaced while it was built. UseFluentCms runs authorization before the output
+// The key carries the schema hash, so a store
+// that outlives the process never serves a copy made for another schema. UseFluentCms runs authorization before the output
 // cache, so a policy the host puts on the route holds for a kept copy as for a fresh one. A copy that a middleware inside
 // the cache encoded is not kept, since the key does not vary on Accept-Encoding.
 internal sealed class OpenApiDocumentCachePolicy : IOutputCachePolicy
@@ -39,7 +40,7 @@ internal sealed class OpenApiDocumentCachePolicy : IOutputCachePolicy
             context.CacheVaryByRules.VaryByValues["pathBase"] = http.Request.PathBase.Value ?? "";
         }
 
-        CachedSchema.Vary(context);
+        context.CacheVaryByRules.VaryByValues["schema"] = SchemaSnapshot.Of(services.GetRequiredService<SchemaModel>()).Hash;
         return ValueTask.CompletedTask;
     }
 
@@ -48,7 +49,7 @@ internal sealed class OpenApiDocumentCachePolicy : IOutputCachePolicy
     ValueTask IOutputCachePolicy.ServeResponseAsync(OutputCacheContext context, CancellationToken cancellationToken)
     {
         var response = context.HttpContext.Response;
-        if (response.StatusCode != StatusCodes.Status200OK || response.Headers.SetCookie.Count > 0 || CachedEncoding.EncodedInside(context.HttpContext) || CachedSchema.Replaced(context))
+        if (response.StatusCode != StatusCodes.Status200OK || response.Headers.SetCookie.Count > 0 || CachedEncoding.EncodedInside(context.HttpContext))
         {
             context.AllowCacheStorage = false;
         }
