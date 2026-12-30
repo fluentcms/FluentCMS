@@ -23,13 +23,13 @@ Edit nothing else: the names of the other files and their copies are fixed by th
 6. **Send the page's headers** on every answer:
 
    ```text
-   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {api}; font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {api}; font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self'; form-action 'self' {preview origins}; frame-ancestors 'none'
    X-Content-Type-Options: nosniff
    Referrer-Policy: no-referrer
    Cross-Origin-Opener-Policy: same-origin
    ```
 
-   `{api}` is the origin of `apiBaseUrl`, such as `https://cms.example.com`, where the signed URLs of images point; `{authority}` the origin of `authority` when it is another; add the origin of an absolute `logoUrl` or `faviconUrl` to `img-src`; and leave `frame-src` out without preview origins. This is the policy the reference host sends, with the API on another origin ([host configuration](host-configuration.md#admin) says why each source is there).
+   `{api}` is the origin of `apiBaseUrl`, such as `https://cms.example.com`, where the signed URLs of images point; `{authority}` the origin of `authority` when it is another; add the origin of an absolute `logoUrl` or `faviconUrl` to `img-src`; and leave `frame-src` out, and `form-action` at `'self'`, without preview origins. `form-action` names them because the preview pane posts its token to the site when the preview template says [`{token:post}`](host-configuration.md#preview-tokens): without it the browser blocks the post, and the pane says so. This is the policy the reference host sends, with the API on another origin ([host configuration](host-configuration.md#admin) says why each source is there).
 7. **Serve it over https** and serve nothing else on its origin. The sign-in keeps its refresh token in `sessionStorage`, and so does the end of a session the unsaved changes that the server does not keep, which any page of the same origin in the same tab can read, and outside `localhost` a browser gives the sign-in's cryptography to https pages only.
 
 ## The API host

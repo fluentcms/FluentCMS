@@ -92,7 +92,7 @@
 
         <article data-uid="">
 
-<p>The fourth minor release after 1.0.0. Its main feature is autosave: what an editor types in an entry is kept on the server until it is saved, and survives a closed tab, a crash or a change of device. <code>FluentCMS.Rendering</code> gains a receiver for the webhooks of the CMS.</p>
+<p>The fourth minor release after 1.0.0. Its main feature is autosave: what an editor types in an entry is kept on the server until it is saved, and survives a closed tab, a crash or a change of device. <code>FluentCMS.Rendering</code> gains a receiver for the webhooks of the CMS, and the token of a preview no longer has to be in an address.</p>
 <p>These notes name the changes since 1.3.0: what to do when upgrading first, then what was added and what was fixed. The release is not out yet, and the notes grow until it is.</p>
 <h2 id="upgrading-from-130">Upgrading from 1.3.0</h2>
 <p>No public member of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Client</code>, <code>FluentCMS.Rendering</code> or <code>FluentCMS.Admin.Abstractions</code> was removed or changed since 1.3.0, so code built against 1.3.0 compiles without a change, unless it has a content type named <code>autosave</code> (below).</p>
@@ -107,6 +107,8 @@
 <li>To turn it off, set <code>FluentCms:Content:Autosave</code> to <code>false</code> (<code>FluentCms__Content__Autosave=false</code> in the environment). The admin then works as in 1.3.0. What was kept before is still removed once it is 30 days old.</li>
 <li>To keep it for another time, set <code>FluentCms:Content:AutosaveRetention</code> (<a href="../host-configuration.html">host configuration</a>).</li>
 </ul>
+<h3 id="an-admin-hosted-apart">An admin hosted apart</h3>
+<p>The policy of the admin page now names the preview origins in <code>form-action</code> too. A host that serves the admin does that itself. Where a static host serves it, add them to the <code>Content-Security-Policy</code> header you wrote (<a href="../admin-hosting.html">hosting the admin</a>) before a preview template says <code>{token:post}</code> (below); without that, the browser blocks such a preview, and the preview pane says so (<a href="https://github.com/fluentcms/FluentCMS/issues/4293">#4293</a>).</p>
 <h2 id="additions">Additions</h2>
 <h3 id="autosave">Autosave</h3>
 <ul>
@@ -118,6 +120,13 @@
 </ul>
 <h3 id="webhook-receiver">Webhook receiver</h3>
 <p><code>app.MapFluentCmsWebhook()</code> of <code>FluentCMS.Rendering</code> maps the target of a webhook of the CMS. It checks the signature and evicts the pages a change touches from the output cache (<a href="../rendering.html#evict-pages-when-content-changes">guide</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4271">#4271</a>).</p>
+<h3 id="preview-token-out-of-the-address">Preview token out of the address</h3>
+<p>A preview template may say <code>{token:post}</code> where it says <code>{token}</code>. The admin then posts the preview token to the site in a form, so no access log of a CDN, a proxy or the site holds it (<a href="../decisions/0016-preview-token-out-of-the-address.html">decision record 0016</a>). Templates with <code>{token}</code> work as before, and nothing changes until you change a template.</p>
+<ul>
+<li><strong>To switch a type over</strong>, upgrade every instance of the host and every admin, then the site, and then change its template in the settings area <code>preview</code>, such as <code>https://www.example.com/fluentcms/preview?type=article&amp;id={id}&amp;locale={locale}&amp;token={token:post}</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4292">#4292</a>). An older admin says that the type has no preview page, and an older host refuses the template.</li>
+<li><strong><code>MapFluentCmsPreview()</code></strong> of <code>FluentCMS.Rendering</code> takes the post with no change to the app (<a href="https://github.com/fluentcms/FluentCMS/issues/4291">#4291</a>). A front end without the package needs a <code>POST</code> endpoint first (<a href="../rendering.html#without-the-package">guide</a>).</li>
+<li><strong>An API client</strong> that opens the <code>url</code> of <code>POST /content/{type}/{id}/preview-token</code> finds it null for such a type, and posts the token to <code>post.url</code> in the field <code>post.field</code> instead.</li>
+</ul>
 <h2 id="fixes">Fixes</h2>
 <ul>
 <li><strong>SQLite.</strong> A write that waits for another one no longer holds a thread, so many waiting writes no longer stop the one that runs. <code>FluentCms:Content:LockTimeout</code> now ends the wait within about 100 ms of its value (<a href="https://github.com/fluentcms/FluentCMS/issues/4260">#4260</a>).</li>

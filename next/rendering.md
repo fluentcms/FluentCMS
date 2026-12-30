@@ -321,8 +321,10 @@ In the CMS host and its admin:
 2. In the settings area `preview`, point the template of each type to the site's start endpoint ([preview tokens](host-configuration.md#preview-tokens)):
 
    ```text
-   https://www.example.com/fluentcms/preview?type=article&id={id}&locale={locale}&token={token}
+   https://www.example.com/fluentcms/preview?type=article&id={id}&locale={locale}&token={token:post}
    ```
+
+   With `{token:post}` the admin posts the token in a form, so that no access log holds it. It needs a host and an admin of 1.4.0 or later; with an older one, or where a redirect in front of the site drops the form, `{token}` in its place puts the token in the address.
 
    A type that is not localized has no `{locale}`, and its draft is read in the site's default locale.
 
@@ -340,7 +342,7 @@ In the app:
 - The cookie `__Host-fluentcms-preview` is `HttpOnly`, `Secure`, `SameSite=None` and `Partitioned`, for the token's remaining life. The preview works in a browser that keeps partitioned or third-party cookies in a frame of another site. A `CookiePolicy` whose `MinimumSameSitePolicy` is stricter than `None` breaks it.
 - An answer to a request with a well-formed preview cookie has `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Content-Security-Policy: frame-ancestors` with the admin's origin, and the output cache never stores it or serves it a stored page. A CDN in front of the site must pass a request with the cookie to the app, and a cache of the app's own, such as `HybridCache` or the `<cache>` tag helper, must not keep a draft.
 - On a site that does not call `MapFluentCmsPreview` the cookie means nothing: the answer keeps its headers and comes from the output cache as any other, and the token in the cookie is not sent to the host.
-- The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as `HttpLogging` with `RequestBody`. The URL of a start by `GET` holds it in its query, so whatever records request URLs records it too: keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.
+- The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as `HttpLogging` with `RequestBody`. With `{token}` in the template the start URL holds it in its query, so whatever records request URLs records it too: keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.
 - A draft's rich text images are read with the delivery key, since a token reads no media route, so only public assets show; its entry links go to published entries.
 
 ### Without the package
