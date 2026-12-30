@@ -3,3 +3,25 @@ FluentCMS.Schema.ISchemaAccessor
 FluentCMS.Schema.ISchemaAccessor.Current.get -> FluentCMS.Schema.SchemaModel!
 FluentCMS.Schema.ISchemaAccessor.OnChange(System.Action<FluentCMS.Schema.SchemaModel!>! listener) -> System.IDisposable!
 FluentCMS.Schema.ISchemaAccessor.Version.get -> long
+FluentCMS.Schema.SchemaField.Id.get -> string?
+FluentCMS.Schema.SchemaField.Retired.get -> bool
+FluentCMS.Schema.SchemaFieldDescription.Id.get -> string?
+FluentCMS.Schema.SchemaFieldDescription.Id.init -> void
+FluentCMS.Schema.SchemaModel.RetiredTypes.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.SchemaType!>!
+FluentCMS.Schema.SchemaOrigin
+FluentCMS.Schema.SchemaOrigin.Host = 0 -> FluentCMS.Schema.SchemaOrigin
+FluentCMS.Schema.SchemaOrigin.Runtime = 1 -> FluentCMS.Schema.SchemaOrigin
+FluentCMS.Schema.SchemaStorage
+FluentCMS.Schema.SchemaStorage.Document = 1 -> FluentCMS.Schema.SchemaStorage
+FluentCMS.Schema.SchemaStorage.Table = 0 -> FluentCMS.Schema.SchemaStorage
+FluentCMS.Schema.SchemaType.Id.get -> string?
+FluentCMS.Schema.SchemaType.Origin.get -> FluentCMS.Schema.SchemaOrigin
+FluentCMS.Schema.SchemaType.Retired.get -> bool
+FluentCMS.Schema.SchemaType.RetiredFields.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.SchemaField!>!
+FluentCMS.Schema.SchemaType.Storage.get -> FluentCMS.Schema.SchemaStorage
+FluentCMS.Schema.SchemaTypeDescription.Id.get -> string?
+FluentCMS.Schema.SchemaTypeDescription.Id.init -> void
+FluentCMS.Schema.SchemaTypeDescription.Origin.get -> FluentCMS.Schema.SchemaOrigin
+FluentCMS.Schema.SchemaTypeDescription.Origin.init -> void
+FluentCMS.Schema.SchemaTypeDescription.Storage.get -> FluentCMS.Schema.SchemaStorage
+FluentCMS.Schema.SchemaTypeDescription.Storage.init -> void

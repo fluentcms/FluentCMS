@@ -51,6 +51,17 @@ internal sealed class SchemaIntrospection(
         return ReferenceEquals(visible, schema) ? SchemaSnapshot.Of(schema) : SchemaSnapshot.Create(SchemaJsonWriter.Write(visible));
     }
 
+    // The field types of the host, which a caller that may read the schema sees whole: they name no type or field of it.
+    public async Task<IReadOnlyList<FieldTypeDescription>> FieldTypesAsync(CancellationToken cancellationToken = default)
+    {
+        if (accessor.Current is { } operation)
+        {
+            await authority.RequireAsync(CorePermissions.SchemaRead, operation.Site.Value, cancellationToken);
+        }
+
+        return [.. schema.FieldTypes.All.Select(FieldTypeDescription.Of)];
+    }
+
     private async Task<(SchemaModel Visible, EffectivePermissions? Permissions)> VisibleAsync(CancellationToken cancellationToken)
     {
         if (accessor.Current is not { } operation)
@@ -169,6 +180,9 @@ internal sealed class SchemaIntrospection(
         {
             Name = type.Name,
             Kind = type.Kind,
+            Origin = type.Origin,
+            Id = type.Id,
+            Retired = type.Retired,
             Localized = type.Localized,
             Scope = type.Scope,
             UnpublishedReferences = type.UnpublishedReferences,
@@ -177,7 +191,7 @@ internal sealed class SchemaIntrospection(
             DisplayName = type.DisplayName,
             TitleField = type.TitleField is { } title && kept.Contains(title) ? title : null,
             ClrType = type.ClrType,
-            Fields = keptFields.AsReadOnly(),
+            DeclaredFields = keptFields.AsReadOnly(),
             ReverseRelations = keptReverse.AsReadOnly(),
         };
     }
@@ -206,6 +220,8 @@ internal sealed class SchemaIntrospection(
         {
             Name = field.Name,
             FieldType = field.FieldType,
+            Id = field.Id,
+            Retired = field.Retired,
             Multiple = field.Multiple,
             Required = field.Required,
             Unique = field.Unique,

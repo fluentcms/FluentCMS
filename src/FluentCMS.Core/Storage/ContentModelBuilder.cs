@@ -11,7 +11,7 @@ internal sealed class ContentModelBuilder(SchemaModel schema, IStorageConvention
     // The schema was validated when it was built, so names and columns cannot clash here.
     public void Apply(ModelBuilder modelBuilder)
     {
-        foreach (var type in schema.ContentTypes)
+        foreach (var type in TableTypes.Of(schema).ContentTypes)
         {
             var fields = FieldStorage.Of(schema, type).ToList();
             MapTable(modelBuilder, type, StorageNames.Table(type), fields.Where(field => !field.Localized).ToList(), hasLocale: false);

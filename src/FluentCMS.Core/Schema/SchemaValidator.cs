@@ -28,7 +28,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
     {
         _errors.Clear();
 
-        var ordered = types.OrderBy(type => (int)type.Kind).ThenBy(type => type.Name, StringComparer.Ordinal).ToList();
+        var ordered = types.OrderBy(type => (int)type.Origin).ThenBy(type => (int)type.Kind).ThenBy(type => type.Name, StringComparer.Ordinal).ToList();
         var contentTypes = new Dictionary<string, TypeDraft>(StringComparer.Ordinal);
         var components = new Dictionary<string, TypeDraft>(StringComparer.Ordinal);
         var blocks = new Dictionary<string, TypeDraft>(StringComparer.Ordinal);
@@ -41,6 +41,10 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
             {
                 unique.Add(type);
             }
+            else if (group[type.Name] is { Origin: SchemaOrigin.Host } host && type.Origin == SchemaOrigin.Runtime)
+            {
+                Report(SchemaErrorCodes.NameOfHostType, $"{Describe(type)} is defined at run time with the name of {Describe(host)} of the host{(host.ClrType is { } clrType ? $" ({clrType.FullName})" : "")}; rename one of the two");
+            }
             else
             {
                 Report(SchemaErrorCodes.DuplicateType, $"{Describe(type)} is defined more than once");
@@ -52,11 +56,13 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
             ValidateType(type, contentTypes, components, blocks);
         }
 
-        ValidateReverseRelations(unique.Where(type => type.IsContentType), contentTypes);
-        ValidateNesting(unique, components, blocks);
+        List<TypeDraft> inUse = [.. unique.Where(type => !type.Retired)];
+        ValidateReverseRelations(inUse.Where(type => type.IsContentType), contentTypes);
+        ValidateNesting(inUse, components, blocks);
         ValidateTables(unique.Where(type => type.IsContentType));
+        ValidateIds(unique.Where(type => type.Origin == SchemaOrigin.Runtime));
 
-        foreach (var type in unique.Where(type => type.IsContentType))
+        foreach (var type in inUse.Where(type => type.IsContentType))
         {
             ValidateColumns(type, components);
         }
@@ -107,7 +113,20 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
                 continue;
             }
 
-            ValidateField(type, field, contentTypes, components, blocks);
+            // What is retired keeps its name and is held to nothing else until it is restored.
+            if (type.Retired || field.Retired)
+            {
+                ValidateFieldName(type, field, $"{type.Name}.{field.Name}");
+            }
+            else
+            {
+                ValidateField(type, field, contentTypes, components, blocks);
+            }
+        }
+
+        if (type.Retired)
+        {
+            return;
         }
 
         ValidateFormerNames(type);
@@ -123,9 +142,58 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
         }
     }
 
+    // Stored values are kept under the ids, in tables that every runtime type shares, so no two types or fields of the
+    // instance have the same one, retired or not.
+    private void ValidateIds(IEnumerable<TypeDraft> runtimeTypes)
+    {
+        Dictionary<string, string> holders = new(StringComparer.Ordinal);
+
+        void Validate(string? id, string holder)
+        {
+            if (id is null)
+            {
+                Report(SchemaErrorCodes.InvalidId, $"{holder} is defined at run time and has no id");
+            }
+            else if (!SchemaIds.IsValid(id))
+            {
+                Report(SchemaErrorCodes.InvalidId, $"id '{id}' of {holder} must be {SchemaIds.Length} lower case letters and digits that start with a letter");
+            }
+            else if (!holders.TryAdd(id, holder))
+            {
+                Report(SchemaErrorCodes.InvalidId, $"id '{id}' of {holder} is also the id of {holders[id]}; an id belongs to one type or field");
+            }
+        }
+
+        foreach (var type in runtimeTypes)
+        {
+            Validate(type.Id, Describe(type));
+            foreach (var field in DistinctFields(type))
+            {
+                Validate(field.Id, $"field {type.Name}.{field.Name}");
+            }
+        }
+    }
+
+    // Whether a sibling that a field or the type names is retired, which leaves nothing to read.
+    private bool ReportedRetired(TypeDraft type, string name, string reference)
+    {
+        if (!type.Fields.Any(field => field.Retired && field.Name == name))
+        {
+            return false;
+        }
+
+        Report(SchemaErrorCodes.RetiredInUse, $"{reference} names '{name}', which is a retired field of {Describe(type)}; restore the field or name another");
+        return true;
+    }
+
     // The value of the title field labels an entry, so it is one plain text value of the type itself that a read shows.
     private void ValidateTitleField(TypeDraft type, string name)
     {
+        if (ReportedRetired(type, name, $"the title field of {Describe(type)}"))
+        {
+            return;
+        }
+
         var field = type.Fields.FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.Ordinal));
         var problem = field switch
         {
@@ -177,10 +245,8 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
         }
     }
 
-    private void ValidateField(TypeDraft type, FieldDraft field, Dictionary<string, TypeDraft> contentTypes, Dictionary<string, TypeDraft> components, Dictionary<string, TypeDraft> blocks)
+    private void ValidateFieldName(TypeDraft type, FieldDraft field, string location)
     {
-        var location = $"{type.Name}.{field.Name}";
-
         if (!SchemaNaming.IsValidFieldName(field.Name))
         {
             Report(SchemaErrorCodes.InvalidName, $"field name '{field.Name}' of {location} must be camelCase: a lower case letter followed by letters and digits");
@@ -202,6 +268,13 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
         {
             Report(SchemaErrorCodes.NameTooLong, $"field name '{field.Name}' of {location} has {field.Name.Length} characters; a field name has at most {StorageNames.NameLength}");
         }
+    }
+
+    private void ValidateField(TypeDraft type, FieldDraft field, Dictionary<string, TypeDraft> contentTypes, Dictionary<string, TypeDraft> components, Dictionary<string, TypeDraft> blocks)
+    {
+        var location = $"{type.Name}.{field.Name}";
+
+        ValidateFieldName(type, field, location);
 
         var fieldType = fieldTypes.Find(field.FieldType);
         HashSet<string> wrongKind = [];
@@ -277,6 +350,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
         foreach (var descriptor in fieldType.Settings.Where(setting => setting.Kind == FieldSettingKind.FieldReference && !wrongKind.Contains(setting.Key)))
         {
             if (SettingText(field, descriptor.Key) is { } name
+                && !ReportedRetired(type, name, $"setting '{descriptor.Key}' of {fieldType.Name} field {location}")
                 && (string.Equals(name, field.Name, StringComparison.Ordinal) || type.Fields.All(other => other.Name != name)))
             {
                 Report(SchemaErrorCodes.FieldReferenceMissing, $"setting '{descriptor.Key}' of {fieldType.Name} field {location} names '{name}', which is not another field of {Describe(type)}");
@@ -390,6 +464,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
 
             case FieldTypeNames.Slug:
                 if (SettingText(field, FieldSettings.Source) is { } source
+                    && !ReportedRetired(type, source, $"the slug source of {location}")
                     && (string.Equals(source, field.Name, StringComparison.Ordinal) || type.Fields.All(other => other.Name != source)))
                 {
                     Report(SchemaErrorCodes.SlugSourceMissing, $"slug source '{source}' of {location} is not another field of {Describe(type)}");
@@ -402,9 +477,13 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
                 {
                     Report(SchemaErrorCodes.InvalidField, $"relation field {location} has no target");
                 }
-                else if (!contentTypes.ContainsKey(field.Relation.Target))
+                else if (!contentTypes.TryGetValue(field.Relation.Target, out var target))
                 {
                     Report(SchemaErrorCodes.RelationTargetMissing, $"relation target '{field.Relation.Target}' of {location} is not a collection or singleton");
+                }
+                else if (target.Retired)
+                {
+                    Report(SchemaErrorCodes.RetiredInUse, $"relation {location} has the target '{target.Name}', which is a retired {target.Kind.ToString().ToLowerInvariant()}; restore it, or retire the field first");
                 }
 
                 break;
@@ -414,9 +493,13 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
                 {
                     Report(SchemaErrorCodes.InvalidField, $"component field {location} has no component");
                 }
-                else if (!components.ContainsKey(component))
+                else if (!components.TryGetValue(component, out var part))
                 {
                     Report(SchemaErrorCodes.ComponentOrBlockMissing, $"component '{component}' used by {location} does not exist");
+                }
+                else
+                {
+                    ValidatePart(type, part, location);
                 }
 
                 break;
@@ -435,12 +518,32 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
                         : $"rich text field {location} must list the blocks it accepts, or leave the setting out");
                 }
 
-                foreach (var block in allowed.Where(name => !blocks.ContainsKey(name)))
+                foreach (var name in allowed)
                 {
-                    Report(SchemaErrorCodes.ComponentOrBlockMissing, $"block '{block}' used by {location} does not exist");
+                    if (blocks.TryGetValue(name, out var block))
+                    {
+                        ValidatePart(type, block, location);
+                    }
+                    else
+                    {
+                        Report(SchemaErrorCodes.ComponentOrBlockMissing, $"block '{name}' used by {location} does not exist");
+                    }
                 }
 
                 break;
+        }
+    }
+
+    // A type of the host keeps the values of its components and blocks in its own tables, which a runtime definition must not change.
+    private void ValidatePart(TypeDraft user, TypeDraft part, string location)
+    {
+        if (user.Origin == SchemaOrigin.Host && part.Origin == SchemaOrigin.Runtime)
+        {
+            Report(SchemaErrorCodes.RuntimePartInHostType, $"field {location} of the host uses {Describe(part)}, which is defined at run time; a type of the host can use only components and blocks of the host");
+        }
+        else if (part.Retired)
+        {
+            Report(SchemaErrorCodes.RetiredInUse, $"field {location} uses {Describe(part)}, which is retired; restore it, or retire the field first");
         }
     }
 
@@ -459,7 +562,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
                 {
                     Report(SchemaErrorCodes.InvalidCondition, $"{kind} of {location} refers to the field itself");
                 }
-                else if (type.Fields.All(other => other.Name != name))
+                else if (!ReportedRetired(type, name, $"{kind} of {location}") && type.Fields.All(other => other.Name != name))
                 {
                     Report(SchemaErrorCodes.InvalidCondition, $"{kind} of {location} refers to '{name}', which is not a field of {Describe(type)}");
                 }
@@ -473,7 +576,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
 
         foreach (var type in contentTypes)
         {
-            foreach (var field in type.Fields.Where(field => field.Relation is { Reverse: not null } && targets.ContainsKey(field.Relation.Target)))
+            foreach (var field in type.Fields.Where(field => !field.Retired && field.Relation is { Reverse: not null } && targets.ContainsKey(field.Relation.Target)))
             {
                 var relation = field.Relation!;
                 var reverse = relation.Reverse!;
@@ -531,7 +634,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
     {
         Dictionary<(bool Localized, string Column), string> holders = [];
 
-        foreach (var field in DistinctFields(type))
+        foreach (var field in DistinctFields(type).Where(field => !field.Retired))
         {
             ValidateColumn(type, field, type.Name, "", type.Localized && field.Localizable, holders, components, []);
         }
@@ -560,7 +663,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
         {
             if (SettingText(field, FieldSettings.Component) is { } name && components.TryGetValue(name, out var component) && path.Add(name))
             {
-                foreach (var inner in DistinctFields(component))
+                foreach (var inner in DistinctFields(component).Where(inner => !inner.Retired))
                 {
                     ValidateColumn(type, inner, location, column + "_", localized, holders, components, path, reportedLength);
                 }
@@ -622,7 +725,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
 
         IEnumerable<TypeDraft> Children(TypeDraft type)
         {
-            foreach (var field in type.Fields)
+            foreach (var field in type.Fields.Where(field => !field.Retired))
             {
                 if (field.FieldType == FieldTypeNames.Component
                     && SettingText(field, FieldSettings.Component) is { } name

@@ -147,6 +147,7 @@ Two steps, as the maintainer chose.
 - **Relations cross both ways.** A runtime type may target a type in code. A type in code may name a runtime type as a target; the composed model is what is validated.
 - **A name taken twice stops the host**, with a code that names both. A deployment that adds a C# type under the name of a runtime type is a developer's change, and it should fail where the developer sees it.
 - **A runtime definition cannot add a field to a type in code**, and the builder cannot change or delete one.
+- **Settled in [#4305](https://github.com/fluentcms/FluentCMS/issues/4305).** What is retired is left out of the snapshot and the schema hash too. Its name stays taken, it keeps its id, and nothing in use may refer to it. A type of the host cannot use a runtime component or block, since its own tables hold their values. No field type needs a class, so a runtime type may have a field of any. The registered field types are answered by the Management API only, as `/schema` is.
 - **What a runtime type does not have**, because it needs a class: `IContentService<T>`, hooks bound to a class, `IEntryValidator<T>`, row rules (C# expressions until the JSON rules of decision 32), the generated field builders and the analyzers. Hooks on `ContentDocument`, field validators and every declarative rule apply.
 
 ### 10. The plugin

@@ -12,6 +12,7 @@ using FluentCMS.Schema;
 using FluentCMS.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -24,6 +25,8 @@ public class SchemaSwapTests
     private const string Event = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text", "required": true }] }] }""";
 
     private const string EventWithPlace = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text", "required": true }, { "name": "place", "type": "text" }] }] }""";
+
+    private const string RuntimeEvent = """{ "collections": [{ "name": "event", "id": "tevent01", "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }, { "name": "place", "type": "text", "id": "fplace01", "retired": true }] }] }""";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -169,6 +172,65 @@ public class SchemaSwapTests
 
         await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
         EfModel(host).ShouldNotBeSameAs(first);
+    }
+
+    [Fact]
+    public async Task ASwapThatAddsARuntimeTypeKeepsTheEfModelTheTablesAndTheHistory()
+    {
+        await using var host = Host();
+        var first = EfModel(host);
+        var status = await host.Services.GetRequiredService<MigrationRunner>().GetSchemaStatusAsync(Token);
+
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEvent), Token);
+
+        host.Services.GetRequiredService<ISchemaAccessor>().Current.FindContentType("event").ShouldNotBeNull();
+        EfModel(host).ShouldBeSameAs(first);
+        var after = await host.Services.GetRequiredService<MigrationRunner>().GetSchemaStatusAsync(Token);
+        after.ShouldBe(status);
+        after.Drifted.ShouldBeFalse();
+        (await host.Services.GetRequiredService<MigrationRunner>().SyncContentSchemaAsync(cancellationToken: Token)).Applied.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ARuntimeTypeIsInTheSchemaWithItsOriginAndWithoutWhatIsRetired()
+    {
+        await using var host = Host();
+        using var admin = await host.AsUserAsync(await host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+        var address = new Uri("/api/management/v1/schema", UriKind.Relative);
+        var before = await ReadAsync(admin, address);
+        before["types"]!.AsArray().ShouldAllBe(type => !type!.AsObject().ContainsKey("origin") && !type.AsObject().ContainsKey("storage") && !type.AsObject().ContainsKey("id"));
+
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEvent), Token);
+
+        var types = (await ReadAsync(admin, address))["types"]!.AsArray();
+        var runtime = types.Single(type => type!["name"]!.GetValue<string>() == "event")!;
+        runtime["origin"]!.GetValue<string>().ShouldBe("runtime");
+        runtime["storage"]!.GetValue<string>().ShouldBe("document");
+        runtime["id"]!.GetValue<string>().ShouldBe("tevent01");
+        var field = runtime["fields"]!.AsArray().ShouldHaveSingleItem()!;
+        (field["name"]!.GetValue<string>(), field["id"]!.GetValue<string>()).ShouldBe(("title", "ftitle01"));
+        types.Remove(runtime);
+        JsonNode.DeepEquals(types, before["types"]).ShouldBeTrue();
+    }
+
+    // Until the document storage is there.
+    [Fact]
+    public async Task AnEntryOfARuntimeTypeIsRefusedAndLeavesNothingBehind()
+    {
+        await using var host = Host();
+        await host.CreateRoleAsync("all", ["content.*.*"], Token);
+        using var management = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, "all", cancellationToken: Token));
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEvent), Token);
+
+        (await management.PostAsJsonAsync(Management("event"), new JsonObject { ["title"] = "Launch" }, Token)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        (await management.GetAsync(Management("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+
+        using (var scope = host.Services.CreateScope())
+        {
+            (await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Documents.IgnoreQueryFilters().AnyAsync(Token)).ShouldBeFalse();
+        }
+
+        await CreateAsync(management, "note", new JsonObject { ["title"] = "Served" });
     }
 
     [Fact]

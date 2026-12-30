@@ -149,7 +149,7 @@ internal sealed class PluginContributions : IMcpProviders
     // Schema validation reserves the system tables but cannot know the plugins'.
     public void CheckContentTables(SchemaModel schema)
     {
-        foreach (var type in schema.ContentTypes)
+        foreach (var type in TableTypes.Of(schema).ContentTypes)
         {
             var table = StorageNames.Table(type);
             var locale = StorageNames.LocaleTable(type);

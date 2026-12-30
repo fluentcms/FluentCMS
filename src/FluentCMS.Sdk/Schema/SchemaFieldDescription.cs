@@ -9,6 +9,9 @@ public sealed record SchemaFieldDescription
     /// <summary>The name of the field type, such as <c>text</c> or <c>richText</c>.</summary>
     public required string Type { get; init; }
 
+    /// <summary>The id of a field of a type defined at run time, or <see langword="null"/> for a field of the host.</summary>
+    public string? Id { get; init; }
+
     /// <summary>Whether the field holds a list.</summary>
     public bool Multiple { get; init; }
 

@@ -58,6 +58,20 @@ public sealed partial class SchemaApplyTests : IDisposable
     }
 
     [Fact]
+    public async Task ARuntimeTypeChangesNoTableAndNoHistory()
+    {
+        await MigrateAndApplyAsync(ArticleSchemas.Titled);
+
+        var (exitCode, output, error) = await RunAsync(ArticleSchemas.TitledAndRuntime, "schema", "apply");
+
+        exitCode.ShouldBe(0, error);
+        output.ShouldStartWith("Nothing to apply; the content tables match schema ");
+        _database.Tables().ShouldNotContain("cms_event");
+        History().ShouldHaveSingleItem();
+        await StartWithoutDriftAsync(ArticleSchemas.TitledAndRuntime);
+    }
+
+    [Fact]
     public async Task AnAddedFieldStopsTheHostWithTheCommandToRunUntilSchemaApplyAddsIt()
     {
         await MigrateAndApplyAsync(ArticleSchemas.Titled);

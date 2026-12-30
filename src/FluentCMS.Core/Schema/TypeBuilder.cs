@@ -5,6 +5,13 @@ namespace FluentCMS.Core.Schema;
 
 internal sealed class TypeBuilder(TypeDraft draft) : ITypeBuilder
 {
+    // Only a runtime definition has them, so they are not options of the public builder.
+    internal void Identify(string? id, bool retired)
+    {
+        draft.Id = id;
+        draft.Retired = retired;
+    }
+
     public ITypeBuilder Localized(bool localized)
     {
         draft.Localized = localized;

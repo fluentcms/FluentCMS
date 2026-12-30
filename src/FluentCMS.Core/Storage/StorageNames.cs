@@ -100,13 +100,17 @@ internal static class StorageNames
 
     public const string PublishedOnly = "state = 1";
 
-    public static string Table(SchemaType type) => Table(type.Name);
+    // A type that keeps its entries as documents has no tables, so whatever still asks for them stops here.
+    public static string Table(SchemaType type) => type.Storage == SchemaStorage.Table ? Table(type.Name) : throw NoTable(type);
 
     public static string Table(string typeName) => Prefix + typeName.Replace('-', '_');
 
-    public static string LocaleTable(SchemaType type) => LocaleTable(type.Name);
+    public static string LocaleTable(SchemaType type) => type.Storage == SchemaStorage.Table ? LocaleTable(type.Name) : throw NoTable(type);
 
     public static string LocaleTable(string typeName) => Table(typeName) + "_i18n";
+
+    private static NotSupportedException NoTable(SchemaType type) =>
+        new($"The type '{type.Name}' is defined at run time and has no table of its own; entries of such a type cannot be stored yet.");
 
     public static string Column(string name) => JsonNamingPolicy.SnakeCaseLower.ConvertName(name);
 

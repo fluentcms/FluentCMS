@@ -34,6 +34,7 @@ internal static class SchemaEndpoints
         var schema = management.MapGroup("/schema").WithFluentCmsOperation(Origin.Api).RequireManagementScope();
         schema.MapGet("", DescribeAsync).Produces<SchemaDescription>();
         schema.MapGet("/types/{type}", DescribeTypeAsync).Produces<SchemaTypeDescription>();
+        schema.MapGet("/field-types", FieldTypesAsync).Produces<ItemList<FieldTypeDescription>>();
         schema.MapGet("/snapshot", SnapshotAsync).Produces(StatusCodes.Status200OK, contentType: "application/json");
     }
 
@@ -48,6 +49,12 @@ internal static class SchemaEndpoints
         ManagementQuery.Only(httpContext.Request);
         var described = await introspection.DescribeTypeAsync(type, httpContext.RequestAborted) ?? throw RequestErrors.TypeNotFound(type);
         return Results.Json(described, Options);
+    }
+
+    private static async Task<IResult> FieldTypesAsync(HttpContext httpContext, [FromServices] SchemaIntrospection introspection)
+    {
+        ManagementQuery.Only(httpContext.Request);
+        return AdminJson.Items(await introspection.FieldTypesAsync(httpContext.RequestAborted));
     }
 
     // The body is the canonical text as written, so that its SHA-256 is the hash in the ETag.

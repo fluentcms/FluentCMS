@@ -15,11 +15,13 @@ public sealed class SchemaModel
     internal SchemaModel(IEnumerable<SchemaType> types, IFieldTypeRegistry fieldTypes)
     {
         FieldTypes = fieldTypes;
-        var ordered = types.OrderBy(type => type.Name, StringComparer.Ordinal).ToList();
+        var all = types.OrderBy(type => type.Name, StringComparer.Ordinal).ToList();
+        var ordered = all.Where(type => !type.Retired).ToList();
 
         ContentTypes = Select(ordered, SchemaTypeKind.Collection, SchemaTypeKind.Singleton);
         Components = Select(ordered, SchemaTypeKind.Component);
         Blocks = Select(ordered, SchemaTypeKind.Block);
+        RetiredTypes = all.Where(type => type.Retired).ToList().AsReadOnly();
 
         _contentTypes = ContentTypes.ToDictionary(type => type.Name, StringComparer.Ordinal);
         _components = Components.ToDictionary(type => type.Name, StringComparer.Ordinal);
@@ -37,6 +39,9 @@ public sealed class SchemaModel
 
     /// <summary>The blocks, ordered by name.</summary>
     public IReadOnlyList<SchemaType> Blocks { get; }
+
+    /// <summary>The retired collections, singletons, components and blocks, ordered by name. No other member has them.</summary>
+    public IReadOnlyList<SchemaType> RetiredTypes { get; }
 
     /// <summary>Finds a collection or singleton by name.</summary>
     /// <param name="name">The type name, in lower kebab-case.</param>

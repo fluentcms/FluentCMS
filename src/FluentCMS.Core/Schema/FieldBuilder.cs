@@ -4,6 +4,13 @@ namespace FluentCMS.Core.Schema;
 
 internal sealed class FieldBuilder(FieldDraft draft) : IFieldBuilder
 {
+    // Only a runtime definition has them, so they are not options of the public builder.
+    internal void Identify(string? id, bool retired)
+    {
+        draft.Id = id;
+        draft.Retired = retired;
+    }
+
     public IFieldBuilder Required(bool required)
     {
         draft.Required = required;

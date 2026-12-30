@@ -46,6 +46,7 @@ internal sealed class ContentRenames
             return None;
         }
 
+        schema = TableTypes.Of(schema);
         var formers = renames.ToDictionary(change => (change.Family, change.Type, change.Field!), change => change.FormerField!);
         List<ColumnRename> columns = [];
         List<PathRename> paths = [];
