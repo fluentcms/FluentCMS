@@ -28,6 +28,21 @@ public class SchemaAccessorTests
     }
 
     [Fact]
+    public void TheModelOfTheStartIsNoChange()
+    {
+        var accessor = new SchemaAccessor(First);
+        var version = accessor.Version;
+        var called = 0;
+        using var registration = accessor.OnChange(_ => called++);
+
+        accessor.Begin(Second);
+
+        accessor.Current.ShouldBeSameAs(Second);
+        accessor.Version.ShouldBe(version);
+        called.ShouldBe(0);
+    }
+
+    [Fact]
     public void AListenerIsCalledOncePerSwapUntilItsRegistrationEnds()
     {
         var accessor = new SchemaAccessor(First);

@@ -131,6 +131,26 @@ public sealed class SchemaCommandTests : IDisposable
         result.Error.ShouldStartWith("FCMS3322: 1 difference from the applied schema to the host's schema");
     }
 
+    // The snapshot of an instance has the types defined at run time, which no migration applies.
+    [Fact]
+    public async Task DiffFromTheAppliedSchemaToAFileLeavesOutTypesDefinedAtRunTime()
+    {
+        await using var host = Host(Titled, Database);
+        _ = host.Services;
+        var file = Path.Combine(_directory.FullName, "instance.schema.json");
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, TestContext.Current.CancellationToken);
+        }
+
+        await File.WriteAllTextAsync(file, SchemaSnapshot.Of(host.Services.GetRequiredService<ISchemaAccessor>().Current).Json, TestContext.Current.CancellationToken);
+
+        var result = await host.RunCommandAsync("schema", "diff", "--applied", "--schema", file);
+
+        result.ExitCode.ShouldBe(0, result.Error + result.Output);
+        result.Output.Trim().ShouldBe("No difference.");
+    }
+
     [Fact]
     public async Task DiffFromASchemaFileMarksWhatIsDestructiveAndSuggestsTheRename()
     {

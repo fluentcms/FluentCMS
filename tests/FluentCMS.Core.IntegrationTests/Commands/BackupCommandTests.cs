@@ -5,6 +5,7 @@ using FluentCMS.Core.Identity;
 using FluentCMS.Core.Storage;
 using FluentCMS.Plugins.Media;
 using FluentCMS.Samples.Blog;
+using FluentCMS.Schema;
 using FluentCMS.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,29 @@ public sealed class BackupCommandTests : IDisposable
         .WithContentTypes([.. BlogSample.ContentTypes])
         .WithServices(services => services.PostConfigure<MediaOptions>(options => options.Local.Root = Path.Combine(folder, "media")))
         .Configure(cms => cms.AddBlogSample());
+
+    [Fact]
+    public async Task ABackupOfAHostWithTypesDefinedAtRunTimeIsRestoredWithThemAndTheirEntries()
+    {
+        var archive = Path.Combine(_directory.FullName, "backup.zip");
+        await using var source = BlogHost(Folder("source"));
+        await using (var scope = source.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, Token);
+        }
+
+        var admin = source.As(await source.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+        await admin.Content().CreateAsync("event", new ContentDocument { ["title"] = "Launch" }, Token);
+        var backup = await source.RunCommandAsync("backup", "--output", archive);
+        backup.ExitCode.ShouldBe(0, backup.Error);
+
+        await using var target = BlogHost(Folder("target"));
+        var restore = await target.RunCommandAsync("restore", archive);
+
+        restore.ExitCode.ShouldBe(0, restore.Error);
+        var reader = target.As(await target.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+        (await reader.Content().QueryAsync("event", new ContentQuery { Status = QueryStatus.Draft }, Token)).Items.ShouldHaveSingleItem()["title"].ShouldBe("Launch");
+    }
 
     [Fact]
     public async Task ABackupOfARunningHostRestoredIntoAnEmptyFolderGivesAHostWithTheSameUsersKeysContentVersionsAndMediaFiles()

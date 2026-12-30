@@ -306,6 +306,30 @@ public class RuntimeSchemaTests
     }
 
     // The snapshot of an instance is a schema file for another, whose types are the host's.
+    // It has no table, column or locale table, so none of their rules hold it.
+    [Fact]
+    public void ARuntimeTypeIsHeldToNoRuleOfTheTables()
+    {
+        var name = "a" + new string('b', 62);
+        SampleSchema.FromClasses().AddRuntimeDefinitions($$"""
+            { "collections": [
+              { "name": "job", "id": "tjob0001", "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }] },
+              { "name": "{{name}}", "id": "tlong001", "localized": true, "fields": [{ "name": "title", "type": "text", "id": "ftitle02", "localizable": true }] }
+            ] }
+            """).Build().FindContentType("job").ShouldNotBeNull();
+        ShouldReportOnly(Event("""{ "name": "facts", "type": "json", "id": "ffacts01", "unique": true }"""), SchemaErrorCodes.InvalidField);
+    }
+
+    [Fact]
+    public void ATypeThatIsBeingDeletedStaysSoInTheCanonicalForm()
+    {
+        var definitions = Definitions.Replace("\"id\": \"tvenue01\", \"retired\": true", "\"id\": \"tvenue01\", \"retired\": true, \"purging\": true", StringComparison.Ordinal);
+        var canonical = SchemaJsonWriter.WriteDefinitions(SchemaComposition.Compose(Host(), definitions));
+
+        canonical.ShouldContain("\"purging\": true");
+        SchemaJsonWriter.WriteDefinitions(SchemaComposition.Compose(Host(), canonical)).ShouldBe(canonical);
+    }
+
     [Fact]
     public void ASnapshotWithIdsReadsAsASchemaFile()
     {

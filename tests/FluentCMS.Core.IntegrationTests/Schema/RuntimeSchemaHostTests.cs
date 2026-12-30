@@ -1,0 +1,186 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
+using FluentCMS.Core.IntegrationTests.Delivery;
+using FluentCMS.Core.Schema;
+using FluentCMS.Core.Storage;
+using FluentCMS.Schema;
+using FluentCMS.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Core.IntegrationTests.Schema;
+
+// The types defined at run time over the life of a host: its start, its requests, and the other hosts on its database.
+public sealed class RuntimeSchemaHostTests : IDisposable
+{
+    private const string Event = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }, { "name": "topic", "type": "relation", "target": "topic" }] }] }""";
+
+    private readonly string _file = Path.Combine(AppContext.BaseDirectory, $"runtime-{Guid.NewGuid():N}.db");
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose()
+    {
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            try
+            {
+                File.Delete(_file + suffix);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task AHostStartsWithTheTypesInForceAndTellsNoListener()
+    {
+        await using (var first = Host())
+        {
+            await ApplyAsync(first, Event);
+        }
+
+        var started = new Started();
+        await using var host = Host().WithServices(services => services.AddSingleton(started).AddHostedService<Listening>());
+        var schemas = host.Services.GetRequiredService<ISchemaAccessor>();
+
+        started.KnewTheType.ShouldBeTrue();
+        started.Heard.ShouldBe(0);
+        schemas.Version.ShouldBe(1);
+        using var management = await ManagementAsync(host);
+        (await management.GetAsync(Content("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await ApplyAsync(host, """{ "collections": [{ "name": "place", "fields": [{ "name": "title", "type": "text" }] }] }""");
+        started.Heard.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ANameOfTheHostAndOfARuntimeTypeStopsTheHost()
+    {
+        await using (var first = Host())
+        {
+            await ApplyAsync(first, """{ "collections": [{ "name": "note", "fields": [{ "name": "title", "type": "text" }] }] }""");
+        }
+
+        await using var host = Host().WithContentTypes<Note>();
+
+        var refused = Should.Throw<SchemaValidationException>(() => host.Services);
+        refused.Errors.ShouldContain(error => error.Code == SchemaErrorCodes.NameOfHostType && error.Message.Contains("note", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TypesThatNoLongerFitTheHostStopIt()
+    {
+        await using (var first = Host())
+        {
+            await ApplyAsync(first, Event);
+        }
+
+        await using var host = new FluentCmsTestHost().UseSqlite(_file).WithContentTypes<Note>();
+
+        Should.Throw<SchemaValidationException>(() => host.Services).Errors.ShouldContain(error => error.Code == SchemaErrorCodes.RelationTargetMissing);
+    }
+
+    [Fact]
+    public async Task AnotherHostFollowsAChangeByItsTimer()
+    {
+        await using var one = Host();
+        await using var other = Host(TimeSpan.FromMilliseconds(200));
+        var schemas = other.Services.GetRequiredService<ISchemaAccessor>();
+        schemas.Current.FindContentType("event").ShouldBeNull();
+        await ApplyAsync(one, Event);
+
+        await FollowAsync(other, schema => schema.FindContentType("event") is not null);
+
+        await ApplyAsync(one, """{ "collections": [{ "name": "event", "retired": true, "fields": [] }] }""");
+        await FollowAsync(other, schema => schema.FindContentType("event") is null);
+        schemas.Current.RetiredTypes.ShouldHaveSingleItem().Name.ShouldBe("event");
+    }
+
+    [Fact]
+    public async Task AnotherHostFollowsAChangeInTheRequestThatNamesAnUnknownType()
+    {
+        await using var one = Host();
+        await using var other = Host();
+        using var management = await ManagementAsync(other);
+        (await management.GetAsync(Content("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        await ApplyAsync(one, Event);
+
+        using var created = await management.PostAsJsonAsync(Content("event"), new JsonObject { ["title"] = "Launch" }, Token);
+
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Token));
+        other.Services.GetRequiredService<ISchemaAccessor>().Version.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ARequestReadsTheVersionOnlyForATypeItDoesNotKnow()
+    {
+        await using var one = Host();
+        await using var other = Host();
+        using var management = await ManagementAsync(other);
+        await ApplyAsync(one, Event);
+
+        (await management.GetAsync(Content("topic"), Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        other.Services.GetRequiredService<RuntimeSchemaKeeper>().Version.ShouldBe(0);
+    }
+
+    // The timers of a test host are real, so only the host of a test of the timer has one that is due.
+    private FluentCmsTestHost Host(TimeSpan? refresh = null) => new FluentCmsTestHost().UseSqlite(_file).WithContentTypes<Topic>()
+        .WithServices(services => services.AddSingleton(new RuntimeSchemaTimes { Refresh = refresh ?? TimeSpan.FromHours(1) }));
+
+    private static async Task ApplyAsync(FluentCmsTestHost host, string definitions)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IRuntimeSchema>();
+        await runtime.ApplyAsync(definitions, (await runtime.ReadAsync(Token)).Version, Token);
+    }
+
+    private static async Task FollowAsync(FluentCmsTestHost host, Func<SchemaModel, bool> follows)
+    {
+        var schemas = host.Services.GetRequiredService<ISchemaAccessor>();
+        for (var round = 0; round < 200 && !follows(schemas.Current); round++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(25), Token);
+        }
+
+        follows(schemas.Current).ShouldBeTrue();
+    }
+
+    private static async Task<HttpClient> ManagementAsync(FluentCmsTestHost host)
+    {
+        var role = $"all-{Guid.NewGuid():N}";
+        await host.CreateRoleAsync(role, ["content.*.*"], Token);
+        return host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, role, cancellationToken: Token));
+    }
+
+    private static Uri Content(string path) => new($"/api/management/v1/content/{path}", UriKind.Relative);
+
+    private sealed class Started
+    {
+        public bool KnewTheType { get; set; }
+
+        public int Heard { get; set; }
+    }
+
+    private sealed class Listening(ISchemaAccessor schemas, Started started) : IHostedService, IDisposable
+    {
+        private readonly IDisposable _registration = schemas.OnChange(_ => started.Heard++);
+
+        public Task StartAsync(CancellationToken cancellationToken)
+        {
+            started.KnewTheType = schemas.Current.FindContentType("event") is not null;
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public void Dispose() => _registration.Dispose();
+    }
+}

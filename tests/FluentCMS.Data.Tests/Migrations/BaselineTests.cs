@@ -52,7 +52,7 @@ public sealed partial class BaselineTests : IDisposable
 
     // What a migration after the baseline adds, which the chain never made: the baselines shipped in 1.0.0, and a change of a
     // model since is a migration of its own.
-    private static readonly string[] TablesAddedAfterTheBaseline = ["cms_autosave", "cms__entry", "cms__entry_i18n", "cms__entry_index", "cms__entry_unique"];
+    private static readonly string[] TablesAddedAfterTheBaseline = ["cms_autosave", "cms__entry", "cms__entry_i18n", "cms__entry_index", "cms__entry_unique", "cms__schema_source"];
     private static readonly (string Table, string Column)[] ColumnsAddedAfterTheBaseline = [("cms_search_entry", "version"), ("cms_media_asset", "frames")];
 
     // Indexes added the same way, by the prefix of their catalog lines.
