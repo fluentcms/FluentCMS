@@ -8,6 +8,10 @@ internal sealed class FieldDraft(string name, string fieldType)
 
     public string FieldType { get; } = fieldType;
 
+    public string? Id { get; set; }
+
+    public bool Retired { get; set; }
+
     public bool Multiple { get; set; }
 
     public bool Required { get; set; }

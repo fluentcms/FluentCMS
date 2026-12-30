@@ -125,7 +125,7 @@ internal sealed class SchemaDiffCommand : HostCommand
         if (applied)
         {
             (from, fromLabel) = (await AppliedAsync(context.Services, cancellationToken), "the applied schema");
-            (to, toLabel) = file is null ? (HostJson(context.Services), "the host's schema") : (FileJson(context.Services, file), file);
+            (to, toLabel) = file is null ? (TableTypes.SnapshotOf(SchemaSources.Host(context.Services)).Json, "the host's schema") : (FileJson(context.Services, file), file);
         }
         else
         {

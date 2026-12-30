@@ -105,7 +105,7 @@ internal static class SchemaSnapshotDiff
     {
         var (family, name) = key;
         var (old, current) = (oldType.Element, newType.Element);
-        var typeChanges = Differences(old, current, "name", "fields");
+        var typeChanges = Differences(old, current, "name", "id", "fields");
         if (oldType.Group != newType.Group)
         {
             typeChanges.Insert(0, "kind");
@@ -116,6 +116,9 @@ internal static class SchemaSnapshotDiff
             changes.Add(new SchemaChange(SchemaChangeKind.TypeChanged, family, name, Properties: typeChanges));
         }
 
+        // Only a runtime type has an id, and a schema file made of its snapshot leaves the ids out. In any other type a
+        // field's id is a setting of its field type.
+        string[] unnamed = old.TryGetProperty("id", out _) || current.TryGetProperty("id", out _) ? ["name", "id"] : ["name"];
         var oldFields = FieldsOf(old);
         var newFields = FieldsOf(current);
         var renamedFrom = new HashSet<string>(StringComparer.Ordinal);
@@ -125,7 +128,7 @@ internal static class SchemaSnapshotDiff
         {
             if (oldFields.TryGetValue(field, out var oldField))
             {
-                var fieldChanges = Differences(oldField, element, "name");
+                var fieldChanges = Differences(oldField, element, unnamed);
                 if (fieldChanges.Count > 0)
                 {
                     changes.Add(new SchemaChange(SchemaChangeKind.FieldChanged, family, name, field, Properties: fieldChanges));
@@ -145,7 +148,7 @@ internal static class SchemaSnapshotDiff
             renamedFrom.Add(former);
             changes.Add(new SchemaChange(SchemaChangeKind.FieldRenamed, family, name, field, former));
 
-            var renamedChanges = Differences(oldFields[former], element, "name", "formerNames");
+            var renamedChanges = Differences(oldFields[former], element, [.. unnamed, "formerNames"]);
             if (renamedChanges.Count > 0)
             {
                 changes.Add(new SchemaChange(SchemaChangeKind.FieldChanged, family, name, field, Properties: renamedChanges));

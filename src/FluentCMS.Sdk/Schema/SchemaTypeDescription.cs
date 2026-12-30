@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FluentCMS.Publishing;
 
 namespace FluentCMS.Schema;
@@ -10,6 +11,17 @@ public sealed record SchemaTypeDescription
 
     /// <summary>The kind of the type.</summary>
     public required SchemaTypeKind Kind { get; init; }
+
+    /// <summary>Whether the host or a runtime definition defines the type. JSON has it only for <see cref="SchemaOrigin.Runtime"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public SchemaOrigin Origin { get; init; }
+
+    /// <summary>How the values of the type are stored. JSON has it only for <see cref="SchemaStorage.Document"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public SchemaStorage Storage { get; init; }
+
+    /// <summary>The id of a type defined at run time, or <see langword="null"/> for a type of the host.</summary>
+    public string? Id { get; init; }
 
     /// <summary>Whether entries have one version per locale. Only collections and singletons can be localized.</summary>
     public bool Localized { get; init; }

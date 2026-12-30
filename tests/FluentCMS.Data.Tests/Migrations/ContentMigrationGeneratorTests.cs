@@ -49,6 +49,20 @@ public sealed class ContentMigrationGeneratorTests : IDisposable
     }
 
     [Fact]
+    public void ARuntimeTypeIsNotInTheContentStream()
+    {
+        GeneratedMigrations.Scaffold(ArticleSchemas.TitledAndRuntime, "Initial").MigrationCode.ShouldNotContain("cms_event");
+
+        var migrations = GeneratedMigrations.CompileFirst(ArticleSchemas.Titled);
+        CmsDbContext Context() => ContentMigrations.CreateContext(TestProvider.Offline(), ArticleSchemas.TitledAndRuntime, migrations);
+        using var context = Context();
+
+        context.Database.HasPendingModelChanges().ShouldBeFalse();
+        context.Model.GetEntityTypes().ShouldNotContain(entity => entity.Name.StartsWith("cms_event", StringComparison.Ordinal));
+        ContentMigrationGenerator.Review(Context)!.Changes.HasChanges.ShouldBeFalse();
+    }
+
+    [Fact]
     public void TheContentStreamCarriesNoSystemSeedData()
     {
         var first = GeneratedMigrations.Scaffold(ArticleSchemas.Titled, "Initial");

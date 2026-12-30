@@ -37,7 +37,7 @@ internal sealed class ContentModelDiffer(
         context.GetService<IRelationalAnnotationProvider>(),
         context.GetService<IRowIdentityMapFactory>(),
         context.GetService<CommandBatchPreparerDependencies>(),
-        context.Schema);
+        TableTypes.Of(context.Schema));
 
     // The column renames of the diff that runs, from its source to its target, by table.
     private ILookup<string, (string From, string To)> _columns = NoColumns;

@@ -64,6 +64,10 @@ public static class ErrorCodeRegistry
         Startup(SchemaErrorCodes.NameTooLong, "Name too long"),
         Startup(SchemaErrorCodes.FormerNameInUse, "Former name in use"),
         Startup(SchemaErrorCodes.InvalidTitleField, "Invalid title field"),
+        Startup(SchemaErrorCodes.InvalidId, "Invalid id of a runtime type or field"),
+        Startup(SchemaErrorCodes.RetiredInUse, "Retired type or field in use"),
+        Startup(SchemaErrorCodes.NameOfHostType, "Runtime type with the name of a host type"),
+        Startup(SchemaErrorCodes.RuntimePartInHostType, "Runtime component or block in a host type"),
 
         // 13xx storage
         Startup(StorageErrorCodes.MissingContentSchema, "Content tables out of date"),

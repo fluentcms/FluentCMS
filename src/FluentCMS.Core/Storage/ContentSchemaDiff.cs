@@ -98,6 +98,7 @@ internal sealed partial class ContentSchemaDiff
     // content table even under a plugin's prefix.
     public static async Task<ContentSchemaDiff> PlanAsync(CmsDbContext context, SchemaModel schema, string? appliedSnapshot, IDatabaseSchemaReader reader, IReadOnlyCollection<string> pluginTablePrefixes, CancellationToken cancellationToken)
     {
+        schema = TableTypes.Of(schema);
         var diff = await CompareAsync(new ContentSchemaDiff(FieldsByTable(schema), TablesOf(appliedSnapshot)), context, reader, pluginTablePrefixes, cancellationToken);
         await diff.PlanReferencesAsync(context, schema, cancellationToken);
         return diff;

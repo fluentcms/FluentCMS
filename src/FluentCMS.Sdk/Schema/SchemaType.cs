@@ -18,6 +18,18 @@ public sealed class SchemaType
     /// <summary>The kind of the type.</summary>
     public SchemaTypeKind Kind { get; internal init; }
 
+    /// <summary>Whether the host or a runtime definition defines the type.</summary>
+    public SchemaOrigin Origin { get; internal init; }
+
+    /// <summary>How the values of the type are stored: <see cref="SchemaStorage.Table"/> for a type of the host, <see cref="SchemaStorage.Document"/> for one defined at run time.</summary>
+    public SchemaStorage Storage => Origin == SchemaOrigin.Runtime ? SchemaStorage.Document : SchemaStorage.Table;
+
+    /// <summary>The id of a type defined at run time, which stays the same for good, or <see langword="null"/> for a type of the host.</summary>
+    public string? Id { get; internal init; }
+
+    /// <summary>Whether the type is retired: its entries are kept, but it is not served and only <see cref="SchemaModel.RetiredTypes"/> has it. Only a type defined at run time can be.</summary>
+    public bool Retired { get; internal init; }
+
     /// <summary>Whether entries have one version per locale. Only collections and singletons can be localized.</summary>
     public bool Localized { get; internal init; }
 
@@ -42,17 +54,25 @@ public sealed class SchemaType
     /// <summary>The class the type was read from, or <see langword="null"/> if it was defined without one. It does not take part in comparing models.</summary>
     public Type? ClrType { get; internal init; }
 
-    /// <summary>The fields, in the order they were declared.</summary>
-    public IReadOnlyList<SchemaField> Fields
+    /// <summary>The fields, in the order they were declared, without the retired ones.</summary>
+    public IReadOnlyList<SchemaField> Fields { get; private init; } = [];
+
+    /// <summary>The retired fields, in the order they were declared. Their values are kept, but no response, form, write or query has them.</summary>
+    public IReadOnlyList<SchemaField> RetiredFields { get; private init; } = [];
+
+    // Every field in the order of the definition, which Fields and RetiredFields share out.
+    internal IReadOnlyList<SchemaField> DeclaredFields
     {
         get;
-        internal init
+        init
         {
             field = value;
+            RetiredFields = value.Where(item => item.Retired).ToList().AsReadOnly();
+            Fields = RetiredFields.Count == 0 ? value : value.Where(item => !item.Retired).ToList().AsReadOnly();
 
             // The first of a repeated name wins, as a scan of the list finds it. Validation refuses a repeat before a model is built.
             Dictionary<string, SchemaField> byName = new(StringComparer.Ordinal);
-            foreach (var item in value)
+            foreach (var item in Fields)
             {
                 byName.TryAdd(item.Name, item);
             }
@@ -66,6 +86,6 @@ public sealed class SchemaType
 
     /// <summary>Finds a field by name.</summary>
     /// <param name="name">The field name, in camelCase.</param>
-    /// <returns>The field, or <see langword="null"/> if there is none with that name.</returns>
+    /// <returns>The field, or <see langword="null"/> if there is none with that name or it is retired.</returns>
     public SchemaField? FindField(string name) => name is not null && _fieldsByName.TryGetValue(name, out var field) ? field : null;
 }

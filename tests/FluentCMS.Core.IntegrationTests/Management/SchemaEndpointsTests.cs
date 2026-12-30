@@ -97,6 +97,7 @@ public sealed class SchemaEndpointsTests(SchemaFixture fixture) : IClassFixture<
     [InlineData("schema/types/article")]
     [InlineData("schema/types/unknown")]
     [InlineData("schema/snapshot")]
+    [InlineData("schema/field-types")]
     public async Task ACallerWithoutSchemaReadIsRefused(string path)
     {
         using var reader = await fixture.ClientWithAsync("""[ { "permission": "content.*.read" } ]""");
@@ -235,11 +236,29 @@ public sealed class SchemaEndpointsTests(SchemaFixture fixture) : IClassFixture<
     }
 
     [Fact]
+    public async Task TheFieldTypesAreTheRegisteredOnesWithTheirSettings()
+    {
+        using var reader = await fixture.ClientWithAsync("""[ { "permission": "schema.read" } ]""");
+
+        var answered = await SchemaFixture.GetAsync("schema/field-types", reader);
+
+        answered.Status.ShouldBe(HttpStatusCode.OK, answered.Body?.ToJsonString());
+        var items = answered.Json["items"]!;
+        var registry = fixture.Host.Services.GetRequiredService<IFieldTypeRegistry>();
+        Names(items).ShouldBe(registry.All.Select(type => type.Name));
+        JsonNode Named(string name) => items.AsArray().Single(item => item!["name"]!.GetValue<string>() == name)!;
+        JsonNode.DeepEquals(Named("text"), JsonNode.Parse("""{ "name": "text", "supportsMultiple": false, "acceptsAnySetting": false, "settings": [] }""")).ShouldBeTrue(Named("text").ToJsonString());
+        Named("select")["supportsMultiple"]!.GetValue<bool>().ShouldBeTrue();
+        JsonNode.DeepEquals(Named("select")["settings"], JsonNode.Parse("""[ { "key": "options", "kind": "stringList", "required": true } ]""")).ShouldBeTrue(Named("select").ToJsonString());
+    }
+
+    [Fact]
     public async Task AQueryParameterTheRoutesDoNotTakeIsRefused()
     {
         (await SchemaFixture.GetAsync("schema?depth=2", fixture.Admin)).Status.ShouldBe(HttpStatusCode.BadRequest);
         (await SchemaFixture.GetAsync("schema/types/article?populate=author", fixture.Admin)).Status.ShouldBe(HttpStatusCode.BadRequest);
         (await SchemaFixture.GetAsync("schema/snapshot?format=yaml", fixture.Admin)).Status.ShouldBe(HttpStatusCode.BadRequest);
+        (await SchemaFixture.GetAsync("schema/field-types?page=2", fixture.Admin)).Status.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [FluentCMS.Schema.Collection("story", DisplayName = "News story", TitleField = nameof(Headline))]

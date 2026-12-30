@@ -66,7 +66,7 @@ public static class ContentMigrationGenerator
             return null;
         }
 
-        var report = SchemaSnapshotDiff.Report(before, SchemaSnapshot.Of(context.Schema).Json);
+        var report = SchemaSnapshotDiff.Report(before, TableTypes.SnapshotOf(context.Schema).Json);
         return new MigrationReview(report, ContentRenames.Of(context.Schema, report.Changes).InJson);
     }
 

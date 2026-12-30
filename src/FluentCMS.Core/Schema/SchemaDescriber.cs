@@ -27,6 +27,9 @@ internal static class SchemaDescriber
         {
             Name = type.Name,
             Kind = type.Kind,
+            Origin = type.Origin,
+            Storage = type.Storage,
+            Id = type.Id,
             Localized = type.Localized,
             Scope = isContentType ? type.Scope : null,
             UnpublishedReferences = isContentType ? type.UnpublishedReferences : null,
@@ -48,6 +51,7 @@ internal static class SchemaDescriber
     {
         Name = field.Name,
         Type = field.FieldType,
+        Id = field.Id,
         Multiple = field.Multiple,
         Localizable = field.Localizable,
         Indexed = field.Indexed,

@@ -15,6 +15,12 @@ public sealed class SchemaField
     /// <summary>The name of the field type, such as <c>text</c> or <c>richText</c>.</summary>
     public string FieldType { get; internal init; } = "";
 
+    /// <summary>The id of a field of a type defined at run time, which stays the same for good and which its values are stored under, or <see langword="null"/> for a field of the host.</summary>
+    public string? Id { get; internal init; }
+
+    /// <summary>Whether the field is retired: its values are kept, but only <see cref="SchemaType.RetiredFields"/> has it. Only a field of a type defined at run time can be.</summary>
+    public bool Retired { get; internal init; }
+
     /// <summary>Whether the field holds a list: a multi select, a to-many relation, several media or a repeatable component.</summary>
     public bool Multiple { get; internal init; }
 

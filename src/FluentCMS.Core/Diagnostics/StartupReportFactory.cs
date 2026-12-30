@@ -94,7 +94,7 @@ internal sealed class StartupReportFactory(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            return new SchemaStatus(SchemaSnapshot.Of(schemas.Current).Hash, null, null, null, Drifted: false, $"The schema history could not be read ({exception.GetType().Name}).");
+            return new SchemaStatus(TableTypes.SnapshotOf(schemas.Current).Hash, null, null, null, Drifted: false, $"The schema history could not be read ({exception.GetType().Name}).");
         }
     }
 

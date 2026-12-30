@@ -22,6 +22,10 @@ internal static class SchemaErrorCodes
     public const string NameTooLong = "FCMS1218";
     public const string FormerNameInUse = "FCMS1219";
     public const string InvalidTitleField = "FCMS1220";
+    public const string InvalidId = "FCMS1221";
+    public const string RetiredInUse = "FCMS1222";
+    public const string NameOfHostType = "FCMS1223";
+    public const string RuntimePartInHostType = "FCMS1224";
 
     // In the block of the plugin contributions, which brought it.
     public const string FieldReferenceMissing = "FCMS1520";
