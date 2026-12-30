@@ -26,8 +26,9 @@ internal static class RequestBody
             using var document = await JsonDocument.ParseAsync(request.Body, Options, request.HttpContext.RequestAborted);
             body = document.RootElement.Clone();
         }
-        catch (JsonException exception)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
+            // A name with half a surrogate pair is an InvalidOperationException, thrown as the names are compared.
             throw new BadHttpRequestException($"The body is not valid JSON: {exception.Message}", exception);
         }
 
