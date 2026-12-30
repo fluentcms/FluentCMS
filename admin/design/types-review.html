@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case studies, review of the changes · FluentCMS</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-bold" viewBox="0 0 24 24"><path d="M6 12h9a4 4 0 010 8H7a1 1 0 01-1-1V5a1 1 0 011-1h7a4 4 0 010 8" /></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol>
+<symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></symbol>
+<symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /><path d="m2 2 20 20" /></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-grip-vertical" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01" /><path d="M3 12h.01" /><path d="M3 19h.01" /><path d="M8 5h13" /><path d="M8 12h13" /><path d="M8 19h13" /></symbol>
+<symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></symbol>
+</svg>
+<!-- The frame is the same on every screen: the shell, the navigation, the
+     header and the dialogs after the main region. What is between
+     "frame: start" and "frame: end" is copied as it is. What changes with the
+     screen: the link that carries aria-current="page" (in a group, the group
+     is open), the trail of the breadcrumb, and the main region. What changes
+     with the user: the entries the access hides are absent. -->
+
+<!-- frame: start -->
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#main">Skip to main content</a>
+
+  <aside class="fl-app-shell__sidebar">
+    <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="nav-drawer" closedby="any" aria-labelledby="nav-drawer-title">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="nav-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body">
+    <nav class="fl-navigation" aria-label="Main">
+      <a class="fl-navigation__brand" href="dashboard.html"><svg class="fl-icon fl-icon--l fl-navigation__logo" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z"/><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z"/><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z"/></g></svg><span class="fl-navigation__name">FluentCMS</span></a>
+      <div class="fl-navigation__switcher">
+        <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="site-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+        <div class="fl-menu" id="site-menu" popover role="menu" aria-label="Site">
+          <div class="fl-menu__group" role="group" aria-label="Site">
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Journal<span class="fl-menu__description">3 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Docs<span class="fl-menu__description">2 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Careers<span class="fl-menu__description">1 locale</span></span></button>
+          </div>
+          <hr class="fl-menu__separator">
+          <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-menu__text">Sites and locales</span></a>
+        </div>
+      </div>
+      <div class="fl-navigation__body">
+        <ul class="fl-navigation__list">
+          <li><a class="fl-navigation__link" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-navigation__label">Home</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-navigation__label">Activity log</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-collections">Collections</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-collections">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Articles</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Authors</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Pages</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Events</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Tags</span><span class="fl-navigation__badge">Global<span class="fl-visually-hidden">, shared by all sites</span></span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Case studies</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Job openings</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Testimonials</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-singletons">Singletons</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-singletons">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Homepage</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Navigation</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Footer</span></a></li>
+        <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Promotion banner</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-media">Media</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-media">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-navigation__label">Image presets</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-manage">Manage</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-manage">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-navigation__label">Trash</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-navigation__label">Export and import</span></a></li>
+          <li>
+            <details class="fl-navigation__group" open>
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="types.html" aria-current="page"><span class="fl-navigation__label">Content types</span></a></li>
+                <li><a class="fl-navigation__link" href="records-users.html"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="roles-list.html"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="records-api-keys.html"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="members-list.html"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="plugins.html"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="records-jobs.html"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="diagnostics.html"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">AI usage</span></a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="settings.html"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="sites.html"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">All sites</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Webhooks</span></a></li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    </div>
+    </dialog>
+  </aside>
+
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open the navigation" aria-haspopup="dialog" command="show-modal" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__text">Administration</span></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><a class="fl-breadcrumb__link" href="types.html">Content types</a></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">Case studies</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button" type="button" command="show-modal" commandfor="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Go to a page"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg><span class="fl-app-shell__detail">Go to…</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
+        <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
+          <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span><span class="fl-badge fl-badge--square fl-menu__badge">EN</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Français</span><span class="fl-badge fl-badge--square fl-menu__badge">FR</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square fl-menu__badge">DE</span></button>
+        </div>
+      </div>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Administrator</small></span><span class="fl-visually-hidden">Elena Marsh, Administrator. Open the user menu</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
+        <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-menu__text">Account<span class="fl-menu__description">elena@northwind.example</span></span></a>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-label="Theme">
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true" data-mock-theme="auto"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">System theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="light"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Light theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="dark"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dark theme</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-labelledby="language-menu-label">
+          <div class="fl-menu__label" id="language-menu-label">Interface language</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <a class="fl-menu__item" role="menuitem" href="sign-in.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg><span class="fl-menu__text">Sign out</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fl-app-shell__main" id="main" tabindex="-1">
+<!-- frame: end -->
+
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="types.html" aria-label="Back to the content types"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Case studies</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--warning fl-badge--dot">4 changes not saved</span></span></div>
+    <ul class="fl-page-header__meta"><li>Collection</li><li><code dir="ltr">case-study</code></li><li>42 entries</li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--subtle" type="button" command="show-modal" commandfor="discard" aria-haspopup="dialog">Discard</button><a class="fl-app-shell__repeated fl-button fl-button--primary" href="types-review.html#plan" aria-keyshortcuts="Control+S">Review and save</a><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More actions for Case studies" popovertarget="h-type-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="h-type-menu" popover role="menu" aria-label="More actions for Case studies">
+  <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-menu__text">Open its entries</span></a>
+  <a class="fl-menu__item" role="menuitem" href="types.html#export"><svg class="fl-icon" aria-hidden="true"><use href="#i-download"/></svg><span class="fl-menu__text">Export…</span></a><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-type"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the type…</span></a>
+</div></div>
+</header>
+<nav class="fl-tabs" aria-label="Parts of the type"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="types-type.html#fields" aria-current="page">Fields<span class="fl-tabs__count">16</span></a><a class="fl-tabs__tab" href="types-type.html#settings">Settings</a><a class="fl-tabs__tab" href="types-retire.html">Retired fields<span class="fl-tabs__count">2</span></a></div></nav>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="changed" data-mock-label="Changed">
+<section class="fl-card" aria-labelledby="a-fields-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="a-fields-title">Fields</h2><div class="fl-card__actions"><div class="fl-segmented" role="radiogroup" aria-label="Show the fields as"><label class="fl-segmented__item"><input class="fl-segmented__control" type="radio" name="a-view" checked onchange="location.href='types-type.html'"><span class="fl-segmented__label">List</span></label><label class="fl-segmented__item"><input class="fl-segmented__control" type="radio" name="a-view" onchange="location.href='types-form.html'"><span class="fl-segmented__label">Form</span></label></div><button class="fl-button" type="button" command="show-modal" commandfor="add-field" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a field</button></div></header>
+  <div class="fl-card__body">
+<p class="fl-card__intro" id="a-order-help">The order here is the order in the entry form and in the API. Drag a field, or use its two buttons.</p>
+<div class="admin-parts">
+<section class="admin-part" aria-labelledby="a-t-top">
+<header class="admin-part__header"><h3 class="admin-part__title" id="a-t-top">Above the tabs</h3><div class="admin-part__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="add-field" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a field<span class="fl-visually-hidden"> to Above the tabs</span></button></div></header>
+<ol class="fl-sortable-list fl-sortable-list--wrap admin-field-rows" aria-label="Fields above the tabs, in order">
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Title" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true">Aa</span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-title">Title<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">title</code></span><span class="admin-field-row__type">Text</span><span class="admin-field-row__set">Required, per locale, searchable</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Title up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Title down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Title" popovertarget="a-m-title" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-title" popover role="menu" aria-label="Actions for Title">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-title"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Slug" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-link"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-slug">Slug<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">slug</code></span><span class="admin-field-row__type">Slug · Made from Title</span><span class="admin-field-row__set">Unique, per locale</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Slug up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Slug down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Slug" popovertarget="a-m-slug" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-slug" popover role="menu" aria-label="Actions for Slug">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-slug"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+</ol>
+</section>
+<section class="admin-part" aria-labelledby="a-t-content">
+<header class="admin-part__header"><h3 class="admin-part__title" id="a-t-content"><span class="admin-part__kind">Tab</span> Content</h3><div class="admin-part__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="add-field" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a field<span class="fl-visually-hidden"> to Content</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for the tab Content" popovertarget="a-t-content-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-t-content-menu" popover role="menu" aria-label="Actions for the tab Content">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="rename-tab" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Rename the tab…</span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg><span class="fl-menu__text">Move the tab earlier</span></button>
+  <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg><span class="fl-menu__text">Move the tab later</span></button><hr class="fl-menu__separator">
+  <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg><span class="fl-menu__text">Take the fields out of the tab</span></button>
+</div></div></header>
+<ol class="fl-sortable-list fl-sortable-list--wrap admin-field-rows" aria-label="Fields of the tab Content, in order">
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Client" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true">Aa</span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-client">Client<span class="fl-visually-hidden">, edit</span></a> <span class="fl-badge fl-badge--info">Changed</span></span><code dir="ltr">client</code></span><span class="admin-field-row__type">Text · Up to 120 characters</span><span class="admin-field-row__set">Required, searchable</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Client up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Client down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Client" popovertarget="a-m-client" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-client" popover role="menu" aria-label="Actions for Client">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-client"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Industry" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-list"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-industry">Industry<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">industry</code></span><span class="admin-field-row__type">Select · One of 6</span><span class="admin-field-row__set">Indexed</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Industry up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Industry down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Industry" popovertarget="a-m-industry" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-industry" popover role="menu" aria-label="Actions for Industry">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-industry"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Region" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-list"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-new">Region<span class="fl-visually-hidden">, edit</span></a> <span class="fl-badge fl-badge--success">New</span></span><code dir="ltr">region</code></span><span class="admin-field-row__type">Select · One of 4</span><span class="admin-field-row__set"></span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Region up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Region down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Region" popovertarget="a-m-region" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-region" popover role="menu" aria-label="Actions for Region">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-new"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Summary" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true">¶</span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-summary">Summary<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">summary</code></span><span class="admin-field-row__type">Long text · Up to 300 characters</span><span class="admin-field-row__set">Per locale, searchable</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Summary up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Summary down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Summary" popovertarget="a-m-summary" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-summary" popover role="menu" aria-label="Actions for Summary">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-summary"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Body" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-bold"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-body">Body<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">body</code></span><span class="admin-field-row__type">Rich text · 2 blocks allowed</span><span class="admin-field-row__set">Per locale, searchable</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Body up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Body down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Body" popovertarget="a-m-body" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-body" popover role="menu" aria-label="Actions for Body">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-body"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Sections" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-layers"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-sections">Sections<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">sections</code></span><span class="admin-field-row__type">Blocks · 4 blocks allowed</span><span class="admin-field-row__set">Per locale</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Sections up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Sections down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Sections" popovertarget="a-m-sections" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-sections" popover role="menu" aria-label="Actions for Sections">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-sections"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Metrics" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-box"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-metrics">Metrics<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">metrics</code></span><span class="admin-field-row__type">Component · Metric, several</span><span class="admin-field-row__set"></span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Metrics up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Metrics down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Metrics" popovertarget="a-m-metrics" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-metrics" popover role="menu" aria-label="Actions for Metrics">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-metrics"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+</ol>
+<section class="admin-part admin-part--group" aria-labelledby="a-g-links">
+<header class="admin-part__header"><h4 class="admin-part__title" id="a-g-links"><span class="admin-part__kind">Group</span> Links</h4><div class="admin-part__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="add-field" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a field<span class="fl-visually-hidden"> to Links</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for the group Links" popovertarget="a-g-links-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-g-links-menu" popover role="menu" aria-label="Actions for the group Links">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="rename-tab" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Rename the group…</span></button><hr class="fl-menu__separator">
+  <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg><span class="fl-menu__text">Take the fields out of the group</span></button>
+</div></div></header>
+<ol class="fl-sortable-list fl-sortable-list--wrap admin-field-rows" aria-label="Fields of the group Links, in order">
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Articles" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-articles">Articles<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">articles</code></span><span class="admin-field-row__type">Relation · Several Articles, in order</span><span class="admin-field-row__set"></span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Articles up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Articles down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Articles" popovertarget="a-m-articles" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-articles" popover role="menu" aria-label="Actions for Articles">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-articles"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+</ol>
+</section>
+</section>
+<section class="admin-part" aria-labelledby="a-t-details">
+<header class="admin-part__header"><h3 class="admin-part__title" id="a-t-details"><span class="admin-part__kind">Tab</span> Details</h3><div class="admin-part__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="add-field" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a field<span class="fl-visually-hidden"> to Details</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for the tab Details" popovertarget="a-t-details-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-t-details-menu" popover role="menu" aria-label="Actions for the tab Details">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="rename-tab" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Rename the tab…</span></button>
+  <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg><span class="fl-menu__text">Move the tab earlier</span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg><span class="fl-menu__text">Move the tab later</span></button><hr class="fl-menu__separator">
+  <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg><span class="fl-menu__text">Take the fields out of the tab</span></button>
+</div></div></header>
+<ol class="fl-sortable-list fl-sortable-list--wrap admin-field-rows" aria-label="Fields of the tab Details, in order">
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Cover" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-cover">Cover<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">cover</code></span><span class="admin-field-row__type">Media · One image</span><span class="admin-field-row__set"></span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Cover up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Cover down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Cover" popovertarget="a-m-cover" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-cover" popover role="menu" aria-label="Actions for Cover">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-cover"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Completed on" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-website">Completed on<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">completedOn</code></span><span class="admin-field-row__type">Date</span><span class="admin-field-row__set">Indexed</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Completed on up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Completed on down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Completed on" popovertarget="a-m-completedOn" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-completedOn" popover role="menu" aria-label="Actions for Completed on">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-website"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Confidential" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-confidential">Confidential<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">confidential</code></span><span class="admin-field-row__type">Boolean · starts as No</span><span class="admin-field-row__set"></span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Confidential up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Confidential down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Confidential" popovertarget="a-m-confidential" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-confidential" popover role="menu" aria-label="Actions for Confidential">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-confidential"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Website" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-external-link"/></svg></span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-website">Website<span class="fl-visually-hidden">, edit</span></a> <span class="fl-badge fl-badge--info">Renamed</span></span><code dir="ltr">clientWebsite</code></span><span class="admin-field-row__type">URL</span><span class="admin-field-row__set">Shown on a condition</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Website up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Website down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Website" popovertarget="a-m-clientWebsite" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-clientWebsite" popover role="menu" aria-label="Actions for Website">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-website"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+</ol>
+<section class="admin-part admin-part--group" aria-labelledby="a-g-seo">
+<header class="admin-part__header"><h4 class="admin-part__title" id="a-g-seo"><span class="admin-part__kind">Group</span> SEO</h4><div class="admin-part__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="add-field" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a field<span class="fl-visually-hidden"> to SEO</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for the group SEO" popovertarget="a-g-seo-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-g-seo-menu" popover role="menu" aria-label="Actions for the group SEO">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="rename-tab" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Rename the group…</span></button><hr class="fl-menu__separator">
+  <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg><span class="fl-menu__text">Take the fields out of the group</span></button>
+</div></div></header>
+<ol class="fl-sortable-list fl-sortable-list--wrap admin-field-rows" aria-label="Fields of the group SEO, in order">
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Meta title" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true">Aa</span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-title">Meta title<span class="fl-visually-hidden">, edit</span></a> <span class="fl-badge fl-badge--info">Changed</span></span><code dir="ltr">metaTitle</code></span><span class="admin-field-row__type">Text · Up to 60 characters</span><span class="admin-field-row__set">Per locale</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Meta title up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Meta title down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Meta title" popovertarget="a-m-metaTitle" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-metaTitle" popover role="menu" aria-label="Actions for Meta title">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-title"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+<li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Meta description" aria-describedby="a-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content"><div class="admin-field-row"><span class="admin-mark" aria-hidden="true">¶</span><span class="admin-field-row__name"><span><a class="fl-link fl-link--quiet" href="types-field.html#field-summary">Meta description<span class="fl-visually-hidden">, edit</span></a></span><code dir="ltr">metaDescription</code></span><span class="admin-field-row__type">Long text · Up to 160 characters</span><span class="admin-field-row__set">Per locale</span></div></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Meta description up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Meta description down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Meta description" popovertarget="a-m-metaDescription" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button><div class="fl-menu fl-menu--end" id="a-m-metaDescription" popover role="menu" aria-label="Actions for Meta description">
+  <a class="fl-menu__item" role="menuitem" href="types-field.html#field-summary"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Edit the field</span></a>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-to" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><span class="fl-menu__text">Move to…</span></button><hr class="fl-menu__separator">
+  <a class="fl-menu__item" role="menuitem" href="types-retire.html#retire-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Retire the field…</span></a>
+</div></span></li>
+</ol>
+</section>
+</section>
+</div>
+  </div>
+</section>
+</div>
+<div class="fl-app-shell__bar"><span>4 changes not saved</span><a class="fl-button fl-button--primary" href="types-review.html#plan">Review and save</a></div>
+
+<dialog class="fl-dialog fl-dialog--l" id="plan" aria-labelledby="plan-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="plan-title">Save 4 changes to Case studies?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="plan"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="plan-a">
+<h3 class="admin-plan-title" id="plan-a">What to know first</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Client is required</strong><p>18 of the 42 entries have no value. They stay as they are, published or not, and each needs a value the next time it is published.</p></div><a class="fl-link" href="types-field.html#field-required">Edit<span class="fl-visually-hidden"> Client</span></a></li>
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Website is renamed: <code dir="ltr">website</code> becomes <code dir="ltr">clientWebsite</code></strong><p>Clients of the API find the value under the new name as soon as you save. The entries are not rewritten.</p></div><a class="fl-link" href="types-field.html#field-rename">Edit<span class="fl-visually-hidden"> Website</span></a></li>
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Meta title holds at most 60 characters, before 70</strong><p>A longer title stays until its entry is saved, which then asks for a shorter one. How many there are is not counted.</p></div><a class="fl-link" href="types-field.html#field-title">Edit<span class="fl-visually-hidden"> Meta title</span></a></li>
+</ul>
+</section>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="plan-b">
+<h3 class="admin-plan-title" id="plan-b">Changes no entry</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><div><strong>Region is a new field</strong><p>Select, in the tab Content, after Industry. It is empty in the 42 entries, and its name is <code dir="ltr">region</code>.</p></div><a class="fl-link" href="types-field.html#field-new">Edit<span class="fl-visually-hidden"> Region</span></a></li>
+</ul>
+</section>
+<p class="fl-help">The change is in force in every site as soon as it is saved, in the forms and in the API, without a restart.</p>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="plan">Keep editing</button>
+    <a class="fl-button fl-button--primary" href="types-type.html#saved">Save 4 changes</a>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="plan-free" aria-labelledby="plan-free-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="plan-free-title">Save 3 changes to Case studies?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="plan-free"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="free-a">
+<h3 class="admin-plan-title" id="free-a">Changes no entry</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><div><strong>Client has a new help text</strong><p>“The company the work was done for.”</p></div><span></span></li>
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg><div><strong>Cover moves to the tab Content</strong><p>It comes after Industry.</p></div><span></span></li>
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-zap"/></svg><div><strong>Completed on gets fast filters and sorting</strong><p>A job reads the 42 entries to build the index. Until it ends, filters and sorting work as they do now.</p></div><span></span></li>
+</ul>
+</section>
+<p class="fl-help">The change is in force in every site as soon as it is saved, in the forms and in the API, without a restart.</p>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="plan-free">Keep editing</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="plan-free">Save 3 changes</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="plan-refused" aria-labelledby="plan-refused-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="plan-refused-title">This change cannot be saved yet</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="plan-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">One of the 4 changes is refused</p><p class="fl-alert__text">Nothing is saved until it is put right.</p></div></div>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="ref-a">
+<h3 class="admin-plan-title" id="ref-a">Refused</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon admin-plan__icon--danger" aria-hidden="true"><use href="#i-circle-alert"/></svg><div><strong>Client cannot be unique</strong><p>9 published entries share 3 values. Give each entry its own value first, or turn Unique off again.</p></div><a class="fl-link" href="types-field.html#field-unique">Edit<span class="fl-visually-hidden"> Client</span></a></li>
+</ul>
+</section>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="ref-b">
+<h3 class="admin-plan-title" id="ref-b">What to know first</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Website is renamed: <code dir="ltr">website</code> becomes <code dir="ltr">clientWebsite</code></strong><p>Clients of the API find the value under the new name as soon as you save. The entries are not rewritten.</p></div><a class="fl-link" href="types-field.html#field-rename">Edit<span class="fl-visually-hidden"> Website</span></a></li>
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Meta title holds at most 60 characters, before 70</strong><p>A longer title stays until its entry is saved, which then asks for a shorter one. How many there are is not counted.</p></div><a class="fl-link" href="types-field.html#field-title">Edit<span class="fl-visually-hidden"> Meta title</span></a></li>
+</ul>
+</section>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="ref-c">
+<h3 class="admin-plan-title" id="ref-c">Changes no entry</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><div><strong>Region is a new field</strong><p>Select, in the tab Content, after Industry. It is empty in the 42 entries, and its name is <code dir="ltr">region</code>.</p></div><a class="fl-link" href="types-field.html#field-new">Edit<span class="fl-visually-hidden"> Region</span></a></li>
+</ul>
+</section>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="plan-refused">Keep editing</button>
+    <button class="fl-button" type="button" disabled>Save 4 changes</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="plan-loading" aria-labelledby="plan-loading-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="plan-loading-title">Save 4 changes to Case studies?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="plan-loading"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4" aria-busy="true">
+<p class="admin-text" role="status">Counting the entries the changes touch…</p>
+<span class="fl-skeleton fl-skeleton--short"></span>
+<span class="fl-skeleton"></span>
+<span class="fl-skeleton"></span>
+<span class="fl-skeleton fl-skeleton--short"></span>
+<span class="fl-skeleton"></span>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="plan-loading">Keep editing</button>
+    <button class="fl-button fl-button--primary" type="button" disabled>Save 4 changes</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="plan-saving" aria-labelledby="plan-saving-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="plan-saving-title">Save 4 changes to Case studies?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="plan-saving"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="sav-a">
+<h3 class="admin-plan-title" id="sav-a">What to know first</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Client is required</strong><p>18 of the 42 entries have no value. They stay as they are, published or not, and each needs a value the next time it is published.</p></div><a class="fl-link" href="types-field.html#field-required">Edit<span class="fl-visually-hidden"> Client</span></a></li>
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Website is renamed: <code dir="ltr">website</code> becomes <code dir="ltr">clientWebsite</code></strong><p>Clients of the API find the value under the new name as soon as you save. The entries are not rewritten.</p></div><a class="fl-link" href="types-field.html#field-rename">Edit<span class="fl-visually-hidden"> Website</span></a></li>
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Meta title holds at most 60 characters, before 70</strong><p>A longer title stays until its entry is saved, which then asks for a shorter one. How many there are is not counted.</p></div><a class="fl-link" href="types-field.html#field-title">Edit<span class="fl-visually-hidden"> Meta title</span></a></li>
+</ul>
+</section>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="sav-b">
+<h3 class="admin-plan-title" id="sav-b">Changes no entry</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><div><strong>Region is a new field</strong><p>Select, in the tab Content, after Industry. It is empty in the 42 entries, and its name is <code dir="ltr">region</code>.</p></div><a class="fl-link" href="types-field.html#field-new">Edit<span class="fl-visually-hidden"> Region</span></a></li>
+</ul>
+</section>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" disabled>Keep editing</button>
+    <button class="fl-button fl-button--primary" type="button" aria-busy="true" aria-disabled="true"><svg class="fl-icon fl-icon--spin fl-button__spinner" aria-hidden="true"><use href="#i-loader-circle"/></svg>Save 4 changes</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="plan-failed" aria-labelledby="plan-failed-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="plan-failed-title">Save 4 changes to Case studies?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="plan-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The changes were not saved</p><p class="fl-alert__text">The server did not answer. The type is as it was, and your 4 changes are still here.</p></div></div>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="fai-a">
+<h3 class="admin-plan-title" id="fai-a">What to know first</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Client is required</strong><p>18 of the 42 entries have no value. They stay as they are, published or not, and each needs a value the next time it is published.</p></div><a class="fl-link" href="types-field.html#field-required">Edit<span class="fl-visually-hidden"> Client</span></a></li>
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Website is renamed: <code dir="ltr">website</code> becomes <code dir="ltr">clientWebsite</code></strong><p>Clients of the API find the value under the new name as soon as you save. The entries are not rewritten.</p></div><a class="fl-link" href="types-field.html#field-rename">Edit<span class="fl-visually-hidden"> Website</span></a></li>
+<li><svg class="fl-icon admin-plan__icon--warning" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><strong>Meta title holds at most 60 characters, before 70</strong><p>A longer title stays until its entry is saved, which then asks for a shorter one. How many there are is not counted.</p></div><a class="fl-link" href="types-field.html#field-title">Edit<span class="fl-visually-hidden"> Meta title</span></a></li>
+</ul>
+</section>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="fai-b">
+<h3 class="admin-plan-title" id="fai-b">Changes no entry</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><div><strong>Region is a new field</strong><p>Select, in the tab Content, after Industry. It is empty in the 42 entries, and its name is <code dir="ltr">region</code>.</p></div><a class="fl-link" href="types-field.html#field-new">Edit<span class="fl-visually-hidden"> Region</span></a></li>
+</ul>
+</section>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="plan-failed">Keep editing</button>
+    <button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="conflict" aria-labelledby="conflict-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="conflict-title">Marco Rossi changed Case studies meanwhile</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="conflict"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<p class="admin-text">The change was saved at 08:52, after you opened the type.</p>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="con-a">
+<h3 class="admin-plan-title" id="con-a">What Marco Rossi saved</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><div><strong>Partner is a new field</strong><p>Relation to Partners, in the tab Details.</p></div><span></span></li>
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><div><strong>Summary has a new help text</strong><p>“Two or three sentences for lists.”</p></div><span></span></li>
+</ul>
+</section>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="con-b">
+<h3 class="admin-plan-title" id="con-b">What you have not saved</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><div><strong>Client, Website and Meta title</strong><p>Marco Rossi changed none of them.</p></div><span></span></li>
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><div><strong>Region is a new field</strong></div><span></span></li>
+</ul>
+</section>
+<p class="fl-help">Both fit together. You see the plan once more before anything is saved.</p>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button fl-button--subtle fl-button--danger" type="button" command="close" commandfor="conflict">Discard my changes</button>
+    <a class="fl-button fl-button--primary" href="types-review.html#plan">Add my changes to the new version</a>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="conflict-same" aria-labelledby="conflict-same-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="conflict-same-title">Marco Rossi changed Case studies meanwhile</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="conflict-same"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<p class="admin-text">The change was saved at 08:52, after you opened the type. You both changed Client, so choose which one stays. The rest of your changes fits.</p>
+<div class="fl-field" role="radiogroup" aria-labelledby="keep-client-label">
+  <div class="fl-field__label" id="keep-client-label">Client</div>
+  <div class="fl-radio-group"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="keep-client" id="keep-client-1" aria-describedby="keep-client-1-d" checked><label class="fl-radio-group__label" for="keep-client-1">Yours</label><p class="fl-radio-group__description" id="keep-client-1-d">Required, at most 120 characters.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="keep-client" id="keep-client-2" aria-describedby="keep-client-2-d"><label class="fl-radio-group__label" for="keep-client-2">The one Marco Rossi saved</label><p class="fl-radio-group__description" id="keep-client-2-d">Not required, at most 200 characters, with the help “The legal name of the client”.</p></div></div>
+</div>
+<section class="fl-stack fl-stack--gap-1" aria-labelledby="same-a">
+<h3 class="admin-plan-title" id="same-a">Fits as it is</h3>
+<ul class="admin-plan">
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><div><strong>Website and Meta title</strong></div><span></span></li>
+<li><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><div><strong>Region is a new field</strong></div><span></span></li>
+</ul>
+</section>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button fl-button--subtle fl-button--danger" type="button" command="close" commandfor="conflict-same">Discard my changes</button>
+    <a class="fl-button fl-button--primary" href="types-review.html#plan">Add my changes to the new version</a>
+  </footer>
+</dialog>
+<dialog class="fl-dialog" id="conflict-retired" role="alertdialog" aria-labelledby="conflict-retired-title" aria-describedby="conflict-retired-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="conflict-retired-title">Marco Rossi retired Case studies meanwhile</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="conflict-retired"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<p class="admin-text" id="conflict-retired-text">A retired type cannot be changed. Your 4 changes stay on this page as long as it is open: restore the type to save them, or let them go.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button fl-button--subtle fl-button--danger" type="button" command="close" commandfor="conflict-retired">Discard my changes</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="conflict-retired"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Restore the type</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--l" id="add-field" aria-labelledby="add-field-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="add-field-title">Add a field</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="add-field"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<span class="fl-input fl-search-field"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="#i-search"/></svg><input class="fl-input__control fl-search-field__control" type="search" placeholder="Search the field types" aria-label="Search the field types" value="" autofocus></span>
+<section class="fl-stack fl-stack--gap-2" aria-labelledby="add-field-g0">
+<h3 class="admin-plan-title" id="add-field-g0">Text</h3>
+<ul class="admin-palette"><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true">Aa</span><span><strong>Text</strong><small>One line: a title, a name, a label.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true">¶</span><span><strong>Long text</strong><small>Several lines without formatting.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-bold"/></svg></span><span><strong>Rich text</strong><small>Headings, links, lists, images and blocks in the text.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-link"/></svg></span><span><strong>Slug</strong><small>The part of an address, made from another field.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-mail"/></svg></span><span><strong>Email</strong><small>An email address.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-external-link"/></svg></span><span><strong>URL</strong><small>A full address, http or https.</small></span></button></li></ul>
+</section>
+<section class="fl-stack fl-stack--gap-2" aria-labelledby="add-field-g1">
+<h3 class="admin-plan-title" id="add-field-g1">Numbers, dates and choices</h3>
+<ul class="admin-palette"><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true">12</span><span><strong>Integer</strong><small>A whole number.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true">1.5</span><span><strong>Decimal</strong><small>A number with digits after the point, such as a price.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg></span><span><strong>Boolean</strong><small>Yes or no.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><span><strong>Date</strong><small>A day, without a time.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span><strong>Date and time</strong><small>A moment, kept in UTC.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-list"/></svg></span><span><strong>Select</strong><small>One or several of a list you write.</small></span></button></li></ul>
+</section>
+<section class="fl-stack fl-stack--gap-2" aria-labelledby="add-field-g2">
+<h3 class="admin-plan-title" id="add-field-g2">Other content</h3>
+<ul class="admin-palette"><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><span><strong>Relation</strong><small>A link to entries of another type.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg></span><span><strong>Media</strong><small>Images and files of the media library.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-box"/></svg></span><span><strong>Component</strong><small>A set of fields made once and used in several types.</small></span></button></li><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-layers"/></svg></span><span><strong>Blocks</strong><small>Sections an editor adds and puts in order.</small></span></button></li></ul>
+</section>
+<section class="fl-stack fl-stack--gap-2" aria-labelledby="add-field-g3">
+<h3 class="admin-plan-title" id="add-field-g3">For programs</h3>
+<ul class="admin-palette"><li><button type="button" onclick="location.href='types-field.html#field-new'"><span class="admin-mark" aria-hidden="true">{ }</span><span><strong>JSON</strong><small>Data for a program. Editors see it as code.</small></span></button></li></ul>
+</section>
+<section class="fl-stack fl-stack--gap-2" aria-labelledby="add-field-g4">
+<h3 class="admin-plan-title" id="add-field-g4">Added by a plugin</h3>
+<ul class="admin-palette"><li><button type="button" onclick="location.href='types-field.html#field-plugin'"><span class="admin-mark" aria-hidden="true">ge</span><span><strong>geoPoint</strong><small>Added by the plugin acme-maps.</small></span></button></li></ul>
+</section>
+
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <div class="fl-cluster fl-cluster--gap-2"><button class="fl-button" type="button" command="close" commandfor="add-field">Cancel</button></div>
+  </footer>
+</dialog>
+<dialog class="fl-dialog" id="move-to" aria-labelledby="move-to-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="move-to-title">Move Client</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="move-to"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="move-tab">Tab</label>
+  <span class="fl-select"><select class="fl-select__control" id="move-tab"><option>Above the tabs</option><option>Content</option><option selected>Details</option><option>A new tab…</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="move-group">Group</label>
+  <span class="fl-select"><select class="fl-select__control" id="move-group" aria-describedby="move-group-help"><option selected>No group</option><option>SEO</option><option>A new group…</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="move-group-help">A group belongs to its tab. A tab or a group is there as long as a field is in it.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="move-after">Place</label>
+  <span class="fl-select"><select class="fl-select__control" id="move-after"><option>First</option><option>After Cover</option><option>After Completed on</option><option>After Confidential</option><option selected>After Website</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="move-to">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="move-to">Move</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog" id="move-new-tab" aria-labelledby="move-new-tab-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="move-new-tab-title">Move Client</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="move-new-tab"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="mn-tab">Tab</label>
+  <span class="fl-select"><select class="fl-select__control" id="mn-tab"><option>Above the tabs</option><option>Content</option><option>Details</option><option selected>A new tab…</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="mn-name">Name of the new tab <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="mn-name" value="Customer" autocomplete="off" aria-describedby="mn-name-help" required autofocus></span>
+  <p class="fl-field__help" id="mn-name-help">It comes after the last tab.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="mn-group">Group</label>
+  <span class="fl-select"><select class="fl-select__control" id="mn-group"><option selected>No group</option><option>A new group…</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="move-new-tab">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="move-new-tab">Move</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="rename-tab" aria-labelledby="rename-tab-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="rename-tab-title">Rename the tab Details</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="rename-tab"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="rename-tab-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="rename-tab-name" value="Details" autocomplete="off" aria-describedby="rename-tab-name-help" required autofocus></span>
+  <p class="fl-field__help" id="rename-tab-name-help">Its 6 fields stay in it. Editors see the new name after you save.</p>
+</div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="rename-tab">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="rename-tab">Rename</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="discard" role="alertdialog" aria-labelledby="discard-title" aria-describedby="discard-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="discard-title">Discard 4 changes?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="discard"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<p id="discard-text">The type stays as it was last saved. The new field Region is lost.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="discard" autofocus>Keep editing</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="discard">Discard</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="leave" role="alertdialog" aria-labelledby="leave-title" aria-describedby="leave-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="leave-title">Leave without saving?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="leave"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+<p id="leave-text">Case studies has 4 changes that are not saved. They are lost when you leave.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="leave" autofocus>Stay</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="leave">Leave</button>
+  </footer>
+</dialog>
+
+<!-- frame: start -->
+  </main>
+
+  <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
+    <div class="fl-command-palette__search">
+      <svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="fl-command-palette__input" type="text" role="combobox" aria-label="Go to a page" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="palette-o1" placeholder="Go to a page or start an entry" autocomplete="off" spellcheck="false">
+      <kbd class="fl-kbd">Esc</kbd>
+    </div>
+    <div class="fl-command-palette__list" role="listbox" id="palette-list" aria-label="Results">
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g1">
+        <div class="fl-command-palette__label" id="palette-g1">Go to</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o1" aria-selected="true" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-command-palette__text">Home</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o2" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-command-palette__text">Activity log</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o3" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Articles<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o4" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Authors<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o5" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Pages<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o6" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Events<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o7" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Tags<span class="fl-command-palette__meta">Collection · Global</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o8" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Homepage<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o9" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Navigation<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o10" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Footer<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o11" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-command-palette__text">Media</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o12" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-command-palette__text">Image presets<span class="fl-command-palette__meta">Media</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o13" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-command-palette__text">Trash</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o14" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-command-palette__text">Export and import</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o15" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Users<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o16" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Roles<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o17" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">API keys<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o18" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Members<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o19" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Plugins<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o20" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Jobs<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o21" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Diagnostics<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o22" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP clients<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o23" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP instructions<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o24" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP prompts<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o25" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">AI usage<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o26" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Site settings<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o27" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Sites and locales<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o28" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">All sites<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o29" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Webhooks<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o30" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-command-palette__text">Account</span></a>
+      </div>
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g2">
+        <div class="fl-command-palette__label" id="palette-g2">New entry</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o31" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Articles</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o32" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Authors</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o33" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Pages</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o34" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Events</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o35" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Tags</span></a>
+      </div>
+    </div>
+    <p class="fl-command-palette__empty" role="status" hidden><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg><strong>Nothing matches</strong><span>Try the name of a content type or of a page.</span></p>
+    <footer class="fl-command-palette__footer">
+      <span><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd> to move</span>
+      <span><kbd class="fl-kbd">Enter</kbd> to open</span>
+      <span><kbd class="fl-kbd">Esc</kbd> to close</span>
+    </footer>
+  </dialog>
+</div>
+<!-- frame: end -->
+</body>
+</html>

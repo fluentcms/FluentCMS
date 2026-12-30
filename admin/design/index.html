@@ -14,7 +14,7 @@
 <main class="mock-page">
   <header>
     <h1>FluentCMS admin: mockups of slices S1 to S5</h1>
-    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites, the account, administration and media of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 1.0.0 before any of it is coded. The screens of slice S4 (settings, sites, account, administration, media) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2. The last groups are the admin half of the workflows plugin (issue #4219), drawn on 22 December 2026 and not approved yet.</p>
+    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites, the account, administration and media of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 1.0.0 before any of it is coded. The screens of slice S4 (settings, sites, account, administration, media) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2. The last groups are the admin half of the workflows plugin (issue #4219), drawn on 22 December 2026, and the content type builder (issue #4313), drawn on 30 December 2026, neither approved yet; what was decided for the builder is in <a class="fl-link" href="types-decisions.md">types-decisions.md</a>.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
@@ -881,6 +881,164 @@
     </div>
   </section>
   <!-- /the workflows half -->
+  <!-- the content types half -->
+  <section class="fl-card" aria-labelledby="group-types-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-types-1">Content types: the list of types, and a new type</h2></header>
+    <div class="fl-card__body">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="types.html">types.html</a><span><code>types</code></span><span>Every type of the instance, those made here and those of the host’s code: its name, kind, where it is defined, its fields, and how many entries or types use it. The menu of a type made here opens it, opens its entries, or retires it.</span></li>
+        <li><a class="fl-link" href="types.html#components">types.html#components</a><span><code>types</code></span><span>One kind of type: the components, with the types that hold them.</span></li>
+        <li><a class="fl-link" href="types.html#here">types.html#here</a><span><code>types</code></span><span>Only the types made here.</span></li>
+        <li><a class="fl-link" href="types.html#retired">types.html#retired</a><span><code>types</code></span><span>The retired types, with what each keeps, Restore and “Delete for good…”.</span></li>
+        <li><a class="fl-link" href="types.html#export">types.html#export</a><span><code>types</code></span><span>The export: what the file holds and what it does not.</span></li>
+        <li><a class="fl-link" href="types.html#delete-type">types.html#delete-type</a><span><code>types</code></span><span>Deleting a retired type for good: the counts, and the name to type.</span></li>
+        <li><a class="fl-link" href="types.html#delete-type-ready">types.html#delete-type-ready</a><span><code>types</code></span><span>The same with the name typed.</span></li>
+        <li><a class="fl-link" href="types.html#delete-component">types.html#delete-component</a><span><code>types</code></span><span>Deleting a component nothing holds: no name to type.</span></li>
+        <li><a class="fl-link" href="types-new.html">types-new.html</a><span><code>types/new</code></span><span>A new type: its kind, its names, its locales and who shares its entries, beside what can change later.</span></li>
+        <li><a class="fl-link" href="types-new.html#filled">types-new.html#filled</a><span><code>types/new</code></span><span>Filled in.</span></li>
+        <li><a class="fl-link" href="types-new.html#singleton">types-new.html#singleton</a><span><code>types/new</code></span><span>A singleton.</span></li>
+        <li><a class="fl-link" href="types-new.html#component">types-new.html#component</a><span><code>types/new</code></span><span>A component, which has neither a display name nor entries.</span></li>
+        <li><a class="fl-link" href="types-new.html#taken">types-new.html#taken</a><span><code>types/new</code></span><span>The name belongs to a type of the host’s code.</span></li>
+        <li><a class="fl-link" href="types-new.html#invalid">types-new.html#invalid</a><span><code>types/new</code></span><span>A display name missing and a name that is not valid.</span></li>
+        <li><a class="fl-link" href="types-new.html#leave-dialog">types-new.html#leave-dialog</a><span><code>types/new</code></span><span>Leaving a type that is not created.</span></li>
+        <li><a class="fl-link" href="types-type.html#new">types-type.html#new</a><span><code>types/{name}</code></span><span>The next step: the type without fields, not created yet.</span></li>
+        <li><a class="fl-link" href="types-create.html">types-create.html</a><span><code>types/{name}</code></span><span>The new type with its first fields.</span></li>
+        <li><a class="fl-link" href="types-create.html#plan-new">types-create.html#plan-new</a><span><code>types/{name}</code></span><span>Creating it: what is made, and what its first entry fixes.</span></li>
+        <li><a class="fl-link" href="types-type.html#created">types-type.html#created</a><span><code>types/{name}</code></span><span>Created: the toast leads to the roles.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-types-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-types-2">Content types: the fields of a type</h2></header>
+    <div class="fl-card__body">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="types-type.html">types-type.html</a><span><code>types/{name}</code></span><span>The fields in the order and the parts of the entry form: above the tabs, then each tab with its groups.</span></li>
+        <li><a class="fl-link" href="types-type.html#changed">types-type.html#changed</a><span><code>types/{name}</code></span><span>Four changes, none saved: a badge on each changed field, and “Review and save”.</span></li>
+        <li><a class="fl-link" href="types-type.html#lifted">types-type.html#lifted</a><span><code>types/{name}</code></span><span>A field lifted with the keyboard.</span></li>
+        <li><a class="fl-link" href="types-type.html#problems">types-type.html#problems</a><span><code>types/{name}</code></span><span>Two fields that are not complete, each a link to its form.</span></li>
+        <li><a class="fl-link" href="types-type.html#settings">types-type.html#settings</a><span><code>types/{name}</code></span><span>The settings of the type, with what is fixed since the first entry.</span></li>
+        <li><a class="fl-link" href="types-type.html#add-field">types-type.html#add-field</a><span><code>types/{name}</code></span><span>The palette of field types, a plugin’s type among them.</span></li>
+        <li><a class="fl-link" href="types-type.html#add-field-search">types-type.html#add-field-search</a><span><code>types/{name}</code></span><span>The palette searched.</span></li>
+        <li><a class="fl-link" href="types-type.html#add-field-none">types-type.html#add-field-none</a><span><code>types/{name}</code></span><span>The palette when nothing matches.</span></li>
+        <li><a class="fl-link" href="types-type.html#a-m-client">types-type.html#a-m-client</a><span><code>types/{name}</code></span><span>The menu of a field.</span></li>
+        <li><a class="fl-link" href="types-type.html#move-to">types-type.html#move-to</a><span><code>types/{name}</code></span><span>Moving a field to another tab or group.</span></li>
+        <li><a class="fl-link" href="types-type.html#move-new-tab">types-type.html#move-new-tab</a><span><code>types/{name}</code></span><span>Moving it to a tab that is made with it.</span></li>
+        <li><a class="fl-link" href="types-type.html#a-t-details-menu">types-type.html#a-t-details-menu</a><span><code>types/{name}</code></span><span>The menu of a tab.</span></li>
+        <li><a class="fl-link" href="types-type.html#rename-tab">types-type.html#rename-tab</a><span><code>types/{name}</code></span><span>Renaming a tab.</span></li>
+        <li><a class="fl-link" href="types-type.html#discard">types-type.html#discard</a><span><code>types/{name}</code></span><span>Discarding the changes.</span></li>
+        <li><a class="fl-link" href="types-type.html#leave">types-type.html#leave</a><span><code>types/{name}</code></span><span>Leaving with changes that are not saved.</span></li>
+        <li><a class="fl-link" href="types-form.html">types-form.html</a><span><code>types/{name}</code></span><span>The same fields as the form an editor meets, each at its width.</span></li>
+        <li><a class="fl-link" href="types-form.html#d-box-industry">types-form.html#d-box-industry</a><span><code>types/{name}</code></span><span>The width and the place of one field.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-types-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-types-3">Content types: the form of a field</h2></header>
+    <div class="fl-card__body">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="types-field.html#field-client">types-field.html#field-client</a><span><code>types/{name}</code></span><span>A text, General: label, name, help, and what is fixed.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-required">types-field.html#field-required</a><span><code>types/{name}</code></span><span>Rules: Required turned on, with how many entries have no value.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-unique">types-field.html#field-unique</a><span><code>types/{name}</code></span><span>Unique turned on and refused, with the count.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-limit">types-field.html#field-limit</a><span><code>types/{name}</code></span><span>The limit of indexed fields reached.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-rename">types-field.html#field-rename</a><span><code>types/{name}</code></span><span>A new name for a field, and what clients see.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-layout">types-field.html#field-layout</a><span><code>types/{name}</code></span><span>Form: tab, group, width, placeholder and conditions.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-problems">types-field.html#field-problems</a><span><code>types/{name}</code></span><span>Lengths that contradict each other and a pattern that does not compile.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-title">types-field.html#field-title</a><span><code>types/{name}</code></span><span>The field that names an entry.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-slug">types-field.html#field-slug</a><span><code>types/{name}</code></span><span>A slug and the field it is made from.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-summary">types-field.html#field-summary</a><span><code>types/{name}</code></span><span>A long text.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-body">types-field.html#field-body</a><span><code>types/{name}</code></span><span>A rich text and the blocks it takes.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-industry">types-field.html#field-industry</a><span><code>types/{name}</code></span><span>A select and its options, in order.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-sections">types-field.html#field-sections</a><span><code>types/{name}</code></span><span>A blocks field and its blocks.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-metrics">types-field.html#field-metrics</a><span><code>types/{name}</code></span><span>A component field.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-articles">types-field.html#field-articles</a><span><code>types/{name}</code></span><span>A relation: the target here, order and the other side under Rules.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-cover">types-field.html#field-cover</a><span><code>types/{name}</code></span><span>A media field and the files it takes.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-confidential">types-field.html#field-confidential</a><span><code>types/{name}</code></span><span>A boolean.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-website">types-field.html#field-website</a><span><code>types/{name}</code></span><span>Two conditions: when the field shows, and when it needs a value.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-condition-code">types-field.html#field-condition-code</a><span><code>types/{name}</code></span><span>A condition the form cannot edit, in words.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-new">types-field.html#field-new</a><span><code>types/{name}</code></span><span>A new field, a decimal: nothing is fixed yet.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-new-problems">types-field.html#field-new-problems</a><span><code>types/{name}</code></span><span>A new select with a reserved name, no label and no option.</span></li>
+        <li><a class="fl-link" href="types-field.html#field-plugin">types-field.html#field-plugin</a><span><code>types/{name}</code></span><span>A field type of a plugin, drawn from the descriptors of its settings alone.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-types-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-types-4">Content types: saving: the plan, a refusal and a conflict</h2></header>
+    <div class="fl-card__body">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="types-review.html#plan">types-review.html#plan</a><span><code>types/{name}</code></span><span>What the changes do, before they are saved: what to know first with its counts, then what changes no entry.</span></li>
+        <li><a class="fl-link" href="types-review.html#plan-free">types-review.html#plan-free</a><span><code>types/{name}</code></span><span>Changes that touch no entry, and an index that a job builds.</span></li>
+        <li><a class="fl-link" href="types-review.html#plan-loading">types-review.html#plan-loading</a><span><code>types/{name}</code></span><span>The plan while it is counted.</span></li>
+        <li><a class="fl-link" href="types-review.html#plan-refused">types-review.html#plan-refused</a><span><code>types/{name}</code></span><span>One change refused, with why and the way to it.</span></li>
+        <li><a class="fl-link" href="types-review.html#plan-saving">types-review.html#plan-saving</a><span><code>types/{name}</code></span><span>Saving.</span></li>
+        <li><a class="fl-link" href="types-review.html#plan-failed">types-review.html#plan-failed</a><span><code>types/{name}</code></span><span>The save failed; the changes are still there.</span></li>
+        <li><a class="fl-link" href="types-type.html#saved">types-type.html#saved</a><span><code>types/{name}</code></span><span>Saved.</span></li>
+        <li><a class="fl-link" href="types-review.html#conflict">types-review.html#conflict</a><span><code>types/{name}</code></span><span>Somebody else saved the type meanwhile, and both fit together.</span></li>
+        <li><a class="fl-link" href="types-review.html#conflict-same">types-review.html#conflict-same</a><span><code>types/{name}</code></span><span>Both changed the same field.</span></li>
+        <li><a class="fl-link" href="types-review.html#conflict-retired">types-review.html#conflict-retired</a><span><code>types/{name}</code></span><span>Somebody else retired the type meanwhile.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-types-5">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-types-5">Content types: retiring, restoring and deleting for good</h2></header>
+    <div class="fl-card__body">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="types-retire.html">types-retire.html</a><span><code>types/{name}</code></span><span>The retired fields of a type, with how many entries hold a value.</span></li>
+        <li><a class="fl-link" href="types-retire.html#none">types-retire.html#none</a><span><code>types/{name}</code></span><span>No field is retired.</span></li>
+        <li><a class="fl-link" href="types-retire.html#retire-field">types-retire.html#retire-field</a><span><code>types/{name}</code></span><span>Retiring a field.</span></li>
+        <li><a class="fl-link" href="types-retire.html#retire-field-used">types-retire.html#retire-field-used</a><span><code>types/{name}</code></span><span>A field that others need cannot be retired.</span></li>
+        <li><a class="fl-link" href="types-retire.html#retired-field">types-retire.html#retired-field</a><span><code>types/{name}</code></span><span>Retired, with Undo.</span></li>
+        <li><a class="fl-link" href="types-retire.html#restored-field">types-retire.html#restored-field</a><span><code>types/{name}</code></span><span>Restored.</span></li>
+        <li><a class="fl-link" href="types-retire.html#restore-refused">types-retire.html#restore-refused</a><span><code>types/{name}</code></span><span>Its name was taken meanwhile.</span></li>
+        <li><a class="fl-link" href="types-retire.html#delete-field">types-retire.html#delete-field</a><span><code>types/{name}</code></span><span>Deleting a retired field for good, with the count.</span></li>
+        <li><a class="fl-link" href="types-retire.html#delete-field-empty">types-retire.html#delete-field-empty</a><span><code>types/{name}</code></span><span>The same for a field no entry holds a value of.</span></li>
+        <li><a class="fl-link" href="types-retire.html#deleting">types-retire.html#deleting</a><span><code>types/{name}</code></span><span>The job that removes the values.</span></li>
+        <li><a class="fl-link" href="types-retire.html#retire-type">types-retire.html#retire-type</a><span><code>types/{name}</code></span><span>Retiring a type, with what readers lose at once.</span></li>
+        <li><a class="fl-link" href="types-retire.html#retire-type-refused">types-retire.html#retire-type-refused</a><span><code>types/{name}</code></span><span>A type of the host’s code refers to the type.</span></li>
+        <li><a class="fl-link" href="types-retire.html#retire-component-used">types-retire.html#retire-component-used</a><span><code>types/{name}</code></span><span>A component another type holds.</span></li>
+        <li><a class="fl-link" href="types-retired.html">types-retired.html</a><span><code>types/{name}</code></span><span>A retired type: its fields to look at, Restore and “Delete for good…”.</span></li>
+        <li><a class="fl-link" href="types-retired.html#type-deleting">types-retired.html#type-deleting</a><span><code>types/{name}</code></span><span>A type while its entries are deleted.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-types-6">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-types-6">Content types: import</h2></header>
+    <div class="fl-card__body">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="types-import.html">types-import.html</a><span><code>types/import</code></span><span>Choosing the file.</span></li>
+        <li><a class="fl-link" href="types-import.html#reading">types-import.html#reading</a><span><code>types/import</code></span><span>The file is compared.</span></li>
+        <li><a class="fl-link" href="types-import.html#plan">types-import.html#plan</a><span><code>types/import</code></span><span>What the import does.</span></li>
+        <li><a class="fl-link" href="types-import.html#refused">types-import.html#refused</a><span><code>types/import</code></span><span>Two changes refused: the file is taken whole or not at all.</span></li>
+        <li><a class="fl-link" href="types-import.html#nothing">types-import.html#nothing</a><span><code>types/import</code></span><span>Everything is here already.</span></li>
+        <li><a class="fl-link" href="types-import.html#not-a-file">types-import.html#not-a-file</a><span><code>types/import</code></span><span>A file that holds no content types.</span></li>
+        <li><a class="fl-link" href="types-import.html#done">types-import.html#done</a><span><code>types/import</code></span><span>Imported.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-types-7">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-types-7">Content types: who may do what, and the states of the pages</h2></header>
+    <div class="fl-card__body">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="types-read-only.html">types-read-only.html</a><span><code>types/{name}</code></span><span>A type of the host’s code, for everybody.</span></li>
+        <li><a class="fl-link" href="types-read-only.html#settings">types-read-only.html#settings</a><span><code>types/{name}</code></span><span>Its settings.</span></li>
+        <li><a class="fl-link" href="types-read-only.html#field-ro">types-read-only.html#field-ro</a><span><code>types/{name}</code></span><span>One of its fields.</span></li>
+        <li><a class="fl-link" href="types-reader.html">types-reader.html</a><span><code>types</code></span><span>The list for who may only read the types (types.read).</span></li>
+        <li><a class="fl-link" href="types-reader.html#type">types-reader.html#type</a><span><code>types/{name}</code></span><span>A type made here, for the same person.</span></li>
+        <li><a class="fl-link" href="types-maker.html">types-maker.html</a><span><code>types</code></span><span>The list for who may manage types and neither import nor delete (types.manage).</span></li>
+        <li><a class="fl-link" href="types-maker.html#retired">types-maker.html#retired</a><span><code>types</code></span><span>The retired types for the same person: Restore only.</span></li>
+        <li><a class="fl-link" href="types-maker.html#retired-fields">types-maker.html#retired-fields</a><span><code>types/{name}</code></span><span>The retired fields for the same person.</span></li>
+        <li><a class="fl-link" href="types-states.html">types-states.html</a><span><code>types</code></span><span>The list while it loads.</span></li>
+        <li><a class="fl-link" href="types-states.html#failed">types-states.html#failed</a><span><code>types</code></span><span>The list could not be read.</span></li>
+        <li><a class="fl-link" href="types-states.html#first">types-states.html#first</a><span><code>types</code></span><span>No type is made here yet.</span></li>
+        <li><a class="fl-link" href="types-states.html#no-match">types-states.html#no-match</a><span><code>types</code></span><span>A search without a match.</span></li>
+        <li><a class="fl-link" href="types-states.html#limit">types-states.html#limit</a><span><code>types</code></span><span>The limit of types reached.</span></li>
+        <li><a class="fl-link" href="types-states.html#type-loading">types-states.html#type-loading</a><span><code>types/{name}</code></span><span>A type while it loads.</span></li>
+        <li><a class="fl-link" href="types-states.html#type-failed">types-states.html#type-failed</a><span><code>types/{name}</code></span><span>A type that could not be read.</span></li>
+        <li><a class="fl-link" href="types-states.html#not-found">types-states.html#not-found</a><span><code>types/{name}</code></span><span>No such type.</span></li>
+        <li><a class="fl-link" href="types-narrow.html">types-narrow.html</a><span></span><span>The screens of the content types half at 390.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /the content types half -->
 </main>
 </body>
 </html>
