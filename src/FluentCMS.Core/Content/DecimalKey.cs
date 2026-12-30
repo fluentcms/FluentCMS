@@ -29,22 +29,32 @@ internal static class DecimalKey
             : string.Create(CultureInfo.InvariantCulture, $"0{99 - exponent:00}{Complement(digits)}~");
     }
 
-    public static decimal Read(string key)
+    // Null for text that is the key of no number.
+    public static decimal? Read(string key)
     {
         if (key == "1")
         {
             return 0;
         }
 
+        if (key.Length < 4 || !int.TryParse(key.AsSpan(1, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var biased))
+        {
+            return null;
+        }
+
         var negative = key[0] == '0';
-        var biased = int.Parse(key.AsSpan(1, 2), NumberStyles.None, CultureInfo.InvariantCulture);
         var exponent = (negative ? 99 - biased : biased) - Bias;
         var digits = negative ? Complement(key[3..^1]) : key[3..];
         var text = exponent <= 0 ? $"0.{new string('0', -exponent)}{digits}"
             : exponent >= digits.Length ? digits.PadRight(exponent, '0')
             : $"{digits[..exponent]}.{digits[exponent..]}";
-        var value = decimal.Parse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
-        return negative ? -value : value;
+        if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value))
+        {
+            return null;
+        }
+
+        value = negative ? -value : value;
+        return Of(value) == key ? value : null;
     }
 
     private static string Complement(string digits) => string.Concat(digits.Select(digit => (char)('9' - digit + '0')));

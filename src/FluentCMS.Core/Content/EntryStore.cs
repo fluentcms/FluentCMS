@@ -201,6 +201,33 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
     public Task<StoredDraft> ReadDraftAsync(SchemaType type, Document row, CancellationToken cancellationToken) =>
         ReadStoredAsync(type, row, ContentState.Draft, cancellationToken);
 
+    // The published state and its rows, for a write that brings values of it back into the draft.
+    public Task<StoredDraft> ReadPublishedAsync(SchemaType type, Document row, CancellationToken cancellationToken) =>
+        ReadStoredAsync(type, row, ContentState.Published, cancellationToken);
+
+    // The draft rows for a write that brings back what the version, and else the published state, holds. A block or an item
+    // that the draft no longer has takes the values of its retired fields from there, in that order.
+    public StoredRows ComingBackFrom(SchemaType type, StoredRows draft, StoredRows? published, ContentVersion? version = null)
+    {
+        if (type.Storage != SchemaStorage.Document)
+        {
+            return draft;
+        }
+
+        List<JsonObject> sources = [];
+        if (version is not null)
+        {
+            sources.Add(_codec.FromSnapshot(type, VersionSnapshot.Parse(schema, type, version.Snapshot, richText.Links)));
+        }
+
+        foreach (var row in new[] { published?.Shared, published?.Localized }.OfType<Dictionary<string, object>>())
+        {
+            sources.Add(DocumentCodec.Parse((string)row[StorageNames.Data]));
+        }
+
+        return draft with { Sources = sources };
+    }
+
     private async Task<StoredDraft> ReadStoredAsync(SchemaType type, Document row, short state, CancellationToken cancellationToken)
     {
         var id = row.DocumentId;
@@ -497,10 +524,10 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                 }
 
                 var stored = FieldStorage.Of(schema, type);
-                WriteRow(StorageNames.Table(type), type, row, null, stored.Where(item => !item.Localized), entry, over.Shared);
+                WriteRow(StorageNames.Table(type), type, row, null, stored.Where(item => !item.Localized), entry, over.Shared, over.Sources);
                 if (type.Localized)
                 {
-                    WriteRow(StorageNames.LocaleTable(type), type, row, row.Locale, stored.Where(item => item.Localized), entry, over.Localized);
+                    WriteRow(StorageNames.LocaleTable(type), type, row, row.Locale, stored.Where(item => item.Localized), entry, over.Localized, over.Sources);
                 }
 
                 written.AddRange(await ReplaceReferencesAsync(type, row, stored, entry, over.References, cancellationToken));
@@ -873,7 +900,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
     // read is the draft row as this transaction read it, or null when it had none. Every field column is written, so the
     // save sets them all whatever changed since the read, as a save over a row read just now would.
-    private void WriteRow(string table, SchemaType type, Document document, string? locale, IEnumerable<StoredField> fields, ContentDocument entry, Dictionary<string, object>? read)
+    private void WriteRow(string table, SchemaType type, Document document, string? locale, IEnumerable<StoredField> fields, ContentDocument entry, Dictionary<string, object>? read, IReadOnlyList<JsonObject> sources)
     {
         var row = Track(table, read);
         var isNew = row is null;
@@ -903,7 +930,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         var held = fields.Where(item => item.Kind != FieldStorageKind.Reference);
         if (isDocument)
         {
-            row[StorageNames.Data] = _codec.Write((string?)read?[StorageNames.Data], held, stored => ToColumn(stored, EntryPaths.ValueAt(entry, stored, type)));
+            row[StorageNames.Data] = _codec.Write((string?)read?[StorageNames.Data], sources, held, stored => ToColumn(stored, EntryPaths.ValueAt(entry, stored, type)));
             columns.Add(StorageNames.Data);
         }
         else
@@ -1231,6 +1258,9 @@ internal sealed record StoredRows(Dictionary<string, object>? Shared, Dictionary
 
     // Those of the draft in its locale and the shared ones, in position order.
     public IReadOnlyList<Reference> References { get; init; } = [];
+
+    // Data of a document type beside these rows that the write brings values back from (EntryStore.ComingBackFrom).
+    public IReadOnlyList<JsonObject> Sources { get; init; } = [];
 }
 
 internal sealed record StoredDraft(ContentDocument Entry, StoredRows Rows)

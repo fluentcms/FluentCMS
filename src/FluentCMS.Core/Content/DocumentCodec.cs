@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Core.ProseMirror;
 using FluentCMS.Core.Schema.FieldTypes;
@@ -17,6 +18,9 @@ internal sealed class DocumentCodec(SchemaModel schema)
     private const string Discriminator = "type";
     private const string BlockType = "blockType";
     private const string InlineData = "data";
+
+    // What the retired fields of an inline block hold when it has no data of its own, which a read leaves out.
+    private const string InlineKept = "$data";
     private const string DateFormat = "yyyy-MM-dd";
     private const string MomentFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
 
@@ -52,55 +56,132 @@ internal sealed class DocumentCodec(SchemaModel schema)
             node = (node as JsonObject)?[key];
         }
 
-        if (node is null)
-        {
-            return stored.Required ? EntryStore.Placeholder(stored) : null;
-        }
+        return Value(stored, node) ?? (stored.Required ? EntryStore.Placeholder(stored) : null);
+    }
 
+    // A field of a component of the host may change its type, which leaves values of another kind under its name. Such a
+    // value is none.
+    private object? Value(StoredField stored, JsonNode? node)
+    {
         if (stored.Kind == FieldStorageKind.Json)
         {
-            return EntryJson.Text(Named(stored.Field, node)!);
+            return IsOfKind(stored.Field, node) ? EntryJson.Text(Named(stored.Field, node)!) : null;
+        }
+
+        if (node is not JsonValue value)
+        {
+            return null;
         }
 
         var target = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
         if (target == typeof(long))
         {
-            return node.GetValue<long>();
+            return value.TryGetValue<long>(out var number) ? number : null;
         }
 
         if (target == typeof(bool))
         {
-            return node.GetValue<bool>();
+            return value.TryGetValue<bool>(out var flag) ? flag : null;
         }
 
-        var text = node.GetValue<string>();
-        return target == typeof(decimal) ? DecimalKey.Read(text)
-            : target == typeof(DateOnly) ? DateOnly.ParseExact(text, DateFormat, CultureInfo.InvariantCulture)
-            : target == typeof(DateTimeOffset) ? DateTimeOffset.ParseExact(text, MomentFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
-            : text;
+        if (!value.TryGetValue<string>(out var text))
+        {
+            return null;
+        }
+
+        if (target == typeof(decimal))
+        {
+            return DecimalKey.Read(text);
+        }
+
+        if (target == typeof(DateOnly))
+        {
+            return DateOnly.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+        }
+
+        if (target == typeof(DateTimeOffset))
+        {
+            return DateTimeOffset.TryParseExact(text, MomentFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var moment) ? moment : null;
+        }
+
+        return text;
+    }
+
+    // Whether JSON is a value of the field, in the form it has inside a list.
+    private static bool IsOfKind(SchemaField field, JsonNode? node)
+    {
+        if (node is null)
+        {
+            return false;
+        }
+
+        if (field.Multiple || field.FieldType == FieldTypeNames.Blocks)
+        {
+            return node is JsonArray;
+        }
+
+        var value = node as JsonValue;
+        string? text = null;
+        value?.TryGetValue(out text);
+        return field.FieldType switch
+        {
+            FieldTypeNames.RichText or FieldTypeNames.Component => node is JsonObject,
+            FieldTypeNames.Text or FieldTypeNames.LongText or FieldTypeNames.Slug => text is not null,
+            FieldTypeNames.Integer => value is not null && value.TryGetValue<long>(out _),
+            FieldTypeNames.Decimal => value is not null && value.TryGetValue<decimal>(out _),
+            FieldTypeNames.Boolean => value is not null && value.TryGetValue<bool>(out _),
+            FieldTypeNames.Date => DateOnly.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
+            FieldTypeNames.DateTime => DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _),
+            _ => true,
+        };
     }
 
     // The data with these fields set to what valueOf gives for a column, over the data the row has. The keys of no field, such
-    // as those of a retired one, stay as they are, inside components and blocks too.
-    public string Write(string? over, IEnumerable<StoredField> fields, Func<StoredField, object?> valueOf)
+    // as those of a retired one, stay as they are, inside components and blocks too. sources is other data of the entry, the
+    // first to go by first, which a block or an item that the row no longer has may come back from.
+    public string Write(string? over, IReadOnlyList<JsonObject> sources, IEnumerable<StoredField> fields, Func<StoredField, object?> valueOf)
     {
         var data = over is null ? [] : Parse(over);
+        List<JsonNode> kept = [data, .. sources];
+        Dictionary<string, Dictionary<string, List<JsonNode>>> blocks = new(StringComparer.Ordinal);
         foreach (var stored in fields)
         {
-            Set(data, stored, valueOf(stored));
+            var value = valueOf(stored);
+            if (stored.Kind != FieldStorageKind.Json || value is not string json)
+            {
+                Set(data, stored, ToNode(value));
+                continue;
+            }
+
+            // A block may move between the lists of one single component, so the blocks are those of the whole of it, found
+            // before the first of its lists is set.
+            var root = stored.Keys[0];
+            if (!blocks.TryGetValue(root, out var byId))
+            {
+                blocks[root] = byId = BlocksOf(Inside(kept, root));
+            }
+
+            var overs = stored.Keys.Aggregate(kept, Inside);
+            Set(data, stored, Keyed(stored.Field, JsonDepth.Parse(json), overs, byId));
         }
 
         return EntryJson.Text(data);
     }
 
-    private void Set(JsonObject data, StoredField stored, object? value)
+    // The fields of a version, which are under their names, as data: a source of Write.
+    public JsonObject FromSnapshot(SchemaType type, JsonObject fields) => Keyed(type, fields, [], null, isBlock: false);
+
+    private static List<JsonNode> Inside(List<JsonNode> nodes, string key) =>
+        [.. nodes.OfType<JsonObject>().Select(node => node[key]).OfType<JsonNode>()];
+
+    private static void Set(JsonObject data, StoredField stored, JsonNode? node)
     {
         var group = data;
         foreach (var key in stored.Keys.Take(stored.Keys.Count - 1))
         {
             if (group[key] is not JsonObject inner)
             {
-                if (value is null)
+                if (node is null)
                 {
                     return;
                 }
@@ -113,7 +194,7 @@ internal sealed class DocumentCodec(SchemaModel schema)
         }
 
         var last = stored.Keys[^1];
-        if (ToNode(stored, value, group[last]) is { } node)
+        if (node is not null)
         {
             group[last] = node;
         }
@@ -123,10 +204,9 @@ internal sealed class DocumentCodec(SchemaModel schema)
         }
     }
 
-    private JsonNode? ToNode(StoredField stored, object? value, JsonNode? over) => value switch
+    private static JsonNode? ToNode(object? value) => value switch
     {
         null => null,
-        string json when stored.Kind == FieldStorageKind.Json => Keyed(stored.Field, JsonDepth.Parse(json), over, BlocksOf(over)),
         decimal number => JsonValue.Create(DecimalKey.Of(number)),
         DateTimeOffset moment => JsonValue.Create(StorageConventions.ToMicroseconds(moment.ToUniversalTime()).ToString(MomentFormat, CultureInfo.InvariantCulture)),
         _ => EntryJson.ToNode(value),
@@ -147,7 +227,7 @@ internal sealed class DocumentCodec(SchemaModel schema)
                     _ => value?.DeepClone(),
                 };
             case FieldTypeNames.RichText:
-                return Inline(value, (block, _, data) => Named(block, data, isBlock: false));
+                return InlineNamed(value);
             default:
                 return value?.DeepClone();
         }
@@ -163,7 +243,7 @@ internal sealed class DocumentCodec(SchemaModel schema)
 
         foreach (var field in owner.Fields)
         {
-            if (item.TryGetPropertyValue(KeyOf(field), out var value))
+            if (item.TryGetPropertyValue(KeyOf(field), out var value) && (value is null || IsOfKind(field, value)))
             {
                 named[field.Name] = Named(field, value);
             }
@@ -172,8 +252,9 @@ internal sealed class DocumentCodec(SchemaModel schema)
         return named;
     }
 
-    // The way back. over is the value stored at the same place, whose keys of no field are kept.
-    private JsonNode? Keyed(SchemaField field, JsonNode? value, JsonNode? over, Dictionary<string, JsonObject> stored)
+    // The way back. overs is what the row and then the sources hold at the same place, whose keys of no field are kept. With
+    // no stored blocks the value is one of a version, whose retired fields are translated as the others.
+    private JsonNode? Keyed(SchemaField field, JsonNode? value, List<JsonNode> overs, Dictionary<string, List<JsonNode>>? stored)
     {
         switch (field.FieldType)
         {
@@ -184,18 +265,18 @@ internal sealed class DocumentCodec(SchemaModel schema)
             case FieldTypeNames.Component when ComponentOf(field) is { } component:
                 return value switch
                 {
-                    JsonArray items => KeyedItems(component, items, over as JsonArray, stored),
-                    JsonObject single => Keyed(component, single, over as JsonObject, stored, isBlock: false),
+                    JsonArray items => KeyedItems(component, items, overs, stored),
+                    JsonObject single => Keyed(component, single, overs, stored, isBlock: false),
                     _ => value?.DeepClone(),
                 };
             case FieldTypeNames.RichText:
-                return Inline(value, (block, attributes, data) => Keyed(block, data, Paired(stored, block.Name, attributes), stored, isBlock: false));
+                return InlineKeyed(value, stored);
             default:
                 return value?.DeepClone();
         }
     }
 
-    private JsonObject Keyed(SchemaType owner, JsonObject item, JsonObject? over, Dictionary<string, JsonObject> stored, bool isBlock)
+    private JsonObject Keyed(SchemaType owner, JsonObject item, List<JsonNode> overs, Dictionary<string, List<JsonNode>>? stored, bool isBlock)
     {
         JsonObject keyed = [];
         HashSet<string> known = new(StringComparer.Ordinal);
@@ -205,19 +286,19 @@ internal sealed class DocumentCodec(SchemaModel schema)
             known.UnionWith([Discriminator, BlockIds.Key]);
         }
 
-        foreach (var field in owner.Fields)
+        foreach (var field in stored is null ? owner.Fields.Concat(owner.RetiredFields) : owner.Fields)
         {
             var key = KeyOf(field);
             known.Add(key);
             if (item.TryGetPropertyValue(field.Name, out var value))
             {
-                keyed[key] = Keyed(field, value, over?[key], stored);
+                keyed[key] = Keyed(field, value, Inside(overs, key), stored);
             }
         }
 
-        foreach (var (key, value) in over ?? [])
+        foreach (var (key, value) in overs.OfType<JsonObject>().SelectMany(over => over))
         {
-            if (!known.Contains(key))
+            if (!known.Contains(key) && !keyed.ContainsKey(key))
             {
                 keyed[key] = value?.DeepClone();
             }
@@ -226,43 +307,94 @@ internal sealed class DocumentCodec(SchemaModel schema)
         return keyed;
     }
 
-    // The items of a repeated component have no id. One that did not change is found wherever it went, and one that did is
-    // the one in its place, as long as the list has as many items as before: a value kept with the wrong item would be worse
-    // than one that is gone.
-    private JsonArray KeyedItems(SchemaType component, JsonArray items, JsonArray? over, Dictionary<string, JsonObject> stored)
+    // The items of a repeated component have no id. One that did not change is found wherever it went. One that did is the
+    // one in its place, as long as the list has as many items as before and the two still share a value. Any other keeps
+    // nothing: a value kept with the wrong item would be worse than one that is gone.
+    private JsonArray KeyedItems(SchemaType component, JsonArray items, List<JsonNode> overs, Dictionary<string, List<JsonNode>>? stored)
     {
-        var before = over?.Select(item => item as JsonObject).ToList() ?? [];
-        var paired = new JsonObject?[items.Count];
-        if (before.Exists(item => item is not null && HoldsUnknown(component, item)))
+        var same = items.Select(_ => new List<JsonNode>()).ToList();
+        var inPlace = items.Select(_ => new List<JsonNode>()).ToList();
+        List<JsonObject?>? sent = null;
+        foreach (var over in overs.OfType<JsonArray>().Where(over => over.OfType<JsonObject>().Any(item => HoldsUnknown(component, item))))
         {
-            var names = before.ConvertAll(item => item is null ? null : Named(component, item, isBlock: false));
-            var taken = new bool[before.Count];
-            for (var index = 0; index < items.Count; index++)
-            {
-                var same = names.FindIndex(0, name => name is not null && JsonNode.DeepEquals(name, items[index]));
-                while (same >= 0 && taken[same])
-                {
-                    same = same + 1 < names.Count ? names.FindIndex(same + 1, name => name is not null && JsonNode.DeepEquals(name, items[index])) : -1;
-                }
+            sent ??= [.. items.Select(item => item is JsonObject one ? Comparable(one) : null)];
+            Pair(component, over, sent, same, inPlace);
+        }
 
-                if (same >= 0)
-                {
-                    taken[same] = true;
-                    paired[index] = before[same];
-                }
+        return new JsonArray([.. items.Select((item, index) => item is JsonObject one
+            ? Keyed(component, one, same[index].Count > 0 ? same[index] : inPlace[index], stored, isBlock: false)
+            : item?.DeepClone())]);
+    }
+
+    private void Pair(SchemaType component, JsonArray over, List<JsonObject?> sent, List<List<JsonNode>> same, List<List<JsonNode>> inPlace)
+    {
+        var before = over.Select(item => item is JsonObject one ? Comparable(Named(component, one, isBlock: false)) : null).ToList();
+        var paired = new bool[sent.Count];
+        var taken = new bool[before.Count];
+        for (var index = 0; index < sent.Count; index++)
+        {
+            if (paired[index] || sent[index] is not { } item)
+            {
+                continue;
             }
 
-            for (var index = 0; index < items.Count && items.Count == before.Count; index++)
+            // Of items that differ only in what a retired field holds, nothing tells which one went.
+            var alike = Alike(sent, item);
+            var stored = Alike(before, item);
+            if (alike.Count != stored.Count && stored.Exists(at => !JsonNode.DeepEquals(over[at], over[stored[0]])))
             {
-                if (paired[index] is null && !taken[index])
+                continue;
+            }
+
+            foreach (var (now, then) in alike.Zip(stored))
+            {
+                if (!paired[now])
                 {
-                    paired[index] = before[index];
+                    same[now].Add(over[then]!);
+                    paired[now] = taken[then] = true;
                 }
             }
         }
 
-        return new JsonArray([.. items.Select((item, index) => item is JsonObject one ? Keyed(component, one, paired[index], stored, isBlock: false) : item?.DeepClone())]);
+        for (var index = 0; index < sent.Count && sent.Count == before.Count; index++)
+        {
+            if (!paired[index] && !taken[index] && sent[index] is { } now && before[index] is { } then && ShareAValue(now, then))
+            {
+                inPlace[index].Add(over[index]!);
+            }
+        }
     }
+
+    private static List<int> Alike(List<JsonObject?> items, JsonObject item) =>
+        [.. Enumerable.Range(0, items.Count).Where(index => JsonNode.DeepEquals(items[index], item))];
+
+    private static bool ShareAValue(JsonObject one, JsonObject other) =>
+        one.Any(pair => !IsEmpty(pair.Value) && JsonNode.DeepEquals(pair.Value, other[pair.Key]));
+
+    private static bool IsEmpty(JsonNode? value) =>
+        value is JsonArray { Count: 0 } || (value is JsonValue single && single.TryGetValue<string>(out var text) && text.Length == 0);
+
+    // A key that holds nothing is the same as no key, as it is to EntryComposer.
+    private static JsonObject Comparable(JsonObject item)
+    {
+        JsonObject result = [];
+        foreach (var (key, value) in item)
+        {
+            if (ComparableValue(value) is { } inner and not JsonObject { Count: 0 })
+            {
+                result[key] = inner;
+            }
+        }
+
+        return result;
+    }
+
+    private static JsonNode? ComparableValue(JsonNode? value) => value switch
+    {
+        JsonObject inner => Comparable(inner),
+        JsonArray items => new JsonArray([.. items.Select(ComparableValue)]),
+        _ => value?.DeepClone(),
+    };
 
     private static bool HoldsUnknown(SchemaType owner, JsonObject item)
     {
@@ -270,27 +402,52 @@ internal sealed class DocumentCodec(SchemaModel schema)
         return item.Any(pair => !known.Contains(pair.Key) || pair.Value is JsonObject or JsonArray);
     }
 
-    // The data of each inline block of a rich text document, replaced.
-    private JsonNode? Inline(JsonNode? document, Func<SchemaType, JsonObject, JsonObject, JsonObject> replace)
+    // A rich text document with the data of its inline blocks by name.
+    private JsonNode? InlineNamed(JsonNode? document)
     {
         var copy = document?.DeepClone();
         foreach (var inline in InlineBlockJson.Find(copy))
         {
+            inline.Attributes.Remove(InlineKept);
             if (inline.Data is { } data && FindBlock(inline.BlockType) is { } block)
             {
-                inline.Attributes[InlineData] = replace(block, inline.Attributes, data);
+                inline.Attributes[InlineData] = Named(block, data, isBlock: false);
             }
         }
 
         return copy;
     }
 
-    // Every block and inline block of a stored value that has an id, which is unique in its field at every depth, so that a
-    // block that moved to another list keeps what its data held.
-    private static Dictionary<string, JsonObject> BlocksOf(JsonNode? value)
+    private JsonNode? InlineKeyed(JsonNode? document, Dictionary<string, List<JsonNode>>? stored)
     {
-        Dictionary<string, JsonObject> found = new(StringComparer.Ordinal);
-        Visit(value);
+        var copy = document?.DeepClone();
+        foreach (var inline in InlineBlockJson.Find(copy))
+        {
+            if (FindBlock(inline.BlockType) is not { } block)
+            {
+                continue;
+            }
+
+            var keyed = Keyed(block, inline.Data ?? [], Paired(stored, block.Name, inline.Attributes), stored, isBlock: false);
+            if (inline.Data is not null)
+            {
+                inline.Attributes[InlineData] = keyed;
+            }
+            else if (keyed.Count > 0)
+            {
+                inline.Attributes[InlineKept] = keyed;
+            }
+        }
+
+        return copy;
+    }
+
+    // Every block and inline block of these values that has an id, which is unique in its field at every depth, so that a
+    // block that moved to another list keeps what its data held.
+    private static Dictionary<string, List<JsonNode>> BlocksOf(List<JsonNode> values)
+    {
+        Dictionary<string, List<JsonNode>> found = new(StringComparer.Ordinal);
+        values.ForEach(Visit);
         return found;
 
         void Visit(JsonNode? node)
@@ -309,11 +466,11 @@ internal sealed class DocumentCodec(SchemaModel schema)
                     {
                         if (TextAt(item, Discriminator) is { } type)
                         {
-                            found.TryAdd($"{type}:{id}", item);
+                            Add($"{type}:{id}", item);
                         }
-                        else if (TextAt(item, BlockType) is { } inline && item[InlineData] is JsonObject data)
+                        else if (TextAt(item, BlockType) is { } inline && (item[InlineData] ?? item[InlineKept]) is JsonObject data)
                         {
-                            found.TryAdd($"{inline}:{id}", data);
+                            Add($"{inline}:{id}", data);
                         }
                     }
 
@@ -325,10 +482,20 @@ internal sealed class DocumentCodec(SchemaModel schema)
                     break;
             }
         }
+
+        void Add(string key, JsonObject block)
+        {
+            if (!found.TryGetValue(key, out var blocks))
+            {
+                found[key] = blocks = [];
+            }
+
+            blocks.Add(block);
+        }
     }
 
-    private static JsonObject? Paired(Dictionary<string, JsonObject> stored, string block, JsonObject holder) =>
-        BlockIds.Of(holder) is { } id ? stored.GetValueOrDefault($"{block}:{id}") : null;
+    private static List<JsonNode> Paired(Dictionary<string, List<JsonNode>>? stored, string block, JsonObject holder) =>
+        BlockIds.Of(holder) is { } id && stored?.GetValueOrDefault($"{block}:{id}") is { } found ? found : [];
 
     private static void CopyBlockKeys(JsonObject from, JsonObject to)
     {
@@ -348,11 +515,16 @@ internal sealed class DocumentCodec(SchemaModel schema)
     private SchemaType? BlockOf(JsonNode? item) => item is JsonObject block && TextAt(block, Discriminator) is { } name ? FindBlock(name) : null;
 
     // A retired block too, whose values an entry may still hold.
-    private SchemaType? FindBlock(string name) =>
-        schema.FindBlock(name) ?? schema.RetiredTypes.FirstOrDefault(type => type.Kind == SchemaTypeKind.Block && type.Name == name);
+    private SchemaType? FindBlock(string name) => schema.FindBlock(name) ?? FindRetired(SchemaTypeKind.Block, name);
 
+    // A retired component is one of a retired field, which a version may hold.
     private SchemaType? ComponentOf(SchemaField field) =>
-        field.Settings.TryGetValue(FieldSettings.Component, out var name) && name is string component ? schema.FindComponent(component) : null;
+        field.Settings.TryGetValue(FieldSettings.Component, out var name) && name is string component
+            ? schema.FindComponent(component) ?? FindRetired(SchemaTypeKind.Component, component)
+            : null;
+
+    private SchemaType? FindRetired(SchemaTypeKind kind, string name) =>
+        schema.RetiredTypes.FirstOrDefault(type => type.Kind == kind && type.Name == name);
 }
 
 // Reads the fields of one row after another, and parses the data of each row once.

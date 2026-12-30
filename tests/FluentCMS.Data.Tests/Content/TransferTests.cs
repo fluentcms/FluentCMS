@@ -104,7 +104,7 @@ public class TransferTests : IDisposable
             }
 
             await trips.CountAsync(() => ExportAsync(source, request));
-            return trips.Sent.Count(sql => sql.Contains("cms_document", StringComparison.Ordinal) || sql.Contains("cms_author", StringComparison.Ordinal) || sql.Contains("cms_reference", StringComparison.Ordinal));
+            return trips.Sent.Count(sql => sql.Contains("cms_document", StringComparison.Ordinal) || sql.Contains("cms_author", StringComparison.Ordinal) || sql.Contains("cms_reference", StringComparison.Ordinal) || sql.Contains("cms__entry", StringComparison.Ordinal));
         }
 
         var few = await ReadsAsync(3);

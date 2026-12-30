@@ -19,8 +19,8 @@ namespace FluentCMS.Data.Tests.Content;
 // behave as those of a table does is for the classes of DocumentStorageTests.
 public sealed class DocumentEntryTests : IDisposable
 {
-    // Retired is one id that is marked retired, wherever it is.
-    private static string Definitions(string? retired = null)
+    // Retired are the ids that are marked retired, wherever they are.
+    private static string Definitions(params string[] retired)
     {
         const string Json = """
             {
@@ -40,6 +40,8 @@ public sealed class DocumentEntryTests : IDisposable
                     { "name": "speaker", "type": "component", "id": "fspeak01", "component": "person" },
                     { "name": "guests", "type": "component", "id": "fguest01", "component": "person", "multiple": true },
                     { "name": "parts", "type": "blocks", "id": "fparts01", "blocks": ["quote", "banner"] },
+                    { "name": "stops", "type": "component", "id": "fstops01", "component": "address", "multiple": true },
+                    { "name": "layout", "type": "component", "id": "flayout1", "component": "layout" },
                     { "name": "host", "type": "relation", "id": "fhost001", "target": "author" },
                     { "name": "poster", "type": "media", "id": "fposter1" }
                   ]
@@ -53,17 +55,22 @@ public sealed class DocumentEntryTests : IDisposable
                 { "name": "name", "type": "text", "id": "fpname01" },
                 { "name": "nick", "type": "text", "id": "fpnick01" },
                 { "name": "fee", "type": "decimal", "id": "fpfee001" },
-                { "name": "agent", "type": "relation", "id": "fpagent1", "target": "author" } ] } ],
+                { "name": "agent", "type": "relation", "id": "fpagent1", "target": "author" } ] },
+                { "name": "layout", "id": "tlayout1", "fields": [
+                { "name": "left", "type": "blocks", "id": "flleft01", "blocks": ["quote"] },
+                { "name": "right", "type": "blocks", "id": "flright1", "blocks": ["quote"] } ] } ],
               "blocks": [ { "name": "quote", "id": "tquote01", "fields": [
                 { "name": "text", "type": "text", "id": "fqtext01" },
                 { "name": "source", "type": "text", "id": "fqsrc001" } ] } ]
             }
             """;
-        return retired is null ? Json : Json.Replace($"\"id\": \"{retired}\"", $"\"id\": \"{retired}\", \"retired\": true", StringComparison.Ordinal);
+        return retired.Aggregate(Json, (json, id) => json.Replace($"\"id\": \"{id}\"", $"\"id\": \"{id}\", \"retired\": true", StringComparison.Ordinal));
     }
 
-    private static SchemaModel Host { get; } = SampleSchema.NewBuilder()
-        .AddComponent("address", component => component.Field("city", "text").Field("photo", "media"))
+    private static SchemaModel Host { get; } = HostWith("text");
+
+    private static SchemaModel HostWith(string city) => SampleSchema.NewBuilder()
+        .AddComponent("address", component => component.Field("city", city).Field("photo", "media"))
         .AddBlock("banner", block => block.Field("label", "text"))
         .AddCollection("author", type => type.Field("name", "text"))
         .Build();
@@ -90,12 +97,29 @@ public sealed class DocumentEntryTests : IDisposable
 
     private Guid Purger() => _database.Database.AddRoleForTest("Purger", ("content.*.read", null), ("content.*.purge", null));
 
-    // The same database as an instance with one field retired reads and writes it.
-    private async Task PatchWithoutAsync(string retired, Guid id, ContentDocument patch, int version)
+    // The same database as an instance with these fields retired reads and writes it.
+    private async Task WithoutAsync(string[] retired, Func<IContentService, Task> work)
     {
         using var instance = _database.Database.NewInstance(SchemaComposition.Compose(Host, Definitions(retired)));
-        await AsAsync(instance, Editor, services => services.GetRequiredService<IContentService>().PatchAsync("event", id, patch, version, Token));
+        await AsAsync<object?>(instance, Editor, async services =>
+        {
+            await work(services.GetRequiredService<IContentService>());
+            return null;
+        });
     }
+
+    private Task PatchWithoutAsync(string retired, Guid id, ContentDocument patch, int version) =>
+        WithoutAsync([retired], content => content.PatchAsync("event", id, patch, version, Token));
+
+    private static JsonArray Guests(params string[] guests) => new([.. guests.Select(JsonNode? (guest) =>
+    {
+        var parts = guest.Split(':');
+        return new JsonObject { ["name"] = parts[0], ["nick"] = parts[1] };
+    })]);
+
+    private static string GuestsOf(JsonObject data) => string.Join(' ', data["fguest01"]!.AsArray().Select(item => $"{item!["fpname01"]}:{item["fpnick01"]}"));
+
+    private static string PartsOf(JsonObject data) => string.Join(' ', data["fparts01"]!.AsArray().Select(item => $"{item!["id"]}:{item["fqsrc001"]}"));
 
     [Fact]
     public async Task EveryValueIsKeyedByTheIdOfItsFieldInTheFormOfTheRecord()
@@ -182,6 +206,9 @@ public sealed class DocumentEntryTests : IDisposable
         await PatchWithoutAsync("fhost001", id, new() { ["seats"] = 2 }, 1);
 
         _database.References(id).ShouldHaveSingleItem().TargetId.ShouldBe(author);
+
+        await WithoutAsync(["fhost001"], content => content.PublishAsync("event", id, cancellationToken: Token));
+        _database.References(id, ContentState.Published).ShouldHaveSingleItem().TargetId.ShouldBe(author);
     }
 
     // The lists and components themselves are written, so what is kept in them is matched to what was sent.
@@ -210,6 +237,136 @@ public sealed class DocumentEntryTests : IDisposable
         ShouldHold(data["fspeak01"], """{"fpname01":"Bob","fpnick01":"B"}""");
         data["fguest01"]!.AsArray().Select(item => $"{item!["fpname01"]}:{item["fpnick01"]}").ShouldBe(["Di:D", "Cy:C"]);
         data["fparts01"]!.AsArray().Select(item => $"{item!["id"]}:{item["fqtext01"]}:{item["fqsrc001"]}").ShouldBe(["p2:Two changed:Second", "p3:Three:"]);
+    }
+
+    // What brings an item back: a discard from the published row, a restore from a version of before the retirement, and a
+    // restore from a later one, which has no value of the field, from the published row.
+    [Theory]
+    [InlineData("discard")]
+    [InlineData("restore")]
+    [InlineData("restore of an unpublished entry")]
+    [InlineData("restore of a later version")]
+    public async Task AnItemThatComesBackHasTheValuesOfItsRetiredFields(string way)
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, new()
+        {
+            ["title"] = "T",
+            ["guests"] = Guests("Cy:C", "Di:D"),
+            ["parts"] = new JsonArray(Quote("p1", "One", "First"), Quote("p2", "Two", "Second")),
+        }, "event"));
+        if (way != "restore of an unpublished entry")
+        {
+            await _database.PublishAsync(Editor, id, type: "event");
+        }
+
+        await WithoutAsync(["fpnick01", "fqsrc001"], async content =>
+        {
+            await content.PatchAsync("event", id, new() { ["title"] = "Later" }, 1, Token);
+            await content.PatchAsync("event", id, new()
+            {
+                ["guests"] = new JsonArray(new JsonObject { ["name"] = "Di" }),
+                ["parts"] = new JsonArray(Quote("p1", "One", "")).DropSource(),
+            }, 2, Token);
+            (GuestsOf(Data(id)), PartsOf(Data(id))).ShouldBe(("Di:D", "p1:First"));
+
+            await (way == "discard"
+                ? content.DiscardDraftAsync("event", id, cancellationToken: Token)
+                : content.RestoreVersionAsync("event", id, way == "restore of a later version" ? 2 : 1, cancellationToken: Token));
+            (GuestsOf(Data(id)), PartsOf(Data(id))).ShouldBe(("Cy:C Di:D", "p1:First p2:Second"));
+
+            await content.PublishAsync("event", id, cancellationToken: Token);
+        });
+
+        var published = Data(id, ContentState.Published);
+        (GuestsOf(published), PartsOf(published)).ShouldBe(("Cy:C Di:D", "p1:First p2:Second"));
+    }
+
+    // A value on the wrong item is worse than one that is gone.
+    [Theory]
+    [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Bob","nick":"B"}]""", """[{"name":"Ann"},{"name":"Carl"}]""", "Ann:A Carl:")]
+    [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Bob","nick":"B"}]""", """[{"name":"Bobby"},{"name":"Carl"}]""", "Bobby: Carl:")]
+    [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Bob","nick":"B"}]""", """[{"name":"Bob","fee":null},{"name":"Ann","fee":null}]""", "Bob:B Ann:A")]
+    [InlineData("""[{"name":"Ann","nick":"A","fee":null},{"name":"Bob","nick":"B","fee":null}]""", """[{"name":"Bob"},{"name":"Ann"}]""", "Bob:B Ann:A")]
+    [InlineData("""[{"name":"Ann","nick":"A","fee":1},{"name":"Bob","nick":"B","fee":2}]""", """[{"name":"Anne","fee":1},{"name":"Bob","fee":2}]""", "Anne:A Bob:B")]
+    [InlineData("""[{"name":"Ann","nick":"A","fee":1}]""", """[{"name":"Anne","fee":1},{"name":"Bob"}]""", "Anne: Bob:")]
+    [InlineData("""[{"name":"","nick":"A"},{"name":"Bob","nick":"B"}]""", """[{"name":"","fee":3},{"name":"Bob"}]""", ": Bob:B")]
+    [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Ann","nick":"B"}]""", """[{"name":"Ann"}]""", "Ann:")]
+    public async Task AnItemOfARepeatedComponentTakesNoValueOfAnother(string stored, string sent, string expected)
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "T", ["guests"] = JsonNode.Parse(stored) }, "event"));
+
+        await PatchWithoutAsync("fpnick01", id, new() { ["guests"] = JsonNode.Parse(sent) }, 1);
+
+        GuestsOf(Data(id)).ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task ABlockThatMovesToAnotherListOfItsComponentKeepsTheValuesOfItsRetiredFields()
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, new()
+        {
+            ["title"] = "T",
+            ["layout"] = new JsonObject { ["left"] = new JsonArray(Quote("p1", "One", "First")), ["right"] = new JsonArray(Quote("p2", "Two", "Second")) },
+        }, "event"));
+
+        await PatchWithoutAsync("fqsrc001", id, new()
+        {
+            ["layout"] = new JsonObject { ["left"] = new JsonArray(Quote("p2", "Two", "")).DropSource(), ["right"] = new JsonArray(Quote("p1", "One", "")).DropSource() },
+        }, 1);
+
+        var layout = Data(id)["flayout1"]!;
+        layout["flleft01"]![0]!["fqsrc001"]!.GetValue<string>().ShouldBe("Second");
+        layout["flright1"]![0]!["fqsrc001"]!.GetValue<string>().ShouldBe("First");
+    }
+
+    [Fact]
+    public async Task AnInlineBlockSentWithoutDataKeepsTheValuesOfItsRetiredFields()
+    {
+        static string Body(string data) => $$$"""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"inlineBlock","attrs":{"blockType":"quote","id":"q1"{{{data}}}}}]}]}""";
+        var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "T", ["body"] = Body(""","data":{"text":"In","source":"Line"}""") }, "event"));
+
+        await WithoutAsync(["fqsrc001"], async content =>
+        {
+            await content.PatchAsync("event", id, new() { ["body"] = Body("") }, 1, Token);
+            var read = (await content.GetAsync("event", id, new GetOptions { Status = QueryStatus.Draft }, Token))!;
+            JsonNode.DeepEquals(JsonNode.Parse(((RichText)read["body"]!).Json), JsonNode.Parse(Body(""))).ShouldBeTrue(((RichText)read["body"]!).Json);
+
+            await content.PatchAsync("event", id, new() { ["body"] = Body(""","data":{"text":"Again"}""") }, 2, Token);
+        });
+
+        ShouldHold(Data(id)["fbody001"]!["content"]![0]!["content"]![0]!["attrs"], """{"blockType":"quote","id":"q1","data":{"fqtext01":"Again","fqsrc001":"Line"}}""");
+    }
+
+    [Theory]
+    [InlineData("integer")]
+    [InlineData("decimal")]
+    [InlineData("boolean")]
+    [InlineData("date")]
+    [InlineData("dateTime")]
+    [InlineData("richText")]
+    public async Task AStoredValueOfAnotherKindReadsAsNoValue(string city)
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, new()
+        {
+            ["title"] = "T",
+            ["seats"] = 1,
+            ["address"] = new JsonObject { ["city"] = "Oslo" },
+            ["stops"] = new JsonArray(new JsonObject { ["city"] = "Bergen" }),
+        }, "event"));
+        using var instance = _database.Database.NewInstance(SchemaComposition.Compose(HostWith(city), Definitions()));
+
+        var read = await AsAsync(instance, Editor, services => services.GetRequiredService<IContentService>().GetAsync("event", id, new GetOptions { Status = QueryStatus.Draft }, Token));
+        var listed = await AsAsync(instance, Editor, services => services.GetRequiredService<IContentService>().QueryAsync("event", new ContentQuery { Status = QueryStatus.Draft }, Token));
+        await AsAsync(instance, Editor, services => services.GetRequiredService<IContentService>().PatchAsync("event", id, new() { ["seats"] = 2 }, 1, Token));
+
+        foreach (var entry in new[] { read!, listed.Items.ShouldHaveSingleItem() })
+        {
+            entry["seats"].ShouldBe(1L);
+            EntryJson.Text(EntryJson.ToNode(entry["stops"])!).ShouldNotContain("Bergen");
+            (EntryJson.ToNode(entry["address"])?.ToJsonString() ?? "").ShouldNotContain("Oslo");
+        }
+
+        Data(id)["fseats01"]!.GetValue<long>().ShouldBe(2);
     }
 
     [Fact]

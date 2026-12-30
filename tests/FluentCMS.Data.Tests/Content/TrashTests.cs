@@ -166,22 +166,35 @@ public class TrashTests : IDisposable
     }
 
     [Fact]
-    public async Task ATargetInTheTrashNeverMatchesAFilterOrFillsAPopulate()
+    public async Task ATargetInTheTrashNeverMatchesAFilter()
     {
         DocumentTypes.Skip(DocumentTypes.Unindexed);
         var ann = IdOf(await _database.CreateAsync(Editor, new() { ["name"] = "Ann" }, type: "author"));
         var inTrash = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Written", ["author"] = ann }));
         await _database.DeleteAsync(Editor, inTrash);
-        var byAnn = new ContentQuery { Filter = new FieldFilter("author.name", FilterOperator.Equal, "Ann"), Populate = ["author"] };
+        var byAnn = new ContentQuery { Filter = new FieldFilter("author.name", FilterOperator.Equal, "Ann") };
 
-        var withLiveAuthor = (await _database.TrashAsync(Editor, byAnn)).Items.ShouldHaveSingleItem();
+        (await _database.TrashAsync(Editor, byAnn)).Items.ShouldHaveSingleItem()["id"].ShouldBe(inTrash);
+        await _database.DeleteAsync(Editor, ann, type: "author");
+
+        (await _database.TrashAsync(Editor, byAnn)).Items.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ATargetInTheTrashNeverFillsAPopulate()
+    {
+        var ann = IdOf(await _database.CreateAsync(Editor, new() { ["name"] = "Ann" }, type: "author"));
+        var inTrash = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Written", ["author"] = ann }));
+        await _database.DeleteAsync(Editor, inTrash);
+        var populated = new ContentQuery { Populate = ["author"] };
+
+        var withLiveAuthor = (await _database.TrashAsync(Editor, populated)).Items.ShouldHaveSingleItem();
         withLiveAuthor["id"].ShouldBe(inTrash);
         ((ContentDocument)withLiveAuthor["author"]!)["name"].ShouldBe("Ann");
 
         await _database.DeleteAsync(Editor, ann, type: "author");
 
-        (await _database.TrashAsync(Editor, byAnn)).Items.ShouldBeEmpty();
-        var unpopulated = (await _database.TrashAsync(Editor, new ContentQuery { Populate = ["author"] })).Items.ShouldHaveSingleItem();
+        var unpopulated = (await _database.TrashAsync(Editor, populated)).Items.ShouldHaveSingleItem();
         ((ContentDocument)unpopulated["author"]!).ContainsKey("name").ShouldBeFalse();
         (await _database.TrashAsync(Editor, type: "author")).Items.ShouldHaveSingleItem()["id"].ShouldBe(ann);
     }

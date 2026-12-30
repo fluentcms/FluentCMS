@@ -29,5 +29,15 @@ public class DecimalKeyTests
     public void AKeyReadsBackAsItsNumber() =>
         Ascending.ShouldAllBe(value => DecimalKey.Read(DecimalKey.Of(Number(value))) == Number(value));
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("12.5")]
+    [InlineData("2023")]
+    [InlineData("0479")]
+    [InlineData("299999")]
+    [InlineData("Oslo, Norway")]
+    public void TextThatIsNoKeyHasNoNumber(string text) => DecimalKey.Read(text).ShouldBeNull();
+
     private static decimal Number(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
 }
