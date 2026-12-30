@@ -9,6 +9,9 @@ public sealed record SchemaTypeDescription
     /// <summary>The kind: <c>collection</c>, <c>singleton</c>, <c>component</c> or <c>block</c>.</summary>
     public required string Kind { get; init; }
 
+    /// <summary>Where the type is defined: <c>runtime</c> for one an administrator defined at run time, or <see langword="null"/> for one of the host's code or schema file, which only a release changes.</summary>
+    public string? Origin { get; init; }
+
     /// <summary>Whether entries have one version per locale.</summary>
     public bool Localized { get; init; }
 

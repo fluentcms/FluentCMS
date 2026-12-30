@@ -156,6 +156,7 @@
                 {
                     <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
                 }
+                @TypeNotice()
                 @AutosaveNotices()
                 @if (saveFailure is { Kind: SaveFailureKind.Invalid } refused)
                 {
@@ -403,6 +404,10 @@
     private IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> fieldActions = Empty;
     private CancellationTokenSource? offering;
     private SchemaTypeDescription? type;
+
+    // The schema the form was drawn from, and what the one the shell holds now, looked at last, did to its type.
+    private SchemaDescription? drawnFrom;
+    private (SchemaDescription? Schema, TypeChange Change) compared;
     private TypeAccessInfo? access;
     private IReadOnlyList<FormTab> tabs = [];
 
@@ -646,9 +651,14 @@
         return changes;
     }
 
+    protected override void OnInitialized() => Context.Changed += OnContextChanged;
+
+    private void OnContextChanged() => _ = InvokeAsync(StateHasChanged);
+
     public async ValueTask DisposeAsync()
     {
         disposed = true;
+        Context.Changed -= OnContextChanged;
         generation++;
         StopOffering();
         autosave?.Dispose();
@@ -883,6 +893,7 @@
                 return;
             }
 
+            (drawnFrom, compared) = (schema, default);
             (type, access, tabs, read, entryId, locales, namedBy) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale, other);
             (previewOpen, keptPreview) = (previewOpen && id is not null && id == previewEntry, null);
             tabbed = [.. tabs.Where(tab => tab.Name is not null)];
@@ -1295,6 +1306,32 @@
     private string KeptTime(DateTimeOffset at) => IsToday(at) ? Format.Time(at) : clock!.Moment(at);
 
     private bool IsToday(DateTimeOffset at) => Format.Local(at).Date == Format.Local(Time.GetUtcNow()).Date;
+
+    // What the schema the host serves now did to the type of the form, whose fields stay as they were drawn, with what was
+    // typed. A schema of another locale is narrowed to what the user may read there, so it tells nothing of this form.
+    private TypeChange ChangeOfType()
+    {
+        if (drawnFrom is not { } before || Context.Schema is not { } now
+            || !string.Equals(locale ?? Context.Site?.DefaultLocale, Context.ContentLocale, StringComparison.OrdinalIgnoreCase))
+        {
+            return TypeChange.None;
+        }
+
+        if (!ReferenceEquals(compared.Schema, now))
+        {
+            compared = (now, SchemaChanges.Of(Type, before, now));
+        }
+
+        return compared.Change;
+    }
+
+    private RenderFragment TypeNotice() => __builder =>
+    {
+        if (ChangeOfType() is var change and not TypeChange.None)
+        {
+            <FlAlert Tone="FlTone.Warning" Title="@L[$"Content.Form.Type.{change}.Title"]">@L[$"Content.Form.Type.{change}"]</FlAlert>
+        }
+    };
 
     // What the user has to know of the changes the server keeps (admin/design/entry-autosave.html).
     private RenderFragment AutosaveNotices() => __builder =>

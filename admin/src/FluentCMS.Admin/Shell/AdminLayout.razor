@@ -13,6 +13,7 @@
 @inject IStringLocalizer<AdminResources> L
 @inject IAdminSession Session
 @inject AdminContext Context
+@inject SchemaFollower Follower
 @inject NavigationManager Navigation
 @inject DocumentInterop Document
 @inject FormDrafts Drafts
@@ -106,6 +107,7 @@ else
         Progress.Changed += OnContextChanged;
         Drafts.TrackedChanged += OnTrackedChanged;
         Navigation.LocationChanged += OnLocationChanged;
+        Follower.Start();
         if (SignedIn)
         {
             await StartAsync();
