@@ -1,9 +1,1 @@
 #nullable enable
-FluentCMS.Rendering.RenderingOptions.Webhook.get -> FluentCMS.Rendering.WebhookOptions!
-FluentCMS.Rendering.WebhookEndpointRouteBuilderExtensions
-FluentCMS.Rendering.WebhookOptions
-FluentCMS.Rendering.WebhookOptions.Path.get -> string!
-FluentCMS.Rendering.WebhookOptions.Path.set -> void
-FluentCMS.Rendering.WebhookOptions.Secret.get -> string?
-FluentCMS.Rendering.WebhookOptions.Secret.set -> void
-static FluentCMS.Rendering.WebhookEndpointRouteBuilderExtensions.MapFluentCmsWebhook(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

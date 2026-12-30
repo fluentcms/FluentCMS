@@ -129,6 +129,7 @@ FluentCMS.Rendering.RenderingOptions.Robots.get -> FluentCMS.Rendering.RobotsOpt
 FluentCMS.Rendering.RenderingOptions.Routes.get -> FluentCMS.Rendering.ContentRoutes!
 FluentCMS.Rendering.RenderingOptions.TitleSuffix.get -> string?
 FluentCMS.Rendering.RenderingOptions.TitleSuffix.set -> void
+FluentCMS.Rendering.RenderingOptions.Webhook.get -> FluentCMS.Rendering.WebhookOptions!
 FluentCMS.Rendering.RenderingServiceCollectionExtensions
 FluentCMS.Rendering.ResolvedReferences
 FluentCMS.Rendering.ResolvedReferences.ImageOf(System.Guid id) -> FluentCMS.Rendering.ImageAsset?
@@ -166,6 +167,12 @@ FluentCMS.Rendering.RouteEntry.Locale.get -> string!
 FluentCMS.Rendering.RouteEntry.Type.get -> string!
 FluentCMS.Rendering.RouteEntry.this[string! field].get -> string?
 FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions
+FluentCMS.Rendering.WebhookEndpointRouteBuilderExtensions
+FluentCMS.Rendering.WebhookOptions
+FluentCMS.Rendering.WebhookOptions.Path.get -> string!
+FluentCMS.Rendering.WebhookOptions.Path.set -> void
+FluentCMS.Rendering.WebhookOptions.Secret.get -> string?
+FluentCMS.Rendering.WebhookOptions.Secret.set -> void
 override FluentCMS.Rendering.CmsHeadTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
 override FluentCMS.Rendering.CmsImageTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
 override FluentCMS.Rendering.CmsRichTextTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
@@ -176,3 +183,4 @@ static FluentCMS.Rendering.RichTextReferences.Find(params System.Collections.Gen
 static FluentCMS.Rendering.RichTextReferences.Find(params System.Collections.Generic.IEnumerable<System.Text.Json.JsonElement?>! values) -> FluentCMS.Rendering.RichTextReferences!
 static FluentCMS.Rendering.RobotsEndpointRouteBuilderExtensions.MapFluentCmsRobots(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static FluentCMS.Rendering.SitemapEndpointRouteBuilderExtensions.MapFluentCmsSitemap(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static FluentCMS.Rendering.WebhookEndpointRouteBuilderExtensions.MapFluentCmsWebhook(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

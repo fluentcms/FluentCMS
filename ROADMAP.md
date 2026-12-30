@@ -4,7 +4,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## Now
 
-- **After 1.3.0.** `1.3.0` is out, with approval workflows ([notes](docs/releases/1.3.0.md), [guide](docs/workflows.md)). What is left of the follow-ups of the reviews, which no release blocks on, is on the lists for the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)), workflows ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)) and rendering and media ([#4262](https://github.com/fluentcms/FluentCMS/issues/4262)); then comes what "After 1.0.0" lists below.
+- **After 1.4.0.** `1.4.0` is out, with autosave, a webhook receiver in `FluentCMS.Rendering` and a preview token that stays out of the address ([notes](docs/releases/1.4.0.md)). What is left of the follow-ups of the reviews, which no release blocks on, is on the lists for the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)), workflows ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)) and rendering and media ([#4262](https://github.com/fluentcms/FluentCMS/issues/4262)); then comes what "After 1.0.0" lists below.
 
 ## Before 1.0.0
 
@@ -17,8 +17,8 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 - **The rendering plugin**, shipped in 1.2.0: `FluentCMS.Rendering`, Blazor components and Razor tag helpers for a frontend app on `FluentCMS.Client`, for rich text, image URLs, the SEO head, draft preview, a sitemap and robots ([ADR 0013](docs/decisions/0013-rendering-plugin.md), [locked decisions](docs/planning/specification/00-scope-tiers-locked-decisions.md#locked-decisions), and the sequencing note of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Approval workflows**, shipped in 1.3.0: stages per content type, transitions per role and a required stage before publishing (row 6.12 of the [specification](docs/planning/specification/06-publishing-workflow-versioning.md), and the [decisions log](docs/planning/specification/12-decisions-log.md)). `FluentCMS.Plugins.Workflows` is a first-party plugin on a publish gate in core ([ADR 0014](docs/decisions/0014-approval-workflows.md)).
-- **Autosave of drafts**, built for 1.4.0: what an editor types is kept on the server for that user, without a version, until an explicit save (rows 3.20 and 6.15) ([ADR 0015](docs/decisions/0015-autosave.md), [notes](docs/releases/1.4.0.md)).
-- **Task types for workflows**, such as approval by a group, an external check or a timed wait, that plugins add (row 6.13), in 1.4.0 or later, with a decision record of its own first.
+- **Autosave of drafts**, shipped in 1.4.0: what an editor types is kept on the server for that user, without a version, until an explicit save (rows 3.20 and 6.15) ([ADR 0015](docs/decisions/0015-autosave.md), [notes](docs/releases/1.4.0.md)).
+- **Task types for workflows**, such as approval by a group, an external check or a timed wait, that plugins add (row 6.13), in 1.5.0 or later, with a decision record of its own first.
 - **Live updates over SignalR**, such as document locks and job progress, where the first release polls (decision 16 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Row rules written as JSON**, beside the C# predicates of the first release (decision 32 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Plugin data in transfer packages** for the first-party plugins other than media, in a minor release (P11 of the [backend technical specification](docs/planning/backend-technical-spec.md)).
