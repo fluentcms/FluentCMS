@@ -55,7 +55,9 @@ needs `search.manage` in the site of the request, answers `202` with `{ "jobId" 
 Run it once:
 
 - when you add the plugin to a host that already has content;
-- after a schema change that marks a field `[Searchable]`, since the rows change only as entries change. A field that is no longer searchable, or is now hidden, is not searched from the start that has the change, and a rebuild removes its rows.
+- after a deployment whose classes mark a field `[Searchable]`, since the rows change only as entries change. A field that is no longer searchable, or is now hidden, is not searched from the start that has the change, and a rebuild removes its rows.
+
+A change of the schema while the host runs needs no call: the plugin queues the job for each type whose searchable fields changed, in every site where it is enabled (event 9384), and tries again when that fails (event 9385). Each instance queues its own, and a run with nothing to do writes nothing. An instance that stops between the change and the queueing queues nothing, so call the rebuild for the type then. Until the job has run, a search finds what the index held before. A type that is retired is not served and keeps its rows, and is rebuilt when it is restored.
 
 A list reads one locale, so the job lists a localized type in each locale the site allows among the site's default, the locales that the entries in it hold, and the locales the index holds. An entry that exists only in a locale that none of those has is not found by the rebuild, and is indexed at its next change. The rows of the site in a locale it no longer allows are removed. The rows of a global type in a locale the site does not allow are left alone, since another site may allow it, so a rebuild of one site never removes what another site reads.
 
@@ -70,4 +72,4 @@ Where the plugin is disabled in a site, `q=` is refused there, and its handlers 
 | `FCMS1700` | 400 | the type has no field marked `[Searchable]` |
 | `FCMS1701` | 422 | a rebuild that names no content type |
 
-`FCMS1702` to `FCMS1719` are free. Log event ids: 9380 a rebuild with what it wrote and removed, 9381 the rows of a deleted site, 9382 a rebuild queued when the plugin is enabled in a site and 9383 an entry that could not be read for the index, of 9380 to 9399. No line holds the text of an entry.
+`FCMS1702` to `FCMS1719` are free. Log event ids: 9380 a rebuild with what it wrote and removed, 9381 the rows of a deleted site, 9382 a rebuild queued when the plugin is enabled in a site, 9383 an entry that could not be read for the index, 9384 a rebuild queued for a type whose searchable fields changed and 9385 one that could not be queued, of 9380 to 9399. No line holds the text of an entry.

@@ -28,6 +28,8 @@ public class SchemaSwapTests
 
     private const string RuntimeEvent = """{ "collections": [{ "name": "event", "id": "tevent01", "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }, { "name": "place", "type": "text", "id": "fplace01", "retired": true }] }] }""";
 
+    private const string RetiredEvent = """{ "collections": [{ "name": "event", "id": "tevent01", "retired": true, "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }] }] }""";
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -125,6 +127,11 @@ public class SchemaSwapTests
         var after = await ReadAsync(client, address);
         Paths(after).ShouldContain(path => path.EndsWith("/content/event", StringComparison.Ordinal));
         Paths(before).ShouldBeSubsetOf(Paths(after));
+
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEvent), Token);
+        Paths(await ReadAsync(client, address)).ShouldBe(Paths(after), ignoreOrder: true);
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RetiredEvent), Token);
+        Paths(await ReadAsync(client, address)).ShouldBe(Paths(before), ignoreOrder: true);
     }
 
     [Fact]

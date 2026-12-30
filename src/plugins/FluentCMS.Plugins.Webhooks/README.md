@@ -15,6 +15,10 @@ The options are in `FluentCms:Webhooks`:
 | `SecretOverlap` | `1.00:00:00` | How long the secret a rotation replaces keeps signing beside the new one. `00:00:00` ends it at the rotation. |
 | `DisableAfter` | unset | Disables a webhook when a delivery to it dies and every attempt to it has failed for at least this long. Unset never disables one. At most `Retention`. |
 
+## The types of a webhook
+
+A webhook may be limited to content types with `types`. Each is checked against the schema in force when the webhook is saved, so a type that a running host gets can be named at once. A webhook that names a type that was retired since stays as it is and gets no event of it, and its next save must leave that type out.
+
 ## The webhooks queue
 
 Every attempt runs on the job queue `webhooks`: the first attempt of a delivery, its retries at 1m, 5m, 30m, 2h and 24h, a redelivery and a ping. A receiver that hangs holds the workers of this queue for its timeout, and scheduled publishing and the other jobs of the `default` queue keep running. `FluentCms:Jobs:Queues:webhooks` sets the workers too, and wins over `Workers`.

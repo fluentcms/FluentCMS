@@ -265,6 +265,9 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
         }
     }
 
+    public async Task<int> RemoveTypeAsync(string type, Guid? site, CancellationToken cancellationToken) =>
+        await database.Set<SearchEntry>().Where(entry => entry.Type == type && entry.SiteId == site).ExecuteDeleteAsync(cancellationToken);
+
     // The rows in the site, and the global ones, of the types that are not searched any more.
     public async Task<int> RemoveOtherTypesAsync(IReadOnlyCollection<string> types, Guid site, CancellationToken cancellationToken)
     {

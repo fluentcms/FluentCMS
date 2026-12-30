@@ -69,9 +69,17 @@ internal sealed class WorkflowDefinitions(IReadOnlyList<Workflow> workflows)
     {
         foreach (var workflow in workflows)
         {
-            if (workflow.Types.FirstOrDefault(type => schema.FindContentType(type) is null) is { } unknown)
+            foreach (var type in workflow.Types)
             {
-                throw WorkflowRules.Broken(WorkflowErrorCodes.UnknownType, $"the workflow '{workflow.Name}' is for the type '{unknown}', which the schema does not have");
+                if (schema.FindContentType(type) is { } found ? found.Origin == SchemaOrigin.Runtime : schema.RetiredTypes.Any(retired => retired.Name == type))
+                {
+                    throw WorkflowRules.Broken(WorkflowErrorCodes.UnknownType, $"the workflow '{workflow.Name}' is for the type '{type}', which is defined at run time; attach it in the workflows settings");
+                }
+
+                if (schema.FindContentType(type) is null)
+                {
+                    throw WorkflowRules.Broken(WorkflowErrorCodes.UnknownType, $"the workflow '{workflow.Name}' is for the type '{type}', which the schema does not have");
+                }
             }
         }
     }

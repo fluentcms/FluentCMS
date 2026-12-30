@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.GraphQL
 
-GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts. Every read and write goes through `IContentService`, so permissions, row rules, field limits, validation, versions, events and the activity log are those of REST. Section 5.3 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design, and [ADR 0006](../../../docs/decisions/0006-one-graphql-schema-per-instance.md) the choice of one schema per instance.
+GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts, and again [when that changes](#when-the-content-schema-changes). Every read and write goes through `IContentService`, so permissions, row rules, field limits, validation, versions, events and the activity log are those of REST. Section 5.3 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design, and [ADR 0006](../../../docs/decisions/0006-one-graphql-schema-per-instance.md) the choice of one schema per instance.
 
 A host adds the plugin with `cms.AddPlugin<GraphQLPlugin>()`, or by referencing the package, which is discovered. It builds on [HotChocolate](https://chillicream.com/docs/hotchocolate) 16, and its schema is named `FluentCMS`, so a host with a HotChocolate schema of its own keeps the default one.
 
@@ -19,7 +19,7 @@ The options are in `FluentCms:GraphQL`:
 | `PersistedQueries` | unset | A folder of query files, each named `{id}.graphql`. A relative path is under the content root. |
 | `OnlyPersisted` | `false` | Refuses every query that is not in the folder. |
 
-The page size and the populate depth are those of REST, in `FluentCms:Query`. Options that are not valid, a folder that does not exist and two content types that would share a GraphQL name stop the host (`FCMS1640`, `FCMS1641`).
+The page size and the populate depth are those of REST, in `FluentCms:Query`. Options that are not valid, a folder that does not exist and two types of the host that would share a GraphQL name stop the host (`FCMS1640`, `FCMS1641`).
 
 ## The schema
 
@@ -123,7 +123,7 @@ A value is answered to about 60 levels of nesting. HotChocolate writes a result 
 | `FCMS1647` | No persisted query has the id |
 | `FCMS1648` | The request ran longer than `ExecutionTimeout` |
 
-A query over the depth or the cost limit is refused before any field runs. Log event ids 9320 to 9329: 9320 the schema at start, 9321 a field that failed unexpectedly, 9322 a request refused by a limit.
+A query over the depth or the cost limit is refused before any field runs. Log event ids 9320 to 9329: 9320 the schema at each build, 9321 a field that failed unexpectedly, 9322 a request refused by a limit, 9323 a rebuild that failed and 9324 a type left out for its name.
 
 ## Introspection
 
@@ -140,6 +140,14 @@ With `PersistedQueries`, a request names a query of the folder by its id, the fi
 ```
 
 The files are read once, at start. With `OnlyPersisted`, a request that carries a query of its own is refused (`FCMS1646`).
+
+## When the content schema changes
+
+A change of the content schema while the host runs has the GraphQL schema built again in the background. Until the new one is ready, a moment later, requests run on the one before it. A request that is running then ends on the schema it began with, within its `ExecutionTimeout`.
+
+- A type defined at run time whose names give a GraphQL name that is taken is left out of GraphQL, with an error in the log (event 9324), at a start as at a rebuild. A field that points to it is JSON, as a relation to a type outside the schema is. Rename the type to have it served. Two types of the host still stop it.
+- A component or a block with no field to show, as when its last field was retired, is left out too.
+- When a rebuild fails, as on a type of a contributor that has the name of a new content type, the error is logged (event 9323) and the schema before it is served until the next change. At the next start of the host the same error stops it.
 
 ## Adding types from a plugin
 
@@ -161,5 +169,7 @@ public sealed class ShopSchema : IGraphQLSchemaContributor
 
 plugin.Services.AddSingleton<IGraphQLSchemaContributor, ShopSchema>();
 ```
+
+`Configure` is called for each build of the schema, so it adds its types to the builder it is given and keeps nothing of it.
 
 A contributed resolver runs inside the operation of the request and checks its own permissions with `IPermissionChecker`.

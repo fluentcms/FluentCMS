@@ -13,4 +13,10 @@ internal static partial class GraphQLLog
 
     [LoggerMessage(EventId = 9322, Level = LogLevel.Information, Message = "A GraphQL request was refused before it ran: {Code}.")]
     public static partial void Refused(ILogger logger, string code);
+
+    [LoggerMessage(EventId = 9323, Level = LogLevel.Error, Message = "The GraphQL schema could not be built again after a change of the content schema, so the one before the change is still served.")]
+    public static partial void SchemaNotRebuilt(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 9324, Level = LogLevel.Error, Message = "The type {Type}, defined at run time, is left out of the GraphQL schema: {Conflict}")]
+    public static partial void TypeLeftOut(ILogger logger, string type, string conflict);
 }

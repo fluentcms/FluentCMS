@@ -27,6 +27,13 @@ internal sealed class SearchIndexer(
     // for the sites that allow it.
     public async Task IndexAsync(string typeName, Guid id, string locale, Guid site, CancellationToken cancellationToken)
     {
+        // A removal would leave heads at this version, and the rebuild that follows a restore of the type would be held to be
+        // older than them.
+        if (schema.RetiredTypes.Any(retired => retired.Name == typeName))
+        {
+            return;
+        }
+
         if (schema.FindContentType(typeName) is not { } type)
         {
             await store.RemoveDocumentAsync(id, null, null, cancellationToken);
@@ -116,6 +123,12 @@ internal sealed class SearchIndexer(
 
             var swept = type.Localized && type.Scope == ContentScope.Global ? allowed.Select(locale => locale!).ToList() : null;
             removed += await store.SweepAsync(type.Name, SiteOf(type, site.Value), swept, seen, started, cancellationToken);
+        }
+
+        // A type whose last searched field is not searched any more. One this instance does not know is left alone.
+        if (typeName is not null && types.Count == 0 && schema.FindContentType(typeName) is { } unsearched)
+        {
+            removed += await store.RemoveTypeAsync(typeName, SiteOf(unsearched, site.Value), cancellationToken);
         }
 
         if (typeName is null)
