@@ -112,6 +112,109 @@ public sealed class PreviewTests : IDisposable
         context.Response.Headers.Location.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task APostedTokenStartsThePreviewAsTheAddressDoes()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, status = "draft", locale = "en", slug = "draft-slug" });
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await PostAsync($"type=article&id={Id}&locale=en&token=posted", $"token={token}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status303SeeOther);
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/draft-slug");
+        host.Requests.ShouldHaveSingleItem().Authorization.ShouldBe($"Preview {token}");
+        PreviewContextOf(CookieOf(context), "/en/articles/draft-slug").Entry.ShouldNotBeNull().Id.ShouldBe(Id);
+    }
+
+    // The token of the address is one that would start the preview, so only the body can be what refuses it.
+    [Theory]
+    [InlineData("", "application/x-www-form-urlencoded")]
+    [InlineData("other=1", "application/x-www-form-urlencoded")]
+    [InlineData("token=posted", "application/x-www-form-urlencoded")]
+    [InlineData("token={token}", "text/plain")]
+    [InlineData("token={token}", null)]
+    [InlineData("token={token}&token={token}", "application/x-www-form-urlencoded")]
+    [InlineData("a=1&b=1&c=1&d=1&e=1&f=1&g=1&h=1&token={token}", "application/x-www-form-urlencoded")]
+    public async Task APostWithoutATokenInItsFormAnswers400(string body, string? contentType)
+    {
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await PostAsync($"type=article&id={Id}&locale=en&token={token}", body.Replace("{token}", token), contentType: contentType);
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    // Each value is one the form may have, so only the size of the whole body can be what refuses it.
+    [Fact]
+    public async Task APostOverTheLimitAnswers400()
+    {
+        var padding = new string('a', 9 * 1024);
+
+        var context = await PostAsync($"type=article&id={Id}&locale=en", $"token={Token(Now.AddMinutes(10))}&a={padding}&b={padding}");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        host.Requests.ShouldBeEmpty();
+    }
+
+    // A chunked body says no length, so the server is told the limit and counts it.
+    [Fact]
+    public async Task TheServerIsToldTheLimitOfAPost()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        var limit = new BodySizeFeature();
+
+        var context = await PostAsync($"type=article&id={Id}&locale=en", $"token={Token(Now.AddMinutes(10))}", withLength: false, limit: limit);
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status303SeeOther);
+        limit.MaxRequestBodySize.ShouldBe(16 * 1024);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("document")]
+    public async Task APostOutsideAFrameIsRefused(string? fetchDest)
+    {
+        var context = await PostAsync($"type=article&id={Id}&locale=en", $"token={Token(Now.AddMinutes(10))}", fetchDest);
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status403Forbidden);
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    // Answered as the published page, the pane would show that page as the draft.
+    [Fact]
+    public async Task APostThatBecameAGetSaysThatTheTokenWasDropped()
+    {
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token=posted");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        Body(context).ShouldContain("redirect");
+        context.Response.Headers.Location.ShouldBeEmpty();
+        host.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ATokenInTheAddressIsLoggedOnceAndAPostedOneNever()
+    {
+        log.Minimum = LogLevel.Information;
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        var token = Token(Now.AddMinutes(10));
+        using var services = Services();
+
+        await PostAsync($"type=article&id={Id}&locale=en&token=posted", $"token={token}", services: services);
+        Hints().ShouldBeEmpty();
+
+        await StartAsync($"type=article&id={Id}&locale=en&token={token}", services: services);
+        await StartAsync($"type=article&id={Id}&locale=en&token={token}", services: services);
+
+        Hints().ShouldHaveSingleItem().ShouldContain(" {token:post} in place of {token} ");
+        log.Messages.ShouldAllBe(message => !message.Contains(token));
+
+        IEnumerable<string> Hints() => log.Messages.Where(message => message.Contains("token:post"));
+    }
+
     // A field of the route that the type does not have is the app's mistake: no other token would be accepted.
     [Fact]
     public async Task AQueryTheHostRefusesIsLoggedAsTheAppsAndNotAsTheToken()
@@ -699,7 +802,7 @@ public sealed class PreviewTests : IDisposable
 
         var patterns = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().Select(endpoint => endpoint.RoutePattern.RawText);
-        patterns.ShouldBe(["/fluentcms/preview/", "/fluentcms/preview/exit"], ignoreOrder: true);
+        patterns.ShouldBe(["/fluentcms/preview/", "/fluentcms/preview/", "/fluentcms/preview/exit"], ignoreOrder: true);
     }
 
     private ServiceProvider Services(Action<RenderingOptions>? configure = null)
@@ -733,9 +836,9 @@ public sealed class PreviewTests : IDisposable
     private RenderingOptions Options(Action<RenderingOptions> configure) =>
         Services(configure).GetRequiredService<IOptions<RenderingOptions>>().Value;
 
-    private DefaultHttpContext HttpContextWith(string? cookie, string path = "/", string query = "", bool mapped = true)
+    private DefaultHttpContext HttpContextWith(string? cookie, string path = "/", string query = "", bool mapped = true, ServiceProvider? services = null)
     {
-        var context = new DefaultHttpContext { RequestServices = Services().CreateScope().ServiceProvider };
+        var context = new DefaultHttpContext { RequestServices = (services ?? Services()).CreateScope().ServiceProvider };
         context.RequestServices.GetRequiredService<PreviewMapped>().IsMapped = mapped;
         context.Request.Path = path;
         context.Request.QueryString = new QueryString(query.Length == 0 ? "" : "?" + query);
@@ -748,9 +851,31 @@ public sealed class PreviewTests : IDisposable
         return context;
     }
 
-    private async Task<HttpContext> StartAsync(string query, string? fetchDest = "iframe")
+    private async Task<HttpContext> PostAsync(string query, string body, string? fetchDest = "iframe", string? contentType = "application/x-www-form-urlencoded", bool withLength = true, ServiceProvider? services = null, BodySizeFeature? limit = null)
     {
-        var context = HttpContextWith(null, "/fluentcms/preview", query);
+        var context = HttpContextWith(null, "/fluentcms/preview", query, services: services);
+        var bytes = Encoding.UTF8.GetBytes(body);
+        context.Request.Method = HttpMethods.Post;
+        context.Request.Body = new MemoryStream(bytes);
+        context.Request.ContentType = contentType;
+        context.Request.ContentLength = withLength ? bytes.Length : null;
+        if (limit is not null)
+        {
+            context.Features.Set<IHttpMaxRequestBodySizeFeature>(limit);
+        }
+
+        if (fetchDest is not null)
+        {
+            context.Request.Headers["Sec-Fetch-Dest"] = fetchDest;
+        }
+
+        await PreviewEndpointRouteBuilderExtensions.PostAsync(context);
+        return context;
+    }
+
+    private async Task<HttpContext> StartAsync(string query, string? fetchDest = "iframe", ServiceProvider? services = null)
+    {
+        var context = HttpContextWith(null, "/fluentcms/preview", query, services: services);
         if (fetchDest is not null)
         {
             context.Request.Headers["Sec-Fetch-Dest"] = fetchDest;
@@ -902,16 +1027,25 @@ public sealed class PreviewTests : IDisposable
         }
     }
 
+    private sealed class BodySizeFeature : IHttpMaxRequestBodySizeFeature
+    {
+        public bool IsReadOnly => false;
+
+        public long? MaxRequestBodySize { get; set; } = 30_000_000;
+    }
+
     private sealed class CapturingLogger : ILoggerProvider, ILogger
     {
         public List<string> Messages { get; } = [];
+
+        public LogLevel Minimum { get; set; } = LogLevel.Warning;
 
         public ILogger CreateLogger(string categoryName) => this;
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= Minimum;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {

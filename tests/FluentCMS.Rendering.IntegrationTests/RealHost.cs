@@ -177,6 +177,7 @@ public sealed class RealHost : IAsyncLifetime
         builder.Services.AddSingleton<StreamGate>();
 
         var app = builder.Build();
+        app.UseAntiforgery();
         app.MapFluentCmsSitemap();
         app.MapFluentCmsRobots();
         app.MapFluentCmsPreview();

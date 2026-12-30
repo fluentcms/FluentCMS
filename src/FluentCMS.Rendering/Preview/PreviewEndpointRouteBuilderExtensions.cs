@@ -2,10 +2,12 @@ using System.Text.Json;
 using FluentCMS.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace FluentCMS.Rendering;
 
@@ -13,7 +15,16 @@ public static partial class PreviewEndpointRouteBuilderExtensions
 {
     private const string Malformed = "The preview link is malformed. Open the preview again from the admin.";
 
-    // GET {Path}, which the type's preview template points to with type, id, locale and token, and GET {Path}/exit.
+    // What the host puts in the address where the template says {token:post}: the admin posts the token itself.
+    private const string PostedToken = "posted";
+
+    // A token has to fit a cookie of 4 KB, so this leaves room for one and refuses anything else early.
+    private const int MaxBodyBytes = 16 * 1024;
+
+    private static readonly FormOptions PostedForm = new() { ValueCountLimit = 8, KeyLengthLimit = 256, ValueLengthLimit = MaxBodyBytes };
+
+    // {Path}, which the type's preview template points to with type, id and locale: POST with the token in the form, or GET
+    // with it in the query; and GET {Path}/exit.
     public static IEndpointConventionBuilder MapFluentCmsPreview(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -35,48 +46,98 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         mapped.IsMapped = true;
         var group = endpoints.MapGroup(options.Preview.Path);
         group.MapGet("", (RequestDelegate)StartAsync);
+        group.MapPost("", (RequestDelegate)PostAsync);
         group.MapGet("/exit", (RequestDelegate)ExitAsync);
         return group;
     }
 
-    // The token reads the draft, which proves it for that entry and locale; the cookie keeps it for the token's remaining
-    // life, and the redirect goes to the path the route builds from the draft's own fields, never from the query.
     internal static async Task StartAsync(HttpContext context)
     {
-        var query = context.Request.Query;
-
         // The admin's published view opens the same template without its token.
-        if (!query.ContainsKey("token"))
+        if (!context.Request.Query.TryGetValue("token", out var token))
         {
             await ExitAsync(context);
             return;
         }
+
+        if (token == PostedToken)
+        {
+            await RefuseAsync(context, StatusCodes.Status400BadRequest, "The preview token did not reach the site: a redirect or a login in front of it dropped the form that the admin posted. The preview template needs the final address of the site's preview.");
+            return;
+        }
+
+        if (await StartAsync(context, token) && context.RequestServices.GetRequiredService<PreviewMapped>().IsFirstTokenInAddress())
+        {
+            var logger = Logger(context);
+            var type = context.Request.Query["type"].ToString();
+            TokenInAddress(logger, type);
+        }
+    }
+
+    // The preview token is what proves the post, which comes from another site, so there is no antiforgery token to ask for.
+    // The token in the address, if any, is not read.
+    internal static async Task PostAsync(HttpContext context) =>
+        await StartAsync(context, await PostedTokenAsync(context.Request));
+
+    // Null for a body that is not a form with a token, or that is over the limit.
+    private static async Task<string?> PostedTokenAsync(HttpRequest request)
+    {
+        if (request.ContentLength > MaxBodyBytes
+            || !MediaTypeHeaderValue.TryParse(request.ContentType, out var type)
+            || !type.MediaType.Equals("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        // A chunked body has no Content-Length, so the server counts it as it arrives.
+        if (request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        {
+            limit.MaxRequestBodySize = MaxBodyBytes;
+        }
+
+        try
+        {
+            var form = await request.ReadFormAsync(PostedForm, request.HttpContext.RequestAborted);
+            return form["token"];
+        }
+        catch (Exception exception) when (exception is InvalidDataException or BadHttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    // The token reads the draft, which proves it for that entry and locale; the cookie keeps it for the token's remaining
+    // life, and the redirect goes to the path the route builds from the draft's own fields, never from the query. True when
+    // the preview started.
+    private static async Task<bool> StartAsync(HttpContext context, string? token)
+    {
+        var query = context.Request.Query;
 
         // The admin opens the link in its frame, and the cookie is partitioned under the admin's site, so it reaches only
         // that frame. A link opened any other way, such as one sent to a visitor, would show the draft on the site itself.
         if (context.Request.Headers["Sec-Fetch-Dest"].ToString() is not ("iframe" or "frame"))
         {
             await RefuseAsync(context, StatusCodes.Status403Forbidden, "A preview opens in the preview pane of the admin.");
-            return;
+            return false;
         }
 
         var options = context.RequestServices.GetRequiredService<IOptions<RenderingOptions>>().Value;
-        if (PreviewSession.Parse(query["token"], query["type"], query["id"], query["locale"], options) is not { } session)
+        if (PreviewSession.Parse(token, query["type"], query["id"], query["locale"], options) is not { } session)
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, Malformed);
-            return;
+            return false;
         }
 
         if (session.Lifetime(context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()) is not { } lifetime)
         {
             await RefuseAsync(context, StatusCodes.Status401Unauthorized, "The preview token has ended. Open the preview again from the admin.");
-            return;
+            return false;
         }
 
         if (session.ToCookie() is not { } cookie)
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, Malformed);
-            return;
+            return false;
         }
 
         string? path;
@@ -86,32 +147,33 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         }
         catch (FluentCmsProblemException problem) when (PreviewReader.IsQueryRefused(problem) && !context.RequestAborted.IsCancellationRequested)
         {
-            QueryRefused(context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PreviewEndpointRouteBuilderExtensions)), session.Entry.Type, CauseOf(problem));
+            QueryRefused(Logger(context), session.Entry.Type, CauseOf(problem));
             await RefuseAsync(context, StatusCodes.Status500InternalServerError, "The site could not read the draft. Its log names the cause.");
-            return;
+            return false;
         }
         catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or JsonException or NotSupportedException
             && !context.RequestAborted.IsCancellationRequested)
         {
-            HostFailed(context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PreviewEndpointRouteBuilderExtensions)), CauseOf(exception));
+            HostFailed(Logger(context), CauseOf(exception));
             await RefuseAsync(context, StatusCodes.Status502BadGateway, "The FluentCMS host could not check the preview. Try again in a moment.");
-            return;
+            return false;
         }
         catch (PreviewReader.PreviewRouteException)
         {
             // The route refused what it built from the draft's fields, such as a slug that would leave the site.
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "The draft has no path on this site, so it cannot be previewed here.");
-            return;
+            return false;
         }
 
         if (path is null)
         {
             await RefuseAsync(context, StatusCodes.Status401Unauthorized, "The preview token was refused for this entry and locale. Open the preview again from the admin.");
-            return;
+            return false;
         }
 
         PreviewCookie.Start(context.Response, cookie, lifetime);
         Redirect(context, path);
+        return true;
     }
 
     // A plain GET link, since it only ends the visitor's own preview. It goes to the published page of the entry the query
@@ -164,6 +226,12 @@ public static partial class PreviewEndpointRouteBuilderExtensions
     private static void Secure(HttpContext context) =>
         PreviewHeaders.Apply(context.Response.Headers, context.RequestServices.GetRequiredService<IOptions<RenderingOptions>>().Value.Preview.AdminOrigin!);
 
+    private static ILogger Logger(HttpContext context) =>
+        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PreviewEndpointRouteBuilderExtensions));
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Preview: the admin sent the preview token in the address, where access logs record it. With a host and an admin of 1.4.0 or later, {{token:post}} in place of {{token}} in a preview template, such as that of '{Type}', keeps it out.")]
+    private static partial void TokenInAddress(ILogger logger, string type);
+
     [LoggerMessage(Level = LogLevel.Error, Message = "Preview: the FluentCMS host could not check the token: {Cause}.")]
     private static partial void HostFailed(ILogger logger, string cause);
 
@@ -182,5 +250,10 @@ public static partial class PreviewEndpointRouteBuilderExtensions
 // Set when the endpoints are mapped: in an app that does not preview, the preview cookie means nothing.
 internal sealed class PreviewMapped
 {
+    private int tokenInAddress;
+
     public bool IsMapped { get; set; }
+
+    // True once for the app, so that the hint of the log is not repeated on every preview.
+    public bool IsFirstTokenInAddress() => Interlocked.Exchange(ref tokenInAddress, 1) == 0;
 }
