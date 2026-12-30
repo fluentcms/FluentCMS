@@ -186,7 +186,7 @@ internal sealed class RestoreCommand : HostCommand
     private static string? Mismatch(IServiceProvider services, BackupManifest manifest, string path, bool allowed)
     {
         var differences = new List<string>();
-        var hash = SchemaSnapshot.Of(services.GetRequiredService<SchemaModel>()).Hash;
+        var hash = TableTypes.SnapshotOf(services.GetRequiredService<SchemaModel>()).Hash;
         if (!string.Equals(manifest.SchemaHash, hash, StringComparison.Ordinal))
         {
             differences.Add($"the schema hash is {manifest.SchemaHash ?? "missing"} in the backup and {hash} in the host");

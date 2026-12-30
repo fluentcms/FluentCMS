@@ -235,7 +235,12 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
                 inline.Attributes.Remove(DocumentCodec.InlineKept);
             }
 
-            if (!allowed.Contains(inline.BlockType) && errors is not AnyBlock)
+            if (schema.FindBlock(inline.BlockType) is null && schema.RetiredTypes.Any(block => block.Kind == SchemaTypeKind.Block && block.Name == inline.BlockType))
+            {
+                // A read shows the node of a retired block without its data, which the entry keeps, so a write sends it back.
+                inline.Attributes.Remove(DocumentCodec.InlineData);
+            }
+            else if (!allowed.Contains(inline.BlockType) && errors is not AnyBlock)
             {
                 errors.Add(new ValidationError($"{path}{inline.Path}.attrs.blockType", ValidationErrorCodes.NotAnAllowedOption, allowed.Count == 0
                     ? $"The block type {inline.BlockType} is not allowed: the field takes no blocks."

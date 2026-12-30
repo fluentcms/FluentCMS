@@ -2,6 +2,7 @@ using FluentCMS.Core.Api.Account;
 using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Api.Management;
 using FluentCMS.Core.Identity.Oidc;
+using FluentCMS.Core.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -51,6 +52,7 @@ public static class FluentCmsApplicationBuilderExtensions
         app.UseMiddleware<PreAuthRateLimitMiddleware>();
         app.UseMiddleware<RequestLimitsMiddleware>();
         app.UseMiddleware<SigningKeyRefreshMiddleware>();
+        app.UseMiddleware<RuntimeSchemaRefreshMiddleware>();
         app.UseAuthentication();
         app.UseMiddleware<ApiAuthenticationMiddleware>();
         app.UseRateLimiter();

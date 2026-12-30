@@ -30,6 +30,9 @@ public sealed class SchemaType
     /// <summary>Whether the type is retired: its entries are kept, but it is not served and only <see cref="SchemaModel.RetiredTypes"/> has it. Only a type defined at run time can be.</summary>
     public bool Retired { get; internal init; }
 
+    // Whether the type is being deleted for good: it keeps its name until its entries are gone, and cannot be restored.
+    internal bool Purging { get; init; }
+
     /// <summary>Whether entries have one version per locale. Only collections and singletons can be localized.</summary>
     public bool Localized { get; internal init; }
 

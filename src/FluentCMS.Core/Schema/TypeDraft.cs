@@ -17,6 +17,11 @@ internal sealed class TypeDraft(string name, SchemaTypeKind kind, Type? clrType,
 
     public bool Retired { get; set; }
 
+    // Whether the definition says if it is retired. One that does not leaves a type as it is.
+    public bool SaysRetired { get; set; }
+
+    public bool Purging { get; set; }
+
     public bool Localized { get; set; }
 
     public ContentScope Scope { get; set; }

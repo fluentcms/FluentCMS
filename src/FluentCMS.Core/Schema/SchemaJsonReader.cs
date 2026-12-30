@@ -97,7 +97,8 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
         string? name = null;
         string? id = null;
         var fromRuntime = false;
-        var retired = false;
+        bool? retired = null;
+        var purging = false;
         var localized = false;
         var scope = ContentScope.Site;
         var unpublishedReferences = UnpublishedReferencePolicy.Warn;
@@ -123,7 +124,11 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
                     fromRuntime = true;
                     break;
                 case "retired" when Runtime:
-                    failed |= !TryBool(property.Value, propertyPath, out retired);
+                    failed |= !TryBool(property.Value, propertyPath, out var typeRetired);
+                    retired = typeRetired;
+                    break;
+                case "purging" when Runtime:
+                    failed |= !TryBool(property.Value, propertyPath, out purging);
                     break;
                 case "localized":
                     failed |= !TryBool(property.Value, propertyPath, out localized);
@@ -185,7 +190,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
 
         builder.AddType(name, kind, null, type =>
         {
-            ((TypeBuilder)type).Identify(id, retired);
+            ((TypeBuilder)type).Identify(id, retired, purging);
             type.Localized(localized);
             type.Scope(scope);
             if (kind is SchemaTypeKind.Collection or SchemaTypeKind.Singleton)
@@ -261,7 +266,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
         string? name = null;
         string? fieldType = null;
         string? id = null;
-        var retired = false;
+        bool? retired = null;
         var failed = false;
         List<Action<IFieldBuilder>> steps = [];
         int? minLength = null, maxLength = null;
@@ -289,7 +294,8 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
                 case "id" when fromRuntime:
                     break;
                 case "retired" when Runtime:
-                    ok = TryBool(value, propertyPath, out retired);
+                    ok = TryBool(value, propertyPath, out var fieldRetired);
+                    retired = fieldRetired;
                     break;
                 case "multiple":
                     ok = TryFlag(value, propertyPath, steps, (f, flag) => f.Multiple(flag));

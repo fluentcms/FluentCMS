@@ -14,6 +14,8 @@ internal sealed class ExportCommand : HostCommand
 
     public override string Name => "export";
 
+    public override bool ReadsContent => true;
+
     public override string Description => "Writes an export package of a site: its content, settings and, when asked, its roles and the media files.";
 
     public override IReadOnlyList<CommandOption> Options { get; } =

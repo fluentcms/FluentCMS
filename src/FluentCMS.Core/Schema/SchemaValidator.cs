@@ -59,7 +59,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
         List<TypeDraft> inUse = [.. unique.Where(type => !type.Retired)];
         ValidateReverseRelations(inUse.Where(type => type.IsContentType), contentTypes);
         ValidateNesting(inUse, components, blocks);
-        ValidateTables(unique.Where(type => type.IsContentType));
+        ValidateTables(unique.Where(type => type is { IsContentType: true, Origin: SchemaOrigin.Host }));
         ValidateIds(unique.Where(type => type.Origin == SchemaOrigin.Runtime));
 
         foreach (var type in inUse.Where(type => type.IsContentType))
@@ -687,6 +687,17 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
             if (!reportedLength && apiPath.Length > StorageNames.NameLength)
             {
                 Report(SchemaErrorCodes.NameTooLong, $"field {location} is stored in {StorageNames.Reference} by its path {apiPath} of {apiPath.Length} characters; a path has at most {StorageNames.NameLength}");
+            }
+
+            return;
+        }
+
+        // A type defined at run time has no table of its own, but its fields are told apart by the same flat names.
+        if (type.Origin == SchemaOrigin.Runtime)
+        {
+            if (!holders.TryAdd((localized, column), location))
+            {
+                Report(SchemaErrorCodes.DuplicateField, $"fields {holders[(localized, column)]} and {location} both have the flat name {column}; rename one of them");
             }
 
             return;

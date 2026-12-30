@@ -113,6 +113,14 @@ internal sealed class PluginContributions : IMcpProviders
                 $"The plugin '{plugin.Name}' ({plugin.Type.FullName}) adds the field type '{fieldType.Name}', whose field reference '{required.Key}' is required; a field reference is optional, as a slug's source is.");
         }
 
+        // The JSON of a field defined at run time has these beside its settings, so a setting of the name would be lost.
+        if (fieldType.Settings.FirstOrDefault(setting => setting.Key is "id" or "retired") is { } reserved)
+        {
+            throw new FluentCmsConfigurationException(
+                PluginErrorCodes.ReservedSetting,
+                $"The plugin '{plugin.Name}' ({plugin.Type.FullName}) adds the field type '{fieldType.Name}' with the setting '{reserved.Key}'; 'id' and 'retired' are keys of a field defined at run time, so use another key.");
+        }
+
         _fieldTypes[fieldType.Name] = plugin.Name;
     }
 
@@ -329,7 +337,7 @@ internal sealed class PluginAppBuilder(RegisteredPlugin plugin, IServiceProvider
     public RouteGroupBuilder MapManagement(string prefix) => FluentCmsEndpointRouteBuilderExtensions.MapPluginManagement(cms, plugin, prefix);
 
     public RouteGroupBuilder MapDelivery(string prefix) =>
-        FluentCmsEndpointRouteBuilderExtensions.MapPluginDelivery(cms, plugin, prefix, services.GetRequiredService<SchemaModel>());
+        FluentCmsEndpointRouteBuilderExtensions.MapPluginDelivery(cms, plugin, prefix, services.GetRequiredService<SchemaModel>(), services.GetRequiredService<PluginDeliveryNames>());
 
     public RouteGroupBuilder MapProtectedResource(string prefix, ProtectedResourceOptions resource) =>
         FluentCmsEndpointRouteBuilderExtensions.MapPluginProtectedResource(cms, plugin, prefix, resource, services.GetRequiredService<ProtectedResources>());

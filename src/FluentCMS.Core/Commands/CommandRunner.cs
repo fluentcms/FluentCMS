@@ -2,6 +2,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Sites;
+using FluentCMS.Core.Storage;
 using FluentCMS.Sites;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -48,6 +49,11 @@ internal static class CommandRunner
         CommandLog.Running(logger, command.Name);
 
         int exitCode;
+        if (command.ReadsContent && await LoadTypesAsync(services, command, logger, error, cancellationToken) is { } failed)
+        {
+            return failed;
+        }
+
         await using (var scope = services.CreateAsyncScope())
         {
             var accessor = scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>();
@@ -89,6 +95,21 @@ internal static class CommandRunner
 
         CommandLog.Ended(logger, command.Name, exitCode);
         return exitCode;
+    }
+
+    private static async Task<int?> LoadTypesAsync(IServiceProvider services, HostCommand command, ILogger logger, TextWriter error, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await services.GetRequiredService<RuntimeSchemaKeeper>().BeginAsync(cancellationToken);
+            return null;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            CommandLog.Failed(logger, command.Name, exception.GetType().Name, SecretScrubber.Of(exception.ToString()));
+            await error.WriteLineAsync($"{CommandErrorCodes.CommandFailed}: 'fluentcms {command.Name}' could not load the content types defined at run time: {exception.GetType().Name}: {SecretScrubber.Of(exception.Message)}");
+            return CommandExitCodes.Failure;
+        }
     }
 
     // The refusal of a service, with the codes the Management API answers with.

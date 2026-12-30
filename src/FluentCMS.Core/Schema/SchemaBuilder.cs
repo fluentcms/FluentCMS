@@ -78,6 +78,17 @@ public sealed class SchemaBuilder : ISchemaBuilder
         return this;
     }
 
+    // What was read so far, for a change of the runtime definitions, which is laid over those in force before it is built.
+    internal IReadOnlyList<TypeDraft> Drafts => _types;
+
+    internal IReadOnlyList<SchemaError> Errors => _errors;
+
+    internal SchemaBuilder AddDrafts(IEnumerable<TypeDraft> drafts)
+    {
+        _types.AddRange(drafts);
+        return this;
+    }
+
     internal SchemaBuilder AddHostTypes(SchemaModel model)
     {
         _types.AddRange(model.ContentTypes.Concat(model.Components).Concat(model.Blocks)

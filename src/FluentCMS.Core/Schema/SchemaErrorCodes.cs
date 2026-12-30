@@ -26,6 +26,16 @@ internal static class SchemaErrorCodes
     public const string RetiredInUse = "FCMS1222";
     public const string NameOfHostType = "FCMS1223";
     public const string RuntimePartInHostType = "FCMS1224";
+    public const string DefinitionsMoved = "FCMS1225";
+    public const string FixedByEntries = "FCMS1226";
+    public const string UniqueBroken = "FCMS1227";
+    public const string NotRetired = "FCMS1228";
+    public const string DefinitionsBusy = "FCMS1229";
+    public const string NameOfPluginRoute = "FCMS1230";
+    public const string BeingDeleted = "FCMS1231";
+    public const string UnknownId = "FCMS1232";
+    public const string NameOfRetired = "FCMS1233";
+    public const string StillNamed = "FCMS1234";
 
     // In the block of the plugin contributions, which brought it.
     public const string FieldReferenceMissing = "FCMS1520";

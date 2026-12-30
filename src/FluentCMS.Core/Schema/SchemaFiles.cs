@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Schema.FieldTypes;
@@ -10,6 +11,20 @@ namespace FluentCMS.Core.Schema;
 internal static class SchemaFiles
 {
     public static SchemaModel Read(string path, IFieldTypeRegistry fieldTypes) => new SchemaBuilder(fieldTypes).LoadSchemaFile(path).Build();
+
+    // The names of the types that have the id of a type defined at run time, in a file that Read took.
+    public static HashSet<string> RuntimeTypesIn(string path)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        return
+        [
+            .. document.RootElement.EnumerateObject()
+                .Where(group => group.Value.ValueKind == JsonValueKind.Array)
+                .SelectMany(group => group.Value.EnumerateArray())
+                .Where(type => type.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && SchemaIds.IsValid(id.GetString()))
+                .Select(type => type.GetProperty("name").GetString()!),
+        ];
+    }
 
     // A failure to read the file at all, as opposed to a file with errors, which SchemaValidationException carries.
     public static bool IsUnreadable(Exception exception) =>

@@ -16,11 +16,14 @@ namespace FluentCMS.Core.Content;
 internal sealed class DocumentCodec(SchemaModel schema)
 {
     private const string Discriminator = "type";
-    private const string InlineData = "data";
+    internal const string InlineData = "data";
 
     // The attribute of an inline block that has no data of its own but values of retired fields. Only the codec writes it, and
     // what a client sends under this name is dropped, since it could set a field past its access and its rules.
     public const string InlineKept = "$data";
+
+    // Only in the data of a version as a source, never stored.
+    private const string Untold = "$untold";
 
     private const string DateFormat = "yyyy-MM-dd";
     private const string MomentFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
@@ -169,8 +172,85 @@ internal sealed class DocumentCodec(SchemaModel schema)
         return EntryJson.Text(data);
     }
 
-    // The fields of a version, which are under their names, as data: a source of Write.
-    public JsonObject FromSnapshot(SchemaType type, JsonObject fields) => Keyed(type, fields, [], null, isBlock: false);
+    // The fields of a version, which are under their names, as data: a source of Write. Each block and item names what the
+    // version cannot tell of it, the fields that were retired then, and Write looks for those in the next source.
+    public JsonObject FromSnapshot(SchemaType type, JsonObject fields, HashSet<string> retired)
+    {
+        var data = Keyed(type, fields, [], null, isBlock: false);
+        if (retired.Count > 0)
+        {
+            Mark(data);
+        }
+
+        return data;
+
+        void Mark(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonArray items:
+                    items.ToList().ForEach(Mark);
+                    break;
+                case JsonObject item:
+                    foreach (var (_, inner) in item.ToList())
+                    {
+                        Mark(inner);
+                    }
+
+                    item[Untold] = new JsonArray([.. retired.Where(id => !item.ContainsKey(id)).Select(id => JsonValue.Create(id))]);
+                    break;
+            }
+        }
+    }
+
+    // What the first of these that has an item kept of fields it does not know. A value the first lacks was removed from it,
+    // and is not brought back from an older one, unless the first cannot tell.
+    private static JsonObject KeptOf(IEnumerable<JsonObject> overs)
+    {
+        JsonObject kept = [];
+        HashSet<string>? untold = null;
+        foreach (var over in overs)
+        {
+            foreach (var (key, value) in over.Where(pair => pair.Key != Untold && (untold is null || untold.Contains(pair.Key))))
+            {
+                kept.TryAdd(key, WithoutMarks(value?.DeepClone()));
+            }
+
+            if (over[Untold] is not JsonArray ids)
+            {
+                break;
+            }
+
+            var names = ids.Select(id => id!.GetValue<string>());
+            untold = untold is null ? [.. names] : [.. untold.Intersect(names)];
+        }
+
+        return kept;
+    }
+
+    private static JsonNode? WithoutMarks(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonArray items:
+                foreach (var item in items)
+                {
+                    WithoutMarks(item);
+                }
+
+                break;
+            case JsonObject item:
+                item.Remove(Untold);
+                foreach (var (_, inner) in item)
+                {
+                    WithoutMarks(inner);
+                }
+
+                break;
+        }
+
+        return node;
+    }
 
     private static List<JsonNode> Inside(List<JsonNode> nodes, string key) =>
         [.. nodes.OfType<JsonObject>().Select(node => node[key]).OfType<JsonNode>()];
@@ -219,7 +299,7 @@ internal sealed class DocumentCodec(SchemaModel schema)
         switch (field.FieldType)
         {
             case FieldTypeNames.Blocks when value is JsonArray blocks:
-                return new JsonArray([.. blocks.Select(item => BlockOf(item) is { } block ? Named(block, (JsonObject)item!, isBlock: true) : item?.DeepClone())]);
+                return new JsonArray([.. blocks.Where(item => !IsRetired(item)).Select(item => BlockOf(item) is { } block ? Named(block, (JsonObject)item!, isBlock: true) : item?.DeepClone())]);
             case FieldTypeNames.Component when ComponentOf(field) is { } component:
                 return value switch
                 {
@@ -253,6 +333,36 @@ internal sealed class DocumentCodec(SchemaModel schema)
         return named;
     }
 
+    // A block of a retired type, which no read shows. An entry keeps it until the type is deleted for good.
+    private bool IsRetired(JsonNode? item) =>
+        item is JsonObject block && TextAt(block, Discriminator) is { } name && schema.FindBlock(name) is null && FindRetired(SchemaTypeKind.Block, name) is not null;
+
+    // Whoever wrote the list did not see the retired blocks, so each goes back behind the block it stood behind, or to the
+    // front when that one is gone.
+    private JsonArray WithRetired(JsonArray blocks, List<JsonNode> overs)
+    {
+        if (overs.OfType<JsonArray>().FirstOrDefault() is not { } before)
+        {
+            return blocks;
+        }
+
+        JsonNode? above = null;
+        foreach (var item in before)
+        {
+            if (!IsRetired(item))
+            {
+                above = item is JsonObject known && BlockIds.Of(known) is { } id && blocks.FirstOrDefault(one => one is JsonObject sent && BlockIds.Of(sent) == id) is { } same ? same : above;
+                continue;
+            }
+
+            var kept = item!.DeepClone();
+            blocks.Insert(above is null ? 0 : blocks.IndexOf(above) + 1, kept);
+            above = kept;
+        }
+
+        return blocks;
+    }
+
     // The way back. overs is what the row and then the sources hold at the same place, whose keys of no field are kept. With
     // no stored blocks the value is one of a version, whose retired fields are translated as the others.
     private JsonNode? Keyed(SchemaField field, JsonNode? value, List<JsonNode> overs, Dictionary<string, List<JsonNode>>? stored)
@@ -260,9 +370,11 @@ internal sealed class DocumentCodec(SchemaModel schema)
         switch (field.FieldType)
         {
             case FieldTypeNames.Blocks when value is JsonArray blocks:
-                return new JsonArray([.. blocks.Select(item => BlockOf(item) is { } block
-                    ? Keyed(block, (JsonObject)item!, Paired(stored, block.Name, (JsonObject)item!), stored, isBlock: true)
-                    : item?.DeepClone())]);
+                return WithRetired(
+                    new JsonArray([.. blocks.Select(item => BlockOf(item) is { } block
+                        ? Keyed(block, (JsonObject)item!, Paired(stored, block.Name, (JsonObject)item!), stored, isBlock: true)
+                        : item?.DeepClone())]),
+                    overs);
             case FieldTypeNames.Component when ComponentOf(field) is { } component:
                 return value switch
                 {
@@ -279,6 +391,9 @@ internal sealed class DocumentCodec(SchemaModel schema)
 
     private JsonObject Keyed(SchemaType owner, JsonObject item, List<JsonNode> overs, Dictionary<string, List<JsonNode>>? stored, bool isBlock)
     {
+        var kept = KeptOf(overs.OfType<JsonObject>());
+        var told = overs.FindIndex(over => over is JsonObject known && !known.ContainsKey(Untold));
+        overs = told < 0 ? overs : overs[..(told + 1)];
         JsonObject keyed = [];
         HashSet<string> known = new(StringComparer.Ordinal);
         if (isBlock)
@@ -295,13 +410,18 @@ internal sealed class DocumentCodec(SchemaModel schema)
             {
                 keyed[key] = Keyed(field, value, Inside(overs, key), stored);
             }
+            else if (field.FieldType == FieldTypeNames.Blocks && WithRetired([], Inside(overs, key)) is { Count: > 0 } retired)
+            {
+                keyed[key] = retired;
+            }
         }
 
-        foreach (var (key, value) in overs.OfType<JsonObject>().SelectMany(over => over))
+        foreach (var (key, value) in kept.ToList())
         {
             if (!known.Contains(key) && !keyed.ContainsKey(key))
             {
-                keyed[key] = value?.DeepClone();
+                kept.Remove(key);
+                keyed[key] = value;
             }
         }
 
@@ -313,11 +433,12 @@ internal sealed class DocumentCodec(SchemaModel schema)
     private JsonArray KeyedItems(SchemaType component, JsonArray items, List<JsonNode> overs, Dictionary<string, List<JsonNode>>? stored)
     {
         var paired = items.Select(_ => new List<JsonNode>()).ToList();
-        List<JsonObject?>? sent = null;
-        foreach (var over in overs.OfType<JsonArray>().Where(over => over.OfType<JsonObject>().Any(item => HoldsUnknown(component, item))))
+        List<JsonArray> lists = [.. overs.OfType<JsonArray>()];
+        if (lists.Exists(over => over.OfType<JsonObject>().Any(item => HoldsUnknown(component, item))))
         {
-            sent ??= [.. items.Select(item => item is JsonObject one ? Comparable(one) : null)];
-            Pair(component, over, sent, paired);
+            // A list that keeps nothing counts too: an item it has without a value is not given that of an older one.
+            List<JsonObject?> sent = [.. items.Select(item => item is JsonObject one ? Comparable(one) : null)];
+            lists.ForEach(over => Pair(component, over, sent, paired));
         }
 
         return new JsonArray([.. items.Select((item, index) => item is JsonObject one ? Keyed(component, one, paired[index], stored, isBlock: false) : item?.DeepClone())]);
@@ -397,6 +518,13 @@ internal sealed class DocumentCodec(SchemaModel schema)
                 continue;
             }
 
+            if (schema.FindBlock(inline.BlockType) is null)
+            {
+                // The node shows that something is there, and no read has a schema to hold its values to.
+                inline.Attributes.Remove(InlineData);
+                continue;
+            }
+
             // A field that was restored since has its value in what was kept.
             if (inline.Data is { } data)
             {
@@ -419,6 +547,16 @@ internal sealed class DocumentCodec(SchemaModel schema)
             inline.Attributes.Remove(InlineKept);
             if (FindBlock(inline.BlockType) is not { } block)
             {
+                continue;
+            }
+
+            if (stored is not null && schema.FindBlock(inline.BlockType) is null)
+            {
+                if (Paired(stored, block.Name, inline.Attributes).FirstOrDefault() is { } kept)
+                {
+                    inline.Attributes[InlineData] = WithoutMarks(kept.DeepClone());
+                }
+
                 continue;
             }
 

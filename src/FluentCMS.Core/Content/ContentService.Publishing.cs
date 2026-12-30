@@ -262,10 +262,12 @@ internal sealed partial class ContentService
                 var writable = await evaluator.WritableFieldsAsync(write.Operation, write.Type, ContentOperation.Update, id, target, cancellationToken);
                 ThrowIfWritesBlind(write, writable);
 
-                var (stored, rows) = await store.ReadDraftAsync(write.Type, document, cancellationToken);
-                var (published, publishedRows) = await store.ReadPublishedAsync(write.Type, document, cancellationToken);
+                var draft = await store.ReadDraftAsync(write.Type, document, cancellationToken);
+                var live = await store.ReadPublishedAsync(write.Type, document, cancellationToken);
+                var (stored, rows) = draft;
+                var (published, publishedRows) = live;
                 var publishedFields = EntryJson.Fields(write.Type, published);
-                if (JsonNode.DeepEquals(EntryJson.Fields(write.Type, stored), publishedFields))
+                if (JsonNode.DeepEquals(EntryJson.Fields(write.Type, stored), publishedFields) && store.HoldTheSame(write.Type, draft, live))
                 {
                     if (document.Status != EntryStatus.Published)
                     {
@@ -284,7 +286,7 @@ internal sealed partial class ContentService
                 var movedBefore = _moved.Count;
                 (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, [], writable, document), cancellationToken);
 
-                var advanced = await WriteOverDraftAsync(write, id, documents, document, store.ComingBackFrom(write.Type, rows, publishedRows), stored, working, fields, JsonNode.DeepEquals(fields, publishedFields) ? EntryStatus.Published : EntryStatus.Modified, "Discarded the draft.", cancellationToken, new HeldRows([], LostAsync), movedBefore);
+                var advanced = await WriteOverDraftAsync(write, id, documents, document, EntryStore.DiscardedTo(write.Type, rows, publishedRows), stored, working, fields, JsonNode.DeepEquals(fields, publishedFields) ? EntryStatus.Published : EntryStatus.Modified, "Discarded the draft.", cancellationToken, new HeldRows([], LostAsync), movedBefore);
                 await RecomputeOtherLocalesAsync(write, document, cancellationToken, advanced);
                 var skipped = await SkipStalePublishesAsync(write, documents, document, cancellationToken);
                 await ThrowIfOutOfReachAsync(write, ContentOperation.Update, id, cancellationToken);
@@ -422,6 +424,11 @@ internal sealed partial class ContentService
                 {
                     published = await store.ReadPublishedAsync(write.Type, document, cancellationToken);
                     status = JsonNode.DeepEquals(fields, EntryJson.Fields(write.Type, published.Entry)) ? EntryStatus.Published : EntryStatus.Modified;
+                }
+                else if (write.Type.Storage == SchemaStorage.Document && documents.Exists(other => other.PublishedVersion is not null))
+                {
+                    // The published shared row is there while any locale is published, and a block of a shared field may come back from it.
+                    published = await store.ReadPublishedAsync(write.Type, document, cancellationToken);
                 }
 
                 var message = string.Create(CultureInfo.InvariantCulture, $"Restored version {number}.");

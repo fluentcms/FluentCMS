@@ -175,6 +175,10 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddLogging();
         services.AddFluentCmsProblemDetails();
         services.AddSingleton<MigrationRunner>();
+        services.TryAddSingleton(new RuntimeSchemaTimes());
+        services.AddSingleton<PluginDeliveryNames>();
+        services.AddSingleton<RuntimeModelChecks>();
+        services.AddSingleton<RuntimeSchemaKeeper>();
         services.AddHostedService<MigrationStartupService>();
         services.AddStartupReport();
 
@@ -256,6 +260,11 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddScoped<PublishGates>();
         services.AddScoped<ValidationPipeline>();
         services.AddScoped<EntryStore>();
+        services.AddScoped<DocumentUpkeep>();
+        services.AddScoped<RuntimeSchema>();
+        services.TryAddScoped<IRuntimeSchema>(serviceProvider => serviceProvider.GetRequiredService<RuntimeSchema>());
+        services.AddSingleton<RuntimeSchemaWork>();
+        services.AddHostedService<RuntimeSchemaRefreshService>();
         services.AddScoped<ScheduleStore>();
         services.AddScoped<AutosaveStore>();
         services.AddScoped<ContentService>();
@@ -285,6 +294,9 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddHostedService<JobRunnerHostedService>();
 
         builder.Jobs.AddJob<TrashPurgeJob, TrashPurgePayload>(TrashPurgeJob.Type, TrashPurgeJob.AttemptTimeout);
+        builder.Jobs.AddJob<FieldPurgeJob, FieldPurgePayload>(FieldPurgeJob.Type, RuntimeSchemaWork.AttemptTimeout);
+        builder.Jobs.AddJob<TypePurgeJob, TypePurgePayload>(TypePurgeJob.Type, RuntimeSchemaWork.AttemptTimeout);
+        builder.Jobs.AddJob<RestoredValuesJob, RestoredValuesPayload>(RestoredValuesJob.Type, RuntimeSchemaWork.AttemptTimeout);
         builder.Jobs.AddJob<ScheduledPublishJob, ScheduledPayload>(ScheduledPublishJob.Type, ScheduledChangeTimeout);
         builder.Jobs.AddJob<ScheduledUnpublishJob, ScheduledPayload>(ScheduledUnpublishJob.Type, ScheduledChangeTimeout);
         builder.Events.AddHandler<JobDeadLetteredEvent, ScheduleDeadLetterHandler>();
