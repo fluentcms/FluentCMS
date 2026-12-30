@@ -53,8 +53,6 @@ internal sealed class JobExecutor(
         public AttemptSource(CancellationToken shutdown) =>
             _shutdown = shutdown.UnsafeRegister(static attempt => ((AttemptSource)attempt!).Cancel(), this);
 
-        public void CancelWithoutWaiting() => _ = CancelAsync();
-
         protected override void Dispose(bool disposing)
         {
             if (_shutdown.Unregister() && !IsCancellationRequested)
@@ -116,7 +114,7 @@ internal sealed class JobExecutor(
             {
                 timedOut = true;
                 stopHeartbeat.Cancel();
-                attempt.CancelWithoutWaiting();
+                CancelWithoutWaiting(job, attempt);
             });
 
             leftRunning = await ExecuteAndSettleAsync(job, () => timedOut ? limit : null, attempt, heartbeatEnded, shutdown, cutOff?.Token ?? CancellationToken.None, abandon);
@@ -463,6 +461,13 @@ internal sealed class JobExecutor(
         }
     }
 
+    private void CancelWithoutWaiting(ClaimedJob job, AttemptSource attempt) =>
+        _ = attempt.CancelAsync().ContinueWith(
+            ended => JobLog.CancellationCallbackFailed(logger, job.Id, job.Type, JobErrorText.ForLog(ended.Exception!.GetBaseException(), job.Payload, _schemaNames)),
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
     private async Task HeartbeatAsync(ClaimedJob job, AttemptSource attempt, CancellationToken stop)
     {
         using var timer = new PeriodicTimer(options.HeartbeatInterval, time);
@@ -475,7 +480,7 @@ internal sealed class JobExecutor(
                 {
                     if (await store.RenewLeaseAsync(job) is not { } renewed)
                     {
-                        attempt.CancelWithoutWaiting();
+                        CancelWithoutWaiting(job, attempt);
                         return;
                     }
 
@@ -488,7 +493,7 @@ internal sealed class JobExecutor(
                     // With no renewal before the lease ends, another worker can take the job, so stop first.
                     if (time.GetUtcNow() + options.HeartbeatInterval >= leaseUntil)
                     {
-                        attempt.CancelWithoutWaiting();
+                        CancelWithoutWaiting(job, attempt);
                         return;
                     }
                 }
