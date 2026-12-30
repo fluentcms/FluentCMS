@@ -146,15 +146,29 @@ public sealed class PreviewTests : IDisposable
         host.Requests.ShouldBeEmpty();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task APostOverTheLimitAnswers400(bool withLength)
+    // Each value is one the form may have, so only the size of the whole body can be what refuses it.
+    [Fact]
+    public async Task APostOverTheLimitAnswers400()
     {
-        var context = await PostAsync($"type=article&id={Id}&locale=en", $"token={Token(Now.AddMinutes(10))}&padding={new string('a', 17 * 1024)}", withLength: withLength);
+        var padding = new string('a', 9 * 1024);
+
+        var context = await PostAsync($"type=article&id={Id}&locale=en", $"token={Token(Now.AddMinutes(10))}&a={padding}&b={padding}");
 
         context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         host.Requests.ShouldBeEmpty();
+    }
+
+    // A chunked body says no length, so the server is told the limit and counts it.
+    [Fact]
+    public async Task TheServerIsToldTheLimitOfAPost()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = "a" });
+        var limit = new BodySizeFeature();
+
+        var context = await PostAsync($"type=article&id={Id}&locale=en", $"token={Token(Now.AddMinutes(10))}", withLength: false, limit: limit);
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status303SeeOther);
+        limit.MaxRequestBodySize.ShouldBe(16 * 1024);
     }
 
     [Theory]
@@ -837,7 +851,7 @@ public sealed class PreviewTests : IDisposable
         return context;
     }
 
-    private async Task<HttpContext> PostAsync(string query, string body, string? fetchDest = "iframe", string? contentType = "application/x-www-form-urlencoded", bool withLength = true, ServiceProvider? services = null)
+    private async Task<HttpContext> PostAsync(string query, string body, string? fetchDest = "iframe", string? contentType = "application/x-www-form-urlencoded", bool withLength = true, ServiceProvider? services = null, BodySizeFeature? limit = null)
     {
         var context = HttpContextWith(null, "/fluentcms/preview", query, services: services);
         var bytes = Encoding.UTF8.GetBytes(body);
@@ -845,6 +859,11 @@ public sealed class PreviewTests : IDisposable
         context.Request.Body = new MemoryStream(bytes);
         context.Request.ContentType = contentType;
         context.Request.ContentLength = withLength ? bytes.Length : null;
+        if (limit is not null)
+        {
+            context.Features.Set<IHttpMaxRequestBodySizeFeature>(limit);
+        }
+
         if (fetchDest is not null)
         {
             context.Request.Headers["Sec-Fetch-Dest"] = fetchDest;
@@ -1006,6 +1025,13 @@ public sealed class PreviewTests : IDisposable
                 await starting[index].Callback(starting[index].State);
             }
         }
+    }
+
+    private sealed class BodySizeFeature : IHttpMaxRequestBodySizeFeature
+    {
+        public bool IsReadOnly => false;
+
+        public long? MaxRequestBodySize { get; set; } = 30_000_000;
     }
 
     private sealed class CapturingLogger : ILoggerProvider, ILogger

@@ -347,7 +347,7 @@ In the app:
 
 A front end that does not use the package takes the posted token itself, at the address of its preview template:
 
-- Give the start an address of its own, not the page's address, since many frameworks do not take a `POST` at a page. Name the final address in the template: a redirect in front of it, such as one that adds a slash, turns the `POST` into a `GET` without the token.
+- Give the start an address of its own, not the page's address, since many frameworks do not take a `POST` at a page. Name the final address in the template: a 301 or 302 in front of it, such as one that adds a slash, turns the `POST` into a `GET` without the token.
 - Take the token from the `POST`, a form of the type `application/x-www-form-urlencoded` whose field has the name of the template's token parameter. Refuse a request whose `Sec-Fetch-Dest` is not `iframe` or `frame`, and read the draft with the token before you set a cookie.
 - Exempt the address from the framework's check of posts from other sites: the admin is another site, and its `Origin` is `null`. A CDN in front has to let the `POST` through.
 - Keep the token in a cookie that is `HttpOnly`, `Secure`, `SameSite=None` and `Partitioned`, for the token's remaining life, and redirect to the page with **303**. A 307 or 308 would post the token to the page as well.
