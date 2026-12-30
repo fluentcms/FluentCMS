@@ -88,10 +88,13 @@ internal sealed class EntryPlan
 {
     private readonly QueryScope _query;
     private readonly List<Expression> _columns = [];
+    private readonly DocumentCodec? _codec;
+    private readonly Dictionary<string, (int Column, DocumentReader Reader)> _data = new(StringComparer.Ordinal);
 
     public EntryPlan(QueryScope query, SchemaType type, SelectNode select, PopulateNode populate, int level, bool isRoot, ParameterExpression row)
     {
         _query = query;
+        _codec = type.Storage == SchemaStorage.Document ? new DocumentCodec(query.Schema) : null;
         Type = type;
         Row = row;
         IsRoot = isRoot;
@@ -175,8 +178,22 @@ internal sealed class EntryPlan
             return new ReferenceOutput(field.Name, stored, apiPath, ChildPlan(stored, apiPath, select, populate, level), resolve);
         }
 
-        var owner = Expression.Property(Row, stored.Localized ? nameof(QueryRow.Localized) : nameof(QueryRow.Shared));
+        var table = stored.Localized ? nameof(QueryRow.Localized) : nameof(QueryRow.Shared);
+        var owner = Expression.Property(Row, table);
         var inside = HoldsReferences(field) && Populates(apiPath, populate, level) ? field : null;
+        if (_codec is not null)
+        {
+            // The fields of a document type are read from the one column that holds them all.
+            if (!_data.TryGetValue(table, out var data))
+            {
+                data = (AddColumn(QueryExpressions.Column(owner, StorageNames.Data, typeof(string))), new DocumentReader(_codec));
+                _data[table] = data;
+            }
+
+            var read = Reader(stored);
+            return new ValueOutput(field.Name, data.Column, value => read(data.Reader.Read(value, stored)), inside);
+        }
+
         return new ValueOutput(field.Name, AddColumn(QueryExpressions.Column(owner, stored.Column, stored.ClrType!)), Reader(stored), inside);
     }
 

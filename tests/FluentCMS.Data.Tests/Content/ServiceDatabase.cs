@@ -1,5 +1,6 @@
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
@@ -74,7 +75,8 @@ internal sealed class ServiceDatabase : IDisposable
 
     public ServiceDatabase(Action<FluentCmsBuilder>? configure = null, SchemaModel? schema = null)
     {
-        Database = new QueryDatabase(configure, schema ?? Schema);
+        Model = DocumentTypes.AreOn ? DocumentTypes.Of(schema ?? Schema) : schema ?? Schema;
+        Database = new QueryDatabase(configure, Model);
         try
         {
             var context = Database.Context;
@@ -98,6 +100,8 @@ internal sealed class ServiceDatabase : IDisposable
     }
 
     public QueryDatabase Database { get; }
+
+    public SchemaModel Model { get; }
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -169,22 +173,71 @@ internal sealed class ServiceDatabase : IDisposable
         Read(context => context.Versions.AsNoTracking().Where(version => version.DocumentId == id).OrderBy(version => version.Locale).ThenBy(version => version.Number).ToList());
 
     public List<Reference> References(Guid id) =>
-        Read(context => context.References.AsNoTracking().Where(reference => reference.SourceDocumentId == id).OrderBy(reference => reference.Field).ThenBy(reference => reference.Position).ToList());
+        [.. Read(context => context.References.AsNoTracking().Where(reference => reference.SourceDocumentId == id).ToList())
+            .Select(Named)
+            .OrderBy(reference => reference.Field, StringComparer.Ordinal)
+            .ThenBy(reference => reference.Position)];
 
-    public Dictionary<string, object> Row(string table, Guid id, string? locale = null) =>
-        Read(context => context.Rows(table).AsNoTracking().Single(row =>
-            EF.Property<Guid>(row, StorageNames.DocumentId) == id
-            && EF.Property<short>(row, StorageNames.State) == ContentState.Draft
-            && (locale == null || EF.Property<string>(row, StorageNames.Locale) == locale)));
+    // A reference of a document type by the names of its field, as the one of a type with tables has it.
+    public Reference Named(Reference reference)
+    {
+        var type = Model.FindContentType(reference.SourceType)!;
+        var field = FieldStorage.Of(Model, type).FirstOrDefault(stored => stored.ReferencePath == reference.Field);
+        reference.Field = field is null ? reference.Field : field.Location[(type.Name.Length + 1)..];
+        return reference;
+    }
+
+    public Dictionary<string, object> Row(string table, Guid id, string? locale = null) => Rows(table, id, ContentState.Draft, locale).Single();
+
+    // The rows of an entry in the table of its type. Those of a document type are read as the rows of the table it would have.
+    public List<Dictionary<string, object>> Rows(string table, Guid id, short? state = null, string? locale = null)
+    {
+        var type = TypeOf(table);
+        var rows = Read(context => context.Rows(Stored(table)).AsNoTracking()
+            .Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id
+                && (state == null || EF.Property<short>(row, StorageNames.State) == state)
+                && (locale == null || EF.Property<string>(row, StorageNames.Locale) == locale))
+            .ToList());
+        if (type.Storage == SchemaStorage.Table)
+        {
+            return rows;
+        }
+
+        var localized = table == StorageNames.LocaleTable(type.Name);
+        return rows.ConvertAll(row =>
+        {
+            var columns = new DocumentCodec(Model).Columns(type, row, localized)!;
+            foreach (var stored in FieldStorage.Of(Model, type).Where(item => item.Localized == localized && item.Kind != FieldStorageKind.Reference))
+            {
+                columns.TryAdd(stored.Column, null!);
+            }
+
+            foreach (var (column, value) in row.Where(pair => pair.Key is not (StorageNames.Data or StorageNames.Type)))
+            {
+                columns[column] = value;
+            }
+
+            return columns;
+        });
+    }
 
     // What each table holds for all content, so that a test can say that a failed operation left no trace in any of them.
     public string Footprint() => Read(context => string.Join(
         ',',
         context.Documents.IgnoreQueryFilters().Count(),
-        context.Rows("cms_article").Count(),
-        context.Rows("cms_article_i18n").Count(),
+        context.Rows(Stored("cms_article")).Count(),
+        context.Rows(Stored("cms_article_i18n")).Count(),
         context.References.Count(),
         context.Versions.Count()));
+
+    private SchemaType TypeOf(string table) =>
+        Model.ContentTypes.Single(type => table == StorageNames.Table(type.Name) || table == StorageNames.LocaleTable(type.Name));
+
+    public string Stored(string table)
+    {
+        var type = TypeOf(table);
+        return table == StorageNames.Table(type.Name) ? StorageNames.Table(type) : StorageNames.LocaleTable(type);
+    }
 
     public void Dispose() => Database.Dispose();
 }

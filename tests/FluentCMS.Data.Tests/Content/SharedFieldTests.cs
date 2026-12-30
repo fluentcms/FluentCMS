@@ -14,7 +14,7 @@ namespace FluentCMS.Data.Tests.Content;
 // every other locale, so a client that read one of them before is refused. A write of another locale is made to land inside
 // a write here, between its read and its swaps, by a hook that runs it as another request, committed before the hook returns.
 // A write of the hook's own scope would be the hook's, which a save answers FCMS2405 (#3568).
-public sealed class SharedFieldTests
+public class SharedFieldTests
 {
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 

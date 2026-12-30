@@ -12,11 +12,15 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 namespace FluentCMS.Data.Tests.Content;
 
 // What a client could not see surviving what it sends back.
-public sealed class ContentServiceCarryTests : IDisposable
+public class ContentServiceCarryTests : IDisposable
 {
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 
@@ -220,6 +224,7 @@ public sealed class ContentServiceCarryTests : IDisposable
     [Fact]
     public async Task ATypedRoundTripKeepsWhatThePrincipalCouldNotRead()
     {
+        DocumentTypes.Skip(DocumentTypes.Classes);
         using var database = new ServiceDatabase(schema: SampleSchema.FromClasses().Build());
         var created = await database.AsAsync(Editor, services => services.GetRequiredService<IContentService<Article>>().CreateAsync(new Article { Title = "T", Category = ArticleCategory.Video, VideoUrl = "https://example.com/v" }, Token));
         var role = database.Database.AddRoleForTest("Titles", ("content.article.read", new PermissionConstraints { Fields = ["title"] }), ("content.article.update", null));
@@ -255,6 +260,7 @@ public sealed class ContentServiceCarryTests : IDisposable
     [Fact]
     public async Task ATypedWriteLeavesHiddenAndReadOnlyPropertiesOut()
     {
+        DocumentTypes.Skip(DocumentTypes.Classes);
         using var database = new ServiceDatabase(schema: SampleSchema.NewBuilder().AddContentType<Scored>().Build());
 
         var created = await database.AsAsync(Editor, services => services.GetRequiredService<IContentService<Scored>>().CreateAsync(new Scored { Name = "n", Score = 7, Stamp = 8 }, Token));
@@ -272,6 +278,7 @@ public sealed class ContentServiceCarryTests : IDisposable
     [Fact]
     public async Task ATypedHookStillFillsAHiddenProperty()
     {
+        DocumentTypes.Skip(DocumentTypes.Classes);
         using var database = new ServiceDatabase(
             cms => cms.Services.AddSingleton<FluentCMS.Hooks.IBeforeCreateHook<Scored>, ScoreIt>(),
             SampleSchema.NewBuilder().AddContentType<Scored>().Build());

@@ -103,6 +103,9 @@ internal sealed class FilterCompiler(QueryScope query)
                 return NotAllowed(filter, scope);
             case FieldPath { Stored.Kind: FieldStorageKind.Reference } reference:
                 return ReferenceFilter(filter, reference, scope);
+            case FieldPath when scope.Type.Storage == SchemaStorage.Document:
+                query.Report(scope.ReportPath(filter), QueryErrorCodes.OperatorNotAllowed, $"'{scope.PathOf(filter)}' cannot be filtered: {scope.Type.Name} is defined at run time, and such a type is filtered by its system fields and its relations only.");
+                return Fail();
             case FieldPath { Stored.Kind: FieldStorageKind.Json } json:
                 return Json(filter, json, scope);
             case FieldPath { Rest.Length: 0 } column:
@@ -408,7 +411,7 @@ internal sealed class FilterCompiler(QueryScope query)
             Expression.Equal(Expression.Property(reference, nameof(Reference.SourceDocumentId)), DocumentId(scope.Row)),
             Expression.Equal(Expression.Property(reference, nameof(Reference.State)), Expression.Constant(query.State)),
             Expression.Equal(Expression.Property(reference, nameof(Reference.Locale)), path.Stored.Localized ? Bind(query.Locale) : Expression.Constant("")),
-            Expression.Equal(Expression.Property(reference, nameof(Reference.Field)), Expression.Constant(path.ApiPath)),
+            Expression.Equal(Expression.Property(reference, nameof(Reference.Field)), Expression.Constant(path.Stored.ReferencePath)),
         }.Aggregate<Expression>(Expression.AndAlso);
 
         Expression References(Expression? also) =>

@@ -953,6 +953,105 @@ namespace FluentCMS.Data.SqlServer.Migrations
                     b.ToTable("cms_document", (string)null);
                 });
 
+            modelBuilder.Entity("FluentCMS.Core.Storage.Entities.EntryIndexRow", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("document_id");
+
+                    b.Property<short>("State")
+                        .HasColumnType("smallint")
+                        .HasColumnName("state");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("locale");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("field");
+
+                    b.Property<short>("HasValue")
+                        .HasColumnType("smallint")
+                        .HasColumnName("has_value");
+
+                    b.Property<long?>("NumberValue")
+                        .HasColumnType("bigint")
+                        .HasColumnName("number_value");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("site_id");
+
+                    b.Property<string>("TextValue")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("text_value")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("type");
+
+                    b.HasKey("DocumentId", "State", "Locale", "Field");
+
+                    b.HasIndex("Type", "Field", "SiteId", "Locale", "State", "HasValue", "NumberValue", "DocumentId")
+                        .HasDatabaseName("ix_cms__entry_index_number")
+                        .HasFilter("number_value IS NOT NULL");
+
+                    b.HasIndex("Type", "Field", "SiteId", "Locale", "State", "HasValue", "TextValue", "DocumentId")
+                        .HasDatabaseName("ix_cms__entry_index_text")
+                        .HasFilter("text_value IS NOT NULL");
+
+                    b.ToTable("cms__entry_index", (string)null);
+                });
+
+            modelBuilder.Entity("FluentCMS.Core.Storage.Entities.EntryUniqueRow", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("locale");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("field");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("site_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("type");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("value")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("DocumentId", "Locale", "Field");
+
+                    b.HasIndex("Type", "Field", "SiteId", "Locale", "Value")
+                        .IsUnique()
+                        .HasDatabaseName("uq_cms__entry_unique_value");
+
+                    b.ToTable("cms__entry_unique", (string)null);
+                });
+
             modelBuilder.Entity("FluentCMS.Core.Storage.Entities.IdempotencyRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2328,6 +2427,89 @@ namespace FluentCMS.Data.SqlServer.Migrations
                         .HasDatabaseName("ix_cms_oidc_token_application_id_status_subject_type");
 
                     b.ToTable("cms_oidc_token", (string)null);
+                });
+
+            modelBuilder.Entity("cms__entry", b =>
+                {
+                    b.Property<Guid>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("data")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("document_id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("site_id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<short>("state")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("document_id", "state")
+                        .IsUnique()
+                        .HasDatabaseName("uq_cms__entry_document_state");
+
+                    b.HasIndex("type", "site_id", "state", "document_id")
+                        .HasDatabaseName("ix_cms__entry_type");
+
+                    b.ToTable("cms__entry", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cms__entry_data_json", "ISJSON([data]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("cms__entry_i18n", b =>
+                {
+                    b.Property<Guid>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("data")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("document_id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("locale")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid?>("site_id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<short>("state")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("document_id", "locale", "state")
+                        .IsUnique()
+                        .HasDatabaseName("uq_cms__entry_i18n_document_locale_state");
+
+                    b.HasIndex("type", "site_id", "locale", "state", "document_id")
+                        .HasDatabaseName("ix_cms__entry_i18n_type");
+
+                    b.ToTable("cms__entry_i18n", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cms__entry_i18n_data_json", "ISJSON([data]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("FluentCMS.Core.Identity.ApiKeys.ApiKey", b =>
