@@ -1517,8 +1517,10 @@ In the CMS host and its admin:
 2. In the settings area `preview`, point the template of each type to the site's start endpoint ([preview tokens](host-configuration.md#preview-tokens)):
 
    ```text
-   https://www.example.com/fluentcms/preview?type=article&id={id}&locale={locale}&token={token}
+   https://www.example.com/fluentcms/preview?type=article&id={id}&locale={locale}&token={token:post}
    ```
+
+   With `{token:post}` the admin posts the token in a form, so that no access log holds it. It needs a host and an admin of 1.4.0 or later; with an older one, or where a redirect in front of the site drops the form, `{token}` in its place puts the token in the address.
 
    A type that is not localized has no `{locale}`, and its draft is read in the site's default locale.
 
@@ -1536,7 +1538,7 @@ In the app:
 - The cookie `__Host-fluentcms-preview` is `HttpOnly`, `Secure`, `SameSite=None` and `Partitioned`, for the token's remaining life. The preview works in a browser that keeps partitioned or third-party cookies in a frame of another site. A `CookiePolicy` whose `MinimumSameSitePolicy` is stricter than `None` breaks it.
 - An answer to a request with a well-formed preview cookie has `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Content-Security-Policy: frame-ancestors` with the admin's origin, and the output cache never stores it or serves it a stored page. A CDN in front of the site must pass a request with the cookie to the app, and a cache of the app's own, such as `HybridCache` or the `<cache>` tag helper, must not keep a draft.
 - On a site that does not call `MapFluentCmsPreview` the cookie means nothing: the answer keeps its headers and comes from the output cache as any other, and the token in the cookie is not sent to the host.
-- The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as `HttpLogging` with `RequestBody`. The URL of a start by `GET` holds it in its query, so whatever records request URLs records it too: keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.
+- The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as `HttpLogging` with `RequestBody`. With `{token}` in the template the start URL holds it in its query, so whatever records request URLs records it too: keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.
 - A draft's rich text images are read with the delivery key, since a token reads no media route, so only public assets show; its entry links go to published entries.
 
 ### Without the package
@@ -1755,10 +1757,10 @@ app.MapFluentCmsPreview();
 ```
 
 ```text
-https://www.example.com/fluentcms/preview?type=article&id={id}&locale={locale}&token={token}
+https://www.example.com/fluentcms/preview?type=article&id={id}&locale={locale}&token={token:post}
 ```
 
-The template of a type that is not localized, the default of the SDK, has no `{locale}`, which the host refuses there; such a link is read in the site's default locale, the first of `Locales`.
+With `{token:post}` the admin, from 1.4.0 on, posts the token to the start in a form; `{token}` in its place puts it in the start's address. The template of a type that is not localized, the default of the SDK, has no `{locale}`, which the host refuses there; such a link is read in the site's default locale, the first of `Locales`.
 
 - **`Preview:AdminOrigin`** is the origin of the admin, which `MapFluentCmsPreview` needs and throws without; the app does not start when it is not an `http` or `https` origin or is the site's own `Origin`, since the admin keeps its refresh token on its origin. **`Preview:Path`** is where the endpoints are mapped, `/fluentcms/preview` by default; the admin's `PreviewOrigins` lists the site's origin.
 - **Start**, `{Path}`, takes the token of a `GET` from the query and that of a `POST` from the field `token` of a form (`application/x-www-form-urlencoded`, at most 16 KB), where no access log records it. It answers only a navigation of a frame (`Sec-Fetch-Dest: iframe`), since the admin opens it in its preview pane; any other gets 403. It reads the draft with the token, on a client of its own at the address of the app's `FluentCmsClient` that carries the token and never the app's key, which proves the token for that entry and locale. It then sets the cookie `__Host-fluentcms-preview` (`HttpOnly`, `Secure`, `SameSite=None`, `Partitioned`, `Path=/`, for the token's remaining life and at most a day) with the token, type, id and locale, and redirects with 303 to the path the type's route builds from the draft's own fields, never from the query, below the request's `PathBase`. A malformed link, a type without a route or a locale outside the site's answers 400, a token that has ended or that the host refuses 401, a host that does not answer or fails 502, a 400 without an API code, as from a proxy, included, and a route that throws or does not give a local path 400. A 400 of the API for the app's own read, such as a field of the route that the type does not have, is not the token's: it answers 500 and is logged as an error that names the type. A `POST` without a token answers 400, and so does a `GET` with `token=posted`, in a frame or not, which a 301 or 302 in front of the site makes of a `POST`. The template without its token, as the admin opens the published page, ends the preview as exit does.
@@ -1791,7 +1793,7 @@ The template of a type that is not localized, the default of the SDK, has no `{l
 
 - **Headers.** An answer to a request with a well-formed preview cookie, or to the endpoints, has `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Content-Security-Policy: frame-ancestors` with the admin's origin, beside any policy of the app, whatever the page wrote. The package adds a base policy of the output cache that stores no such answer and gives such a request a key of its own, so it never gets a page the cache stored, whatever policy the page has. Without `MapFluentCmsPreview` the cookie changes neither the headers nor the cache. A CDN in front of the site must pass a request with the cookie to the app. A cache of the app's own, such as `HybridCache`, `IMemoryCache` or the `<cache>` tag helper, must not keep what `ReadDraftAsync` returns or a page built from it.
 - **`PreviewBridge`** writes the custom element `fluentcms-preview` with the entry and the admin's origin, and its module `_content/FluentCMS.Rendering/preview-bridge.js`, on the page at the draft's path only, which it checks with the same read as `ReadDraftAsync`, so the admin hears `ready` from no other page of the frame. Put it in the page that shows the draft, or in the layout. It speaks version 2 of the admin's `fluentcms-preview` protocol to the admin's origin only: `ready` when the draft is shown and on the admin's `hello`, a reload on `refresh`, and `navigated` when an enhanced navigation leaves the page. No message carries the token. On a `[StreamRendering]` page it arrives in a streamed update, and its script runs. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one.
-- **The token** is never written to a page, a cookie the page can read or a log of the package. The start URL holds it in its query, so whatever records request URLs records it too: the "Request starting" line of `Microsoft.AspNetCore.Hosting.Diagnostics` at `Information` (keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, as the templates of ASP.NET Core do), the access logs of a reverse proxy or a CDN, and the request telemetry of classic Application Insights.
+- **The token** is never written to a page, a cookie the page can read or a log of the package. A posted start holds it in its body. With `{token}` in the template the start URL holds it in its query, so whatever records request URLs records it too: the "Request starting" line of `Microsoft.AspNetCore.Hosting.Diagnostics` at `Information` (keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, as the templates of ASP.NET Core do), the access logs of a reverse proxy or a CDN, and the request telemetry of classic Application Insights.
 - **Cookies.** The preview works in a browser that keeps partitioned (CHIPS) or third-party cookies in a frame of another site. A `CookiePolicy` whose `MinimumSameSitePolicy` is stricter than `None` rewrites the cookie and breaks the preview.
 
 ## Rich text
@@ -4770,7 +4772,7 @@ The reference host, `src/FluentCMS.Host`, is FluentCMS as one container: the Del
 Each release pushes the image to `ghcr.io/fluentcms/fluentcms`, for `linux/amd64` and `linux/arm64`, with three kinds of tag: the version, such as `1.0.0`; `preview`, the newest preview; and `latest`, the newest release that is not a preview. Pin a version in production. The commands on this page name the image `fluentcms`, as a local build tags it; use the published name in its place:
 
 ```bash
-docker pull ghcr.io/fluentcms/fluentcms:1.3.0
+docker pull ghcr.io/fluentcms/fluentcms:1.4.0
 ```
 
 The `Publish` workflow builds it once from the tag, with the version of the packages in the host, runs the compose smoke test below on that build, and pushes the digest the smoke test ran: the version and its channel tag name that one digest ([releasing](releasing.md)). A version is never pushed again with another image.
@@ -5095,7 +5097,7 @@ docker compose up -d --build
 
 `docker compose` refuses to start while a value is missing or empty, and names it. The example names the two opt-ins of an evaluation, `FLUENTCMS_ALLOW_GENERATED_SIGNING_KEY` and `FLUENTCMS_ALLOW_UNENCRYPTED_KEY_RING`, commented out, so a copy of it lifts no refusal: the host stops with `FCMS1102` and `FCMS1106` until you mount the certificates of [before production](docker.md#before-production) or, to evaluate, uncomment both. The public origin is `https://localhost` and `AllowedHosts` is `localhost` unless `FLUENTCMS_PUBLIC_ORIGIN` and `FLUENTCMS_ALLOWED_HOSTS` say otherwise. The admin is served at `/admin/`, with its client registered for that origin, unless `FluentCms__Admin__Enabled: "false"` is added to the environment of `cms` ([the admin](docker.md#the-admin)); its sign-in, like every one, waits for https. `GET http://localhost:8080/health/ready` answers `Healthy` once the database, the job runner and the bucket (`media-storage`) answer. PostgreSQL takes its password when it creates its volume, so a changed `FLUENTCMS_POSTGRES_PASSWORD` needs `docker compose down -v`, which deletes the data too.
 
-To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.3.0` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
+To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.4.0` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
 
 ```bash
 docker compose pull
@@ -5109,7 +5111,7 @@ docker compose run --rm -T --no-deps cms fluentcms user create --email ada@examp
 docker compose run --rm -T --no-deps cms fluentcms apikey create --name deploy --class management --role "Super Admin"
 ```
 
-The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.3.0`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
+The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.4.0`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
 
 What to change for production:
 
@@ -5649,7 +5651,7 @@ The package's build is under a base path of its own, `_content/FluentCMS.Admin.H
 | `Branding:AccentColor` | the theme's | A hex color: `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`. |
 | `Cultures:Offered` | every shipped culture | The interface cultures the admin offers, each a culture name such as `fr-CA`, each once. |
 | `Cultures:Default` | `en` | The culture the admin starts in, one of `Offered` when that is set. |
-| `PreviewOrigins` | none | The origins the preview frame may load, such as `https://www.example.com`, without a path; none turns preview off. They are the page's `frame-src`. The admin's own origin is refused (`FCMS1101`), since a frame of it could reach the admin's session. |
+| `PreviewOrigins` | none | The origins the preview frame may load, such as `https://www.example.com`, without a path; none turns preview off. They are in the page's `frame-src` and `form-action`. The admin's own origin is refused (`FCMS1101`), since a frame of it could reach the admin's session. |
 
 `config.json` also carries `authority`, the issuer of the instance's authorization server exactly as its discovery document writes it (`https://cms.example.com/`, or `https://example.com/cms` under a path base), `clientId`, which is `cms.Clients.AdminClientId` (`FluentCms:Clients:AdminClientId`, `fluentcms-admin` by default), and the scopes `openid profile email offline_access management`. Each value is checked at start with the rules the admin reads `config.json` with, so a value it would refuse stops the host with `FCMS1101` and the key. That holds for the addresses built from `FluentCms:PublicOrigin` and `FluentCms:ReverseProxy:PathBase` too: the admin takes ASCII only, so write an internationalized host name in its `xn--` form, such as `https://xn--mnchen-3ya.example`, and keep the path base to letters, digits and `- . _ ~ /`, with no segment of dots only such as `/..` or `/.`, which a browser would read as a step out of the path. Outside Development the addresses come from `FluentCms:PublicOrigin` only, never from a request's `Host`, so the admin needs it there: without it the host stops with `FCMS1105` among the [startup refusals](host-configuration.md#startup-refusals), and with `FCMS1101` once [`AllowRequestOrigin`](host-configuration.md#public-origin) lifts that one, unless `Enabled` is false. A command of the host, such as `fluentcms migrate`, needs no public origin for the admin.
 
@@ -5661,8 +5663,8 @@ The page sends the [security headers](host-configuration.md#security-headers-and
 
 ```text
 default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {api} {logo};
-font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self'; form-action 'self';
-frame-ancestors 'none'
+font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self';
+form-action 'self' {preview origins}; frame-ancestors 'none'
 ```
 
 `'wasm-unsafe-eval'` runs the .NET runtime, and no other eval is allowed. `style-src` needs `'unsafe-inline'` because the component library writes a `<style>` element for the drawer and `style` attributes on the cells of the data grid and on its icons, which `'self'` blocks (#3148). `connect-src` allows `config.json` on the admin's own origin and the API and the authority on theirs; `img-src` allows the API's origin, where signed asset URLs point. `frame-src` is left out without preview origins, so no frame loads. In Development `connect-src` also allows `ws://localhost:*` and `wss://localhost:*`, the WebSocket of the script that `dotnet watch` adds to the page.
@@ -6335,7 +6337,7 @@ A host with `FluentCMS.Admin.Hosting` answers `/admin/config.json` itself, with 
 | `FluentCms:Admin:Branding:AccentColor` | `branding.accentColor` |
 | `FluentCms:Admin:Cultures:Offered` | `cultures.offered`, each culture as an item: `FluentCms:Admin:Cultures:Offered:0`, `:1` and so on. |
 | `FluentCms:Admin:Cultures:Default` | `cultures.default` |
-| `FluentCms:Admin:PreviewOrigins` | `previewOrigins`, each origin as an item, and the page's `frame-src`. The admin's own origin stops the host with `FCMS1101`. |
+| `FluentCms:Admin:PreviewOrigins` | `previewOrigins`, each origin as an item, and the page's `frame-src` and `form-action`. The admin's own origin stops the host with `FCMS1101`. |
 
 The other members are not keys of `FluentCms:Admin`:
 
@@ -6419,7 +6421,7 @@ At start the admin takes the first of these that is offered: the user's saved la
 
 ## Preview
 
-`previewOrigins` lists the origins of the front ends whose pages the admin shows in its preview pane, which loads the preview address the API gives for an entry in a frame. Without an origin the form offers no preview. The admin refuses a preview address on an origin the list does not hold, and one on the admin's own origin, since a frame of that origin could reach the admin's session. A host puts the origins in the page's `frame-src`; a static host puts them in its policy ([hosting the admin](admin-hosting.md#what-any-host-must-do)).
+`previewOrigins` lists the origins of the front ends whose pages the admin shows in its preview pane, which loads the preview address the API gives for an entry in a frame. Without an origin the form offers no preview. The admin refuses a preview address on an origin the list does not hold, and one on the admin's own origin, since a frame of that origin could reach the admin's session. A host puts the origins in the page's `frame-src` and `form-action`; a static host puts them in its policy ([hosting the admin](admin-hosting.md#what-any-host-must-do)).
 
 ## Rate limits
 
@@ -6462,13 +6464,13 @@ Edit nothing else: the names of the other files and their copies are fixed by th
 6. **Send the page's headers** on every answer:
 
    ```text
-   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {api}; font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {api}; font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self'; form-action 'self' {preview origins}; frame-ancestors 'none'
    X-Content-Type-Options: nosniff
    Referrer-Policy: no-referrer
    Cross-Origin-Opener-Policy: same-origin
    ```
 
-   `{api}` is the origin of `apiBaseUrl`, such as `https://cms.example.com`, where the signed URLs of images point; `{authority}` the origin of `authority` when it is another; add the origin of an absolute `logoUrl` or `faviconUrl` to `img-src`; and leave `frame-src` out without preview origins. This is the policy the reference host sends, with the API on another origin ([host configuration](host-configuration.md#admin) says why each source is there).
+   `{api}` is the origin of `apiBaseUrl`, such as `https://cms.example.com`, where the signed URLs of images point; `{authority}` the origin of `authority` when it is another; add the origin of an absolute `logoUrl` or `faviconUrl` to `img-src`; and leave `frame-src` out, and `form-action` at `'self'`, without preview origins. `form-action` names them because the preview pane posts its token to the site when the preview template says [`{token:post}`](host-configuration.md#preview-tokens): without it the browser blocks the post, and the pane says so. This is the policy the reference host sends, with the API on another origin ([host configuration](host-configuration.md#admin) says why each source is there).
 7. **Serve it over https** and serve nothing else on its origin. The sign-in keeps its refresh token in `sessionStorage`, and so does the end of a session the unsaved changes that the server does not keep, which any page of the same origin in the same tab can read, and outside `localhost` a browser gives the sign-in's cryptography to https pages only.
 
 ## The API host
@@ -7014,7 +7016,7 @@ Source: [upgrading.md](upgrading.md)
 
 Each release has notes that name what it changes and what breaks a plugin or a host built on the release before:
 
-- [1.4.0](releases/1.4.0.md), not released yet
+- [1.4.0](releases/1.4.0.md)
 - [1.3.0](releases/1.3.0.md)
 - [1.2.0](releases/1.2.0.md)
 - [1.1.0](releases/1.1.0.md)
@@ -7037,6 +7039,12 @@ The releases of FluentCMS, newest first. Each links to its notes, which name eve
 ## Versions
 
 Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning, and from 1.2.0 `FluentCMS.Rendering` does too. [Releasing](releasing.md) has the details.
+
+## 1.4.0 (29 Dec 2026)
+
+The fourth minor release after 1.0.0, with autosave: what an editor types in an entry is kept on the server, for that user only, until it is saved or discarded. `FluentCMS.Rendering` gains a receiver for the webhooks of the CMS, which evicts the cached pages a change touches, and a preview template can keep the preview token out of the address and so out of access logs. Fixes since 1.3.0 are in, among them one for writes on SQLite that waited for each other until they timed out. Code built against 1.3.0 compiles without a change, unless it has a content type named `autosave`, and a database of 1.3.0 upgrades in place, with one system migration.
+
+[Notes](releases/1.4.0.md) and [GitHub release](https://github.com/fluentcms/FluentCMS/releases/tag/v1.4.0).
 
 ## 1.3.0 (23 Dec 2026)
 
@@ -7094,9 +7102,9 @@ The 0.0.x releases of 2024 belong to the earlier code, which stays under `archiv
 
 Source: [releases/1.4.0.md](releases/1.4.0.md)
 
-The fourth minor release after 1.0.0. Its main feature is autosave: what an editor types in an entry is kept on the server until it is saved, and survives a closed tab, a crash or a change of device. `FluentCMS.Rendering` gains a receiver for the webhooks of the CMS.
+The fourth minor release after 1.0.0. Its main feature is autosave: what an editor types in an entry is kept on the server until it is saved, and survives a closed tab, a crash or a change of device. `FluentCMS.Rendering` gains a receiver for the webhooks of the CMS, and the token of a preview no longer has to be in an address.
 
-These notes name the changes since 1.3.0: what to do when upgrading first, then what was added and what was fixed. The release is not out yet, and the notes grow until it is.
+These notes name the changes since 1.3.0: what to do when upgrading first, then what was added and what was fixed.
 
 ## Upgrading from 1.3.0
 
@@ -7105,14 +7113,23 @@ No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCM
 ### Database
 
 - **One migration of the system stream**, `AddAutosave`, adds the table `cms_autosave`. It is applied at start where `FluentCms:Database:MigrateOnStartup` is on, which is the default on SQLite only. Elsewhere, run `fluentcms migrate` ([#4278](https://github.com/fluentcms/FluentCMS/issues/4278)).
-- **A content type can no longer be named `autosave`**, since its table would have the name of the new one. A host that has such a type gives it another name before the upgrade.
+- **A content type can no longer be named `autosave`**, since its table would have the name of the new one: the build fails with `FCMS0021`, and the host refuses it with `FCMS1206`. A type cannot be renamed in place. Before the upgrade, add a type with another name, move the entries to it, and then remove `autosave`, which drops its table.
+- **1.3.0 on the upgraded database.** Instances of 1.3.0 go on working beside those of 1.4.0. Do not run `fluentcms schema apply` of 1.3.0 once the migration is applied: it does not know `cms_autosave`, refuses with `FCMS3337`, and with `--allow-destructive` drops the table. The compose file of the reference host runs that command at every start, so it does not start again with the 1.3.0 image.
 
 ### Unsaved text is now stored on the server
 
-The admin keeps what a user typed in an entry and has not saved in the database of the CMS, for 30 days after it was last written. Only that user can read it: no administrator, API key, preview or Delivery request can. A save or a discard removes it, and so do the purge of the entry and the deletion of the site. A user is deactivated and not deleted, so the text of a deactivated user stays until the 30 days end ([#4279](https://github.com/fluentcms/FluentCMS/issues/4279)).
+The admin keeps what a user typed in an entry and has not saved in the database of the CMS, for 30 days after it was last written. Only that user can read it: no administrator, API key, preview or Delivery request can. A save or a discard in the form removes it, and so do the purge of the entry and the deletion of the site. A user is deactivated and not deleted, so the text of a deactivated user stays until the 30 days end ([#4279](https://github.com/fluentcms/FluentCMS/issues/4279)).
 
 - To turn it off, set `FluentCms:Content:Autosave` to `false` (`FluentCms__Content__Autosave=false` in the environment). The admin then works as in 1.3.0. What was kept before is still removed once it is 30 days old.
 - To keep it for another time, set `FluentCms:Content:AutosaveRetention` ([host configuration](host-configuration.md)).
+
+### Admin halves
+
+`IFormDraftStore.HasUnsavedForms` no longer counts an entry form whose changes the server keeps. A panel beside the form still learns of them from `HasUnsavedChanges` ([#4279](https://github.com/fluentcms/FluentCMS/issues/4279)).
+
+### An admin hosted apart
+
+The policy of the admin page now names the preview origins in `form-action` too. A host that serves the admin does that itself. Where a static host serves it, add them to the `Content-Security-Policy` header you wrote ([hosting the admin](admin-hosting.md)) before a preview template says `{token:post}` (below); without that, the browser blocks such a preview, and the preview pane says so ([#4293](https://github.com/fluentcms/FluentCMS/issues/4293)).
 
 ## Additions
 
@@ -7122,20 +7139,28 @@ The admin keeps what a user typed in an entry and has not saved in the database 
 - **Coming back.** The changes are back in the form when the user opens the entry again, on any device, with "Discard my changes" beside them. Text for a new entry is offered on the page of a new entry.
 - **Leaving** asks only while a change is not kept, such as with no connection. The panel that creates a related entry has no autosave, and asks as before.
 - **Conflicts.** When a colleague saves the entry meanwhile, the form says so while the user types, and a save asks which values to keep. When the same user has the entry open in another tab, neither tab replaces what the other one kept.
-- **Endpoints.** `GET`, `PUT` and `DELETE` on `/api/management/v1/content/{type}/{id}/autosave`, and on `/content/{type}/autosave` for an entry not created yet. They need a signed-in user; an API key gets a 403 ([#4278](https://github.com/fluentcms/FluentCMS/issues/4278), [decision record 0015](decisions/0015-autosave.md)).
+- **Endpoints.** `GET`, `PUT` and `DELETE` on `/api/management/v1/content/{type}/{id}/autosave`, and on `/content/{type}/autosave` for an entry not created yet. They need a signed-in user; an API key gets a 403, and with autosave off a user gets a 404 with `FCMS2415`. A save over the API leaves the autosave in place, so such a client has to delete it ([#4278](https://github.com/fluentcms/FluentCMS/issues/4278), [decision record 0015](decisions/0015-autosave.md)).
 
 ### Webhook receiver
 
-`app.MapFluentCmsWebhook()` of `FluentCMS.Rendering` maps the target of a webhook of the CMS. It checks the signature and evicts the pages a change touches from the output cache ([guide](rendering.md#evict-pages-when-content-changes), [#4271](https://github.com/fluentcms/FluentCMS/issues/4271)).
+`app.MapFluentCmsWebhook()` of `FluentCMS.Rendering` maps the target of a webhook of the CMS. It checks the signature and evicts the pages a change touches from the output cache. The app needs `AddOutputCache()`, and the secret of the webhook in `FluentCms:Rendering:Webhook:Secret` ([guide](rendering.md#evict-pages-when-content-changes), [#4271](https://github.com/fluentcms/FluentCMS/issues/4271)).
+
+### Preview token out of the address
+
+A preview template may say `{token:post}` where it says `{token}`. The admin then posts the preview token to the site in a form, so no access log of a CDN, a proxy or the site holds it ([decision record 0016](decisions/0016-preview-token-out-of-the-address.md)). Templates with `{token}` work as before, and nothing changes until you change a template.
+
+- **To switch a type over**, upgrade every instance of the host and every admin, then the site, and then change its template in the settings area `preview`, such as `https://www.example.com/fluentcms/preview?type=article&id={id}&locale={locale}&token={token:post}` ([#4292](https://github.com/fluentcms/FluentCMS/issues/4292)). Leave `{locale}` out for a type that is not localized, and name the final address: a redirect in front of the site drops the token. An older admin says that the type has no preview page, and an older host refuses the template.
+- **`MapFluentCmsPreview()`** of `FluentCMS.Rendering` takes the post with no change to the app ([#4291](https://github.com/fluentcms/FluentCMS/issues/4291)). A front end without the package needs a `POST` endpoint first ([guide](rendering.md#without-the-package)).
+- **An API client** that opens the `url` of `POST /content/{type}/{id}/preview-token` finds it null for such a type, and posts the token to `post.url` in the field `post.field` instead.
 
 ## Fixes
 
 - **SQLite.** A write that waits for another one no longer holds a thread, so many waiting writes no longer stop the one that runs. `FluentCms:Content:LockTimeout` now ends the wait within about 100 ms of its value ([#4260](https://github.com/fluentcms/FluentCMS/issues/4260)).
 - **Jobs.** Stopping the host no longer waits past its time limit for a job whose cancellation callback blocks ([#4273](https://github.com/fluentcms/FluentCMS/issues/4273)). Such a job, once it has ended, no longer keeps its worker past the attempt timeout or a lost lease either, and a callback that throws at the timeout no longer ends the process ([#4274](https://github.com/fluentcms/FluentCMS/issues/4274)).
 - **Entry form.** An unpublish with unsaved changes in the form no longer hides a save by someone else: the form says that the entry was changed, and the next save asks which values to keep instead of replacing theirs ([#4284](https://github.com/fluentcms/FluentCMS/issues/4284)).
-- **Workflows.** The settings page and the review queue say when a setting names a workflow the host does not have, and `GET /workflows` names such types in `unknown` ([#4239](https://github.com/fluentcms/FluentCMS/issues/4239)). Assignees and notices stay right when an agent changes another locale, discards an edit or restores a version ([#4258](https://github.com/fluentcms/FluentCMS/issues/4258)).
-- **Media.** Cached answers are evicted once more a minute after a change of the media settings, and an animation over `maxSourcePixels` is refused before its file is opened ([#4259](https://github.com/fluentcms/FluentCMS/issues/4259)).
-- **Rendering.** `CmsHead` writes `og:locale` in its own case and its alternates only beside it, and no canonical link for an entry whose route field came from a fallback locale ([#4259](https://github.com/fluentcms/FluentCMS/issues/4259)). A site without `MapFluentCmsPreview` ignores the preview cookie ([#4247](https://github.com/fluentcms/FluentCMS/issues/4247)). `MapFluentCmsSitemap` no longer answers 405 at other missing addresses ([#4251](https://github.com/fluentcms/FluentCMS/issues/4251)).
+- **Workflows.** The settings page says that a setting names a workflow the host does not have also when the host has none left, and so does the review queue while no type of the site uses a workflow the host has. `GET /api/management/v1/workflows` names such types in `unknown` ([#4239](https://github.com/fluentcms/FluentCMS/issues/4239)). Assignees and notices stay right when an agent changes another locale, discards an edit or restores a version ([#4258](https://github.com/fluentcms/FluentCMS/issues/4258)).
+- **Media.** Cached answers are evicted once more a minute after a change of the media settings, so a CDN and the webhooks hear of it twice. An animation over `maxSourcePixels` is refused before its file is opened, also where a copy made under a higher limit is stored. The `template` of an image over the limit is null, as its `sources` and `presets` were empty already ([#4259](https://github.com/fluentcms/FluentCMS/issues/4259)).
+- **Rendering.** `CmsHead` writes `og:locale` in its own case and its alternates only beside it, and no canonical link or `og:url` for an entry whose route field came from a fallback locale, unless you give a `Path` ([#4259](https://github.com/fluentcms/FluentCMS/issues/4259)). A site without `MapFluentCmsPreview` ignores the preview cookie ([#4247](https://github.com/fluentcms/FluentCMS/issues/4247)). `MapFluentCmsSitemap` no longer answers 405 at other missing addresses ([#4251](https://github.com/fluentcms/FluentCMS/issues/4251)).
 - **Management API.** A JSON body with a property name that holds half a surrogate pair is a 400 with `FCMS3101` and no longer a 500 ([#4281](https://github.com/fluentcms/FluentCMS/issues/4281)).
 
 ---
