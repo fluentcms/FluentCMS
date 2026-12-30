@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0016 Post the preview token to the site instead of putting it in the address | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0016 Post the preview token to the site instead of putting it in the address | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0016-preview-token-out-of-the-address.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0016-post-the-preview-token-to-the-site-instead-of-putting-it-in-the-address">0016 Post the preview token to the site instead of putting it in the address</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted. It settles <a href="https://github.com/fluentcms/FluentCMS/issues/4289">#4289</a>, and is built for 1.4.0.</p>
+<h2 id="date">Date</h2>
+<p>2026-12-29</p>
+<h2 id="context">Context</h2>
+<p>The admin shows a draft in a frame of the site. The host fills the type's preview template with a preview token, and the frame opens that address with a GET, as <code>https://www.example.com/fluentcms/preview?type=article&amp;id=…&amp;locale=en&amp;token=…</code>. The start endpoint of <a href="0013-rendering-plugin.html"><code>FluentCMS.Rendering</code></a> proves the token by reading the draft with it, keeps it in a cookie and redirects to the page.</p>
+<p>So the token is in the address of one request, and whatever records request addresses records it: the access log of a CDN, a reverse proxy or a load balancer, and the site's own request log. The <a href="../rendering.html#security">rendering guide</a> says so and asks the operator to look after the logs.</p>
+<ul>
+<li><strong>What a leak gives.</strong> The token reads the draft of one entry, optionally in one locale, and the published entries it refers to, as far as the editor who opened the preview may read them. It lasts ten minutes by default and at most a day, by the host's settings. It cannot be revoked by itself, and it writes nothing.</li>
+<li><strong>Who sees it.</strong> Logs often reach more people and services than the CMS does, and are read while the token still lasts, as by a live log viewer.</li>
+<li><strong>What must stay.</strong> A template with <code>{token}</code> is what the settings of every site with a preview hold today, and front ends that do not use the package read the token from the query. Admins are also hosted apart from the CMS, with a <code>Content-Security-Policy</code> that the operator wrote from the <a href="../admin-hosting.html">admin hosting guide</a>.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>We will let a preview template say <code>{token:post}</code> where it says <code>{token}</code> today. The admin then <strong>posts the token in a form into the preview frame</strong>, and the address holds only the word <code>posted</code> in its place. A template with <code>{token}</code> works as it does today.</p>
+<h3 id="1-how-the-token-reaches-the-site">1. How the token reaches the site</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. As now, in the query</td>
+<td>Nothing to build</td>
+<td>The token is in every log of addresses on the way</td>
+</tr>
+<tr>
+<td>B. A form post into the frame</td>
+<td>The body is in no access log; no script on the site; the cookie, the redirect and the page stay as they are; the host stays stateless</td>
+<td>The admin's <code>form-action</code> has to allow the site; the site needs a POST endpoint; a redirect in front of it can lose the body</td>
+</tr>
+<tr>
+<td>C. The fragment, <code>#token=…</code></td>
+<td>A browser never sends it to a server; GET stays</td>
+<td>A page of the site has to run a script that reads it and sends it on, and every other script of that page can read it too</td>
+</tr>
+<tr>
+<td>D. A one-time code in the query, which the site exchanges at the host</td>
+<td>A logged code is useless once used</td>
+<td>The host has to store codes and share them between instances, where preview tokens are stateless by design; a new endpoint; every front end changes</td>
+</tr>
+<tr>
+<td>E. A <code>postMessage</code> to the page</td>
+<td>No server sees it on the way</td>
+<td>The site needs a script and an endpoint that turns the message into a cookie; version 2 of the protocol says that no message carries a token</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B.</strong> It was tried with a throwaway page in Chromium, Firefox and WebKit, across sites and into a frame with the sandbox of the preview pane. In all three:</p>
+<ul>
+<li>The post reaches the site with the token in the body and <code>Sec-Fetch-Dest: iframe</code>, the header by which the start refuses a link that was opened outside a frame.</li>
+<li>After a 303 the page is read with a GET. A reload of the frame repeats that GET, and not the post.</li>
+<li>A policy whose <code>form-action</code> does not name the site blocks the post. The frame stays empty, and the admin's page gets a <code>securitypolicyviolation</code> event.</li>
+<li>A 307 or 308 repeats the post, token included, at the address it names. A 301 or 302 turns it into a GET without the token.</li>
+</ul>
+<p>In Chromium and Firefox the partitioned cookie of the answer came back with the page. WebKit kept no <code>Secure</code> cookie over the plain HTTP of the test, whichever way the preview starts, so the build checks Safari over HTTPS. It also checks an admin on HTTPS that posts to a site on <code>http://localhost</code>, which is how the starters are developed.</p>
+<h3 id="2-the-template-and-the-hosts-answer">2. The template and the host's answer</h3>
+<ul>
+<li><strong><code>{token:post}</code> stands where <code>{token}</code> may</strong>: once, as the whole value of one query parameter, and never beside <code>{token}</code>. For the package the template becomes <code>https://www.example.com/fluentcms/preview?type=article&amp;id={id}&amp;locale={locale}&amp;token={token:post}</code>.</li>
+<li><strong>The draft's address</strong> has <code>token=posted</code> there, and the token goes into a form field of the parameter's name, here <code>token</code>. The address of the published page leaves the parameter out, as today.</li>
+<li><strong>The answer of <code>POST …/preview-token</code> gains <code>post</code></strong>, <code>{ &quot;url&quot;, &quot;field&quot; }</code>. It is null for a template with <code>{token}</code>. For one with <code>{token:post}</code>, <code>url</code> is null instead, so a client that opens <code>url</code> has to learn to post. <code>token</code> and <code>publishedUrl</code> do not change.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Leave <code>{token}</code> out</td>
+<td>The shortest template</td>
+<td>A forgotten <code>{token}</code>, which is an error today, silently means a post. The draft and the published page have one address, so when something in front of the site turns the post into a GET, the pane shows the published page as if it were the draft</td>
+</tr>
+<tr>
+<td>B. <code>{token:post}</code></td>
+<td>Says what it does; a forgotten token stays an error; a post that lost its body is a GET with <code>token=posted</code>, which the site refuses with a 400, as the package does already</td>
+<td>One more placeholder to learn</td>
+</tr>
+<tr>
+<td>C. A setting beside the templates</td>
+<td>The template stays as it is</td>
+<td>Two values to keep in step for each type</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B.</strong> The choice is made in the template, so a site changes when its front end is ready. A template in the instance's defaults changes every site that uses the defaults.</p>
+<p><strong>Versions side by side.</strong> Update every admin and instance of the host first, then the site, then the template.</p>
+<ul>
+<li>An older admin reads <code>url</code> only, so it says that the type has no preview page. It never shows the wrong one. A newer admin with an older host works as today.</li>
+<li>An older host refuses the template with <code>FCMS3031</code>, also in a transfer package. One that is rolled back, or not updated yet, reads the stored template as none, and does not save the <code>preview</code> area until the template is changed back.</li>
+<li>A site whose package is older has no POST endpoint, so the frame shows an error and not the published page.</li>
+</ul>
+<h3 id="3-the-admin">3. The admin</h3>
+<ul>
+<li><strong>Opening.</strong> With <code>post</code>, the pane adds the frame empty and a script of the admin sends a form with the one field into it. The form is taken out of the page at once, and the token is never drawn in the page. The checks of the address stay: only an origin of <code>previewOrigins</code>, and never the admin's own. When the script cannot send the form, the pane says that the preview failed and offers &quot;Reload&quot;.</li>
+<li><strong>The rest is as today:</strong> a new token when the last one ended, the reload after a save, the <code>postMessage</code> protocol, and the switch to the published page, which stays a GET.</li>
+<li><strong>The policy.</strong> <code>FluentCMS.Admin.Hosting</code> adds the preview origins to <code>form-action</code>, which is <code>'self'</code> today. This applies to every host that lists a preview origin, from the upgrade on. It names no new party, since <code>frame-src</code> lists those origins already, but it allows more: markup injected into the admin could send a form there. The origins are the operator's own sites and <code>script-src</code> stays as it is, so we accept it.</li>
+<li><strong>An admin hosted apart</strong> needs the same change in the header its operator wrote, before a template says <code>{token:post}</code>. Until then the browser blocks the post, and the pane says that the policy of the admin does not allow it and names the origin, instead of staying empty.</li>
+</ul>
+<h3 id="4-fluentcmsrendering">4. <code>FluentCMS.Rendering</code></h3>
+<ul>
+<li><code>MapFluentCmsPreview()</code> also maps <strong>POST</strong> at the same path. It takes <code>type</code>, <code>id</code> and <code>locale</code> from the query and <code>token</code> from an <code>application/x-www-form-urlencoded</code> body of at most 16 KB, and then goes the way of the GET: the frame check, the read of the draft, the cookie and a 303 to the draft's route.</li>
+<li>A post without a token is a 400. A GET without the parameter ends the preview, as today. A GET with <code>token=posted</code> is a 400 that says that something in front of the site dropped the post.</li>
+<li>The GET with a token stays, for templates that hold it. The first one an app answers logs, without the token, that the template can say <code>{token:post}</code>.</li>
+<li>No antiforgery token is asked for, since the preview token is what proves the request, and none could be had across sites. The <code>Origin</code> header is not checked: the admin sends <code>Referrer-Policy: no-referrer</code>, with which a browser sends <code>Origin: null</code>.</li>
+<li>Another site can post a token it holds, as it can open one today. The frame check, the partitioned cookie and <code>frame-ancestors</code> hold for the post as they do for the GET.</li>
+<li>No public API is added.</li>
+</ul>
+<h3 id="5-a-front-end-of-its-own">5. A front end of its own</h3>
+<p>The guide states the contract for a site without the package:</p>
+<ul>
+<li>Use an address of its own for the start, not the page's address: many frameworks do not take a POST at a page.</li>
+<li>Answer a POST with the token in the form field. Refuse a request whose <code>Sec-Fetch-Dest</code> is not <code>iframe</code> or <code>frame</code>, and read the draft with the token before setting a cookie.</li>
+<li>Set the cookie <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=None</code> and <code>Partitioned</code>, and redirect with <strong>303</strong>. A 307 would post the token to the page as well.</li>
+<li>Answer a GET without the parameter by ending the preview and going to the published page.</li>
+<li>Exempt the address from the framework's check of cross-site posts, and let a CDN in front pass POST to it. A redirect in front of it, such as one that adds a slash, drops the token.</li>
+</ul>
+<p>A front end that reads drafts with a preview key and ignores the token keeps <code>{token}</code>.</p>
+<p><code>starter-nextjs</code> redirects with 307 today and has no frame check, so it gets both with its POST handler. <code>starter-blazor</code> gets the post with the package.</p>
+<h3 id="left-out">Left out</h3>
+<ul>
+<li>Taking the token out of the preview cookie. Only the site reads it, and it ends with the token.</li>
+<li>Revoking a preview token, or making it usable once. Both need a store, which the token was designed without.</li>
+<li>Refusing templates with <code>{token}</code>. The guides stop recommending them, and removing them would be for a 2.0.</li>
+<li>The body of the post in a log that an operator turned on for bodies, such as <code>HttpLogging</code> with <code>RequestBody</code>. The guide names it.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>A site that updates its front end and its templates no longer has preview tokens in its access logs. One that does not is as it was, and the guides say what it can gain.</li>
+<li>There are two ways to start a preview, and both are tested, until a major version drops one.</li>
+<li>A redirect in front of the site that keeps the query does no harm to <code>{token}</code>, but stops <code>{token:post}</code>. The frame then says why.</li>
+<li>An operator who hosts the admin apart has one more origin list to keep. The pane names the cause when it is missing.</li>
+<li>The specifications (section 4.12 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a>, section 4.7 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a>), the guides for rendering, the host's configuration, the admin's configuration and admin hosting, the README of <code>FluentCMS.Rendering</code> and the 1.4.0 notes change with the build.</li>
+</ul>
+<h2 id="decisions">Decisions</h2>
+<p>The maintainer settled the open points on 29 December 2026:</p>
+<ol>
+<li>The token is posted, and each template chooses it with <code>{token:post}</code>.</li>
+<li><code>{token}</code> in a template stays supported through 1.x, and the guides show the post only.</li>
+<li>It is part of 1.4.0.</li>
+</ol>
+<h2 id="build-issues">Build issues</h2>
+<p>In order; each is one pull request, with its documentation.</p>
+<ol>
+<li><strong>Start a preview with a post in <code>FluentCMS.Rendering</code></strong> (<a href="https://github.com/fluentcms/FluentCMS/issues/4291">#4291</a>). The endpoint, its limits, the log line, tests, and the contract in the rendering guide. Depends on nothing.</li>
+<li><strong>Let a preview template say <code>{token:post}</code></strong> (<a href="https://github.com/fluentcms/FluentCMS/issues/4292">#4292</a>). The rule of the template, <code>post</code> in the answer and in the OpenAPI document, tests, the host's configuration guide and the backend specification. Depends on nothing.</li>
+<li><strong>Post the token from the preview pane</strong> (<a href="https://github.com/fluentcms/FluentCMS/issues/4293">#4293</a>). The form, <code>form-action</code> in the hosting package, the notice for a policy that blocks it, component and end-to-end tests, the admin hosting guide, the admin specification and the 1.4.0 notes. The guides then show the template with <code>{token:post}</code>. Depends on 1 and 2.</li>
+<li><strong>Move the starters</strong> (in their repositories, after 1.4.0 is published): the POST handler and the 303 in <code>starter-nextjs</code>, and the templates of both. Depends on the release.</li>
+</ol>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0016-preview-token-out-of-the-address.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

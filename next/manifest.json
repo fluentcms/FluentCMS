@@ -7732,6 +7732,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/decisions/0016-preview-token-out-of-the-address.md",
+      "output": {
+        ".html": {
+          "relative_path": "decisions/0016-preview-token-out-of-the-address.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/decisions/README.md",
       "output": {
         ".html": {
