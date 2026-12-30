@@ -230,6 +230,11 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         var root = InlineBlockJson.Parse(document.Json)!;
         foreach (var inline in InlineBlockJson.Find(root))
         {
+            if (errors is DocumentWrite)
+            {
+                inline.Attributes.Remove(DocumentCodec.InlineKept);
+            }
+
             if (!allowed.Contains(inline.BlockType) && errors is not AnyBlock)
             {
                 errors.Add(new ValidationError($"{path}{inline.Path}.attrs.blockType", ValidationErrorCodes.NotAnAllowedOption, allowed.Count == 0

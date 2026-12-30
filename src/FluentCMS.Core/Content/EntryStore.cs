@@ -930,7 +930,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         var held = fields.Where(item => item.Kind != FieldStorageKind.Reference);
         if (isDocument)
         {
-            row[StorageNames.Data] = _codec.Write((string?)read?[StorageNames.Data], sources, held, stored => ToColumn(stored, EntryPaths.ValueAt(entry, stored, type)));
+            row[StorageNames.Data] = _codec.Write(type, (string?)read?[StorageNames.Data], sources, held, stored => ToColumn(stored, EntryPaths.ValueAt(entry, stored, type)));
             columns.Add(StorageNames.Data);
         }
         else

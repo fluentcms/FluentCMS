@@ -39,7 +39,7 @@ public sealed class DocumentEntryTests : IDisposable
                     { "name": "address", "type": "component", "id": "faddr001", "component": "address" },
                     { "name": "speaker", "type": "component", "id": "fspeak01", "component": "person" },
                     { "name": "guests", "type": "component", "id": "fguest01", "component": "person", "multiple": true },
-                    { "name": "parts", "type": "blocks", "id": "fparts01", "blocks": ["quote", "banner"] },
+                    { "name": "parts", "type": "blocks", "id": "fparts01", "blocks": ["quote", "banner", "panel"] },
                     { "name": "stops", "type": "component", "id": "fstops01", "component": "address", "multiple": true },
                     { "name": "layout", "type": "component", "id": "flayout1", "component": "layout" },
                     { "name": "host", "type": "relation", "id": "fhost001", "target": "author" },
@@ -58,10 +58,14 @@ public sealed class DocumentEntryTests : IDisposable
                 { "name": "agent", "type": "relation", "id": "fpagent1", "target": "author" } ] },
                 { "name": "layout", "id": "tlayout1", "fields": [
                 { "name": "left", "type": "blocks", "id": "flleft01", "blocks": ["quote"] },
-                { "name": "right", "type": "blocks", "id": "flright1", "blocks": ["quote"] } ] } ],
+                { "name": "right", "type": "blocks", "id": "flright1", "blocks": ["quote"] },
+                { "name": "story", "type": "richText", "id": "flstory1", "blocks": ["quote"] } ] } ],
               "blocks": [ { "name": "quote", "id": "tquote01", "fields": [
                 { "name": "text", "type": "text", "id": "fqtext01" },
-                { "name": "source", "type": "text", "id": "fqsrc001" } ] } ]
+                { "name": "source", "type": "text", "id": "fqsrc001" } ] },
+                { "name": "panel", "id": "tpanel01", "fields": [
+                { "name": "note", "type": "richText", "id": "fpnote01", "blocks": ["quote"] },
+                { "name": "raw", "type": "json", "id": "fpraw001" } ] } ]
             }
             """;
         return retired.Aggregate(Json, (json, id) => json.Replace($"\"id\": \"{id}\"", $"\"id\": \"{id}\", \"retired\": true", StringComparison.Ordinal));
@@ -94,6 +98,12 @@ public sealed class DocumentEntryTests : IDisposable
 
     private static void ShouldHold(JsonNode? actual, string expected) =>
         JsonNode.DeepEquals(actual, JsonNode.Parse(expected)).ShouldBeTrue($"{actual?.ToJsonString()} is not {expected}");
+
+    // Rich text with one inline quote of these further attributes, such as its data.
+    private static string Inline(string id, string attributes = "") =>
+        $$$"""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"inlineBlock","attrs":{"blockType":"quote","id":"{{{id}}}"{{{attributes}}}}}]}]}""";
+
+    private static JsonNode? AttributesOf(JsonNode? document) => document!["content"]![0]!["content"]![0]!["attrs"];
 
     private Guid Purger() => _database.Database.AddRoleForTest("Purger", ("content.*.read", null), ("content.*.purge", null));
 
@@ -287,8 +297,10 @@ public sealed class DocumentEntryTests : IDisposable
     [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Bob","nick":"B"}]""", """[{"name":"Bobby"},{"name":"Carl"}]""", "Bobby: Carl:")]
     [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Bob","nick":"B"}]""", """[{"name":"Bob","fee":null},{"name":"Ann","fee":null}]""", "Bob:B Ann:A")]
     [InlineData("""[{"name":"Ann","nick":"A","fee":null},{"name":"Bob","nick":"B","fee":null}]""", """[{"name":"Bob"},{"name":"Ann"}]""", "Bob:B Ann:A")]
-    [InlineData("""[{"name":"Ann","nick":"A","fee":1},{"name":"Bob","nick":"B","fee":2}]""", """[{"name":"Anne","fee":1},{"name":"Bob","fee":2}]""", "Anne:A Bob:B")]
+    [InlineData("""[{"name":"Ann","nick":"A","fee":1},{"name":"Bob","nick":"B","fee":2}]""", """[{"name":"Anne","fee":1},{"name":"Bob","fee":2}]""", "Anne: Bob:B")]
     [InlineData("""[{"name":"Ann","nick":"A","fee":1}]""", """[{"name":"Anne","fee":1},{"name":"Bob"}]""", "Anne: Bob:")]
+    [InlineData("""[{"name":"Ann","nick":"A","fee":1},{"name":"Bob","nick":"B","fee":1}]""", """[{"name":"Ann","fee":1},{"name":"Carl","fee":1}]""", "Ann:A Carl:")]
+    [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Ann","nick":"B"},{"name":"Bob"}]""", """[{"name":"Ann"},{"name":"Bob"},{"name":"Dee"}]""", "Ann: Bob: Dee:")]
     [InlineData("""[{"name":"","nick":"A"},{"name":"Bob","nick":"B"}]""", """[{"name":"","fee":3},{"name":"Bob"}]""", ": Bob:B")]
     [InlineData("""[{"name":"Ann","nick":"A"},{"name":"Ann","nick":"B"}]""", """[{"name":"Ann"}]""", "Ann:")]
     public async Task AnItemOfARepeatedComponentTakesNoValueOfAnother(string stored, string sent, string expected)
@@ -322,7 +334,7 @@ public sealed class DocumentEntryTests : IDisposable
     [Fact]
     public async Task AnInlineBlockSentWithoutDataKeepsTheValuesOfItsRetiredFields()
     {
-        static string Body(string data) => $$$"""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"inlineBlock","attrs":{"blockType":"quote","id":"q1"{{{data}}}}}]}]}""";
+        static string Body(string data) => Inline("q1", data);
         var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "T", ["body"] = Body(""","data":{"text":"In","source":"Line"}""") }, "event"));
 
         await WithoutAsync(["fqsrc001"], async content =>
@@ -334,7 +346,64 @@ public sealed class DocumentEntryTests : IDisposable
             await content.PatchAsync("event", id, new() { ["body"] = Body(""","data":{"text":"Again"}""") }, 2, Token);
         });
 
-        ShouldHold(Data(id)["fbody001"]!["content"]![0]!["content"]![0]!["attrs"], """{"blockType":"quote","id":"q1","data":{"fqtext01":"Again","fqsrc001":"Line"}}""");
+        ShouldHold(AttributesOf(Data(id)["fbody001"]), """{"blockType":"quote","id":"q1","data":{"fqtext01":"Again","fqsrc001":"Line"}}""");
+    }
+
+    [Fact]
+    public async Task AnInlineBlockWithoutDataShowsAFieldThatIsRestored()
+    {
+        const string Restored = ""","data":{"source":"Line"}""";
+        var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "T", ["body"] = Inline("q1", ""","data":{"text":"In","source":"Line"}""") }, "event"));
+        await PatchWithoutAsync("fqsrc001", id, new() { ["body"] = Inline("q1") }, 1);
+
+        var read = ((RichText)(await _database.GetAsync(Editor, id, type: "event"))!["body"]!).Json;
+        ShouldHold(JsonNode.Parse(read), Inline("q1", Restored));
+
+        await _database.PatchAsync(Editor, id, new() { ["title"] = "Later" }, 2, "event");
+        ShouldHold(JsonNode.Parse(((RichText)(await _database.GetAsync(Editor, id, type: "event"))!["body"]!).Json), Inline("q1", Restored));
+        ShouldHold(AttributesOf(Data(id)["fbody001"]), """{"blockType":"quote","id":"q1","data":{"fqsrc001":"Line"}}""");
+    }
+
+    // What a client sends where the codec keeps the values of retired fields, or in the shape of a stored block, sets none.
+    [Fact]
+    public async Task AClientSetsNoValueOfARetiredField()
+    {
+        const string Planted = ""","$data":{"fqsrc001":"Planted"}""";
+        await WithoutAsync(["fqsrc001"], async content =>
+        {
+            var created = await content.CreateAsync("event", new()
+            {
+                ["title"] = "T",
+                ["body"] = Inline("q1", Planted),
+                ["layout"] = new JsonObject { ["story"] = JsonNode.Parse(Inline("q2", Planted)) },
+                ["parts"] = new JsonArray(new JsonObject { ["type"] = "panel", ["id"] = "p1", ["note"] = JsonNode.Parse(Inline("q3", Planted)) }),
+            }, Token);
+            var id = IdOf(created);
+
+            var version = _database.Versions(id).ShouldHaveSingleItem().Snapshot;
+            foreach (var text in new[] { EntryJson.Text(EntryJson.ToNode(created)!), version, Data(id).ToJsonString() })
+            {
+                text.ShouldContain("q3");
+                text.ShouldNotContain("$data");
+                text.ShouldNotContain("Planted");
+            }
+
+            await content.PatchAsync("event", id, new()
+            {
+                ["parts"] = new JsonArray(new JsonObject
+                {
+                    ["type"] = "panel",
+                    ["id"] = "p1",
+                    ["raw"] = new JsonObject { ["type"] = "quote", ["id"] = "p2", ["fqsrc001"] = "Planted" },
+                }),
+            }, 1, Token);
+            await content.PatchAsync("event", id, new()
+            {
+                ["body"] = Inline("q1", ""","data":{"text":"In"}"""),
+                ["parts"] = new JsonArray(new JsonObject { ["type"] = "quote", ["id"] = "p2", ["text"] = "Out" }),
+            }, 2, Token);
+            Data(id).ToJsonString().ShouldNotContain("Planted");
+        });
     }
 
     [Theory]
