@@ -143,9 +143,8 @@ internal static class SortKeys
             case SystemPath { Field.Sortable: true } system:
                 var read = system.Field.ReadFrom(row, query.State);
                 return (read, Nullable.GetUnderlyingType(read.Type) is not null);
-            case FieldPath { Rest.Length: 0, Stored.Kind: FieldStorageKind.Column } column when type.Storage == SchemaStorage.Table && query.Schema.FieldTypes.Find(column.Stored.Field.FieldType)!.Sortable(column.Stored.Field):
-                var owner = Expression.Property(row, column.Stored.Localized ? nameof(QueryRow.Localized) : nameof(QueryRow.Shared));
-                return (Column(owner, column.Stored.Column, column.Stored.ClrType!), IsNullable(column.Stored));
+            case FieldPath { Rest.Length: 0, Stored.Kind: FieldStorageKind.Column } column when query.Schema.FieldTypes.Find(column.Stored.Field.FieldType)!.Sortable(column.Stored.Field):
+                return (FieldExpressions.Of(query, type, column.Stored, row), IsNullable(column.Stored));
             default:
                 return null;
         }

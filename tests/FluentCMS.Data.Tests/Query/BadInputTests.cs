@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using FluentCMS.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Content.Query;
+using FluentCMS.Data.Tests.Content;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -9,13 +10,17 @@ using Xunit;
 namespace FluentCMS.Data.Tests.Query;
 
 // Bad input is a validation error with a code and never reaches the database, so it is never a 500.
-public sealed class BadInputTests : IDisposable
+public class BadInputTests : IDisposable
 {
     private readonly QueryDatabase _database = new();
 
     public BadInputTests() => _database.AddArticle("Alpha");
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private async Task<ValidationError> Rejected(string queryString, IContentQueryAccess? access = null)
     {
@@ -126,8 +131,13 @@ public sealed class BadInputTests : IDisposable
     [InlineData("filter[sections.heading][eq]=x")]
     [InlineData("filter[sections.hero.note][null]=true")]
     [InlineData("filter[sections.hero.level][eq]=abc")]
-    public async Task AValueThatDoesNotFitIsRejected(string query) =>
-        (await Rejected(query)).Code.ShouldBe(QueryErrorCodes.InvalidValue);
+    public async Task AValueThatDoesNotFitIsRejected(string query)
+    {
+        // A field inside a block of a document type is refused whatever the value.
+        var isRefused = DocumentTypes.AreOn && query.Contains("[sections.hero.", StringComparison.Ordinal);
+
+        (await Rejected(query)).Code.ShouldBe(isRefused ? QueryErrorCodes.OperatorNotAllowed : QueryErrorCodes.InvalidValue);
+    }
 
     [Fact]
     public async Task EveryProblemIsReportedAtOnce()

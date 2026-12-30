@@ -262,7 +262,6 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task AListOfEveryLocaleHoldsEachEntryOnceWhateverLocalesItHas()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var english = IdOf(await _database.CreateAsync(Editor, Titled("B english")));
         await _database.UpdateAsync(Editor, english, Titled("A anglais"), 0, locale: "fr");
         var french = IdOf(await _database.CreateAsync(Editor, Titled("C french"), locale: "fr"));
@@ -291,7 +290,6 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task AListOfEveryLocaleShowsNothingOfALocaleThePrincipalMayNotRead()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var english = IdOf(await _database.CreateAsync(Editor, Titled("Hello")));
         await _database.UpdateAsync(Editor, english, Titled("Bonjour"), 0, locale: "fr");
         var canadian = IdOf(await _database.CreateAsync(Editor, Titled("Allo"), locale: "fr-CA"));
@@ -309,7 +307,6 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task AListOfEveryLocaleAnchorsAnEntryInTheFirstLocaleWhoseRuleLetsItThrough()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         using var database = new ServiceDatabase(cms => cms.Authorization.AddRowRule<Regional>("region", ctx => article => article.Region == ctx.Principal.Claim("region")));
         var abroad = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "Abroad", ["region"] = "us" }));
         await database.UpdateAsync(Editor, abroad, Titled("A l'etranger"), 0, locale: "fr");
@@ -405,7 +402,6 @@ public class ContentServiceReadTests : IDisposable
     [InlineData(1000, false)]
     public async Task ASearchedListAsksTheIndexOnceWhateverLocalesAndBatchesItReads(int maxSearchResults, bool truncated)
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var hits = new Hits();
         using var database = Searching(hits, cms => cms.Services.AddSingleton(new ContentQueryOptions { MaxFilterNodes = 2, MaxSearchResults = maxSearchResults }));
         foreach (var title in new[] { "C", "A", "B" })
@@ -444,7 +440,6 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task TheOtherLocalesOfASearchedListShowWhatTheCallerMayReadThereAlone()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var hits = new Hits();
         using var database = Searching(hits, cms => cms.Authorization.AddRowRule<Regional>("region", ctx => article => article.Region == ctx.Principal.Claim("region")));
         async Task<Guid> ArticleAsync(string region, SiteId? site = null)
@@ -514,7 +509,6 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task AListOfEveryLocaleWithASearchAnchorsInTheSearchedLocaleAlone()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var hits = new Hits();
         using var database = new ServiceDatabase(cms =>
         {
@@ -544,7 +538,6 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task AListOfEveryLocaleRefusesAFieldTheCallerMayNotReadInOneOfItsLocales()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["views"] = 1 });
         var role = _database.Database.AddRoleForTest(
             "Translator",
@@ -644,7 +637,7 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task ABlockFilterFindsWhatTheServiceStored()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
+        DocumentTypes.Skip(DocumentTypes.BlockFields);
         await _database.CreateAsync(Editor, new()
         {
             ["title"] = "Hello",
@@ -664,7 +657,6 @@ public class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task CountCountsWhatThePrincipalMayRead()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var ann = AuthorRole(Guid.CreateVersion7());
         await _database.CreateAsync(ann, new() { ["title"] = "Mine", ["views"] = 1 });
         await _database.CreateAsync(ann, new() { ["title"] = "Mine too", ["views"] = 2 });

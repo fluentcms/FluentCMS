@@ -514,18 +514,6 @@ public sealed class DocumentEntryTests : IDisposable
     }
 
     [Fact]
-    public async Task AFilterOrASortOnAFieldIsRefusedAsAnErrorOfTheQuery()
-    {
-        await _database.CreateAsync(Editor, new() { ["title"] = "T", ["seats"] = 1 }, "event");
-
-        var filter = await Should.ThrowAsync<ValidationException>(() => _database.QueryAsync(Editor, new ContentQuery { Status = QueryStatus.Draft, Filter = new FieldFilter("seats", FilterOperator.Equal, 1) }, "event"));
-        var sort = await Should.ThrowAsync<ValidationException>(() => _database.QueryAsync(Editor, new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("seats")] }, "event"));
-
-        filter.Errors.ShouldHaveSingleItem().Path.ShouldBe("seats");
-        sort.Errors.ShouldHaveSingleItem().Path.ShouldBe("sort");
-    }
-
-    [Fact]
     public async Task ATypeWithTablesNeverReachesTheSharedTables()
     {
         var purger = WithRole(Purger());

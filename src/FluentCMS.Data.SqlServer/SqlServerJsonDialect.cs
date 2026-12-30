@@ -23,6 +23,11 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     private const string DecimalStoreType = "decimal(38,18)";
 
     private static readonly MethodInfo OpenJson = Function(nameof(SqlServerJsonFunctions.OpenJson));
+    private static readonly MethodInfo OpenJsonAt = Function(nameof(SqlServerJsonFunctions.OpenJsonAt));
+    private static readonly MethodInfo JsonValue = Function(nameof(SqlServerJsonFunctions.JsonValue));
+    private static readonly MethodInfo JsonQuery = Function(nameof(SqlServerJsonFunctions.JsonQuery));
+    private static readonly MethodInfo TryBigint = Function(nameof(SqlServerJsonFunctions.TryBigint));
+    private static readonly MethodInfo TryBit = Function(nameof(SqlServerJsonFunctions.TryBit));
     private static readonly MethodInfo TryDecimal = Function(nameof(SqlServerJsonFunctions.TryDecimal));
     private static readonly MethodInfo Collate = typeof(RelationalDbFunctionsExtensions).GetMethod(nameof(RelationalDbFunctionsExtensions.Collate))!.MakeGenericMethod(typeof(string));
     private static readonly MethodInfo StringContains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
@@ -33,11 +38,19 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     public void ConfigureFunctions(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SqlServerJsonEntry>().HasNoKey().ToTable((string?)null);
+        modelBuilder.Entity<SqlServerJsonPathEntry>().HasNoKey().ToTable((string?)null);
         modelBuilder.HasDbFunction(OpenJson).HasName("OPENJSON").IsBuiltIn();
+        modelBuilder.HasDbFunction(OpenJsonAt).HasName("OPENJSON").IsBuiltIn();
+        modelBuilder.HasDbFunction(JsonValue).HasName("JSON_VALUE").IsBuiltIn().HasStoreType("nvarchar(4000)");
+        modelBuilder.HasDbFunction(JsonQuery).HasName("JSON_QUERY").IsBuiltIn();
 
         // TRY_CONVERT takes a type keyword as its first argument, which a plain mapping cannot express.
         modelBuilder.HasDbFunction(TryDecimal).HasName("TRY_CONVERT").IsBuiltIn()
-            .HasTranslation(arguments => TryConvert(DecimalStoreType, arguments[0], typeof(decimal), new DecimalTypeMapping(DecimalStoreType)));
+            .HasTranslation(arguments => TryConvert(DecimalStoreType, arguments[0], typeof(decimal), new DecimalTypeMapping(DecimalStoreType), propagates: true));
+        modelBuilder.HasDbFunction(TryBigint).HasName("TRY_CONVERT").IsBuiltIn()
+            .HasTranslation(arguments => TryConvert("bigint", arguments[0], typeof(long), new LongTypeMapping("bigint", System.Data.DbType.Int64)));
+        modelBuilder.HasDbFunction(TryBit).HasName("TRY_CONVERT").IsBuiltIn()
+            .HasTranslation(arguments => TryConvert("bit", arguments[0], typeof(bool), new BoolTypeMapping("bit", System.Data.DbType.Boolean)));
     }
 
     public Expression HasBlock(Expression json, Expression blockType) =>
@@ -95,6 +108,57 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
             Expression.Equal(Binary(Expression.Property(element, nameof(SqlServerJsonEntry.Value))), value)));
     }
 
+    // JSON_VALUE gives null for text over 4,000 characters and does not say the JSON type. OPENJSON does both, and takes about
+    // ten times as long.
+    public Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false, bool otherKinds = false)
+    {
+        var at = JsonScalar.CheckPath(path);
+        var jsonType = type switch
+        {
+            JsonScalarType.Text => JsonString,
+            JsonScalarType.WholeNumber => JsonNumber,
+            JsonScalarType.Boolean => JsonBoolean,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
+        };
+        Expression text = otherKinds || (longText && type == JsonScalarType.Text)
+            ? EntryAt(json, path, otherKinds ? jsonType : null)
+            : Expression.Call(JsonValue, json, Expression.Constant($"$.{at}"));
+        return type switch
+        {
+            JsonScalarType.WholeNumber => Expression.Call(TryBigint, text),
+            JsonScalarType.Boolean => Expression.Call(TryBit, text),
+            _ => Binary(text),
+        };
+    }
+
+    public Expression Fragment(Expression json, IReadOnlyList<string> path) =>
+        Expression.Call(JsonQuery, json, Expression.Constant($"$.{JsonScalar.CheckPath(path)}"));
+
+    private static MethodCallExpression EntryAt(Expression json, IReadOnlyList<string> path, int? jsonType)
+    {
+        var entry = Expression.Parameter(typeof(SqlServerJsonPathEntry), "entry");
+        var parent = Expression.Constant(string.Join('.', path.SkipLast(1).Prepend("$")));
+        Expression matches = Expression.Equal(Expression.Property(entry, nameof(SqlServerJsonPathEntry.Key)), Expression.Constant(path[^1]));
+        if (jsonType is { } only)
+        {
+            matches = Expression.AndAlso(matches, Expression.Equal(Expression.Property(entry, nameof(SqlServerJsonPathEntry.Type)), Expression.Constant(only)));
+        }
+
+        var entries = Expression.Call(
+            typeof(Queryable),
+            nameof(Queryable.Where),
+            [typeof(SqlServerJsonPathEntry)],
+            Expression.Call(OpenJsonAt, json, parent),
+            Expression.Quote(Expression.Lambda<Func<SqlServerJsonPathEntry, bool>>(matches, entry)));
+        var values = Expression.Call(
+            typeof(Queryable),
+            nameof(Queryable.Select),
+            [typeof(SqlServerJsonPathEntry), typeof(string)],
+            entries,
+            Expression.Quote(Expression.Lambda<Func<SqlServerJsonPathEntry, string?>>(Expression.Property(entry, nameof(SqlServerJsonPathEntry.Value)), entry)));
+        return Expression.Call(typeof(Queryable), nameof(Queryable.FirstOrDefault), [typeof(string)], values);
+    }
+
     private Expression BlockTypeIs(Expression block, Expression blockType) =>
         ScalarEquals(block, BlockTypeField, JsonScalarType.Text, blockType);
 
@@ -115,11 +179,12 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     private static MethodCallExpression Binary(Expression text) =>
         Expression.Call(Collate, Expression.Property(null, typeof(EF), nameof(EF.Functions)), text, Expression.Constant(SqlServerStorageConventions.BinaryCollation));
 
-    private static SqlFunctionExpression TryConvert(string storeType, SqlExpression value, Type type, RelationalTypeMapping typeMapping) => new(
+    // A value that does not convert is null, so the null of the result does not come from that of the value alone.
+    private static SqlFunctionExpression TryConvert(string storeType, SqlExpression value, Type type, RelationalTypeMapping typeMapping, bool propagates = false) => new(
         "TRY_CONVERT",
         [new SqlFragmentExpression(storeType), value],
         nullable: true,
-        argumentsPropagateNullability: [false, true],
+        argumentsPropagateNullability: [false, propagates],
         type,
         typeMapping);
 

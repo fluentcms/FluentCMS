@@ -33,4 +33,12 @@ public interface IJsonSqlDialect
 
     // The JSON is itself an array holding the string value as an element: a multi select column.
     Expression ListContains(Expression json, Expression value);
+
+    // The value at the path of keys as string?, long? or bool?, null for a JSON null and for a missing key.
+    // longText says that the text may be over 4,000 characters. otherKinds says that the key may hold JSON of another type,
+    // which is then null too; without it such a value may read as anything, or fail the query on PostgreSQL.
+    Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false, bool otherKinds = false);
+
+    // The object or the list at the path of keys, null for anything else: a json argument for the methods above.
+    Expression Fragment(Expression json, IReadOnlyList<string> path);
 }

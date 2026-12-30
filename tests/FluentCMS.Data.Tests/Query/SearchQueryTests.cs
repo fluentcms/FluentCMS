@@ -8,11 +8,15 @@ using Xunit;
 
 namespace FluentCMS.Data.Tests.Query;
 
-public sealed class SearchQueryTests : IDisposable
+public class SearchQueryTests : IDisposable
 {
     private readonly QueryDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static List<Guid> Ids(ContentQueryResult result) => [.. result.Items.Select(item => (Guid)item["id"]!)];
 
