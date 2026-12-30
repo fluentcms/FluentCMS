@@ -401,6 +401,97 @@ public sealed class JobTimeoutTests : IDisposable
         _fixture.Events.DeadLettered.Count.ShouldBe(1);
     }
 
+    // The job ends off the thread of its callback, which still blocks, so whatever waits for the callback shows here (#4274).
+    // Registered completes once both callbacks are there: one registered on a cancelled token would run on the job's own thread.
+    private (Task Registered, Task Blocked) EndWhileACallbackBlocks(ManualResetEventSlim gate)
+    {
+        var registered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fixture.Probe.Behavior = (_, context) =>
+        {
+            context.CancellationToken.Register(() =>
+            {
+                blocked.TrySetResult();
+                gate.Wait(Token);
+            });
+            var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            context.CancellationToken.Register(() => cancelled.TrySetCanceled(context.CancellationToken));
+            registered.TrySetResult();
+            return cancelled.Task;
+        };
+
+        return (registered.Task, blocked.Task);
+    }
+
+    [Fact]
+    public async Task AJobThatHasEndedAtItsTimeoutFreesItsWorkerWhileItsCancellationStillBlocks()
+    {
+        using var gate = new ManualResetEventSlim();
+        var (registered, blocked) = EndWhileACallbackBlocks(gate);
+        var id = await _fixture.EnqueueAsync(options: new JobOptions { MaxAttempts = 1 });
+        var running = StartAsync(Worker(Limit));
+        await Eventually.CompletesAsync(registered);
+
+        // Off this thread, which would run a callback of the timer.
+        var advancing = Task.Run(() => _fixture.Clock.Advance(Limit), Token);
+        try
+        {
+            await Eventually.CompletesAsync(blocked);
+            await Eventually.CompletesAsync(running);
+            await Eventually.CompletesAsync(advancing);
+            _fixture.Job(id).LastError.ShouldNotBeNull().ShouldStartWith("FCMS2508");
+            _fixture.ShouldHaveRecorded(id, (1, JobAttemptOutcome.Failed));
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
+
+    [Fact]
+    public async Task AJobThatHasEndedAsItLostItsLeaseFreesItsWorkerWhileItsCancellationStillBlocks()
+    {
+        using var gate = new ManualResetEventSlim();
+        var (registered, blocked) = EndWhileACallbackBlocks(gate);
+        var id = await _fixture.EnqueueAsync();
+        var running = StartAsync(Worker());
+        await Eventually.CompletesAsync(registered);
+        _fixture.TakeOver(id, "B");
+
+        try
+        {
+            await Eventually.CompletesAsync(blocked, () => _fixture.Clock.Advance(Beat));
+            await Eventually.CompletesAsync(running);
+            _fixture.Logs.Count(nameof(JobLog.LeaseLost)).ShouldBe(1);
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
+
+    // On the thread of the timer it would end the process.
+    [Fact]
+    public async Task ACancellationThatThrowsAtTheTimeoutDoesNotReachTheTimer()
+    {
+        var registered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fixture.Probe.Behavior = (_, context) =>
+        {
+            context.CancellationToken.Register(() => throw new InvalidOperationException("callback"));
+            registered.TrySetResult();
+            return Task.Delay(Timeout.Infinite, context.CancellationToken);
+        };
+        var id = await _fixture.EnqueueAsync(options: new JobOptions { MaxAttempts = 1 });
+        var running = StartAsync(Worker(Limit));
+        await Eventually.CompletesAsync(registered.Task);
+
+        Should.NotThrow(() => _fixture.Clock.Advance(Limit));
+
+        await Eventually.CompletesAsync(running);
+        _fixture.Job(id).LastError.ShouldNotBeNull().ShouldStartWith("FCMS2508");
+        await Eventually.HoldsAsync(() => _fixture.Logs.Count(nameof(JobLog.CancellationCallbackFailed)) == 1);
+    }
+
     [Fact]
     public async Task AResumableJobStoppedAtItsLimitHasSucceededAndIsNeverDeadLettered()
     {

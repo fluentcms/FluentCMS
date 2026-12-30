@@ -234,6 +234,14 @@ internal sealed class JobFixture : IDisposable
     public Task FirstRunAsync(IServiceProvider instance) =>
         Eventually.HoldsAsync(() => !Probe.Runs.IsEmpty, () => instance.GetRequiredService<JobWake>().Signal(JobRunnerOptions.DefaultQueue));
 
+    // Another worker holds the job from now on, so its next heartbeat finds the lease lost.
+    public void TakeOver(Guid id, string owner)
+    {
+        using var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<Job>().Where(job => job.Id == id)
+            .ExecuteUpdate(row => row.SetProperty(job => job.LeaseOwner, owner)).ShouldBe(1);
+    }
+
     // A row that no scheduler would write, through EF as cms_job needs.
     public Guid AddRow(string type, string payload, int maxAttempts = 3)
     {

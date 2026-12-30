@@ -43,9 +43,9 @@ internal sealed class JobExecutor(
 
     private int _returned;
 
-    // Linked to the shutdown. The dispose of a linked source of the framework waits for the shutdown's callback, which a
-    // job's own callback can hold, so a stop that had given up on the job could wait for it all the same. This one only
-    // unregisters, and leaves itself to the collector when the callback has begun.
+    // Linked to the shutdown. A job's own callback on its token may block, and nothing here waits for it: not the timeout and
+    // the heartbeat, which cancel off their thread, and not the dispose, for which a linked source of the framework waits.
+    // One that is being cancelled is left to the collector, since its callbacks may not have run yet.
     private sealed class AttemptSource : CancellationTokenSource
     {
         private readonly CancellationTokenRegistration _shutdown;
@@ -55,7 +55,7 @@ internal sealed class JobExecutor(
 
         protected override void Dispose(bool disposing)
         {
-            if (_shutdown.Unregister())
+            if (_shutdown.Unregister() && !IsCancellationRequested)
             {
                 base.Dispose(disposing);
             }
@@ -114,7 +114,7 @@ internal sealed class JobExecutor(
             {
                 timedOut = true;
                 stopHeartbeat.Cancel();
-                attempt.Cancel();
+                CancelWithoutWaiting(job, attempt);
             });
 
             leftRunning = await ExecuteAndSettleAsync(job, () => timedOut ? limit : null, attempt, heartbeatEnded, shutdown, cutOff?.Token ?? CancellationToken.None, abandon);
@@ -461,7 +461,14 @@ internal sealed class JobExecutor(
         }
     }
 
-    private async Task HeartbeatAsync(ClaimedJob job, CancellationTokenSource attempt, CancellationToken stop)
+    private void CancelWithoutWaiting(ClaimedJob job, AttemptSource attempt) =>
+        _ = attempt.CancelAsync().ContinueWith(
+            ended => JobLog.CancellationCallbackFailed(logger, job.Id, job.Type, JobErrorText.ForLog(ended.Exception!.GetBaseException(), job.Payload, _schemaNames)),
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
+    private async Task HeartbeatAsync(ClaimedJob job, AttemptSource attempt, CancellationToken stop)
     {
         using var timer = new PeriodicTimer(options.HeartbeatInterval, time);
         var leaseUntil = job.LeaseUntil;
@@ -473,7 +480,7 @@ internal sealed class JobExecutor(
                 {
                     if (await store.RenewLeaseAsync(job) is not { } renewed)
                     {
-                        await attempt.CancelAsync();
+                        CancelWithoutWaiting(job, attempt);
                         return;
                     }
 
@@ -486,7 +493,7 @@ internal sealed class JobExecutor(
                     // With no renewal before the lease ends, another worker can take the job, so stop first.
                     if (time.GetUtcNow() + options.HeartbeatInterval >= leaseUntil)
                     {
-                        await attempt.CancelAsync();
+                        CancelWithoutWaiting(job, attempt);
                         return;
                     }
                 }

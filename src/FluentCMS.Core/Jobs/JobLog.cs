@@ -70,4 +70,7 @@ internal static partial class JobLog
 
     [LoggerMessage(EventId = 9522, Level = LogLevel.Warning, Message = "A callback of the job runner's stop threw after the stop had stopped waiting for it.")]
     public static partial void StopCallbackFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 9523, Level = LogLevel.Warning, Message = "A callback of job {JobId} ({Type}) threw as its token was cancelled: {Error}")]
+    public static partial void CancellationCallbackFailed(ILogger logger, Guid jobId, string type, string error);
 }
