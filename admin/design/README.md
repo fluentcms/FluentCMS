@@ -12,7 +12,7 @@ It also holds slice S4 (issue #3812, part of #3743), drawn on 6 December 2026 an
 
 It also holds the admin half of the workflows plugin (issue #4219, part of #4222), drawn on 22 December 2026, revised on 23 December after a second review, and not approved yet. Its part starts at [The screens of the workflows half](#the-screens-of-the-workflows-half); what was decided is under [Decided in the workflows half](#decided-in-the-workflows-half).
 
-It also holds the content type builder, the admin half of the content types plugin (issue #4313), drawn on 30 December 2026 and not approved yet. Its screens, its decisions, its rules of `design.css` and the questions it leaves are in [types-decisions.md](types-decisions.md).
+It also holds the content type builder, the admin half of the content types plugin (issue #4313), drawn on 30 December 2026 and not approved yet. Its screens, its decisions, its rules of `design.css` and what the API still needs for it are in [types-decisions.md](types-decisions.md).
 
 ## How to open it
 
