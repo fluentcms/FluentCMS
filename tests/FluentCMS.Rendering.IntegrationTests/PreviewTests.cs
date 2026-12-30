@@ -34,6 +34,28 @@ public sealed class PreviewTests(RealHost host)
         frontend.Logs.ShouldBeEmpty();
     }
 
+    // The app has antiforgery on, as a Blazor app does: a post of the admin comes from another site and has no such token.
+    [Fact]
+    public async Task APostedTokenShowsTheDraft()
+    {
+        await using var frontend = await host.StartFrontendAsync();
+        using var http = frontend.CreateClient();
+        var token = await host.MintPreviewTokenAsync("note", host.NoteId);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/fluentcms/preview?type=note&id={host.NoteId}&token=posted")
+        {
+            Content = new FormUrlEncodedContent([new("token", token)]),
+        };
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+        request.Headers.Add("Sec-Fetch-Site", "cross-site");
+        request.Headers.Add("Origin", "null");
+
+        using var start = await http.SendAsync(request, RealHost.Token);
+
+        start.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await start.Content.ReadAsStringAsync(RealHost.Token));
+        (await PageAsync(http, $"/notes/{RealHost.NoteSlug}", CookieOf(start))).ShouldStartWith("Draft hours|");
+        frontend.Logs.ShouldBeEmpty();
+    }
+
     // The draft page is an ordinary page of the app, answered to the cookie the start set.
     [Fact]
     public async Task TheDraftPageIsNeverStoredOrIndexed()

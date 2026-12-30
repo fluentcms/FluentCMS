@@ -329,7 +329,7 @@ In the CMS host and its admin:
 In the app:
 
 1. Set `FluentCms:Rendering:Preview:AdminOrigin` to the admin's origin. `MapFluentCmsPreview` throws at start-up when it is not set, and the app does not start when it is the site's own origin.
-2. Map the endpoints with `app.MapFluentCmsPreview()`: `GET /fluentcms/preview` starts and `GET /fluentcms/preview/exit` ends, which goes to the published page. A start without `token`, as the admin opens the published page, ends the preview as exit does. `Preview:Path` moves them.
+2. Map the endpoints with `app.MapFluentCmsPreview()`: `/fluentcms/preview` starts, with a `GET` that has the token in its query or a `POST` that has it in a form, and `GET /fluentcms/preview/exit` ends, which goes to the published page. A `GET` without `token`, as the admin opens the published page, ends the preview as exit does. `Preview:Path` moves them.
 3. In the page of each previewed type, call `ReadDraftAsync<T>` before the published read, and render `<PreviewBridge />` when it gave a draft, as the [page above](#a-page) does. The bridge speaks the admin's `fluentcms-preview` protocol, so the pane reloads the page when the draft is saved.
 
 `ReadDraftAsync` answers the draft only on the page at the draft's route and for a `T` of its type, and null elsewhere or when the host refuses the token. A 400 of the host that is not the token's, such as for a field of the page's query that the type does not have, is thrown as for a published read, not turned into null. `PreviewBridge` writes nothing on any other page, so it may also stand in the layout. Every other read of the page stays published, with the delivery key.
@@ -340,8 +340,18 @@ In the app:
 - The cookie `__Host-fluentcms-preview` is `HttpOnly`, `Secure`, `SameSite=None` and `Partitioned`, for the token's remaining life. The preview works in a browser that keeps partitioned or third-party cookies in a frame of another site. A `CookiePolicy` whose `MinimumSameSitePolicy` is stricter than `None` breaks it.
 - An answer to a request with a well-formed preview cookie has `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Content-Security-Policy: frame-ancestors` with the admin's origin, and the output cache never stores it or serves it a stored page. A CDN in front of the site must pass a request with the cookie to the app, and a cache of the app's own, such as `HybridCache` or the `<cache>` tag helper, must not keep a draft.
 - On a site that does not call `MapFluentCmsPreview` the cookie means nothing: the answer keeps its headers and comes from the output cache as any other, and the token in the cookie is not sent to the host.
-- The token is never written to a page, a readable cookie or a log of the package. The start URL holds it in its query, so whatever records request URLs records it too: keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.
+- The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as `HttpLogging` with `RequestBody`. The URL of a start by `GET` holds it in its query, so whatever records request URLs records it too: keep `Microsoft.AspNetCore.Hosting` at `Warning` in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.
 - A draft's rich text images are read with the delivery key, since a token reads no media route, so only public assets show; its entry links go to published entries.
+
+### Without the package
+
+A front end that does not use the package takes the posted token itself, at the address of its preview template:
+
+- Give the start an address of its own, not the page's address, since many frameworks do not take a `POST` at a page. Name the final address in the template: a 301 or 302 in front of it, such as one that adds a slash, turns the `POST` into a `GET` without the token.
+- Take the token from the `POST`, a form of the type `application/x-www-form-urlencoded` whose field has the name of the template's token parameter. Refuse a request whose `Sec-Fetch-Dest` is not `iframe` or `frame`, and read the draft with the token before you set a cookie.
+- Exempt the address from the framework's check of posts from other sites: the admin is another site, and its `Origin` is `null`. A CDN in front has to let the `POST` through.
+- Keep the token in a cookie that is `HttpOnly`, `Secure`, `SameSite=None` and `Partitioned`, for the token's remaining life, and redirect to the page with **303**. A 307 or 308 would post the token to the page as well.
+- Answer a `GET` whose token parameter says `posted` with an error: something in front of the site dropped the form. Answer a `GET` without the parameter by ending the preview and going to the published page, which the admin opens so.
 
 ## Sitemap and robots
 
