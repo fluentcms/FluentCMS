@@ -11,13 +11,14 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Storage;
 
-// Reads and writes cms_schema_history, of the types that have tables of their own. The row with the highest id is the schema the content tables were last brought up to.
+// Reads and writes cms_schema_history, of the types that have tables of their own. The row with the highest id is the schema
+// the content tables were last brought up to; a row that names a source holds runtime definitions and is left out.
 internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider time, ILogger logger)
 {
     private const int VersionLength = 64;
     private const int Attempts = 4;
 
-    private static readonly string Version = ResolveVersion();
+    public static readonly string Version = ResolveVersion();
 
     // Adds a row unless the newest one already has the hash of the schema. The read and the insert are one serializable
     // transaction, so nodes that start together add one row between them; where a database settles that by failing one
@@ -225,6 +226,7 @@ internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider ti
     private static Task<SchemaHistoryRow?> NewestAsync(SystemDbContext context, CancellationToken cancellationToken) =>
         context.Set<SchemaHistoryRow>()
             .AsNoTracking()
+            .Where(row => row.Source == null)
             .OrderByDescending(row => row.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
