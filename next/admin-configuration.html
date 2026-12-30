@@ -239,7 +239,7 @@
 </tr>
 <tr>
 <td><code>FluentCms:Admin:PreviewOrigins</code></td>
-<td><code>previewOrigins</code>, each origin as an item, and the page's <code>frame-src</code> and <code>form-action</code>. The admin's own origin stops the host with <code>FCMS1101</code>.</td>
+<td><code>previewOrigins</code>, each origin as an item, and the page's <code>frame-src</code>. The admin's own origin stops the host with <code>FCMS1101</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -307,7 +307,7 @@
 <p><code>cultures.offered</code> limits the interface languages to those named, among the cultures the admin ships: English, and the culture of each translation in the build (<a href="admin-translating.html">translating the admin</a>). A culture the build does not ship is left out; with none left, every shipped culture is offered. Without <code>offered</code>, every shipped culture is.</p>
 <p>At start the admin takes the first of these that is offered: the user's saved language, through the copy the browser keeps, then the browser's language, then <code>cultures.default</code>. A culture matches itself or a parent, so a browser in <code>en-GB</code> gets <code>en</code>. A <code>default</code> that the build does not ship gives the first offered culture. The account page offers a choice of language only when more than one culture is offered (<a href="admin.html#language-and-formats">language and formats</a>).</p>
 <h2 id="preview">Preview</h2>
-<p><code>previewOrigins</code> lists the origins of the front ends whose pages the admin shows in its preview pane, which loads the preview address the API gives for an entry in a frame. Without an origin the form offers no preview. The admin refuses a preview address on an origin the list does not hold, and one on the admin's own origin, since a frame of that origin could reach the admin's session. A host puts the origins in the page's <code>frame-src</code> and <code>form-action</code>; a static host puts them in its policy (<a href="admin-hosting.html#what-any-host-must-do">hosting the admin</a>).</p>
+<p><code>previewOrigins</code> lists the origins of the front ends whose pages the admin shows in its preview pane, which loads the preview address the API gives for an entry in a frame. Without an origin the form offers no preview. The admin refuses a preview address on an origin the list does not hold, and one on the admin's own origin, since a frame of that origin could reach the admin's session. A host puts the origins in the page's <code>frame-src</code>; a static host puts them in its policy (<a href="admin-hosting.html#what-any-host-must-do">hosting the admin</a>).</p>
 <h2 id="rate-limits">Rate limits</h2>
 <p>An admin served by the API host at <code>/admin</code> counts against the host's rate limits before authentication, per client address, as <a href="host-configuration.html#rate-limits">rate limits</a> describes:</p>
 <ul>

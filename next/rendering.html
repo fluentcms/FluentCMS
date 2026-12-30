@@ -365,9 +365,8 @@ else
 <li><p>List the site's origin in the admin's preview origins: <code>previewOrigins</code> of its <code>config.json</code>, or <code>FluentCms:Admin:PreviewOrigins</code> where the host serves the admin (<a href="admin-configuration.html">admin configuration</a>).</p>
 </li>
 <li><p>In the settings area <code>preview</code>, point the template of each type to the site's start endpoint (<a href="host-configuration.html#preview-tokens">preview tokens</a>):</p>
-<pre><code class="lang-text">https://www.example.com/fluentcms/preview?type=article&amp;id={id}&amp;locale={locale}&amp;token={token:post}
+<pre><code class="lang-text">https://www.example.com/fluentcms/preview?type=article&amp;id={id}&amp;locale={locale}&amp;token={token}
 </code></pre>
-<p>With <code>{token:post}</code> the admin posts the token in a form, so that no access log holds it. It needs a host and an admin of 1.4.0 or later; with an older one, or where a redirect in front of the site drops the form, <code>{token}</code> in its place puts the token in the address.</p>
 <p>A type that is not localized has no <code>{locale}</code>, and its draft is read in the site's default locale.</p>
 </li>
 </ol>
@@ -384,7 +383,7 @@ else
 <li>The cookie <code>__Host-fluentcms-preview</code> is <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=None</code> and <code>Partitioned</code>, for the token's remaining life. The preview works in a browser that keeps partitioned or third-party cookies in a frame of another site. A <code>CookiePolicy</code> whose <code>MinimumSameSitePolicy</code> is stricter than <code>None</code> breaks it.</li>
 <li>An answer to a request with a well-formed preview cookie has <code>Cache-Control: no-store</code>, <code>Referrer-Policy: no-referrer</code>, <code>X-Robots-Tag: noindex</code> and <code>Content-Security-Policy: frame-ancestors</code> with the admin's origin, and the output cache never stores it or serves it a stored page. A CDN in front of the site must pass a request with the cookie to the app, and a cache of the app's own, such as <code>HybridCache</code> or the <code>&lt;cache&gt;</code> tag helper, must not keep a draft.</li>
 <li>On a site that does not call <code>MapFluentCmsPreview</code> the cookie means nothing: the answer keeps its headers and comes from the output cache as any other, and the token in the cookie is not sent to the host.</li>
-<li>The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as <code>HttpLogging</code> with <code>RequestBody</code>. With <code>{token}</code> in the template the start URL holds it in its query, so whatever records request URLs records it too: keep <code>Microsoft.AspNetCore.Hosting</code> at <code>Warning</code> in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.</li>
+<li>The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as <code>HttpLogging</code> with <code>RequestBody</code>. The URL of a start by <code>GET</code> holds it in its query, so whatever records request URLs records it too: keep <code>Microsoft.AspNetCore.Hosting</code> at <code>Warning</code> in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.</li>
 <li>A draft's rich text images are read with the delivery key, since a token reads no media route, so only public assets show; its entry links go to published entries.</li>
 </ul>
 <h3 id="without-the-package">Without the package</h3>

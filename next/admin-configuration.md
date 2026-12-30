@@ -60,7 +60,7 @@ A host with `FluentCMS.Admin.Hosting` answers `/admin/config.json` itself, with 
 | `FluentCms:Admin:Branding:AccentColor` | `branding.accentColor` |
 | `FluentCms:Admin:Cultures:Offered` | `cultures.offered`, each culture as an item: `FluentCms:Admin:Cultures:Offered:0`, `:1` and so on. |
 | `FluentCms:Admin:Cultures:Default` | `cultures.default` |
-| `FluentCms:Admin:PreviewOrigins` | `previewOrigins`, each origin as an item, and the page's `frame-src` and `form-action`. The admin's own origin stops the host with `FCMS1101`. |
+| `FluentCms:Admin:PreviewOrigins` | `previewOrigins`, each origin as an item, and the page's `frame-src`. The admin's own origin stops the host with `FCMS1101`. |
 
 The other members are not keys of `FluentCms:Admin`:
 
@@ -144,7 +144,7 @@ At start the admin takes the first of these that is offered: the user's saved la
 
 ## Preview
 
-`previewOrigins` lists the origins of the front ends whose pages the admin shows in its preview pane, which loads the preview address the API gives for an entry in a frame. Without an origin the form offers no preview. The admin refuses a preview address on an origin the list does not hold, and one on the admin's own origin, since a frame of that origin could reach the admin's session. A host puts the origins in the page's `frame-src` and `form-action`; a static host puts them in its policy ([hosting the admin](admin-hosting.md#what-any-host-must-do)).
+`previewOrigins` lists the origins of the front ends whose pages the admin shows in its preview pane, which loads the preview address the API gives for an entry in a frame. Without an origin the form offers no preview. The admin refuses a preview address on an origin the list does not hold, and one on the admin's own origin, since a frame of that origin could reach the admin's session. A host puts the origins in the page's `frame-src`; a static host puts them in its policy ([hosting the admin](admin-hosting.md#what-any-host-must-do)).
 
 ## Rate limits
 

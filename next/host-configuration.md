@@ -412,7 +412,7 @@ The package's build is under a base path of its own, `_content/FluentCMS.Admin.H
 | `Branding:AccentColor` | the theme's | A hex color: `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`. |
 | `Cultures:Offered` | every shipped culture | The interface cultures the admin offers, each a culture name such as `fr-CA`, each once. |
 | `Cultures:Default` | `en` | The culture the admin starts in, one of `Offered` when that is set. |
-| `PreviewOrigins` | none | The origins the preview frame may load, such as `https://www.example.com`, without a path; none turns preview off. They are in the page's `frame-src` and `form-action`. The admin's own origin is refused (`FCMS1101`), since a frame of it could reach the admin's session. |
+| `PreviewOrigins` | none | The origins the preview frame may load, such as `https://www.example.com`, without a path; none turns preview off. They are the page's `frame-src`. The admin's own origin is refused (`FCMS1101`), since a frame of it could reach the admin's session. |
 
 `config.json` also carries `authority`, the issuer of the instance's authorization server exactly as its discovery document writes it (`https://cms.example.com/`, or `https://example.com/cms` under a path base), `clientId`, which is `cms.Clients.AdminClientId` (`FluentCms:Clients:AdminClientId`, `fluentcms-admin` by default), and the scopes `openid profile email offline_access management`. Each value is checked at start with the rules the admin reads `config.json` with, so a value it would refuse stops the host with `FCMS1101` and the key. That holds for the addresses built from `FluentCms:PublicOrigin` and `FluentCms:ReverseProxy:PathBase` too: the admin takes ASCII only, so write an internationalized host name in its `xn--` form, such as `https://xn--mnchen-3ya.example`, and keep the path base to letters, digits and `- . _ ~ /`, with no segment of dots only such as `/..` or `/.`, which a browser would read as a step out of the path. Outside Development the addresses come from `FluentCms:PublicOrigin` only, never from a request's `Host`, so the admin needs it there: without it the host stops with `FCMS1105` among the [startup refusals](#startup-refusals), and with `FCMS1101` once [`AllowRequestOrigin`](#public-origin) lifts that one, unless `Enabled` is false. A command of the host, such as `fluentcms migrate`, needs no public origin for the admin.
 
@@ -424,8 +424,8 @@ The page sends the [security headers](#security-headers-and-request-limits), `Cr
 
 ```text
 default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {api} {logo};
-font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self';
-form-action 'self' {preview origins}; frame-ancestors 'none'
+font-src 'self'; connect-src 'self' {api} {authority}; frame-src {preview origins}; base-uri 'self'; form-action 'self';
+frame-ancestors 'none'
 ```
 
 `'wasm-unsafe-eval'` runs the .NET runtime, and no other eval is allowed. `style-src` needs `'unsafe-inline'` because the component library writes a `<style>` element for the drawer and `style` attributes on the cells of the data grid and on its icons, which `'self'` blocks (#3148). `connect-src` allows `config.json` on the admin's own origin and the API and the authority on theirs; `img-src` allows the API's origin, where signed asset URLs point. `frame-src` is left out without preview origins, so no frame loads. In Development `connect-src` also allows `ws://localhost:*` and `wss://localhost:*`, the WebSocket of the script that `dotnet watch` adds to the page.
