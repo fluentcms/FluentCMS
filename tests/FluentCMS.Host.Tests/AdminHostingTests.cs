@@ -275,6 +275,7 @@ public sealed class AdminHostingTests : IAsyncDisposable
         var policy = page.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem();
         policy.ShouldContain("img-src 'self' data: blob: https://localhost https://cdn.example.com;");
         policy.ShouldContain("frame-src https://www.example.com;");
+        policy.ShouldContain("form-action 'self' https://www.example.com;");
     }
 
     [Fact]

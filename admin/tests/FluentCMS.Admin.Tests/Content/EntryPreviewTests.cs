@@ -25,6 +25,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
     private const string Previewing = """{ "apiBaseUrl": "https://cms.example.com", "previewOrigins": ["https://www.example.com"] }""";
 
     private readonly BunitJSInterop _preview;
+    private readonly JSRuntimeInvocationHandler<bool> _submit;
     private readonly MovableTime _time = new();
 
     public EntryPreviewTests()
@@ -35,6 +36,8 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         _preview = JSInterop.SetupModule(PreviewInterop.ModulePath);
         _preview.SetupModule(invocation => invocation.Identifier == "listen");
         _preview.SetupVoid("post", _ => true).SetVoidResult();
+        _submit = _preview.Setup<bool>("submit", _ => true);
+        _submit.SetResult(true);
         Content.Preview = (id, _) => ($"{FrontEnd}/posts/{id:D}?preview={{token}}", null);
     }
 
@@ -401,6 +404,104 @@ public sealed class EntryPreviewTests : ContentFormTestContext
     }
 
     [Fact]
+    public void ATokenToPostIsPostedOnceIntoEachFrameAndIsInNoAddress()
+    {
+        Posts(published: true);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" }, status: "published");
+        var app = Open(Load($"content/post/{id:D}"));
+
+        app.WaitForAssertion(() => Submitted().ShouldBe([$"{FrontEnd}/preview?id={id:D}&t=posted|t|token-1"]));
+        Frame(app).HasAttribute("src").ShouldBeFalse();
+        Shown(app).ShouldBe("Showing www.example.com/preview");
+        Pane(app).OuterHtml.ShouldNotContain("token-1");
+
+        // The frame is drawn again at another width, and is the same one.
+        Widths(app)[1].Change(EntryPreview.Tablet);
+        app.WaitForAssertion(() => Frame(app).ClassList.ShouldContain("admin-preview__frame--tablet"));
+        Submitted().Count.ShouldBe(1);
+
+        // The page is silent, so a save loads it again.
+        Input(app, "title").Input("Changed");
+        Save(app);
+        app.WaitForAssertion(() => Submitted().Count.ShouldBe(2));
+
+        app.InvokeAsync(() => Published(app).Instance.ValueChanged.InvokeAsync(true));
+        app.WaitForAssertion(() => Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}"));
+        Submitted().Count.ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATokenThatCannotBePostedFailsThePreviewAndReloadTriesAgain(bool throws)
+    {
+        Posts();
+        if (throws)
+        {
+            _submit.SetException(new Microsoft.JSInterop.JSException("no module"));
+        }
+        else
+        {
+            _submit.SetResult(false);
+        }
+
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/post/{id:D}");
+
+        HeaderButton(app, "Preview").Click();
+
+        app.WaitForAssertion(() => Alert(app).TextContent.ShouldContain("The preview could not be loaded."));
+        Pane(app).QuerySelector("iframe").ShouldBeNull();
+
+        _submit.SetResult(true);
+        app.Settle();
+        Alert(app).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reload").Click();
+
+        app.WaitForAssertion(() => Submitted().Count.ShouldBe(2));
+        app.WaitForAssertion(() => Frame(app));
+    }
+
+    [Fact]
+    public void APostTheAdminsPolicyBlocksNamesTheOriginAndASaveDoesNotRepeatIt()
+    {
+        Posts();
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Open(Load($"content/post/{id:D}"));
+        app.WaitForAssertion(() => Submitted().Count.ShouldBe(1));
+
+        app.InvokeAsync(() => Target().BlockedAsync());
+
+        app.WaitForAssertion(() => Alert(app).TextContent.ShouldContain(FrontEnd));
+        Alert(app).TextContent.ShouldContain("form-action");
+        Pane(app).QuerySelector("iframe").ShouldBeNull();
+        _time.Advance(TimeSpan.FromSeconds(5));
+        Input(app, "title").Input("Changed");
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.Count(write => write.Method == HttpMethod.Put).ShouldBe(1));
+        app.Settle();
+        Pane(app).QuerySelectorAll(".fl-alert").Length.ShouldBe(1);
+        Submitted().Count.ShouldBe(1);
+
+        Pane(app).QuerySelectorAll("button").Single(button => button.GetAttribute("aria-label") == "Reload").Click();
+
+        app.WaitForAssertion(() => Submitted().Count.ShouldBe(2));
+        app.WaitForAssertion(() => Frame(app));
+    }
+
+    // Only a form of the pane is posted to another origin, so a page loaded by its address is not taken away.
+    [Fact]
+    public async Task ABlockedFormSaysNothingOfAPageLoadedByItsAddress()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Open(Load($"content/post/{id:D}"));
+
+        await app.InvokeAsync(() => Target().BlockedAsync());
+
+        Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1");
+        Submitted().ShouldBeEmpty();
+    }
+
+    [Fact]
     public void ClosingThePaneGivesTheFormItsWidthBack()
     {
         var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
@@ -439,6 +540,17 @@ public sealed class EntryPreviewTests : ContentFormTestContext
 
     private static string Message(string type, string protocol = "fluentcms-preview", int version = 1, string? url = null) =>
         new JsonObject { ["protocol"] = protocol, ["version"] = version, ["type"] = type, ["url"] = url }.ToJsonString();
+
+    private void Posts(bool published = false)
+    {
+        Content.PreviewPostField = "t";
+        Content.Preview = (id, _) => ($"{FrontEnd}/preview?id={id:D}&t=posted", published ? $"{FrontEnd}/posts/{id:D}" : null);
+    }
+
+    // The forms posted into the frame: the address, the field and its value.
+    private List<string> Submitted() => OnRenderer(() => _preview.Invocations.Where(call => call.Identifier == "submit")
+        .Select(call => $"{call.Arguments[1]}|{call.Arguments[2]}|{call.Arguments[3]}")
+        .ToList());
 
     // The messages of a type the pane posted to the frame.
     private List<JsonObject> Posted(string type) => OnRenderer(() => _preview.Invocations.Where(call => call.Identifier == "post")

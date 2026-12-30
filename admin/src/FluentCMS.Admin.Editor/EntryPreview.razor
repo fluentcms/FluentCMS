@@ -1,7 +1,7 @@
 @* The preview pane of the form (spec 4.12, A-29; admin/design/entry-preview.html): the front end's page of the entry in a
    frame, at the width of a phone, a tablet or the pane, with a switch between the draft and the published page. The draft's
    URL comes with a preview token of the form's locale, minted as the pane opens and again when the frame loads after the
-   token ended; a URL of an origin config.json does not list, or of the admin's own origin, is refused.
+   token ended, or the token is posted into the frame in a form (ADR 0016), so that no log of addresses holds it; a URL of an origin config.json does not list, or of the admin's own origin, is refused.
    A page that speaks the postMessage contract says ready and is told to refresh after a save, until it navigates or the frame
    loads another page; after each load the pane says hello, which a page of version 2 answers with ready. A page that says
    nothing within five seconds is shown as it is, and a save loads it again. *@
@@ -42,6 +42,10 @@
             {
                 <FlAlert Icon="FlIcons.Info">@L["Content.Preview.Refused"]</FlAlert>
             }
+            else if (blocked is not null)
+            {
+                <FlAlert Tone="FlTone.Warning" Assertive>@L["Content.Preview.Blocked", blocked]</FlAlert>
+            }
             else if (Framed)
             {
                 @if (refreshFailed)
@@ -54,7 +58,7 @@
                 }
                 <p role="status">@L["Content.Preview.Showing", navigated ?? Shown(new Uri(frameUrl!))]</p>
                 <div class="admin-preview__scroll">
-                    <iframe @key="frameLoad" class="@FrameClass" src="@frameUrl" title="@L["Content.Preview.FrameTitle"]" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                    <iframe @key="frameLoad" class="@FrameClass" src="@(framePost is null ? frameUrl : null)" title="@L["Content.Preview.FrameTitle"]" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
                 </div>
             }
             else
@@ -110,6 +114,13 @@
     // The frame holds the draft; when its token ends by the browser's clock, and the token; null for the published page,
     // which needs none.
     private bool frameDraft;
+
+    // The field the frame's draft takes the token in, by a form posted once the frame is drawn; null for a page loaded by its URL.
+    private string? framePost;
+    private bool submitted;
+
+    // The origin that the admin's Content-Security-Policy did not let the token be posted to.
+    private string? blocked;
     private TokenEnd? frameDeadline;
     private string? frameToken;
     private int frameLoad;
@@ -207,7 +218,7 @@
     {
         disposed = true;
         frameLoad++;
-        (answer, answerDeadline, frameUrl, frameToken, frameDeadline) = (null, null, null, null, null);
+        (answer, answerDeadline, frameUrl, frameToken, frameDeadline, framePost) = (null, null, null, null, null, null);
         if (listening is not null)
         {
             await listening.DisposeAsync();
@@ -222,7 +233,7 @@
             (shown, saved, showingPublished, answer, answerDeadline, stale) = ((Type, EntryId, Site, Locale), (Version, Status), false, null, null, false);
             (frameUrl, frameOrigin, frameToken, frameDeadline, frameDraft) = (null, null, null, null, false);
             (ready, readySinceLoad, silent, navigated) = (false, false, false, null);
-            (failed, missing, refused, refreshFailed) = (false, false, false, false);
+            (failed, missing, refused, refreshFailed, blocked, framePost) = (false, false, false, false, null, null);
             await ShowAsync(mint: true);
         }
         else if (saved != (Version, Status))
@@ -237,12 +248,13 @@
     {
         if (!firstRender)
         {
+            await SubmitAsync();
             return;
         }
 
         try
         {
-            var handle = await Interop.ListenAsync(pane, ReceiveAsync, LoadedAsync);
+            var handle = await Interop.ListenAsync(pane, ReceiveAsync, LoadedAsync, BlockedAsync);
             if (disposed)
             {
                 await handle.DisposeAsync();
@@ -265,6 +277,47 @@
         }
     }
 
+    // Posts the token into the frame just drawn, once for each load.
+    private async Task SubmitAsync()
+    {
+        if (submitted || !Framed || framePost is not { } field || frameToken is not { } token)
+        {
+            return;
+        }
+
+        submitted = true;
+        var load = frameLoad;
+        var sent = false;
+        try
+        {
+            sent = await Interop.SubmitAsync(pane, frameUrl!, field, token);
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            // Said below.
+        }
+
+        if (!sent && load == frameLoad && !disposed)
+        {
+            Fail();
+            StateHasChanged();
+        }
+    }
+
+    // The frame stays empty, since the browser sent nothing.
+    private Task BlockedAsync()
+    {
+        if (framePost is null || frameOrigin is null || disposed)
+        {
+            return Task.CompletedTask;
+        }
+
+        var origin = frameOrigin;
+        Clear();
+        blocked = origin;
+        return InvokeAsync(StateHasChanged);
+    }
+
     // A ready page reads the draft again when told to, while the token it was loaded with lasts; any other is loaded again.
     // A token cannot be revoked, so one is minted only when the answer cannot serve: a status changed, which may bring or take
     // the published page, the answer is old or its token is ending, or no page is shown yet. When that mint fails, a shown page
@@ -272,7 +325,7 @@
     // of another origin nor a type without a template.
     private async Task SavedAsync(bool statusChanged)
     {
-        if (missing || refused)
+        if (missing || refused || (blocked is not null && !statusChanged))
         {
             return;
         }
@@ -329,7 +382,13 @@
 
     private void Fail()
     {
-        (failed, frameUrl, frameOrigin, frameToken, frameDeadline, frameDraft) = (true, null, null, null, null, false);
+        Clear();
+        (failed, blocked) = (true, null);
+    }
+
+    private void Clear()
+    {
+        (frameUrl, frameOrigin, frameToken, frameDeadline, frameDraft, framePost) = (null, null, null, null, false, null);
         (ready, readySinceLoad, silent, navigated) = (false, false, false, null);
     }
 
@@ -384,7 +443,8 @@
 
     private void Load()
     {
-        var url = showingPublished ? answer?.PublishedUrl : answer?.Url;
+        var post = showingPublished ? null : answer?.Post;
+        var url = showingPublished ? answer?.PublishedUrl : post?.Url ?? answer?.Url;
         var uri = PreviewMessages.HttpUri(url);
         var origin = PreviewMessages.OriginOf(uri);
         missing = url is null;
@@ -393,7 +453,8 @@
             || origin == PreviewMessages.OriginOf(Navigation.BaseUri));
         (frameUrl, frameOrigin) = missing || refused ? (null, null) : (uri!.AbsoluteUri, origin);
         (frameDraft, frameDeadline, frameToken) = showingPublished ? (false, null, null) : (true, answerDeadline, answer?.Token);
-        (ready, readySinceLoad, silent, navigated, failed, refreshFailed) = (false, false, false, null, false, false);
+        (framePost, submitted) = (post?.Field, false);
+        (ready, readySinceLoad, silent, navigated, failed, refreshFailed, blocked) = (false, false, false, null, false, false, null);
         ++frameLoad;
         RestartReadyWait();
     }
