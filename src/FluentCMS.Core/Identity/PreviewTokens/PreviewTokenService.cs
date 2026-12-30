@@ -8,7 +8,10 @@ namespace FluentCMS.Core.Identity.PreviewTokens;
 
 internal sealed record PreviewTokenRequest(int? Minutes, string? Locale);
 
-internal sealed record IssuedPreviewToken(string Token, DateTimeOffset ExpiresAt, TimeSpan Lifetime, PreviewBinding Binding, string? Url = null, string? PublishedUrl = null);
+internal sealed record IssuedPreviewToken(string Token, DateTimeOffset ExpiresAt, TimeSpan Lifetime, PreviewBinding Binding, string? Url = null, PreviewPost? Post = null, string? PublishedUrl = null);
+
+// Where the token is posted, and in which field of the form, for a template that says {token:post}.
+internal sealed record PreviewPost(string Url, string Field);
 
 // Mints a token that reads the draft of one entry in the operation's site, and of one locale when the request names it,
 // on the Delivery API. Minting reads that draft as the caller first, so a caller who may not read it gets the 404 the read
@@ -62,7 +65,11 @@ internal sealed class PreviewTokenService(
         var published = found.Localized && served is null
             ? null
             : await content.GetAsync(found.Name, id, new GetOptions { Status = QueryStatus.Published, Locale = served, Fallback = LocaleFallback.None }, cancellationToken);
-        return new IssuedPreviewToken(token, expires, lifetime, binding, template.Fill(draft, id, served, token), published is null ? null : template.Fill(published, id, served, token: null));
+        var url = template.Fill(draft, id, served, token);
+        var publishedUrl = published is null ? null : template.Fill(published, id, served, token: null);
+        return template.PostField is { } field
+            ? new IssuedPreviewToken(token, expires, lifetime, binding, Post: url is null ? null : new PreviewPost(url, field), PublishedUrl: publishedUrl)
+            : new IssuedPreviewToken(token, expires, lifetime, binding, url, PublishedUrl: publishedUrl);
     }
 
     // The locale of the row that gave the draft, as the site lists it: the token's, or for a token of no locale the first of the

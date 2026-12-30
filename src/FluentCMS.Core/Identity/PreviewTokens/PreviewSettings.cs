@@ -13,7 +13,7 @@ internal sealed class PreviewSettings
 {
     public const string Area = "preview";
 
-    [Description("An absolute http or https URL template per content type, such as https://www.example.com/{locale}/articles/{slug}?preview={token}. {id}, {locale}, {token} and a field of the type are filled in, escaped. {token} is the whole value of one query parameter, which the published URL leaves out.")]
+    [Description("An absolute http or https URL template per content type, such as https://www.example.com/preview?id={id}&locale={locale}&token={token:post}. {id}, {locale} and a field of the type are filled in, escaped. {token:post} is the whole value of one query parameter, which the published URL leaves out: the admin posts the preview token to the page in a form field of that name. {token} in its place puts the token in the address, where access logs record it.")]
     public Dictionary<string, string> Templates { get; set; } = [];
 
     // The type's template. One that the type no longer fits, since it was saved, is none.

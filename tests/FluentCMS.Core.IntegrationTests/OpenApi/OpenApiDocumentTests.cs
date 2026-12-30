@@ -299,6 +299,9 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
             var property = schemas["preview-token"]!["properties"]![url]!;
             (property["type"]!.ToJsonString(), property["format"]!.GetValue<string>()).ShouldBe(("""["null","string"]""", "uri"));
         }
+
+        var post = schemas["preview-token"]!["properties"]!["post"]!;
+        (post["type"]!.ToJsonString(), post["required"]!.ToJsonString()).ShouldBe(("""["null","object"]""", """["url","field"]"""));
     }
 
     [Theory]
