@@ -46,13 +46,15 @@ internal sealed class PreviewInterop(IJSRuntime js) : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (module is not null)
+        if (module is { IsFaulted: false })
         {
             await (await module).DisposeAsync();
         }
     }
 
-    private Task<IJSObjectReference> Module() => module ??= js.InvokeAsync<IJSObjectReference>("import", ModulePath).AsTask();
+    // Imported again after a failure, so that Reload can post the token once the module is there.
+    private Task<IJSObjectReference> Module() =>
+        module is null or { IsFaulted: true } ? module = js.InvokeAsync<IJSObjectReference>("import", ModulePath).AsTask() : module;
 
     internal sealed class MessageTarget(Func<string, string, Task> receive, Func<Task> loaded, Func<Task> blocked)
     {

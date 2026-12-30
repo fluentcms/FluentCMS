@@ -32,8 +32,9 @@ export function listen(pane, target) {
             target.invokeMethodAsync("LoadedAsync").catch(() => { });
         }
     };
+    // A policy that only reports lets the form go.
     const blocked = event => {
-        if (event.effectiveDirective === "form-action") {
+        if (event.effectiveDirective === "form-action" && event.disposition === "enforce") {
             target.invokeMethodAsync("BlockedAsync").catch(() => { });
         }
     };
@@ -80,12 +81,12 @@ export function submit(pane, url, field, value) {
     form.append(input);
     document.body.append(form);
     try {
-        // Not form.submit(), which a field named submit would hide.
+        // Not form.submit() or form.remove(), which a field of that name would hide.
         HTMLFormElement.prototype.submit.call(form);
     } catch {
         // Firefox throws where the page's policy blocks the form, which the violation it raises says too.
     } finally {
-        form.remove();
+        Element.prototype.remove.call(form);
     }
 
     return true;

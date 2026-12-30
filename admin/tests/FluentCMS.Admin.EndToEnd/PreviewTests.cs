@@ -76,7 +76,8 @@ public sealed class PreviewTests(EndToEndHost host) : BrowserTest(host)
         browser.PolicyViolations.ShouldBeEmpty();
     }
 
-    // The header of an admin hosted apart, as its operator wrote it before form-action named the preview origins.
+    // The policy of an admin hosted apart, as its operator wrote it before form-action named the preview origins: a policy
+    // added to the page is enforced beside the host's own.
     [Fact]
     public async Task APostThePolicyBlocksIsSaidWithTheOrigin()
     {
@@ -87,22 +88,14 @@ public sealed class PreviewTests(EndToEndHost host) : BrowserTest(host)
         var browser = await OpenBrowserAsync();
         var tab = await SignedInTabAsync(browser, $"content/showcase/{id:D}");
         await Expect(OpenButton(tab)).ToBeVisibleAsync();
-        await tab.Page.RouteAsync($"**/content/showcase/{id:D}", async route =>
-        {
-            if (route.Request.ResourceType != "document")
-            {
-                await route.ContinueAsync();
-                return;
+        await tab.Page.EvaluateAsync("""
+            () => {
+                const policy = document.createElement("meta");
+                policy.httpEquiv = "Content-Security-Policy";
+                policy.content = "form-action 'self'";
+                document.head.append(policy);
             }
-
-            var answer = await route.FetchAsync();
-            var headers = new Dictionary<string, string>(answer.Headers, StringComparer.OrdinalIgnoreCase);
-            var allowed = $"form-action 'self' {EndToEndHost.PreviewOrigin}";
-            headers["content-security-policy"].ShouldContain(allowed);
-            headers["content-security-policy"] = headers["content-security-policy"].Replace(allowed, "form-action 'self'", StringComparison.Ordinal);
-            await route.FulfillAsync(new RouteFulfillOptions { Response = answer, Headers = headers });
-        });
-        await tab.Page.ReloadAsync();
+            """);
 
         await OpenButton(tab).ClickAsync();
 
