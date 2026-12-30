@@ -7120,6 +7120,7 @@ The admin keeps what a user typed in an entry and has not saved in the database 
 - **Workflows.** The settings page and the review queue say when a setting names a workflow the host does not have, and `GET /workflows` names such types in `unknown` ([#4239](https://github.com/fluentcms/FluentCMS/issues/4239)). Assignees and notices stay right when an agent changes another locale, discards an edit or restores a version ([#4258](https://github.com/fluentcms/FluentCMS/issues/4258)).
 - **Media.** Cached answers are evicted once more a minute after a change of the media settings, and an animation over `maxSourcePixels` is refused before its file is opened ([#4259](https://github.com/fluentcms/FluentCMS/issues/4259)).
 - **Rendering.** `CmsHead` writes `og:locale` in its own case and its alternates only beside it, and no canonical link for an entry whose route field came from a fallback locale ([#4259](https://github.com/fluentcms/FluentCMS/issues/4259)). A site without `MapFluentCmsPreview` ignores the preview cookie ([#4247](https://github.com/fluentcms/FluentCMS/issues/4247)). `MapFluentCmsSitemap` no longer answers 405 at other missing addresses ([#4251](https://github.com/fluentcms/FluentCMS/issues/4251)).
+- **Management API.** A JSON body with a property name that holds half a surrogate pair is a 400 with `FCMS3101` and no longer a 500 ([#4281](https://github.com/fluentcms/FluentCMS/issues/4281)).
 
 ---
 
