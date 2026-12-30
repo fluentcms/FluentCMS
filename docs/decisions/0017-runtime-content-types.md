@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It settles [#4301](https://github.com/fluentcms/FluentCMS/issues/4301).
+Proposed. It settles [#4301](https://github.com/fluentcms/FluentCMS/issues/4301). The [spike of build issue 1](#spike-outcome) confirmed the storage on the three providers and changed sections 5 to 7.
 
 ## Date
 
@@ -102,7 +102,8 @@ We will let a first-party plugin, **`FluentCMS.Plugins.ContentTypes`**, define c
   - `cms__entry (id, document_id, site_id, type, state, data)`: the fields that are not localized, one row per entry and state, as `cms_{type}` holds them;
   - `cms__entry_i18n (id, document_id, site_id, type, locale, state, data)`: the localized fields, as `cms_{type}_i18n` does;
   - `cms__entry_index` and `cms__entry_unique` (6).
-- **`data`** is a JSON object keyed by field id (7). A scalar is a JSON scalar, a date or date and time is text in one fixed UTC form that sorts as text, a single component is an object keyed by its fields' ids, a repeatable component and blocks are arrays, rich text is its document. Relations and media stay in `cms_reference`, under the field's id path.
+- **`data`** is a JSON object keyed by field id (7). Text, a whole number and a boolean are JSON scalars. A date is `yyyy-MM-dd` and a date and time `yyyy-MM-ddTHH:mm:ss.fffffffZ` in UTC, always with seven places, so that both sort as text. A decimal is text too, a [sort key](#shapes-for-the-build-issues) whose order as text is the order of the numbers, because no plain form of a decimal compares right on all three providers. A single component is an object keyed by its fields' ids, a repeatable component and blocks are arrays, rich text is its document. Relations and media stay in `cms_reference`, under the field's id path.
+- **The columns, keys and indexes** of the four tables are in [the shapes for the build issues](#shapes-for-the-build-issues).
 - **Everything else is unchanged**: `cms_document`, `cms_reference`, `cms_version`, `cms_schedule`, the draft row and the published row, the copy on publish. `EntryStore` reads and writes a document type through a second row codec, and nothing above it knows the difference.
 - **Not covered by the content migration streams.** `fluentcms migrations add`, schema sync and `fluentcms schema apply` keep working on the types that have tables, and leave document types alone.
 
@@ -110,9 +111,9 @@ We will let a first-party plugin, **`FluentCMS.Plugins.ContentTypes`**, define c
 
 Every field that a type in code could filter or sort by can be filtered and sorted in a document type, with the same query grammar and operators (the maintainer's choice). How it is served depends on the field:
 
-- **A field that is not indexed** is read from `data` through the dialect. `IJsonSqlDialect` gains one member that gives the typed value at a path of keys, on which the compiler builds every comparison and the sort key, where it builds them on a column today (`QueryExpressions.Column`). Such a filter scans the rows of the type and state.
-- **A field marked `indexed`** has a row per entry, locale and state in `cms__entry_index (type, field, site_id, locale, state, document_id, text_value, number_value)`, written in the transaction that writes the entry. Text is kept up to a fixed length, numbers, booleans and dates as a number. A filter or sort on the field compiles to a seek of that table's two fixed indexes. No index is created at run time.
-- **A field marked `unique`** has a row per published value in `cms__entry_unique`, whose fixed unique key over type, field, site, locale and value makes uniqueness a constraint of the database, as it is for a type in code. A singleton is held to one entry per site by the same table.
+- **A field that is not indexed** is read from `data` through the dialect. `IJsonSqlDialect` gains one member that gives the typed value at a path of keys, on which the compiler builds every comparison and the sort key, where it builds them on a column today (`QueryExpressions.Column`). Such a filter scans the rows of the type and state, which takes seconds at a million entries.
+- **A field marked `indexed`** has a row per entry, locale and state in `cms__entry_index (document_id, state, locale, field, type, site_id, has_value, text_value, number_value)`, written in the transaction that writes the entry. An entry with no value has its row too, with `has_value` 0, so that a sort finds every entry. `text_value` holds the first 450 characters of a text, or the sort key of a decimal; `number_value` holds a whole number, a boolean as 0 or 1, and a date or date and time as UTC ticks. A filter or sort on the field compiles to a seek of that table's two fixed indexes, one per value column. A comparison with a longer text, and a contains on a field that may hold one, reads `data`. A list, such as a multi select, has no index rows. No index is created at run time.
+- **A field marked `unique`** has a row per published value in `cms__entry_unique`, whose fixed unique key over type, field, site, locale and value makes uniqueness a constraint of the database, as it is for a type in code. A text over 450 characters is held there by its beginning and its hash. A singleton is held to one entry per site by the same table, with a row written when its entry is created.
 - **Marking a field that has entries** starts a job that fills the rows. Until it ends, the field is served from `data`, and a `unique` that the entries already break is refused by the plan, with the count.
 - **Inside JSON**, a document type keeps today's limits: membership of a multi select, and one level into a `json` field. Filters on a block's fields are left out of the first release.
 
@@ -121,15 +122,15 @@ Every field that a type in code could filter or sort by can be filtered and sort
 | A. An expression index per field, created when the field is marked | One query path | DDL at run time; three dialects of index; SQL Server needs a computed column per field in a shared table, and refuses a write whose indexed value is over its key length |
 | B. Index rows in a fixed table, kept by core | No DDL; plain SQL on every provider; the same shape as `cms_reference` | A second query path; more rows per write; a backfill job |
 
-**We take B**, subject to the spike of build issue 1, which measures both paths on the three providers.
+**We take B.** The [spike](#index-rows-against-expression-indexes) measured both on the three providers: B is as fast as A, while A takes up to 45 seconds of DDL per field at a million entries and refuses an entry with a long text on PostgreSQL and SQL Server. B costs more space and a little more per write.
 
 ### 7. Identity, and what may change
 
-- **Ids.** Every runtime type and field has an `id` that core assigns when it is created, short, random and unique in its type, kept for good and never reused. Stored values are keyed by it. Export carries it, and import matches by it.
+- **Ids.** Every runtime type and field has an `id` that core assigns when it is created, short, random, unique in the instance, kept for good and never reused. It is lower-case letters and digits and starts with a letter, eight characters in all, so that it can stand in a JSON path on every provider. It is unique in the instance and not only in its type because the entries of all types share a table: a query on PostgreSQL may read a value of another type's row before it tests the type, and fails if the same id holds text there. Stored values are keyed by it. Export carries it, and import matches by it.
 - **Names.** A field's API name may change: the old name goes to `FormerNames`, as a rename in code does, so version snapshots read on. Nothing stored is rewritten. A type's name does not change once it has an entry, since `cms_document`, permissions, API keys, webhook subscriptions and workflow settings name it.
 - **Free at any time**: labels, help, order, group, tab, width, editor settings, conditions, default value, a relaxed rule, `searchable`, `indexed`, a new field, a new type.
 - **A tightened rule** (required, a shorter length, a pattern) applies to an entry at its next save or publish. Entries are not rewritten or unpublished. The plan counts what it can count cheaply: entries with no value for a newly required field, and duplicates for a new `unique`.
-- **Refused once the type has an entry**, trash included: a change of a field's type, `multiple` or `localizable`, of a type's kind, `localized` or scope, and of an id. The way to change a field's type is a new field. While a type has no entry, anything may change.
+- **Refused once the type has an entry**, trash included: a change of a field's type, `multiple` or `localizable`, of a type's kind, `localized` or scope, and of an id. The way to change a field's type is a new field. While a type has no entry, anything may change. A component or a block counts as having entries when a type that uses it has.
 - **A partial update never deletes.** A change that leaves a field or type out does not remove it; removal is its own request (8).
 
 ### 8. Deleting a field or a type
@@ -227,7 +228,8 @@ The instance that applies a change swaps at once. Every other instance reads the
 - New public members of `FluentCMS.Sdk`, in `PublicAPI.Unshipped.txt`: `ISchemaAccessor`, `IRuntimeSchema` and its records, `SchemaType.Origin`, `Storage` and `Id`, `SchemaField.Id` and `Retired`, and the matching members of the introspection records. All additive.
 - Core has two storage paths under one content service. Every test of content behaviour should run for both; the document path is new code in `EntryStore`, the query compiler and the three dialects.
 - A singleton that takes `SchemaModel` keeps the model of its construction. Core and the first-party plugins are moved; a host's or a third party's singleton keeps working and sees the types the host started with, which the release notes say.
-- A filter on a field that is not indexed costs a scan of the type's rows, and an indexed field costs rows on every write. The limits of 10 bound both.
+- A filter on a field that is not indexed costs a scan of the type's rows, and an indexed field costs rows on every write, and space. The limits of 10 bound both.
+- A decimal in `data` is a sort key and not readable by eye; whoever reads the table directly decodes it.
 - The database is a second place where types are defined. A team that wants its types reviewed and versioned exports them, or keeps defining them in code; the two live side by side.
 - The specification rows of 1, decision 19, question Q2 and sections 4.2 to 4.4 of the backend specification, the admin specification's schema caching, decision 47's plugin list and the roadmap change in the build issues that make them true. [ADR 0006](0006-one-graphql-schema-per-instance.md) gets a status line that points here for when the GraphQL schema is built.
 
@@ -248,7 +250,7 @@ Made by the maintainer on 2026-12-30:
 Proposed here, for the review of this record:
 
 1. **The applied definitions** are kept and applied by core, in one transaction (option B of 4); the plugin submits changes.
-2. **Indexed and unique** are rows in fixed tables that core keeps, not indexes created at run time (option B of 6), subject to the spike.
+2. **Indexed and unique** are rows in fixed tables that core keeps, not indexes created at run time (option B of 6), which the [spike](#spike-outcome) confirmed.
 3. **Other instances** follow by a timer and on an unknown type, not by a read per request (option B of 12).
 4. **A name taken by both** a type in code and a runtime type stops the host.
 5. **A type's name** is fixed once it has an entry; a field's name may change.
@@ -261,7 +263,7 @@ Proposed here, for the review of this record:
 
 In order; each is one pull request with its documentation and tests.
 
-1. **Spike the document storage on the three providers.** The dialect member for a typed value at a path, with every comparison and sort; index rows against expression indexes, at a million entries; the unique table under races; decimals and dates; the size of `data`. The result goes into this record, as [ADR 0001](0001-storage-spike-outcome.md) holds its spike's. Depends on nothing.
+1. **Spike the document storage on the three providers.** The dialect member for a typed value at a path, with every comparison and sort; index rows against expression indexes, at a million entries; the unique table under races; decimals and dates; the size of `data`. The result is in this record, under [Spike outcome](#spike-outcome). Depends on nothing.
 2. **Make the schema model replaceable.** `ISchemaAccessor`, the registration, every singleton of core and the plugins moved to it, what is built from a model kept per model, the architecture test, and the EF model keyed on table types only. No change of behaviour. Depends on nothing.
 3. **Add origin, storage, ids and retired to the model.** The SDK members, the schema JSON reader and writer, the validator's rules for them, introspection, `GET /schema/field-types`. Depends on 2.
 4. **Add the document tables and the row codec.** The system migrations for the three providers, `EntryStore`'s second codec, and the content tests run for a document type: create, update, draft and publish, versions, restore, trash, localization, relations, references. Depends on 1 and 3.
@@ -273,3 +275,217 @@ In order; each is one pull request with its documentation and tests.
 10. **Design the builder screens.** Mockups of the list, the type editor, the field form and the delete steps. Depends on nothing.
 11. **Write the builder's admin half.** Depends on 7, 9 and 10.
 12. **Write the guide.** `docs/runtime-content-types.md` and its place in the table of contents, the plugin's README, the specification rows and sections of 1 and of Consequences, the reference host, the clients' notes on types by name, and the release notes. Depends on 1 to 11.
+
+## Spike outcome
+
+Added for [#4303](https://github.com/fluentcms/FluentCMS/issues/4303), build issue 1, on 2026-12-30. Documents in shared tables work on SQLite, PostgreSQL and SQL Server, and so do both options for indexed fields. **We keep option B, index rows.** The result changed sections 5, 6 and 7, which already read as the spike leaves them; [what changed](#what-the-spike-changed) lists it.
+
+The prototype is `spikes/DocumentStorage` on the branch [`4303-spike-prototype`](https://github.com/fluentcms/FluentCMS/tree/4303-spike-prototype), which is not merged. It ran EF Core 10.0.16 and Npgsql's provider 10.0.3 on SQLite 3.53.3, PostgreSQL 15.19, SQL Server 2025 CU10 and SQL Server 2019 CU32, the servers in containers on a development machine, SQL Server limited to 4 GB of memory. Times are medians, in milliseconds. A time over 8,000 is one run, and it may include reading from a cold cache. Read them as orders of magnitude.
+
+### A typed value at a path
+
+The prototype's dialect member translates inside a LINQ query on the three providers. Each operator (`=`, `<>`, `in`, `not in`, the four comparisons, contains, starts with, null and not null, sort in both directions) was run through EF Core and compared with the same operation in memory, over values that include a JSON null and a missing key, for a key of the entry and for a key inside a component (`c1.f2`). Both paths gave the same results.
+
+What each provider emits, with `value` for the expression of the first line and `@p` for the operand as an escaped pattern:
+
+| | SQLite | PostgreSQL | SQL Server |
+| --- | --- | --- | --- |
+| Text | `json_extract("c"."data", '$.c1.f2')` | `jsonb_extract_path_text(c.data, 'c1', 'f2') COLLATE "C"` | `JSON_VALUE([c].[data], N'$.c1.f2') COLLATE Latin1_General_100_BIN2` |
+| `=`, and `<`, `<=`, `>`, `>=` | `value = @Value` | `value = @Value` | `value = @Value` |
+| `<>` | `value <> @Value OR value IS NULL` | the same | the same |
+| `in` | `value IN (@Value1, @Value2)` | `value = ANY (@Value)` | `value IN (@Value1, @Value2)` |
+| Contains | `instr(value, @Value) > 0` | `value LIKE @p` | `value LIKE @p ESCAPE '\'` |
+| Starts with | `value LIKE @p ESCAPE '\' AND instr(value, @Value) - 1 = 0` | `value LIKE @p AND strpos(value, @Value) - 1 = 0` | `value LIKE @p ESCAPE '\' AND CHARINDEX(@Value, value) - CASE WHEN @Value = '' THEN 0 ELSE 1 END = 0` |
+| Null or missing | `value IS NULL` | `value IS NULL` | `value IS NULL` |
+| Whole number | `json_extract(...)` | `jsonb_extract_path_text(...)::bigint` | `TRY_CONVERT(bigint, JSON_VALUE(...))` |
+| Boolean | `json_extract(...)` | `jsonb_extract_path_text(...)::boolean` | `TRY_CONVERT(bit, JSON_VALUE(...))` |
+
+A sort is `ORDER BY CASE WHEN value IS NULL THEN 0 ELSE 1 END, value, document_id` on all three. On SQL Server, text that may be longer than 4,000 characters is read by a scalar subquery instead, `(SELECT TOP(1) [value] FROM OPENJSON([c].[data], N'$.c1') WHERE [key] = N'f2')`, collated the same way, because `JSON_VALUE` gives null for it.
+
+Operations that gave the right rows in the right order, of those run:
+
+| Value and its form in `data` | SQLite | PostgreSQL | SQL Server |
+| --- | --- | --- | --- |
+| Text | 84 of 84 | 84 of 84 | 78 of 84 |
+| Text of 5,000 characters | 34 of 34 | 34 of 34 | `JSON_VALUE` 17 of 34, `OPENJSON` 32 of 34 |
+| Whole number, as a JSON number, to both ends of a 64-bit integer | 44 of 44 | 44 of 44 | 44 of 44 |
+| Decimal, as a JSON number | **23 of 52** | 52 of 52 | 52 of 52 |
+| Decimal, as text (`"12.5"`) | **37 of 52** | 52 of 52 | 52 of 52 |
+| Decimal, as text with at least one place (`"12.0"`) | 52 of 52 | 52 of 52 | 52 of 52 |
+| Decimal, as text, 10^20 and over or smaller than 10^-18 | **29 of 36** | 36 of 36 | **3 of 36** |
+| **Decimal, as a sort key** | 64 of 64 | 64 of 64 | 64 of 64 |
+| Boolean | 12 of 12 | 12 of 12 | 12 of 12 |
+| Date, `yyyy-MM-dd` | 12 of 12 | 12 of 12 | 12 of 12 |
+| **Date and time, UTC, seven places** | 28 of 28 | 28 of 28 | 28 of 28 |
+| Date and time, UTC, trailing zeros cut | **10 of 20** | **10 of 20** | **10 of 20** |
+
+SQL Server 2019 and 2025 gave the same counts, except that the decimal with at least one place was not run on 2019.
+
+- **Decimals as JSON numbers fail on SQLite**, which reads them as floating point. As text they need `ef_compare` and one written form for each value, since SQLite's `=` compares the text. On SQL Server `TRY_CONVERT(decimal(38,18), ...)` gives null for 10^20 and over, so a filter silently misses the row. The sort key is right on all three for every .NET decimal.
+- **Dates and times need a fixed number of places.** With trailing zeros cut, `00:00:00Z` sorts after `00:00:00.5Z`, because `Z` sorts after `.`. The form that filters use on a `json` field today (`FFFFFFF` in `FilterCompiler`) has this fault, so it must not be taken over.
+- **SQL Server's six misses on text** are one case: it pads the shorter text with spaces, so `a` followed by a line feed sorts before `a`. Its text columns do the same for types in code. The two misses of `OPENJSON` are a contains and a starts with whose operand is over 4,000 characters, which SQL Server refuses.
+- **A cast sees rows of other types.** PostgreSQL's `::bigint` raises an error on text, and PostgreSQL does not promise to test `type` first. The prototype put text under the same key in another type and never saw the error, in either order of the predicates. A guard with `jsonb_typeof` is safe and doubles the cost of a scan (range 51 to 104 ms) or more (sort 3 to 9.5 s). Ids unique in the instance need no guard.
+- **A path is a literal in the SQL**, and SQL Server refuses `$.1ab`, so an id starts with a letter.
+
+Two traps for the dialect: the function expressions must say that null does not propagate from their arguments, or EF Core rewrites `value IS NULL` to `data IS NULL` and `<>` loses the entries with no value; and `has_value` must be a number compared with a constant, since EF Core writes a boolean column on SQLite as a bare `"has_value"`, which stops the index seek there.
+
+### Index rows against expression indexes
+
+1,000,000 entries of one type beside 100,000 of 50 other types, in one state, about 800 bytes of `data` each, five indexed fields (5,500,000 index rows). A page is 21 rows. "Scan" reads `data` with no index. "Rows" is option B, with the queries as [the compiler should write them](#shapes-for-the-build-issues). "Expression" is option A: an index on the expression of the dialect, through a computed column on SQL Server.
+
+| Query, ms | SQLite scan | rows | expression | PostgreSQL scan | rows | expression | SQL Server 2025 scan | rows | expression |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| Equal, 1 entry matches | 4,594 | 1.0 | 0.7 | 698 | 3.2 | 4.0 | 815 | 3.5 | 4.0 |
+| Equal, 1% match | 4,760 | 328 | 327 | 3.6 | 3.4 | 10.6 | 11,507 | 4.4 | 17.8 |
+| Range, 450 entries match | 4,692 | 25 | 29 | 51 | 7.3 | 10.6 | 458 | 4.8 | 7.4 |
+| Range, 45% match | 5,862 | 12,822 | 28,200 | 2.3 | 3.5 | 2.9 | 4.1 | 4.2 | 6.2 |
+| Count of 1% | 4,725 | 317 | 318 | 279 | 91 | 130 | 10,394 | 76 | 119 |
+| Contains, no match | 4,663 | 2,261 to 13,956 | – | 715 | 175 | – | 12,542 | 81 | – |
+| Sort by number, page 1 | 6,244 | 1.0 | 1,658 | 2,992 | 2.9 | 3.6 | 53,249 | 3.3 | 38,518 |
+| Sort by date, newest first, page 1 | 6,263 | 0.8 | 0.6 | 8,798 | 2.7 | 3.3 | 36,700 to 50,800 | 4.0 | 41,211 |
+| The same, at offset 10,000 | 12,500 | 873 | 618 | 16,412 | 126 | 393 | – | 1,073 | – |
+| The same, by a cursor in the middle | 6,053 | 1.2 | 0.6 | 858 | 2.9 | 3.7 | 31,620 | 3.8 | – |
+| Filter 1%, sort by decimal | 4,799 | 226 | 348 | 283 | 30 | 155 | 12,991 | 12.6 | 109 |
+
+A dash was not measured. SQL Server's expression index served the sort by number in 4.0 ms once `document_id` was a last column of it. Its scans of 10 seconds and over read the table from disk: "Equal, 1 entry" took 12,877 ms cold. SQL Server 2019 was run at 100,000 entries, on index rows only: the filters and sorts of a page took 2.9 to 5.2 ms, and the offset 581.
+
+A scan is quick where many entries match, since it stops at the 21st. The index row queries under 10 ms are a seek of one of the two fixed indexes and then a seek of the entry for each row. PostgreSQL shows an index only scan of `ix_cms__entry_index_number` under a nested loop, SQL Server an index seek under nested loops, SQLite `SEARCH ... USING COVERING INDEX`.
+
+How the query is written decides whether that plan is found:
+
+| Written so | SQLite | PostgreSQL | SQL Server 2025 |
+| --- | --: | --: | --: |
+| Filter as `document_id IN (SELECT ...)` | 1.0 to 328 | 3.2 to 7.3 | 3.5 to 4.8 |
+| Filter as `EXISTS (...)` | 15,000 to 65,000 | 2.8 to 7.0 | 4.2 to 5.5 |
+| Sort by `has_value`, then the value | 1.0 | 2.9 | 3.3 |
+| Sort by `CASE WHEN value IS NULL ...`, as today | 78,620 | 202 | 133 |
+| Descending sort with `document_id` descending, 10,000 equal values | 0.9 | 2.7 | 3.4 |
+| The same with `document_id` ascending, as today | 483 | 117 | 195 |
+| Cursor with a plain bound beside its `OR` | 1.2 | 2.9 | 3.8 |
+| Cursor with its `OR` alone, as today | 7,719 | 145 | 80 |
+
+The filter lines cover the three filters that match one entry, 1% and 450 entries.
+
+The cost of a write, create and then update of one entry in its own transaction:
+
+| ms, create / update | No indexed field | 3, rows | 10, rows | 3, expression | 10, expression |
+| --- | --: | --: | --: | --: | --: |
+| SQLite | 0.95 / 0.68 | 2.3 / 1.6 | 3.6 / 2.5 | 1.5 / 0.9 | 2.5 / 2.3 |
+| PostgreSQL | 4.3 / 3.3 | 5.6 / 5.0 | 6.8 / 6.0 | 4.3 / 3.4 | 5.2 / 4.8 |
+| SQL Server 2025 | 10 to 12 / 4.5 | 17 to 20 / 11 to 12 | 19 to 22 / 15 to 16 | 15 / 9 | 23 to 28 / 17 to 19 |
+| SQL Server 2019, 100,000 entries | 8.9 / 4.7 | 9.6 / 7.5 | 10.3 / 8.0 | – | – |
+
+Space, with five indexed fields: on PostgreSQL the entries take 1,075 MB, the index rows 1,319 MB with their keys and indexes, and expression indexes 8 to 82 MB per field. On SQL Server the entries take 2,254 MB, the index rows 1,253 MB, and expression indexes 88 to 148 MB per field.
+
+**Why option B:**
+
+- It is as fast as option A, and both turn seconds into milliseconds.
+- It needs no DDL at run time. An expression index took 8 to 13 s to build on SQLite, 4 to 20 s on PostgreSQL and 8 to 45 s on SQL Server, for each field and at this size.
+- Option A refuses writes. PostgreSQL refused an entry whose indexed text gave an index row over 2,704 bytes, SQL Server one over 1,700 bytes. Index rows hold a prefix.
+- What it costs: more space, and about 0.3 ms per field and write on SQLite and PostgreSQL and up to 2 ms on SQL Server.
+
+What stays slow with either: SQLite sorts every match when a filter is wide and the order is not the field's (45% of a million entries, 13 s), and a deep offset reads all it skips. A sort on a field that is not indexed takes seconds at a million entries, and on SQL Server it can pass the default command timeout of 30 s. Reading the ids first and then the page brought that sort from 37 and 53 s down to 9 to 13 s there.
+
+### The unique table
+
+Eight writers claimed one value at once, 150 times. On all four servers exactly one won every round, and the others got `DbUpdateException` around the violation of `uq_cms__entry_unique_value`: SQLite 19 with extended code 2067, PostgreSQL 23505, SQL Server 2601. When the holder rolled back, the writer that waited won. These are the errors that `IsUniqueViolation` of the providers looks for.
+
+When two entries swap their values, each in its own transaction, neither succeeds: each meets the unique key or is chosen as the victim of a deadlock (PostgreSQL 40P01, 43 of 300 writes; SQL Server 2019 1205, 78 of 300). EF Core wraps the deadlock in an `InvalidOperationException`, and `IsDeadlock` walks the inner exceptions, so the retry the content service has covers it.
+
+### The size of `data`
+
+| ms, create / update / read of one entry / scan per entry | 10 KB | 100 KB | 1 MB |
+| --- | --: | --: | --: |
+| SQLite | 0.7 / 0.6 / 0.4 / 0.02 | 1.3 / 2.1 / 1.0 / 0.28 | 10 / 14 / 3.0 / 3.5 |
+| PostgreSQL | 11 / 3.9 / 1.9 / 0.08 | 18 / 20 / 2.1 / 0.21 | 103 / 109 / 10 / 1.7 |
+| SQL Server 2025 | 8.7 / 6.9 / 2.4 / 0.18 | 36 / 10 / 4.1 / 0.90 | 50 / 56 / 22 / 7.3 |
+| SQL Server 2019 | 28 / 7.1 / 2.9 / 0.19 | 31 / 11 / 4.3 / 1.2 | 48 / 62 / 22 / 11 |
+
+"Scan per entry" is what a filter on a field that is not indexed costs for each entry it reads.
+
+| Limit | SQLite | PostgreSQL | SQL Server |
+| --- | --- | --- | --- |
+| Size | 1,000,000,000 bytes | 268,435,455 bytes for one text and for the values of one object together | 2 GB, as documented; not tried |
+| Nesting | 1,000 levels | 7,000 levels were accepted | 129 levels were accepted |
+| Refused text | – | the character `\u0000` | – |
+
+The size limits are far above any entry. The limit of section 10 on `data` is there for the cost, and 1 MB is a fair default. SQLite's two limits were tried on SQLite 3.50.4.
+
+### Shapes for the build issues
+
+The tables, for #4306 and #4307. `id`, `document_id` and `site_id` are the provider's GUID type, `state` and `has_value` a small integer, and `data` the JSON column that types in code use, with its check on SQLite and SQL Server. The text of `text_value` and `value` has the binary collation of content text columns.
+
+| Table | Columns | Keys and indexes |
+| --- | --- | --- |
+| `cms__entry` | `id`, `document_id`, `site_id` (null for a global type), `type` (64), `state`, `data` | primary key `id`; unique `(document_id, state)`; index `(type, site_id, state, document_id)` |
+| `cms__entry_i18n` | the same and `locale` (16) | primary key `id`; unique `(document_id, locale, state)`; index `(type, site_id, locale, state, document_id)` |
+| `cms__entry_index` | `document_id`, `state`, `locale` (16), `field` (64), `type` (64), `site_id`, `has_value`, `text_value` (450, null), `number_value` (64-bit integer, null) | primary key `(document_id, state, locale, field)`; index `(type, field, site_id, locale, state, has_value, text_value, document_id)` where `text_value IS NOT NULL`; the same with `number_value` where `number_value IS NOT NULL` |
+| `cms__entry_unique` | `document_id`, `locale` (16), `field` (64), `type` (64), `site_id`, `value` (450) | primary key `(document_id, locale, field)`; unique `(type, field, site_id, locale, value)` |
+
+- `site_id` is never null in the last two: a global type has the empty GUID there, since a null defeats a unique key on SQLite and PostgreSQL. `locale` is `''` for a field that is not localized.
+- `field` is the path of ids, such as `c1a2b3c4.f5d6e7f8` for a field of a single component. 64 is the length `cms_reference` has. The prototype measured with 16; the widest index row of SQL Server is 1,224 bytes with 64, under its 1,700, and that of PostgreSQL is under its 2,704.
+- `cms__entry_i18n` was not in the prototype. It follows `cms__entry`.
+
+A value becomes a row so:
+
+| Field type | In `data` | In `cms__entry_index` |
+| --- | --- | --- |
+| Text, long text, slug, email, URL, single select | JSON text | `text_value`: the first 450 UTF-16 units, 449 where the cut would split a surrogate pair |
+| Integer | JSON number | `number_value`: as it is |
+| Boolean | JSON `true` or `false` | `number_value`: 0 or 1 |
+| Decimal | JSON text: its sort key | `text_value`: the same sort key |
+| Date | JSON text, `yyyy-MM-dd` | `number_value`: UTC ticks of its midnight |
+| Date and time | JSON text, `yyyy-MM-ddTHH:mm:ss.fffffffZ` in UTC, cut to the microsecond as every stored time is | `number_value`: UTC ticks |
+| No value | JSON null or no key | `has_value` 0, and `''` or 0 in the column of the field's type |
+
+**The sort key of a decimal** is ASCII text whose byte order is the order of the numbers:
+
+- Zero is `1`.
+- A positive number is `2`, then its exponent plus 50 in two digits, then its significant digits with no zeros at either end. The exponent is the power of ten that puts the point before the first of those digits: 12.5 is 0.125 × 10², so `252125`.
+- A negative number is `0`, then 99 less those two digits, then each digit taken from 9, then `~`. -12.5 is `047874~`.
+
+It is at most 33 characters, holds every .NET decimal exactly, and reads back without loss except for trailing zeros, which columns do not keep as sent either. `DecimalKey` of the prototype is the code to start from. The cost is that a decimal in `data` is not readable by eye. A decimal inside a block or a repeatable component, which nothing compares, stays a JSON number.
+
+**The dialect member**, for #4307:
+
+```csharp
+// The value at the path of keys as string?, long? or bool?, null for a JSON null and for a missing key.
+// longText says that the text may be over 4,000 characters.
+Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false);
+```
+
+`JsonScalarType.DecimalNumber` is not one of its types: the compiler turns the operand into a sort key and compares text, as it turns a date into its stored form. `longText` is false when the field has a maximum length of 4,000 or less, and only SQL Server reads it. There a filter through `OPENJSON` took 8,940 ms where `JSON_VALUE` took 815, so a maximum length on a text field that is filtered is worth setting.
+
+**The compiler**, for a field with index rows:
+
+- A filter is `document_id IN (SELECT document_id FROM cms__entry_index WHERE ...)`, with type, field, site, locale, state, `has_value`, the condition, and `text_value IS NOT NULL` or `number_value IS NOT NULL`, which lets the filtered index serve it.
+- A sort joins the index rows of its first field and orders by `has_value`, the value and the `document_id` of the index row, all in one direction. A missing value sorts lowest, as today. Entries with an equal value then come in descending id order in a descending sort, where a type in code gives them in ascending order; the cursor carries it.
+- A cursor keeps its `OR` and adds the bound on the first key alone, such as `has_value = 1 AND number_value <= @value`.
+- Some conditions are read from `data` even for an indexed field: a text operand of 449 characters or more, and a contains on a field that may hold over 450. Order beyond the kept text falls to `document_id`.
+
+**The rows:**
+
+- Every field row of an entry has an index row per indexed field, with or without a value, so a sort through the index loses no entry. The rows are written in the transaction of the entry, for the draft and for the published state.
+- `cms__entry_unique` has the published values only, and no row for a missing one. A text over 450 characters is kept as its first 385 (384 where the cut would split a surrogate pair), a `:` and the 64 hexadecimal digits of its SHA-256.
+- A singleton has a row there with field `''` and value `''`, written when its entry is created and kept until the entry is purged, as the singleton index of a type in code holds it.
+- An indexed multi select or other list has no index rows and is read from `data`.
+
+### What the spike changed
+
+| Section | Before | Now | Why |
+| --- | --- | --- | --- |
+| 5 | A scalar is a JSON scalar | A decimal is a sort key, as text | No plain form of a decimal compares right on all three |
+| 5 | A date or date and time in one fixed UTC form | The form is named, with seven places | The form in use elsewhere cuts zeros and sorts wrong |
+| 6 | Index row without a mark for a missing value | `has_value`, and a row for a missing value | A sort through the index must keep entries with no value |
+| 6 | Numbers, booleans and dates as a number | Decimals go to `text_value`, the others to a 64-bit integer | No common number type holds every decimal, on SQLite above all |
+| 6 | A filter on an indexed field is a seek | Except for long text, and lists | The kept text is a prefix |
+| 6 | Option B "subject to the spike" | Option B | Measured above |
+| 7 | An id is unique in its type | Unique in the instance, starting with a letter | A cast on PostgreSQL may see rows of another type; the path syntax of SQL Server |
+| 7 | What is refused once a type has an entry | The same for a component that such a type uses | Its values are in the entries of the type |
+
+### Not verified
+
+- `cms__entry_i18n`, and a page that sorts by a localized field and filters by one that is not.
+- Draft and published rows together, which double the index rows.
+- The backfill job at a million entries, and writes while it runs.
+- Managed servers. The times are of containers on one machine.
