@@ -18,7 +18,7 @@ namespace FluentCMS.Core.Api.Management;
 // type it may not read is the same 404 as an unknown one, as TypeAccess answers on the content routes.
 internal static class SchemaEndpoints
 {
-    private static readonly JsonSerializerOptions Options = new(AdminJson.Options)
+    internal static readonly JsonSerializerOptions Options = new(AdminJson.Options)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
@@ -38,9 +38,11 @@ internal static class SchemaEndpoints
         schema.MapGet("/snapshot", SnapshotAsync).Produces(StatusCodes.Status200OK, contentType: "application/json");
     }
 
-    private static async Task<IResult> DescribeAsync(HttpContext httpContext, [FromServices] SchemaIntrospection introspection)
+    // The header is of the model this answer is read from, which a change during the request may have replaced.
+    private static async Task<IResult> DescribeAsync(HttpContext httpContext, [FromServices] SchemaIntrospection introspection, [FromServices] SchemaModel model)
     {
         ManagementQuery.Only(httpContext.Request);
+        httpContext.Response.Headers[SchemaHeader.Name] = SchemaHeader.ValueOf(model);
         return Results.Json(await introspection.DescribeAsync(httpContext.RequestAborted), Options);
     }
 

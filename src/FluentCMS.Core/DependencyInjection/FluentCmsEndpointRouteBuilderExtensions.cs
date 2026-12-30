@@ -258,6 +258,7 @@ public static class FluentCmsEndpointRouteBuilderExtensions
         {
             FluentCmsEndpointGroup.Health => FluentCmsSurfaceMetadata.Health,
             FluentCmsEndpointGroup.Delivery => FluentCmsSurfaceMetadata.Delivery,
+            FluentCmsEndpointGroup.Management => FluentCmsSurfaceMetadata.Management,
             _ => new FluentCmsSurfaceMetadata(FluentCmsEndpointGroups.SurfaceOf(group)),
         });
         if (group == FluentCmsEndpointGroup.Delivery)

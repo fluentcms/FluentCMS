@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
+using FluentCMS.Core.Api.Management;
 using FluentCMS.Core.Idempotency;
 using FluentCMS.Publishing;
 
@@ -291,7 +292,14 @@ internal static class SharedComponents
     public static JsonObject ProblemResponseBody() => new()
     {
         ["description"] = "A problem.",
+        ["headers"] = new JsonObject { [SchemaHeader.Name] = new JsonObject { ["$ref"] = $"#/components/headers/{SchemaHeader.Name}" } },
         ["content"] = new JsonObject { [ProblemMediaType] = new JsonObject { ["schema"] = Ref(Problem) } },
+    };
+
+    public static JsonObject SchemaHeaderBody() => new()
+    {
+        ["description"] = "The version of the schema the host serves, on every response of the Management API and on none of the Delivery API. It is an opaque text, the same on every instance with the same schema and another one after any change GET /schema shows, so a client that keeps that answer reads it again when the value differs from the one it came with.",
+        ["schema"] = String(),
     };
 
     public static JsonObject Ref(string schema) => new() { ["$ref"] = $"#/components/schemas/{schema}" };
