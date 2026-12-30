@@ -35,7 +35,7 @@ public sealed class GraphQLPlugin : IPlugin
 
         plugin.Services.AddOptions<GraphQLOptions>().BindConfiguration(GraphQLOptions.Section);
         plugin.Services.AddSingleton<IValidateOptions<GraphQLOptions>, GraphQLOptionsValidation>();
-        plugin.Services.AddSingleton(services => new ContentModel(services.GetRequiredService<SchemaModel>(), services.GetRequiredService<IFieldTypeRegistry>()));
+        plugin.Services.AddSingleton<ContentModel>();
         plugin.Services.AddSingleton(services => new PersistedQueries(
             services.GetRequiredService<IOptions<GraphQLOptions>>().Value.PersistedQueries,
             services.GetRequiredService<IHostEnvironment>().ContentRootPath));

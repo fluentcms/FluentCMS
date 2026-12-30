@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FluentCMS.Core.Api.OpenApi;
 
 // The document walks every type, route, component and block of the schema, so it is built once and kept. It is the same
-// for every caller; what changes it is the schema, which is built once per process, and the server it names, which is the
+// for every caller; what changes it is the schema, which each request keeps one of, and the server it names, which is the
 // public origin or else the request's path base alone. The key never varies by host, so forged Host headers cannot each
 // cost a build and push other copies out of the shared cache; a path base is set by the pipeline, so its values are few.
 // The key carries the schema hash, so a store

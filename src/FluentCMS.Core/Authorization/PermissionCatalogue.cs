@@ -7,7 +7,7 @@ using FluentCMS.Schema;
 namespace FluentCMS.Core.Authorization;
 
 // Every permission a role can be granted: the core ones, one per content type and operation, and the ones that
-// IPermissionProvider implementations declare. Built once from the schema the host starts with.
+// IPermissionProvider implementations declare. Built once for each model of the schema.
 public sealed class PermissionCatalogue
 {
     private const string CoreOwner = "FluentCMS";

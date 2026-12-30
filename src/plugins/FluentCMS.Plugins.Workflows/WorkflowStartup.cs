@@ -10,7 +10,7 @@ namespace FluentCMS.Plugins.Workflows;
 // database is out of reach.
 internal sealed class WorkflowStartup(
     WorkflowDefinitions definitions,
-    SchemaModel schema,
+    ISchemaAccessor schemas,
     IServiceScopeFactory scopes,
     IHostApplicationLifetime lifetime,
     TimeProvider time,
@@ -20,7 +20,7 @@ internal sealed class WorkflowStartup(
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {
-        definitions.RequireTypes(schema);
+        definitions.RequireTypes(schemas.Current);
         return base.StartAsync(cancellationToken);
     }
 

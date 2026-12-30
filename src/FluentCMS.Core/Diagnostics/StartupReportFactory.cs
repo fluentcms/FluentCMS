@@ -23,7 +23,7 @@ internal sealed class StartupReportFactory(
     IServiceProvider services,
     IDataProvider provider,
     MigrationRunner migrations,
-    SchemaModel model,
+    ISchemaAccessor schemas,
     IOptions<DatabaseOptions> database,
     ReverseProxyOptions proxy,
     PublicOrigin origin,
@@ -94,7 +94,7 @@ internal sealed class StartupReportFactory(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            return new SchemaStatus(SchemaSnapshot.Of(model).Hash, null, null, null, Drifted: false, $"The schema history could not be read ({exception.GetType().Name}).");
+            return new SchemaStatus(SchemaSnapshot.Of(schemas.Current).Hash, null, null, null, Drifted: false, $"The schema history could not be read ({exception.GetType().Name}).");
         }
     }
 

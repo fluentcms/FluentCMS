@@ -31,8 +31,8 @@ public sealed class McpPlugin : IPlugin
             .BindConfiguration(McpOptions.Section)
             .Validate(options => options.IsValid(), $"{McpOptions.Section}: Name is 1 to 64 letters, digits, hyphens, underscores and dots, and Title is 1 to 128 characters.")
             .Validate(options => options.ToolsAreValid(), $"{McpOptions.Section}: ExposedTypes holds names of content types, MaxExposedTypes is from 0 to 100 and UploadTimeout is up to 10 minutes.")
-            .Validate<SchemaModel>(
-                (options, schema) => options.ExposedTypes.All(type => schema.FindContentType(type) is not null),
+            .Validate<ISchemaAccessor>(
+                (options, schemas) => options.ExposedTypes.All(type => schemas.Current.FindContentType(type) is not null),
                 $"{McpOptions.Section}: ExposedTypes names a content type the schema does not have.")
             .ValidateOnStart();
         plugin.Services.AddScoped<McpRequests>();

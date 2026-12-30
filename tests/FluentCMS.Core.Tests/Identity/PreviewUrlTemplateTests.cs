@@ -202,7 +202,7 @@ public sealed class PreviewUrlTemplateTests
     [Fact]
     public void TheCheckOfTheAreaRefusesATemplateOfATypeTheSchemaDoesNotHave()
     {
-        var check = new PreviewSettingsCheck(Schema);
+        var check = new PreviewSettingsCheck(new SchemaAccessor(Schema));
         var settings = new PreviewSettings
         {
             Templates =

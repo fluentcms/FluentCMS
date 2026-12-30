@@ -14,7 +14,7 @@ internal sealed record RowRuleEntry(
     [property: Description("The content types the rule is registered for, by name; null when it is registered for every type.")] IReadOnlyList<string>? TypeNames);
 
 // The row rules by name. A rule for a type wins over one on ContentItem of the same name. Building this checks every
-// rule against the schema, and RowRuleStartupCheck builds it when the host starts.
+// rule against the schema, once for each model, and RowRuleStartupCheck builds the first when the host starts.
 internal sealed class RowRuleRegistry
 {
     private readonly Dictionary<(string Name, string? Type), RowRule> _rules = [];
