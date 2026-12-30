@@ -1,1 +1,5 @@
 #nullable enable
+FluentCMS.Schema.ISchemaAccessor
+FluentCMS.Schema.ISchemaAccessor.Current.get -> FluentCMS.Schema.SchemaModel!
+FluentCMS.Schema.ISchemaAccessor.OnChange(System.Action<FluentCMS.Schema.SchemaModel!>! listener) -> System.IDisposable!
+FluentCMS.Schema.ISchemaAccessor.Version.get -> long

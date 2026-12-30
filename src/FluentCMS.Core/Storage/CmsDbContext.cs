@@ -1,4 +1,3 @@
-using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +17,7 @@ public sealed class CmsDbContext : DbContext
     private readonly CmsModelOptionsExtension _model;
 
     public CmsDbContext(DbContextOptions<CmsDbContext> options)
-        : base(options)
+        : base(options.WithoutSchema())
     {
         _model = options.FindExtension<CmsModelOptionsExtension>()
             ?? throw new InvalidOperationException($"{nameof(CmsDbContext)} needs a schema; call {nameof(CmsDbContextOptionsExtensions.UseCmsModel)} on its options.");
@@ -32,7 +31,7 @@ public sealed class CmsDbContext : DbContext
 
     internal SchemaModel Schema => _model.Schema;
 
-    internal string ModelKey => SchemaSnapshot.Of(_model.Schema).Hash;
+    internal string ModelKey => TableTypes.SnapshotOf(_model.Schema).Hash;
 
     internal string ConventionsKey => _model.Conventions.CacheKey;
 
@@ -63,7 +62,7 @@ public sealed class CmsDbContext : DbContext
         }
 
         new ContentModelBuilder(_model.Schema, _model.Conventions).Apply(modelBuilder);
-        modelBuilder.HasAnnotation(SchemaAnnotation, SchemaSnapshot.Of(_model.Schema).Json);
+        modelBuilder.HasAnnotation(SchemaAnnotation, TableTypes.SnapshotOf(_model.Schema).Json);
         _model.JsonDialect?.ConfigureFunctions(modelBuilder);
     }
 }

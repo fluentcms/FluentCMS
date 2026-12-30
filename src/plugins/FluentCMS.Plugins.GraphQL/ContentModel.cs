@@ -155,10 +155,12 @@ internal sealed class ContentModel
     private readonly Dictionary<string, TypeModel> _blocks = new(StringComparer.Ordinal);
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
 
-    public ContentModel(SchemaModel schema, IFieldTypeRegistry fieldTypes)
+    public ContentModel(ISchemaAccessor schemas, IFieldTypeRegistry fieldTypes)
     {
-        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(schemas);
         ArgumentNullException.ThrowIfNull(fieldTypes);
+
+        var schema = schemas.Current;
 
         _names.UnionWith(Reserved);
 

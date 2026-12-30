@@ -23,7 +23,7 @@ internal sealed class JobExecutor(
     IServiceScopeFactory scopes,
     IOperationContextAccessor operation,
     JobRunnerOptions options,
-    SchemaModel schema,
+    ISchemaAccessor schemas,
     TimeProvider time,
     ILogger<JobExecutor> logger)
 {
@@ -36,8 +36,6 @@ internal sealed class JobExecutor(
     internal static readonly TimeSpan OrphanAge = TimeSpan.FromHours(1);
 
     internal static readonly TimeSpan LongestOrphanWait = TimeSpan.FromMinutes(5);
-
-    private readonly IReadOnlySet<string> _schemaNames = JobErrorText.NamesOf(schema);
 
     private int _abandoned;
 
@@ -61,6 +59,8 @@ internal sealed class JobExecutor(
             }
         }
     }
+
+    private IReadOnlySet<string> SchemaNames => JobErrorText.NamesOf(schemas.Current);
 
     private enum Invocation
     {
@@ -178,7 +178,7 @@ internal sealed class JobExecutor(
         catch (OperationCanceledException) when (timedOut() is { } limit)
         {
             Record(job, started, "failed");
-            var error = JobErrorText.ForStorage(TimedOut(limit), job.Payload, _schemaNames);
+            var error = JobErrorText.ForStorage(TimedOut(limit), job.Payload, SchemaNames);
             JobLog.AttemptFailed(logger, job.Id, job.Type, job.Attempt, error);
             settle = () => store.FailAsync(job, error);
         }
@@ -188,7 +188,7 @@ internal sealed class JobExecutor(
             Record(job, started, "abandoned");
             FluentCmsTelemetry.JobsAbandoned.Add(1, new KeyValuePair<string, object?>(FluentCmsTelemetry.Tags.Operation, job.Type));
             JobLog.Abandoned(logger, job.Id, job.Type, job.Attempt, limit + AbandonGrace);
-            var error = JobErrorText.ForStorage(TimedOut(limit), job.Payload, _schemaNames);
+            var error = JobErrorText.ForStorage(TimedOut(limit), job.Payload, SchemaNames);
             settle = () => store.FailAsync(job, error);
         }
         catch (OperationCanceledException) when (attempt.IsCancellationRequested)
@@ -200,8 +200,8 @@ internal sealed class JobExecutor(
         catch (Exception exception)
         {
             Record(job, started, "failed");
-            JobLog.AttemptFailed(logger, job.Id, job.Type, job.Attempt, JobErrorText.ForLog(exception, job.Payload, _schemaNames));
-            var error = JobErrorText.ForStorage(exception, job.Payload, _schemaNames);
+            JobLog.AttemptFailed(logger, job.Id, job.Type, job.Attempt, JobErrorText.ForLog(exception, job.Payload, SchemaNames));
+            var error = JobErrorText.ForStorage(exception, job.Payload, SchemaNames);
             var final = exception is JobInvocationException { Final: true };
             settle = () => store.FailAsync(job, error, final);
         }
@@ -463,7 +463,7 @@ internal sealed class JobExecutor(
 
     private void CancelWithoutWaiting(ClaimedJob job, AttemptSource attempt) =>
         _ = attempt.CancelAsync().ContinueWith(
-            ended => JobLog.CancellationCallbackFailed(logger, job.Id, job.Type, JobErrorText.ForLog(ended.Exception!.GetBaseException(), job.Payload, _schemaNames)),
+            ended => JobLog.CancellationCallbackFailed(logger, job.Id, job.Type, JobErrorText.ForLog(ended.Exception!.GetBaseException(), job.Payload, SchemaNames)),
             CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);

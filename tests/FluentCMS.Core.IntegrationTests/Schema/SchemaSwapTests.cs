@@ -1,0 +1,207 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
+using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
+using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.IntegrationTests.Delivery;
+using FluentCMS.Core.Schema;
+using FluentCMS.Core.Storage;
+using FluentCMS.Schema;
+using FluentCMS.Testing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Core.IntegrationTests.Schema;
+
+// The schema of a running host replaced by one with another type, as a change of the runtime types will do.
+public class SchemaSwapTests
+{
+    private const string Event = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text", "required": true }] }] }""";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task ATypeAddedByASwapIsServedByBothApis()
+    {
+        await using var host = Host();
+        await host.CreateRoleAsync("all", ["content.*.*"], Token);
+        using var management = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, "all", cancellationToken: Token));
+        using var delivery = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Delivery, "all", cancellationToken: Token));
+        (await management.GetAsync(Management("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await delivery.GetAsync(Delivery("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var note = await CreateAsync(management, "note", new JsonObject { ["title"] = "Before" });
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+
+        var id = await CreateAsync(management, "event", new JsonObject { ["title"] = "Launch" });
+        (await ReadAsync(management, Management($"event/{id}")))["title"]!.GetValue<string>().ShouldBe("Launch");
+        (await delivery.GetAsync(Delivery($"event/{id}"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await management.PostAsync(Management($"event/{id}/publish"), null, Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await ReadAsync(delivery, Delivery($"event/{id}")))["title"]!.GetValue<string>().ShouldBe("Launch");
+        (await ReadAsync(management, Management($"note/{note}")))["title"]!.GetValue<string>().ShouldBe("Before");
+
+        await host.SwapSchemaAsync(_ => { }, Token);
+
+        (await management.GetAsync(Management("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await delivery.GetAsync(Delivery($"event/{id}"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task ThePermissionCatalogueHoldsThePermissionsOfTheTypeAdded()
+    {
+        await using var host = Host();
+        host.Services.GetRequiredService<PermissionCatalogue>().Contains("content.event.publish").ShouldBeFalse();
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+
+        var catalogue = host.Services.GetRequiredService<PermissionCatalogue>();
+        catalogue.Contains("content.event.publish").ShouldBeTrue();
+        catalogue.Contains("content.note.publish").ShouldBeTrue();
+        host.Services.GetRequiredService<PermissionCatalogue>().ShouldBeSameAs(catalogue);
+        host.Services.GetRequiredService<RowRuleRegistry>().TypesWithout("own", "content.*.read")!.ShouldContain("event");
+    }
+
+    [Fact]
+    public async Task TheOpenApiDocumentFollowsTheSchema()
+    {
+        await using var host = Host().WithServices(services => services.AddSingleton<IStartupFilter, OpenApiRoute>());
+        using var client = host.CreateClient();
+        var address = new Uri("/openapi/v1.json", UriKind.Relative);
+        var before = await ReadAsync(client, address);
+        Paths(before).ShouldNotContain(path => path.EndsWith("/content/event", StringComparison.Ordinal));
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+
+        var after = await ReadAsync(client, address);
+        Paths(after).ShouldContain(path => path.EndsWith("/content/event", StringComparison.Ordinal));
+        Paths(before).ShouldBeSubsetOf(Paths(after));
+    }
+
+    [Fact]
+    public async Task AListenerIsCalledOnceForEachSwapWithTheVersionRaised()
+    {
+        await using var host = Host();
+        var accessor = host.Services.GetRequiredService<ISchemaAccessor>();
+        List<long> versions = [accessor.Version];
+        using var registration = accessor.OnChange(model =>
+        {
+            model.ShouldBeSameAs(accessor.Current);
+            versions.Add(accessor.Version);
+        });
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        accessor.Current.FindContentType("event").ShouldNotBeNull();
+        await host.SwapSchemaAsync(_ => { }, Token);
+
+        versions.Count.ShouldBe(3);
+        versions.ShouldBe(versions.Distinct().Order());
+    }
+
+    [Fact]
+    public async Task ASwapThatChangesNoTableKeepsTheEfModel()
+    {
+        await using var host = Host();
+        var first = EfModel(host);
+
+        await host.SwapSchemaAsync(_ => { }, Token);
+        EfModel(host).ShouldBeSameAs(first);
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        EfModel(host).ShouldNotBeSameAs(first);
+    }
+
+    [Fact]
+    public async Task NothingHoldsAModelOnceItIsReplaced()
+    {
+        await using var host = Host();
+        await host.CreateRoleAsync("all", ["content.*.*"], Token);
+        using var management = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, "all", cancellationToken: Token));
+        var start = Current(host);
+        await UseAsync(management, "note");
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        var second = Current(host);
+        await UseAsync(management, "event");
+
+        await host.SwapSchemaAsync(_ => { }, Token);
+        await UseAsync(management, "note");
+
+        await CollectAsync(second);
+        Alive(second).ShouldBeFalse("the model that was swapped in and out again");
+        Alive(start).ShouldBeFalse("the model the host started with");
+    }
+
+    private static FluentCmsTestHost Host() => new FluentCmsTestHost().WithContentTypes<Note, Topic>();
+
+    private static async Task UseAsync(HttpClient management, string type)
+    {
+        var id = await CreateAsync(management, type, new JsonObject { ["title"] = "Used" });
+        (await management.PostAsync(Management($"{type}/{id}/publish"), null, Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await management.GetAsync(Management($"{type}?filter[title][eq]=Used"), Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference<SchemaModel> Current(FluentCmsTestHost host) => new(host.Services.GetRequiredService<ISchemaAccessor>().Current);
+
+    // In a method of its own, so that no slot of the caller's frame keeps the model while the collector runs.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool Alive(WeakReference<SchemaModel> model) => model.TryGetTarget(out _);
+
+    // The scope of the last request may still be ending, so in a few rounds.
+    private static async Task CollectAsync(WeakReference<SchemaModel> model)
+    {
+        for (var round = 0; round < 20; round++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            if (!Alive(model))
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50), Token);
+        }
+    }
+
+    private static object EfModel(FluentCmsTestHost host)
+    {
+        using var scope = host.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<CmsDbContext>().Model;
+    }
+
+    private static async Task<string> CreateAsync(HttpClient client, string type, JsonObject entry)
+    {
+        using var response = await client.PostAsJsonAsync(Management(type), entry, Token);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Token));
+        return JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!["id"]!.GetValue<string>();
+    }
+
+    private static async Task<JsonObject> ReadAsync(HttpClient client, Uri address)
+    {
+        using var response = await client.GetAsync(address, Token);
+        var text = await response.Content.ReadAsStringAsync(Token);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+        return JsonNode.Parse(text)!.AsObject();
+    }
+
+    private static List<string> Paths(JsonObject document) => [.. document["paths"]!.AsObject().Select(path => path.Key)];
+
+    private static Uri Management(string path) => new($"/api/management/v1/content/{path}", UriKind.Relative);
+
+    private static Uri Delivery(string path) => new($"/api/delivery/v1/{path}", UriKind.Relative);
+
+    // A host maps the document itself, which the test host's pipeline does not.
+    private sealed class OpenApiRoute : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            next(app);
+            app.UseEndpoints(endpoints => endpoints.MapFluentCmsOpenApi());
+        };
+    }
+}

@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -18,6 +19,8 @@ internal static class JobErrorText
 
     // A shorter value is matched only as a whole word, since inside a word it is more likely chance than a quote.
     private const int AnywhereFromLength = 4;
+
+    private static readonly ConditionalWeakTable<SchemaModel, FrozenSet<string>> Names = [];
 
     public static string ForStorage(Exception exception, string payload, IReadOnlySet<string>? kept = null)
     {
@@ -39,10 +42,10 @@ internal static class JobErrorText
     public static string ForLog(Exception exception, string payload, IReadOnlySet<string>? kept = null) => Scrub(exception.ToString(), ValuesOf(payload, kept));
 
     // The names of the content types, components and blocks of the schema, and of their fields.
-    public static FrozenSet<string> NamesOf(SchemaModel schema) =>
+    public static FrozenSet<string> NamesOf(SchemaModel schema) => Names.GetValue(schema, static schema =>
         schema.ContentTypes.Concat(schema.Components).Concat(schema.Blocks)
             .SelectMany(type => type.Fields.Select(field => field.Name).Prepend(type.Name))
-            .ToFrozenSet(StringComparer.Ordinal);
+            .ToFrozenSet(StringComparer.Ordinal));
 
     public static string Cap(string text)
     {

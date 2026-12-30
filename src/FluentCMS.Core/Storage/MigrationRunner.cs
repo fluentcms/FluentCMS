@@ -30,7 +30,7 @@ public sealed record SchemaSyncReport(IReadOnlyList<string> Applied, IReadOnlyLi
 public sealed class MigrationRunner(
     IServiceScopeFactory scopes,
     IDataProvider provider,
-    SchemaModel schema,
+    ISchemaAccessor schemas,
     IEnumerable<IPluginMigrations> plugins,
     IDistributedLock locks,
     ILogger<MigrationRunner> logger,
@@ -79,6 +79,7 @@ public sealed class MigrationRunner(
     public async Task RunAtStartupAsync(CancellationToken cancellationToken = default)
     {
         var options = ResolveOptions();
+        var schema = schemas.Current;
 
         // Schema sync leaves the content stream out, so a host may sync on SQLite with content migrations of its server provider.
         var sync = options.MigrateOnStartup && options.SchemaSync == SchemaSyncMode.Auto;
@@ -131,10 +132,11 @@ public sealed class MigrationRunner(
 
         // A database that lacks a column of the schema has not been brought up to it, so the history keeps its old row.
         await using var scope = scopes.CreateAsyncScope();
-        var diff = await ContentSchemaDiff.CompareAsync(scope.ServiceProvider.GetRequiredService<CmsDbContext>(), provider.SchemaReader, PluginTablePrefixes(scope.ServiceProvider), cancellationToken);
+        var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
+        var diff = await ContentSchemaDiff.CompareAsync(context, provider.SchemaReader, PluginTablePrefixes(scope.ServiceProvider), cancellationToken);
         if (diff.Missing.Count == 0)
         {
-            await _history.RecordAsync(schema, cancellationToken);
+            await _history.RecordAsync(context.Schema, cancellationToken);
         }
 
         return applied;
@@ -180,7 +182,7 @@ public sealed class MigrationRunner(
         return context.GetService<IMigrator>().GenerateScript(fromMigration, toMigration, idempotent ? MigrationsSqlGenerationOptions.Idempotent : MigrationsSqlGenerationOptions.Default);
     }
 
-    internal Task<SchemaStatus> GetSchemaStatusAsync(CancellationToken cancellationToken = default) => _history.StatusAsync(schema, cancellationToken);
+    internal Task<SchemaStatus> GetSchemaStatusAsync(CancellationToken cancellationToken = default) => _history.StatusAsync(schemas.Current, cancellationToken);
 
     internal Task<string?> GetAppliedSnapshotAsync(CancellationToken cancellationToken = default) => _history.AppliedSnapshotAsync(cancellationToken);
 
@@ -223,7 +225,7 @@ public sealed class MigrationRunner(
     {
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
-        var diff = await ContentSchemaDiff.PlanAsync(context, schema, appliedSnapshot, provider.SchemaReader, PluginTablePrefixes(scope.ServiceProvider), cancellationToken);
+        var diff = await ContentSchemaDiff.PlanAsync(context, context.Schema, appliedSnapshot, provider.SchemaReader, PluginTablePrefixes(scope.ServiceProvider), cancellationToken);
         return new SchemaApplyPlan(diff.Steps, diff.LeftAlone);
     }
 
@@ -272,7 +274,7 @@ public sealed class MigrationRunner(
     }
 
     // Unlike the runner's own record, a row that cannot be written fails: it is what schema apply was asked for.
-    internal Task RecordSchemaAsync(CancellationToken cancellationToken = default) => _history.RecordOrThrowAsync(schema, cancellationToken);
+    internal Task RecordSchemaAsync(CancellationToken cancellationToken = default) => _history.RecordOrThrowAsync(schemas.Current, cancellationToken);
 
     // Applies the additive changes a schema needs and reports the rest. Startup calls this for the host's schema;
     // passing another applies a changed schema without a restart. Refuses where schema sync is not Auto.
@@ -283,7 +285,7 @@ public sealed class MigrationRunner(
             throw new InvalidOperationException($"Schema sync needs {DatabaseOptions.SchemaSyncKey} = Auto, on SQLite in Development or with AllowSchemaSyncOutsideDevelopment.");
         }
 
-        return (await SyncAsync(changedSchema ?? schema, cancellationToken)).Report;
+        return (await SyncAsync(changedSchema ?? schemas.Current, cancellationToken)).Report;
     }
 
     // Fails with FCMS1301 if the database lacks a table or column of the content model.
