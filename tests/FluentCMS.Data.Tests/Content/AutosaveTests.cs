@@ -20,7 +20,7 @@ namespace FluentCMS.Data.Tests.Content;
 
 // The autosave of ADR 0015 on the database of the run: its key and its stamp under concurrency, what a read leaves out, and
 // what removes it. The endpoint tests cover the rest.
-public sealed class AutosaveTests : IDisposable
+public class AutosaveTests : IDisposable
 {
     private static readonly SchemaModel Model = SampleSchema.NewBuilder()
         .AddComponent("seo", component => component
@@ -39,7 +39,11 @@ public sealed class AutosaveTests : IDisposable
 
     private readonly ServiceDatabase _database = new(schema: Model);
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     // An autosave goes with its user, so the user is a row.
     private Principal User(Guid? role = null)
@@ -104,6 +108,18 @@ public sealed class AutosaveTests : IDisposable
         (await GetAsync(user, id))!.Tag.ShouldBe(kept.Tag);
         (await FieldsAsync(user, id)).ShouldBe($$"""{"title":"{{kept.Index}}"}""");
         Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AnEntryNotCreatedYetHasOneForEachUser()
+    {
+        var user = User();
+
+        await SetAsync(user, null, """{"title":"New"}""");
+
+        (await GetAsync(user, null))!.Fields!.ToJsonString().ShouldBe("""{"title":"New"}""");
+        (await GetAsync(User(), null)).ShouldBeNull();
+        _database.Footprint().ShouldBe("0,0,0,0,0");
     }
 
     [Fact]

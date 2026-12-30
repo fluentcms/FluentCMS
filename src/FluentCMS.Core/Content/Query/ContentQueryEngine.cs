@@ -618,7 +618,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         }
 
         var sources = entries.Select(entry => entry.Id).Distinct().ToList();
-        var fields = outputs.Select(output => output.ApiPath).ToList();
+        var fields = outputs.Select(output => output.Stored.ReferencePath).ToList();
         var typeName = plan.Type.Name;
         var locale = query.Locale;
         var references = knownReferences is not null
@@ -640,7 +640,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         {
             if (Target(output) is { } target)
             {
-                asked.Add((target, references.Where(reference => reference.Field == output.ApiPath).Select(reference => reference.TargetId)));
+                asked.Add((target, references.Where(reference => reference.Field == output.Stored.ReferencePath).Select(reference => reference.TargetId)));
             }
         }
 
@@ -669,7 +669,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             List<(Materialized Parent, ContentDocument Reference, Guid Target)> wanted = [];
             foreach (var entry in entries)
             {
-                var values = bySource[(entry.Id, output.ApiPath, output.Stored.Localized ? locale : "")]
+                var values = bySource[(entry.Id, output.Stored.ReferencePath, output.Stored.Localized ? locale : "")]
                     .Where(reference => known?.Contains(reference.TargetId) != false)
                     .Select(reference => (Reference: Stub(reference), reference.TargetId))
                     .ToList();
@@ -710,7 +710,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             return null;
         }
 
-        var ids = references.Where(reference => reference.Field == output.ApiPath).Select(reference => reference.TargetId).Distinct().ToList();
+        var ids = references.Where(reference => reference.Field == output.Stored.ReferencePath).Select(reference => reference.TargetId).Distinct().ToList();
         return await ReadableIdsAsync(query, target, ids, readable, cancellationToken);
     }
 
