@@ -326,7 +326,7 @@ public sealed class HostingStartTests : IAsyncDisposable
             using var page = await client.GetAsync(new Uri(path, UriKind.Relative), AdminHost.Token);
             page.StatusCode.ShouldBe(HttpStatusCode.OK, path);
             page.Headers.GetValues("Cross-Origin-Opener-Policy").ShouldHaveSingleItem().ShouldBe("same-origin", path);
-            page.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("frame-src https://www.example.com;", Case.Sensitive, path);
+            page.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("frame-src https://www.example.com; base-uri 'self'; form-action 'self' https://www.example.com;", Case.Sensitive, path);
         }
     }
 

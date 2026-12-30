@@ -36,7 +36,7 @@ internal sealed record ScheduleAnswer
     public string? TimeZone { get; init; }
 }
 
-// The answer of POST .../preview-token (#3099): the front end's page of the draft with the token in it, the published page,
+// The answer of POST .../preview-token (#3099): the front end's page of the draft with the token in it, or where and in which form field to post the token to it (#4292), the published page,
 // null while the locale was never published, when the token ends by the server's clock, the token's lifetime in seconds as
 // issued (#3473, while the server sends it), and the server's clock when it answered (its Date header, when the browser
 // exposes it). The token itself is read only to keep it out of an address the pane shows.
@@ -45,6 +45,8 @@ internal sealed record PreviewTokenAnswer
     public string? Token { get; init; }
 
     public string? Url { get; init; }
+
+    public PreviewTokenPost? Post { get; init; }
 
     public string? PublishedUrl { get; init; }
 
@@ -55,4 +57,11 @@ internal sealed record PreviewTokenAnswer
 
     [System.Text.Json.Serialization.JsonIgnore]
     public DateTimeOffset? AnsweredAt { get; init; }
+}
+
+internal sealed record PreviewTokenPost
+{
+    public string Url { get; init; } = "";
+
+    public string Field { get; init; } = "";
 }

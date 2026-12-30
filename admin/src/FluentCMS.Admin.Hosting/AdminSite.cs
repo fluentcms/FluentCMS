@@ -100,7 +100,8 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
     // As narrow as the app allows (measured in #3148): the framework runs WebAssembly, which needs 'wasm-unsafe-eval' and
     // no other eval; the rich text editor injects a <style> element with the few rules its text needs, which needs
     // 'unsafe-inline' in style-src. The API and the authority are the origins the app calls,
-    // config.json is its own, and images come from the API (signed asset URLs) and from a logo or favicon on another origin.
+    // config.json is its own, the preview pane loads the preview origins and posts its token to them, and images come from the
+    // API (signed asset URLs) and from a logo or favicon on another origin.
     public string ContentSecurityPolicy(HttpContext context)
     {
         var request = context.Request;
@@ -126,7 +127,7 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
             policy.Append("frame-src").Append(Sources(frames)).Append("; ");
         }
 
-        return policy.Append("base-uri 'self'; form-action 'self'; frame-ancestors 'none'").ToString();
+        return policy.Append("base-uri 'self'; form-action 'self'").Append(Sources(frames)).Append("; frame-ancestors 'none'").ToString();
     }
 
     // Checks the files of the package's build and reads index.html when the admin is mapped, so that a file a restore could

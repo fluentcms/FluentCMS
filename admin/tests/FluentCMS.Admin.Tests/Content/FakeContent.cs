@@ -79,6 +79,9 @@ internal sealed class FakeContent
     // The draft and published URLs of a preview, by entry and the token's locale; {token} is filled in.
     public Func<Guid, string?, (string? Url, string? PublishedUrl)>? Preview { get; set; }
 
+    // The form field a preview's token is posted in, while set: the draft's URL is then the answer's post, and its url is null.
+    public string? PreviewPostField { get; set; }
+
     public TimeSpan PreviewLifetime { get; set; } = TimeSpan.FromMinutes(10);
 
     // The server's clock for a preview token, sent as the answer's Date while set; the browser's clock while not, with no Date.
@@ -303,6 +306,11 @@ internal sealed class FakeContent
                 ["url"] = url?.Replace("{token}", $"token-{minted}", StringComparison.Ordinal),
                 ["publishedUrl"] = publishedUrl,
             };
+            if (PreviewPostField is { } field && url is not null)
+            {
+                (minting["url"], minting["post"]) = (null, new JsonObject { ["url"] = url, ["field"] = field });
+            }
+
             if (PreviewExpiresIn is { } seconds)
             {
                 // JSON has no NaN or infinity: they go as the strings a reader that takes numbers from strings reads.

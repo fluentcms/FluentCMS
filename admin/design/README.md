@@ -438,6 +438,7 @@ The entry editor: the form of an entry, the editor of each field type, the detai
 | `entry-preview.html#tablet` | the same | A wider preview goes under the form. The page of the site does not answer the preview |
 | `entry-preview.html#loading` | the same | The preview while it loads |
 | `entry-preview.html#failed` | the same | The preview could not be loaded |
+| `entry-preview.html#blocked` | the same | The admin's policy did not let the token be posted to the site |
 | `entry-preview.html#no-page` | the same | The site has no preview page for the type |
 | `entry-unsaved.html#unsaved` | the same | Changes that are not saved: the header and the bar say so |
 | `entry-unsaved.html#leave-dialog` | the same | Leaving the page, or switching the content locale, with unsaved changes asks first |

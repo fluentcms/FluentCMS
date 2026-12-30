@@ -25,6 +25,7 @@
 <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
 <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
 <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6" /><path d="m8 6-6 6 6 6" /></symbol>
 <symbol id="i-columns-3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="M15 3v18" /></symbol>
@@ -560,6 +561,25 @@
         <div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="f-preview-published"><label class="fl-switch__label" for="f-preview-published">Published page</label></div>
       </div>
       <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The preview could not be loaded.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Reload</button></div></div></div>
+
+    </div>
+  </div>
+</section>
+</div>
+    </div>
+
+    <div class="fl-app-shell__page mock-state" id="blocked" data-mock-label="Blocked by the policy">
+<div class="admin-preview admin-preview--phone">
+<div class="fl-stack"><p class="mock-note">The form and the details of the entry, as the first state draws them.</p></div>
+<section class="fl-card admin-preview__pane" id="b-preview-pane" aria-labelledby="b-preview-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="b-preview-title">Preview</h2><div class="fl-card__actions"><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="Reload"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="Close preview"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-3">
+      <div class="fl-cluster fl-cluster--between">
+        <div class="fl-segmented fl-segmented--s" role="radiogroup" aria-label="Width"><label class="fl-segmented__item"><input class="fl-segmented__control" type="radio" name="b-preview-width" checked><span class="fl-segmented__label">Phone<span class="fl-visually-hidden"> (390 pixels)</span></span></label><label class="fl-segmented__item"><input class="fl-segmented__control" type="radio" name="b-preview-width"><span class="fl-segmented__label">Tablet<span class="fl-visually-hidden"> (820 pixels)</span></span></label><label class="fl-segmented__item"><input class="fl-segmented__control" type="radio" name="b-preview-width"><span class="fl-segmented__label">Full width</span></label></div>
+        <div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="b-preview-published"><label class="fl-switch__label" for="b-preview-published">Published page</label></div>
+      </div>
+      <div class="fl-alert fl-alert--warning" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The browser did not let the admin send the preview to https://www.example.com. An operator can allow it: the admin's Content-Security-Policy needs that address in form-action.</p></div></div>
 
     </div>
   </div>

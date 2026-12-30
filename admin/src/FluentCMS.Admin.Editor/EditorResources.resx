@@ -855,6 +855,10 @@
   <data name="Content.Preview.Refused" xml:space="preserve">
     <value>The preview page is not on an origin the admin may show.</value>
   </data>
+  <data name="Content.Preview.Blocked" xml:space="preserve">
+    <value>The browser did not let the admin send the preview to {0}. An operator can allow it: the admin's Content-Security-Policy needs that address in form-action.</value>
+    <comment>{0} is an origin, such as https://www.example.com.</comment>
+  </data>
   <data name="Content.Preview.None" xml:space="preserve">
     <value>The site has no preview page for this type.</value>
   </data>
