@@ -77,6 +77,26 @@ public sealed class PreviewUrlTests : IAsyncLifetime
         minted["publishedUrl"].ShouldBeNull();
     }
 
+    // The token is in the answer alone, for the client to post.
+    [Fact]
+    public async Task ATemplateThatPostsTheTokenAnswersTheUrlWithoutIt()
+    {
+        await SaveAsync("settings/preview/defaults", "https://www.example.com/preview?id={id}&title={title}&token={token:post}");
+        var id = (await _stories.CreateAsync(new Story { Title = "Fish", Slug = "fish" }, Token)).Id;
+        await _stories.PublishAsync(id, cancellationToken: Token);
+
+        var minted = await MintAsync(_editor, "story", id);
+
+        (minted.ContainsKey("url"), minted["url"]).ShouldBe((true, null));
+        minted["post"]!.ToJsonString().ShouldBe(new JsonObject { ["url"] = $"https://www.example.com/preview?id={id}&title=Fish&token=posted", ["field"] = "token" }.ToJsonString());
+        minted["publishedUrl"]!.GetValue<string>().ShouldBe($"https://www.example.com/preview?id={id}&title=Fish");
+
+        await SaveAsync("settings/preview", Template);
+        minted = await MintAsync(_editor, "story", id);
+        (minted.ContainsKey("post"), minted["post"]).ShouldBe((true, null));
+        minted["url"].ShouldNotBeNull();
+    }
+
     // {locale} is the site's code of the locale whose row gave the values, and the published page is that locale's alone.
     [Fact]
     public async Task TheLocaleIsTheSitesCodeOfTheRowThatGaveTheValues()
@@ -194,6 +214,10 @@ public sealed class PreviewUrlTests : IAsyncLifetime
 
         (await MintAsync(_editor, "story", id))["url"]!.GetValue<string>().ShouldStartWith("https://www.example.com/stories/c-42?preview=");
         (await MintAsync(_editor, "story", empty))["url"].ShouldBeNull();
+
+        await SaveAsync("settings/preview", "https://www.example.com/preview?code={code}&token={token:post}");
+        (await MintAsync(reader, "story", id))["post"].ShouldBeNull();
+        (await MintAsync(_editor, "story", id))["post"].ShouldNotBeNull();
     }
 
     // The schema is the code's, so a template saved for a field that a later version dropped stays in the row.

@@ -153,13 +153,24 @@ internal static class SharedComponents
                 {
                     ["type"] = new JsonArray("string", "null"),
                     ["format"] = "uri",
-                    ["description"] = "The type's template of the settings area preview, filled with the draft's values and the token; null when the type has no template or a placeholder has no value the caller may read.",
+                    ["description"] = "The type's template of the settings area preview, filled with the draft's values and the token; null when the type has no template, when a placeholder has no value the caller may read, or when the template says {token:post}, which post answers.",
+                },
+                ["post"] = new JsonObject
+                {
+                    ["type"] = new JsonArray("object", "null"),
+                    ["description"] = "For a template that says {token:post}: the draft's page, which holds no token, and the field of the form (application/x-www-form-urlencoded) that the token is posted to it in; null otherwise, and when a placeholder has no value the caller may read.",
+                    ["properties"] = new JsonObject
+                    {
+                        ["url"] = new JsonObject { ["type"] = "string", ["format"] = "uri" },
+                        ["field"] = String(),
+                    },
+                    ["required"] = new JsonArray("url", "field"),
                 },
                 ["publishedUrl"] = new JsonObject
                 {
                     ["type"] = new JsonArray("string", "null"),
                     ["format"] = "uri",
-                    ["description"] = "The same template filled with the published row of the locale that gave the draft, without the token's query parameter; null as url is, or when that locale has no published row.",
+                    ["description"] = "The same template filled with the published row of the locale that gave the draft, without the token's query parameter; null when the type has no template, when a placeholder has no value the caller may read, or when that locale has no published row.",
                 },
             },
             ["required"] = new JsonArray("token", "scheme", "expiresAt", "expiresIn", "type", "id", "site"),

@@ -70,6 +70,23 @@ public sealed class PreviewUrlTemplateTests
         template.Fill(Entry(("slug", "fish")), Id, null, Token)!.ShouldContain(Token);
     }
 
+    [Theory]
+    [InlineData("https://www.example.com/preview?id={id}&token={token:post}", "token", "https://www.example.com/preview?id=0193a000-0000-7000-8000-000000000001&token=posted", "https://www.example.com/preview?id=0193a000-0000-7000-8000-000000000001")]
+    [InlineData("https://www.example.com/{slug}?t={token:post}&x=1#top", "t", "https://www.example.com/fish?t=posted&x=1#top", "https://www.example.com/fish?x=1#top")]
+    [InlineData("https://www.example.com/{slug}?my%20preview+token={token:post}", "my preview token", "https://www.example.com/fish?my%20preview+token=posted", "https://www.example.com/fish")]
+    public void APostedTokenIsNotInTheUrl(string text, string field, string draft, string published)
+    {
+        var template = Parse(text);
+
+        template.PostField.ShouldBe(field);
+        template.Fill(Entry(("slug", "fish")), Id, null, Token).ShouldBe(draft);
+        template.Fill(Entry(("slug", "fish")), Id, null, token: null).ShouldBe(published);
+    }
+
+    [Fact]
+    public void ATokenInTheUrlIsNotPosted() =>
+        Parse("https://www.example.com/{slug}?preview={token}").PostField.ShouldBeNull();
+
     [Fact]
     public void AnEscapeOfTheTemplateStaysAsItIs()
     {
@@ -136,6 +153,15 @@ public sealed class PreviewUrlTemplateTests
     [InlineData("https://www.example.com/?={token}")]
     [InlineData("https://www.example.com/?preview={token}&again={token}")]
     [InlineData("https://www.example.com/#preview={token}")]
+    [InlineData("https://www.example.com/{token:post}")]
+    [InlineData("https://www.example.com/#preview={token:post}")]
+    [InlineData("https://www.example.com/?preview=x{token:post}")]
+    [InlineData("https://www.example.com/?={token:post}")]
+    [InlineData("https://www.example.com/?preview={token:post}&again={token:post}")]
+    [InlineData("https://www.example.com/?preview={token:post}&again={token}")]
+    [InlineData("https://www.example.com/?preview={token}&again={token:post}")]
+    [InlineData("https://www.example.com/?preview={token:get}")]
+    [InlineData("https://www.example.com/{slug:post}?preview={token:post}")]
     public void ATemplateThatIsNotAnHttpUrlWithTheTokenInItsQueryIsRefused(string text)
     {
         List<ValidationError> errors = [];

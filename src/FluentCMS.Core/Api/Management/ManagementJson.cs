@@ -40,6 +40,7 @@ internal static class ManagementJson
         ["site"] = issued.Binding.Site,
         ["locale"] = issued.Binding.Locale,
         ["url"] = issued.Url,
+        ["post"] = issued.Post is { } post ? new JsonObject { ["url"] = post.Url, ["field"] = post.Field } : null,
         ["publishedUrl"] = issued.PublishedUrl,
     };
 
