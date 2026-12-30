@@ -26,4 +26,7 @@ public sealed record MyAccessInfo
 
     /// <summary>What the caller may do with each type it may read, keyed by the type's name.</summary>
     public required IReadOnlyDictionary<string, TypeAccessInfo> Types { get; init; }
+
+    // The version of the schema its answer came with, which is not in the body.
+    internal string? Version { get; init; }
 }

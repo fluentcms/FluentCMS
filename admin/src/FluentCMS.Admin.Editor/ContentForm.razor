@@ -156,6 +156,7 @@
                 {
                     <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
                 }
+                @TypeNotice()
                 @AutosaveNotices()
                 @if (saveFailure is { Kind: SaveFailureKind.Invalid } refused)
                 {
@@ -403,6 +404,10 @@
     private IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> fieldActions = Empty;
     private CancellationTokenSource? offering;
     private SchemaTypeDescription? type;
+
+    // The schema the form was drawn from, and what the one the shell holds now, looked at last, did to its type.
+    private SchemaDescription? drawnFrom;
+    private (SchemaDescription? Schema, TypeChange Change) compared;
     private TypeAccessInfo? access;
     private IReadOnlyList<FormTab> tabs = [];
 
@@ -646,9 +651,14 @@
         return changes;
     }
 
+    protected override void OnInitialized() => Context.Changed += OnContextChanged;
+
+    private void OnContextChanged() => _ = InvokeAsync(StateHasChanged);
+
     public async ValueTask DisposeAsync()
     {
         disposed = true;
+        Context.Changed -= OnContextChanged;
         generation++;
         StopOffering();
         autosave?.Dispose();
@@ -883,6 +893,7 @@
                 return;
             }
 
+            (drawnFrom, compared) = (schema, default);
             (type, access, tabs, read, entryId, locales, namedBy) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale, other);
             (previewOpen, keptPreview) = (previewOpen && id is not null && id == previewEntry, null);
             tabbed = [.. tabs.Where(tab => tab.Name is not null)];
@@ -1150,7 +1161,7 @@
 
         if (draft is not null)
         {
-            PutBack(draft.Fields, draft.BaseVersion);
+            PutBack(SchemaChanges.Sendable(Type, draft.Fields, drawnFrom!, drawnFrom!), draft.BaseVersion);
             MarkUnsaved();
         }
         else if (held is not null && offered is null)
@@ -1296,6 +1307,36 @@
 
     private bool IsToday(DateTimeOffset at) => Format.Local(at).Date == Format.Local(Time.GetUtcNow()).Date;
 
+    // The schema the host serves now, when it is another one than the form was drawn from. A schema of another locale is
+    // narrowed to what the user may read there, so it tells nothing of this form.
+    private SchemaDescription? Newer =>
+        drawnFrom is { } before && Context.Schema is { } now && SchemaChanges.Differ(before, now)
+        && string.Equals(locale ?? Context.Site?.DefaultLocale, Context.ContentLocale, StringComparison.OrdinalIgnoreCase) ? now : null;
+
+    // What it did to the type of the form, whose fields stay as they were drawn, with what was typed.
+    private TypeChange ChangeOfType()
+    {
+        if (Newer is not { } now)
+        {
+            return TypeChange.None;
+        }
+
+        if (!ReferenceEquals(compared.Schema, now))
+        {
+            compared = (now, SchemaChanges.Of(Type, drawnFrom!, now));
+        }
+
+        return compared.Change;
+    }
+
+    private RenderFragment TypeNotice() => __builder =>
+    {
+        if (ChangeOfType() is var change and not TypeChange.None)
+        {
+            <FlAlert Tone="FlTone.Warning" Title="@L[$"Content.Form.Type.{change}.Title"]">@L[$"Content.Form.Type.{change}"]</FlAlert>
+        }
+    };
+
     // What the user has to know of the changes the server keeps (admin/design/entry-autosave.html).
     private RenderFragment AutosaveNotices() => __builder =>
     {
@@ -1403,10 +1444,15 @@
         }
     }
 
+    // A field the type no longer has is not sent, so nothing in it stands in the way of a save or a publish.
+    private bool Checked(SchemaFieldDescription field) =>
+        Changeable(field) && Shows(field)
+        && (Newer?.Types.FirstOrDefault(item => item.Name == Type) is not { } now || now.Fields.Any(item => item.Name == field.Name && !item.Hidden));
+
     // As the user leaves a field, without a request.
     private void Check(SchemaFieldDescription field)
     {
-        var errors = Changeable(field) && Shows(field) ? Findings(field, publishTried) : [];
+        var errors = Checked(field) ? Findings(field, publishTried) : [];
         if (errors.Count > 0)
         {
             ruleErrors[field.Name] = errors;
@@ -1435,7 +1481,7 @@
     {
         ClearErrors();
         publishTried |= publishing;
-        foreach (var field in ContentFormLayout.InOrder(tabs).Where(field => Changeable(field) && Shows(field)))
+        foreach (var field in ContentFormLayout.InOrder(tabs).Where(Checked))
         {
             if (Findings(field, publishing) is { Count: > 0 } errors)
             {
@@ -1482,16 +1528,18 @@
 
         // Taken before the save waits for the autosave: the form may show another entry when it goes on.
         var (typeName, id, basedOn, unkept) = (Type, entryId, read, (BaseVersion, Changes()));
+        var newer = Newer;
+        JsonObject Sendable() => newer is null ? fields.DeepClone().AsObject() : SchemaChanges.Sendable(typeName, fields, drawnFrom!, newer);
         if (id is null)
         {
             // One key per user action, kept with its body for a retry after the server could not be reached (spec 2.7).
-            pendingCreate ??= (new UserAction(ApiRequest.NewIdempotencyKey(), site, locale), fields.DeepClone().AsObject());
+            pendingCreate ??= (new UserAction(ApiRequest.NewIdempotencyKey(), site, locale), Sendable());
         }
 
         var creating = pendingCreate;
-        var sent = id is null ? creating!.Value.Body : fields.DeepClone().AsObject();
-        var all = JsonNode.DeepEquals(fields, sent);
-        inFlight = sent;
+        var sent = id is null ? creating!.Value.Body : Sendable();
+        var all = JsonNode.DeepEquals(Sendable(), sent);
+        inFlight = all ? fields.DeepClone().AsObject() : sent;
         try
         {
             if (keeper is not null)
@@ -1530,7 +1578,7 @@
             (restored, restoredAt, offered) = (false, null, null);
 
             // A change typed while the save ran is kept, and the form stays tracked with it.
-            var typedMeanwhile = !JsonNode.DeepEquals(fields, sent);
+            var typedMeanwhile = !JsonNode.DeepEquals(Sendable(), sent);
             if (!typedMeanwhile)
             {
                 fields = saved.Entry.Fields.DeepClone().AsObject();

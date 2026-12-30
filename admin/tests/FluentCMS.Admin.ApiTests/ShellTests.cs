@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
@@ -133,6 +134,68 @@ public sealed class ShellTests
         shell.Context.Site.ShouldBeNull();
     }
 
+    // The schema of a running host replaced while the session is open (ADR 0017): any answer tells, and the type added is in
+    // the sidebar and edited, and gone with the next change.
+    [Fact]
+    public async Task ATypeAddedToTheRunningHostIsInTheSidebarAndEditedUntilItIsRetired()
+    {
+        await using var admin = new AdminHost();
+        using var shell = await ShellOfAsync(admin, BuiltInRoles.EditorName);
+        shell.Follower.Start();
+        await shell.Context.StartAsync();
+        shell.Links.ShouldNotContain("content/event");
+
+        await admin.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(OneType("event")), Token);
+        await shell.FollowAsync();
+
+        shell.Links.ShouldContain("content/event");
+        await shell.Api.SendAsync(new ApiRequest(HttpMethod.Post, "content/event") { Body = new JsonObject { ["title"] = "Launch" } }, Token);
+
+        await admin.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(OneType("venue")), Token);
+        await shell.FollowAsync();
+
+        shell.Links.ShouldContain("content/venue");
+        shell.Links.ShouldNotContain("content/event");
+    }
+
+    // What an open form sends once a field of its type is gone: the server refuses all it holds, and takes what is left.
+    [Fact]
+    public async Task ASaveWithoutTheFieldsThatAreGoneIsTaken()
+    {
+        const string before = """
+            {
+              "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }, { "name": "place", "type": "text" }, { "name": "seo", "type": "component", "component": "extra" }] }],
+              "components": [{ "name": "extra", "fields": [{ "name": "label", "type": "text" }, { "name": "note", "type": "text" }] }]
+            }
+            """;
+        const string after = """
+            {
+              "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }, { "name": "seo", "type": "component", "component": "extra" }] }],
+              "components": [{ "name": "extra", "fields": [{ "name": "label", "type": "text" }] }]
+            }
+            """;
+        await using var admin = new AdminHost();
+        await admin.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(before), Token);
+        using var client = await admin.SignInAsync(BuiltInRoles.EditorName);
+        var drawn = await client.Client.GetSchemaAsync(null, null, Token);
+        var values = new JsonObject { ["title"] = "Launch", ["place"] = "Oslo", ["seo"] = new JsonObject { ["label"] = "L", ["note"] = "N" } };
+        var read = await client.Client.CreateEntryAsync("event", values, new UserAction(ApiRequest.NewIdempotencyKey(), null, null), Token);
+        values["title"] = "Party";
+
+        await admin.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(after), Token);
+        var now = await client.Client.GetSchemaAsync(null, null, Token);
+
+        SchemaChanges.Of("event", drawn, now).ShouldBe(TypeChange.Removed);
+        var refused = await Should.ThrowAsync<ApiProblemException>(() => client.Client.SaveEntryAsync("event", read.Entry!.Id, values, read, Token));
+        refused.Problem.Status.ShouldBe(422);
+        var saved = await client.Client.SaveEntryAsync("event", read.Entry!.Id, SchemaChanges.Sendable("event", values, drawn, now), read, Token);
+        saved.Entry!.Fields["title"]!.GetValue<string>().ShouldBe("Party");
+        saved.Entry.Fields["seo"]!["label"]!.GetValue<string>().ShouldBe("L");
+    }
+
+    private static string OneType(string name) =>
+        $$"""{ "collections": [{ "name": "{{name}}", "fields": [{ "name": "title", "type": "text" }] }] }""";
+
     private static async Task<ShellOfUser> ShellOfAsync(AdminHost admin, string role)
     {
         var user = await admin.Host.CreateUserAsync(role, cancellationToken: Token);
@@ -170,6 +233,31 @@ public sealed class ShellTests
         }
 
         public AdminContext Context => _scope.ServiceProvider.GetRequiredService<AdminContext>();
+
+        public SchemaFollower Follower => _scope.ServiceProvider.GetRequiredService<SchemaFollower>();
+
+        public IManagementApi Api => _scope.ServiceProvider.GetRequiredService<IManagementApi>();
+
+        public IEnumerable<string> Links => ShellNavigation.Build(Context, Menu).SelectMany(section => section.Links).Select(link => link.Href);
+
+        // The user reads something, whose answer names a schema the shell does not hold; ends once the shell holds it.
+        public async Task FollowAsync()
+        {
+            var before = Context.Schema;
+            var followed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnChanged()
+            {
+                if (!ReferenceEquals(Context.Schema, before))
+                {
+                    followed.TrySetResult();
+                }
+            }
+
+            Context.Changed += OnChanged;
+            await Api.SendAsync(new ApiRequest(HttpMethod.Get, "content/article"), Token);
+            await followed.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+            Context.Changed -= OnChanged;
+        }
 
         // The menu as AddAdminShell registers it: the entries of core's administration pages.
         public AdminMenu Menu => _scope.ServiceProvider.GetRequiredService<AdminMenu>();

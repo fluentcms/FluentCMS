@@ -1,3 +1,4 @@
+using FluentCMS.Core.Api.Management;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Idempotency;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -33,7 +34,7 @@ internal static class CorsPolicies
                 .WithOrigins([.. security.Cors.Management.AllowedOrigins])
                 .WithMethods("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE")
                 .WithHeaders("Authorization", "X-Api-Key", "X-Cms-Site", "X-Cms-Locale", "If-Match", "If-None-Match", "Content-Type", IdempotencyStore.Header)
-                .WithExposedHeaders([.. ExposedHeaders, IdempotentRequests.ReplayedHeader])
+                .WithExposedHeaders([.. ExposedHeaders, IdempotentRequests.ReplayedHeader, SchemaHeader.Name])
                 .SetPreflightMaxAge(TimeSpan.FromMinutes(10)));
 
             // No credentials are allowed, so a browser sends no cookie: the member routes take a bearer token or nothing.

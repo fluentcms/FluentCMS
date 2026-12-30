@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using FluentCMS.Core.Api.Management;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Identity.ApiKeys;
@@ -61,6 +62,9 @@ internal sealed class FluentCmsDocumentTransformer(SchemaModel schema, OpenApiDo
             document.Components.Parameters[name] = OpenApiFragments.Read<OpenApiParameter>(json, document, $"the parameter {name}");
         }
 
+        document.Components.Headers ??= new Dictionary<string, IOpenApiHeader>(StringComparer.Ordinal);
+        document.Components.Headers[SchemaHeader.Name] = OpenApiFragments.Read<OpenApiHeader>(SharedComponents.SchemaHeaderBody(), document, $"the header {SchemaHeader.Name}");
+
         document.Components.Responses ??= new Dictionary<string, IOpenApiResponse>(StringComparer.Ordinal);
         document.Components.Responses[SharedComponents.ProblemResponse] =
             OpenApiFragments.Read<OpenApiResponse>(SharedComponents.ProblemResponseBody(), document, "the problem response");
@@ -86,6 +90,8 @@ internal sealed class FluentCmsDocumentTransformer(SchemaModel schema, OpenApiDo
             document.Paths[path] = OpenApiFragments.Read<OpenApiPathItem>(item, document, $"the path {path}");
         }
 
+        AddSchemaHeader(document);
+
         document.Tags = new HashSet<OpenApiTag>([.. document.Paths.Values
             .SelectMany(item => item.Operations?.Values.AsEnumerable() ?? [])
             .SelectMany(operation => operation.Tags ?? new HashSet<OpenApiTagReference>())
@@ -96,6 +102,21 @@ internal sealed class FluentCmsDocumentTransformer(SchemaModel schema, OpenApiDo
             .Select(name => new OpenApiTag { Name = name })]);
 
         return Task.CompletedTask;
+    }
+
+    // The problem response, which both APIs share, names the header itself.
+    private static void AddSchemaHeader(OpenApiDocument document)
+    {
+        var prefix = FluentCmsEndpointGroups.PrefixOf(FluentCmsEndpointGroup.Management) + "/";
+        foreach (var response in document.Paths
+            .Where(path => path.Key.Contains(prefix, StringComparison.Ordinal))
+            .SelectMany(path => path.Value.Operations?.Values.AsEnumerable() ?? [])
+            .SelectMany(operation => operation.Responses?.Values.AsEnumerable() ?? [])
+            .OfType<OpenApiResponse>())
+        {
+            response.Headers ??= new Dictionary<string, IOpenApiHeader>(StringComparer.Ordinal);
+            response.Headers[SchemaHeader.Name] = new OpenApiHeaderReference(SchemaHeader.Name, document);
+        }
     }
 
     // PKCE is required, which OpenAPI has no field for; x-usePkce is what Scalar reads to use it.

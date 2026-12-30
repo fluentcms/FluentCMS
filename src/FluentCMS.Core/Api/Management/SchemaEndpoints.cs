@@ -18,7 +18,7 @@ namespace FluentCMS.Core.Api.Management;
 // type it may not read is the same 404 as an unknown one, as TypeAccess answers on the content routes.
 internal static class SchemaEndpoints
 {
-    private static readonly JsonSerializerOptions Options = new(AdminJson.Options)
+    internal static readonly JsonSerializerOptions Options = new(AdminJson.Options)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
