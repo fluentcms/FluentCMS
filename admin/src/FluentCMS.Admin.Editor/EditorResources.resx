@@ -421,6 +421,30 @@
   <data name="Content.Form.ChangedElsewhere" xml:space="preserve">
     <value>The entry has changed. Your unsaved changes are kept, and saving them asks which values to keep.</value>
   </data>
+  <data name="Content.Form.Type.Added.Title" xml:space="preserve">
+    <value>This content type has new fields</value>
+  </data>
+  <data name="Content.Form.Type.Added" xml:space="preserve">
+    <value>The form does not show them yet. Save, then reload the page to fill them in.</value>
+  </data>
+  <data name="Content.Form.Type.Removed.Title" xml:space="preserve">
+    <value>Fields of this content type were removed or renamed</value>
+  </data>
+  <data name="Content.Form.Type.Removed" xml:space="preserve">
+    <value>The form still shows them, but what they hold is not saved. The other fields are saved as usual. Copy what you need, save, then reload the page to see the fields as they are now.</value>
+  </data>
+  <data name="Content.Form.Type.Changed.Title" xml:space="preserve">
+    <value>This content type has changed</value>
+  </data>
+  <data name="Content.Form.Type.Changed" xml:space="preserve">
+    <value>The form still shows its fields as they were when it was opened, and what you typed is kept. Save, then reload the page to see them as they are now.</value>
+  </data>
+  <data name="Content.Form.Type.Gone.Title" xml:space="preserve">
+    <value>This content type is no longer available</value>
+  </data>
+  <data name="Content.Form.Type.Gone" xml:space="preserve">
+    <value>Entries of it cannot be saved now. What you typed stays in the form until you leave it, so copy what you need.</value>
+  </data>
   <data name="Content.Form.NotReadAgain" xml:space="preserve">
     <value>The entry could not be read again. Reload the page to see it as it is now.</value>
   </data>

@@ -4,6 +4,7 @@ internal static class ManagementHeaders
 {
     public const string Site = "X-Cms-Site";
     public const string Locale = "X-Cms-Locale";
+    public const string Schema = "X-Cms-Schema";
     public const string IfMatch = "If-Match";
     public const string IdempotencyKey = "Idempotency-Key";
 

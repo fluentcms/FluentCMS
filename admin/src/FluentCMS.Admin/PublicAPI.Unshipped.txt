@@ -54,6 +54,7 @@ FluentCMS.Admin.Content.ContentListPage.ContentListPage() -> void
 FluentCMS.Admin.Content.ContentListPage.Dispose() -> void
 FluentCMS.Admin.Content.ContentListPage.LocaleQuery.get -> string?
 FluentCMS.Admin.Content.ContentListPage.LocaleQuery.set -> void
+override FluentCMS.Admin.Content.ContentListPage.OnInitialized() -> void
 override FluentCMS.Admin.Content.ContentListPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.ContentListPage.PageQuery.get -> string?
 FluentCMS.Admin.Content.ContentListPage.PageQuery.set -> void

@@ -4,7 +4,7 @@ namespace FluentCMS.Admin.EndToEnd;
 
 // The reference host of a run, in one of two ways: a publish of it run with dotnet, as a developer runs the tests, or, when
 // FLUENTCMS_E2E_IMAGE names an image, a container of that image, as the job on the image runs them (spec 7). Either way it
-// runs the host's commands, starts the host once, gives its logs and stops it; the settings name the files and addresses
+// runs the host's commands, starts the host, gives its logs and stops it; the settings name the files and addresses
 // the host finds where it runs.
 internal abstract class HostProcess : IDisposable
 {
@@ -45,6 +45,9 @@ internal abstract class HostProcess : IDisposable
         IReadOnlyList<string> command, IReadOnlyDictionary<string, string?> environment, string? input, TimeSpan timeout, bool secretOutput, CancellationToken cancellationToken);
 
     public abstract void Start(Uri origin, IReadOnlyDictionary<string, string?> environment);
+
+    // Before another start, in a case that needs the host with other settings.
+    public void Stop() => Host?.Dispose();
 
     public virtual void Dispose() => Host?.Dispose();
 }

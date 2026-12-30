@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FluentCMS.Core.IntegrationTests" />
+    <InternalsVisibleTo Include="FluentCMS.Admin.ApiTests" />
     <InternalsVisibleTo Include="FluentCMS.Plugins.AiAssist.Tests" />
     <InternalsVisibleTo Include="FluentCMS.Plugins.GraphQL.Tests" />
     <InternalsVisibleTo Include="FluentCMS.Plugins.Mcp.Tests" />

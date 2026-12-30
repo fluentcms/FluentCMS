@@ -9,7 +9,7 @@ namespace FluentCMS.Admin;
 /// </summary>
 public interface IAdminSchema
 {
-    /// <summary>Gets the schema, read once for the site and the locale and kept.</summary>
+    /// <summary>Gets the schema, read once for the site and the locale and kept until the host serves another one.</summary>
     /// <param name="cancellationToken">Stops waiting for it.</param>
     /// <returns>The schema.</returns>
     Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default);

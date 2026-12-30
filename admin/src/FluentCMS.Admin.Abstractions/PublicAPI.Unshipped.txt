@@ -1,1 +1,3 @@
 #nullable enable
+FluentCMS.Admin.Api.SchemaTypeDescription.Origin.get -> string?
+FluentCMS.Admin.Api.SchemaTypeDescription.Origin.init -> void

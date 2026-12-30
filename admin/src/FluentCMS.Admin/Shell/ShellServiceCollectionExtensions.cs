@@ -14,6 +14,7 @@ internal static class ShellServiceCollectionExtensions
         services.AddScoped<ICurrentSite>(provider => provider.GetRequiredService<ShellSite>());
         services.AddScoped<IContentLocale>(provider => provider.GetRequiredService<ShellSite>());
         services.AddScoped<AdminContext>();
+        services.AddScoped<SchemaFollower>();
         services.AddScoped<IAdminContext>(provider => provider.GetRequiredService<AdminContext>());
         services.AddScoped<IAdminAccess>(provider => provider.GetRequiredService<AdminContext>());
         services.TryAddScoped<PageCrumbs>();

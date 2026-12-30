@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using FluentCMS.Admin.EndToEnd;
@@ -277,6 +278,25 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         {
             throw new InvalidOperationException($"No user {editor} to link a login of {provider} to.");
         }
+    }
+
+    // Starts the host again at the same address, on the same database, with these types beside those of landing.schema.json,
+    // or without any to go back to them. The tables of a type that leaves stay in the database. The container mounts one
+    // file, so a case that calls this carries the trait Host=Publish as well.
+    public async Task ServeAlsoAsync(params JsonObject[] collections)
+    {
+        Assert.SkipWhen(_host is not PublishedHost, "The host runs in a container, which mounts one schema file.");
+        var schema = JsonNode.Parse(await File.ReadAllTextAsync(_host.SchemaPath, Token), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip })!;
+        foreach (var collection in collections)
+        {
+            schema["collections"]!.AsArray().Add(collection);
+        }
+
+        var path = Path.Combine(NewDirectory().FullName, "schema.json");
+        await File.WriteAllTextAsync(path, schema.ToJsonString(), Token);
+        _environment["FLUENTCMS_SCHEMA"] = collections.Length == 0 ? _host.SchemaPath : path;
+        _host.Stop();
+        await StartAsync();
     }
 
     private async Task SetMustChangePasswordAsync(Editor editor, bool mustChange)

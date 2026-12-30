@@ -20,7 +20,7 @@
 @inject DocumentInterop Document
 @inject IStringLocalizer<AdminResources> L
 
-@if (Described is not { } type)
+@if (Shown is not { } type)
 {
     <StateCard Icon="FlIcons.Search" Heading="@L["Content.List.NotFoundHeading"]" Text="@L["Content.List.NotFoundText"]">
         <Actions><FlButton Href="" Icon="FlIcons.House">@L["Shell.Sidebar.Home"]</FlButton></Actions>
@@ -199,6 +199,17 @@ else if (view is { } shownView)
 
     private SchemaTypeDescription? Described => Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
 
+    // The type a form was opened on stays while the form is, a singleton's page or a side panel, since what was typed would go
+    // with it when the type is retired; the form says that it was.
+    private SchemaTypeDescription? Shown => Described
+        ?? (panelOpen && view?.Type.Name == Type ? view.Type : opened is { } form && form.Type.Name == Type && form.Locale == Context.ContentLocale ? form.Type : null);
+
+    // The singleton whose form the page shows, and the locale it was opened in.
+    private (SchemaTypeDescription Type, string? Locale)? opened;
+
+    // The version of the schema the page last followed.
+    private string? followed;
+
     private long Pages => Math.Max(1, (total + pageSize - 1) / pageSize);
 
     // The enabled locales of the site, in its order, which the badges of a localized type follow.
@@ -229,9 +240,22 @@ else if (view is { } shownView)
 
     private bool AtRoute() => ContentRoutes.IsList(Navigation, Type);
 
+    protected override void OnInitialized() => Context.Changed += OnContextChanged;
+
+    // The parameters stay the same when the host serves another schema.
+    private void OnContextChanged() => _ = InvokeAsync(async () =>
+    {
+        if (!disposed && Context.Status == ShellStatus.Ready && Context.Schema?.Version is { } version && version != followed)
+        {
+            await OnParametersSetAsync();
+            StateHasChanged();
+        }
+    });
+
     protected override async Task OnParametersSetAsync()
     {
         clock = new DashboardTime(Format, Time, L);
+        followed = Context.Schema?.Version;
 
         // The access and the schema are those of the content locale, so they are read in it before anything else.
         address ??= new ContentLocaleAddress(Context, Navigation, Announcer, Document, L);
@@ -240,9 +264,15 @@ else if (view is { } shownView)
             return;
         }
 
+        followed = Context.Schema?.Version;
+        opened = Described is { Kind: "singleton" } singleton ? (singleton, Context.ContentLocale) : Described is null ? opened : null;
         if (Described is not { Kind: "collection" } type || Context.Schema is not { } schema)
         {
-            (view, readKey) = (null, null);
+            if (Shown is not { Kind: "collection" })
+            {
+                (view, readKey) = (null, null);
+            }
+
             return;
         }
 
@@ -335,6 +365,7 @@ else if (view is { } shownView)
     public void Dispose()
     {
         disposed = true;
+        Context.Changed -= OnContextChanged;
         reading?.Cancel();
         reading?.Dispose();
         reading = null;
