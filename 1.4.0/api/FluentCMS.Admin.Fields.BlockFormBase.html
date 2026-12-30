@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class BlockFormBase | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class BlockFormBase | FluentCMS ">
+      
+      <meta name="description" content="The generated form of one block or component: its fields, each with the editor of its field type. A field editor that holds blocks of its own, such as the inline blocks of rich text, renders the admin&#39;s form through .">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Admin.Fields.BlockFormBase">
+
+
+
+  <h1 id="FluentCMS_Admin_Fields_BlockFormBase" data-uid="FluentCMS.Admin.Fields.BlockFormBase" class="text-break">
+    <span dir="auto">Class BlockFormBase</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Admin.html">Admin</a>.<a class="xref" href="FluentCMS.Admin.Fields.html">Fields</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Admin.Abstractions.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>The generated form of one block or component: its fields, each with the editor of its field type. A field editor that holds
+blocks of its own, such as the inline blocks of rich text, renders the admin's form through <a class="xref" href="FluentCMS.Admin.Fields.BlockFormRegistration.html">BlockFormRegistration</a>.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public abstract class BlockFormBase : ComponentBase, IComponent, IHandleEvent, IHandleAfterRender</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase">ComponentBase</a></div>
+      <div><span class="xref">BlockFormBase</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.icomponent">IComponent</a></div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.ihandleevent">IHandleEvent</a></div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.ihandleafterrender">IHandleAfterRender</a></div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.buildrendertree">ComponentBase.BuildRenderTree(RenderTreeBuilder)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.oninitialized">ComponentBase.OnInitialized()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.oninitializedasync">ComponentBase.OnInitializedAsync()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.onparametersset">ComponentBase.OnParametersSet()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.onparameterssetasync">ComponentBase.OnParametersSetAsync()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.statehaschanged">ComponentBase.StateHasChanged()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.shouldrender">ComponentBase.ShouldRender()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.onafterrender">ComponentBase.OnAfterRender(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.onafterrenderasync">ComponentBase.OnAfterRenderAsync(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.invokeasync#microsoft-aspnetcore-components-componentbase-invokeasync(system-action)">ComponentBase.InvokeAsync(Action)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.invokeasync#microsoft-aspnetcore-components-componentbase-invokeasync(system-func((system-threading-tasks-task)))">ComponentBase.InvokeAsync(Func&lt;Task&gt;)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.dispatchexceptionasync">ComponentBase.DispatchExceptionAsync(Exception)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.setparametersasync">ComponentBase.SetParametersAsync(ParameterView)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.rendererinfo">ComponentBase.RendererInfo</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.assets">ComponentBase.Assets</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.componentbase.assignedrendermode">ComponentBase.AssignedRenderMode</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase__ctor_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase__ctor" data-uid="FluentCMS.Admin.Fields.BlockFormBase.#ctor">
+    <span dir="auto">BlockFormBase()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected BlockFormBase()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_BlockType_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.BlockType*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_BlockType" data-uid="FluentCMS.Admin.Fields.BlockFormBase.BlockType">
+    <span dir="auto">BlockType</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the block or component type, from the schema's <code>blocks</code> or <code>components</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+[EditorRequired]
+public SchemaTypeDescription BlockType { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Api.SchemaTypeDescription.html">SchemaTypeDescription</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_ContentLocale_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.ContentLocale*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_ContentLocale" data-uid="FluentCMS.Admin.Fields.BlockFormBase.ContentLocale">
+    <span dir="auto">ContentLocale</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the language tag of the content locale the form edits.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public string? ContentLocale { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_Errors_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.Errors*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_Errors" data-uid="FluentCMS.Admin.Fields.BlockFormBase.Errors">
+    <span dir="auto">Errors</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the errors of the field that holds the block; the form shows those at or under <a class="xref" href="FluentCMS.Admin.Fields.BlockFormBase.html#FluentCMS_Admin_Fields_BlockFormBase_Path">Path</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public IReadOnlyList&lt;ApiProblemError&gt; Errors { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Admin.Api.ApiProblemError.html">ApiProblemError</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_Path_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.Path*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_Path" data-uid="FluentCMS.Admin.Fields.BlockFormBase.Path">
+    <span dir="auto">Path</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets where the block is in the entry, as the server's error paths name it, such as <code>sections[0]</code>; the errors
+at <code>sections[0].heading</code> are then shown on the field <code>heading</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public string Path { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_ReadOnly_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.ReadOnly*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_ReadOnly" data-uid="FluentCMS.Admin.Fields.BlockFormBase.ReadOnly">
+    <span dir="auto">ReadOnly</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets whether the user may not change the block.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public bool ReadOnly { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_TextDirection_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.TextDirection*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_TextDirection" data-uid="FluentCMS.Admin.Fields.BlockFormBase.TextDirection">
+    <span dir="auto">TextDirection</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the text direction of the content locale.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public string TextDirection { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_Value_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.Value*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_Value" data-uid="FluentCMS.Admin.Fields.BlockFormBase.Value">
+    <span dir="auto">Value</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the block's value: its fields, and a block's <code>type</code> and <code>id</code>, which the form keeps as they are.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public JsonObject? Value { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_ValueChanged_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.ValueChanged*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_ValueChanged" data-uid="FluentCMS.Admin.Fields.BlockFormBase.ValueChanged">
+    <span dir="auto">ValueChanged</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the callback the form raises with the block's new value, a new object, when the user changes a field.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Parameter]
+public EventCallback&lt;JsonObject&gt; ValueChanged { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.components.eventcallback-1">EventCallback</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_FlushAsync_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.FlushAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_FlushAsync" data-uid="FluentCMS.Admin.Fields.BlockFormBase.FlushAsync">
+    <span dir="auto">FlushAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raises the changes the editors of the block's fields hold back, as <a class="xref" href="FluentCMS.Admin.Fields.FieldEditorBase.html#FluentCMS_Admin_Fields_FieldEditorBase_FlushAsync">FlushAsync()</a> does.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public virtual ValueTask FlushAsync()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd><p>A task that completes when the changes have been raised.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_BlockFormBase_FocusAsync_" data-uid="FluentCMS.Admin.Fields.BlockFormBase.FocusAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_BlockFormBase_FocusAsync" data-uid="FluentCMS.Admin.Fields.BlockFormBase.FocusAsync">
+    <span dir="auto">FocusAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Moves focus to the first field with an error, or to the first field.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public virtual ValueTask FocusAsync()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd><p>A task that completes when focus has moved.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/BlockFormBase.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

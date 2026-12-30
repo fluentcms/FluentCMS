@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IMcpPromptProvider | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IMcpPromptProvider | FluentCMS ">
+      
+      <meta name="description" content="Offers prompts to the MCP server. A plugin adds one with . Every call runs inside the operation of its request, as the caller, and the providers of a plugin that is disabled for the site of the call are skipped.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Agents.IMcpPromptProvider">
+
+
+
+  <h1 id="FluentCMS_Agents_IMcpPromptProvider" data-uid="FluentCMS.Agents.IMcpPromptProvider" class="text-break">
+    <span dir="auto">Interface IMcpPromptProvider</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpPromptProvider.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Agents.html">Agents</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Offers prompts to the MCP server. A plugin adds one with
+<a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html#FluentCMS_Plugins_IPluginServiceBuilder_AddMcpPrompts__1">AddMcpPrompts&lt;TProvider&gt;()</a>. Every call runs inside the operation of its
+request, as the caller, and the providers of a plugin that is disabled for the site of the call are skipped.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IMcpPromptProvider</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Agents_IMcpPromptProvider_GetPromptAsync_" data-uid="FluentCMS.Agents.IMcpPromptProvider.GetPromptAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpPromptProvider_GetPromptAsync_FluentCMS_Agents_McpPromptGet_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpPromptProvider.GetPromptAsync(FluentCMS.Agents.McpPromptGet,System.Threading.CancellationToken)">
+    <span dir="auto">GetPromptAsync(McpPromptGet, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpPromptProvider.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets a prompt with its arguments filled in.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;McpPromptResult?&gt; GetPromptAsync(McpPromptGet request, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>request</code> <a class="xref" href="FluentCMS.Agents.McpPromptGet.html">McpPromptGet</a></dt>
+    <dd><p>The prompt, its arguments and the operation of the call.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the call.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="FluentCMS.Agents.McpPromptResult.html">McpPromptResult</a>&gt;</dt>
+    <dd><p>The messages, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when this provider offers no prompt of that name to the principal, so that
+the server asks the next provider.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpPromptProvider_ListPromptsAsync_" data-uid="FluentCMS.Agents.IMcpPromptProvider.ListPromptsAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpPromptProvider_ListPromptsAsync_FluentCMS_Agents_McpListRequest_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpPromptProvider.ListPromptsAsync(FluentCMS.Agents.McpListRequest,System.Threading.CancellationToken)">
+    <span dir="auto">ListPromptsAsync(McpListRequest, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpPromptProvider.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the prompts the principal of the operation may use.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;IReadOnlyList&lt;McpPromptDescriptor&gt;&gt; ListPromptsAsync(McpListRequest request, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>request</code> <a class="xref" href="FluentCMS.Agents.McpListRequest.html">McpListRequest</a></dt>
+    <dd><p>The operation the list is made for.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the list.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Agents.McpPromptDescriptor.html">McpPromptDescriptor</a>&gt;&gt;</dt>
+    <dd><p>The prompts. A name that a provider of an earlier plugin has already listed is left out by the server.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpPromptProvider.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

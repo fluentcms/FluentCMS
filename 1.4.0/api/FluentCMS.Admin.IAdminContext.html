@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IAdminContext | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IAdminContext | FluentCMS ">
+      
+      <meta name="description" content="Who is signed in to the admin, the site the shell shows and the content locale, with what the user may do there. The API client is already set to the site and the locale.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Admin.IAdminContext">
+
+
+
+  <h1 id="FluentCMS_Admin_IAdminContext" data-uid="FluentCMS.Admin.IAdminContext" class="text-break">
+    <span dir="auto">Interface IAdminContext</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Admin.html">Admin</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Admin.Abstractions.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Who is signed in to the admin, the site the shell shows and the content locale, with what the user may do there. The API
+client is already set to the site and the locale.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IAdminContext</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Admin_IAdminContext_Access_" data-uid="FluentCMS.Admin.IAdminContext.Access*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_IAdminContext_Access" data-uid="FluentCMS.Admin.IAdminContext.Access">
+    <span dir="auto">Access</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets what the user may do in <a class="xref" href="FluentCMS.Admin.IAdminContext.html#FluentCMS_Admin_IAdminContext_Site">Site</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IAdminAccess Access { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.IAdminAccess.html">IAdminAccess</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_IAdminContext_ContentLocale_" data-uid="FluentCMS.Admin.IAdminContext.ContentLocale*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_IAdminContext_ContentLocale" data-uid="FluentCMS.Admin.IAdminContext.ContentLocale">
+    <span dir="auto">ContentLocale</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the content locale of the views, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> while there is no site.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">string? ContentLocale { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_IAdminContext_Site_" data-uid="FluentCMS.Admin.IAdminContext.Site*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_IAdminContext_Site" data-uid="FluentCMS.Admin.IAdminContext.Site">
+    <span dir="auto">Site</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the site the shell shows, one of <code>GET /me/sites</code>, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> while there is none.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">MySiteInfo? Site { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Api.MySiteInfo.html">MySiteInfo</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_IAdminContext_User_" data-uid="FluentCMS.Admin.IAdminContext.User*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_IAdminContext_User" data-uid="FluentCMS.Admin.IAdminContext.User">
+    <span dir="auto">User</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the signed-in user, from <code>GET /me</code>, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> until it is read.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">MeResponse? User { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Api.MeResponse.html">MeResponse</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Admin_IAdminContext_ReadSitesAsync_" data-uid="FluentCMS.Admin.IAdminContext.ReadSitesAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_IAdminContext_ReadSitesAsync_System_Nullable_System_Guid__" data-uid="FluentCMS.Admin.IAdminContext.ReadSitesAsync(System.Nullable{System.Guid})">
+    <span dir="auto">ReadSitesAsync(Guid?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads the user's sites again, from <code>GET /me/sites</code>, after a change of a site or of its locales, so that the site
+switcher and the locale switcher follow without a reload. When the site the shell shows is gone, as after it was
+deleted, the shell moves to the default site, or the first, as a switch does. A read that fails changes nothing,
+unless the site the shell shows is <code class="paramref">gone</code>: the shell then shows its failed state, whose retry reads
+the sites again and moves to the default site.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task ReadSitesAsync(Guid? gone = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gone</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd><p>A site the caller knows no longer exists, as one it deleted or one the server said is gone.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes once the sites are read, and the access of the site the shell shows when it changed.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="FluentCMS_Admin_IAdminContext_Changed" data-uid="FluentCMS.Admin.IAdminContext.Changed">
+    <span dir="auto">Changed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised when the user switches site, or the context has been read again.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">event Action? Changed</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action">Action</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/IAdminContext.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

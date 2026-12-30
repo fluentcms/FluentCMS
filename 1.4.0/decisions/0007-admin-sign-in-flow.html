@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0007 The admin&#39;s own code flow with PKCE, without the framework&#39;s authentication package | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0007 The admin&#39;s own code flow with PKCE, without the framework&#39;s authentication package | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0007-admin-sign-in-flow.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0007-the-admins-own-code-flow-with-pkce-without-the-frameworks-authentication-package">0007 The admin's own code flow with PKCE, without the framework's authentication package</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-16</p>
+<h2 id="context">Context</h2>
+<p>The admin is the public OAuth client <code>fluentcms-admin</code> of the authorization server in the API host (decisions 7 and 30). It signs in with the authorization code flow and PKCE, renews with rotating refresh tokens, signs out at the server, and keeps an editor's unsaved form when a session ends (row 3.3). Section 2.4 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a> and its AQ2 and AQ3 set the design; <a href="https://github.com/fluentcms/FluentCMS/issues/3145">#3145</a> builds it.</p>
+<p>Options considered:</p>
+<ul>
+<li><strong>A. <code>Microsoft.AspNetCore.Components.WebAssembly.Authentication</code>.</strong> The framework's package runs the flow through <code>oidc-client-js</code>, a script of its own that it loads into the page. It renews the access token in a hidden iframe with <code>prompt=none</code>, and it keeps its state in <code>sessionStorage</code> under its own keys.</li>
+<li><strong>B. The flow written in the admin, in C#.</strong> Discovery, the authorize redirect, the code exchange, the refresh, the revocation and the end-session redirect, each an HTTP request or a whole-page navigation, over the admin's own <code>HttpClient</code> and <code>NavigationManager</code>.</li>
+</ul>
+<p>Option A would cost:</p>
+<ul>
+<li><strong>Renewal that cannot work.</strong> The hosted pages send <code>frame-ancestors 'none'</code> (<code>FluentCms:Security:FrameAncestors</code>), so the hidden iframe is refused and the session would end when the first access token expires. Turning the header off for the admin would open the login page to clickjacking.</li>
+<li><strong>A script outside the allow-list.</strong> Spec 3.1 allows JavaScript only in named types and modules, and a strict <code>Content-Security-Policy</code> on the admin page (AQ3). The package's script, its <code>AuthenticationService.js</code>, would be a second script of the sign-in to review, pin and allow.</li>
+<li><strong>Behaviour the admin does not control.</strong> Where the tokens are kept, what is refreshed when, and what happens on a refused refresh are the package's. The admin needs a refresh on a 401 inside its own handler chain, single flight within a tab, and the unsaved forms written before the redirect when the session ends; the package offers none of the three.</li>
+<li><strong>Size.</strong> The package and its script add to the first download, which has a budget (spec 7).</li>
+</ul>
+<p>Option B needs SHA-256 and random bytes for PKCE, which the runtime supports on WebAssembly (<code>SHA256.HashData</code>, <code>RandomNumberGenerator</code>), and no new package.</p>
+<h2 id="decision">Decision</h2>
+<p>We will write the sign-in in the admin, in C#, as <code>AdminSession</code> in <code>FluentCMS.Admin</code>, and not use <code>Microsoft.AspNetCore.Components.WebAssembly.Authentication</code>. It renews with refresh tokens only, keeps the access token in memory and the refresh token in the tab's <code>sessionStorage</code>, and is tested against a fake token endpoint in the component tests and against <code>FluentCmsTestHost</code> in the API tests.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The flow has no iframe and no script of its own; its only interop is <code>SessionStorageInterop</code>, which joins the allow-list of spec 3.1.</li>
+<li>The id token's signature is not checked. The .NET runtime on WebAssembly has no RSA (it has the SHA family, HMAC, AES-CBC, PBKDF2, HKDF and the random generator); the browser's SubtleCrypto has it, at the cost of more interop. The token comes from the token endpoint over TLS in answer to the tab's own code and PKCE verifier, which OpenID Connect Core 3.1.3.7 accepts in place of the signature. Its issuer, nonce, expiry and subject are checked, and its audience is the client alone, or one of several only with the client as <code>azp</code>. A use of the id token beyond naming the signed-in user needs the signature and a library that checks it.</li>
+<li>The admin owns what a library would have tested for it: state and nonce handling, the return route, single flight, the replay of a code. Its tests cover each.</li>
+<li>A tab holds its own refresh token. A new tab signs in through the authorize redirect, which the server's session answers without a prompt; a tab duplicated by the browser copies <code>sessionStorage</code>, and the refresh of one after the other's is a reuse of the refresh token. Outside the 30 seconds of reuse leeway the server refuses it and revokes the whole chain of the authorization, so both tabs lose their session and sign in again.</li>
+<li>Sign-out sends no <code>id_token_hint</code>, which would put the id token in the URL, so the hosted logout page asks the user to confirm.</li>
+<li>A <code>config.json</code> whose <code>scopes</code> lack <code>offline_access</code> gets no refresh token: the session lasts as long as the access token (an hour by default), a reload or a new tab signs in through the authorize redirect, a 401 is the answer, and at the expiry the unsaved forms are kept and the page signs in again, however short the lifetime of the access token.</li>
+<li>A session the server ends within a minute of its sign-in, by refusing its refresh token, is not signed in again on its own, so that a refusing server cannot cause a loop of redirects; the user signs in again with &quot;Try again&quot;. The one exception is a password change started from the account page by a plain click on its link: the tab marks itself before it leaves, and the next sign-in after the return goes ahead once, however young the earlier one was (<a href="https://github.com/fluentcms/FluentCMS/issues/3675">#3675</a>). A link opened in another tab carries no mark.</li>
+<li>A sign-in the server asks for again at the authorize redirect, past <code>AbsoluteSessionLifetime</code> or without a second factor that the user's role now requires, keeps the hosted pages' cookie until the user signs in again, and the new sign-in carries the server's session on (<a href="https://github.com/fluentcms/FluentCMS/issues/3203">#3203</a>). A tab whose refresh token was refused gets its code in the same session, so a later confirmed logout still ends what the other tabs hold. Another site that sends the browser to the authorize endpoint with <code>prompt=login</code> or <code>max_age</code> ends nothing either; the admin sends neither.</li>
+<li>What this record does not change:
+<ul>
+<li>Drafts are in <code>sessionStorage</code> in clear text until they are restored and saved, discarded, removed at sign-out, or the tab closes.</li>
+<li>A wrong <code>authority</code> in <code>config.json</code> sends the code, the PKCE verifier and a stored refresh token to that origin; <code>config.json</code> is as trusted as <code>index.html</code> (spec 2.5).</li>
+<li>Every page of the same origin, the hosted pages and the API reference among them, can read the tab's <code>sessionStorage</code>.</li>
+<li>A logout the user does not confirm on the hosted page leaves the server's session and its tokens alive, so opening the admin again signs in without a prompt. A confirmed logout ends the server's session and revokes every authorization issued in it, with its refresh and access tokens (#3198), so a revocation at <code>/connect/revoke</code> that is cut off or fails at sign-out leaves no refresh token redeemable once the logout is confirmed. A logout does not end a sign-in from before #3198, whose cookie carries no session id, or the consent of a third-party client.</li>
+</ul>
+</li>
+<li>The browser end-to-end tests of A-11 prove the flow in a browser against the reference host; the component and API tests cannot show the whole-page redirects, <code>sessionStorage</code> itself, or the Content-Security-Policy.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0007-admin-sign-in-flow.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class AdminManifestMenuItem | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class AdminManifestMenuItem | FluentCMS ">
+      
+      <meta name="description" content="A menu item of an admin half, from .">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem">
+
+
+
+  <h1 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem" class="text-break">
+    <span dir="auto">Class AdminManifestMenuItem</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Admin.html">Admin</a>.<a class="xref" href="FluentCMS.Admin.Plugins.html">Plugins</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Admin.Abstractions.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>A menu item of an admin half, from <a class="xref" href="FluentCMS.Admin.Plugins.AdminMenuItemAttribute.html">AdminMenuItemAttribute</a>.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record AdminManifestMenuItem : IEquatable&lt;AdminManifestMenuItem&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">AdminManifestMenuItem</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html">AdminManifestMenuItem</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem__ctor_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem__ctor" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.#ctor">
+    <span dir="auto">AdminManifestMenuItem()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AdminManifestMenuItem()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="fields">Fields
+</h2>
+
+
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_NeutralCulture" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.NeutralCulture">
+    <span dir="auto">NeutralCulture</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The culture of the label text every menu item has, the admin's neutral culture.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public const string NeutralCulture = &quot;en&quot;</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_AllResources_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.AllResources*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_AllResources" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.AllResources">
+    <span dir="auto">AllResources</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether the page the item links to needs the permission with no limit to resources.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool AllResources { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Icon_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Icon*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Icon" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Icon">
+    <span dir="auto">Icon</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The name of the icon, a member of the component library's <code>FlIcons</code>, if the item names one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? Icon { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_InstanceOnly_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.InstanceOnly*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_InstanceOnly" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.InstanceOnly">
+    <span dir="auto">InstanceOnly</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether the page the item links to needs the permission for the instance.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool InstanceOnly { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Label_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Label*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Label" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Label">
+    <span dir="auto">Label</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The resource key of the label.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public required string Label { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Labels_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Labels*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Labels" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Labels">
+    <span dir="auto">Labels</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The texts of the label by culture name, such as <code>en</code> and <code>fr</code>, which the sidebar shows before the half is
+loaded: the text of the interface culture, else of its parent cultures, else of <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html#FluentCMS_Admin_Plugins_AdminManifestMenuItem_NeutralCulture">NeutralCulture</a>, which
+every item has.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyDictionary&lt;string, string&gt; Labels { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Order_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Order*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Order" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Order">
+    <span dir="auto">Order</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The place among the items of the section.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int Order { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Permission_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Permission*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Permission" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Permission">
+    <span dir="auto">Permission</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The permission of the page the item links to, if it needs one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? Permission { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Route_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Route*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Route" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Route">
+    <span dir="auto">Route</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The route the item links to.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public required string Route { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Section_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Section*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Section" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Section">
+    <span dir="auto">Section</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The section of the sidebar.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AdminSection Section { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Plugins.AdminSection.html">AdminSection</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Type_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Type*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Type" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Type">
+    <span dir="auto">Type</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The full name of the page's component.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public required string Type { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Equals_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Equals_FluentCMS_Admin_Plugins_AdminManifestMenuItem_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Equals(FluentCMS.Admin.Plugins.AdminManifestMenuItem)">
+    <span dir="auto">Equals(AdminManifestMenuItem?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(AdminManifestMenuItem? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html">AdminManifestMenuItem</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Equals_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_Equals_System_Object_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_GetHashCode_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.GetHashCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_GetHashCode" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_LabelFor_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.LabelFor*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_LabelFor_System_Globalization_CultureInfo_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.LabelFor(System.Globalization.CultureInfo)">
+    <span dir="auto">LabelFor(CultureInfo)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The text of the label for a culture: of the culture, else of its parent cultures, else of <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html#FluentCMS_Admin_Plugins_AdminManifestMenuItem_NeutralCulture">NeutralCulture</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string LabelFor(CultureInfo culture)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>culture</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.globalization.cultureinfo">CultureInfo</a></dt>
+    <dd><p>The interface culture.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The text, or <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html#FluentCMS_Admin_Plugins_AdminManifestMenuItem_Label">Label</a> when the item has no text for any of them.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_ToString_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.ToString*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_ToString" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_op_Equality_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.op_Equality*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_op_Equality_FluentCMS_Admin_Plugins_AdminManifestMenuItem_FluentCMS_Admin_Plugins_AdminManifestMenuItem_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.op_Equality(FluentCMS.Admin.Plugins.AdminManifestMenuItem,FluentCMS.Admin.Plugins.AdminManifestMenuItem)">
+    <span dir="auto">operator ==(AdminManifestMenuItem?, AdminManifestMenuItem?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(AdminManifestMenuItem? left, AdminManifestMenuItem? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html">AdminManifestMenuItem</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html">AdminManifestMenuItem</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_op_Inequality_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.op_Inequality*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Plugins_AdminManifestMenuItem_op_Inequality_FluentCMS_Admin_Plugins_AdminManifestMenuItem_FluentCMS_Admin_Plugins_AdminManifestMenuItem_" data-uid="FluentCMS.Admin.Plugins.AdminManifestMenuItem.op_Inequality(FluentCMS.Admin.Plugins.AdminManifestMenuItem,FluentCMS.Admin.Plugins.AdminManifestMenuItem)">
+    <span dir="auto">operator !=(AdminManifestMenuItem?, AdminManifestMenuItem?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(AdminManifestMenuItem? left, AdminManifestMenuItem? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html">AdminManifestMenuItem</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Admin.Plugins.AdminManifestMenuItem.html">AdminManifestMenuItem</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Plugins/AdminPluginManifest.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

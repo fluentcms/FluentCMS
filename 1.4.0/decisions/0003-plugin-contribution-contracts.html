@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0003 Put the plugin contracts that need EF Core or ASP.NET Core in FluentCMS.Plugins.Abstractions | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0003 Put the plugin contracts that need EF Core or ASP.NET Core in FluentCMS.Plugins.Abstractions | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0003-plugin-contribution-contracts.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0003-put-the-plugin-contracts-that-need-ef-core-or-aspnet-core-in-fluentcmspluginsabstractions">0003 Put the plugin contracts that need EF Core or ASP.NET Core in FluentCMS.Plugins.Abstractions</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-06</p>
+<h2 id="context">Context</h2>
+<p>A plugin compiles against <code>FluentCMS.Sdk</code> and never against <code>FluentCMS.Core</code> (spec 2.4, 3.4). The SDK has no dependency on EF Core or ASP.NET Core beyond the <code>Microsoft.Extensions.*</code> abstractions (spec 4.1). <a href="https://github.com/fluentcms/FluentCMS/issues/2829">#2829</a> lets a plugin contribute endpoints, tables, permissions, settings, jobs, event handlers and error codes. Three of these need types the SDK cannot name:</p>
+<ul>
+<li>A model contributor configures an EF Core <code>ModelBuilder</code>.</li>
+<li>A migration stream is EF Core migrations, which derive from <code>Migration</code> and name their context in <code>[DbContext]</code>.</li>
+<li>Endpoint mapping returns an ASP.NET Core <code>RouteGroupBuilder</code>. ASP.NET Core ships only as the <code>Microsoft.AspNetCore.App</code> framework, so no small package gives the SDK that type.</li>
+</ul>
+<p>Options considered:</p>
+<ul>
+<li><strong>A. Reference EF Core and the ASP.NET Core framework from the SDK.</strong> This breaks 4.1, and every plugin test project pulls in both.</li>
+<li><strong>B. SDK-only shapes</strong>, such as endpoints as delegates and tables described without EF Core. This hides what a plugin needs anyway. A plugin with tables writes EF Core migrations, and a plugin with endpoints writes minimal API handlers, so both reference those stacks already. Every EF Core and routing feature would also need its own SDK wrapper.</li>
+<li><strong>C. A second contract package</strong> that holds only the contracts that need those types. It references the SDK, EF Core Relational and the ASP.NET Core framework.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>We will adopt option C:</p>
+<ul>
+<li><p><strong>Package.</strong> <code>FluentCMS.Plugins.Abstractions</code> references <code>FluentCMS.Sdk</code>, <code>Microsoft.EntityFrameworkCore.Relational</code> and the <code>Microsoft.AspNetCore.App</code> framework, and no implementation package. It is semver-guaranteed like the SDK and tracks its public API with the analyzers. A plugin references the SDK, and the Abstractions package when it has tables or endpoints. Core references the package and implements it. A plugin never references Core, which the architecture tests check.</p>
+</li>
+<li><p><strong>SDK members.</strong> <code>IPluginServiceBuilder</code> mirrors the core builders: <code>AddFieldType</code>, <code>AddPermissions</code>, <code>AddSettings</code>, <code>AddJob</code>, <code>AddEventHandler</code>, <code>AddOutboxHandler</code>, <code>AddActivity</code> and <code>AddErrorCode</code>. A plugin refuses a request with <code>PluginException(code, message)</code>. These need no EF Core or ASP.NET Core types.</p>
+</li>
+<li><p><strong>Abstractions members.</strong> The package adds extension methods on the SDK builders, in the <code>FluentCMS.Plugins</code> namespace, so a plugin writes <code>plugin.AddModel&lt;T&gt;()</code> and <code>app.MapGroup(prefix)</code> as spec 4.13 shows. Core's builders implement internal interfaces of the package, and the extension methods call them. The package also holds:</p>
+<ul>
+<li><code>IPluginModelContributor</code>, which configures a <code>ModelBuilder</code>;</li>
+<li><code>PluginDbContext&lt;TPlugin&gt;</code>, the context of a plugin's stream and of its runtime queries.</li>
+</ul>
+</li>
+<li><p><strong>Stream context.</strong> A plugin's migrations name <code>PluginDbContext&lt;TPlugin&gt;</code> in <code>[DbContext]</code>, so each plugin has its own context type with no class of its own to write. Core configures the context with:</p>
+<ul>
+<li>the provider and connection;</li>
+<li>the history table <code>cms_{plugin}__migrations</code>;</li>
+<li>the plugin's model contributors;</li>
+<li>the provider's conventions.</li>
+</ul>
+<p>The same contributors join <code>CmsDbContext</code>, excluded from its migrations.</p>
+</li>
+<li><p><strong>Providers.</strong> One migration set per plugin assembly, run on SQLite in M3. Per-provider sets in one plugin assembly are left to <a href="https://github.com/fluentcms/FluentCMS/issues/2711">#2711</a>, with the other PostgreSQL and SQL Server work.</p>
+</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The SDK stays light, and a plugin with no tables or endpoints needs only the SDK.</li>
+<li>A plugin with tables or endpoints references two contract packages instead of one. The sample plugin of the tests references the SDK and the Abstractions package, and not Core, which is what the M3 exit criterion checks.</li>
+<li>Spec 4.1 moves <code>IPluginModelContributor</code> to the new package. The package map (2.4) and the architecture tests (3.4) name it.</li>
+<li>The extension methods throw when the builder is not core's. A plugin's unit test that fakes <code>IPluginServiceBuilder</code> cannot call them, and tests those contributions through the test host instead.</li>
+<li><code>PluginDbContext&lt;TPlugin&gt;</code> is generic, so <code>dotnet ef</code> needs a design-time factory for the closed type, and it is the only context in the plugin's project. The first plugin package that ships migrations will document the steps, as <code>docs/system-migrations.md</code> does for the system stream.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0003-plugin-contribution-contracts.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

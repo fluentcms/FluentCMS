@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title> | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content=" | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0-preview.1.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+
+<p>The first public preview of the FluentCMS backend, a headless CMS for .NET. Every package is on nuget.org as <code>1.0.0-preview.1</code>, and the image of the reference host is <code>ghcr.io/fluentcms/fluentcms:1.0.0-preview.1</code>, for <code>linux/amd64</code> and <code>linux/arm64</code>. The preview is there so that the contract is used before 1.0.0 freezes it.</p>
+<h2 id="in-this-preview">In this preview</h2>
+<ul>
+<li><strong>The backend.</strong> <code>FluentCMS.Core</code>, the engine with the Delivery and Management APIs, the authorization server and its hosted pages; the contract packages <code>FluentCMS.Sdk</code> and <code>FluentCMS.Plugins.Abstractions</code>; the data providers <code>FluentCMS.Data.Sqlite</code>, <code>FluentCMS.Data.PostgreSql</code> and <code>FluentCMS.Data.SqlServer</code>; and the reference host as an image.</li>
+<li><strong>The first-party plugins.</strong> Media (with S3 and Azure Blob storage), webhooks, GraphQL, MCP, AI assist, multi-site and search.</li>
+<li><strong>The tooling.</strong> The <code>fluentcms</code> tool (<code>FluentCMS.Cli</code>), the templates <code>fluentcms</code> and <code>fluentcms-plugin</code> (<code>FluentCMS.Templates</code>), the source generator, the analyzers and the test host (<code>FluentCMS.Testing</code>).</li>
+<li><strong>Two minimal clients.</strong> <code>FluentCMS.Client</code> for C#, and <code>@fluentcms/client</code> for TypeScript, which is on npm as <code>@fluentcms/client@1.0.0-preview.1</code> under the dist-tag <code>next</code>.</li>
+</ul>
+<p>The admin, the documentation site and the starters are not part of this preview. The <a href="https://github.com/fluentcms/FluentCMS/blob/v1.0.0-preview.1/README.md">README</a> shows how to start with <code>dotnet new fluentcms</code> or with the image.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>The contract can break between previews.</strong> <code>FluentCMS.Sdk</code> and <code>FluentCMS.Plugins.Abstractions</code> follow semantic versioning from 1.0.0. Until then a preview may change or remove a public member, and its notes name each such change.</li>
+<li><strong>A preview makes no promise to upgrade a database.</strong> Each migration stream, the system's and each first-party plugin's, starts with one migration, <code>Initial</code>, for each provider (#3052), and a database made by the migrations before it is refused with <code>FCMS1307</code> (below). A later preview may need a new database.</li>
+<li><strong>Not verified against a real service.</strong> CI calls no provider. Member sign-in with Apple and AI assist on Azure OpenAI have not been run against the real service, and are verified before 1.0.0. Member sign-in was run on 15 Nov 2026 against Google, Microsoft through Entra ID, GitHub, and generic OIDC against Entra ID, and the host decided each sign-in as specified (<a href="https://github.com/fluentcms/FluentCMS/blob/v1.0.0-preview.1/docs/member-sign-in-verification.md">record</a>, #3007). No sign-in through generic OIDC completed, since both accounts of the run were refused as specified; that and what else the run left open are in #3158 to #3160. AI assist was run against a paid OpenAI-compatible endpoint, OpenRouter, and against a local Ollama, and every step of the walk-through passed on both (<a href="https://github.com/fluentcms/FluentCMS/blob/v1.0.0-preview.1/docs/ai-assist-verification.md">record</a>, #3008).</li>
+<li><strong>Search on SQL Server matches a part of the text.</strong> The search plugin uses full-text search on PostgreSQL and FTS5 on SQLite. On SQL Server it matches each word as a part of the text, without a full-text catalogue, so it reads every indexed row of the type, locale and state, and <code>otnet</code> finds &quot;dotnet&quot; there only (#3049). No provider ranks by relevance or stems the words of a language.</li>
+<li><strong>AI assist calls OpenAI-compatible endpoints only.</strong> Its providers are <code>openAi</code>, <code>azureOpenAi</code> and <code>openAiCompatible</code>. Ollama is reached through its <code>/v1</code> endpoint without a key, and any other client comes through the <code>IAiClientFactory</code> slot (#3048). Ollama's <code>/v1</code> endpoint reads the older <code>max_tokens</code> and not <code>max_completion_tokens</code>, which the plugin sends, so an answer is capped at <code>maxOutputTokens</code> there only with the site setting <code>legacyMaxTokens</code>, which is off by default (#3008). Settings that name <code>anthropic</code> or <code>ollama</code> are refused with what to use instead, and a configuration section <code>FluentCms:Ai:Anthropic</code> or <code>FluentCms:Ai:Ollama</code> stops the host.</li>
+<li><strong>Known bugs in sign-in and sessions.</strong> Four are open; none lets in a caller who has not signed in, but two let tokens already issued work for longer than they should. An admin user's password change ends the sign-in cookie, the authorization codes and the refresh tokens, but the access tokens already issued work until they expire, one hour by default; a member's password change revokes them (#3202). Another site can end a user's sign-in on the hosted pages with one link, through <code>prompt=login</code> or <code>max_age</code> at the authorize endpoint (#3203), or, for a user who signed in through an SSO provider, through that provider's remote sign-out path (#3204); each ends the cookie alone. The absolute session lifetime of a code flow counts from its authorize request and not from the sign-in it rode on, so, when <code>AbsoluteSessionLifetime</code> is set, tokens can live up to twice it after the sign-in (#3205).</li>
+<li><strong>Known bugs in operations.</strong> Three are open. On SQLite with several processes on one file, a process that waits for a lock can take it from a holder that is still working, when the holder's lease ran out inside a long write transaction and other processes keep writing; a <code>fluentcms schema apply</code> that notices it lost its lock says so (<code>FCMS3339</code> or <code>FCMS3340</code>) and is finished by a second run (#3186). On SQL Server a <code>fluentcms migrate</code> or a host start that waits for another process's migrations for longer than the command timeout, 30 seconds by default, fails with <code>Execution Timeout Expired</code>, which does not name the lock; a second run works (#3192). On Windows a host that loads its signing and key-ring certificates from PFX files leaves their private key files in the user's key folder, <code>%APPDATA%\Microsoft\Crypto\Keys</code>, when the process is killed or exits without disposing them (#3212).</li>
+</ul>
+<h2 id="changes-that-break-code-built-before-this-preview">Changes that break code built before this preview</h2>
+<p>A plugin or a host built on the repository before this preview needs these changes:</p>
+<ul>
+<li>Six interface members of <code>FluentCMS.Sdk</code> changed so that no caller compiles a default in (#3051). <code>IActivityQuery.QueryAsync(filter, page)</code>, <code>IContentSurface.ReadableFieldsAsync(type, locale)</code>, <code>IMediaResolver.ResolveAsync(ids, locale)</code> and <code>IMediaService.DeleteAsync(id, force)</code> take as required the parameters they had as optional, other than the cancellation token. <code>ITypeBuilder.PublishPolicy(PublishPolicyOptions)</code> takes one options record in place of its three parameters, and <code>PublishPolicyAttribute.DefaultMaxVersions</code> and <code>DefaultTrashRetentionDays</code> are static properties, no longer constants. <code>ITransferImport.Report(section, id, outcome, code, message)</code> takes all five, and <code>Report(section, id, outcome)</code> stays as a default member.</li>
+<li>A plugin's field type whose name is not an ASCII letter followed by ASCII letters, digits, <code>.</code>, <code>-</code> or <code>_</code> stops the host at start with <code>FCMS1528</code> (#3051).</li>
+<li><code>scheduledPublishAt</code>, <code>scheduledUnpublishAt</code>, <code>deletedAt</code> and <code>deletedBy</code> are reserved field names, so a content type with a field of one of these names, which loaded before, is refused with <code>FCMS1206</code>, and the analyzers report it with <code>FCMS0020</code> (#3094).</li>
+<li><code>Principal.IsInGroup</code> throws <code>InvalidOperationException</code> outside a row rule, where it answered false (#3004).</li>
+<li><code>ISettings&lt;T&gt;.ResolveAsync(SiteId, CancellationToken)</code> is a new member with no default implementation, so a class that implements <code>ISettings&lt;T&gt;</code> must add it (#3005).</li>
+<li><code>IPermissionChecker.CanManageAsync</code> (#3112) and <code>IPermissionChecker.HoldsGrantInAsync</code> (#3070) are new members with no default implementation, so a host that replaced the permission checker, or a fake of it in tests, must add them.</li>
+<li><code>IMcpClients.RegisterAsync</code> and <code>IMcpClients.ChangeRoleAsync</code> are new members with no default implementation, so a host that replaced <code>IMcpClients</code>, or a fake of it in tests, must add them. <code>McpClientChangeOutcome</code> has three new values, <code>NotApproved</code>, <code>InvalidRegistration</code> and <code>ChangedMeanwhile</code>, so a <code>switch</code> over it that has no default branch must name them (#3102).</li>
+<li><code>VersionInfo</code> has <code>AuthorKind</code> and <code>AuthorName</code> after <code>AuthorId</code>, which changes its constructor and its <code>Deconstruct</code> (#3097).</li>
+<li><code>AiProvider.Anthropic</code> and <code>AiProvider.Ollama</code> are gone from <code>FluentCMS.Plugins.AiAssist</code>, so host code that names them no longer compiles; use <code>AiProvider.OpenAiCompatible</code> (#3048).</li>
+<li><code>IDataProvider.ContainsIgnoringCase</code> is a new member of the <code>IDataProvider</code> of <code>FluentCMS.Core</code>, with no default, so a data provider built outside the repository must add it (#3012). <code>IDataProvider</code> is not part of the two contract packages.</li>
+<li>The system stream and the streams of the media, webhooks, MCP, multi-site, AI assist and search plugins start again from one migration, <code>Initial</code>, on SQLite, PostgreSQL and SQL Server, and the migrations before it are gone (#3052). A database made by them is refused with <code>FCMS1307</code> before anything is applied: at start, whatever <code>FluentCms:Database:MigrateOnStartup</code> says, and by <code>fluentcms migrate</code>, and <code>fluentcms doctor</code> names it among the reasons the host would not start. Recreate the database (on SQLite, delete its file) and apply the migrations again. A host's own content migrations are not checked.</li>
+<li>A change of the model made after that squash went into <code>Initial</code> too, since a preview upgrades no database: the table <code>cms_default_grant</code> (#3103), the columns <code>author_kind</code> and <code>author_name</code> of <code>cms_version</code> (#3097), the table <code>cms_user_preference</code> (#3096) and the column <code>owns_file</code> of <code>cms_media_asset</code> (#3133). A database made by a build of <code>Initial</code> from before one of them lacks that table or column and is refused with <code>FCMS1308</code>, at start and by <code>fluentcms migrate</code>, with nothing applied; recreate it as above.</li>
+<li>A plugin named <code>system</code> or <code>content</code> is refused with <code>FCMS1502</code>, since those are the names of core's own streams (#3072).</li>
+<li>An export that includes a global type needs <code>transfer.manage</code> for the instance, as an import of one does. A caller with the grant in one site gets 403, and exports the site's own types with <code>&quot;globalTypes&quot;: false</code>, <code>types</code> or <code>--types</code> (#3069).</li>
+<li><code>fluentcms restore</code> refuses a backup of another schema or of other migrations unless <code>--allow-schema-mismatch</code> is given (<code>FCMS3249</code>), and checks the archived database before it replaces the current one (#3068).</li>
+<li><code>fluentcms generate</code> refuses generated files whose names differ only in case (<code>FCMS3380</code>), and neither removes nor overwrites a C# file of another namespace in the output folder (<code>FCMS3381</code>). It takes the class name of a type ignoring case, so the second of two types whose names differ in case alone is refused with <code>FCMS3376</code> (#3070).</li>
+<li>An import refuses, before it writes anything, a package whose manifest names no site or no locales or that holds two files of one name (<code>FCMS3200</code>), and one with a content file of a type the instance does not have (<code>FCMS3202</code>). A line without an id or a locale code, or with a version number outside 1 to 1,000,000,000, is an item error (<code>FCMS3212</code>), and so is a line with a locale the site does not allow when <code>missingLocales</code> is <code>refuse</code> (<code>FCMS3203</code>) (#3069).</li>
+<li>For a host without content migrations, whose types come from a schema file or a sample, <code>fluentcms migrate</code> and a start no longer record the schema history; <code>fluentcms schema apply</code> records it, and schema sync does when the change loses nothing, so <code>schema apply</code> still refuses a removed type or a renamed field whose values would be lost unless <code>--allow-destructive</code> is given (#3072).</li>
+</ul>
+<p>These members were added and break nothing:</p>
+<ul>
+<li><code>OperationContext.IsDelivery</code>, true for an operation of the Delivery API, and <code>ResolvedReference.CacheTags</code>, the cache tags of what a reference resolver resolved, empty by default, which core adds to the Delivery answer (#3109).</li>
+<li><code>Permission.DefaultRoles</code> and <code>BuiltInRole</code>, with which a plugin names the built-in roles that get a permission by default (#3103).</li>
+<li><code>ContentTypeAccess.Conditional</code>, the operations that a row rule or the locales of a grant may still refuse for a single entry, empty by default (#3096).</li>
+<li><code>PluginAppBuilderExtensions.Takes&lt;T&gt;</code> in <code>FluentCMS.Plugins.Abstractions</code>, with which a plugin's route declares in the OpenAPI document the body it reads by itself (#3104).</li>
+<li><code>McpClientRegistration</code>, <code>McpClientChange.Error</code> and <code>McpClientRoleChangedEvent</code> of the MCP plugin, for the registration and the change of role of a client (#3102).</li>
+<li><code>DisplayName</code> and <code>TitleField</code> on <code>CollectionAttribute</code> and <code>SingletonAttribute</code>, where <code>TitleField</code> takes the property name (<code>nameof(Headline)</code>), <code>ITypeBuilder.DisplayName(string)</code> and <code>ITypeBuilder.TitleField(string)</code> on the builder that core implements, and <code>displayName</code> and <code>titleField</code> in <code>schema.json</code>. They give a collection or a singleton a name for people and the field that labels its entries, which <code>SchemaType.DisplayName</code>, <code>SchemaType.TitleField</code>, <code>SchemaTypeDescription.DisplayName</code> and <code>SchemaTypeDescription.TitleField</code> carry, null when not set, and <code>GET /schema</code> shows. A title field that is not a single visible text field of its type is refused with <code>FCMS1220</code>. <code>generate csharp</code> sets the new <code>FluentCMS.Client.ContentTypeAttribute.DisplayName</code> and <code>TitleField</code>, and <code>generate typescript</code> writes <code>contentTypeLabels</code> (#3150).</li>
+</ul>
+<h2 id="the-management-api-for-an-admin">The Management API for an admin</h2>
+<p>The audit of the Management API against the rows of the admin (#3050) named what an admin could not learn or do, and this preview adds it:</p>
+<ul>
+<li><strong>The caller's access.</strong> <code>GET /me/access</code> gives, for the site of the request, the permissions the caller holds there and for the instance, and for each content type it may read what it may do and which fields it may set and change. <code>GET /me/sites</code> gives the locales of each site, and <code>GET</code> and <code>PUT /me/preferences</code> keep a user's culture, time zone and formats (#3096).</li>
+<li><strong>Version authors.</strong> Each item of <code>GET /content/{type}/{id}/versions</code> names its author's kind and the name it had at the time, as <code>authorKind</code> and <code>authorName</code> (#3097).</li>
+<li><strong>Settings.</strong> <code>GET /settings</code> lists the settings areas the caller may manage, with the plugin that registers each. <code>DELETE /settings/{area}</code> and <code>DELETE /settings/{area}/defaults</code> reset an area, taking <code>If-Match</code> as a write does, so a site inherits the instance defaults, secrets included, again (#3098).</li>
+<li><strong>Preview URLs.</strong> Each content type can have a preview URL template in the new <code>preview</code> settings area, per site with instance defaults. The answer of a preview token carries <code>url</code>, the draft page with the token, and <code>publishedUrl</code>, the published page of the same locale, or null where there is no template or that locale was never published. A template that is not valid is refused with <code>FCMS3031</code> or <code>FCMS3032</code> (#3099).</li>
+<li><strong>Media URLs.</strong> <code>GET /media</code> and <code>GET /media/{id}</code> carry signed <code>urls</code> for each asset: the original and, for an image, a thumbnail fitted inside 320 by 320 pixels, as WebP where the image processor encodes it, in a site without presets too. A replace gives an asset new URLs, and a private asset gets short-lived ones (#3100).</li>
+<li><strong>AI fields.</strong> A caller with <code>ai.use</code> reads <code>GET /ai/fields</code> to see whether AI assist is on for the site and which fields it may run AI actions on, without reading the AI settings (#3101).</li>
+<li><strong>MCP clients.</strong> An administrator registers an MCP client for an agent that does not register itself (<code>POST /mcp/clients</code>) and changes the role of an approved client (<code>PUT /mcp/clients/{id}/role</code>). A change of role ends the client's tokens and its users' consents, so users consent again and the next token carries the new role (#3102).</li>
+<li><strong>Default grants of plugins.</strong> The built-in Editor and Author roles get <code>media.read</code> and <code>media.upload</code> of the media plugin, Editor <code>media.update</code> too, and both <code>ai.use</code> of AI assist, the first time those plugins start on an instance. Each default is given once, so a grant that an operator removes stays removed (#3103).</li>
+<li><strong>OpenAPI.</strong> The document describes the request and response bodies of every Delivery and Management route of the first-party plugins, and the <code>If-Match</code> header that a settings write or reset requires (#3104).</li>
+</ul>
+<h2 id="media-references-on-delivery">Media references on Delivery</h2>
+<p>A media field read with <code>populate</code>, and an image of rich text read with <code>richText=html</code>, resolve on the Delivery API to an asset of the site's library that is public and not deleted, with the URLs of the media route, whoever reads (#3109). A private asset never resolves there, for a managing key either. On <code>/graphql</code> and <code>/mcp</code>, a caller that may not manage, such as the Public role, a Delivery key or a preview token, gets the same, and a managing caller resolves by its folder grants as before (#3112). Where the media plugin is disabled for the site, no reference resolves, on the Management API too. A Delivery answer that shows an asset carries its cache tags, so it is evicted when the asset changes, turns private or is deleted.</p>
+<h2 id="bugs-fixed">Bugs fixed</h2>
+<ul>
+<li>A setting that is not text, such as <code>maxOutputTokens</code> of AI assist, is no longer taken for a secret by its name (#3079).</li>
+<li>A logout revokes the authorizations issued in the browser's sign-in, with their refresh and access tokens, where it ended the sign-in cookie alone. The confirmed logout, one with an <code>id_token_hint</code> of that session and the member logout page revoke them, and so does another user's sign-in in the same browser. The sign-outs another site can cause with one GET, <code>prompt=login</code>, <code>max_age</code>, <code>AbsoluteSessionLifetime</code> and a second factor the role now requires at the authorize endpoint, and a provider's remote sign-out, end the cookie alone (#3203, #3204, #3205). An identity token carries the session as <code>sid</code>, and a logout whose hint lacks the session's <code>sid</code>, such as a third-party client's token or one from a sign-in before this preview, is asked to confirm, and a logout without the cookie returns to the client without asking only for an identity token of this server issued to that client. The user's other sessions and a third-party client's consent stay; a client without a consent step that must outlive a browser logout, such as a CLI or a native app, is registered with <code>RequireConsent</code> (#3198).</li>
+<li>Restoring, reading and diffing a version written before a field was renamed with <code>[FormerNames]</code> keep the field's value, and a former name that another field of the type holds is refused (#3085).</li>
+<li>A media reference read on the Delivery API resolves to its public asset, where it answered null (#3109).</li>
+<li>A media reference read on <code>/graphql</code> by a caller that may not manage resolves to its public asset, where it answered null (#3112).</li>
+<li>A host starts on an existing SQLite file in rollback-journal mode, such as one copied from elsewhere or made by another tool, and switches it to WAL mode, where it failed to start (#3116).</li>
+<li>An AI assist call that runs past <code>requestTimeout</code> is answered as a timeout (<code>FCMS1688</code>, 504), where it could be answered as a failure of the provider (<code>FCMS1689</code>, 502) (#3008).</li>
+<li>The cache tag header of a Delivery answer is held to 2 KB. A read whose tags would pass it carries the <code>type:</code> tags of the entries it shows in their place, and a read whose tags pass it even so carries only <code>site:{id}</code> and is sent as <code>private</code>, so no CDN keeps a copy it could not purge (#3113).</li>
+<li>An import that replaces the file of an asset removes the old original and its variants when the instance wrote them, where it left them in storage for good. A storage key that a line of a package named is never deleted, by an import or by a replace (#3133).</li>
+<li><code>fluentcms schema apply</code> leaves the tables of a plugin that the host does not register, and lists them, where it dropped them (#3072).</li>
+<li>The source generator emits the builders of a project with a <code>[Blocks(null)]</code> field, or with two builders whose names differ in case alone, where it emitted none (<code>CS8785</code>). A host refuses <code>[Blocks(null)]</code> with <code>FCMS1211</code> and <code>[Select(null)]</code> with <code>FCMS1216</code>, and the analyzers report them, where the host failed to start with an exception (#3071).</li>
+<li><code>fluentcms mcp</code> reads each message as soon as it arrives, recovers from a session that expired and answers every request once (#3068).</li>
+<li>In Production, the startup report lists <code>member-mail-limit-per-instance</code> while an email sender is set up and <code>IDistributedCache</code> is the in-memory default: the limit of one member mail of each kind a minute to an address then holds per instance, so register a shared cache where several instances run (#3073).</li>
+</ul>
+<h2 id="security-fixes">Security fixes</h2>
+<p>The review of the code of M4 and M6 (#3047) found three High and three Medium findings, each fixed in this preview:</p>
+<ul>
+<li>An import needs the instance grant for a global type, whatever its package declares (#3062).</li>
+<li>The media files of an import are held to the rules of an upload (#3063).</li>
+<li><code>generate csharp</code> and <code>generate typescript</code> keep the field type of a schema snapshot out of the code they write (#3064).</li>
+<li>An import package is bounded in the memory and the storage it can take (#3065).</li>
+<li>A GraphQL mutation whose selection populates too deep is refused before it writes (#3066).</li>
+<li>The <code>fluentcms</code> tool checks that an instance answered with a package, a snapshot or a document before it writes the answer (#3067).</li>
+</ul>
+<p>The lower findings of the same review were fixed too:</p>
+<ul>
+<li><strong>Transfer.</strong> An import takes the site's lock only once its body is in, stops when it loses the lock, refuses a crafted package or line before it writes, and answers a body over <code>MaxPackageSize</code> with <code>FCMS3204</code> whether or not it declares its length. Media files written by an import take a key of their own (#3069).</li>
+<li><strong>MCP and GraphQL.</strong> A site's guidelines, type instructions, <code>initialize</code> instructions and stored prompts reach only callers that may manage and hold a grant in that site, so a Delivery or Preview key gets none. <code>media_upload</code> by URL takes port 443 only, and a failed fetch does not name the upstream status. On <code>/graphql</code>, a chunked body over <code>MaxRequestSize</code> is 413 with <code>FCMS3111</code> (#3070).</li>
+<li><strong>The <code>fluentcms</code> tool.</strong> Every <code>--url</code> command warns with <code>FCMS3363</code> when it sends the key over plain http to another machine, refuses a key with a space or a control character (<code>FCMS3316</code>) and a <code>--site</code> of <code>export</code> or <code>import</code> with one, never repeats the <code>--token</code> value in a usage error and reads no <code>@file</code> response file. <code>backup</code> writes the archive for its owner only on Linux and macOS, and text from an instance is printed with its control characters escaped (#3068).</li>
+<li><strong>Templates.</strong> The <code>.dockerignore</code> of the <code>fluentcms</code> template leaves <code>.env</code>, <code>*.pfx</code>, <code>*.p12</code>, <code>*.key</code>, <code>*.local.json</code> and <code>secrets.json</code> out of the build context (#3074).</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0-preview.1.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

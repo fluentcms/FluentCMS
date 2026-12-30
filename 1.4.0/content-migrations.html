@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Content migrations | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Content migrations | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/content-migrations.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="content-migrations">Content migrations</h1>
+
+<p>Three streams of migrations share one database, each with its own history table. The migration runner applies them in this order:</p>
+<table>
+<thead>
+<tr>
+<th>Stream</th>
+<th>Owner</th>
+<th>History table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>System tables</td>
+<td>the data provider package; see <a href="system-migrations.html">system migrations</a></td>
+<td><code>cms__migrations</code></td>
+</tr>
+<tr>
+<td>Plugin tables</td>
+<td>each plugin, once the plugin host exists</td>
+<td><code>cms_{plugin}__migrations</code></td>
+</tr>
+<tr>
+<td>Content tables</td>
+<td>the host project</td>
+<td><code>cms_content__migrations</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="adding-a-content-migration">Adding a content migration</h2>
+<p><code>fluentcms migrations add</code> reads the schema and the provider from a factory in the host project. It never opens the database named there.</p>
+<pre><code class="lang-csharp">public sealed class CmsContextFactory : IDesignTimeDbContextFactory&lt;CmsDbContext&gt;
+{
+    public CmsDbContext CreateDbContext(string[] args) =&gt;
+        ContentMigrations.CreateContext(new SqliteDataProvider(&quot;Data Source=:memory:&quot;), MySchema.Build(), typeof(CmsContextFactory).Assembly);
+}
+</code></pre>
+<p>Then, in the host project:</p>
+<pre><code class="lang-bash">fluentcms migrations add AddSubtitle
+</code></pre>
+<p>This builds the project and writes the migration to <code>Migrations/Content</code>. <code>migrations add</code> and <code>migrations remove</code> run in the tool's own process, because they need EF Core's design-time package, which a host does not get: the tool loads the host beside its own FluentCMS.Core and EF Core, so a host built against another version stops with both versions named, such as <code>MyHost could not be used by this fluentcms, which has FluentCMS.Core 1.2.0; the host has 1.3.0, so use fluentcms 1.3.0</code>. The other commands run inside the host and have no such limit. The runner looks for content migrations in the entry assembly; call <code>cms.UseContentMigrations(assembly)</code> inside <code>AddFluentCms</code> if they live elsewhere.</p>
+<p>Before it writes, <code>migrations add</code> prints what the migration changes in the schema, in the words of <code>fluentcms schema diff</code> below, from the schema the newest migration was generated from, which every content model snapshot carries, to the host's. It refuses with <code>FCMS3327</code>, and writes nothing, when the change loses data: a type or a field removed, a field whose type, <code>multiple</code> or <code>localizable</code> changed, a type whose kind, <code>localized</code> or scope changed, or a renamed field whose values are kept in JSON (below). A field removed beside a field added of the same kind is reported as a possible rename with the attribute to add:</p>
+<pre><code class="lang-text">field 'article.summary' added
+field 'article.subtitle' removed [destructive]
+possible rename: field 'article.subtitle' to 'summary'; add [FormerNames(&quot;subtitle&quot;)] to 'summary' to make it one
+FCMS3327: the migration loses data: field 'article.subtitle' removed; nothing was written. Pass --allow-destructive to generate it.
+</code></pre>
+<p>Without the attribute the migration drops <code>subtitle</code> and adds <code>summary</code>, so <code>--allow-destructive</code> generates exactly that; a column is never taken for another by its type alone. With <code>[FormerNames(&quot;subtitle&quot;)]</code> on <code>Summary</code> the change is reported as <code>field 'article.subtitle' renamed to 'summary'</code>, and the migration is generated without <code>--allow-destructive</code>: it renames the column <code>subtitle</code> to <code>summary</code>, which keeps its values, and what is named after it.</p>
+<ul>
+<li>The indexes of the column take the new name (<code>ix_cms_article_summary</code>, <code>ux_cms_article_summary</code>). An index whose filter names the column, which a <code>[Unique]</code> index on a nullable column has, is dropped and made again, since it holds no data. A JSON column's check constraint is dropped and added under the new name.</li>
+<li>A localizable field's column is renamed in the <code>_i18n</code> table.</li>
+<li>A single component's columns follow both its field and the fields inside it: <code>meta</code> renamed to <code>seo</code> and the component's <code>metaTitle</code> to <code>pageTitle</code> turn <code>meta_meta_title</code> into <code>seo_page_title</code>.</li>
+<li><code>cms_reference</code> keeps the references of a relation or media field under its path, and those that a rich text, blocks or repeated component field holds under that field's path. The migration moves them to the new path for the type, as <code>UPDATE cms_reference SET field = 'author' WHERE source_type = 'article' AND field = 'writer'</code>, and its <code>Down</code> moves them back.</li>
+</ul>
+<p>A field of a block, or of a component that is repeated or sits in a block, keeps its values under its name in the JSON of the field that holds it, which a migration does not rewrite. Such a rename is refused, with the field named:</p>
+<pre><code class="lang-text">FCMS3327: the migration loses data: field 'block hero.heading' renamed to 'title', whose values are kept in JSON under 'heading', which the migration does not rename; nothing was written. Pass --allow-destructive to generate it.
+</code></pre>
+<p>The versions in <code>cms_version</code> keep the values of a renamed field under its former name, and reading, diffing or restoring a version finds them there: a field missing under its name is read under each of its former names in order, at the top level and in a single component. A field kept in JSON keeps its former name in a version as in the entry. A role whose grant allows a list of fields still names the former one, so the renamed field drops out of that list until the role is changed.</p>
+<p>A former name must not be the name of another field of the type, component or block: the migration would leave the values under that field, while a version read would move them to the renamed one. Nor may two fields list the same former name, since a version would give its values to the first of them declared. Schema validation refuses each, and a swap of two names, with <code>FCMS1219</code>:</p>
+<pre><code class="lang-text">FCMS1219: former name 'subtitle' of article.summary is the name of field article.subtitle; a former name must not be the name of another field of collection 'article'
+FCMS1219: former name 'subtitle' of article.teaser is also a former name of article.summary; a former name must belong to one field of collection 'article'
+</code></pre>
+<p>A model snapshot generated before the snapshot carried the schema cannot be compared, so the next migration is refused with <code>FCMS3328</code> until <code>--allow-destructive</code> is given once.</p>
+<p><code>fluentcms migrations remove</code> deletes the newest content migration and writes the snapshot back as the migration before it left it. It first asks the host, with <code>fluentcms migrations list</code>, whether its database has the migration, and refuses with <code>FCMS3314</code> when it has: add a migration that undoes it instead. <code>--force</code> removes the files without asking, and leaves the database as it is.</p>
+<p>The migrations are for the provider the factory names, and they carry its column types. Startup and <code>MigrationRunner.MigrateAsync</code> refuse a content or plugin set scaffolded for another provider with <code>FCMS1306</code>, before anything is applied:</p>
+<pre><code class="lang-text">FCMS1306: stream content was scaffolded for SQLite; this host runs PostgreSQL, and a migration set applies only to the provider it was scaffolded for
+</code></pre>
+<p>Moving an existing database to another provider is not supported. For another provider, scaffold a new content set with a factory for that provider and start from a new database. Schema sync skips the content stream, so a host can sync on SQLite in Development while its content migrations are for its server provider.</p>
+<h2 id="settings">Settings</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Values</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FluentCms:Database:MigrateOnStartup</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td><code>true</code> on SQLite, <code>false</code> otherwise</td>
+</tr>
+<tr>
+<td><code>FluentCms:Database:SchemaSync</code></td>
+<td><code>Auto</code>, <code>Off</code></td>
+<td><code>Auto</code> in Development on SQLite, <code>Off</code> otherwise</td>
+</tr>
+</tbody>
+</table>
+<p><code>Auto</code> anywhere other than Development on SQLite logs a warning and acts as <code>Off</code>, unless the host calls <code>cms.AllowSchemaSyncOutsideDevelopment()</code> inside <code>AddFluentCms</code>: then the default is <code>Auto</code> on SQLite in every environment, and <code>Off</code> still turns it off. It is for a host whose types have no compiled migrations, such as the <a href="docker.html">Docker image</a> with a schema file; it cannot be set from configuration, a provider other than SQLite refuses it with <code>FCMS3154</code>, and the startup report lists it as <code>schema-sync-outside-development</code>. An invalid value stops startup with <code>FCMS1304</code>.</p>
+<p>With <code>MigrateOnStartup</code> set to <code>false</code>, startup changes nothing in the database, including schema sync. Apply what is pending with <code>fluentcms migrate</code>, below, or start one instance with <code>MigrateOnStartup</code> set to <code>true</code>.</p>
+<h2 id="applying-migrations">Applying migrations</h2>
+<p>The commands below run inside the host, so they use its configuration, its provider and its plugins. In the project directory, the tool builds the project and starts it with <code>fluentcms &lt;command&gt;</code>; <code>--project</code> names another directory, <code>--no-build</code> runs the last build, <code>--assembly</code> names a built host and <code>--environment</code> the environment it runs in. The host must call the command entry point in <code>Program.cs</code> after <code>MapFluentCmsOpenApi</code>, so that <code>openapi document</code>, which <code>fluentcms generate openapi</code> runs in a project, sees the API, and before <code>MapFluentCmsAdmin</code>, which checks the admin's files that a build run outside Development does not have, and <code>Run()</code>:</p>
+<pre><code class="lang-csharp">var app = builder.Build();
+app.UseFluentCms();
+app.MapFluentCms();
+app.MapFluentCmsOpenApi();
+if (await app.RunFluentCmsCommandAsync(args) is { } exitCode)
+{
+    return exitCode;
+}
+
+app.MapFluentCmsAdmin(); // with the admin, from FluentCMS.Admin.Hosting
+await app.RunAsync();
+return 0;
+</code></pre>
+<p>A command runs before any hosted service starts, so nothing migrates on start, listens, runs jobs or seeds, and the process ends with the command's exit code: 0, 1 for a failure, 2 for bad usage. A host started with <code>fluentcms</code> arguments that does not call the entry point stops before it changes anything, with <code>FCMS3301</code> and the line to add. A built host runs the same commands without the tool, as <code>dotnet MyHost.dll fluentcms migrate</code>, which is how the <a href="docker.html#migrate-before-the-host-starts">Docker image</a> runs them in an init container.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluentcms migrate</code></td>
+<td>Applies the pending migrations of every stream in the order system, plugins, content, lists them under their stream, and records the schema in the schema history when the host has content migrations; for one without, <code>fluentcms schema apply</code> records it. Instances that migrate one database at once apply each migration once; on SQL Server, a run that waits while another turns <code>READ_COMMITTED_SNAPSHOT</code> on is disconnected and succeeds when run again (<a href="decisions/0005-sql-server-read-committed-snapshot.html">ADR 0005</a>).</td>
+</tr>
+<tr>
+<td><code>fluentcms migrate --check</code></td>
+<td>Lists the pending migrations of every stream and exits with 1 when any is pending (<code>FCMS3303</code>), and with 0 when none is.</td>
+</tr>
+<tr>
+<td><code>fluentcms migrations list [--json]</code></td>
+<td>Every stream with its applied and pending migrations.</td>
+</tr>
+<tr>
+<td><code>fluentcms migrations script [--stream &lt;name&gt;] [--from &lt;id&gt;] [--to &lt;id&gt;] [--idempotent] [--output &lt;file&gt;]</code></td>
+<td>The SQL of the host's provider, for a database that only an administrator may change. Without <code>--stream</code>, every stream in order; <code>--from</code> and <code>--to</code> need <code>--stream</code>, and <code>0</code> is before the first migration. <code>--idempotent</code> checks each migration against the history, on PostgreSQL and SQL Server only (<code>FCMS3306</code> on SQLite). It opens no database, and records no schema history, which the next <code>fluentcms migrate</code> or a start with <code>MigrateOnStartup</code> does for a host with content migrations.</td>
+</tr>
+<tr>
+<td><code>fluentcms schema snapshot [--output &lt;file&gt;]</code></td>
+<td>The canonical snapshot of the host's schema, whose SHA-256 is the schema hash.</td>
+</tr>
+<tr>
+<td><code>fluentcms schema validate [--schema &lt;file&gt;]</code></td>
+<td>Builds the host's schema, or a schema file, and prints every <code>FCMS12xx</code> error; exits with 1 when there is one (<code>FCMS3320</code>). A schema file is checked by the tool without a host, with core's field types, unless <code>--project</code> or <code>--assembly</code> is given.</td>
+</tr>
+<tr>
+<td><code>fluentcms schema diff --applied \| --schema &lt;file&gt; [--json]</code></td>
+<td>What differs from the schema in the newest row of the schema history, or from a schema file, to the host's schema, and from the history to a file with both. Destructive changes are marked and possible renames suggested; exits with 1 when anything differs (<code>FCMS3322</code>), so CI can gate a deploy.</td>
+</tr>
+<tr>
+<td><code>fluentcms schema apply [--script [--output &lt;file&gt;]] [--dry-run] [--allow-destructive]</code></td>
+<td>For a host whose types are data and so have no content migrations, such as the <a href="docker.html#apply-a-schema-file">Docker image</a> with a schema file: compares the schema with the content tables, applies the difference in one transaction (on SQLite, committed in parts around a table rebuild) and records the schema in the schema history, on every provider. A renamed field with <code>formerNames</code> keeps its values and its references, as in a content migration, and a rename whose values are kept in JSON counts as lost; a change that loses data is refused (<code>FCMS3337</code>) unless <code>--allow-destructive</code> is given. The tables of a plugin the host does not add, whose history table the database has, are left alone and listed, and so is a content text column whose collation is not the model's (<code>C</code> on PostgreSQL, <code>Latin1_General_100_BIN2</code> on SQL Server), such as one of a table made before <code>1.0.0-preview.2</code> on PostgreSQL: its sort follows the collation it has until it is altered by hand. An index of expressions made by hand on a content table is left alone too, but on SQLite a run that rebuilds the table, which <code>--script</code> shows as <code>CREATE TABLE &quot;ef_temp_...&quot;</code>, makes it again from the model, so the index is lost: make it again after the run. <code>--dry-run</code> prints the operations, and <code>--script</code> writes their SQL, applying nothing. It refuses a host with content migrations (<code>FCMS3335</code>) and runs after <code>fluentcms migrate</code> (<code>FCMS3336</code>).</td>
+</tr>
+<tr>
+<td><code>fluentcms doctor [--json]</code></td>
+<td>The startup report without starting the host: providers, plugins, assemblies, pending migrations, schema drift and insecure defaults. Exits with 1 when the host would not start (<code>FCMS3325</code>) or a migration is pending (<code>FCMS3303</code>).</td>
+</tr>
+</tbody>
+</table>
+<p><code>schema snapshot</code>, <code>schema diff</code> and <code>doctor</code> also take <code>--url &lt;url&gt;</code> with a management API key in <code>--token</code> or <code>FLUENTCMS_TOKEN</code>: the snapshot and the diagnostics of a running instance, and the diff from that instance to the host's schema, or to a schema file with <code>--schema</code>. The key needs <code>schema.read</code> for the schema and <code>system.read</code> for <code>doctor</code>.</p>
+<p>The tool sends the host's console logs to standard error, so that standard output holds only what the command writes. Neither <code>migrate</code> nor the other commands need <code>MigrateOnStartup</code>.</p>
+<h3 id="the-migrations-lock-on-sqlite">The migrations lock on SQLite</h3>
+<p>EF Core holds a lock while it applies migrations, and on SQLite that lock is a row in the table <code>__EFMigrationsLock</code>, which EF deletes when it is done. A process killed while it applies migrations leaves the row behind (<a href="https://github.com/fluentcms/FluentCMS/issues/3177">#3177</a>). A start with <code>MigrateOnStartup</code> and <code>fluentcms migrate</code> take the lock only for a stream that has a pending migration, so a start with nothing pending is not held up by the row. One that has something to apply waits for the row to go. After 30 seconds it logs a warning once (event id 9305) that names the stream and the time the row was written, and then looks every 5 seconds. After 15 minutes it fails with a <code>TimeoutException</code> that says the same, and nothing of that stream is applied. A start stops there, and <code>fluentcms migrate</code> exits with 1 and <code>FCMS3302</code>:</p>
+<pre><code class="lang-text">FCMS3302: 'fluentcms migrate' failed: TimeoutException: EF Core's migrations lock, the row of __EFMigrationsLock written at 2026-11-15 10:00:00+00:00, was not released within 15 minutes, so the system stream was not migrated; ...
+</code></pre>
+<p>A healthy holder is another host's start or a <code>fluentcms migrate</code> applying migrations to the same database, and the row goes when it is done. The time in the row is when the lock was taken, and nothing renews it, so an old time does not show that the holder stopped. The row is never cleared on its own, because a migration that rebuilds large tables can take long. Check that no other host and no <code>fluentcms migrate</code> runs on the database file, then delete the row and start again (<a href="docker.html#a-migrations-lock-left-behind">in a container</a>):</p>
+<pre><code class="lang-sql">DELETE FROM &quot;__EFMigrationsLock&quot;;
+</code></pre>
+<p>A migration that only adds tables, columns or indexes runs in one transaction, so a process killed inside it left nothing of it behind. A migration that rebuilds a table on SQLite, such as one that drops or changes a column, commits around the rebuild, and EF writes the migration's history row last. A process killed inside such a migration can leave it partly applied. Then the next run fails on a table or column that already exists, such as <code>duplicate column name</code>, or leaves a table named <code>ef_temp_...</code>. Restore the backup taken before the upgrade (<a href="backups.html">backups</a>) and run again.</p>
+<p>One gap remains. Two processes that both read that no row is there before either takes the lock leave the second one waiting inside EF. That wait logs no warning and has no bound, and if the first is killed, the second waits as it did before this check.</p>
+<p>Schema sync at a start, with <code>SchemaSync</code> set to <code>Auto</code>, runs after the streams are applied and changes the content tables under the <code>fluentcms:schema-sync</code> lock of <a href="#schema-sync">schema sync</a>, not under this one, so a start beside it waits for that lock only when it has changes of its own to apply.</p>
+<h3 id="the-migrations-lock-on-sql-server-and-postgresql">The migrations lock on SQL Server and PostgreSQL</h3>
+<p>On SQL Server and PostgreSQL the lock ends with the database session that holds it, so a process that stops releases it and nothing is left behind. A start with <code>MigrateOnStartup</code> or a <code>fluentcms migrate</code> takes the lock before it checks the database against the <a href="system-migrations.html">baselines</a> and reads what is pending, since those reads would otherwise wait behind what a running migration locks (<a href="https://github.com/fluentcms/FluentCMS/issues/3528">#3528</a>). It so waits while another process applies migrations, such as a second init container or a host started beside a <code>fluentcms migrate</code>, also when it then finds nothing to apply. No command timeout ends the wait, apart from the cases listed below (<a href="https://github.com/fluentcms/FluentCMS/issues/3192">#3192</a>), and it has the bounds of a wait on SQLite. After 30 seconds it logs a warning once (event id 9305) that names the lock and the stream it waits to apply, which is <code>system</code> for the wait before the checks. After 15 minutes it fails with a <code>TimeoutException</code> that names the lock and says that another process is applying migrations. On PostgreSQL a run waits once, before its checks. On SQL Server it can wait before its checks and again before each stream, and each of those waits logs its own warning and has its own 15 minutes, so a run that finds the lock taken again and again can wait longer than 15 minutes in all (<a href="https://github.com/fluentcms/FluentCMS/issues/3553">#3553</a>). Where it waited before the checks, the error says that the run migrated no stream. Where it waited between two streams, which only SQL Server does, it names the stream that was not migrated, and those before it stay applied. A start stops there, and <code>fluentcms migrate</code> exits with 1 and <code>FCMS3302</code>:</p>
+<pre><code class="lang-text">FCMS3302: 'fluentcms migrate' failed: TimeoutException: EF Core's migrations lock, the application lock __EFMigrationsLock that another session holds, was not released within 15 minutes, so this run migrated no stream; another process is applying migrations: ...
+</code></pre>
+<ul>
+<li>On SQL Server the lock is EF's application lock <code>__EFMigrationsLock</code>. A run takes it around its checks, releases it, and takes it again for each stream, before it reads what that stream has pending.</li>
+<li>On PostgreSQL it is FluentCMS's lock of the whole run, an advisory lock of the session keyed by <code>hashtext(current_database() || ':fluentcms:migrations')</code>, which a run holds from before its checks until it has applied its last stream. The error calls it the migrations lock of FluentCMS.</li>
+</ul>
+<p>The reads that follow the last stream, the check of the content tables at a start and the comparison after which <code>fluentcms migrate</code> records the schema history, run after the lock is released. Hosts of one version have then applied every stream, so these reads stay outside the lock rather than keep every other host waiting longer at a start. Only a host of an older version beside a newer one that migrates can meet the newer one's migration there, and its reads then wait on the command timeout, so apply the migrations of a new version from one <code>fluentcms migrate</code> before its hosts start.</p>
+<p>To find the session that holds the lock, run the query of the provider in the FluentCMS database. It leaves out the sessions that wait for the lock, the same lock of other databases and every other lock.</p>
+<p>On SQL Server, as a login that may read the server's state (<code>VIEW SERVER STATE</code>, or <code>VIEW SERVER PERFORMANCE STATE</code> from SQL Server 2022). On Azure SQL Database the user needs <code>VIEW DATABASE STATE</code> on the database, and on the Basic, S0 and S1 service objectives and in an elastic pool the server admin or a member of the server role <code>##MS_ServerStateReader##</code>:</p>
+<pre><code class="lang-sql">SELECT l.request_session_id, s.login_name, s.host_name, s.program_name, s.status
+FROM sys.dm_tran_locks AS l
+JOIN sys.dm_exec_sessions AS s ON s.session_id = l.request_session_id
+WHERE l.resource_type = 'APPLICATION'
+  AND l.request_status = 'GRANT'
+  AND l.resource_database_id = DB_ID()
+  AND CHARINDEX('0:[__EFMigrationsLock]:', l.resource_description) = 1;
+</code></pre>
+<p>On PostgreSQL, where another role's <code>state</code> and <code>query</code> show only to a member of <code>pg_read_all_stats</code>:</p>
+<pre><code class="lang-sql">SELECT l.pid, a.usename, a.application_name, a.client_addr, a.state, a.query
+FROM pg_locks AS l
+JOIN pg_stat_activity AS a ON a.pid = l.pid
+WHERE l.locktype = 'advisory'
+  AND l.granted
+  AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database())
+  AND l.objsubid = 1
+  AND ((l.classid::bigint &lt;&lt; 32) | l.objid::bigint) = hashtext(current_database() || ':fluentcms:migrations');
+</code></pre>
+<p>The command timeout, 30 seconds by default, still ends these waits:</p>
+<ul>
+<li>A start without <code>MigrateOnStartup</code>, <code>fluentcms migrate --check</code>, <code>migrations list</code> and <code>doctor</code> take no lock, so their reads wait behind a running migration only as long as a command may run. Run them after the migration.</li>
+<li>On PostgreSQL, a migration applied by something other than FluentCMS, such as <code>dotnet ef</code>, an EF bundle or a script, does not take the lock of FluentCMS, so a run meets that migration's own locks. On SQL Server <code>dotnet ef</code> and a bundle take the same lock and are waited for; a script takes none.</li>
+<li>On SQL Server, a run that found no database leaves creating it and taking the lock to EF, whose wait for a second such run has the command timeout.</li>
+<li><code>fluentcms schema apply</code> changes tables under a lock of its own (<code>fluentcms:schema-sync</code>), so a run does not wait for it and meets its changes as it does those of a script. Schema sync at a start, with <code>SchemaSync</code> set to <code>Auto</code>, changes tables under that lock too, but only on SQLite, so a run here does not meet it.</li>
+</ul>
+<p>A run holds the lock on a connection beside the one it reads with, during its checks and, on PostgreSQL, until its last stream, so the connection pool must allow two.</p>
+<p>A release of the lock that fails is logged as a warning (event id 9307) and leaves the outcome of the run as it was. The connection is then closed rather than pooled, which ends the lock with its session.</p>
+<p>A run that waited applies only what the other left pending. After the error, run again once the other process has finished; the lock needs no clearing. A migration that runs longer than 15 minutes makes the processes that wait for it fail, so apply such a migration from one <code>fluentcms migrate</code> before the hosts start.</p>
+<h2 id="startup-validation">Startup validation</h2>
+<p>With <code>MigrateOnStartup</code> set to <code>false</code>, startup first stops with <code>FCMS1305</code> if the system or a plugin stream has a pending migration, which is what an upgrade to a new FluentCMS version can bring:</p>
+<pre><code class="lang-text">FCMS1305: stream system has not applied 20270101000000_AddSites; run 'fluentcms migrate' to apply the pending migrations, or set FluentCms:Database:MigrateOnStartup to true
+</code></pre>
+<p>Unless schema sync ran, startup then compares the content model with the database and stops with <code>FCMS1301</code> if a table or column is missing:</p>
+<pre><code class="lang-text">FCMS1301: table cms_article is missing column subtitle; run 'fluentcms migrations add AddSubtitle'
+</code></pre>
+<p>If a content migration exists but is not applied, it asks to run <code>fluentcms migrate</code> instead, with the startup option as the alternative. A host with no content migration at all is asked to run <code>fluentcms schema apply</code> first, since its types may be data, with <code>migrations add</code> as the alternative. It checks tables and columns only, not indexes or column types.</p>
+<h2 id="schema-sync">Schema sync</h2>
+<p>With <code>Auto</code>, startup skips the content stream and applies additive changes by comparing the model with the database, so a new field needs no migration while you develop. <code>MigrationRunner.SyncContentSchemaAsync</code> does the same on a running host for a schema you pass it.</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New table, new index</td>
+<td>Applied</td>
+</tr>
+<tr>
+<td>New nullable column, or a <code>NOT NULL</code> column with a default such as a list</td>
+<td>Applied</td>
+</tr>
+<tr>
+<td>New <code>NOT NULL</code> column with no default, such as a required text, <code>slug</code> or <code>richText</code> field</td>
+<td>Reported</td>
+</tr>
+<tr>
+<td>Check constraint of a new JSON column</td>
+<td>Reported, because SQLite adds one only by rebuilding the table</td>
+</tr>
+<tr>
+<td>Dropped table, column or index; changed column type, nullability or index</td>
+<td>Reported</td>
+</tr>
+</tbody>
+</table>
+<p>Reported changes are logged as warnings and never applied. To get them, recreate the development database. Instances that start together on one database apply each change once: an instance with something to apply takes the <code>fluentcms:schema-sync</code> lock and compares again before it applies. It waits up to 15 minutes for the lock and then fails to start with an error that names it. Check the <code>owner</code> and <code>lease_until</code> of the lock's row in <code>cms_lock</code>: a <code>lease_until</code> that keeps moving means its holder is still working, and one that stands still ahead of the instance's clock means its holder stopped and the clocks of the instances are not in step. On SQLite, one that stands still behind the clock can also mean that its holder is working inside a long write transaction, which keeps it from renewing until the transaction ends. When the log has event 9166 for the lock, it can also mean that the database was busy: another connection kept SQLite's one writer to the end of the wait, and the row may be free. Once no instance is running, set the row's <code>owner</code> to null. A table under a plugin's prefix (<code>cms_{plugin}_</code>) belongs to that plugin's stream, so schema sync never reports it as a dropped table. That holds for a plugin the host no longer adds too, while the database has the plugin's history table <code>cms_{plugin}__migrations</code>. For a host without content migrations, schema sync records the schema history only when it applied every change and the history counts none as lost, such as a removed type or a field renamed whose values are kept in JSON; such a change keeps the newest row for <code>fluentcms schema apply</code>. A host with content migrations records after every sync that left nothing undone, as before.</p>
+<p>A database that schema sync has changed has no content history, so the first migration of the content stream will not apply to it. Switch to <code>Off</code> on a new database.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/content-migrations.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

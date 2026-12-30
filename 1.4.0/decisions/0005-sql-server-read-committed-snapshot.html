@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0005 Turn on READ_COMMITTED_SNAPSHOT in SQL Server databases with a system migration | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0005 Turn on READ_COMMITTED_SNAPSHOT in SQL Server databases with a system migration | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0005-sql-server-read-committed-snapshot.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0005-turn-on-read_committed_snapshot-in-sql-server-databases-with-a-system-migration">0005 Turn on READ_COMMITTED_SNAPSHOT in SQL Server databases with a system migration</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-09</p>
+<h2 id="context">Context</h2>
+<p>Under SQL Server's default <code>READ COMMITTED</code>, a read takes shared locks and waits for writers. A read and a write that lock the same rows in different orders deadlock, and one fails with error 1205. A typical case: the read goes through a nonclustered index to the clustered row, and the write changes the clustered row and then the index.</p>
+<ul>
+<li><a href="https://github.com/fluentcms/FluentCMS/issues/2959">#2959</a> found this in content writes: the winner's response read deadlocked with a loser's write. <a href="https://github.com/fluentcms/FluentCMS/pull/2961">#2961</a> reruns a content deadlock victim up to five times and rereads a response after a deadlock.</li>
+<li><a href="https://github.com/fluentcms/FluentCMS/issues/2963">#2963</a>: the outbox claim (<code>OutboxDrainer.ClaimAsync</code>) still failed with 1205 when drains ran together. The job claim, the job writers and the distributed lock read and write the same way.</li>
+</ul>
+<p>PostgreSQL's <code>READ COMMITTED</code> reads the data committed when each statement started and never waits for a writer, and the code is validated there.</p>
+<p>Options considered:</p>
+<ul>
+<li><strong>A. Rerun deadlock victims</strong> in every claim and multi-statement writer, as <code>ContentService.TransactAsync</code> does. Every writer needs it, new ones too, and a rerun costs time under load. PostgreSQL never needs them.</li>
+<li><strong>B. Require <code>READ_COMMITTED_SNAPSHOT</code></strong> in the documentation and refuse to start without it. A database made with <code>CREATE DATABASE</code> has it off, so every on-premises install needs a manual step.</li>
+<li><strong>C. Turn it on in a system migration</strong> when it is off, and fail with a clear message when it cannot be.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>We will adopt option C, and keep the content service's deadlock reruns as a backstop:</p>
+<ul>
+<li><strong>Migration.</strong> <code>EnableReadCommittedSnapshot</code> in the SQL Server system set runs outside a transaction, because <code>ALTER DATABASE</code> cannot run in one.
+<ul>
+<li>When <code>sys.databases.is_read_committed_snapshot_on</code> is already 1, it does nothing and needs no permission. Azure SQL Database has it on by default.</li>
+<li>Otherwise it runs <code>ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE</code>, which needs <code>ALTER</code> on the database.</li>
+<li>Without that permission it fails before the <code>ALTER</code> with error 50000. The message names the statement for an administrator to run. The migration is not recorded, so startup or <code>MigrateAsync</code> stops as it does for any failed migration. A host that does not migrate on start refuses with <code>FCMS1305</code>, naming the pending migration.</li>
+<li><code>Down</code> leaves it on.</li>
+<li>Since the baseline of <a href="https://github.com/fluentcms/FluentCMS/issues/3052">#3052</a>, the statement is the first step of the SQL Server system migration <code>Initial</code>, so a failure leaves nothing applied.</li>
+</ul>
+</li>
+<li><strong>Locks that stay.</strong> <code>READ_COMMITTED_SNAPSHOT</code> changes only reads at <code>READ COMMITTED</code>:
+<ul>
+<li>The job claim keeps <code>UPDLOCK, READPAST, ROWLOCK</code>. <code>UPDLOCK</code> makes its read a locking read of the latest committed row, and <code>READPAST</code> skips rows another claimer holds, so two claimers still never take one job.</li>
+<li>Writes still take update and exclusive locks, and an <code>UPDATE</code> qualifies rows on the latest committed version. So every conditional update still matches nothing once another writer has changed the row: the outbox claim and settles, job leases and settles, and the distributed lock's take, renewal and release.</li>
+<li>The schema-history record keeps its <code>SERIALIZABLE</code> transaction, which the option does not change, and migrations keep EF's <code>sp_getapplock</code>.</li>
+</ul>
+</li>
+<li><strong>Backstop.</strong> <code>ContentService</code> keeps its deadlock reruns, because two writers can still deadlock with each other.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>SQL Server reads as PostgreSQL does: a read sees the data committed when its statement started and never waits for a writer, so reads and writes no longer deadlock. With it on, the outbox and job tests passed 50 runs in a row on SQL Server 2019 and 2025.</li>
+<li>Row versions are kept in <code>tempdb</code>, and a changed row grows by 14 bytes. A long transaction keeps versions longer.</li>
+<li>Turning it on needs the database to itself. The other sessions of the database are disconnected and their open transactions rolled back, once. Apply the system migrations from one process before the other nodes start, as <a href="../docker.html">Docker</a> describes, or turn the option on beforehand. A node that waits for the migrations lock at that moment loses its connection and can fail to start once; it finds nothing to apply when it starts again.</li>
+<li>Nothing checks the option after the migration. An administrator who turns it off brings the blocking reads back, and only the content service's reruns cover them.</li>
+<li>The test server turns it on in <code>model</code>, so every SQL Server test database has it from the start, as a migrated one does. <code>Migrations/SqlServerSnapshotTests</code> turn it off to test the migration.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0005-sql-server-read-committed-snapshot.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

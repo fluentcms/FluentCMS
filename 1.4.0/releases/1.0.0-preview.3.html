@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title> | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content=" | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0-preview.3.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+
+<p>The third preview of FluentCMS, a headless CMS for .NET. Its admin is rebuilt on the <a href="https://github.com/fluentcms/FluentCMS.Components">FluentCMS.Components</a> package (<code>Fl*</code> components, a new design). Every package is on nuget.org as <code>1.0.0-preview.3</code>, the twelve of the admin among them, and the image of the reference host is <code>ghcr.io/fluentcms/fluentcms:1.0.0-preview.3</code>, for <code>linux/amd64</code> and <code>linux/arm64</code>; the prebuilt static build of the admin, <code>fluentcms-admin-1.0.0-preview.3.zip</code>, is on the GitHub release; <code>@fluentcms/client</code> for TypeScript is on npm as <code>@fluentcms/client@1.0.0-preview.3</code> under the dist-tag <code>next</code>. The contract can still break between previews, and a preview makes no promise to upgrade a database.</p>
+<p>These notes name the changes since <code>1.0.0-preview.2</code>: the rebuilt admin first, then what breaks code or a database built before this preview, what was added and what was fixed.</p>
+<h2 id="the-admin">The admin</h2>
+<p>The view layer of the admin, its six first-party plugin halves and both templates is new. It is the same standalone, trimmed Blazor WebAssembly app at <code>/admin</code>, a client of the Management API, in the same three distributions. <code>FluentCMS.Admin.Components</code>, its <code>Cms*</code> wrappers and the Fluent UI packages are gone; the admin and its halves draw with <code>FluentCMS.Components</code> <code>0.1.0-preview.7</code>, at that exact version.</p>
+<p>The form of an entry is in a package of its own, <code>FluentCMS.Admin.Editor</code>, and is loaded the first time an entry is opened; a load that fails shows an error with &quot;Try again&quot;. The first download is 3,538,492 B in Brotli, under its budget of 3,600,000 B.</p>
+<p><strong>What you notice.</strong></p>
+<ul>
+<li>Every screen has a new design, and the home page is a new dashboard.</li>
+<li>A record or an entry in a list is opened by the link in the first cell of its row. A click elsewhere in the row, or Enter on the row, opens nothing.</li>
+<li>In the list, a date reads as &quot;24 Nov 2026&quot; and a date and time as &quot;26 Nov 2026, 18:00&quot; in your culture.</li>
+<li>A bulk action runs in one dialog from the first request to the result, and only one run sends at a time. Escape during a run asks, as Cancel does.</li>
+<li>An entry has &quot;Move to trash&quot;, and the page of a trashed entry offers &quot;Restore&quot; to a user who holds that access.</li>
+<li>Alt with an arrow key no longer moves a block or a chosen entry: lift the item's handle with Enter and move it with the arrow keys.</li>
+<li>In a role, each row and column of the grid has a box that ticks it. It ticks only plain permissions you may grant, never a pattern. A box that a pattern gives shows a dot and says when the pattern is limited, and only the operations a type offers are drawn, with any that a stored grant names.</li>
+<li>A search in a list the browser holds ignores case the same way in every culture, and names are sorted in the order of the interface language.</li>
+<li>Signing in again in a tab revokes the refresh token the tab held before, and a sign-in callback repeated in a signed-in tab goes on with the session.</li>
+</ul>
+<p><strong>Not built yet.</strong> The activity log, the trash as a list and the screen for export and import are not in the navigation yet; they are built later. A trashed entry can still be restored from its own page.</p>
+<p><strong>Tests.</strong> The admin is tested more lightly than before: component tests of its own logic and one browser smoke flow per area, which run in Chromium and, every night, in Firefox and WebKit. The accessibility sweep, the keyboard loop, and the right-to-left and pseudo-culture checks of <code>1.0.0-preview.2</code> were not rebuilt. The end-to-end cases whose WebKit exceptions the notes of <code>1.0.0-preview.2</code> list were removed with the old pages.</p>
+<h2 id="changes-that-break-code-or-a-database-built-before-this-preview">Changes that break code or a database built before this preview</h2>
+<h3 id="database">Database</h3>
+<ul>
+<li>A database made by <code>1.0.0-preview.2</code> or earlier is refused with <code>FCMS1308</code>, at start and by <code>fluentcms migrate</code>, with nothing applied; recreate it. The signing keys (<code>cms_signing_key</code>) have new columns, and the new table <code>cms_plugin_store</code>, which keeps what plugins write through <code>IPluginStore&lt;TPlugin&gt;</code>, is part of the system stream's <code>Initial</code>. <code>plugin_store</code> is now a reserved table name. The media plugin keeps where its check of image sizes stands under <code>media.dimensions.backfill</code> in that table.</li>
+</ul>
+<h3 id="admin-halves">Admin halves</h3>
+<p>Build every admin half again, against <code>FluentCMS.Admin.Abstractions</code> of this preview and <code>FluentCMS.Components</code>.</p>
+<p><strong>Components.</strong> <code>FluentCMS.Admin.Components</code> is no longer a package. A half references <code>FluentCMS.Components</code> instead, and replaces each <code>Cms*</code> component:</p>
+<table>
+<thead>
+<tr>
+<th><code>Cms*</code> component</th>
+<th>Nearest in <code>FluentCMS.Components</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CmsBreadcrumb</code></td>
+<td><code>FlBreadcrumb</code>, with <code>FlBreadcrumbItem</code> for <code>CmsBreadcrumbItem</code></td>
+</tr>
+<tr>
+<td><code>CmsButton</code></td>
+<td><code>FlButton</code></td>
+</tr>
+<tr>
+<td><code>CmsCard</code></td>
+<td><code>FlCard</code></td>
+</tr>
+<tr>
+<td><code>CmsCheckbox</code></td>
+<td><code>FlCheckbox</code></td>
+</tr>
+<tr>
+<td><code>CmsDataGrid&lt;TItem&gt;</code></td>
+<td><code>FlTable&lt;TRow&gt;</code></td>
+</tr>
+<tr>
+<td><code>CmsDataGridColumn&lt;TItem&gt;</code></td>
+<td><code>FlColumn&lt;TRow&gt;</code>, an object in the table's <code>Columns</code> and no longer a child component</td>
+</tr>
+<tr>
+<td><code>CmsDatePicker</code></td>
+<td><code>FlDateInput</code></td>
+</tr>
+<tr>
+<td><code>CmsDialog</code></td>
+<td><code>FlDialog</code></td>
+</tr>
+<tr>
+<td><code>CmsDrawer</code></td>
+<td><code>FlDrawer</code></td>
+</tr>
+<tr>
+<td><code>CmsFileDropZone</code></td>
+<td><code>FlFileDropZone</code></td>
+</tr>
+<tr>
+<td><code>CmsIcon</code></td>
+<td><code>FlIcon</code></td>
+</tr>
+<tr>
+<td><code>CmsLogo</code></td>
+<td>None. The shell draws the branding's logo; a half draws its own <code>img</code></td>
+</tr>
+<tr>
+<td><code>CmsMenu</code></td>
+<td><code>FlMenu</code></td>
+</tr>
+<tr>
+<td><code>CmsMenuItem</code></td>
+<td><code>FlMenuItem</code></td>
+</tr>
+<tr>
+<td><code>CmsNavigation</code></td>
+<td><code>FlNavigation</code></td>
+</tr>
+<tr>
+<td><code>CmsNavigationLink</code></td>
+<td><code>FlNavigationLink</code></td>
+</tr>
+<tr>
+<td><code>CmsNavigationSection</code></td>
+<td><code>FlNavigationSection</code></td>
+</tr>
+<tr>
+<td><code>CmsNumberInput</code></td>
+<td><code>FlNumberInput</code></td>
+</tr>
+<tr>
+<td><code>CmsSecretDialog</code></td>
+<td>None. A half shows the secret in a card or an <code>FlDialog</code>, in an <code>FlTextInput</code> with <code>Secret</code> and <code>Copyable</code>, and asks itself before the page is left</td>
+</tr>
+<tr>
+<td><code>CmsSelect</code></td>
+<td><code>FlSelect</code>, with <code>FlSelectOption</code></td>
+</tr>
+<tr>
+<td><code>CmsStack</code></td>
+<td>None. A half uses the <code>fl-stack</code> classes of the library's stylesheet</td>
+</tr>
+<tr>
+<td><code>CmsSwitch</code></td>
+<td><code>FlSwitch</code></td>
+</tr>
+<tr>
+<td><code>CmsTab</code></td>
+<td><code>FlTab</code></td>
+</tr>
+<tr>
+<td><code>CmsTabs</code></td>
+<td><code>FlTabs</code></td>
+</tr>
+<tr>
+<td><code>CmsTextArea</code></td>
+<td><code>FlTextArea</code></td>
+</tr>
+<tr>
+<td><code>CmsTextInput</code></td>
+<td><code>FlTextInput</code></td>
+</tr>
+<tr>
+<td><code>CmsThemeRoot</code></td>
+<td>None needed: the shell sets the theme. <code>FlThemeProvider</code> changes it for a part of a page</td>
+</tr>
+<tr>
+<td><code>CmsTimePicker</code></td>
+<td><code>FlTimeInput</code></td>
+</tr>
+<tr>
+<td><code>CmsTree</code></td>
+<td><code>FlTree</code>, with <code>FlTreeItem</code> for <code>CmsTreeNode</code></td>
+</tr>
+</tbody>
+</table>
+<p>The other types of the package:</p>
+<ul>
+<li><code>CmsOption</code> is <code>FlSelectOption</code>, <code>CmsSortKey</code> is <code>FlSortKey</code>, <code>CmsIconName</code> and <code>CmsIconNames</code> are <code>FlIcons</code>.</li>
+<li><code>CmsButtonAppearance</code> is <code>FlButtonVariant</code>, <code>CmsDrawerSide</code> is <code>FlDrawerSide</code>, <code>CmsNavigationMatch</code> is <code>FlNavigationMatch</code>, <code>CmsTextInputType</code> is <code>FlTextInputType</code>, <code>CmsThemeMode</code> is <code>FlTheme</code>, <code>CmsToastIntent</code> is <code>FlTone</code>.</li>
+<li><code>ICmsToastService</code> is <code>IFlToastService</code>, and <code>ICmsTextSource</code>, for the library's own words, is <code>IFlTextProvider</code>.</li>
+<li><code>AddCmsComponents()</code> of <code>CmsComponentsServiceCollectionExtensions</code> is <code>AddFluentCmsComponents()</code> of the library. The admin calls it for its halves; a host or a test host that called it calls the new one.</li>
+<li><code>CmsInputBase&lt;TValue&gt;</code>, <code>CmsDialogBase</code>, <code>CmsSpace</code> and <code>CmsStackOrientation</code> have no counterpart type.</li>
+<li><code>CmsSelectionMode</code> has no counterpart in the library, where row selection is set by parameters of <code>FlTable</code>; <code>MediaBrowser.SelectionMode</code> of the media half takes <code>MediaSelection</code>.</li>
+</ul>
+<p><strong>Icons.</strong> A plugin names an icon by a name of <code>FlIcons</code>, in PascalCase or kebab-case. A name of the old set no longer resolves: a menu item then gets its section's icon, a field action <code>Sparkles</code>, and a bulk action none.</p>
+<p><strong><code>FluentCMS.Admin.Abstractions</code>.</strong></p>
+<ul>
+<li>Removed: entry actions. <code>EntryActionBase</code>, <code>EntryActionContext</code>, <code>EntryActionAttribute</code> and <code>AdminPluginManifest.EntryActions</code> are gone, and <code>AdminManifestAction</code> describes a bulk action only.</li>
+<li><code>TypeAccessInfo.Restore</code> and <code>Purge</code> are new required members, so code that builds one, such as a test's fake, sets them.</li>
+<li><code>IAdminSchema.TypeLabel(SchemaTypeDescription)</code> and <code>IAdminAccess.AllowsForSomeResources(string)</code> are new members without a default implementation, so an implementation of your own, such as a test's, adds them.</li>
+<li><code>IBulkProgressService.Start</code> throws while another run reads or sends.</li>
+<li>A manifest check refuses a page route whose last segment has a dot, and a page's title or group without its texts.</li>
+<li>Where a half's field editor, list cell or list filter is off or fails to load, the core's registration is the fallback (<code>AddLazy</code> of the three registries).</li>
+</ul>
+<p><strong>A test host</strong> that renders <code>Fl*</code> components registers them with <code>AddFluentCmsComponents()</code> and sets <code>RendererInfo</code> (bUnit: <code>SetRendererInfo</code>).</p>
+<h3 id="other-admin-packages">Other admin packages</h3>
+<p>These have no compatibility promise; the changes are listed for those who use their public types.</p>
+<p><strong><code>FluentCMS.Admin</code>.</strong></p>
+<ul>
+<li>Removed: <code>LiveRegions</code> (<code>IAnnouncer</code> now sends through <code>IFlToastService</code>), <code>ShellSidebar</code>, <code>ContentLocaleSwitcher</code>, <code>Localization.ContentLocale</code>, <code>ContentPreview</code> with its constants, <code>EntryBadges</code>, <code>ListBulkActions</code>, <code>RelationPicker</code>, <code>RelationPickerOverlay</code> and <code>VersionHistoryPanel</code>.</li>
+<li>Moved from <code>FluentCMS.Admin.Fields</code> to <code>FluentCMS.Admin.Content</code>: <code>BooleanListCell</code>, <code>DateListCell</code>, <code>DateTimeListCell</code>, <code>JsonListCell</code>, <code>NumberListCell</code>, <code>RelationListCell</code>, <code>SelectListCell</code> and <code>TextValueListCell</code>.</li>
+<li>Removed members: <code>UserMenu.AccountRoute</code>, <code>EntryPanel.Id</code>, <code>BlockForm.Nesting</code>, <code>NestedFieldEditor.Nesting</code> and <code>BulkProgressDialog.State</code>.</li>
+<li><code>BrandingHead.AccentProperty</code> is <code>--fl-color-accent</code>; it was <code>--fluentcms-brand-accent</code>.</li>
+<li>The theme is <code>data-fl-theme</code> on the document element.</li>
+</ul>
+<p><strong><code>FluentCMS.Admin.Editor</code>,</strong> a new package with the entry form.</p>
+<ul>
+<li>Moved from <code>FluentCMS.Admin.Content</code> of <code>FluentCMS.Admin</code> to the namespace <code>FluentCMS.Admin.Editor</code>: <code>ContentForm</code>, <code>EntrySchedule</code> and <code>FieldActionMenu</code>.</li>
+<li>The other parts of the form are there too: <code>EntryInTrash</code>, <code>EntryInfoCard</code>, <code>EntryLastVersions</code>, <code>EntryPreview</code>, <code>EntryStatusCard</code>, <code>EntryTrashDialog</code>, <code>EntryVersionsPanel</code>, <code>NewLocaleNotice</code>, <code>SchedulePopover</code>, <code>SideBySideField</code> and <code>VersionComparison</code>. <code>EntryPreview</code> and <code>EntryVersionsPanel</code> stand in place of <code>ContentPreview</code> and <code>VersionHistoryPanel</code>.</li>
+<li>Removed members: <code>ContentForm.InPanel</code> and <code>OwnsAddress</code>, and <code>EntrySchedule.IsOpen</code> and <code>LocaleName</code>.</li>
+<li><code>FluentCMS.Admin.Content.EntryForm</code> of <code>FluentCMS.Admin</code> loads this package and draws the form.</li>
+</ul>
+<p><strong><code>FluentCMS.Admin.Administration</code>.</strong></p>
+<ul>
+<li><code>RecordList&lt;TItem&gt;</code>: <code>Columns</code> is a list of <code>FlColumn&lt;TItem&gt;</code>, <code>RowId</code> replaces <code>RowKey</code>, and <code>RowLabel</code> and <code>OnRowActivated</code> are removed. A column of buttons sets <code>ActionsColumn</code>.</li>
+<li>Removed: <code>ApiKeyExpiry</code>, <code>ApiKeyNewPage</code>, <code>ComponentGalleryPage</code> with its route <code>/system/components</code>, <code>GrantConstraints</code>, <code>MemberLogins</code>, <code>MemberSessions</code>, <code>RoleGrantRow</code>, <code>RoleGrants</code>, <code>UserLogins</code> and <code>UserSessions</code>.</li>
+<li><code>ApiKeyPage.Id</code> is a <code>Guid?</code> in place of a <code>Guid</code>: the page also serves <code>/api-keys/new</code>, which was the route of <code>ApiKeyNewPage</code>.</li>
+<li><code>SettingsForm</code> implements <code>IAsyncDisposable</code> in place of <code>IDisposable</code>.</li>
+</ul>
+<p><strong><code>FluentCMS.Admin.RichText</code>.</strong></p>
+<ul>
+<li><code>RichTextBlockDialog.OnClosed</code> and <code>RichTextMediaDialog.OnClosed</code> are removed, and the record <code>MediaPreview</code> has four more parameters, <code>MimeType</code>, <code>Width</code>, <code>Height</code> and <code>Size</code>.</li>
+</ul>
+<p><strong>The plugin halves.</strong></p>
+<ul>
+<li>Media: <code>MediaDropZone</code> is gone, with <code>MediaUploadButton</code> and <code>MediaUploadList</code> in its place; <code>MediaBrowser.Actions</code> and <code>MediaUpload.AddAsync</code> are removed. <code>MediaBrowser.SelectionMode</code> is a <code>MediaSelection</code> (it was a <code>CmsSelectionMode</code>), <code>MediaBrowser.FolderActions</code> is a <code>RenderFragment&lt;MediaOpenFolder&gt;</code> (it was a <code>RenderFragment</code>), and <code>MediaUpload.OnUploaded</code> is an <code>EventCallback</code> (it was an <code>EventCallback&lt;int&gt;</code>).</li>
+<li>Webhooks: <code>WebhookPage</code> is folded into <code>WebhooksPage</code>, and <code>WebhookForm.OnCancel</code> is removed. <code>WebhookSaved</code> carries a secret only on a create.</li>
+<li>MCP: <code>McpLinks</code> and <code>McpInstructionEditor</code> are gone.</li>
+<li>AI assist: <code>AiSuggestionRequest.Label</code> is the plain name of the action, with the field's in <code>FieldLabel</code>; <code>AiFieldAction.Label</code> ends with &quot;…&quot;. <code>AiSuggestionDialog.OnDone</code> is an <code>Action&lt;AiAccepted?&gt;</code> (it was an <code>Action&lt;string?&gt;</code>), and the constructor of <code>AltTextAction</code> also takes an <code>IManagementApi</code>. Translate is not offered in a side panel.</li>
+</ul>
+<h3 id="hosts">Hosts</h3>
+<ul>
+<li>An app of your own references <code>FluentCMS.Admin.Editor</code> and lists it as lazy, with <code>&lt;BlazorWebAssemblyLazyLoad Include=&quot;FluentCMS.Admin.Editor.wasm&quot; /&gt;</code>. The build of an app that references <code>FluentCMS.Admin</code> without this package stops with an error that names the package reference and that line to add, and the build also stops when the package is referenced without the line. <code>FluentCMS.Admin.App</code> and the <code>fluentcms-admin</code> template have both, and set <code>DynamicCodeSupport</code> to <code>false</code>.</li>
+<li>A host or app that serves its own <code>index.html</code>, an app of <code>dotnet new fluentcms-admin</code> included, links <code>_content/FluentCMS.Components/fluentcms-components.css</code> and then <code>_content/FluentCMS.Admin/fluentcms-admin.css</code>, in place of the stylesheet of <code>FluentCMS.Admin.Components</code>. The template no longer links <code>FluentCms-AdminApp.styles.css</code>. The built-in icon is <code>_content/FluentCMS.Admin/favicon.svg</code>.</li>
+<li><code>FluentCMS.Admin.Hosting</code> serves the static files of the admin under <code>_content/FluentCMS.Admin.Hosting/</code>, so a deployment script that reads the old root paths follows. The favicon of the branding replaces the admin's.</li>
+<li>A host built from the package stops at start with <code>FCMS1103</code> when a file of the admin is missing.</li>
+<li>A host run from its build serves the package's Brotli files as Brotli. For that, the framework's reload of static files at run time is off for the admin, and in Development the files carry the publish's cache headers and the file fallback under <code>/admin</code> is no longer mapped.</li>
+<li>The admin reads <code>restore</code> and <code>purge</code> of each type from <code>GET /me/access</code> and requires both, so an admin of this release needs a server of the same release.</li>
+<li>A host that configures a member provider with <code>Type: Apple</code> no longer starts (<code>FCMS3180</code>). Member sign-in with Apple is removed: remove that provider and its <code>TeamId</code>, <code>KeyId</code> and <code>PrivateKey</code> settings before upgrading. The package <code>AspNet.Security.OAuth.Apple</code> is no longer referenced.</li>
+<li>A host stops at start with <code>FCMS3022</code> on a <code>SigningCertificate</code> outside its validity period. The <code>fluentcms</code> commands still run, and <code>keys list</code> names the certificate. A certificate that expires while the host runs keeps signing until the restart.</li>
+<li><code>AddFluentCms()</code> raises <code>MaxDepth</code> of the host's <code>JsonOptions</code> to 256 when it is lower, so the host's own minimal API endpoints also read JSON bodies to that depth.</li>
+<li>The .NET packages are at 10.0.16, for four security advisories.</li>
+</ul>
+<h3 id="behaviour-of-the-server-and-the-tools">Behaviour of the server and the tools</h3>
+<ul>
+<li>An import line without a file now copies the file at the key it names under a key of its own. Pass <code>mediaNameKeys=true</code> (<code>fluentcms import --media-name-keys</code>) to keep naming keys, only between instances that share the database.</li>
+<li>An SVG larger than the media setting <code>maxSvgFileSize</code>, 1 MB by default, is refused on an upload, a replace and an import, on existing sites too. A file that starts as markup and is over that limit answers <code>FCMS1582</code> where it answered <code>FCMS1581</code> or <code>FCMS1584</code>.</li>
+<li>The AI action <code>altText</code> for a field needs <code>media.update</code> on the image and a <code>documentId</code>, and <code>options.mediaId</code> must be an image the entry's draft refers to. Without the right the call is refused with <code>FCMS3103</code>, an image outside the folders of a limited grant is not found (<code>FCMS1585</code>), and a call without <code>documentId</code> or with another image is <code>FCMS1680</code>. The admin no longer offers the action to a user without <code>media.read</code> and <code>media.update</code>, such as the built-in Author.</li>
+<li>While the Data Protection key ring cannot read the active token key, sign-ins get <code>temporarily_unavailable</code> and minting a preview token answers 503, where they answered 500.</li>
+<li>A save, a discard or a version restore whose <code>BeforeValidate</code> or <code>BeforeUpdate</code> hook saved the same entry answers 409 <code>FCMS2405</code>. It answered 412 (<code>FCMS3105</code>) with a version that rolled back with the write.</li>
+<li>A trash or a restore of an entry that another trash or restore changed while it waited answers 404, an import unpublishes a locale published after it began, and the 412 of a trash names the stored version.</li>
+<li>A retry with an <code>Idempotency-Key</code> of a create or a bulk whose client went away after its write committed is answered the committed result. A request whose key was removed while it ran puts it back only when its lease ran out past the key's window and less than a window ago; otherwise it is cancelled.</li>
+<li>A settings write, <code>ISettings&lt;T&gt;.SetAsync</code> and an import refuse a string value of a key that is not secret when it starts with <code>fcms-protected:v1:</code> (<code>FCMS2805</code>).</li>
+<li>A webhook whose headers the key ring cannot read keeps them on a <code>PUT</code> without headers and is answered with <code>headersUnreadable: true</code>; such a <code>PUT</code> that changes the URL's scheme, host or port is <code>FCMS1560</code>.</li>
+<li>A plugin's <code>HoldSiteAsync</code> that waits past <code>FluentCms:Content:LockTimeout</code> answers 503 <code>FCMS2411</code> instead of 500 on PostgreSQL and SQL Server.</li>
+<li>A forced delete of media waits for saves of the entries that refer to it.</li>
+<li>On one instance, an owner no longer gets later outbox events before earlier ones whose release failed; the lane waits for their lease to end.</li>
+<li><code>fluentcms backup</code> refuses an unsafe destination (<code>FCMS3254</code>), such as the database itself, and checks every local original the database names before it replaces an archive (<code>FCMS3255</code>).</li>
+</ul>
+<h2 id="additions">Additions</h2>
+<ul>
+<li>Signing and encryption keys of the authorization server rotate without signing everyone out: <code>fluentcms keys list</code>, <code>keys rotate</code> and <code>keys revoke</code>, the job <code>oidc.keys</code>, and the settings <code>FluentCms:Security:KeyRotation</code> and <code>PreviousSigningCertificates</code>.</li>
+<li><code>fluentcms keyring reprotect</code> protects the webhook secrets and headers and the media URL signing key again; a plugin takes part through <code>IProtectedValueSource</code>.</li>
+<li><code>fluentcms media sanitize-svg</code> sanitizes stored SVGs again. An SVG it rewrites gets a new checksum and a new <code>v</code> in its URLs, and the command ends with <code>FCMS3309</code> when it has to leave an SVG as it is.</li>
+<li><code>IPluginStore&lt;TPlugin&gt;</code>, a key-value store with compare-and-set for plugins.</li>
+<li><code>IContentService.UpdateAsync</code> takes <code>UpdateOptions</code>, and a <code>PUT</code> takes <code>fallback=none</code>, which says the values were read without fallback, so each is stored as sent.</li>
+<li><code>ContentTypeAccess</code> and <code>GET /me/access</code> tell <code>restore</code> and <code>purge</code> per type.</li>
+<li><code>IDataProvider.HoldSiteAsync</code> and <code>HoldDocumentAsync</code>, each with a default.</li>
+<li><code>fluentcms.rate_limit.refused</code> counts the registrations the hourly limit of <code>/connect/register</code> refuses, under the policy <code>client-registration</code>.</li>
+<li>For an admin half: <code>[AdminPage]</code> takes <code>AllResources</code>, <code>Title</code> and <code>Group</code>; <code>AdminManifestPage</code> has <code>AllResources</code>, <code>Title</code>, <code>TitleLabels</code>, <code>Group</code>, <code>GroupLabels</code>, <code>TitleFor</code> and <code>GroupFor</code>, and <code>AdminManifestMenuItem</code> has <code>AllResources</code>, from the manifest members <code>allResources</code>, <code>title</code>, <code>titleLabels</code>, <code>group</code> and <code>groupLabels</code>; <code>FieldActionResult.Locale</code>; a field action can name another locale (<code>FieldActionResult.ReplaceIn</code>) and learns that it runs in a side panel (<code>FieldActionContext.InSidePanel</code>); <code>BulkItemResult.Label</code>; and <code>FieldParts</code> with <code>FieldEditorBase.Parts</code>, the parts the form hands to a field's editor, which an editor draws itself or through <code>FieldFrame</code> of <code>FluentCMS.Admin</code>.</li>
+<li>The admin shows a plugin's pages, menu items, widgets and the media library's controls to a user whose grant is limited to some resources; the server still decides each call.</li>
+<li>The account page lists the MCP clients that count toward your consents and ends a consent after a question.</li>
+<li>AI assist Translate puts a field's translation into another locale's draft, as an unsaved change of that locale.</li>
+</ul>
+<h2 id="clarifications">Clarifications</h2>
+<p>These describe behaviour that has not changed.</p>
+<ul>
+<li>EF cuts a plugin's check constraint name of more than 63 characters to 63 before <code>FCMS1529</code> measures it, so a longer ASCII name is accepted and PostgreSQL keeps it cut.</li>
+<li>On SQLite, a <code>schema apply</code> that rebuilds a table loses an index of expressions made by hand on it.</li>
+</ul>
+<h2 id="fixes">Fixes</h2>
+<ul>
+<li>Changing the password from the account page right after signing in returns to the account page signed in.</li>
+<li>The admin says when the browser blocks the tab's storage.</li>
+<li>The account page signs you in again from the two-factor setup when the sign-in is too old, and the setup goes on.</li>
+<li>The role editor, the settings form and the form that creates an API key ask before you leave them with unsaved changes.</li>
+<li>After you give your own user a role or take one away, the admin reads <code>/me/access</code> and <code>/schema</code> again, so what you may no longer open goes at once.</li>
+<li>A right and a wrong guess of the current password by a signed-in user do the same work, so the time of the answer does not tell them apart.</li>
+<li>The sites page names the locales whose fallbacks keep a locale from being removed.</li>
+<li>The preview pane keeps its page and token through the Reload of a conflict and Try again on the same entry.</li>
+<li>The preview pane no longer stays ready after the frame goes to a page without the preview script, for a page that answers <code>hello</code>. The preview contract is version 2; a version 1 page keeps the gap.</li>
+<li>A link set by keyboard in the rich text editor is made on WebKit.</li>
+<li>The AI usage page says when it shows only the 100 principals and actions that used the most tokens.</li>
+<li>&quot;Select all that match&quot; on a list of every locale includes entries that have no row in the site's default locale.</li>
+<li>A locale added as an unchanged copy of the default locale, or a translation that is the same text as its source, is no longer stored empty.</li>
+<li>A create or update with deeply nested rich text no longer stores the entry and then answers 500.</li>
+<li>A read of an entry by id that has no row in the requested locale takes a field that the serving locale's grants hide from a later locale, and a <code>fields</code> selection that is valid in the requested locale is no longer refused with <code>FCMS2202</code>.</li>
+<li>A stored file that is cut at its declared size by .NET 10.0.16 is refused with <code>FCMS3200</code> before any write; <code>1.0.0-preview.1</code> and <code>1.0.0-preview.2</code> on that runtime import it cut. So is a deflated file that inflates past its declared size and is larger compressed than declared, which they import cut on every runtime.</li>
+<li>A sign-in name longer than 256 characters that is not ASCII is treated as unknown instead of answering 500 on .NET 10.0.16.</li>
+<li>A settings change and its <code>settings.changed</code> event are committed together.</li>
+<li>Publishes and other writes of several rows on PostgreSQL no longer write row versions for vacuum to clear for the rows they only hold.</li>
+<li>A stopping host writes the outcome of the outbox drain job within <code>ReleaseTimeout</code>; the drain's own writes take half of it.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0-preview.3.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

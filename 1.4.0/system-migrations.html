@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>System migrations | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="System migrations | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/system-migrations.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="system-migrations">System migrations</h1>
+
+<p><code>SystemDbContext</code> is the model of the system tables: what <code>SystemModelBuilder</code> maps, with no content tables and with the history table <code>cms__migrations</code>. Each data provider package holds the migrations of that model for its database, in its <code>Migrations</code> folder.</p>
+<h2 id="the-baseline">The baseline</h2>
+<p>The first migration of each provider's set is the baseline, <code>Initial</code>, scaffolded from the model of the first preview (<a href="https://github.com/fluentcms/FluentCMS/issues/3052">#3052</a>). It replaced the twenty migrations (twenty-one on SQL Server) that the build had made up to then, none of which was published, and so does <code>Initial</code> in each plugin's stream (<a href="plugin-migrations.html">plugin migrations</a>).</p>
+<p>The previews of 1.0.0 made no promise to upgrade a database: a later preview could need a new one. The baselines shipped in 1.0.0 and are never edited, and from 1.0.0 a change of the model is a migration of its own (&quot;Adding a migration&quot;, below). A database made by the migrations from before the baseline is refused at start and by <code>fluentcms migrate</code>, before anything is applied, with <code>FCMS1307</code>, and <code>fluentcms doctor</code> names it among the reasons the host would not start. The check reads the history of the system stream and of each plugin stream, and refuses one that holds migrations but not the stream's first:</p>
+<pre><code class="lang-text">FCMS1307: stream system has applied 20261102151133_InitialSystem but not its baseline 20261113071031_Initial; nothing was applied: the database was made by the migrations from before the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again
+</code></pre>
+<p>Until 1.0.0 a change of the model went into the baseline itself, so a database made by an earlier build of <code>Initial</code> has it in its history, has nothing pending and lacks what was added since. Such a database is refused the same way, at start, by <code>fluentcms migrate</code> and by <code>fluentcms doctor</code>, when a system or plugin stream whose history holds its baseline lacks a table of its model, or a column of one it has, which it names as <code>table.column</code>, such as <code>cms_version.author_kind</code>. The columns of <code>cms_schema_history</code> are left out, since a history that cannot be read or written is logged and the start goes on. The catalog is read after the histories, so a database that another process is creating at that moment is not taken for one (<a href="https://github.com/fluentcms/FluentCMS/issues/3528">#3528</a>):</p>
+<pre><code class="lang-text">FCMS1308: stream system has applied its baseline 20261113071031_Initial but lacks cms_default_grant; nothing was applied: the database was made by an earlier build of the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again
+</code></pre>
+<p>The same check compares the indexes of the model, by name, on the tables the database has (<a href="https://github.com/fluentcms/FluentCMS/issues/3407">#3407</a>). A missing unique index would let in rows the model refuses, so it is refused with <code>FCMS1308</code> too, named as <code>index ux_...</code>. Any other missing index, such as <code>ix_cms_job_status_completed</code> on a database made by <code>1.0.0-preview.1</code>, only makes the lists and prunes it serves read more rows: the host starts and logs a warning (event id 9306) that names the stream, its baseline and the indexes. Adding them would take a migration, which a preview does not have, so recreate the database to get them.</p>
+<p>The baseline carries what the model cannot say and the scaffold therefore does not write: on SQL Server its first step turns <code>READ_COMMITTED_SNAPSHOT</code> on, outside a transaction (<a href="decisions/0005-sql-server-read-committed-snapshot.html">ADR 0005</a>), so that a user without <code>ALTER</code> on the database stops it before anything is created. Because that step runs outside the transaction of the others, EF logs <code>NonTransactionalMigrationOperationWarning</code> once when it applies <code>Initial</code> on SQL Server; the warning is expected. It leaves out what the chain left only because it upgraded databases that had rows: the default of <code>cms_role.require_two_factor</code>, a column it added to a table with rows, and the raised stamp of the Author role, whose seeded grants it changed. EF writes every column on insert, and a new database caches no grant. <code>BaselineTests</code> in <code>tests/FluentCMS.Data.Tests/Migrations</code> compares a database built by the baseline with one built by the SQL of the old chain, which the test project keeps as test data in <code>Migrations/BeforeBaseline</code>, on the provider of the run. It leaves out of the comparison the tables added to the baseline since the squash, such as <code>cms_default_grant</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/3103">#3103</a>), after checking that the baseline makes them, and the columns added to a table it already had, such as <code>cms_version.author_kind</code> and <code>author_name</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/3097">#3097</a>).</p>
+<h2 id="adding-a-migration">Adding a migration</h2>
+<p>Do this in the pull request that changes <code>SystemModelBuilder</code>, such as one that adds <code>cms_site</code> or <code>cms_job</code>. Until 1.0.0 such a change went into each provider's <code>Initial</code>; from 1.0.0 <code>Initial</code> has shipped and a change is a migration of its own. You need the <code>dotnet-ef</code> tool (<code>dotnet tool install --global dotnet-ef</code>). No database is needed, because the design-time factory in each package never connects.</p>
+<ol>
+<li><p>Map the table in <code>SystemModelBuilder</code>.</p>
+</li>
+<li><p>Scaffold the migration once per provider, with the same name. <code>dotnet ef</code> starts a fresh context each time, which matters: scaffolding on a context that has already called <code>HasPendingModelChanges()</code> silently emits <code>CreateTable</code> for every table.</p>
+<pre><code class="lang-bash">dotnet ef migrations add AddSites --project src/FluentCMS.Data.Sqlite --context SystemDbContext --output-dir Migrations
+</code></pre>
+<pre><code class="lang-bash">dotnet ef migrations add AddSites --project src/FluentCMS.Data.PostgreSql --context SystemDbContext --output-dir Migrations
+</code></pre>
+<pre><code class="lang-bash">dotnet ef migrations add AddSites --project src/FluentCMS.Data.SqlServer --context SystemDbContext --output-dir Migrations
+</code></pre>
+</li>
+<li><p>Add <code>// &lt;auto-generated /&gt;</code> as the first line of each new migration file. EF marks only the designer and snapshot files, and the composite index columns in the migration file otherwise fail the build with CA1861.</p>
+</li>
+<li><p>Run <code>dotnet test --project tests/FluentCMS.Data.Tests -c Release</code>. The tests fail if a provider's snapshot no longer matches the model, so a skipped provider is caught.</p>
+</li>
+</ol>
+<p>A migration that changes the grants of a seeded role also raises <code>permissions_version</code> of that role, with <code>migrationBuilder.Sql</code> and relative to its current value, because the seed cannot say what a live role has reached and the evaluator's cache is keyed on the stamp. Add the statement to the scaffolded <code>Up</code> and <code>Down</code>.</p>
+<p>Do not edit a migration that has shipped. Every data test database on PostgreSQL and SQL Server is built by these migrations, so CI applies them on PostgreSQL 15 and SQL Server 2019 and 2025 (<a href="https://github.com/fluentcms/FluentCMS/issues/2711">#2711</a>).</p>
+<h2 id="applying-them">Applying them</h2>
+<p>A host applies the system stream first, then the plugins' streams and its content stream: at start when <code>FluentCms:Database:MigrateOnStartup</code> is true (the default on SQLite), or with <code>fluentcms migrate</code>, which an upgrade to a new FluentCMS version needs on PostgreSQL and SQL Server, where startup otherwise stops with <code>FCMS1305</code>. <code>fluentcms migrations script --stream system --idempotent</code> writes the SQL of these migrations for a database that only an administrator may change (<a href="content-migrations.html#applying-migrations">content migrations</a>).</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/system-migrations.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

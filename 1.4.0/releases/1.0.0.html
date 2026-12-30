@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title> | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content=" | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+
+<p>The first release of FluentCMS, a headless CMS for .NET, that is not a preview. It has the code of <code>1.0.0-preview.4</code> and freezes the public contract. Every package is on nuget.org as <code>1.0.0</code>, the twelve of the admin among them, and the image of the reference host is <code>ghcr.io/fluentcms/fluentcms:1.0.0</code>, also tagged <code>latest</code>, for <code>linux/amd64</code> and <code>linux/arm64</code>; the prebuilt static build of the admin, <code>fluentcms-admin-1.0.0.zip</code>, is on the GitHub release; <code>@fluentcms/client</code> for TypeScript is on npm as <code>@fluentcms/client@1.0.0</code> under the dist-tag <code>latest</code>.</p>
+<p>These notes name what to do when upgrading from <code>1.0.0-preview.4</code> first, then what 1.0.0 promises and what changed.</p>
+<h2 id="upgrading-from-100-preview4">Upgrading from 1.0.0-preview.4</h2>
+<h3 id="database">Database</h3>
+<p>No migration of the system stream or of a plugin's stream changed since <code>1.0.0-preview.4</code>, so a database of <code>1.0.0-preview.4</code> upgrades in place: start the host, or run <code>fluentcms migrate</code>, with nothing to apply.</p>
+<p>An older database is refused with <code>FCMS1308</code>, at start, by <code>fluentcms migrate</code> and by <code>fluentcms doctor</code>, with nothing applied, as with <code>1.0.0-preview.4</code>: every database of <code>1.0.0-preview.2</code> or earlier (<a href="1.0.0-preview.3.html">notes of 1.0.0-preview.3</a>), and a database of <code>1.0.0-preview.3</code> that the webhooks or MCP plugin wrote. A database of <code>1.0.0-preview.3</code> of a host with neither plugin upgrades in place. The <a href="1.0.0-preview.4.html#database">notes of 1.0.0-preview.4</a> say how a refused database is recreated and what an export package keeps of it.</p>
+<h3 id="hosts-plugins-and-admin-halves">Hosts, plugins and admin halves</h3>
+<ul>
+<li>Move every FluentCMS package of a host, the <code>fluentcms</code> tool of <code>.config/dotnet-tools.json</code> among them, to <code>1.0.0</code> at once. <code>FluentCMS.Admin.Hosting</code> depends on exactly the <code>FluentCMS.Core</code> it was built with (<a href="../releasing.html#the-admin-packages">releasing</a>), so a host with <code>FluentCMS.Admin.Hosting</code> 1.0.0 and another version of Core gets <code>NU1608</code>, <code>NU1605</code> or <code>NU1107</code> at restore. An app of <code>dotnet new fluentcms-admin</code> moves its <code>FluentCMS.Admin</code> packages and its admin halves to <code>1.0.0</code> too.</li>
+<li>Install the templates of the release with <code>dotnet new install FluentCMS.Templates@1.0.0</code>.</li>
+<li>A frontend moves <code>@fluentcms/client</code> to <code>1.0.0</code>, now under npm's dist-tag <code>latest</code>; the dist-tag <code>next</code> stays on <code>1.0.0-preview.4</code> until the next preview.</li>
+<li>No public member of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Client</code> or <code>FluentCMS.Admin.Abstractions</code> changed since <code>1.0.0-preview.4</code>, so a plugin, a host or an admin half built against it compiles against 1.0.0 without a change of code.</li>
+<li>An admin half keeps <code>AdminRange = &quot;[1.0.0,2.0.0)&quot;</code>, as the <code>fluentcms-plugin</code> template has it, and references <code>FluentCMS.Components</code> at exactly <code>0.1.0-preview.8</code>, as the admin packages of 1.0.0 do. That version is a pre-release, so the admin packages of 1.0.0 that reference it depend on a pre-release; <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Admin.Abstractions</code> and <code>FluentCMS.Client</code> do not.</li>
+</ul>
+<h2 id="what-100-promises">What 1.0.0 promises</h2>
+<ul>
+<li><code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code> and <code>FluentCMS.Admin.Abstractions</code> follow semantic versioning from now on: a change that breaks a plugin, host code or an admin half built on them ships only in a major version, and every removal is announced with <code>[Obsolete]</code> at least one minor version earlier (<a href="../releasing.html">releasing</a>). Their public API entries are in <code>PublicAPI.Shipped.txt</code>, as are those of <code>FluentCMS.Client</code>, so the build of a change that removes or changes one fails with <code>RS0017</code>.</li>
+<li>The other packages of the admin, <code>FluentCMS.Admin</code>, <code>FluentCMS.Admin.Administration</code>, <code>FluentCMS.Admin.Editor</code>, <code>FluentCMS.Admin.RichText</code> and <code>FluentCMS.Admin.Hosting</code>, and the six admin halves of the first-party plugins, <code>FluentCMS.Plugins.Media.Admin</code>, <code>FluentCMS.Plugins.Webhooks.Admin</code>, <code>FluentCMS.Plugins.Mcp.Admin</code>, <code>FluentCMS.Plugins.AiAssist.Admin</code>, <code>FluentCMS.Plugins.MultiSite.Admin</code> and <code>FluentCMS.Plugins.Search.Admin</code>, stay a preview without that promise, and may change in any release (<a href="../releasing.html#the-admin-packages">the admin packages</a>).</li>
+<li>The migration baselines, <code>Initial</code> of the system stream and of each first-party plugin's stream, have shipped and are never edited; a later release changes a table with a migration of its own (<a href="../system-migrations.html">system migrations</a>, <a href="../plugin-migrations.html">plugin migrations</a>).</li>
+</ul>
+<h2 id="changes">Changes</h2>
+<ul>
+<li>The public API entries of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Client</code> and <code>FluentCMS.Admin.Abstractions</code> moved from <code>PublicAPI.Unshipped.txt</code> to <code>PublicAPI.Shipped.txt</code>. Those of <code>FluentCMS.Admin</code> and <code>FluentCMS.Admin.Hosting</code> stay unshipped.</li>
+<li>The image's <code>latest</code> tag, npm's <code>latest</code> dist-tag of <code>@fluentcms/client</code> and the &quot;Latest&quot; release on GitHub name 1.0.0, and the start page of the <a href="https://fluentcms.github.io/FluentCMS/">documentation site</a> opens <code>/1.0.0/</code>.</li>
+<li>The guides say what holds from 1.0.0: the public API files (<a href="../releasing.html#through-the-previews">releasing</a>), the migrations (<a href="../system-migrations.html">system migrations</a>, <a href="../plugin-migrations.html">plugin migrations</a>) and the upgrade guides (<a href="../upgrading.html">upgrading</a>).</li>
+<li>Left out of the notes of <code>1.0.0-preview.4</code>: the first download of the admin, without its lazy assemblies, is at most 3,507,541 B in Brotli, under its budget of 3,600,000 B, as the <code>Pack</code> job of CI measures it on the commit of the release.</li>
+</ul>
+<h2 id="known-and-left">Known and left</h2>
+<ul>
+<li>The follow-ups after 1.0.0, which no release blocks on: the admin (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>), storage, jobs, events and settings (<a href="https://github.com/fluentcms/FluentCMS/issues/3991">#3991</a>), tests and test fixtures (<a href="https://github.com/fluentcms/FluentCMS/issues/3992">#3992</a>), content (<a href="https://github.com/fluentcms/FluentCMS/issues/3996">#3996</a>), and identity and access (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>Deferred: the frontend starter kits for Next.js, Astro and Blazor, to 1.1 (<a href="https://github.com/fluentcms/FluentCMS/issues/3981">#3981</a>); content text on SQL Server sorting by code point as on SQLite and PostgreSQL (<a href="https://github.com/fluentcms/FluentCMS/issues/3581">#3581</a>); and a safe way to remove the stored settings of an area no class registers (<a href="https://github.com/fluentcms/FluentCMS/issues/3587">#3587</a>).</li>
+<li>The package-validation baselines of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code> and <code>FluentCMS.Admin.Abstractions</code> are set to 1.0.0 in a pull request after this release (<a href="../releasing.html#cutting-a-release">releasing</a>, step 7); until then <code>dotnet pack</code> compares no assembly with a release.</li>
+<li><code>FluentCMS.Client</code> is not in the .NET API of the documentation site, since it has no XML docs yet, and has no package validation.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

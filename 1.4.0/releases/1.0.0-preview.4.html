@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title> | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content=" | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0-preview.4.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+
+<p>The fourth preview of FluentCMS, a headless CMS for .NET. It carries the contract changes made before 1.0.0 freezes the contract, so that they are tried in a preview first, with a documentation site and the documentation for agents. Every package is on nuget.org as <code>1.0.0-preview.4</code>, the twelve of the admin among them, and the image of the reference host is <code>ghcr.io/fluentcms/fluentcms:1.0.0-preview.4</code>, for <code>linux/amd64</code> and <code>linux/arm64</code>; the prebuilt static build of the admin, <code>fluentcms-admin-1.0.0-preview.4.zip</code>, is on the GitHub release; <code>@fluentcms/client</code> for TypeScript is on npm as <code>@fluentcms/client@1.0.0-preview.4</code> under the dist-tag <code>next</code>. The contract can still break between previews, and a preview makes no promise to upgrade a database.</p>
+<p>These notes name the changes since <code>1.0.0-preview.3</code>: what to do when upgrading first, then what was added and what was fixed.</p>
+<h2 id="upgrading-from-100-preview3">Upgrading from 1.0.0-preview.3</h2>
+<h3 id="database">Database</h3>
+<p>No table or column of the system stream changed, but the webhooks and MCP plugins have a new <code>version</code> column in their baseline <code>Initial</code>: <code>cms_webhooks_subscription.version</code>, and <code>cms_mcp_prompt.version</code> and <code>cms_mcp_instruction.version</code>. Until 1.0.0 a model change goes into the baseline (<a href="../system-migrations.html">system migrations</a>, <a href="../plugin-migrations.html">plugin migrations</a>), so a database that one of these plugins wrote with <code>1.0.0-preview.3</code> or earlier is refused with <code>FCMS1308</code>, at start, by <code>fluentcms migrate</code> and by <code>fluentcms doctor</code>, with nothing applied. That is every database of the reference host image and of <code>dotnet new fluentcms</code>, which both add the webhooks plugin. A database of a host with neither plugin upgrades in place.</p>
+<p>Such a database is recreated, and <strong>recreating it deletes everything in it</strong>: content and its versions, users and members, roles, API keys, settings, webhooks, MCP prompts and instructions, and the records of the media library. To keep the content of a site, move it in an export package:</p>
+<ol>
+<li><strong>Before upgrading</strong>, export each site with the <code>1.0.0-preview.3</code> host: <code>fluentcms export --output &lt;file&gt; --roles --media-files</code>, with <code>--site &lt;slug&gt;</code> for a site other than the default. The package format is the same in both previews. A package holds the site's schema, its content as it stands (drafts and published), its settings, with <code>--roles</code> its roles, and the media library's folders and assets, with <code>--media-files</code> their files. It does not hold users, members, API keys, versions, schedules, the trash, the activity log, webhooks, or MCP prompts and instructions, so these are made again by hand (<a href="../backups.html#an-export-package-is-not-a-backup">backups</a>).</li>
+<li>Upgrade the host, recreate the database (on SQLite, delete its file) and run <code>fluentcms migrate</code>. Make each site other than the default again, then the first administrator and the keys.</li>
+<li>In the host's code or schema files, add <code>blocks</code> to each rich text field whose entries hold blocks (below). The import takes the schema of the host, not the package's, and refuses an entry whose rich text holds a block its field does not name with <code>FCMS2107</code>.</li>
+<li>Run <code>fluentcms import &lt;file&gt; --roles --dry-run</code>, then without <code>--dry-run</code>. A refused entry or role is an item of the report with its code, and the rest of the package is imported; run the import again after a fix. A role with a <code>locales</code> limit on a grant outside content is refused with <code>FCMS3053</code> (below): remove that grant or its limit from the role in the package, or make the role again after the import.</li>
+</ol>
+<p>Then make the users, API keys, webhooks, and MCP prompts and instructions again.</p>
+<h3 id="hosts">Hosts</h3>
+<ul>
+<li>Move the call of <code>RunFluentCmsCommandAsync</code> in <code>Program.cs</code> after <code>UseFluentCms</code>, <code>MapFluentCms</code> and <code>MapFluentCmsOpenApi</code>, and keep it before <code>MapFluentCmsAdmin</code>, as the <code>fluentcms</code> template now has it. A host made from <code>1.0.0-preview.3</code> or earlier calls it before them: its other commands work as before, but the host command <code>openapi document</code>, and so <code>fluentcms generate openapi</code> in a project, now fails with <code>FCMS3382</code> and writes nothing, where it wrote a document without paths. A call after <code>MapFluentCmsAdmin</code> stops the commands with <code>FCMS1103</code> when the tool runs the host outside Development.</li>
+<li>The admin and its halves reference <code>FluentCMS.Components</code> at exactly <code>0.1.0-preview.8</code>. A host or an app of <code>dotnet new fluentcms-admin</code> that references the library itself moves to that version.</li>
+</ul>
+<h3 id="content-types-and-rich-text">Content types and rich text</h3>
+<ul>
+<li>A rich text field takes only the block types it names, with <code>[RichText(Blocks = [typeof(CalloutBlock)])]</code> or <code>&quot;blocks&quot;: [&quot;callout&quot;]</code> in a schema file; a field without the setting takes no block. Before, any block could go into any rich text field. Add the setting to each rich text field that holds blocks. An empty list is <code>FCMS1211</code>, and a name that is no block or a class without <code>[Block]</code> is <code>FCMS1210</code>; the analyzers report them as <code>FCMS0011</code> and <code>FCMS0012</code>. The named blocks count in the nesting depth and in cycles (<code>FCMS1207</code>).</li>
+<li>A write that puts an inline block of a type the field does not name into a rich text field is refused with <code>FCMS2107</code> at <code>{field}{node path}.attrs.blockType</code>, through every surface: REST, GraphQL, MCP, an import and the SDK.</li>
+<li>An entry stored before its field named a block keeps that block while a save leaves the field unchanged, by any caller. A save that changes the field must drop the block, and a publish of such a draft is refused until it does; a version restore or an import that changes the field is refused as a save is. In rich text, a read of the entry, draft or published, and a read of a version keep the block. A caller who cannot read the field gets one <code>InvalidValue</code> on the entry instead of <code>FCMS2107</code> with a path. A blocks field follows the same rule for a block type that left its list, where every save failed before, but its reads leave such a block out of the list; a stored option of a select that left its list still fails every save.</li>
+<li><code>GET /api/management/v1/schema</code> lists only the blocks a field names, where it listed every block for any rich text field.</li>
+</ul>
+<h3 id="generated-code-and-the-clients">Generated code and the clients</h3>
+<ul>
+<li><code>fluentcms generate</code> and the source generator no longer give a block that only rich text names a <code>{Name}BlockFields</code> filter builder, nor <code>type</code> and <code>id</code> in its TypeScript interface. Generate again; code that used those members of such a block stops compiling. Generated files name a field's blocks in its comment (<code>richText, blocks callout</code>).</li>
+<li>The webhooks and MCP plugins require <code>If-Match</code> on these saves; the C# and TypeScript clients have no members for them, so a script of your own that calls them sends the header:
+<ul>
+<li><code>PUT /api/management/v1/webhooks/{id}</code>. A webhook answers its <code>ETag</code> and <code>version</code>.</li>
+<li><code>PUT /api/management/v1/mcp/prompts/{id}</code>, <code>PUT /api/management/v1/mcp/instructions</code> and <code>PUT /api/management/v1/mcp/instructions/{type}</code>. A prompt or text answers its <code>ETag</code> and <code>version</code>; the instructions have no read of one text, so each item of <code>GET /api/management/v1/mcp/instructions</code> carries its <code>version</code>. A text not written yet is version 0: its first save sends <code>If-Match: &quot;0&quot;</code>.</li>
+<li>Without the header a save is refused with <code>FCMS3130</code> (428), with <code>If-Match: *</code> with <code>FCMS3131</code> (400), and with a stale version with <code>FCMS3105</code> (412); nothing is written. Deletes take no <code>If-Match</code>, and a text deleted and written again starts at version 1 again.</li>
+</ul>
+</li>
+<li>The roles API (<code>/api/management/v1/roles</code>) refuses a grant whose permission names no content permission, such as <code>users.manage</code> or <code>schema.read</code>, when it has a <code>locales</code> limit: 422 <code>FCMS3053</code> at <code>grants[i].constraints.locales</code>. Only a check of content has a locale, so such a grant gave nothing. Remove the grant, or drop the limit only if the role should hold that permission, which then widens what the role gives. A role stored with such a grant still loads, and the grant still gives nothing.</li>
+</ul>
+<h3 id="plugins-and-code-on-the-sdk">Plugins and code on the SDK</h3>
+<ul>
+<li><code>IContentService.UpdateAsync</code> with <code>UpdateOptions</code> is the member to implement: it has no default, and the overload without options forwards to it. An implementation or a decorator of <code>IContentService</code> that implemented only the overload without options implements the one with options.</li>
+<li><code>IContentService.GetVersionsAsync</code> and <code>IContentService&lt;T&gt;.GetVersionsAsync</code> take <code>int? limit = null</code> before the cancellation token. An implementation adds it, and a call that passes the token by position names it.</li>
+<li><code>IPluginStore&lt;TPlugin&gt;</code> calls and <code>ISettings&lt;T&gt;</code> writes refuse a call under an ambient <code>TransactionScope</code> with <code>InvalidOperationException</code> (<code>FCMS2807</code> for settings), as they refuse an open transaction. Before, the call enlisted, and a value reported as written could roll back with the scope. Call them before the scope or after it ends.</li>
+<li>A value of <code>IPluginStore&lt;TPlugin&gt;</code> that holds a lone surrogate is refused with <code>ArgumentException</code> before any statement, on every provider. Before, PostgreSQL failed with a provider error and SQLite and SQL Server stored it.</li>
+</ul>
+<h3 id="admin-halves">Admin halves</h3>
+<ul>
+<li>Build a half again against <code>FluentCMS.Components</code> <code>0.1.0-preview.8</code>, the exact version the admin packages require; the <code>fluentcms-plugin</code> template references it. The first-party halves built against it without a change of code, and its stylesheet is that of <code>0.1.0-preview.7</code>.</li>
+<li>A half that calls the webhooks or MCP routes above sends <code>If-Match</code>, as the first-party halves do.</li>
+</ul>
+<h2 id="additions">Additions</h2>
+<ul>
+<li><strong>A documentation site</strong>, built with DocFX from this repository and published to GitHub Pages at <a href="https://fluentcms.github.io/FluentCMS/">https://fluentcms.github.io/FluentCMS/</a>, with a folder per release from this one and <code>/next/</code> from <code>main</code>. It holds the guides by audience, the READMEs of the templates, the tool, the clients and the plugins, the change log, the .NET API of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code> and <code>FluentCMS.Admin.Abstractions</code>, and a REST page for each of the Delivery and Management APIs.</li>
+<li><strong>Documentation for agents.</strong> The site has <code>llms.txt</code>, <code>llms-full.txt</code> and the Markdown of each page beside its HTML. The MCP plugin serves the same pages of its own version as resources, <code>fluentcms://docs/llms.txt</code> and <code>fluentcms://docs/{path}</code>, as <code>text/markdown</code>, to any caller <code>/mcp</code> admits; <code>FluentCms:Mcp:Documentation</code> (<code>true</code> by default) turns them off. A build of the plugin from source without them lists none and logs event 9290 once.</li>
+<li><strong>Agent instructions.</strong> <code>AGENTS.md</code> at the root of the repository and in each project of <code>dotnet new fluentcms</code>, <code>fluentcms-admin</code> and <code>fluentcms-plugin</code>, with step-by-step guides for a content type, a plugin with its admin half and a frontend on the Delivery API under <code>docs/agents/</code>.</li>
+<li><strong>A limit on the versions read.</strong> <code>GET /api/management/v1/content/{type}/{id}/versions</code> takes <code>limit</code>, the newest that many versions, held to the bounds of a list's <code>limit</code> (<code>FCMS2204</code>, and <code>FCMS2207</code> above <code>FluentCms:Query:MaxPageSize</code>). Without it the answer is as before.</li>
+<li><strong>Enabling and disabling a webhook.</strong> <code>POST /api/management/v1/webhooks/{id}/enable</code> and <code>/disable</code> change only the flag, and take <code>If-Match</code> optionally.</li>
+<li><code>[RichText(Blocks = …)]</code> and the <code>blocks</code> setting of a rich text field, above. The OpenAPI document names a field's blocks in the description of its schema and in <code>x-fluentcms-blocks</code>. The Blog sample and the <code>blog</code> option of <code>dotnet new fluentcms</code> have a <code>callout</code> block, which <code>Article.Body</code> names.</li>
+<li>For a plugin: <code>EntityVersions.RequiredIfMatch</code> and the endpoint convention <code>RequiresIfMatch()</code> in <code>FluentCMS.Plugins.Abstractions</code>.</li>
+<li>In the admin, the invitation, add member, group and member display name dialogs ask before the page is left with typed input.</li>
+</ul>
+<h2 id="fixes">Fixes</h2>
+<h3 id="admin">Admin</h3>
+<ul>
+<li>The toast region shows at most three toasts, so errors that stay until closed no longer stack without end.</li>
+<li>At narrow widths the move buttons of the blocks of an entry, and the move and remove buttons of a media field with several assets, go under the item instead of squeezing it.</li>
+<li>After &quot;Keep editing&quot; or a closed dialog, Back is no longer held by the question to leave.</li>
+<li>A site switch goes on when the browser refuses to keep the chosen site.</li>
+<li>The crumb of a plugin page's group sorts by label and has no link when it is the page shown.</li>
+<li>The text announced when a block or an item is moved is in the interface language.</li>
+<li>A save of a webhook, a prompt or a text that someone else changed meanwhile shows a warning, keeps what was typed and reads the record again, where it wrote over the other change.</li>
+<li>The role editor reads restore and purge from <code>GET /api/management/v1/me/access</code>.</li>
+</ul>
+<h3 id="content">Content</h3>
+<ul>
+<li>A save leaves a stored block of a type its field no longer names as it is while the field is unchanged (above).</li>
+<li>A trash, a restore, an unpublish and an import decide on the rows they hold: an unpublish raced by a trash answers 404, an import refuses a trash or conflict committed meanwhile, the events carry the versions held, and the 412 of a trash names the version of the write's locale.</li>
+<li>A failed scheduled run whose schedule was moved meanwhile no longer clears the new time, and ends <code>Superseded</code> instead of <code>Failed</code>.</li>
+<li>The log and the message of an <code>Idempotency-Key</code> taken over name what took it.</li>
+</ul>
+<h3 id="identity-and-access">Identity and access</h3>
+<ul>
+<li>A save of a user that deadlocks is made again on what is stored, and a failed sign-in whose save loses is counted again; the count stops when another request locked the user out meanwhile, and a count whose saves all lose is logged (event 9024).</li>
+<li>Turning two-factor on stores the codes and the flag in one save, and turning it off is retried.</li>
+<li>The pending invitations are filtered by their expiry in the query.</li>
+</ul>
+<h3 id="server-and-tools">Server and tools</h3>
+<ul>
+<li><code>openapi document</code>, and so <code>fluentcms generate openapi</code> in a project, writes the paths of a host that is built and not started; it wrote none.</li>
+<li>The documentation endpoints read the signing keys, so a host can put a bearer policy on them.</li>
+</ul>
+<h3 id="security">Security</h3>
+<ul>
+<li>A member deactivated while a password change runs gets no new password, turning two-factor off is refused for a user deactivated meanwhile, and new recovery codes are refused once the user's two-factor key changed meanwhile.</li>
+<li>An API key bound to content types counts for a site, on <code>GET /api/management/v1/me/sites</code> and for MCP, only through grants of those types.</li>
+<li>Every read of a stored package that goes through the size budget is checked against its CRC-32, not only files read to the end.</li>
+<li><code>IPluginStore&lt;TPlugin&gt;</code> and settings writes under an ambient <code>TransactionScope</code> are refused (above), so no value is reported as written and then rolled back.</li>
+</ul>
+<h2 id="known-and-left">Known and left</h2>
+<ul>
+<li>The follow-ups after 1.0.0, which no release blocks on: the admin (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>), storage, jobs, events and settings (<a href="https://github.com/fluentcms/FluentCMS/issues/3991">#3991</a>), tests and test fixtures (<a href="https://github.com/fluentcms/FluentCMS/issues/3992">#3992</a>), content (<a href="https://github.com/fluentcms/FluentCMS/issues/3996">#3996</a>), and identity and access (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</li>
+<li>Deferred: the frontend starter kits for Next.js, Astro and Blazor, after 1.0.0 (<a href="https://github.com/fluentcms/FluentCMS/issues/3981">#3981</a>); content text on SQL Server sorting by code point as on SQLite and PostgreSQL (<a href="https://github.com/fluentcms/FluentCMS/issues/3581">#3581</a>); and a safe way to remove the stored settings of an area no class registers (<a href="https://github.com/fluentcms/FluentCMS/issues/3587">#3587</a>).</li>
+<li><code>FluentCMS.Client</code> is not in the .NET API of the documentation site, since it has no XML docs yet.</li>
+<li>Member sign-in against Entra ID is recorded (<a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/member-sign-in-verification.md">member sign-in verification</a>); both real-provider runs of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/ROADMAP.md#before-100">before-1.0 checklist</a> are done.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.0.0-preview.4.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
