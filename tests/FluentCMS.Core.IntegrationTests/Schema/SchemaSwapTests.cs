@@ -28,6 +28,8 @@ public class SchemaSwapTests
 
     private const string RuntimeEvent = """{ "collections": [{ "name": "event", "id": "tevent01", "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }, { "name": "place", "type": "text", "id": "fplace01", "retired": true }] }] }""";
 
+    private static readonly string RuntimeEventWithPlace = RuntimeEvent.Replace(", \"retired\": true", "", StringComparison.Ordinal);
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -184,6 +186,9 @@ public class SchemaSwapTests
         await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEvent), Token);
 
         host.Services.GetRequiredService<ISchemaAccessor>().Current.FindContentType("event").ShouldNotBeNull();
+        await host.CreateRoleAsync("all", ["content.*.*"], Token);
+        using var management = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, "all", cancellationToken: Token));
+        await CreateAsync(management, "event", new JsonObject { ["title"] = "Launch" });
         EfModel(host).ShouldBeSameAs(first);
         var after = await host.Services.GetRequiredService<MigrationRunner>().GetSchemaStatusAsync(Token);
         after.ShouldBe(status);
@@ -213,24 +218,30 @@ public class SchemaSwapTests
         JsonNode.DeepEquals(types, before["types"]).ShouldBeTrue();
     }
 
-    // Until the document storage is there.
     [Fact]
-    public async Task AnEntryOfARuntimeTypeIsRefusedAndLeavesNothingBehind()
+    public async Task ARuntimeTypeAddedByASwapIsServedByBothApisAndKeepsWhatItsRetiredFieldHeld()
     {
         await using var host = Host();
         await host.CreateRoleAsync("all", ["content.*.*"], Token);
         using var management = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Management, "all", cancellationToken: Token));
+        using var delivery = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Delivery, "all", cancellationToken: Token));
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEventWithPlace), Token);
+
+        var id = await CreateAsync(management, "event", new JsonObject { ["title"] = "Launch", ["place"] = "Oslo" });
+        (await delivery.GetAsync(Delivery($"event/{id}"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await management.PostAsync(Management($"event/{id}/publish"), null, Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await ReadAsync(delivery, Delivery($"event/{id}")))["place"]!.GetValue<string>().ShouldBe("Oslo");
+
         await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEvent), Token);
+        (await ReadAsync(delivery, Delivery($"event/{id}"))).ContainsKey("place").ShouldBeFalse();
+        using var patch = new HttpRequestMessage(HttpMethod.Patch, Management($"event/{id}")) { Content = JsonContent.Create(new JsonObject { ["title"] = "Landing" }) };
+        patch.Headers.IfMatch.ParseAdd("\"1\"");
+        using var patched = await management.SendAsync(patch, Token);
+        patched.StatusCode.ShouldBe(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync(Token));
 
-        (await management.PostAsJsonAsync(Management("event"), new JsonObject { ["title"] = "Launch" }, Token)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
-        (await management.GetAsync(Management("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
-
-        using (var scope = host.Services.CreateScope())
-        {
-            (await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Documents.IgnoreQueryFilters().AnyAsync(Token)).ShouldBeFalse();
-        }
-
-        await CreateAsync(management, "note", new JsonObject { ["title"] = "Served" });
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RuntimeEventWithPlace), Token);
+        var draft = await ReadAsync(management, Management($"event/{id}"));
+        (draft["title"]!.GetValue<string>(), draft["place"]!.GetValue<string>()).ShouldBe(("Landing", "Oslo"));
     }
 
     [Fact]

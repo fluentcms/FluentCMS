@@ -11,11 +11,15 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class TrashTests : IDisposable
+public class TrashTests : IDisposable
 {
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 
@@ -164,6 +168,7 @@ public sealed class TrashTests : IDisposable
     [Fact]
     public async Task ATargetInTheTrashNeverMatchesAFilterOrFillsAPopulate()
     {
+        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var ann = IdOf(await _database.CreateAsync(Editor, new() { ["name"] = "Ann" }, type: "author"));
         var inTrash = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Written", ["author"] = ann }));
         await _database.DeleteAsync(Editor, inTrash);
@@ -372,6 +377,7 @@ public sealed class TrashTests : IDisposable
     [Fact]
     public async Task OnlyAPurgeFreesTheValuesTheTrashHolds()
     {
+        DocumentTypes.Skip(DocumentTypes.Unique);
         var id = await TrashedAsync("First", code: "taken");
         var again = await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "Second", ["code"] = "taken" }));
         again.Errors.ShouldNotBeEmpty();

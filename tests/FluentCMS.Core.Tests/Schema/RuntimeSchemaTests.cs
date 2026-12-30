@@ -292,6 +292,19 @@ public class RuntimeSchemaTests
         SchemaComposition.Compose(Host(), Event(string.Join(", ", fields))).FindContentType("event")!.Fields.Count.ShouldBe(FieldTypeRegistry.Core.All.Count + 1);
     }
 
+    // cms_reference has the ids of the fields on the way, and the name of a field of the host's component.
+    [Fact]
+    public void ThePathOfAReferenceIsMeasuredByIds()
+    {
+        const string Outer = "aNameOfFortyCharactersForAnOuterFieldXXX";
+        SchemaBuilder WithComponent(string name) => SampleSchema.FromClasses()
+            .AddComponent("holder", component => component.Field(name, "relation", field => field.Relation("author")));
+        string Holding(string name) => Event($$"""{ "name": "{{name}}", "type": "component", "id": "fholder1", "component": "holder" }""");
+
+        WithComponent("aNameOfFortyCharactersForAnInnerFieldXXX").AddRuntimeDefinitions(Holding(Outer)).Build().FindContentType("event").ShouldNotBeNull();
+        ShouldReportOnly(WithComponent(new string('n', 56)).AddRuntimeDefinitions(Holding("a")), SchemaErrorCodes.NameTooLong, "of 65 characters");
+    }
+
     // The snapshot of an instance is a schema file for another, whose types are the host's.
     [Fact]
     public void ASnapshotWithIdsReadsAsASchemaFile()

@@ -34,7 +34,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 namespace FluentCMS.Data.Tests.Content;
 
 // Export and import (spec 4.14) between two databases of the provider of the run, through the services the endpoints call.
-public sealed class TransferTests : IDisposable
+public class TransferTests : IDisposable
 {
     private const string Body = """{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello"}]}]}""";
 
@@ -51,6 +51,8 @@ public sealed class TransferTests : IDisposable
         {
             target.Dispose();
         }
+
+        GC.SuppressFinalize(this);
     }
 
     [Fact]

@@ -31,7 +31,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(entry);
 
-        List<ValidationError> errors = [];
+        List<ValidationError> errors = type.Storage == SchemaStorage.Document ? new DocumentWrite() : new List<ValidationError>();
         ContentDocument result = [];
         foreach (var (key, value) in entry)
         {
@@ -82,6 +82,9 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
     // And a decimal column field is read as stored, though the column could not hold it now (#4112).
     private sealed class StoredRead : AnyBlock;
 
+    // The errors of an entry of a document type, whose decimals no column limits.
+    private sealed class DocumentWrite : List<ValidationError>;
+
     private void KeepUnchanged(SchemaType type, ContentDocument entry, ContentDocument into, List<ValidationError> errors, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument stored)
     {
         foreach (var name in errors.Where(error => error.Code == ValidationErrorCodes.NotAnAllowedOption).Select(error => TopField(error.Path)).Distinct().ToList())
@@ -92,7 +95,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
             }
 
             entry.TryGetValue(name, out var raw);
-            var read = new AnyBlock();
+            var read = type.Storage == SchemaStorage.Document ? new StoredRead() : new AnyBlock();
             var kept = Top(field, raw, name, flattened: false, read, mayDerive, was as ContentDocument);
             if (read.Count == 0 && EntryJson.Same(kept, was))
             {
@@ -160,7 +163,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         }
 
         var value = Coerce(field, raw, path, errors);
-        if (value is decimal number && errors is not StoredRead && DefaultDecimalProblem(field, number) is { } problem)
+        if (value is decimal number && errors is not (StoredRead or DocumentWrite) && DefaultDecimalProblem(field, number) is { } problem)
         {
             errors.Add(Invalid(path, $"The value {problem}."));
             return null;

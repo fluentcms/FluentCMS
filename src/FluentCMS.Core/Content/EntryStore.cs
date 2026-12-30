@@ -24,6 +24,8 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 {
     private const string MediaTarget = "media";
 
+    private readonly DocumentCodec _codec = new(schema);
+
     // The rows of an entry in the site the operation runs in, one per locale, oldest first. Other sites' entries and other types' are not there.
     public async Task<List<Document>> DocumentsAsync(SchemaType type, Guid id, SiteId site, bool trashed, CancellationToken cancellationToken)
     {
@@ -150,6 +152,12 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                 .ToDictionary(row => ((Guid)row[StorageNames.DocumentId], (string)row[StorageNames.Locale], (short)row[StorageNames.State]))
             : [];
 
+        if (type.Storage == SchemaStorage.Document)
+        {
+            shared = shared.ToDictionary(pair => pair.Key, pair => _codec.Columns(type, pair.Value, localized: false)!);
+            localized = localized.ToDictionary(pair => pair.Key, pair => _codec.Columns(type, pair.Value, localized: true)!);
+        }
+
         var typeName = type.Name;
         var references = (await context.References.AsNoTracking()
             .Where(reference => reference.SourceType == typeName && ids.Contains(reference.SourceDocumentId) && wanted.Contains(reference.State))
@@ -213,7 +221,17 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         ContentDocument entry = [];
         ApplySystem(entry, row);
         List<(string Field, string Scheme)> stripped = [];
-        FillFields(type, type, "", entry, shared, localized, byField, locale, stripped);
+        var isDocument = type.Storage == SchemaStorage.Document;
+        FillFields(
+            type,
+            type,
+            "",
+            entry,
+            isDocument ? _codec.Columns(type, shared, localized: false) : shared,
+            isDocument ? _codec.Columns(type, localized, localized: true) : localized,
+            byField,
+            locale,
+            stripped);
         return new StoredDraft(entry, new StoredRows(shared, localized) { Stripped = stripped, References = references });
     }
 
@@ -257,7 +275,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             var leaf = stored[path];
             if (leaf.Kind == FieldStorageKind.Reference)
             {
-                var ids = references[(path, leaf.Localized ? locale : "")].Select(reference => reference.TargetId).ToArray();
+                var ids = references[(leaf.ReferencePath, leaf.Localized ? locale : "")].Select(reference => reference.TargetId).ToArray();
                 into[field.Name] = field.Multiple ? ids : ids.Length > 0 ? ids[0] : null;
                 continue;
             }
@@ -432,6 +450,11 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         }
 
         await context.Rows(StorageNames.Table(type)).Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id).ExecuteDeleteAsync(cancellationToken);
+        if (type.Storage == SchemaStorage.Document)
+        {
+            await context.Set<EntryUniqueRow>().Where(row => row.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
+        }
+
         await PurgeSchedulesAsync(id, cancellationToken);
         await context.Set<AutosaveRow>().Where(row => row.EntryId == id && row.Type == typeName).ExecuteDeleteAsync(cancellationToken);
         return removed;
@@ -468,6 +491,11 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                     context.Documents.Add(row);
                 }
 
+                if (over.Shared is null && type is { Storage: SchemaStorage.Document, Kind: SchemaTypeKind.Singleton })
+                {
+                    HoldSingleton(type, row);
+                }
+
                 var stored = FieldStorage.Of(schema, type);
                 WriteRow(StorageNames.Table(type), type, row, null, stored.Where(item => !item.Localized), entry, over.Shared);
                 if (type.Localized)
@@ -488,6 +516,11 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
         return written;
     }
+
+    // The unique key of cms__entry_unique holds a singleton to one entry per site, trash included, as the singleton index of
+    // a table does. The row goes when the entry is purged.
+    private void HoldSingleton(SchemaType type, Document row) =>
+        context.Set<EntryUniqueRow>().Add(new EntryUniqueRow { DocumentId = row.DocumentId, Type = type.Name, SiteId = row.SiteId ?? Guid.Empty });
 
     // The version of a locale whose draft moved with the shared row, which a write in another locale changed.
     public Task AddVersionAsync(SchemaType type, Document row, JsonObject fields, OperationContext operation, string message, CancellationToken cancellationToken) =>
@@ -850,6 +883,12 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             [StorageNames.State] = ContentState.Draft,
         };
 
+        var isDocument = type.Storage == SchemaStorage.Document;
+        if (isNew && isDocument)
+        {
+            row[StorageNames.Type] = type.Name;
+        }
+
         if (isNew && document.SiteId is { } site)
         {
             row[StorageNames.SiteId] = site;
@@ -861,10 +900,19 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         }
 
         List<string> columns = [];
-        foreach (var stored in fields.Where(item => item.Kind != FieldStorageKind.Reference))
+        var held = fields.Where(item => item.Kind != FieldStorageKind.Reference);
+        if (isDocument)
         {
-            row[stored.Column] = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type))!;
-            columns.Add(stored.Column);
+            row[StorageNames.Data] = _codec.Write((string?)read?[StorageNames.Data], held, stored => ToColumn(stored, EntryPaths.ValueAt(entry, stored, type)));
+            columns.Add(StorageNames.Data);
+        }
+        else
+        {
+            foreach (var stored in held)
+            {
+                row[stored.Column] = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type))!;
+                columns.Add(stored.Column);
+            }
         }
 
         if (isNew)
@@ -934,7 +982,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             : Convert.ChangeType(value, target, CultureInfo.InvariantCulture);
     }
 
-    private static string Placeholder(StoredField stored)
+    public static string Placeholder(StoredField stored)
     {
         if (stored.Kind != FieldStorageKind.Json)
         {
@@ -955,7 +1003,15 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         var id = row.DocumentId;
         var locale = row.Locale;
         var removed = await RemovedSinceReadAsync(type, row, read, cancellationToken);
-        await DeleteReferencesAsync(type, row, ContentState.Draft, includingShared: true, cancellationToken);
+        var replaced = ReferencesOf(type, row, ContentState.Draft, includingShared: true);
+        if (type.Storage == SchemaStorage.Document)
+        {
+            // Those of a retired field stay, as its values do.
+            List<string> fields = [.. stored.Select(item => item.ReferencePath)];
+            replaced = replaced.Where(reference => fields.Contains(reference.Field));
+        }
+
+        await replaced.ExecuteDeleteAsync(cancellationToken);
 
         List<Reference> written = [];
         foreach (var item in stored)
@@ -965,7 +1021,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             Collect(item.Field, value, targets);
 
             var position = 0;
-            var field = QueryPaths.ApiPath(type, item);
+            var field = item.ReferencePath;
             var referenceLocale = item.Localized ? locale : "";
             foreach (var (target, targetId) in targets)
             {
@@ -1107,6 +1163,12 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
     // index of that state has room for one ''.
     public async Task CheckUniqueAsync(SchemaType type, ContentDocument entry, Guid id, SiteId site, string locale, ValidationContext result, CancellationToken cancellationToken, bool publishing = false)
     {
+        // The unique values of a document type are rows of cms__entry_unique, which are not written yet.
+        if (type.Storage == SchemaStorage.Document)
+        {
+            return;
+        }
+
         foreach (var stored in FieldStorage.Of(schema, type).Where(item => item.Field.Unique && item.Kind == FieldStorageKind.Column))
         {
             var value = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));

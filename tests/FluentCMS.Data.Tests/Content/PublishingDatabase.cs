@@ -38,10 +38,7 @@ internal static class PublishingDatabase
         database.Read(context => context.Documents.IgnoreQueryFilters().AsNoTracking().Single(document => document.DocumentId == id && document.Locale == locale));
 
     public static Dictionary<string, object>? PublishedRow(this ServiceDatabase database, string table, Guid id, string? locale = null) =>
-        database.Read(context => context.Rows(table).AsNoTracking().SingleOrDefault(row =>
-            EF.Property<Guid>(row, StorageNames.DocumentId) == id
-            && EF.Property<short>(row, StorageNames.State) == ContentState.Published
-            && (locale == null || EF.Property<string>(row, StorageNames.Locale) == locale)));
+        database.Rows(table, id, ContentState.Published, locale).SingleOrDefault();
 
     public static List<Reference> References(this ServiceDatabase database, Guid id, short state) =>
         database.References(id).Where(reference => reference.State == state).ToList();
@@ -55,8 +52,7 @@ internal static class PublishingDatabase
         var versions = context.Versions.AsNoTracking().Where(version => version.DocumentId == id).ToList()
             .OrderBy(version => version.Locale).ThenBy(version => version.Number)
             .Select(version => $"{version.Locale}:{version.Number}:{version.StatusAfter}:{version.Snapshot}");
-        var rows = ArticleTables.SelectMany(table => context.Rows(table).AsNoTracking()
-            .Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id).ToList()
+        var rows = ArticleTables.SelectMany(table => database.Rows(table, id)
             .Select(row => string.Join(',', row.Where(column => column.Key != StorageNames.Id).OrderBy(column => column.Key, StringComparer.Ordinal).Select(column => $"{column.Key}={column.Value}")))
             .OrderBy(row => row, StringComparer.Ordinal));
         var references = context.References.AsNoTracking().Where(reference => reference.SourceDocumentId == id).ToList()
