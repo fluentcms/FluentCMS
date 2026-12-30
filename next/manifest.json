@@ -7742,6 +7742,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/decisions/0017-runtime-content-types.md",
+      "output": {
+        ".html": {
+          "relative_path": "decisions/0017-runtime-content-types.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/decisions/README.md",
       "output": {
         ".html": {

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0017 Let a plugin define content types at run time, kept as JSON documents in shared tables | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0017 Let a plugin define content types at run time, kept as JSON documents in shared tables | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0017-let-a-plugin-define-content-types-at-run-time-kept-as-json-documents-in-shared-tables">0017 Let a plugin define content types at run time, kept as JSON documents in shared tables</h1>
+
+<h2 id="status">Status</h2>
+<p>Proposed. It settles <a href="https://github.com/fluentcms/FluentCMS/issues/4301">#4301</a>.</p>
+<h2 id="date">Date</h2>
+<p>2026-12-30</p>
+<h2 id="context">Context</h2>
+<p>A host defines its content types in C#, or as data in a schema file that the fluent builder loads (question Q2 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a>). Either way a new type or field needs a build or a restart. The request is the feature most headless CMSs have: a user creates a type in the admin, adds fields and rules, and edits entries of it at once, with no build and no deployment.</p>
+<p>The <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/README.md">specification</a> rules this out as written:</p>
+<ul>
+<li>Row 1.24 of <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/01-content-modeling.md">content modeling</a> is a Won't: &quot;UI-only runtime schema builder: Schema lives in code; any designer must round-trip to C#&quot;. Its preamble says the schema &quot;is C# code and the single source of truth&quot;, and row 1.1 says &quot;No separate schema file to keep in sync&quot;.</li>
+<li>Row 11.25 of <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/11-developer-experience-tooling.md">developer experience</a> is a Won't: &quot;Low-code or no-code builder as the primary path&quot;.</li>
+<li>Row 1.26 is a Won't: &quot;Document/NoSQL storage: Relational via EF Core only&quot;, and decision 19 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md">decisions log</a> makes storage relational columns with JSON for blocks and rich text.</li>
+<li>Decision 55 lets nothing change a server database when a host starts unless <code>MigrateOnStartup</code> is set, and schema sync is SQLite's alone (<code>FCMS3154</code>).</li>
+</ul>
+<p>The <a href="README.html">README of this folder</a> asks for an issue, not a record, when the plan is thought wrong. This record follows that issue: the maintainer chose on 2026-12-30 to remove row 1.24, and the choices marked as the maintainer's under <a href="#choices">Choices</a> were made the same day.</p>
+<p>What exists to build on:</p>
+<ul>
+<li><strong>Types without a class.</strong> <code>ISchemaBuilder.AddCollection</code>, <code>AddSingleton</code>, <code>AddComponent</code> and <code>AddBlock</code> take a name and a builder, <code>AddSchemaJson</code> and <code>LoadSchemaFile</code> read the JSON form (<code>SchemaJsonReader.cs</code>), <code>SchemaJsonWriter.cs</code> writes it, and <code>SchemaType.ClrType</code> is null for such a type. Every field option is data on <code>SchemaField</code>, and <code>SchemaValidator.cs</code> checks a schema given as data (<code>FCMS1201</code> to <code>FCMS1220</code>).</li>
+<li><strong>An untyped content pipeline.</strong> <code>IContentService</code> takes a type name and a <code>ContentDocument</code>; <code>IContentService&lt;T&gt;</code> wraps it. Queries (<code>ContentQuery</code>), hooks on <code>ContentDocument</code> and events carry the type as a string.</li>
+<li><strong>Generic routes.</strong> Delivery and Management map <code>{type}</code> and resolve it per request (<code>Api/Common/TypeAccess.cs</code>). The OpenAPI document and the Delivery output cache vary by the schema hash.</li>
+<li><strong>A schema-driven admin.</strong> The list and the form render from <code>/schema</code>, and editors are looked up by field type name.</li>
+<li><strong>Shared system tables for what is common to every entry.</strong> <code>cms_document</code> holds a row per entry and locale of any type, <code>cms_reference</code> every relation and media reference, <code>cms_version</code> a JSON snapshot per save, <code>cms_schedule</code> the schedules. Only the field values are in a table per type (<code>cms_{type}</code>, <code>cms_{type}_i18n</code>), mapped as property bags (<a href="0001-storage-spike-outcome.html">ADR 0001</a>).</li>
+<li><strong>JSON filters on three providers.</strong> <code>IJsonSqlDialect</code> already compiles equality, containment and list membership on a top-level key of a JSON column, on SQLite, PostgreSQL and SQL Server.</li>
+</ul>
+<p>What stands in the way:</p>
+<ul>
+<li><strong>The model cannot change.</strong> <code>SchemaModel</code> is immutable and registered once as a singleton (<code>FluentCmsServiceCollectionExtensions.cs</code>). About 110 source files name it, several of them singletons built from it: <code>PermissionCatalogue</code>, <code>RowRuleRegistry</code>, the OpenAPI transformers, the GraphQL schema (<a href="0006-one-graphql-schema-per-instance.html">ADR 0006</a>).</li>
+<li><strong>A plugin cannot add a type.</strong> <code>IPluginServiceBuilder</code> has no member for it, the constructors of <code>SchemaModel</code>, <code>SchemaType</code> and <code>SchemaField</code> are internal, <code>SchemaBuilder</code> is in core, and a plugin may not reference core.</li>
+<li><strong>Nothing tells another instance</strong> that the schema changed, and the admin reads <code>/schema</code> once per session.</li>
+</ul>
+<p>A review of thirty products, summarised in the issue, shaped the choices below. What it found that matters here: the products that change a model in production without losing data key stored values by an id that never changes and not by the field's name (Baserow, Craft 5, Webiny), refuse a change of a field's type (Squidex, Directus, Drupal), and delete in two steps (Contentful). The ones that write real tables while they run pay for it in dialect code and locks (NocoDB, Directus). The ones that keep JSON documents need a separate answer for filtering and sorting (Orchard Core's index tables, Squidex's JSON indexes).</p>
+<h2 id="decision">Decision</h2>
+<p>We will let a first-party plugin, <strong><code>FluentCMS.Plugins.ContentTypes</code></strong>, define collections, singletons, components and blocks at run time, on two things core gains: a <strong>schema model that can be replaced while the host runs</strong>, and a <strong>document storage</strong> that keeps the entries of such types as JSON in shared system tables, so that no table is created or altered at run time. Runtime types are content types like any other: they go through <code>IContentService</code>, and so get versions, draft and publish, scheduling, trash, localization, relations, permissions, events and every surface built on them. Rows 1.24 and 11.25 of the specification are removed and row 1.26 is narrowed. Each part is below, with the options weighed.</p>
+<h3 id="1-the-specification">1. The specification</h3>
+<ul>
+<li><strong>Row 1.24</strong> is removed. A new row of content modeling, a Should, says: &quot;Runtime content types: a first-party plugin lets a user define types in the admin, with no build or deployment; their entries have every feature of a type defined in code.&quot;</li>
+<li><strong>The preamble and row 1.1</strong> say that a type is defined in C#, in a schema file, or at run time through the plugin, and that all three give the same model.</li>
+<li><strong>Row 11.25</strong> is removed. Code and the builder are both supported ways to define a type; neither is called primary. The templates and the guides keep starting from C#, since that is what a developer who installs a template writes.</li>
+<li><strong>Row 1.26</strong> becomes &quot;Document database: Won't. Storage is relational through EF Core. Entries of runtime types are JSON documents in relational tables.&quot; Decision 19 gains the same sentence.</li>
+<li><strong>Rows 1.20 and 11.16</strong>, the designer that writes C# files in development, stay as they are. Nothing here builds them.</li>
+<li>Decision 55 stands: this design issues no DDL at run time, on any provider.</li>
+</ul>
+<h3 id="2-where-it-lives">2. Where it lives</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. A plugin alone, with its own tables, endpoints and entry screens</td>
+<td>No change to core</td>
+<td>Its entries are not content: no versions, draft and publish, scheduling, localization, relations, search, GraphQL, MCP tools, webhooks, workflows, preview, generated form or client methods; each would be rebuilt in the plugin</td>
+</tr>
+<tr>
+<td>B. All in core</td>
+<td>One place</td>
+<td>Against decisions 13 and 47; every host carries a builder, used or not</td>
+</tr>
+<tr>
+<td>C. Core gains a replaceable model and a document storage; the plugin holds the builder</td>
+<td>Runtime types are content, with every feature; a host without the plugin has no endpoint that changes a type; the seam also serves content type packs (row 8.20) later</td>
+<td>Core changes in its busiest code (<code>EntryStore.cs</code>, the query compiler); new public members of the SDK</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take C.</strong></p>
+<h3 id="3-a-model-that-can-be-replaced">3. A model that can be replaced</h3>
+<p><code>SchemaModel</code> stays immutable. A change makes a new model, and a holder swaps it.</p>
+<ul>
+<li><strong><code>ISchemaAccessor</code></strong> (SDK, <code>FluentCMS.Schema</code>): <code>Current</code>, the model now; <code>Version</code>, a number that rises with every swap; and <code>OnChange</code>, which registers a listener called on each instance after its swap. Core implements it.</li>
+<li><strong>Resolving <code>SchemaModel</code></strong> from the container keeps working and gives the current model. A service made per request or per operation therefore needs no change. A singleton keeps the model it was built with, so every singleton of core and of the first-party plugins that reads the schema takes <code>ISchemaAccessor</code> instead, and an architecture test refuses a singleton that takes <code>SchemaModel</code>. The exact lifetime of the registration is the first build issue's to confirm on the container.</li>
+<li><strong>What is built from a model</strong> is kept per model, not once: <code>PermissionCatalogue</code>, the leaves of <code>FieldStorage</code>, the snapshot hash. Several of these already hang off the model instance in a <code>ConditionalWeakTable</code>; the rest follow.</li>
+<li><strong>An operation uses one model.</strong> It resolves its type once, at its start, and passes the <code>SchemaType</code> on, as the endpoints do today through <code>TypeAccess</code>.</li>
+<li><strong>The EF model does not depend on runtime types</strong>, since their tables are fixed (5). <code>CmsModelCacheKeyFactory</code> keys the EF model on the types that have tables of their own, so a change of a runtime type builds no new EF model.</li>
+</ul>
+<h3 id="4-where-the-applied-definitions-are-kept-and-who-applies-a-change">4. Where the applied definitions are kept, and who applies a change</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. The plugin keeps the definitions in its own tables; core reads them through a source contract at start and when told</td>
+<td>Core stores nothing new</td>
+<td>The definition and the stamp that tells other instances commit in two transactions; core validates after the plugin has committed; core depends on plugin code to start</td>
+</tr>
+<tr>
+<td>B. Core keeps the definitions as applied, in a system table, and applies a change in one transaction; the plugin submits changes through an SDK service</td>
+<td>One transaction holds the check, the definition, the history row and the stamp; a host starts from its own tables</td>
+<td>One more system table</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B.</strong> The plugin owns the editing surface, not the storage of what is in force.</p>
+<ul>
+<li><strong><code>IRuntimeSchema</code></strong> (SDK, <code>FluentCMS.Schema</code>), implemented by core:
+<ul>
+<li><code>PlanAsync(definitions)</code> validates, compares with what is in force, and answers the changes, the problems and the counts of entries a change touches. It changes nothing.</li>
+<li><code>ApplyAsync(definitions, expectedVersion)</code> does the same and, if nothing is refused, writes the definitions, a row of <code>cms_schema_history</code> and the new version, in one transaction under the lock <code>fluentcms:schema-sync</code>, then swaps the model. A version that moved is refused (409), so two editors cannot overwrite each other.</li>
+<li><code>ReadAsync()</code> answers the definitions in force with their version.</li>
+<li><code>PurgeFieldAsync</code> and <code>PurgeTypeAsync</code> start the jobs of 8.</li>
+</ul>
+</li>
+<li><strong>The definitions</strong> are the schema-file JSON that <code>SchemaJsonReader</code> already reads, with two additions: an <code>id</code> on every type and field, and <code>retired</code> (8). One document holds every runtime definition, in <code>cms__schema_source (name, definitions, version, updated_at, updated_by)</code>. The name is the plugin's; the first release has one source.</li>
+<li><strong>Core enforces the rules of change</strong> (7), because they protect stored entries. The plugin enforces who may ask, the limits and the audit.</li>
+</ul>
+<h3 id="5-storage-documents-in-shared-tables">5. Storage: documents in shared tables</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. A table per type, as for types in code, changed by the running host</td>
+<td>One storage; plain columns and indexes</td>
+<td>DDL at run time on PostgreSQL and SQL Server, against decision 55; <code>ALTER TABLE</code> locks; SQLite rebuilds a table to drop or retype a column; a new EF model per change</td>
+</tr>
+<tr>
+<td>B. Entries as JSON in shared tables, filtered through the JSON dialect, with index rows kept by core for fields marked indexed or unique</td>
+<td>No DDL at run time, on any provider; a rename touches no data; one EF model</td>
+<td>A second storage path under the content service; filters on fields that are not indexed scan the type's rows</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B</strong>, as the maintainer chose.</p>
+<ul>
+<li><strong><code>SchemaType.Storage</code></strong> (SDK) is <code>Table</code> or <code>Document</code>. A type from a runtime source is always <code>Document</code>; a type of the host's code or schema file is always <code>Table</code>. Moving a type from one to the other is left out.</li>
+<li><strong>Tables</strong>, added by a system migration in each of the three providers, with names a content type cannot take (a type name has no double hyphen, so no table of a type has a double underscore):
+<ul>
+<li><code>cms__entry (id, document_id, site_id, type, state, data)</code>: the fields that are not localized, one row per entry and state, as <code>cms_{type}</code> holds them;</li>
+<li><code>cms__entry_i18n (id, document_id, site_id, type, locale, state, data)</code>: the localized fields, as <code>cms_{type}_i18n</code> does;</li>
+<li><code>cms__entry_index</code> and <code>cms__entry_unique</code> (6).</li>
+</ul>
+</li>
+<li><strong><code>data</code></strong> is a JSON object keyed by field id (7). A scalar is a JSON scalar, a date or date and time is text in one fixed UTC form that sorts as text, a single component is an object keyed by its fields' ids, a repeatable component and blocks are arrays, rich text is its document. Relations and media stay in <code>cms_reference</code>, under the field's id path.</li>
+<li><strong>Everything else is unchanged</strong>: <code>cms_document</code>, <code>cms_reference</code>, <code>cms_version</code>, <code>cms_schedule</code>, the draft row and the published row, the copy on publish. <code>EntryStore</code> reads and writes a document type through a second row codec, and nothing above it knows the difference.</li>
+<li><strong>Not covered by the content migration streams.</strong> <code>fluentcms migrations add</code>, schema sync and <code>fluentcms schema apply</code> keep working on the types that have tables, and leave document types alone.</li>
+</ul>
+<h3 id="6-filtering-sorting-indexed-and-unique">6. Filtering, sorting, indexed and unique</h3>
+<p>Every field that a type in code could filter or sort by can be filtered and sorted in a document type, with the same query grammar and operators (the maintainer's choice). How it is served depends on the field:</p>
+<ul>
+<li><strong>A field that is not indexed</strong> is read from <code>data</code> through the dialect. <code>IJsonSqlDialect</code> gains one member that gives the typed value at a path of keys, on which the compiler builds every comparison and the sort key, where it builds them on a column today (<code>QueryExpressions.Column</code>). Such a filter scans the rows of the type and state.</li>
+<li><strong>A field marked <code>indexed</code></strong> has a row per entry, locale and state in <code>cms__entry_index (type, field, site_id, locale, state, document_id, text_value, number_value)</code>, written in the transaction that writes the entry. Text is kept up to a fixed length, numbers, booleans and dates as a number. A filter or sort on the field compiles to a seek of that table's two fixed indexes. No index is created at run time.</li>
+<li><strong>A field marked <code>unique</code></strong> has a row per published value in <code>cms__entry_unique</code>, whose fixed unique key over type, field, site, locale and value makes uniqueness a constraint of the database, as it is for a type in code. A singleton is held to one entry per site by the same table.</li>
+<li><strong>Marking a field that has entries</strong> starts a job that fills the rows. Until it ends, the field is served from <code>data</code>, and a <code>unique</code> that the entries already break is refused by the plan, with the count.</li>
+<li><strong>Inside JSON</strong>, a document type keeps today's limits: membership of a multi select, and one level into a <code>json</code> field. Filters on a block's fields are left out of the first release.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option for indexed fields</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. An expression index per field, created when the field is marked</td>
+<td>One query path</td>
+<td>DDL at run time; three dialects of index; SQL Server needs a computed column per field in a shared table, and refuses a write whose indexed value is over its key length</td>
+</tr>
+<tr>
+<td>B. Index rows in a fixed table, kept by core</td>
+<td>No DDL; plain SQL on every provider; the same shape as <code>cms_reference</code></td>
+<td>A second query path; more rows per write; a backfill job</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B</strong>, subject to the spike of build issue 1, which measures both paths on the three providers.</p>
+<h3 id="7-identity-and-what-may-change">7. Identity, and what may change</h3>
+<ul>
+<li><strong>Ids.</strong> Every runtime type and field has an <code>id</code> that core assigns when it is created, short, random and unique in its type, kept for good and never reused. Stored values are keyed by it. Export carries it, and import matches by it.</li>
+<li><strong>Names.</strong> A field's API name may change: the old name goes to <code>FormerNames</code>, as a rename in code does, so version snapshots read on. Nothing stored is rewritten. A type's name does not change once it has an entry, since <code>cms_document</code>, permissions, API keys, webhook subscriptions and workflow settings name it.</li>
+<li><strong>Free at any time</strong>: labels, help, order, group, tab, width, editor settings, conditions, default value, a relaxed rule, <code>searchable</code>, <code>indexed</code>, a new field, a new type.</li>
+<li><strong>A tightened rule</strong> (required, a shorter length, a pattern) applies to an entry at its next save or publish. Entries are not rewritten or unpublished. The plan counts what it can count cheaply: entries with no value for a newly required field, and duplicates for a new <code>unique</code>.</li>
+<li><strong>Refused once the type has an entry</strong>, trash included: a change of a field's type, <code>multiple</code> or <code>localizable</code>, of a type's kind, <code>localized</code> or scope, and of an id. The way to change a field's type is a new field. While a type has no entry, anything may change.</li>
+<li><strong>A partial update never deletes.</strong> A change that leaves a field or type out does not remove it; removal is its own request (8).</li>
+</ul>
+<h3 id="8-deleting-a-field-or-a-type">8. Deleting a field or a type</h3>
+<p>Two steps, as the maintainer chose.</p>
+<ul>
+<li><strong>Retire.</strong> A retired field stays in the definition, marked <code>retired</code>. Core leaves it out of responses, forms, writes, validation, queries and introspection, and keeps its values. It can be restored, with its values as they were.</li>
+<li><strong>Delete for good.</strong> Only a retired field can be deleted, by a caller with the permission to delete, after a confirmation that shows how many entries hold a value. The field leaves the definition, and a job removes its values from <code>data</code>, its index and unique rows and its references. Version snapshots keep theirs, as history.</li>
+<li><strong>A type</strong> is retired and deleted the same way. Retired, it is not served and its entries stay. Deleting it purges its entries through the content service, as a job. A type that a type in code refers to cannot be retired.</li>
+</ul>
+<h3 id="9-one-registry">9. One registry</h3>
+<ul>
+<li>Runtime types and the host's types are in one model, with <code>SchemaType.Origin</code> (SDK) saying which. <code>/schema</code> answers it, and the admin shows a type of the host as read-only in the builder.</li>
+<li><strong>Relations cross both ways.</strong> A runtime type may target a type in code. A type in code may name a runtime type as a target; the composed model is what is validated.</li>
+<li><strong>A name taken twice stops the host</strong>, with a code that names both. A deployment that adds a C# type under the name of a runtime type is a developer's change, and it should fail where the developer sees it.</li>
+<li><strong>A runtime definition cannot add a field to a type in code</strong>, and the builder cannot change or delete one.</li>
+<li><strong>What a runtime type does not have</strong>, because it needs a class: <code>IContentService&lt;T&gt;</code>, hooks bound to a class, <code>IEntryValidator&lt;T&gt;</code>, row rules (C# expressions until the JSON rules of decision 32), the generated field builders and the analyzers. Hooks on <code>ContentDocument</code>, field validators and every declarative rule apply.</li>
+</ul>
+<h3 id="10-the-plugin">10. The plugin</h3>
+<p><code>FluentCMS.Plugins.ContentTypes</code>, plugin name <code>types</code>.</p>
+<ul>
+<li><strong>Management endpoints</strong> under <code>/api/management/v1/types</code>, each checked in the plugin's service:
+<ul>
+<li><code>GET /types</code> and <code>GET /types/{name}</code>: the definitions with ids, origin, retired fields and entry counts;</li>
+<li><code>POST /types</code>, <code>PATCH /types/{name}</code>: create a type, change its own settings;</li>
+<li><code>POST /types/{name}/fields</code>, <code>PATCH /types/{name}/fields/{id}</code>: add and change a field;</li>
+<li><code>POST .../retire</code>, <code>POST .../restore</code> and <code>DELETE</code>, on a field and on a type;</li>
+<li><code>POST /types/plan</code>: what a change would do, without doing it;</li>
+<li><code>GET /types/export</code> and <code>POST /types/import</code>: the definitions as one JSON document. Import merges: it adds and changes, and never retires or deletes.</li>
+<li>Every write carries the version it was made against.</li>
+</ul>
+</li>
+<li><strong>Core</strong> adds <code>GET /schema/field-types</code> beside <code>/schema</code>: the registered field types with their setting descriptors (<code>FieldSettingDescriptor</code>), which the builder draws its palette and its settings form from.</li>
+<li><strong>Permissions</strong>: <code>types.read</code>, <code>types.manage</code> (create, change, retire, restore), <code>types.delete</code> and <code>types.import</code>, given to no built-in role; Super Admin holds <code>*</code>.</li>
+<li><strong>Editing in production is always allowed</strong> (the maintainer's choice). There is no setting that locks an environment.</li>
+<li><strong>Limits</strong>, as options of the plugin with defaults: runtime types per instance, fields per type, indexed and unique fields per type, the size of one entry's <code>data</code>, the length of a pattern. A pattern is compiled when the type is saved and refused if it does not compile; it runs under the time limit the validator already has.</li>
+<li><strong>Audit.</strong> Every change is an activity row with who, when and what, through <code>AddActivity</code>. <code>cms_schema_history</code> keeps each applied document.</li>
+<li><strong>Codes</strong> <code>FCMS1900</code> to <code>FCMS1939</code> for the plugin, and codes of the schema block of core for a refused change.</li>
+</ul>
+<h3 id="11-what-each-surface-does-when-a-type-changes">11. What each surface does when a type changes</h3>
+<p>All see a new or changed type without a restart (the maintainer's choice).</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>What changes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Delivery and Management REST</td>
+<td>Nothing: the type is resolved per request from the current model</td>
+</tr>
+<tr>
+<td>OpenAPI, output cache</td>
+<td>Nothing: both vary by the schema hash; their singletons read the accessor</td>
+</tr>
+<tr>
+<td>Permissions</td>
+<td>The catalogue is per model, so <code>content.{type}.*</code> can be granted once the type exists; wildcard grants cover it; nothing is public by default</td>
+</tr>
+<tr>
+<td>API keys, preview tokens</td>
+<td>Type lists are checked against the current model</td>
+</tr>
+<tr>
+<td>Webhooks</td>
+<td>A subscription is checked against the current model; events already carry the type name</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>The indexer reads the current model; a change of <code>searchable</code> starts a rebuild for the type</td>
+</tr>
+<tr>
+<td>Workflows</td>
+<td>A runtime type is attached to a workflow in the settings area; <code>ForTypes</code> in code may name only types of the host</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>Tools are already listed per request; the start-up check of exposed types becomes a check at use</td>
+</tr>
+<tr>
+<td>GraphQL</td>
+<td>The schema is rebuilt on a change, through <code>OnChange</code>. This replaces &quot;when the host starts&quot; of <a href="0006-one-graphql-schema-per-instance.html">ADR 0006</a>; its other choices stand</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Clients</td>
+<td>Calls by type name work as they are. <code>fluentcms generate</code> reads a running instance, so typed classes are a command away. A client generated earlier keeps working after an additive change</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-several-instances">12. Several instances</h3>
+<p>The instance that applies a change swaps at once. Every other instance reads the version of <code>cms__schema_source</code> on a short timer, and at once when a request names a type it does not know, then loads and swaps.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>For</th>
+<th>Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Read the version on every request</td>
+<td>No window</td>
+<td>A query on every request, cached Delivery responses included</td>
+</tr>
+<tr>
+<td>B. A timer, and a reload on an unknown type</td>
+<td>No cost per request</td>
+<td>For a few seconds an instance may serve the model before the change</td>
+</tr>
+</tbody>
+</table>
+<p><strong>We take B.</strong> The window is safe because a live change only adds or retires: an instance on the older model refuses a field it does not know, and may still write a retired field, whose values are kept. The purge job of 8 waits longer than the timer before it removes anything.</p>
+<h3 id="13-the-admin">13. The admin</h3>
+<ul>
+<li><strong>The shell.</strong> Every Management response carries the schema version in a header. The admin compares it with the version of the <code>/schema</code> it holds and reads <code>/schema</code> again when they differ, so every open session follows a change without polling. This replaces &quot;the schema changes only with a new server process&quot; of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a>.</li>
+<li><strong>The admin half</strong> of the plugin, under <code>/types</code>: the list of types with their origin; the editor of one type, with its fields in order, a settings form per field drawn from the field type's descriptors, layout (group, tab, width), rules and conditions; the retire, restore and delete steps with their counts; export and import. Its screens are designed as mockups before they are built.</li>
+<li><strong>Entries</strong> of a runtime type are edited in core's own list and form, which already render from <code>/schema</code>. The palette is the field types whose editors are compiled into the admin (rows 8.25 and 3.34 stand).</li>
+</ul>
+<h3 id="left-out-of-the-first-release">Left out of the first release</h3>
+<ul>
+<li>A lock that makes the model read-only in an environment, forked environments, and draft and published states of a definition.</li>
+<li>Changing a field's type by conversion, undo, and a history screen with diffs.</li>
+<li>Shared field sets, taxonomies, tree and manually ordered collections, relations to one of several types (row 1.14), the extra field types of row 1.17.</li>
+<li>Filters on the fields of a block, cross-field rules, composite uniqueness, validation by script.</li>
+<li>Row rules for runtime types, until the JSON rules of decision 32.</li>
+<li>Adding fields to a type in code, and moving a type between <code>Table</code> and <code>Document</code> storage, export to a C# class included.</li>
+<li>Commands of the <code>fluentcms</code> tool for export and import; the endpoints serve until then.</li>
+</ul>
+<h2 id="not-taken">Not taken</h2>
+<ul>
+<li><strong>A plugin with its own tables</strong> (option A of 2): its entries would have none of what makes an entry content.</li>
+<li><strong>Tables changed by the running host</strong> (option A of 5): the engine exists for it (<code>ContentSchemaDiff</code>, <code>ApplyContentSchemaAsync</code>), but it needs decision 55 and <code>FCMS3154</code> to yield on server databases and a new EF model per change.</li>
+<li><strong>An entity-attribute-value table</strong> as the storage: a row per value makes an entry a join per field, which Drupal's field tables show the cost of.</li>
+<li><strong>Values keyed by field name</strong>: a rename would need every stored document rewritten, or every read and filter to try the former names.</li>
+<li><strong>A restart on change</strong>, as Strapi does: it is a deployment in all but name, and other instances would still serve the old model.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>A new first-party plugin with an admin half, packed and released with the others, with its architecture rule.</li>
+<li>New system tables, <code>cms__schema_source</code>, <code>cms__entry</code>, <code>cms__entry_i18n</code>, <code>cms__entry_index</code> and <code>cms__entry_unique</code>, with a migration in each of <code>FluentCMS.Data.Sqlite</code>, <code>.PostgreSql</code> and <code>.SqlServer</code>.</li>
+<li>New public members of <code>FluentCMS.Sdk</code>, in <code>PublicAPI.Unshipped.txt</code>: <code>ISchemaAccessor</code>, <code>IRuntimeSchema</code> and its records, <code>SchemaType.Origin</code>, <code>Storage</code> and <code>Id</code>, <code>SchemaField.Id</code> and <code>Retired</code>, and the matching members of the introspection records. All additive.</li>
+<li>Core has two storage paths under one content service. Every test of content behaviour should run for both; the document path is new code in <code>EntryStore</code>, the query compiler and the three dialects.</li>
+<li>A singleton that takes <code>SchemaModel</code> keeps the model of its construction. Core and the first-party plugins are moved; a host's or a third party's singleton keeps working and sees the types the host started with, which the release notes say.</li>
+<li>A filter on a field that is not indexed costs a scan of the type's rows, and an indexed field costs rows on every write. The limits of 10 bound both.</li>
+<li>The database is a second place where types are defined. A team that wants its types reviewed and versioned exports them, or keeps defining them in code; the two live side by side.</li>
+<li>The specification rows of 1, decision 19, question Q2 and sections 4.2 to 4.4 of the backend specification, the admin specification's schema caching, decision 47's plugin list and the roadmap change in the build issues that make them true. <a href="0006-one-graphql-schema-per-instance.html">ADR 0006</a> gets a status line that points here for when the GraphQL schema is built.</li>
+</ul>
+<h2 id="choices">Choices</h2>
+<p>Made by the maintainer on 2026-12-30:</p>
+<ol>
+<li><strong>Row 1.24:</strong> removed, not narrowed; the builder is an equal way to define a type.</li>
+<li><strong>Where it lives:</strong> a change in core and a plugin for the builder.</li>
+<li><strong>Storage:</strong> shared tables with JSON, not a table per type.</li>
+<li><strong>Filtering and sorting:</strong> every field; <code>indexed</code> makes a field fast.</li>
+<li><strong>Production:</strong> editing is always allowed, with no lock.</li>
+<li><strong>Changes with entries present:</strong> add and rename freely; a field's type cannot change; delete in two steps.</li>
+<li><strong>With types in code:</strong> one list, relations both ways, types in code read-only in the builder, no added fields on them.</li>
+<li><strong>First release:</strong> collections, singletons, every current field type, rules, relations, components and blocks, export and import.</li>
+<li><strong>Other plugins:</strong> GraphQL, search, webhooks, workflows and MCP follow a change without a restart.</li>
+</ol>
+<p>Proposed here, for the review of this record:</p>
+<ol>
+<li><strong>The applied definitions</strong> are kept and applied by core, in one transaction (option B of 4); the plugin submits changes.</li>
+<li><strong>Indexed and unique</strong> are rows in fixed tables that core keeps, not indexes created at run time (option B of 6), subject to the spike.</li>
+<li><strong>Other instances</strong> follow by a timer and on an unknown type, not by a read per request (option B of 12).</li>
+<li><strong>A name taken by both</strong> a type in code and a runtime type stops the host.</li>
+<li><strong>A type's name</strong> is fixed once it has an entry; a field's name may change.</li>
+<li><strong>A tightened rule</strong> waits for the next save or publish of each entry.</li>
+<li><strong>Names:</strong> package <code>FluentCMS.Plugins.ContentTypes</code>, plugin <code>types</code>, permissions <code>types.*</code>, codes <code>FCMS1900</code> to <code>FCMS1939</code>, tables <code>cms__entry*</code> and <code>cms__schema_source</code>.</li>
+<li><strong>The admin</strong> follows a change by a version header on Management responses.</li>
+<li><strong>The release</strong> this targets, and whether the templates add the plugin by default.</li>
+</ol>
+<h2 id="build-issues">Build issues</h2>
+<p>In order; each is one pull request with its documentation and tests.</p>
+<ol>
+<li><strong>Spike the document storage on the three providers.</strong> The dialect member for a typed value at a path, with every comparison and sort; index rows against expression indexes, at a million entries; the unique table under races; decimals and dates; the size of <code>data</code>. The result goes into this record, as <a href="0001-storage-spike-outcome.html">ADR 0001</a> holds its spike's. Depends on nothing.</li>
+<li><strong>Make the schema model replaceable.</strong> <code>ISchemaAccessor</code>, the registration, every singleton of core and the plugins moved to it, what is built from a model kept per model, the architecture test, and the EF model keyed on table types only. No change of behaviour. Depends on nothing.</li>
+<li><strong>Add origin, storage, ids and retired to the model.</strong> The SDK members, the schema JSON reader and writer, the validator's rules for them, introspection, <code>GET /schema/field-types</code>. Depends on 2.</li>
+<li><strong>Add the document tables and the row codec.</strong> The system migrations for the three providers, <code>EntryStore</code>'s second codec, and the content tests run for a document type: create, update, draft and publish, versions, restore, trash, localization, relations, references. Depends on 1 and 3.</li>
+<li><strong>Query document types.</strong> The dialect member on the three providers, filters, sorts, pagination and population, the index and unique rows with their job, and the query tests run for a document type. Depends on 4.</li>
+<li><strong>Add the runtime schema service.</strong> <code>cms__schema_source</code>, <code>IRuntimeSchema</code> with the plan, the rules of change, the lock, the history row and the swap; the version timer for other instances; the purge jobs for a field and a type. Depends on 3 and 4.</li>
+<li><strong>Add the content types plugin.</strong> The project, endpoints, permissions, limits, activity rows, export and import, and its codes. Depends on 6.</li>
+<li><strong>Have every surface follow a change.</strong> Permissions, API keys, webhooks, search, workflows, MCP and the GraphQL rebuild, each with a test that adds a type to a running test host. Depends on 6.</li>
+<li><strong>Follow a change in the admin shell.</strong> The version header, the reload of <code>/schema</code>, the origin of a type. Depends on 6.</li>
+<li><strong>Design the builder screens.</strong> Mockups of the list, the type editor, the field form and the delete steps. Depends on nothing.</li>
+<li><strong>Write the builder's admin half.</strong> Depends on 7, 9 and 10.</li>
+<li><strong>Write the guide.</strong> <code>docs/runtime-content-types.md</code> and its place in the table of contents, the plugin's README, the specification rows and sections of 1 and of Consequences, the reference host, the clients' notes on types by name, and the release notes. Depends on 1 to 11.</li>
+</ol>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
