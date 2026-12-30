@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
@@ -155,6 +156,41 @@ public sealed class ShellTests
 
         shell.Links.ShouldContain("content/venue");
         shell.Links.ShouldNotContain("content/event");
+    }
+
+    // What an open form sends once a field of its type is gone: the server refuses all it holds, and takes what is left.
+    [Fact]
+    public async Task ASaveWithoutTheFieldsThatAreGoneIsTaken()
+    {
+        const string before = """
+            {
+              "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }, { "name": "place", "type": "text" }, { "name": "seo", "type": "component", "component": "extra" }] }],
+              "components": [{ "name": "extra", "fields": [{ "name": "label", "type": "text" }, { "name": "note", "type": "text" }] }]
+            }
+            """;
+        const string after = """
+            {
+              "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }, { "name": "seo", "type": "component", "component": "extra" }] }],
+              "components": [{ "name": "extra", "fields": [{ "name": "label", "type": "text" }] }]
+            }
+            """;
+        await using var admin = new AdminHost();
+        await admin.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(before), Token);
+        using var client = await admin.SignInAsync(BuiltInRoles.EditorName);
+        var drawn = await client.Client.GetSchemaAsync(null, null, Token);
+        var values = new JsonObject { ["title"] = "Launch", ["place"] = "Oslo", ["seo"] = new JsonObject { ["label"] = "L", ["note"] = "N" } };
+        var read = await client.Client.CreateEntryAsync("event", values, new UserAction(ApiRequest.NewIdempotencyKey(), null, null), Token);
+        values["title"] = "Party";
+
+        await admin.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(after), Token);
+        var now = await client.Client.GetSchemaAsync(null, null, Token);
+
+        SchemaChanges.Of("event", drawn, now).ShouldBe(TypeChange.Removed);
+        var refused = await Should.ThrowAsync<ApiProblemException>(() => client.Client.SaveEntryAsync("event", read.Entry!.Id, values, read, Token));
+        refused.Problem.Status.ShouldBe(422);
+        var saved = await client.Client.SaveEntryAsync("event", read.Entry!.Id, SchemaChanges.Sendable("event", values, drawn, now), read, Token);
+        saved.Entry!.Fields["title"]!.GetValue<string>().ShouldBe("Party");
+        saved.Entry.Fields["seo"]!["label"]!.GetValue<string>().ShouldBe("L");
     }
 
     private static string OneType(string name) =>

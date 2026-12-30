@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
@@ -53,6 +54,7 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Event"));
         Serve("third", Article());
         await AnswerAsync(app);
+        _time.Advance(SchemaFollower.Gap);
 
         app.WaitForAssertion(() => Links(app).ShouldBe(["Article"]));
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe(Text("Content.List.NotFoundHeading")));
@@ -149,6 +151,46 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         app.WaitForAssertion(() => Links(app).ShouldBe(["Article"]));
     }
 
+    // Three instances, or two changes in a row, whose answers come in turn: each version is read once in the pause, and no two
+    // reads follow each other within the gap.
+    [Fact]
+    public async Task AnswersOfThreeSchemasInTurnCauseNoReadAfterRead()
+    {
+        var app = Load("");
+        Serve("second", Article(), Event("title"));
+        await AnswerAsync(app);
+        app.WaitForAssertion(() => Links(app).ShouldBe(["Article", "Event"]));
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            foreach (var version in (string[])["third", "first", "second"])
+            {
+                Management.SchemaVersion = version;
+                await AnswerAsync(app);
+            }
+        }
+
+        Management.SchemaVersion = "third";
+        await AnswerAsync(app);
+        Management.Count("schema").ShouldBe(2);
+        _time.Advance(SchemaFollower.Gap);
+        app.WaitForAssertion(() => Management.Count("schema").ShouldBe(3));
+        app.Settle();
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            foreach (var version in (string[])["first", "second", "third"])
+            {
+                Management.SchemaVersion = version;
+                await AnswerAsync(app);
+                _time.Advance(TimeSpan.FromMilliseconds(500));
+            }
+        }
+
+        app.Settle();
+        Management.Count("schema").ShouldBe(3);
+    }
+
     // A change taken back within the pause is followed once it is over, without another answer.
     [Fact]
     public async Task AChangeTakenBackIsFollowedAfterThePause()
@@ -197,11 +239,108 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         Serve("second", Type("article", fields: [Field("title"), Field("subtitle")]));
         await AnswerAsync(app);
 
-        app.WaitForAssertion(() => Notices(app).ShouldHaveSingleItem().ShouldStartWith(Text("Content.Form.Type.Changed.Title")));
+        app.WaitForAssertion(() => Notices(app).ShouldHaveSingleItem().ShouldStartWith(Text("Content.Form.Type.Added.Title")));
         Input(app, "title").GetAttribute("value").ShouldBe("Typed");
         Editor(app, "subtitle").ShouldBeNull();
         Save(app);
         app.WaitForAssertion(() => Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Typed"));
+    }
+
+    // The server refuses a body with a name the type no longer has, so it is left out, and a required one stops no publish.
+    [Fact]
+    public async Task AFormIsSavedAfterAFieldOfItsTypeIsRemoved()
+    {
+        var subtitle = Field("subtitle");
+        subtitle["validation"] = new JsonObject { ["required"] = true };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), subtitle]));
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["subtitle"] = "Old" });
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").Input("Typed");
+
+        Serve("second", Article());
+        await AnswerAsync(app);
+        app.WaitForAssertion(() => Notices(app).ShouldHaveSingleItem().ShouldStartWith(Text("Content.Form.Type.Removed.Title")));
+        Input(app, "subtitle").Input("");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Content.Writes[0].Body.ToJsonString().ShouldBe("""{"title":"Typed"}""");
+        app.WaitForAssertion(() => Toasts(app).ShouldNotBeEmpty());
+        Problems(app).ShouldBeEmpty();
+        Input(app, "title").GetAttribute("value").ShouldBe("Typed");
+
+        app.Settle();
+        HeaderButton(app, "Publish").Click();
+        app.WaitForAssertion(() => Content.Writes[^1].Path.ShouldEndWith("/publish"));
+    }
+
+    // In a component, in a block and in a block of that block.
+    [Fact]
+    public async Task AFormIsSavedAfterAFieldOfItsComponentOrBlockIsRemoved()
+    {
+        var article = Type("article", fields:
+        [
+            Field("title"),
+            Field("seo", "component", settings: new JsonObject { ["component"] = "seo" }),
+            Field("sections", "blocks", settings: new JsonObject { ["blocks"] = new JsonArray("band") }),
+        ]);
+        Management.SetTypes(MainSite, article);
+        ServeParts("metaDescription", "note");
+        var id = Content.Add("article", JsonNode.Parse("""
+            {
+              "title": "Hello",
+              "seo": { "metaTitle": "M", "metaDescription": "D" },
+              "sections": [{ "type": "band", "id": "bandAAAAAAAA", "title": "B", "note": "N", "cards": [{ "type": "card", "id": "cardAAAAAAAA", "title": "C", "note": "N" }] }]
+            }
+            """)!.AsObject());
+        var app = Load($"content/article/{id:D}");
+        var editor = await app.InvokeAsync(() => app.FindComponents<FieldEditorBase>().First(found => found.Instance.Field.Name == "title"));
+        editor.Find("input").Input("Typed");
+
+        Management.SetTypes(MainSite, article.DeepClone().AsObject());
+        ServeParts();
+        Management.SchemaVersion = "second";
+        await AnswerAsync(app);
+        app.WaitForAssertion(() => Notices(app).ShouldHaveSingleItem().ShouldStartWith(Text("Content.Form.Type.Removed.Title")));
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        JsonNode.DeepEquals(Content.Writes[0].Body, JsonNode.Parse("""
+            {
+              "title": "Typed",
+              "seo": { "metaTitle": "M" },
+              "sections": [{ "type": "band", "id": "bandAAAAAAAA", "title": "B", "cards": [{ "type": "card", "id": "cardAAAAAAAA", "title": "C" }] }]
+            }
+            """)).ShouldBeTrue(Content.Writes[0].Body.ToJsonString());
+
+        void ServeParts(string? ofComponent = null, string? ofBlock = null)
+        {
+            JsonObject[] component = ofComponent is null ? [Field("metaTitle")] : [Field("metaTitle"), Field(ofComponent)];
+            JsonObject[] block = ofBlock is null ? [Field("title")] : [Field("title"), Field(ofBlock)];
+            Management.Schemas[MainSite]["components"] = new JsonArray(Type("seo", "component", fields: component));
+            Management.Schemas[MainSite]["blocks"] = new JsonArray(
+                Type("band", "block", fields: [.. block.Select(field => field.DeepClone().AsObject()), Field("cards", "blocks", settings: new JsonObject { ["blocks"] = new JsonArray("card") })]),
+                Type("card", "block", fields: block));
+        }
+    }
+
+    // A new type that points to the article adds the other side of its relation to it, and no form shows the rest.
+    [Fact]
+    public async Task AFormSaysNothingOfWhatItDoesNotShow()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        var article = Article();
+        article["reverseRelations"] = new JsonArray(new JsonObject { ["name"] = "events", ["sourceType"] = "event", ["sourceField"] = "article" });
+        (article["maxVersions"], article["trashRetentionDays"], article["titleField"]) = (5, 7, "title");
+        (article["fields"]![0]!["indexed"], article["fields"]![0]!["searchable"]) = (true, true);
+
+        Serve("second", article, Event("title"));
+        await AnswerAsync(app);
+
+        app.WaitForAssertion(() => Links(app).ShouldBe(["Article", "Event"]));
+        app.Settle();
+        Notices(app).ShouldBeEmpty();
     }
 
     // The change of a component is one of the types that hold it, and the change of another type is none.
@@ -222,8 +361,9 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         Management.Schemas[MainSite]["components"] = new JsonArray(Type("seo", "component", fields: [Field("metaTitle"), Field("metaDescription")]));
         Management.SchemaVersion = "third";
         await AnswerAsync(app);
+        _time.Advance(SchemaFollower.Gap);
 
-        app.WaitForAssertion(() => Notices(app).ShouldHaveSingleItem().ShouldStartWith(Text("Content.Form.Type.Changed.Title")));
+        app.WaitForAssertion(() => Notices(app).ShouldHaveSingleItem().ShouldStartWith(Text("Content.Form.Type.Added.Title")));
     }
 
     // The page of an entry, of a singleton, whose route is its type's, and the panel of a list.

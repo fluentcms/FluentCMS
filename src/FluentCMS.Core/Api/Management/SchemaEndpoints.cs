@@ -38,11 +38,9 @@ internal static class SchemaEndpoints
         schema.MapGet("/snapshot", SnapshotAsync).Produces(StatusCodes.Status200OK, contentType: "application/json");
     }
 
-    // The header is of the model this answer is read from, which a change during the request may have replaced.
-    private static async Task<IResult> DescribeAsync(HttpContext httpContext, [FromServices] SchemaIntrospection introspection, [FromServices] SchemaModel model)
+    private static async Task<IResult> DescribeAsync(HttpContext httpContext, [FromServices] SchemaIntrospection introspection)
     {
         ManagementQuery.Only(httpContext.Request);
-        httpContext.Response.Headers[SchemaHeader.Name] = SchemaHeader.ValueOf(model);
         return Results.Json(await introspection.DescribeAsync(httpContext.RequestAborted), Options);
     }
 

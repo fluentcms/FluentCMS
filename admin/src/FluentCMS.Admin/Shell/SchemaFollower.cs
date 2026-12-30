@@ -7,16 +7,19 @@ namespace FluentCMS.Admin.Shell;
 // answers to what the user does tell. Answers that come while a read runs cause no other.
 // Instances behind one address take a change some seconds apart, and their answers name the old and the new schema in turn
 // meanwhile. So a version just read, or just left, is not read again before a pause has passed, and then only if the last
-// answer still names it; any other version is read at once.
+// answer still names it. Any other version is read at once, but for a gap that holds between any two reads.
 internal sealed class SchemaFollower(ServedSchema served, AdminContext context, TimeProvider time) : IDisposable
 {
     public static readonly TimeSpan Pause = TimeSpan.FromSeconds(10);
 
+    public static readonly TimeSpan Gap = TimeSpan.FromSeconds(2);
+
+    // The versions read or left within the pause, with its end.
+    private readonly Dictionary<string, DateTimeOffset> _held = new(StringComparer.Ordinal);
+
     private bool _started;
     private bool _reading;
-    private string? _left;
-    private string? _read;
-    private DateTimeOffset _until;
+    private DateTimeOffset _next;
     private ITimer? _later;
 
     private bool Behind => context.Status == ShellStatus.Ready
@@ -48,36 +51,43 @@ internal sealed class SchemaFollower(ServedSchema served, AdminContext context, 
             return;
         }
 
-        var wait = _until - time.GetUtcNow();
-        if (wait <= TimeSpan.Zero || (served.Version != _left && served.Version != _read))
+        _later?.Dispose();
+        _later = null;
+        var due = _held.TryGetValue(served.Version!, out var end) && end > _next ? end : _next;
+        var wait = due - time.GetUtcNow();
+        if (wait <= TimeSpan.Zero)
         {
             _ = ReadAsync();
         }
         else
         {
-            _later ??= time.CreateTimer(_ => CheckLater(), null, wait, Timeout.InfiniteTimeSpan);
+            _later = time.CreateTimer(_ => Check(), null, wait, Timeout.InfiniteTimeSpan);
         }
-    }
-
-    private void CheckLater()
-    {
-        _later?.Dispose();
-        _later = null;
-        Check();
     }
 
     // A read that failed is not repeated by itself: the next answer after the pause does.
     private async Task ReadAsync()
     {
-        var before = context.Schema?.Version;
-        (_reading, _left, _read) = (true, before, served.Version);
+        var (before, asked) = (context.Schema?.Version, served.Version);
+        _reading = true;
         try
         {
             await context.ReadAccessAsync();
         }
         finally
         {
-            (_reading, _until) = (false, time.GetUtcNow() + Pause);
+            var now = time.GetUtcNow();
+            foreach (var over in _held.Where(held => held.Value <= now).Select(held => held.Key).ToList())
+            {
+                _held.Remove(over);
+            }
+
+            foreach (var version in new[] { before, asked, context.Schema?.Version }.OfType<string>())
+            {
+                _held[version] = now + Pause;
+            }
+
+            (_reading, _next) = (false, now + Gap);
         }
 
         if (context.Schema?.Version != before)

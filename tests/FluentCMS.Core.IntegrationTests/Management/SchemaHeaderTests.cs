@@ -8,6 +8,8 @@ using FluentCMS.Core.Schema;
 using FluentCMS.Samples.Blog;
 using FluentCMS.Schema;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -21,9 +23,9 @@ public class SchemaHeaderTests
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    // The refusals too: a key without the permission, no key, an unknown type and one request over the limit.
+    // The refusals of an authenticated caller too: without the permission, an unknown type and one request over the limit.
     [Fact]
-    public async Task EveryManagementResponseCarriesTheValueThatSchemaAnswers()
+    public async Task EveryManagementResponseToAnAuthenticatedCallerCarriesTheValueThatSchemaAnswers()
     {
         await using var host = new FluentCmsTestHost()
             .WithContentTypes([.. BlogSample.ContentTypes])
@@ -39,7 +41,7 @@ public class SchemaHeaderTests
         (await AnswerAsync(reader, "content/article", HttpStatusCode.OK)).ShouldBe(schema);
         (await AnswerAsync(reader, "content/missing", HttpStatusCode.NotFound)).ShouldBe(schema);
         (await AnswerAsync(reader, "users", HttpStatusCode.Forbidden)).ShouldBe(schema);
-        (await AnswerAsync(anonymous, "schema", HttpStatusCode.Unauthorized)).ShouldBe(schema);
+        (await AnswerAsync(anonymous, "schema", HttpStatusCode.Unauthorized)).ShouldBeNull();
         var statuses = new List<HttpStatusCode>();
         for (var request = 0; request < 9; request++)
         {
@@ -60,6 +62,44 @@ public class SchemaHeaderTests
         using var admin = await host.AsUserAsync(await host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
 
         (await AnswerAsync(admin, "media", HttpStatusCode.OK)).ShouldBe(await AnswerAsync(admin, "schema", HttpStatusCode.OK));
+    }
+
+    [Fact]
+    public async Task ACallerThatIsNotAuthenticatedGetsNone()
+    {
+        const string admin = "https://admin.example.com";
+        await using var host = Host().WithServices(services => services.PostConfigure<SecurityOptions>(security => security.Cors.Management.AllowedOrigins.Add(admin)));
+        using var client = host.CreateClient();
+        (await AnswerAsync(client, "schema", HttpStatusCode.Unauthorized)).ShouldBeNull();
+        using var preflight = new HttpRequestMessage(HttpMethod.Options, Management("schema"));
+        preflight.Headers.Add("Origin", admin);
+        preflight.Headers.Add("Access-Control-Request-Method", "GET");
+
+        using var allowed = await client.SendAsync(preflight, Token);
+
+        allowed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        HeaderOf(allowed).ShouldBeNull();
+        client.DefaultRequestHeaders.Add("X-Api-Key", "not-a-key");
+        (await AnswerAsync(client, "schema", HttpStatusCode.Unauthorized)).ShouldBeNull();
+    }
+
+    // The body and the value are of one model, so that a client which keeps both is told of the change by its next answer.
+    [Theory]
+    [InlineData("schema")]
+    [InlineData("me/access")]
+    public async Task AChangeDuringTheRequestIsNotInItsValue(string path)
+    {
+        var during = new DuringRequest();
+        await using var host = Host().WithServices(services => services.AddSingleton<IStartupFilter>(during));
+        using var client = await ClientAsync(host, "content.*.*");
+        var before = await AnswerAsync(client, path, HttpStatusCode.OK);
+
+        during.Next = () => host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        using var response = await client.GetAsync(Management(path), Token);
+
+        HeaderOf(response).ShouldBe(before);
+        (await response.Content.ReadAsStringAsync(Token)).ShouldNotContain("\"event\"");
+        (await AnswerAsync(client, path, HttpStatusCode.OK)).ShouldNotBe(before);
     }
 
     // A caller that sees less of the schema holds less of it, and compares the same value.
@@ -145,6 +185,32 @@ public class SchemaHeaderTests
 
     private static string? HeaderOf(HttpResponseMessage response) =>
         response.Headers.TryGetValues(SchemaHeader.Name, out var values) ? values.ShouldHaveSingleItem() : null;
+
+    // Runs once, after the request has its model and before it is answered.
+    private sealed class DuringRequest : IStartupFilter
+    {
+        private Func<Task>? _next;
+
+        public Func<Task> Next
+        {
+            set => _next = value;
+        }
+
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use(async (http, rest) =>
+            {
+                if (Interlocked.Exchange(ref _next, null) is { } act)
+                {
+                    http.RequestServices.GetRequiredService<SchemaModel>();
+                    await act();
+                }
+
+                await rest(http);
+            });
+            next(app);
+        };
+    }
 
     private static Uri Management(string path) => new($"/api/management/v1/{path}", UriKind.Relative);
 }

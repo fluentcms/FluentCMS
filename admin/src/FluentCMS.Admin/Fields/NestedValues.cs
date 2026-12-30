@@ -33,6 +33,8 @@ internal static class NestedValues
 
     public static string? IdOf(JsonNode? block) => Text(block, IdKey);
 
+    public static bool IsBlockKey(string name) => name is TypeKey or IdKey;
+
     public static string? TypeOf(JsonNode? block) => Text(block, TypeKey);
 
     public static SchemaTypeDescription? ComponentOf(SchemaDescription schema, SchemaFieldDescription field) =>
