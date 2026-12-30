@@ -490,3 +490,24 @@ Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType typ
 - Draft and published rows together, which double the index rows.
 - The backfill job at a million entries, and writes while it runs.
 - Managed servers. The times are of containers on one machine.
+
+## The admin shell as built
+
+[#4312](https://github.com/fluentcms/FluentCMS/issues/4312), build issue 9.
+
+**The header.** `X-Cms-Schema` is on every response of a Management endpoint, refusals and the routes of plugins included.
+
+- Its value is the SHA-256, in lowercase hexadecimal, of the JSON that `/schema` gives a caller who may read all of it. It is computed once per model. It is the same on every instance that serves the same schema and for every caller, and it changes with a label or a help text too. A client compares it and reads nothing from it.
+- It is neither `ISchemaAccessor.Version`, which counts the changes of one process, nor the hash of the canonical snapshot, which leaves out the origin, the storage and the reverse relations.
+- `/schema` carries the value of the model its body was made from, when a change falls into the request as well.
+- The OpenAPI document of the Management API has it under `components.headers`, and every response refers to it. CORS exposes it to the Management origins.
+
+**The shell.** It keeps the value its `/schema` and its `/me/access` came with, and compares each later answer.
+
+- When they differ it reads `/me`, `/me/access` and `/schema` once, whatever number of answers say so. Nothing polls, and a host whose schema stays gets no extra request.
+- Two instances may answer with the old and the new schema in turn for some seconds. A version the shell has just read or just left is therefore not read again for ten seconds; any other is read at once. A change that is taken back is seen after those ten seconds at the latest. A read that failed is tried again by the next answer after them.
+- A server that sends no header leaves the shell as it was: it reads the schema once.
+
+**The views.** The navigation and an open list follow. An open form does not redraw: it says that its type changed or was removed, and keeps what was typed. A change of a component or a block counts as one of the types that use it, and a change of another type says nothing. A singleton's form and the panel of a list stay open when their type is retired.
+
+**The origin** is `SchemaTypeDescription.Origin` in `FluentCMS.Admin.Abstractions`: `runtime`, or null for a type in code.

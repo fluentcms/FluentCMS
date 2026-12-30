@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FluentCMS.Core.IntegrationTests" />
+    <InternalsVisibleTo Include="FluentCMS.Admin.ApiTests" />
   </ItemGroup>
 
   <ItemGroup>
