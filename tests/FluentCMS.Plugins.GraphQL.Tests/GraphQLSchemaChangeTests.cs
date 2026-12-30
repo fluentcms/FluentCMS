@@ -29,6 +29,19 @@ public sealed class GraphQLSchemaChangeTests : IDisposable
         }
         """;
 
+    private const string Shop = """{ "collections": [{ "name": "shop", "id": "tshop001", "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }] }] }""";
+
+    // The only field that visit could be written by, or filtered by, holds a component that has none.
+    private const string ReadOnlyInside = """
+        {
+          "collections": [{ "name": "visit", "id": "tvisit01", "fields": [{ "name": "outer", "type": "component", "id": "fouter01", "component": "outer" }] }],
+          "components": [
+            { "name": "outer", "id": "touter01", "fields": [{ "name": "inner", "type": "component", "id": "finner01", "component": "inner" }] },
+            { "name": "inner", "id": "tinner01", "fields": [{ "name": "body", "type": "richText", "id": "fbody001", "readOnly": true }] }
+          ]
+        }
+        """;
+
     private readonly LogCapture _logs = new();
     private readonly Evictions _evicted = new();
 
@@ -55,6 +68,71 @@ public sealed class GraphQLSchemaChangeTests : IDisposable
 
         (await FieldsAsync(admin)).ShouldNotContain("event");
         (await FieldsAsync(admin)).ShouldContain("note");
+    }
+
+    [Fact]
+    public async Task AQueryThatWasAcceptedIsValidatedOnTheNextSchema()
+    {
+        const string query = "{ eventList(status: DRAFT) { items { title } } }";
+        await using var host = Host();
+        using var admin = await AdminAsync(host);
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        await BuiltAsync(2);
+        await admin.QueryAsync(query);
+        await admin.QueryAsync(query);
+
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RetiredEvent), Token);
+        await BuiltAsync(3);
+
+        var repeated = (await admin.FailAsync(query)).Errors.ToJsonString();
+        var fresh = (await admin.FailAsync(query + " ")).Errors.ToJsonString();
+        repeated.ShouldBe(fresh);
+        repeated.ShouldContain("does not exist");
+    }
+
+    [Fact]
+    public async Task AStartWithARuntimeTypeThatAContributorsTypeClashesWithLeavesRuntimeTypesOut()
+    {
+        await using var host = Host(configure: services =>
+        {
+            services.AddSingleton<IGraphQLSchemaContributor, ShopContributor>();
+            StartWith(services, Shop);
+        });
+        using var admin = await AdminAsync(host);
+
+        (await FieldsAsync(admin)).ShouldNotContain("shopList");
+        (await admin.QueryAsync("{ noteList(status: DRAFT) { items { title } } }"))["noteList"]!["items"].Strings("title").ShouldBe(["Seeded"]);
+        _logs.Lines.Count(line => line.Id == 9325).ShouldBe(1);
+
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(Shop.Replace("\"shop\"", "\"store\"", StringComparison.Ordinal)), Token);
+        await BuiltAsync(2);
+        (await FieldsAsync(admin)).ShouldContain("storeList");
+    }
+
+    [Fact]
+    public async Task AStartThatFailsWithoutTheRuntimeTypesTooStopsTheHost()
+    {
+        await using var host = Host(configure: services =>
+        {
+            services.AddSingleton<IGraphQLSchemaContributor>(new FailingContributor { Fails = true });
+            StartWith(services, Shop);
+        });
+
+        Should.Throw<HotChocolate.SchemaException>(() => host.Services);
+        _logs.Lines.Count(line => line.Id == 9325).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AStartWithAComponentThatHasNoWritableFieldServesItsTypeWithoutAnInput()
+    {
+        await using var host = Host(configure: services => StartWith(services, ReadOnlyInside));
+        using var admin = await AdminAsync(host);
+
+        (await FieldsAsync(admin)).ShouldContain("visitList");
+        var mutations = (await admin.QueryAsync("""{ __type(name: "Mutation") { fields { name } } }"""))["__type"]!["fields"].Strings("name");
+        mutations.ShouldContain("deleteVisit");
+        mutations.ShouldNotContain("createVisit");
+        _logs.Lines.ShouldNotContain(line => line.Id == 9324 || line.Id == 9325);
     }
 
     // The limits, the codes and the rule on introspection are steps that each build adds again.
@@ -168,6 +246,18 @@ public sealed class GraphQLSchemaChangeTests : IDisposable
             })
             .Seed(new Note { Title = "Seeded" });
 
+    // The schema that the host starts with, as one that has applied definitions does.
+    private static void StartWith(IServiceCollection services, string definitions) => services.AddSingleton(provider =>
+    {
+        var builder = new Core.Schema.SchemaBuilder(provider.GetRequiredService<Schema.IFieldTypeRegistry>());
+        foreach (var type in (Type[])[typeof(Note), typeof(Link), typeof(Aside)])
+        {
+            builder.AddContentType(type);
+        }
+
+        return builder.AddRuntimeDefinitions(definitions).Build();
+    });
+
     private async Task<HttpClient> AdminAsync(FluentCmsTestHost host)
     {
         host.Services.GetRequiredService<IRequestExecutorEvents>().Subscribe(_evicted);
@@ -230,6 +320,12 @@ public sealed class GraphQLSchemaChangeTests : IDisposable
                 return true;
             });
         }));
+    }
+
+    private sealed class ShopContributor : IGraphQLSchemaContributor
+    {
+        public void Configure(HotChocolate.ISchemaBuilder schema) =>
+            schema.AddType(new ObjectType(type => type.Name("Shop").Field("open").Type<BooleanType>().Resolve(true)));
     }
 
     // Fails once the types are put together, where the build of the plugin has ended.

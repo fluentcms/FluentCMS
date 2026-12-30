@@ -4,6 +4,7 @@ using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Sites;
 using FluentCMS.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,6 +78,60 @@ public sealed class SearchSchemaChangeTests
 
         (await FindAsync(editor, "event", "lighthouse", status: QueryStatus.Draft)).ShouldBe([id]);
         (await FindAsync(editor, "event", "harbour")).ShouldBe([id]);
+    }
+
+    [Fact]
+    public async Task ARetiredComponentOfTheSameNameLeavesTheTypeIndexed()
+    {
+        const string component = """{ "components": [{ "name": "event", "id": "tevent01", "retired": true, "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }] }] }""";
+        await using var search = new SearchHost();
+        await search.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(Searched).AddRuntimeDefinitions(component), Token);
+        await QueuedAsync(search, 1);
+        await search.PumpAsync();
+        var editor = await search.EditorAsync();
+
+        var id = await PublishedAsync(editor, "Harbour");
+        await search.PumpAsync();
+
+        (await FindAsync(editor, "event", "harbour")).ShouldBe([id]);
+    }
+
+    [Fact]
+    public async Task ARebuildOfEveryTypeKeepsTheRowsOfARetiredTypeAndRowsWrittenSinceItBegan()
+    {
+        await using var search = new SearchHost();
+        await search.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(Searched), Token);
+        await QueuedAsync(search, 1);
+        var editor = await search.EditorAsync();
+        await PublishedAsync(editor, "Harbour");
+        await search.PumpAsync();
+        var rows = await RowsAsync();
+        rows.ShouldBeGreaterThan(0);
+
+        await search.Host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(Retired), Token);
+        search.Host.Time.Advance(TimeSpan.FromMinutes(1));
+        await RebuildAllAsync();
+        (await RowsAsync()).ShouldBe(rows);
+
+        // A run that began before the rows were written, on a model that did not have the type searched yet.
+        await search.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(Plain), Token);
+        search.Host.Time.Advance(TimeSpan.FromMinutes(-10));
+        await RebuildAllAsync();
+        (await RowsAsync()).ShouldBe(rows);
+
+        search.Host.Time.Advance(TimeSpan.FromMinutes(10));
+        await RebuildAllAsync();
+        (await RowsAsync()).ShouldBe(0);
+
+        async Task<int> RowsAsync() => (await search.EveryRowAsync()).Count(row => row.Type == "event");
+
+        async Task RebuildAllAsync()
+        {
+            await using var scope = search.Services.CreateAsyncScope();
+            var services = scope.ServiceProvider;
+            using var system = SystemOperation.Begin(services.GetRequiredService<IOperationContextAccessor>(), services.GetRequiredService<TimeProvider>(), Origin.Job, new SiteId(DefaultSite.Id));
+            await services.GetRequiredService<SearchIndexer>().RebuildAsync(null, new SiteId(DefaultSite.Id), Token);
+        }
     }
 
     [Fact]

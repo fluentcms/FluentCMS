@@ -19,4 +19,7 @@ internal static partial class GraphQLLog
 
     [LoggerMessage(EventId = 9324, Level = LogLevel.Error, Message = "The type {Type}, defined at run time, is left out of the GraphQL schema: {Conflict}")]
     public static partial void TypeLeftOut(ILogger logger, string type, string conflict);
+
+    [LoggerMessage(EventId = 9325, Level = LogLevel.Error, Message = "The GraphQL schema could not be built when the host started, so every type defined at run time is left out of it until a change of the content schema.")]
+    public static partial void RuntimeTypesLeftOut(ILogger logger, Exception exception);
 }

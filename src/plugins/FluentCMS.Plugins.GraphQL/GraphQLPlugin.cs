@@ -7,6 +7,7 @@ using HotChocolate.AspNetCore;
 using HotChocolate.CostAnalysis;
 using HotChocolate.Execution;
 using HotChocolate.Execution.Configuration;
+using HotChocolate.Language;
 using HotChocolate.PersistedOperations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -77,6 +78,11 @@ public sealed class GraphQLPlugin : IPlugin
                 });
                 services.RemoveAll<IOperationDocumentStorage>();
                 services.AddSingleton<IOperationDocumentStorage>(application.GetRequiredService<PersistedQueries>());
+
+                // HotChocolate shares one cache between the schemas that follow each other, and does not validate a document
+                // it finds there, so a query that the schema before had accepted would not be validated on this one.
+                services.RemoveAll<IDocumentCache>();
+                services.AddSingleton<IDocumentCache>(new BuildDocumentCache(application.GetRequiredKeyedService<IDocumentCache>(SchemaName).Capacity));
             })
             .ConfigureSchema((services, schema) => Application(services).GetRequiredService<GraphQLSchemaBuilds>().Build(schema))
             .AddErrorFilter(services => new UnexpectedErrors(Application(services).GetRequiredService<IProblemDescriber>(), Application(services).GetRequiredService<ILoggerFactory>()))

@@ -8,7 +8,8 @@ namespace FluentCMS.Plugins.Workflows;
 // A type that no longer uses a workflow in a site loses the states of its entries there and keeps their history, so that
 // with the workflow put back every entry starts at the first stage. It runs when the settings change, and as the host starts,
 // since what a type uses may be in the code. Nothing depends on it: a state is of one version of a draft, whatever it says.
-// A retired type keeps its states with its entries, for when it is restored.
+// A type that is not in the model keeps its states: it is retired and may be restored, or this instance has not heard of it
+// yet. Rows of a type that is gone from the code stay for the same reason.
 internal sealed class DetachedWorkflows(WorkflowStore store, WorkflowAttachments attachments, SchemaModel schema, ILogger<DetachedWorkflows> logger)
 {
     // A state entered since the change was made is of the workflow the type uses now.
@@ -16,7 +17,7 @@ internal sealed class DetachedWorkflows(WorkflowStore store, WorkflowAttachments
     {
         foreach (var (site, type, workflow) in await store.AttachedAsync(cancellationToken))
         {
-            if (schema.RetiredTypes.Any(retired => retired.Name == type))
+            if (schema.FindContentType(type) is null)
             {
                 continue;
             }

@@ -17,7 +17,7 @@ The options are in `FluentCms:Webhooks`:
 
 ## The types of a webhook
 
-A webhook may be limited to content types with `types`. Each is checked against the schema in force when the webhook is saved, so a type that a running host gets can be named at once. A webhook that names a type that was retired since stays as it is and gets no event of it, and its next save must leave that type out.
+A webhook may be limited to content types with `types`. Each is checked against the schema in force when the webhook is saved, so a type that a running host gets can be named at once. A webhook that names a type that was retired since stays as it is, and its next save must leave that type out. An event of the type that was waiting when it was retired is still delivered.
 
 ## The webhooks queue
 

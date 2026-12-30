@@ -51,7 +51,7 @@ The settings area `workflows` (`settings.workflows.manage`) gives a type a workf
 
 A type that a site leaves out takes the instance's setting, and then `ForTypes`. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with `FCMS1829`, rather than let it be published without a review. In a site where the plugin is disabled the gate is not asked, for the entries of a global type either.
 
-Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage. A type that is retired keeps the stages of its entries for when it is restored.
+Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage. A type that is retired keeps the stages of its entries for when it is restored, and so does any other type that the schema of the host does not have, such as one removed from the code.
 
 ## Stages and versions
 

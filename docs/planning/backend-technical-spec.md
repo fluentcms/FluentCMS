@@ -1628,7 +1628,7 @@ HotChocolate schema built from `SchemaModel` at startup, and again when it is re
 - **Contributors.** `IGraphQLSchemaContributor.Configure(ISchemaBuilder)`, in the plugin's own package, is called once for every contributor registered as a singleton, after the content types. The architecture tests let a plugin reference the package for it (3.4).
 - **Left for later.** Relay connections, a typed `Media` object (the media plugin can contribute one once it takes the dependency), typed block inputs, the `fallbacks` map of a read, `locale: all` and the pending schedules of an entry (4.4). A plugin group takes the Delivery CORS policy, which allows `GET` and `HEAD`, so a browser on another origin cannot `POST` to `/graphql` until a group can name its own methods.
 
-**Codes.** `FCMS1640` options that are not valid, `FCMS1641` a name conflict, `FCMS1642` a single entry named by no argument or by several, `FCMS1643` introspection not allowed, `FCMS1644` a query too deep, `FCMS1645` a query too costly, `FCMS1646` only persisted queries, `FCMS1647` no such persisted query and `FCMS1648` an execution that timed out; `FCMS1649` to `FCMS1659` are free. Event ids 9320 to 9324, of 9320 to 9329.
+**Codes.** `FCMS1640` options that are not valid, `FCMS1641` a name conflict, `FCMS1642` a single entry named by no argument or by several, `FCMS1643` introspection not allowed, `FCMS1644` a query too deep, `FCMS1645` a query too costly, `FCMS1646` only persisted queries, `FCMS1647` no such persisted query and `FCMS1648` an execution that timed out; `FCMS1649` to `FCMS1659` are free. Event ids 9320 to 9325, of 9320 to 9329.
 
 ### 5.4 MCP plugin
 

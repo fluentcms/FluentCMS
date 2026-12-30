@@ -20,9 +20,19 @@ internal sealed class GraphQLSchemaBuilds(
     ILogger<GraphQLPlugin> logger)
 {
     private volatile bool _started;
+    private bool _hostTypesOnly;
 
     // A failure of the first build stops the host, which reports it.
     public void Started() => _started = true;
+
+    public bool HasRuntimeTypes => Runtime(schemas.Current).Count > 0;
+
+    // For the next build alone, so that the one after a later change of the content schema tries every type again.
+    public void LeaveOutRuntimeTypes(Exception exception)
+    {
+        GraphQLLog.RuntimeTypesLeftOut(logger, exception);
+        _hostTypesOnly = true;
+    }
 
     public void Build(HotChocolate.ISchemaBuilder schema)
     {
@@ -62,7 +72,13 @@ internal sealed class GraphQLSchemaBuilds(
     // host at its next start nor keep the schema from following a change. Two types of the host still stop it.
     private ContentModel Model(SchemaModel schema, int pageSize)
     {
-        var runtime = schema.ContentTypes.Concat(schema.Components).Concat(schema.Blocks).Where(type => type.Origin == SchemaOrigin.Runtime).ToList();
+        var runtime = Runtime(schema);
+        if (_hostTypesOnly)
+        {
+            _hostTypesOnly = false;
+            return new ContentModel(schema, fieldTypes, runtime.ToHashSet());
+        }
+
         if (runtime.Count == 0 || Conflict(schema, pageSize, []) is null)
         {
             return new ContentModel(schema, fieldTypes);
@@ -85,6 +101,9 @@ internal sealed class GraphQLSchemaBuilds(
         return new ContentModel(schema, fieldTypes, leftOut);
     }
 
+    private static List<SchemaType> Runtime(SchemaModel schema) =>
+        [.. schema.ContentTypes.Concat(schema.Components).Concat(schema.Blocks).Where(type => type.Origin == SchemaOrigin.Runtime)];
+
     private string? Conflict(SchemaModel schema, int pageSize, HashSet<SchemaType> leftOut)
     {
         try
@@ -106,7 +125,8 @@ internal sealed class GraphQLSchemaBuilds(
 }
 
 // Builds the schema when the host starts, so that options that are not valid, a folder that is missing or a name the
-// host's types give twice stop the host and not the first request. From then on each change of the content schema has it
+// host's types give twice stop the host and not the first request. A type defined at run time never does: when the first
+// build fails with such types, it runs once more without them. From then on each change of the content schema has it
 // built again, in the background: the requests that are running end on the schema they began with.
 internal sealed class GraphQLStartup(
     IRequestExecutorManager executors,
@@ -122,7 +142,16 @@ internal sealed class GraphQLStartup(
 
         // Before the first build, so that a change while it runs is not missed.
         _changes = schemas.OnChange(_ => executors.EvictExecutor(GraphQLPlugin.SchemaName));
-        await executors.GetExecutorAsync(GraphQLPlugin.SchemaName, cancellationToken);
+        try
+        {
+            await executors.GetExecutorAsync(GraphQLPlugin.SchemaName, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException && builds.HasRuntimeTypes)
+        {
+            builds.LeaveOutRuntimeTypes(exception);
+            await executors.GetExecutorAsync(GraphQLPlugin.SchemaName, cancellationToken);
+        }
+
         builds.Started();
     }
 

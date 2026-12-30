@@ -42,6 +42,30 @@ public sealed class WorkflowSchemaChangeTests
     }
 
     [Fact]
+    public async Task ATypeThatTheSchemaDoesNotHaveKeepsItsStatesAndOneOfARetiredBlocksNameLosesThoseOfADetachedWorkflow()
+    {
+        const string block = """{ "blocks": [{ "name": "event", "id": "tevent01", "retired": true, "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }] }] }""";
+        await using var workflows = new WorkflowHost();
+        await workflows.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        var admin = await workflows.UserAsync("Super Admin");
+        await workflows.AttachAsync(null, ("event", "legal"));
+        await workflows.PumpAsync();
+        var id = await admin.CreateAsync("event");
+        await admin.TakeAsync(workflows, id, "clear", type: "event");
+        await workflows.PumpAsync();
+
+        await workflows.Host.SwapSchemaAsync(_ => { }, Token);
+        await workflows.AttachAsync(null, ("note", "legal"));
+        await workflows.PumpAsync();
+        (await workflows.StateAsync(id, ""))!.Stage.ShouldBe("cleared");
+
+        await workflows.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event).AddRuntimeDefinitions(block), Token);
+        await workflows.AttachAsync(null);
+        await workflows.PumpAsync();
+        (await workflows.StateAsync(id, "")).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task CodeAttachesNoTypeThatIsDefinedAtRunTime()
     {
         await using var workflows = new WorkflowHost();

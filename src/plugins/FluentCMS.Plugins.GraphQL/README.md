@@ -123,7 +123,7 @@ A value is answered to about 60 levels of nesting. HotChocolate writes a result 
 | `FCMS1647` | No persisted query has the id |
 | `FCMS1648` | The request ran longer than `ExecutionTimeout` |
 
-A query over the depth or the cost limit is refused before any field runs. Log event ids 9320 to 9329: 9320 the schema at each build, 9321 a field that failed unexpectedly, 9322 a request refused by a limit, 9323 a rebuild that failed and 9324 a type left out for its name.
+A query over the depth or the cost limit is refused before any field runs. Log event ids 9320 to 9329: 9320 the schema at each build, 9321 a field that failed unexpectedly, 9322 a request refused by a limit, 9323 a rebuild that failed, 9324 a type left out for its name and 9325 a start that left out every type defined at run time.
 
 ## Introspection
 
@@ -147,7 +147,8 @@ A change of the content schema while the host runs has the GraphQL schema built 
 
 - A type defined at run time whose names give a GraphQL name that is taken is left out of GraphQL, with an error in the log (event 9324), at a start as at a rebuild. A field that points to it is JSON, as a relation to a type outside the schema is. Rename the type to have it served. Two types of the host still stop it.
 - A component or a block with no field to show, as when its last field was retired, is left out too.
-- When a rebuild fails, as on a type of a contributor that has the name of a new content type, the error is logged (event 9323) and the schema before it is served until the next change. At the next start of the host the same error stops it.
+- When a rebuild fails, as on a type of a contributor that has the name of a new content type, the error is logged (event 9323) and the schema before it is served until the next change.
+- When the first build fails at a start and the content schema has types defined at run time, the error is logged (event 9325) and the schema is built without any of them, so that a change in the admin never stops a start. The next change of the content schema tries all of them again. The host stops only when its own types fail too.
 
 ## Adding types from a plugin
 
