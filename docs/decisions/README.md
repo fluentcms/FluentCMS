@@ -23,7 +23,7 @@ Write an ADR only for a choice that is not already settled in the [decisions log
 | [0013 Ship the rendering plugin as a frontend package on FluentCMS.Client](0013-rendering-plugin.md) | Accepted |
 | [0014 Build approval workflows as a first-party plugin on a publish gate in core](0014-approval-workflows.md) | Accepted |
 | [0015 Keep an autosave per user beside the entry](0015-autosave.md) | Accepted |
-| [0016 Post the preview token to the site instead of putting it in the address](0016-preview-token-out-of-the-address.md) | Proposed |
+| [0016 Post the preview token to the site instead of putting it in the address](0016-preview-token-out-of-the-address.md) | Accepted |
 
 ## Proposing a decision
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It settles [#4289](https://github.com/fluentcms/FluentCMS/issues/4289), for 1.4.0.
+Accepted. It settles [#4289](https://github.com/fluentcms/FluentCMS/issues/4289), and is built for 1.4.0.
 
 ## Date
 
@@ -106,17 +106,19 @@ A front end that reads drafts with a preview key and ignores the token keeps `{t
 - An operator who hosts the admin apart has one more origin list to keep. The pane names the cause when it is missing.
 - The specifications (section 4.12 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md), section 4.7 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md)), the guides for rendering, the host's configuration, the admin's configuration and admin hosting, the README of `FluentCMS.Rendering` and the 1.4.0 notes change with the build.
 
-## Questions for the maintainer
+## Decisions
 
-1. **Is the post the way to go, chosen in each template with `{token:post}`?** Recommended: yes. Changing every template at once would break each site whose front end has no POST endpoint yet.
-2. **Does `{token}` in a template stay supported?** Recommended: yes, through 1.x, with the guides showing the post only.
-3. **Is it part of 1.4.0?** Recommended: yes. It is three small pull requests, and 1.4.0 already changes the rendering package.
+The maintainer settled the open points on 29 December 2026:
+
+1. The token is posted, and each template chooses it with `{token:post}`.
+2. `{token}` in a template stays supported through 1.x, and the guides show the post only.
+3. It is part of 1.4.0.
 
 ## Build issues
 
 In order; each is one pull request, with its documentation.
 
-1. **Start a preview with a post in `FluentCMS.Rendering`.** The endpoint, its limits, the log line, tests, and the contract in the rendering guide. Depends on nothing.
-2. **Let a preview template say `{token:post}`.** The rule of the template, `post` in the answer and in the OpenAPI document, tests, the host's configuration guide and the backend specification. Depends on nothing.
-3. **Post the token from the preview pane.** The form, `form-action` in the hosting package, the notice for a policy that blocks it, component and end-to-end tests, the admin hosting guide, the admin specification and the 1.4.0 notes. The guides then show the template with `{token:post}`. Depends on 1 and 2.
+1. **Start a preview with a post in `FluentCMS.Rendering`** ([#4291](https://github.com/fluentcms/FluentCMS/issues/4291)). The endpoint, its limits, the log line, tests, and the contract in the rendering guide. Depends on nothing.
+2. **Let a preview template say `{token:post}`** ([#4292](https://github.com/fluentcms/FluentCMS/issues/4292)). The rule of the template, `post` in the answer and in the OpenAPI document, tests, the host's configuration guide and the backend specification. Depends on nothing.
+3. **Post the token from the preview pane** ([#4293](https://github.com/fluentcms/FluentCMS/issues/4293)). The form, `form-action` in the hosting package, the notice for a policy that blocks it, component and end-to-end tests, the admin hosting guide, the admin specification and the 1.4.0 notes. The guides then show the template with `{token:post}`. Depends on 1 and 2.
 4. **Move the starters** (in their repositories, after 1.4.0 is published): the POST handler and the 303 in `starter-nextjs`, and the templates of both. Depends on the release.
