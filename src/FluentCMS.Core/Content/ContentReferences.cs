@@ -2,6 +2,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Api.Delivery;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Caching;
+using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Storage;
 using FluentCMS.Events;
 using FluentCMS.Schema;
@@ -65,9 +66,11 @@ internal sealed class ContentReferences(
             var target = new AccessTarget(site, group.Key.Locale.Length > 0 ? group.Key.Locale : operation.Locale);
             var status = group.Key.State == ContentState.Published ? QueryStatus.Published : QueryStatus.Draft;
             var readable = await evaluator.AccessibleEntriesAsync(operation, type, ContentOperation.Read, [.. group.Select(row => row.SourceDocumentId).Distinct()], target, status, cancellationToken);
+            var paths = PathsOf(type);
             found.AddRange(group
-                .Where(row => readable.Contains(row.SourceDocumentId) && permissions.CanReadField(type, row.Field.Split('.')[0], target))
-                .Select(row => new ContentReference(type.Name, row.SourceDocumentId, status, row.Locale.Length > 0 ? row.Locale : null, row.Field)));
+                .Select(row => (Row: row, Field: paths is null ? row.Field : paths.GetValueOrDefault(row.Field)))
+                .Where(item => item.Field is { } field && readable.Contains(item.Row.SourceDocumentId) && permissions.CanReadField(type, field.Split('.')[0], target))
+                .Select(item => new ContentReference(type.Name, item.Row.SourceDocumentId, status, item.Row.Locale.Length > 0 ? item.Row.Locale : null, item.Field!)));
         }
 
         return
@@ -80,6 +83,12 @@ internal sealed class ContentReferences(
                 .ThenBy(reference => reference.Field, StringComparer.Ordinal),
         ];
     }
+
+    // cms_reference has the ids of a document type's fields, and the answer their names; a retired field is in no answer. Null
+    // for a type with tables, whose names it has.
+    private Dictionary<string, string>? PathsOf(SchemaType type) => type.Storage == SchemaStorage.Document
+        ? FieldStorage.Of(schema, type).ToDictionary(stored => stored.ReferencePath, stored => QueryPaths.ApiPath(type, stored), StringComparer.Ordinal)
+        : null;
 
     public Task<int> CountAsync(string targetType, Guid targetId, CancellationToken cancellationToken = default)
     {

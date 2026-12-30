@@ -19,7 +19,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class ContentServiceWriteTests : IDisposable
+public class ContentServiceWriteTests : IDisposable
 {
     private const string Body = """{"content":[{"content":[{"text":"Hi","type":"text"}],"type":"paragraph"}],"type":"doc"}""";
     private const string CanonicalBody = """{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi"}]}]}""";
@@ -28,7 +28,11 @@ public sealed class ContentServiceWriteTests : IDisposable
 
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 
@@ -569,6 +573,7 @@ public sealed class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task UniquenessHoldsAgainstADraftAndAPublishedEntry()
     {
+        DocumentTypes.Skip(DocumentTypes.Unique);
         await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" });
         (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c2" })))
             .Errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
@@ -595,6 +600,7 @@ public sealed class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task UniquenessIsPerSiteAndPerLocale()
     {
+        DocumentTypes.Skip(DocumentTypes.Unique);
         var first = await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" });
 
         await Should.NotThrowAsync(() => _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" }, site: SiteB));
@@ -608,6 +614,7 @@ public sealed class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task AnEntryIsNotItsOwnClashAndATrashedOneStillHoldsItsValue()
     {
+        DocumentTypes.Skip(DocumentTypes.Unique);
         var entry = await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" });
         await Should.NotThrowAsync(() => _database.UpdateAsync(Editor, IdOf(entry), new() { ["title"] = "Hello", ["code"] = "c1" }, 1));
 
@@ -620,6 +627,7 @@ public sealed class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task AGlobalTypeIsUniqueAcrossSites()
     {
+        DocumentTypes.Skip(DocumentTypes.Unique);
         var tag = await _database.CreateAsync(Editor, new() { ["name"] = "Net", ["code"] = "net" }, "tag");
 
         _database.Read(context => context.Documents.AsNoTracking().Single(document => document.DocumentId == IdOf(tag)).SiteId).ShouldBeNull();
@@ -789,7 +797,7 @@ public sealed class ContentServiceWriteTests : IDisposable
         (await _database.GetAsync(Editor, id, locale: "fr"))!["views"].ShouldBe(4L);
 
         await Should.ThrowAsync<VersionConflictException>(() => _database.PublishAsync(Editor, id, "fr", expected: 2));
-        _database.Read(context => context.Rows("cms_article").Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id && EF.Property<short>(row, StorageNames.State) == ContentState.Published)).ShouldBe(0);
+        _database.Read(context => context.Rows(_database.Stored("cms_article")).Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id && EF.Property<short>(row, StorageNames.State) == ContentState.Published)).ShouldBe(0);
 
         await _database.PatchAsync(Editor, id, new() { ["views"] = 3 }, 3, locale: "fr");
         (await _database.GetAsync(Editor, id))!["version"].ShouldBe(4);
@@ -828,6 +836,7 @@ public sealed class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task AWriteMayNotTakeAnEntryOutOfTheRuleThatAllowedIt()
     {
+        DocumentTypes.Skip(DocumentTypes.Unindexed);
         using var database = new ServiceDatabase(cms => cms.Authorization.AddRowRule<Regional>("region", ctx => article => article.Region == ctx.Principal.Claim("region")));
         var entry = await database.CreateAsync(Editor, new() { ["title"] = "Hello", ["region"] = "eu" });
         var role = database.Database.AddRoleForTest("Regional", ("content.article.read", new PermissionConstraints { RowRule = "region" }), ("content.article.update", new PermissionConstraints { RowRule = "region" }));

@@ -11,11 +11,15 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class TrashTests : IDisposable
+public class TrashTests : IDisposable
 {
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 
@@ -162,21 +166,35 @@ public sealed class TrashTests : IDisposable
     }
 
     [Fact]
-    public async Task ATargetInTheTrashNeverMatchesAFilterOrFillsAPopulate()
+    public async Task ATargetInTheTrashNeverMatchesAFilter()
+    {
+        DocumentTypes.Skip(DocumentTypes.Unindexed);
+        var ann = IdOf(await _database.CreateAsync(Editor, new() { ["name"] = "Ann" }, type: "author"));
+        var inTrash = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Written", ["author"] = ann }));
+        await _database.DeleteAsync(Editor, inTrash);
+        var byAnn = new ContentQuery { Filter = new FieldFilter("author.name", FilterOperator.Equal, "Ann") };
+
+        (await _database.TrashAsync(Editor, byAnn)).Items.ShouldHaveSingleItem()["id"].ShouldBe(inTrash);
+        await _database.DeleteAsync(Editor, ann, type: "author");
+
+        (await _database.TrashAsync(Editor, byAnn)).Items.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ATargetInTheTrashNeverFillsAPopulate()
     {
         var ann = IdOf(await _database.CreateAsync(Editor, new() { ["name"] = "Ann" }, type: "author"));
         var inTrash = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Written", ["author"] = ann }));
         await _database.DeleteAsync(Editor, inTrash);
-        var byAnn = new ContentQuery { Filter = new FieldFilter("author.name", FilterOperator.Equal, "Ann"), Populate = ["author"] };
+        var populated = new ContentQuery { Populate = ["author"] };
 
-        var withLiveAuthor = (await _database.TrashAsync(Editor, byAnn)).Items.ShouldHaveSingleItem();
+        var withLiveAuthor = (await _database.TrashAsync(Editor, populated)).Items.ShouldHaveSingleItem();
         withLiveAuthor["id"].ShouldBe(inTrash);
         ((ContentDocument)withLiveAuthor["author"]!)["name"].ShouldBe("Ann");
 
         await _database.DeleteAsync(Editor, ann, type: "author");
 
-        (await _database.TrashAsync(Editor, byAnn)).Items.ShouldBeEmpty();
-        var unpopulated = (await _database.TrashAsync(Editor, new ContentQuery { Populate = ["author"] })).Items.ShouldHaveSingleItem();
+        var unpopulated = (await _database.TrashAsync(Editor, populated)).Items.ShouldHaveSingleItem();
         ((ContentDocument)unpopulated["author"]!).ContainsKey("name").ShouldBeFalse();
         (await _database.TrashAsync(Editor, type: "author")).Items.ShouldHaveSingleItem()["id"].ShouldBe(ann);
     }
@@ -372,6 +390,7 @@ public sealed class TrashTests : IDisposable
     [Fact]
     public async Task OnlyAPurgeFreesTheValuesTheTrashHolds()
     {
+        DocumentTypes.Skip(DocumentTypes.Unique);
         var id = await TrashedAsync("First", code: "taken");
         var again = await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "Second", ["code"] = "taken" }));
         again.Errors.ShouldNotBeEmpty();

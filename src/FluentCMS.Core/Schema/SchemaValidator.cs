@@ -636,7 +636,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
 
         foreach (var field in DistinctFields(type).Where(field => !field.Retired))
         {
-            ValidateColumn(type, field, type.Name, "", type.Localized && field.Localizable, holders, components, []);
+            ValidateColumn(type, field, type.Name, "", "", type.Localized && field.Localizable, holders, components, []);
         }
     }
 
@@ -644,7 +644,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
     private static IEnumerable<FieldDraft> DistinctFields(TypeDraft type) =>
         type.Fields.DistinctBy(field => field.Name, StringComparer.OrdinalIgnoreCase);
 
-    private void ValidateColumn(TypeDraft type, FieldDraft field, string owner, string prefix, bool localized, Dictionary<(bool Localized, string Column), string> holders, Dictionary<string, TypeDraft> components, HashSet<string> path, bool lengthReported = false)
+    private void ValidateColumn(TypeDraft type, FieldDraft field, string owner, string prefix, string above, bool localized, Dictionary<(bool Localized, string Column), string> holders, Dictionary<string, TypeDraft> components, HashSet<string> path, bool lengthReported = false)
     {
         var fieldType = fieldTypes.Find(field.FieldType);
         if (fieldType is null || !SchemaNaming.IsValidFieldName(field.Name))
@@ -665,7 +665,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
             {
                 foreach (var inner in DistinctFields(component).Where(inner => !inner.Retired))
                 {
-                    ValidateColumn(type, inner, location, column + "_", localized, holders, components, path, reportedLength);
+                    ValidateColumn(type, inner, location, column + "_", $"{above}{field.Id ?? field.Name}.", localized, holders, components, path, reportedLength);
                 }
 
                 path.Remove(name);
@@ -683,7 +683,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
 
         if (kind == FieldStorageKind.Reference)
         {
-            var apiPath = location[(type.Name.Length + 1)..];
+            var apiPath = type.Origin == SchemaOrigin.Runtime ? above + (field.Id ?? field.Name) : location[(type.Name.Length + 1)..];
             if (!reportedLength && apiPath.Length > StorageNames.NameLength)
             {
                 Report(SchemaErrorCodes.NameTooLong, $"field {location} is stored in {StorageNames.Reference} by its path {apiPath} of {apiPath.Length} characters; a path has at most {StorageNames.NameLength}");

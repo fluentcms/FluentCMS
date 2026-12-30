@@ -21,7 +21,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class TrashPurgeJobTests
+public class TrashPurgeJobTests
 {
     private static readonly DateTimeOffset Long = DateTimeOffset.UtcNow.AddDays(-90);
 

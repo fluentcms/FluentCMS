@@ -9,7 +9,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class ReferenceIntegrityTests : IDisposable
+public class ReferenceIntegrityTests : IDisposable
 {
     private static readonly string[] Cards = ["card"];
 
@@ -36,6 +36,7 @@ public sealed class ReferenceIntegrityTests : IDisposable
     {
         _warning.Dispose();
         _blocking.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     private static Task<Guid> AuthorAsync(ServiceDatabase database, string locale = "en") =>

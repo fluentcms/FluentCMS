@@ -453,11 +453,15 @@ public sealed class ContentServiceGrantTests : IDisposable
     }
 }
 
-public sealed class ContentServiceRelationKeepTests : IDisposable
+public class ContentServiceRelationKeepTests : IDisposable
 {
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private List<Guid> TagsOf(Guid id) => [.. _database.References(id).Where(row => row.Field == "tags").OrderBy(row => row.Position).Select(row => row.TargetId)];
 

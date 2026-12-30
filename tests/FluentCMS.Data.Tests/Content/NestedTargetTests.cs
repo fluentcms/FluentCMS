@@ -14,7 +14,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 namespace FluentCMS.Data.Tests.Content;
 
 // Relations inside blocks and groups and entry links inside rich text, on read, on a version and on the way back in.
-public sealed class NestedTargetTests : IDisposable
+public class NestedTargetTests : IDisposable
 {
     private static readonly string[] Cards = ["card"];
 
@@ -39,7 +39,11 @@ public sealed class NestedTargetTests : IDisposable
 
     private readonly ServiceDatabase _database = new(schema: Model());
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static RichText Linked(string text, Guid target, string type = "author") => new(
         "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"" + text + "\",\"marks\":[{\"type\":\"entryLink\",\"attrs\":{\"entryType\":\"" + type + "\",\"entryId\":\"" + target + "\"}}]}]}]}");
