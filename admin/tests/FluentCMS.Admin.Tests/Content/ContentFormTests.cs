@@ -201,6 +201,32 @@ public sealed class ContentFormTests : ContentFormTestContext
         Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Theirs");
     }
 
+    // What the user changed is told by the values the form started from, not by those the answer of the unpublish holds.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void KeepMineLeavesAFieldTheUserDidNotTouchAsSomeoneElseSavedIt(bool unpublish)
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["summary"] = "Before" }, status: "published");
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").Input("Mine");
+        Content.ChangeElsewhere(id, "summary", "Theirs");
+        if (unpublish)
+        {
+            CardButton(app, "Unpublish").Click();
+            Answer(app, "Unpublish this entry?", "Unpublish");
+            app.WaitForAssertion(() => app.Find(".fl-page-header__state").TextContent.ShouldStartWith("Unpublished"));
+        }
+
+        Save(app);
+        var conflict = Text("Content.Form.Conflict.Title");
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, conflict).Instance.Open).ShouldBeTrue());
+        Answer(app, conflict, Text("Content.Form.Conflict.KeepMine"));
+
+        app.WaitForAssertion(() => Content.Fields(id)["title"]!.GetValue<string>().ShouldBe("Mine"));
+        Content.Fields(id)["summary"]!.GetValue<string>().ShouldBe("Theirs");
+    }
+
     [Fact]
     public void AnUnpublishWithUnsavedChangesAndNoOtherSaveLetsThemBeSaved()
     {

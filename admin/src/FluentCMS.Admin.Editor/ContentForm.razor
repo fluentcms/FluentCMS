@@ -2138,13 +2138,12 @@
     private void OpenConflict(EntryRead current, bool publishing)
     {
         var mine = fields.DeepClone().AsObject();
-        var before = read?.Entry?.Fields ?? [];
         var theirs = current.Entry!.Fields;
         List<ConflictRow> rows =
         [
             .. ContentFormLayout.InOrder(tabs)
                 .Where(field => Changeable(field) && !JsonNode.DeepEquals(mine[field.Name], theirs[field.Name]))
-                .Select(field => new ConflictRow(field, !JsonNode.DeepEquals(mine[field.Name], before[field.Name]))),
+                .Select(field => new ConflictRow(field, !JsonNode.DeepEquals(mine[field.Name], baseline[field.Name]))),
         ];
         conflict = new Conflict(current, mine, rows, publishing);
         keepMine = rows.ToDictionary(row => row.Field.Name, row => row.ChangedByUser, StringComparer.Ordinal);
