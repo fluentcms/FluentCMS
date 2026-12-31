@@ -2,6 +2,8 @@
 
 A minimal typed HTTP client for [FluentCMS](https://github.com/fluentcms/FluentCMS): Delivery reads, content management, typed filters, paging and the problems the API answers, as `FluentCmsProblemException`. It references no other FluentCMS package, so an application in another process does not get the host's types.
 
+In a filter, `Contains` and `StartsWith` of a text field take a text of at most 4,000 characters. The API refuses a longer one with 400 and `FCMS2207`.
+
 An answer that is not a success throws `FluentCmsProblemException` with the status and, for a problem of the API, its `Code`. A success whose body is not JSON, such as a page of a proxy, throws it too, with no code and the detail `The answer is not JSON.`, and so does an empty answer, a 204 or `null` where the call returns a result; only a delete returns nothing. A 429 or a 503 has the server's `Retry-After` as `RetryAfter`. A `Retry-After` that is a date is read against the answer's `Date`, which a browser hides from Blazor WebAssembly on another origin, since CORS does not expose it; the API sends seconds. A segment of the path that is empty, `.` or `..` throws `ArgumentException`.
 
 `GetDraftAsync` reads one entry from the Management API, as its draft unless the query asks for another status. Its `PublishGate` says whether the draft may be published now, and when `Open` is false why not and whether the caller may publish past it. A query with fields, a list and every other read leave it null, and no write sends it. `PublishAsync` with `PublishOptions` publishes past a closed gate, for a caller who may:

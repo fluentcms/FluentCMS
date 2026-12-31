@@ -69,7 +69,7 @@ internal static class OperationsEndpoints
                 QueryParameter.Id("actorId", "Only what this actor did."),
                 QueryParameter.Enum<PrincipalKind>("actorKind", "Only what actors of this kind did."),
                 QueryParameter.Enum<Origin>("origin", "Only operations that came from here."),
-                QueryParameter.Text("action", "Only this action, in any case, or with a trailing * every action that starts with the text before it, such as content.*."),
+                QueryParameter.Text("action", "Only this action, in any case, or with a trailing * every action that starts with the text before it, such as content.*. At most 256 characters."),
                 QueryParameter.Text("targetType", "Only what happened to this kind of thing."),
                 QueryParameter.Text("targetId", "Only what happened to the thing with this id."),
                 QueryParameter.Moment("from", "Only what happened at or after this time. It names its offset, such as 2027-03-01T09:00:00Z."),

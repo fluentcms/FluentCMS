@@ -16,7 +16,7 @@ internal sealed class McpToolSchemas(SchemaModel schema, IFieldTypeRegistry fiel
 
     private const string FilterHelp =
         "Conditions as { \"field\": { \"operator\": value } }; several are joined by and. Operators: eq, ne, lt, lte, gt, gte, contains, startsWith, "
-        + "in and nin (an array), between (an array of two), null and notNull (true or false), hasBlock (a block name, on a blocks field). "
+        + "in and nin (an array), between (an array of two), null and notNull (true or false), hasBlock (a block name, on a blocks field). contains and startsWith take at most 4000 characters. "
         + "\"or\" and \"and\" take an array of such objects and \"not\" takes one. A path through a relation or a component is dotted, such as author.name.";
 
     public JsonElement List(SchemaType type, bool drafts, bool search)

@@ -1,5 +1,6 @@
 using FluentCMS.Activity;
 using FluentCMS.Content;
+using FluentCMS.Core.Content.Query;
 using FluentCMS.Data.Tests.Content;
 using FluentCMS.Sites;
 using Microsoft.Extensions.DependencyInjection;
@@ -95,6 +96,25 @@ public sealed class ActivityQueryTests
 
         (await ActionsAsync(database, new ActivityFilter { Action = "Content.Published" })).Count.ShouldBe(2);
         (await ActionsAsync(database, new ActivityFilter { Action = "CONTENT.*" })).Count.ShouldBe(3);
+    }
+
+    // #4351: SQL Server fails on a LIKE pattern of more than 4,000 characters, with a wildcard counted twice.
+    [Theory]
+    [InlineData('y')]
+    [InlineData('_')]
+    public async Task AnActionLongerThanTheLimitIsRefused(char character)
+    {
+        using var database = Seeded();
+
+        (await ActionsAsync(database, new ActivityFilter { Action = new string(character, 255) + "*" })).ShouldBeEmpty();
+        (await ActionsAsync(database, new ActivityFilter { Action = new string(character, 256) })).ShouldBeEmpty();
+        foreach (var action in new[] { new string(character, 257), new string(character, 256) + "*", new string(character, 4000) + "*" })
+        {
+            var refused = await Should.ThrowAsync<ValidationException>(() => QueryAsync(database, new ActivityFilter { Action = action }));
+            var error = refused.Errors.ShouldHaveSingleItem();
+            (error.Path, error.Code).ShouldBe(("action", QueryErrorCodes.LimitExceeded));
+            error.Message.ShouldContain("at most 256");
+        }
     }
 
     [Fact]

@@ -30,7 +30,7 @@ internal static class IdentityEndpoints
     {
         var users = management.MapGroup("/users").WithFluentCmsOperation(Origin.Api).RequireManagementScope();
         users.MapGet("", ListUsersAsync)
-            .Query([QueryParameter.Text("search", "Only the users whose user name or email address contains this, in any case."), .. ManagementQuery.Paging])
+            .Query([QueryParameter.Text("search", "Only the users whose user name or email address contains this, in any case. At most 256 characters."), .. ManagementQuery.Paging])
             .Produces<ItemPage<UserInfo>>();
         users.MapGet("/{id}", GetUserAsync).Produces<UserInfo>();
         users.MapPatch("/{id}", UpdateUserAsync).Takes<UserChange>().Produces<UserInfo>();
