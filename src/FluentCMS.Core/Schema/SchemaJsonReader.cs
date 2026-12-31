@@ -25,8 +25,9 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
         {
             document = JsonDocument.Parse(json, DocumentOptions);
         }
-        catch (JsonException exception)
+        catch (Exception exception) when (exception is JsonException or ArgumentException)
         {
+            // Text with half of a surrogate pair is an ArgumentException.
             Fail("", $"is not valid JSON: {exception.Message}");
             return;
         }

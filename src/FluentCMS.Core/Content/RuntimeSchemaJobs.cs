@@ -1,6 +1,8 @@
 using FluentCMS.Content;
+using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Jobs;
 using FluentCMS.Schema;
 using FluentCMS.Sites;
@@ -32,8 +34,13 @@ internal sealed class RuntimeSchemaWork(IServiceScopeFactory scopes, RuntimeSche
             throw new InvalidOperationException($"This instance has version {keeper.Version} of the types defined at run time and the job needs version {version}; it runs again.");
         }
 
+        return NewScope(SchemaModelFactory.WithRetiredTypes(schemas.Current));
+    }
+
+    public AsyncServiceScope NewScope(SchemaModel model)
+    {
         var scope = scopes.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<ScopeSchema>().Use(SchemaModelFactory.WithRetiredTypes(schemas.Current));
+        scope.ServiceProvider.GetRequiredService<ScopeSchema>().Use(model);
         return scope;
     }
 }
@@ -107,17 +114,17 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
         var (found, stopped) = type.Kind == SchemaTypeKind.Block
             ? await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>()
                 .RunAsync(walk.WithRoomForBlocks(), payload.From, (holder, data) => walk.RemoveBlocks(holder, data, type.Name), null, cancellationToken)
-            : await PurgeEntriesAsync(scope.ServiceProvider, type, payload.From?.Entry, context);
+            : await PurgeEntriesAsync(scope.ServiceProvider, type, payload, context);
 
         RuntimeSchemaJobLog.TypePurged(logger, type.Name, found);
+        var any = payload.Found || found > 0;
         if (stopped is not null)
         {
-            // What this pass could not delete is behind that position, so a whole pass follows the last part.
-            await scheduler.ScheduleAsync<TypePurgeJob, TypePurgePayload>(payload with { From = stopped, Found = true }, time.GetUtcNow(), cancellationToken: cancellationToken);
+            await scheduler.ScheduleAsync<TypePurgeJob, TypePurgePayload>(payload with { From = stopped, Found = any }, time.GetUtcNow(), cancellationToken: cancellationToken);
             return;
         }
 
-        if (payload.Found || found > 0)
+        if (any)
         {
             await scheduler.ScheduleAsync<TypePurgeJob, TypePurgePayload>(payload with { From = null, Found = false }, time.GetUtcNow() + times.PurgeDelay, cancellationToken: cancellationToken);
             return;
@@ -126,12 +133,12 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
         await scope.ServiceProvider.GetRequiredService<RuntimeSchema>().ForgetTypeAsync(payload.TypeId, cancellationToken);
     }
 
-    private async Task<(int Purged, UpkeepPosition? Stopped)> PurgeEntriesAsync(IServiceProvider services, SchemaType type, Guid? from, JobContext context)
+    private async Task<(int Purged, UpkeepPosition? Stopped)> PurgeEntriesAsync(IServiceProvider services, SchemaType type, TypePurgePayload payload, JobContext context)
     {
-        var last = from ?? Guid.Empty;
+        var last = payload.From?.Entry ?? Guid.Empty;
         var began = time.GetTimestamp();
         var database = services.GetRequiredService<CmsDbContext>();
-        var content = services.GetRequiredService<ContentService>();
+        var model = services.GetRequiredService<SchemaModel>();
         var name = type.Name;
         var purged = 0;
         while (true)
@@ -154,6 +161,9 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
                 var site = entry.SiteId is { } owner ? new SiteId(owner) : context.Operation.Site;
                 using (SystemOperation.Begin(accessor, time, Origin.Job, site, correlationId: context.Operation.CorrelationId))
                 {
+                    // A hook that runs past its time blocks every later write of its scope.
+                    await using var own = work.NewScope(model);
+                    var content = own.ServiceProvider.GetRequiredService<ContentService>();
                     try
                     {
                         if (!entry.IsTrashed)
@@ -182,11 +192,23 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
             }
         }
 
-        // What a pass left behind is tried again by the next attempts, and after those by whoever retries the failed job.
         var left = await database.Documents.IgnoreQueryFilters().Where(document => document.Type == name).Select(document => document.DocumentId).Distinct().CountAsync(context.CancellationToken);
-        return left == 0 || from is not null
-            ? (purged, null)
-            : throw new InvalidOperationException($"{left} entries of the type '{name}' could not be deleted, so the type stays until they are; the log names them.");
+        var isPart = payload.From is not null;
+        if (left == 0 || (isPart && (payload.Found || purged > 0)))
+        {
+            return (purged, null);
+        }
+
+        // The parts before this one passed over entries too, so whoever retries the failed job starts at the first entry. No
+        // attempt follows by itself: it would hand its rest to new jobs again, and the deletion would never show as failed.
+        if (isPart)
+        {
+            var job = context.JobId;
+            var whole = JobJson.Serialize(payload with { From = null, Found = false });
+            await database.Set<Job>().Where(row => row.Id == job).ExecuteUpdateAsync(row => row.SetProperty(column => column.Payload, whole), context.CancellationToken);
+        }
+
+        throw new JobInvocationException($"{left} entries of the type '{name}' could not be deleted, so the type stays until they are; the log names them.", final: isPart);
     }
 }
 
