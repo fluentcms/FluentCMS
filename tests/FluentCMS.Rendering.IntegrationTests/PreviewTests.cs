@@ -190,6 +190,7 @@ public sealed class PreviewTests(RealHost host)
         await using var bySlug = await host.StartFrontendAsync(previewSite: DefaultSite.Slug);
         await using var byId = await host.StartFrontendAsync(previewSite: DefaultSite.Id.ToString());
         await using var overTheClient = await host.StartFrontendAsync(site: _ => site, previewSite: DefaultSite.Slug);
+        await using var misspelled = await host.StartFrontendAsync(previewSite: "no-such-site");
         await using var silent = await host.StartFrontendAsync();
         using var ownHttp = own.CreateClient();
         using var silentHttp = silent.CreateClient();
@@ -201,7 +202,7 @@ public sealed class PreviewTests(RealHost host)
         (await PageAsync(ownHttp, "/notes/a-note-of-the-stated-site", CookieOf(started))).ShouldStartWith("Another draft|");
         unstated.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
 
-        foreach (var other in new[] { bySlug, byId, overTheClient })
+        foreach (var other in new[] { bySlug, byId, overTheClient, misspelled })
         {
             using var http = other.CreateClient();
             using var refused = await StartAsync(http, $"type=note&id={note}&token={token}");
