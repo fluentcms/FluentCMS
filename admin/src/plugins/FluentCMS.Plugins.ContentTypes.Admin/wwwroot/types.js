@@ -26,17 +26,46 @@ export function listenForSave(target) {
     return { dispose: () => document.removeEventListener("keydown", listener) };
 }
 
-// A number input tells of a text the browser cannot read, such as "5-", as if it were cleared, and then only at times. That is
-// held back, at the window since Blazor listens at the document, so that the text stays until unreadable() asks for it.
+// A text the browser cannot read, such as "5-" or a date without its year, is the value of an empty input, and the library holds
+// back the input event of it. So .NET is told here when such a text comes and goes: at the window, since the library listens at
+// the document, and with each key, since Chromium has no event for a part of a date.
+const unread = new WeakSet();
+Blazor.registerCustomEventType("typesunreadable", { createEventArgs: event => ({ value: event.detail }) });
+
+function tell({ target }) {
+    if (!target.closest?.("[data-types-box]") || !target.validity || target.validity.badInput === unread.has(target)) {
+        return;
+    }
+
+    mark(target);
+    target.dispatchEvent(new CustomEvent("typesunreadable", { bubbles: true, detail: String(target.validity.badInput) }));
+}
+
+function mark(input) {
+    if (input.validity.badInput) {
+        unread.add(input);
+    } else {
+        unread.delete(input);
+    }
+}
+
+for (const type of ["input", "keyup", "change", "focusout"]) {
+    window.addEventListener(type, tell, true);
+}
+
+// The input event has told of each text of a number input. At its change the library would write the number anew, rounded or
+// as none, over a text that Done refuses.
 window.addEventListener("change", event => {
-    if (event.target.validity?.badInput && event.target.closest?.("[data-types-number]")) {
+    if (event.target.closest?.("[data-types-box=number]")) {
         event.stopImmediatePropagation();
     }
 }, true);
 
-// Those of the inputs that show such a text.
+// Those of the inputs that show such a text now.
 export function unreadable(ids) {
-    return ids.filter(id => document.getElementById(id)?.validity?.badInput);
+    const inputs = ids.map(id => document.getElementById(id)).filter(input => input?.validity);
+    inputs.forEach(mark);
+    return inputs.filter(input => input.validity.badInput).map(input => input.id);
 }
 
 // Waits for the next frame, as the element may be one that is just drawn. Answers whether it was there.

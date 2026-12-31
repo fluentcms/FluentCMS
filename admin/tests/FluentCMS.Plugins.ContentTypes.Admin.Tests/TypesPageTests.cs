@@ -37,7 +37,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Rows(Open("types?show=block")).ShouldHaveSingleItem().ShouldContain("Quote");
 
         var cut = Open("types");
-        cut.Find("#types-search").Input("eve");
+        Act(cut, () => cut.Find("#types-search").Input("eve"));
 
         cut.WaitForAssertion(() => Rows(cut).ShouldHaveSingleItem().ShouldContain("Events"));
     }
@@ -87,7 +87,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
         cut.Markup.ShouldContain("Events");
         Server.Types.RemoveAt(0);
 
-        Button(cut, "Look again").Click();
+        Act(cut, () => Button(cut, "Look again").Click());
 
         cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Events"));
         HasButton(cut, "Look again").ShouldBeFalse();
@@ -101,7 +101,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
         cut.Markup.ShouldContain("The server did not answer");
 
         Server.Refuse = null;
-        Button(cut, "Try again").Click();
+        Act(cut, () => Button(cut, "Try again").Click());
 
         cut.WaitForAssertion(() => Rows(cut).Length.ShouldBe(3));
     }
@@ -112,11 +112,11 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Server.PlannedChanges.Add(new JsonObject { ["kind"] = "typeRetired", ["typeKind"] = "collection", ["type"] = "event", ["effect"] = "hidden", ["entries"] = 3 });
         var cut = Open("types");
 
-        Button(cut, "Retire the type…").Click();
+        Act(cut, () => Button(cut, "Retire the type…").Click());
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("Its 3 entries are kept"));
         Server.Writes.ShouldBeEmpty();
         Server.Plans.Single()["retired"]!.GetValue<bool>().ShouldBeTrue();
-        Button(cut, "Retire the type").Click();
+        Act(cut, () => Button(cut, "Retire the type").Click());
 
         cut.WaitForAssertion(() => Rows(cut).Length.ShouldBe(2));
         Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/event/retire?kind=collection");
@@ -130,7 +130,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Server.PlannedProblems.Add(new JsonObject { ["code"] = "FCMS1200", ["type"] = "quote", ["message"] = "Something else is wrong." });
         var cut = Open("types?show=block");
 
-        Button(cut, "Retire the type…").Click();
+        Act(cut, () => Button(cut, "Retire the type…").Click());
 
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("Quote cannot be retired yet"));
         cut.Find("#retire").TextContent.ShouldSatisfyAllConditions(
@@ -150,12 +150,12 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Server.PlannedChanges.Add(new JsonObject { ["kind"] = "typeRestored", ["typeKind"] = "collection", ["type"] = "event", ["effect"] = "shown", ["entries"] = 3, ["trashedPastRetention"] = past });
         var cut = Open("types?show=retired");
 
-        Button(cut, "Restore Events").Click();
+        Act(cut, () => Button(cut, "Restore Events").Click());
         if (past > 0)
         {
             cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("2 entries in its trash are older"));
             Server.Writes.ShouldBeEmpty();
-            Button(cut, "Restore").Click();
+            Act(cut, () => Button(cut, "Restore").Click());
         }
 
         cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("Events was restored."));
@@ -168,14 +168,14 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Server.Types[0].Retired = true;
         var cut = Open("types?show=retired");
 
-        Button(cut, "Delete for good… Events").Click();
+        Act(cut, () => Button(cut, "Delete for good… Events").Click());
         cut.WaitForElement("#delete-type-name");
         cut.Find("#delete-type").TextContent.ShouldContain("with its 3 entries");
         Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeTrue();
-        cut.Find("#delete-type-name").Input("events");
+        Act(cut, () => cut.Find("#delete-type-name").Input("events"));
         Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeTrue();
-        cut.Find("#delete-type-name").Input("event");
-        Button(cut, "Delete for good").Click();
+        Act(cut, () => cut.Find("#delete-type-name").Input("event"));
+        Act(cut, () => Button(cut, "Delete for good").Click());
 
         cut.WaitForAssertion(() => Rows(cut).ShouldHaveSingleItem().ShouldContain("Waiting for deletion"));
         Toasts.Shown[^1].Text!.ShouldContain("in about a minute");
@@ -195,10 +195,11 @@ public sealed class TypesPageTests : ContentTypesTestContext
         var cut = Open("types?show=retired");
         Rows(cut).ShouldHaveSingleItem().ShouldSatisfyAllConditions(row => row.ShouldContain("Not counted"), row => row.ShouldNotContain("No entry"));
 
-        Button(cut, "Delete for good… Quote").Click();
-        cut.WaitForElement("#delete-type-name").Input("quote");
+        Act(cut, () => Button(cut, "Delete for good… Quote").Click());
+        cut.WaitForElement("#delete-type-name");
+        Act(cut, () => cut.Find("#delete-type-name").Input("quote"));
         cut.Find("#delete-type").TextContent.ShouldSatisfyAllConditions(said => said.ShouldContain(text), said => said.ShouldNotContain("Versions"), said => said.ShouldNotContain("The type is deleted with"));
-        Button(cut, "Delete for good").Click();
+        Act(cut, () => Button(cut, "Delete for good").Click());
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/quote?kind=block&version=1&confirm=quote"));
         Open("types/quote").Markup.ShouldContain(holders == 1 ? "In 1 entry" : "In 4 entries");
@@ -210,11 +211,11 @@ public sealed class TypesPageTests : ContentTypesTestContext
     {
         (Server.Types[0].Retired, Server.Types[0].Entries) = (true, 0);
         var cut = Open("types?show=retired");
-        Button(cut, "Delete for good… Events").Click();
+        Act(cut, () => Button(cut, "Delete for good… Events").Click());
         cut.WaitForAssertion(() => Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeFalse());
         Server.Types[0].Entries = 2;
 
-        Button(cut, "Delete for good").Click();
+        Act(cut, () => Button(cut, "Delete for good").Click());
 
         cut.WaitForElement("#delete-type-name");
         cut.Find("#delete-type").TextContent.ShouldContain("Entries came in meanwhile");
@@ -227,7 +228,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Server.Types[1].Retired = true;
         var cut = Open("types?show=retired");
 
-        Button(cut, "Delete for good… Quote").Click();
+        Act(cut, () => Button(cut, "Delete for good… Quote").Click());
 
         cut.WaitForAssertion(() => cut.Find("#delete-type").TextContent.ShouldContain("Events, in its field Sections"));
         cut.Settle();
@@ -241,12 +242,12 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Server.Types[0].Retired = true;
         Server.Refuse = request => request.Path.Contains("/entries", StringComparison.Ordinal) ? throw new HttpRequestException("down") : null;
         var cut = Open("types?show=retired");
-        Button(cut, "Delete for good… Events").Click();
+        Act(cut, () => Button(cut, "Delete for good… Events").Click());
         cut.WaitForAssertion(() => cut.Find("#delete-type").TextContent.ShouldContain("The entries could not be counted"));
         cut.Find("#delete-type").TextContent.ShouldNotContain("Counting the entries");
 
         Server.Refuse = null;
-        Button(cut, "Try again").Click();
+        Act(cut, () => Button(cut, "Try again").Click());
 
         cut.WaitForElement("#delete-type-name");
     }
@@ -256,13 +257,13 @@ public sealed class TypesPageTests : ContentTypesTestContext
     {
         Server.Refuse = request => request.Path == "types/plan" ? throw new HttpRequestException("down") : null;
         var cut = Open("types");
-        Button(cut, "Retire the type…").Click();
+        Act(cut, () => Button(cut, "Retire the type…").Click());
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("The changes could not be checked"));
         cut.Find("#retire").TextContent.ShouldNotContain("cannot be retired");
         cut.FindAll("#retire .admin-text").ShouldBeEmpty();
 
         Server.Refuse = null;
-        Button(cut, "Try again").Click();
+        Act(cut, () => Button(cut, "Try again").Click());
 
         cut.WaitForAssertion(() => HasButton(cut, "Retire the type").ShouldBeTrue());
     }
@@ -274,7 +275,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
         Server.PlannedProblems.Add(new JsonObject { ["code"] = "FCMS1222", ["type"] = "event", ["message"] = "It names a retired block." });
         var cut = Open("types?show=retired");
 
-        Button(cut, "Restore Events").Click();
+        Act(cut, () => Button(cut, "Restore Events").Click());
 
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("Events cannot be restored yet"));
         cut.Find("#retire").TextContent.ShouldContain("It names a retired block.");
@@ -328,7 +329,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
         alert.TextContent.ShouldSatisfyAllConditions(text => text.ShouldContain("A deletion stopped"), text => text.ShouldContain("“event”"), text => text.ShouldContain("A hook refused it."));
         alert.QuerySelector("a")!.GetAttribute("href").ShouldBe($"jobs/{job:D}");
         Rows(cut).ShouldHaveSingleItem().ShouldContain("Stopped");
-        Button(cut, "Start again event").Click();
+        Act(cut, () => Button(cut, "Start again event").Click());
 
         cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("The deletion of event started again."));
         Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/event?kind=collection&version=1&confirm=event");
@@ -339,9 +340,9 @@ public sealed class TypesPageTests : ContentTypesTestContext
     {
         var cut = Open("types");
 
-        Button(cut, "Export…").Click();
+        Act(cut, () => Button(cut, "Export…").Click());
         cut.WaitForAssertion(() => cut.Find("#export").TextContent.ShouldContain("content-types.json"));
-        Button(cut, "Download the file").Click();
+        Act(cut, () => Button(cut, "Download the file").Click());
 
         cut.WaitForAssertion(() => Server.Requests.ShouldContain(request => request.Path == "types/export"));
     }

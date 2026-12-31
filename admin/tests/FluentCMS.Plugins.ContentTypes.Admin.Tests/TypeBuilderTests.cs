@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Shouldly;
 using Xunit;
 
@@ -22,19 +24,19 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     public void ANewTypeIsMadeWithItsFieldsInOneRequest()
     {
         var cut = Open("types/new");
-        Button(cut, "Add the fields").Click();
+        Act(cut, () => Button(cut, "Add the fields").Click());
         cut.Markup.ShouldContain("The type needs a display name.");
-        cut.Find("#new-display-name").Input("Case studies");
+        Act(cut, () => cut.Find("#new-display-name").Input("Case studies"));
         cut.Find("#new-name").GetAttribute("value").ShouldBe("case-studies");
-        cut.Find("#new-name").Input("case-study");
-        Button(cut, "Add the fields").Click();
+        Act(cut, () => cut.Find("#new-name").Input("case-study"));
+        Act(cut, () => Button(cut, "Add the fields").Click());
         cut = Open("types/new?part=fields", cut);
 
-        Button(cut, "Start with Title and Slug").Click();
+        Act(cut, () => Button(cut, "Start with Title and Slug").Click());
         AddField(cut, "Integer", "Budget in total");
         Review(cut, "Review and create").TextContent.ShouldContain("3 fields");
         Server.Writes.ShouldBeEmpty();
-        Button(cut, "Create the type").Click();
+        Act(cut, () => Button(cut, "Create the type").Click());
 
         Until(() => Navigation.Uri.EndsWith("types/case-study", StringComparison.Ordinal));
         var sent = Server.Writes.ShouldHaveSingleItem();
@@ -53,21 +55,21 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         Context.ManagesRoles = false;
         var cut = Open("types/new");
-        cut.Find("#new-display-name").Input("Offices");
-        Button(cut, "Add the fields").Click();
+        Act(cut, () => cut.Find("#new-display-name").Input("Offices"));
+        Act(cut, () => Button(cut, "Add the fields").Click());
         cut = Open("types/new?part=fields", cut);
-        Button(cut, "Start with Title and Slug").Click();
+        Act(cut, () => Button(cut, "Start with Title and Slug").Click());
         Part(cut, "types/new?part=settings");
-        cut.Find("#type-display-name").Input("Branches");
-        cut.Find("#type-name").Input("branch");
+        Act(cut, () => cut.Find("#type-display-name").Input("Branches"));
+        Act(cut, () => cut.Find("#type-name").Input("branch"));
 
         Part(cut, "types/new");
 
         (cut.Find("#new-display-name").GetAttribute("value"), cut.Find("#new-name").GetAttribute("value")).ShouldBe(("Branches", "branch"));
-        Button(cut, "Add the fields").Click();
+        Act(cut, () => Button(cut, "Add the fields").Click());
         cut = Open("types/new?part=fields", cut);
         Review(cut, "Review and create");
-        Button(cut, "Create the type").Click();
+        Act(cut, () => Button(cut, "Create the type").Click());
         Until(() => Navigation.Uri.EndsWith("types/branch", StringComparison.Ordinal));
         ((string?)Server.Writes.Single().Body!["definitions"]!["collections"]![0]!["displayName"]).ShouldBe("Branches");
 
@@ -81,10 +83,10 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     public void ANameTheApiAndTheAdminUseIsNotTaken(string name)
     {
         var cut = Open("types/new");
-        cut.Find("#new-display-name").Input("Anything");
-        cut.Find("#new-name").Input(name);
+        Act(cut, () => cut.Find("#new-display-name").Input("Anything"));
+        Act(cut, () => cut.Find("#new-name").Input(name));
 
-        Button(cut, "Add the fields").Click();
+        Act(cut, () => Button(cut, "Add the fields").Click());
 
         cut.Markup.ShouldContain($"The API and the admin use “{name}” for themselves.");
         Navigation.Uri.ShouldEndWith("types/new");
@@ -107,13 +109,13 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         Server.Add("component", "office", "Office card");
         var cut = Open("types/new");
-        cut.Find("#new-display-name").Input("Office");
-        Button(cut, "Add the fields").Click();
+        Act(cut, () => cut.Find("#new-display-name").Input("Office"));
+        Act(cut, () => Button(cut, "Add the fields").Click());
         cut = Open("types/new?part=fields", cut);
-        Button(cut, "Start with Title and Slug").Click();
+        Act(cut, () => Button(cut, "Start with Title and Slug").Click());
         Review(cut, "Review and create");
 
-        Button(cut, "Create the type").Click();
+        Act(cut, () => Button(cut, "Create the type").Click());
 
         Until(() => Navigation.Uri.EndsWith("types/office?kind=collection", StringComparison.Ordinal));
     }
@@ -123,17 +125,17 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         Server.PlannedProblems.Add(new JsonObject { ["code"] = "FCMS1912", ["type"] = "office", ["message"] = "The name was used." });
         var cut = Open("types/new");
-        cut.Find("#new-display-name").Input("Office");
-        Button(cut, "Add the fields").Click();
+        Act(cut, () => cut.Find("#new-display-name").Input("Office"));
+        Act(cut, () => Button(cut, "Add the fields").Click());
         cut = Open("types/new?part=fields", cut);
-        Button(cut, "Start with Title and Slug").Click();
+        Act(cut, () => Button(cut, "Start with Title and Slug").Click());
 
         Review(cut, "Review and create").TextContent.ShouldSatisfyAllConditions(
             text => text.ShouldContain("The name was used before: office"),
             text => text.ShouldContain("the grants of roles, the API keys, the webhook subscriptions"));
         Button(cut, "Create the type").HasAttribute("disabled").ShouldBeTrue();
-        cut.Find("#reuse-name").Change(true);
-        Button(cut, "Create the type").Click();
+        Act(cut, () => cut.Find("#reuse-name").Change(true));
+        Act(cut, () => Button(cut, "Create the type").Click());
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Body!["reuseNames"]!.AsArray().Select(name => (string?)name).ShouldBe(["office"]));
     }
@@ -147,8 +149,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         Rename(cut, "f-city", "Town", "town");
         OpenField(cut, "f-price");
-        cut.WaitForElement("#field-required").Change(true);
-        Button(cut, "Done").Click();
+        cut.WaitForElement("#field-required");
+        Act(cut, () => cut.Find("#field-required").Change(true));
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("2 changes not saved"));
 
         Review(cut).TextContent.ShouldSatisfyAllConditions(
@@ -158,7 +161,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.Writes.ShouldBeEmpty();
         var plan = Server.Plans.ShouldHaveSingleItem();
         ((string?)plan["name"], (string?)plan["kind"]).ShouldBe(("event", "collection"));
-        Button(cut, "Save 2 changes").Click();
+        Act(cut, () => Button(cut, "Save 2 changes").Click());
 
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         var sent = Server.Writes.ShouldHaveSingleItem();
@@ -178,7 +181,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         Review(cut).TextContent.ShouldSatisfyAllConditions(text => text.ShouldContain("This change cannot be saved yet"), text => text.ShouldContain("The name is taken."));
         (HasButton(cut, "Save 1 change") && !Button(cut, "Save 1 change").HasAttribute("disabled")).ShouldBeFalse();
-        Button(cut, "Keep editing").Click();
+        Act(cut, () => Button(cut, "Keep editing").Click());
 
         cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
         Server.Writes.ShouldBeEmpty();
@@ -194,12 +197,12 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Rename(cut, "f-city", "Town");
         Review(cut);
 
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
 
         cut.WaitForAssertion(() => cut.Find("#plan .fl-alert--danger").TextContent.ShouldContain(answered ? "Another change is applied." : "The server did not answer."));
         cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
         Server.Refuse = null;
-        Button(cut, "Try again").Click();
+        Act(cut, () => Button(cut, "Try again").Click());
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
     }
 
@@ -215,7 +218,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Rename(cut, "f-city", "Town");
         Review(cut);
 
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem());
         Field("city")["visibleWhen"]!.ToJsonString().ShouldBe(condition);
@@ -230,7 +233,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.ChangeElsewhere(() => { });
 
         Review(cut).TextContent.ShouldContain("Save 1 change to Events?");
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
 
         cut.WaitForAssertion(() => ((long)Server.Writes.ShouldHaveSingleItem().Body!["version"]!).ShouldBe(2));
     }
@@ -256,9 +259,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
             TakeTheirs(cut);
         }
 
-        Button(cut, "Add my changes to the new version").Click();
+        Act(cut, () => Button(cut, "Add my changes to the new version").Click());
         cut.WaitForAssertion(() => HasButton(cut, theirs ? "Save 1 change" : "Save 2 changes").ShouldBeTrue());
-        Button(cut, theirs ? "Save 1 change" : "Save 2 changes").Click();
+        Act(cut, () => Button(cut, theirs ? "Save 1 change" : "Save 2 changes").Click());
 
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         _event.Fields.Select(field => (string?)field["display"]!["label"]).ShouldBe(["Headline", "Cost", label]);
@@ -272,7 +275,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
         Review(cut);
 
-        Button(cut, "Discard my changes").Click();
+        Act(cut, () => Button(cut, "Discard my changes").Click());
 
         cut.WaitForAssertion(() => cut.Find("#open-f-city").TextContent.ShouldStartWith("Place"));
         Button(cut, "Review and save").HasAttribute("disabled").ShouldBeTrue();
@@ -297,7 +300,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
             TakeTheirs(cut);
         }
 
-        Button(cut, "Add my changes to the new version").Click();
+        Act(cut, () => Button(cut, "Add my changes to the new version").Click());
         if (theirs)
         {
             cut.WaitForAssertion(() => cut.Find("#open-f-city").TextContent.ShouldStartWith("City"));
@@ -318,18 +321,18 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Rename(cut, "f-city", "Town");
         Server.ChangeElsewhere(() => Field("city")["retired"] = true);
         Part(cut, "types/event?part=retired");
-        Button(cut, "Delete for good… Price").Click();
+        Act(cut, () => Button(cut, "Delete for good… Price").Click());
         cut.WaitForAssertion(() => Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeFalse());
-        Button(cut, "Delete for good").Click();
+        Act(cut, () => Button(cut, "Delete for good").Click());
 
         AsksWhatStays(cut).ShouldSatisfyAllConditions(text => text.ShouldContain("These fields are retired or gone now: Town."), text => text.ShouldNotContain("Tomas Novak"));
         cut.InvokeAsync(() => cut.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "plan").Instance.OpenChanged.InvokeAsync(false));
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Someone else changed this type too"));
         Part(cut, "types/event");
         cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
-        Button(cut, "Review and save").Click();
+        Act(cut, () => Button(cut, "Review and save").Click());
         AsksWhatStays(cut);
-        Button(cut, "Discard my changes").Click();
+        Act(cut, () => Button(cut, "Discard my changes").Click());
 
         cut.WaitForAssertion(() => cut.FindAll("#open-f-city").ShouldBeEmpty());
         Server.Writes.ShouldHaveSingleItem().Method.ShouldBe(HttpMethod.Delete);
@@ -343,7 +346,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Rename(cut, "f-city", "Town");
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
 
-        Button(cut, "Start again old").Click();
+        Act(cut, () => Button(cut, "Start again old").Click());
 
         AsksWhatStays(cut).ShouldContain("City has the label Place");
     }
@@ -358,11 +361,11 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.Refuse = request => request.Path == "types/plan" && (string?)request.Body!["name"] == "event" ? FakeTypes.Problem(404, "FCMS1904", "There is no such type.") : null;
         Review(cut).TextContent.ShouldContain("event becomes happening");
 
-        Button(cut, "Add my changes to the new version").Click();
+        Act(cut, () => Button(cut, "Add my changes to the new version").Click());
         Until(() => Navigation.Uri.EndsWith("types/happening", StringComparison.Ordinal));
         cut.Render(parameters => parameters.Add(page => page.Name, "happening"));
         cut.WaitForAssertion(() => HasButton(cut, "Save 1 change").ShouldBeTrue());
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/happening?kind=collection"));
         ((string?)Field("city")["display"]!["label"]).ShouldBe("Town");
@@ -386,7 +389,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         Part(cut, way);
         cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
-        Button(cut, "Stay").Click();
+        Act(cut, () => Button(cut, "Stay").Click());
         cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeFalse());
         Navigation.Uri.ShouldEndWith("types/event?kind=collection&part=settings");
         Part(cut, "types/event?kind=collection");
@@ -394,7 +397,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         Part(cut, way);
         cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
-        Button(cut, "Leave").Click();
+        Act(cut, () => Button(cut, "Leave").Click());
         Until(() => Navigation.Uri.EndsWith(way, StringComparison.Ordinal));
         // The router renders the page for its new address.
         cut.Render(parameters => parameters.Add(page => page.Name, "event"));
@@ -426,18 +429,19 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         Retire(cut, "f-price");
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
-        Button(cut, "Add a field").Click();
+        Act(cut, () => Button(cut, "Add a field").Click());
         cut.WaitForElement("#add-field button");
         cut.Settle();
-        cut.FindAll("#add-field button").First(button => button.TextContent.Contains("Integer", StringComparison.Ordinal)).Click();
-        cut.WaitForElement("#field-label").Input("Price");
+        Act(cut, () => cut.FindAll("#add-field button").First(button => button.TextContent.Contains("Integer", StringComparison.Ordinal)).Click());
+        cut.WaitForElement("#field-label");
+        Act(cut, () => cut.Find("#field-label").Input("Price"));
 
         cut.InvokeAsync(() => Toasts.Shown[^1].OnAction.InvokeAsync());
 
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("What you typed in the open field is lost."));
         cut.Settle();
         Server.Writes.ShouldHaveSingleItem();
-        cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click();
+        Act(cut, () => cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click());
         cut.Find("#field-label").GetAttribute("value").ShouldBe("Price");
     }
 
@@ -447,16 +451,16 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         var cut = Open("types/event");
         OpenField(cut, "f-city");
-        cut.Find("#field-label").Input("Town");
-        cut.FindAll("#field-drawer button").First(button => button.TextContent.Contains("Retire the field…", StringComparison.Ordinal)).Click();
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
+        Act(cut, () => cut.FindAll("#field-drawer button").First(button => button.TextContent.Contains("Retire the field…", StringComparison.Ordinal)).Click());
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("have not saved is lost with it"));
         cut.Settle();
-        cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click();
+        Act(cut, () => cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click());
         cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
 
-        cut.FindAll("#field-drawer button").First(button => button.TextContent.Contains("Retire the field…", StringComparison.Ordinal)).Click();
+        Act(cut, () => cut.FindAll("#field-drawer button").First(button => button.TextContent.Contains("Retire the field…", StringComparison.Ordinal)).Click());
         cut.WaitForAssertion(() => HasButton(cut, "Retire the field").ShouldBeTrue());
-        Button(cut, "Retire the field").Click();
+        Act(cut, () => Button(cut, "Retire the field").Click());
 
         cut.WaitForAssertion(() => cut.FindAll("#open-f-city, #field-label").ShouldBeEmpty());
     }
@@ -466,7 +470,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         var cut = Open("types/event");
         OpenField(cut, "f-city");
-        cut.Find("#field-label").Input("Town");
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
 
         cut.InvokeAsync(() => Navigation.NavigateTo("content"));
 
@@ -480,10 +484,10 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         var cut = Open("types/event");
         OpenField(cut, "f-city");
-        cut.Find("#field-label").Input("");
+        Act(cut, () => cut.Find("#field-label").Input(""));
         cut.Find("#field-label").GetAttribute("value").ShouldBeNullOrEmpty();
 
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("The field needs a label."));
     }
@@ -497,13 +501,13 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         _event.Definition["fields"]!.AsArray().Add(JsonNode.Parse(Rating));
         var cut = Open("types/event");
         OpenField(cut, "f-stars");
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
         Button(cut, "Review and save").HasAttribute("disabled").ShouldBeTrue();
         Rename(cut, "f-city", "Town");
         Review(cut);
 
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem());
         var sent = Server.Writes.Single().Body!["definitions"]!["collections"]![0]!;
@@ -531,9 +535,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.Values["f-price"] = 2;
         var cut = Open("types/event");
         Rename(cut, "f-city", "Town");
-        cut.FindAll("#menu-f-price .fl-menu__item").First(item => item.TextContent.Contains("Retire")).Click();
+        Act(cut, () => cut.FindAll("#menu-f-price .fl-menu__item").First(item => item.TextContent.Contains("Retire")).Click());
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("The values of 2 entries are kept"));
-        Button(cut, "Retire the field").Click();
+        Act(cut, () => Button(cut, "Retire the field").Click());
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
 
         // The change that was not saved is still there, on the new version.
@@ -543,14 +547,14 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut = Open("types/event?part=retired");
         cut.WaitForAssertion(() => cut.Find("tbody tr").TextContent.ShouldContain("2 of 3 entries"));
         Server.PlannedChanges.Clear();
-        Button(cut, "Restore Price").Click();
+        Act(cut, () => Button(cut, "Restore Price").Click());
         Until(() => Toasts.Titles.ToList().Contains("Price was restored."));
 
         Server.ChangeElsewhere(() => Field("price")["retired"] = true);
         cut = Open("types/event?part=retired");
-        Button(cut, "Delete for good… Price").Click();
+        Act(cut, () => Button(cut, "Delete for good… Price").Click());
         cut.WaitForAssertion(() => cut.Find("#delete-type").TextContent.ShouldContain("2 entries hold a value."));
-        Button(cut, "Delete for good").Click();
+        Act(cut, () => Button(cut, "Delete for good").Click());
         cut.WaitForAssertion(() => cut.Find("tbody tr").TextContent.ShouldContain("Waiting for deletion"));
         Server.Writes.Last().Path.ShouldBe("types/event/fields/f-price?kind=collection&version=4");
     }
@@ -561,12 +565,12 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         _event.Definition["fields"]!.AsArray().Add(new JsonObject { ["name"] = "slug", ["type"] = "slug", ["id"] = "f-slug", ["source"] = "title", ["settings"] = new JsonObject { ["source"] = "title" }, ["display"] = new JsonObject { ["label"] = "Slug" } });
         var cut = Open("types/event");
 
-        cut.FindAll("#menu-f-title .fl-menu__item").First(item => item.TextContent.Contains("Retire")).Click();
+        Act(cut, () => cut.FindAll("#menu-f-title .fl-menu__item").First(item => item.TextContent.Contains("Retire")).Click());
 
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("Title cannot be retired yet"));
         cut.Find("#retire").TextContent.ShouldContain("Slug is made from it");
         Server.Writes.ShouldBeEmpty();
-        cut.Find("#retire li button").Click();
+        Act(cut, () => cut.Find("#retire li button").Click());
         cut.WaitForElement("#field-label").GetAttribute("value").ShouldBe("Slug");
     }
 
@@ -582,7 +586,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var reader = Open("types/event");
         reader.Markup.ShouldContain("Changing them needs the permission to manage content types.");
         Closed(reader);
-        reader.Find("#open-f-title").Click();
+        Act(reader, () => reader.Find("#open-f-title").Click());
         reader.WaitForAssertion(() => reader.Markup.ShouldContain("You can look at this field and not change it."));
 
         static void Closed(IRenderedComponent<TypesPage> cut)
@@ -620,7 +624,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.Markup.ShouldContain("Filters and sorting on City give the same entries");
         _event.Building.Clear();
 
-        Button(cut, "Look again").Click();
+        Act(cut, () => Button(cut, "Look again").Click());
 
         cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("An index is being built"));
     }
@@ -666,8 +670,8 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     public void AConflictOfASettingIsPutInTheWordsOfItsInput()
     {
         var cut = Open("types/event?part=settings");
-        cut.Find("#type-title-field").Change("city");
-        cut.Find("#type-versions").Change("7");
+        Act(cut, () => cut.Find("#type-title-field").Change("city"));
+        Act(cut, () => cut.Find("#type-versions").Change("7"));
         cut.Settle();
         Server.ChangeElsewhere(() => (_event.Definition["titleField"], _event.Definition["maxVersions"]) = ("title", 5));
 
@@ -689,9 +693,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var undo = Toasts.Shown.FindIndex(toast => toast.ActionLabel == "Undo") + 1;
         Part(cut, "types/event?part=retired");
 
-        Button(cut, "Delete for good… Price").Click();
+        Act(cut, () => Button(cut, "Delete for good… Price").Click());
         cut.WaitForAssertion(() => Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeFalse());
-        Button(cut, "Delete for good").Click();
+        Act(cut, () => Button(cut, "Delete for good").Click());
 
         cut.WaitForAssertion(() => Toasts.Dismissed.ShouldContain(undo));
     }
@@ -721,21 +725,21 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Retire(cut, "f-price");
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
         OpenField(cut, "f-city");
-        cut.Find("#field-label").Input("Town");
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
         Server.ChangeElsewhere(() => Field(changedToo ? "city" : "title")["display"]!["help"] = "Theirs");
 
         cut.InvokeAsync(() => Toasts.Shown[^1].OnAction.InvokeAsync());
         Until(() => Toasts.Titles.ToList().Contains("Price was restored."));
         cut.Settle();
         cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
 
         if (changedToo)
         {
-            Button(cut, "Review and save").Click();
+            Act(cut, () => Button(cut, "Review and save").Click());
             AsksWhatStays(cut).ShouldContain("City");
-            Button(cut, "Add my changes to the new version").Click();
+            Act(cut, () => Button(cut, "Add my changes to the new version").Click());
             cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("Save 1 change to Events?"));
         }
         else
@@ -743,7 +747,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
             Review(cut).TextContent.ShouldContain("Save 1 change to Events?");
         }
 
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         ((string?)Field("city")["display"]!["label"]).ShouldBe("Town");
         ((string?)Field("title")["display"]!["help"]).ShouldBe(changedToo ? null : "Theirs");
@@ -756,12 +760,12 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Retire(cut, "f-price");
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
         OpenField(cut, "f-city");
-        cut.Find("#field-label").Input("Town");
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
         cut.InvokeAsync(() => Toasts.Shown[^1].OnAction.InvokeAsync());
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Someone else changed this type too"));
 
-        cut.Find("#field-label").Input("City");
+        Act(cut, () => cut.Find("#field-label").Input("City"));
 
         cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Someone else changed this type too"));
         cut.WaitForAssertion(() => cut.Find("#field-label").GetAttribute("value").ShouldBe("Place"));
@@ -778,7 +782,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         TakeTheirs(cut);
         var plans = Server.Plans.Count();
 
-        Button(cut, "Add my changes to the new version").Click();
+        Act(cut, () => Button(cut, "Add my changes to the new version").Click());
 
         cut.WaitForAssertion(() => cut.Find("#open-f-city").TextContent.ShouldStartWith("Place"));
         cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
@@ -795,9 +799,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         OpenField(cut, "f-city");
         cut.WaitForElement("#field-visible-1");
 
-        Button(cut, "Remove condition 2").Click();
+        Act(cut, () => Button(cut, "Remove condition 2").Click());
         cut.WaitForAssertion(() => Focused().ShouldBe("field-visible"));
-        Button(cut, "Remove condition 1").Click();
+        Act(cut, () => Button(cut, "Remove condition 1").Click());
 
         // The button that adds a condition is in its place now.
         cut.WaitForAssertion(() => cut.Find("#field-visible").TextContent.ShouldContain("Set a condition"));
@@ -817,15 +821,15 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Field("city")["visibleWhen"] = JsonNode.Parse("""{"field":"title","equals":"y"}""");
         var cut = Open("types/event");
         OpenField(cut, "f-city");
-        cut.Find("#field-help").Click();
+        Act(cut, () => cut.Find("#field-help").Click());
         AsksFirst(cut).ShouldBeFalse();
         var before = cut.Find(input).GetAttribute("value") ?? "";
 
-        cut.Find(input).Input(text);
+        Act(cut, () => cut.Find(input).Input(text));
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find(input).FocusOut();
+        Act(cut, () => cut.Find(input).FocusOut());
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find(input).Input(before);
+        Act(cut, () => cut.Find(input).Input(before));
         AsksFirst(cut).ShouldBeFalse();
     }
 
@@ -837,9 +841,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         OpenField(cut, "f-city");
 
-        cut.Find("#field-help").Input("");
+        Act(cut, () => cut.Find("#field-help").Input(""));
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find("#field-help").Input("Where");
+        Act(cut, () => cut.Find("#field-help").Input("Where"));
         AsksFirst(cut).ShouldBeFalse();
     }
 
@@ -850,11 +854,11 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         OpenField(cut, "f-region");
 
-        Button(cut, "Add an option").Click();
+        Act(cut, () => Button(cut, "Add an option").Click());
         AsksFirst(cut).ShouldBeFalse();
-        cut.FindAll("#field-options-list input")[1].Input("Europe");
+        Act(cut, () => cut.FindAll("#field-options-list input")[1].Input("Europe"));
         AsksFirst(cut).ShouldBeTrue();
-        Button(cut, "Remove Europe").Click();
+        Act(cut, () => Button(cut, "Remove Europe").Click());
         AsksFirst(cut).ShouldBeFalse();
     }
 
@@ -865,19 +869,19 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         OpenField(cut, "f-city");
 
-        cut.Find("#field-visible").Click();
+        Act(cut, () => cut.Find("#field-visible").Click());
         AsksFirst(cut).ShouldBeFalse();
 
         // A browser sends both for one choice, with nothing between them.
         cut.InvokeAsync(() =>
         {
-            cut.Find("select#field-visible").Input("title");
-            cut.Find("select#field-visible").Change("title");
+            Act(cut, () => cut.Find("select#field-visible").Input("title"));
+            Act(cut, () => cut.Find("select#field-visible").Change("title"));
         });
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find(".admin-condition input").Input("x");
+        Act(cut, () => cut.Find(".admin-condition input").Input("x"));
         AsksFirst(cut).ShouldBeTrue();
-        Button(cut, "Remove condition 1").Click();
+        Act(cut, () => Button(cut, "Remove condition 1").Click());
         AsksFirst(cut).ShouldBeFalse();
     }
 
@@ -889,13 +893,13 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         OpenField(cut, "f-city");
 
-        cut.Find($"#field-{part}").Change("new");
+        Act(cut, () => cut.Find($"#field-{part}").Change("new"));
         AsksFirst(cut).ShouldBeFalse();
-        cut.Find($"#field-new-{part}").Input("More");
+        Act(cut, () => cut.Find($"#field-new-{part}").Input("More"));
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find($"#field-new-{part}").Input("");
+        Act(cut, () => cut.Find($"#field-new-{part}").Input(""));
         AsksFirst(cut).ShouldBeFalse();
-        cut.Find($"#field-{part}").Change("none");
+        Act(cut, () => cut.Find($"#field-{part}").Change("none"));
         AsksFirst(cut).ShouldBeFalse();
     }
 
@@ -905,13 +909,13 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         var cut = Open("types/event");
         OpenField(cut, "f-city");
-        cut.Find("#field-help").Input("Where it is");
+        Act(cut, () => cut.Find("#field-help").Input("Where it is"));
         AsksFirst(cut).ShouldBeTrue();
-        Button(cut, "Cancel").Click();
+        Act(cut, () => Button(cut, "Cancel").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
 
         OpenField(cut, "f-city");
-        cut.Find("#field-help").Click();
+        Act(cut, () => cut.Find("#field-help").Click());
 
         AsksFirst(cut).ShouldBeFalse();
         cut.Find("#field-help").GetAttribute("value").ShouldBeNullOrEmpty();
@@ -929,7 +933,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Retire(cut, "f-price");
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
         OpenField(cut, "f-city");
-        cut.Find("#field-label").Input("Town");
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
         if (waited)
         {
@@ -941,7 +945,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
         if (!waited)
         {
-            Button(cut, "Look again").Click();
+            Act(cut, () => Button(cut, "Look again").Click());
         }
 
         cut.WaitForAssertion(() => cut.Find("#open-f-city").TextContent.ShouldStartWith("Place"));
@@ -967,9 +971,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Rename(cut, "f-city", "Town", "town");
         Rename(cut, "f-title", "Headline");
         OpenField(cut, "f-city");
-        cut.Find("#field-help").Input("Where it is");
+        Act(cut, () => cut.Find("#field-help").Input("Where it is"));
         cut.Settle();
-        cut.Find("#field-name").Input("place");
+        Act(cut, () => cut.Find("#field-name").Input("place"));
         Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
         cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
         AsksWhatStays(cut);
@@ -977,24 +981,24 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         {
             // A third version changes the field of the form as well, so the page stays on the version the form was opened on.
             Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
-            Button(cut, "Add my changes to the new version").Click();
+            Act(cut, () => Button(cut, "Add my changes to the new version").Click());
             cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("Place"));
         }
 
-        Button(cut, "Discard my changes").Click();
+        Act(cut, () => Button(cut, "Discard my changes").Click());
 
         cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
         cut.Settle();
         cut.Find("#field-label").GetAttribute("value").ShouldBe("City");
         cut.Find("#field-name").GetAttribute("value").ShouldBe("place");
         cut.Find("#field-help").GetAttribute("value").ShouldBe("Where it is");
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
         if (changedToo)
         {
-            Button(cut, "Review and save").Click();
+            Act(cut, () => Button(cut, "Review and save").Click());
             cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("changed Events meanwhile"));
-            Button(cut, "Add my changes to the new version").Click();
+            Act(cut, () => Button(cut, "Add my changes to the new version").Click());
             cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldSatisfyAllConditions(text => text.ShouldContain("to Events?"), text => text.ShouldNotContain("Counting the entries")));
         }
         else
@@ -1003,7 +1007,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         }
 
         cut.Settle();
-        cut.FindAll("#plan button").First(button => button.TextContent.Trim().StartsWith("Save ", StringComparison.Ordinal)).Click();
+        Act(cut, () => cut.FindAll("#plan button").First(button => button.TextContent.Trim().StartsWith("Save ", StringComparison.Ordinal)).Click());
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         var saved = Field("place");
         ((string?)saved["display"]!["label"], (string?)saved["display"]!["help"]).ShouldBe(("City", "Where it is"));
@@ -1025,13 +1029,13 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         OpenField(cut, cut.FindAll("[id^='open-new-']").ShouldHaveSingleItem().Id!["open-".Length..]);
         if (typed)
         {
-            cut.Find("#field-help").Input("How many");
+            Act(cut, () => cut.Find("#field-help").Input("How many"));
         }
 
         Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
         cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
         AsksWhatStays(cut);
-        Button(cut, "Discard my changes").Click();
+        Act(cut, () => Button(cut, "Discard my changes").Click());
 
         cut.WaitForAssertion(() => cut.Find("#open-f-title").TextContent.ShouldStartWith("Theirs"));
         cut.Settle();
@@ -1040,7 +1044,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         if (typed)
         {
             cut.Find("#field-label").GetAttribute("value").ShouldBe("Seats");
-            Button(cut, "Done").Click();
+            Act(cut, () => Button(cut, "Done").Click());
             cut.WaitForAssertion(() => cut.FindAll("[id^='open-new-']").ShouldHaveSingleItem());
         }
     }
@@ -1059,17 +1063,17 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         foreach (var text in (string[])[typed, then])
         {
-            cut.Find("#field-minimum").Input(text);
+            Act(cut, () => cut.Find("#field-minimum").Input(text));
             cut.Settle();
             cut.Find("#field-minimum").GetAttribute("value").ShouldBe(text);
         }
 
         if (was != "1.5")
         {
-            Button(cut, "Done").Click();
+            Act(cut, () => Button(cut, "Done").Click());
             cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
             Review(cut);
-            Button(cut, "Save 1 change").Click();
+            Act(cut, () => Button(cut, "Save 1 change").Click());
             Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
             Field("price")["minimum"]!.GetValue<decimal>().ShouldBe((decimal)saved);
         }
@@ -1081,57 +1085,193 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     [InlineData("#field-scale", "999999999", "99999999999")]
     [InlineData("#field-minimum", "1", "1e3")]
     [InlineData("#field-minimum", "7", "70000000000000000000000000000000")]
+    [InlineData("#field-minimum", "7", "0.70000000000000000000000000000007")]
     public void ATextThatIsNoNumberForItsInputIsNamed(string input, string start, string typed)
     {
         var cut = Open("types/event");
         OpenField(cut, "f-price");
-        cut.Find(input).Input(start);
+        Act(cut, () => cut.Find(input).Input(start));
         cut.Settle();
-        cut.Find(input).Input(typed);
+        Act(cut, () => cut.Find(input).Input(typed));
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find(input).Change(typed);
-        cut.Settle();
 
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.Settle();
         cut.Find(input).GetAttribute("value").ShouldBe(typed);
         cut.Find(input).GetAttribute("aria-invalid").ShouldBe("true");
         cut.Markup.ShouldContain($"“{typed}” does not fit here.");
 
-        cut.Find(input).Input("2");
+        Act(cut, () => cut.Find(input).Input("2"));
         cut.Settle();
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
         Review(cut);
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         Field("price")[input["#field-".Length..]]!.ToJsonString().ShouldBe("2");
     }
 
-    // The browser tells nothing of a text such as "5e", so Done asks it, and the 5 before it is not taken.
+    // Zeros that change nothing are not digits too many.
+    [Fact]
+    public void ANumberWithZerosToSpareIsTaken()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-price");
+        Act(cut, () => cut.Find("#field-minimum").Input("-007.50000000000000000000000000000000"));
+
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
+    // The value of an input tells nothing of a text such as "5e", so Done asks the browser, and the 5 before it is not taken.
     [Fact]
     public void ATextTheBrowserCannotReadIsNamed()
     {
-        var module = JSInterop.SetupModule("./_content/FluentCMS.Plugins.ContentTypes.Admin/types.js");
-        module.Mode = JSRuntimeMode.Loose;
-        var unreadable = module.Setup<string[]?>("unreadable", _ => true);
+        var unreadable = AskedForUnreadable();
         unreadable.SetResult(["field-minimum"]);
         var cut = Open("types/event");
         OpenField(cut, "f-price");
-        cut.Find("#field-minimum").Input("5");
+        Act(cut, () => cut.Find("#field-minimum").Input("5"));
         cut.Settle();
 
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.Settle();
         cut.Find("#field-minimum").GetAttribute("aria-invalid").ShouldBe("true");
         cut.Markup.ShouldContain("This is not a number yet.");
 
         unreadable.SetResult([]);
-        cut.Find("#field-minimum").Input("5");
+        Act(cut, () => cut.Find("#field-minimum").Input("5"));
         cut.Settle();
         cut.Markup.ShouldNotContain("This is not a number yet.");
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
+    [Theory]
+    [InlineData("date", "This is not a whole date yet.")]
+    [InlineData("dateTime", "This is not a whole date and time yet.")]
+    public void ADefaultDateThatIsHalfFilledIsNamed(string type, string said)
+    {
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("starts", type));
+        var unreadable = AskedForUnreadable();
+        unreadable.SetResult(["field-default"]);
+        var cut = Open("types/event");
+        OpenField(cut, "f-starts");
+
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.Settle();
+        cut.Find("#field-default").GetAttribute("aria-invalid").ShouldBe("true");
+        cut.Markup.ShouldContain(said);
+
+        unreadable.SetResult([]);
+        Unreadable(cut, "#field-default", false);
+        cut.Markup.ShouldNotContain(said);
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
+    // Without an answer of the browser, an input the user was in may show another text than the one it told of.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DoneTakesNoNumberTheBrowserCouldNotBeAskedAbout(bool fails)
+    {
+        var unreadable = AskedForUnreadable();
+        if (fails)
+        {
+            unreadable.SetException(new JSException("The module is not there."));
+        }
+
+        var cut = Open("types/event");
+        OpenField(cut, "f-price");
+        Act(cut, () => cut.Find("#field-label").Input("Cost"));
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty(), TimeSpan.FromSeconds(10));
+
+        OpenField(cut, "f-price");
+        Act(cut, () => cut.Find("#field-minimum").FocusIn());
+        Act(cut, () => cut.Find("#field-minimum").Input("5"));
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.Find("#field-minimum").GetAttribute("aria-invalid").ShouldBe("true"), TimeSpan.FromSeconds(10));
+        cut.Markup.ShouldContain("could not be checked");
+        cut.Find("#field-minimum").GetAttribute("value").ShouldBe("5");
+
+        unreadable.SetResult([]);
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
+    [Theory]
+    [InlineData("f-price", "#field-minimum")]
+    [InlineData("f-starts", "#field-default")]
+    public void ATextTheBrowserCannotReadKeepsTheFormOpen(string field, string input)
+    {
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("starts", "date"));
+        var cut = Open("types/event");
+        OpenField(cut, field);
+        AsksFirst(cut).ShouldBeFalse();
+
+        Unreadable(cut, input, true);
+        AsksFirst(cut).ShouldBeTrue();
+
+        Unreadable(cut, input, false);
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
+    // The input is the same one over another state of the field, so what Done refuses is what it shows.
+    [Theory]
+    [InlineData("1e3", false)]
+    [InlineData("1e3", true)]
+    [InlineData("1e", false)]
+    public void ARefusedTextStaysOverAnotherVersionOfTheField(string typed, bool changedBefore)
+    {
+        var cut = Open("types/event");
+        Retire(cut, "f-city");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-city").ShouldBeEmpty());
+        Rename(cut, "f-title", "Headline");
+        Rename(cut, "f-price", "Cost");
+        OpenField(cut, "f-price");
+        if (typed == "1e3")
+        {
+            Act(cut, () => cut.Find("#field-minimum").Input("1"));
+            cut.Settle();
+        }
+
+        if (changedBefore)
+        {
+            Act(cut, () => Button(cut, "Done").Click());
+            cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+            OpenField(cut, "f-price");
+        }
+
+        if (typed == "1e")
+        {
+            Unreadable(cut, "#field-minimum", true);
+        }
+        else
+        {
+            Act(cut, () => cut.Find("#field-minimum").Input(typed));
+        }
+
+        var shown = cut.Find("#field-minimum").GetAttribute("value");
+        Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
+        cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
+        AsksWhatStays(cut);
+        Act(cut, () => Button(cut, "Discard my changes").Click());
+        cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
+        cut.Settle();
+
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Price");
+        cut.Find("#field-minimum").GetAttribute("value").ShouldBe(shown);
+        AsksFirst(cut).ShouldBeTrue();
+        if (typed == "1e3")
+        {
+            shown.ShouldBe(typed);
+            Act(cut, () => Button(cut, "Done").Click());
+            cut.Settle();
+            cut.Markup.ShouldContain($"“{typed}” does not fit here.");
+            cut.Find("#field-minimum").GetAttribute("value").ShouldBe(typed);
+        }
     }
 
     // The field of the form has no earlier change, or is new, and what is typed in it names one that a discard renames back.
@@ -1164,7 +1304,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Theirs");
         cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
         AsksWhatStays(cut);
-        Button(cut, "Discard my changes").Click();
+        Act(cut, () => Button(cut, "Discard my changes").Click());
         cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
         cut.Settle();
 
@@ -1186,14 +1326,14 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Theirs");
         cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
         AsksWhatStays(cut);
-        Button(cut, "Discard my changes").Click();
+        Act(cut, () => Button(cut, "Discard my changes").Click());
         cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
 
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.Settle();
         cut.Find("#field-drawer").TextContent.ShouldContain("“seats” is not another field of this type.");
-        Button(cut, "Remove condition 1").Click();
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Remove condition 1").Click());
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
     }
 
@@ -1205,9 +1345,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         OpenField(cut, "f-city");
 
-        cut.Find("#field-label").Input("Citys");
+        Act(cut, () => cut.Find("#field-label").Input("Citys"));
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find("#field-label").Input("City");
+        Act(cut, () => cut.Find("#field-label").Input("City"));
         AsksFirst(cut).ShouldBeFalse();
     }
 
@@ -1220,9 +1360,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         OpenField(cut, "f-cover");
 
-        cut.Find("#field-accept-other").Input("text/csv, text/x");
+        Act(cut, () => cut.Find("#field-accept-other").Input("text/csv, text/x"));
         AsksFirst(cut).ShouldBeTrue();
-        cut.Find("#field-accept-other").Input("text/csv");
+        Act(cut, () => cut.Find("#field-accept-other").Input("text/csv"));
         AsksFirst(cut).ShouldBeFalse();
     }
 
@@ -1243,19 +1383,19 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         OpenField(cut, "f-shape");
         cut.FindAll("#field-unique, #field-indexed, #field-max-length").ShouldBeEmpty();
-        Button(cut, "Cancel").Click();
+        Act(cut, () => Button(cut, "Cancel").Click());
         OpenField(cut, "f-color");
         cut.FindAll("#field-unique, #field-indexed, #field-max-length").Count.ShouldBe(3);
 
-        cut.Find("#field-visible").Click();
+        Act(cut, () => cut.Find("#field-visible").Click());
         cut.Settle();
-        cut.Find("select#field-visible").Change("flag");
+        Act(cut, () => cut.Find("select#field-visible").Change("flag"));
         cut.Settle();
-        cut.FindAll(".admin-condition select")[2].Change("true");
-        Button(cut, "Done").Click();
+        Act(cut, () => cut.FindAll(".admin-condition select")[2].Change("true"));
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
         Review(cut);
-        Button(cut, "Save 1 change").Click();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         Field("color")["visibleWhen"]!["equals"]!.GetValue<bool>().ShouldBeTrue();
 
@@ -1278,7 +1418,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
         var reads = Server.Requests.Count;
 
-        Button(cut, "Look again").Click();
+        Act(cut, () => Button(cut, "Look again").Click());
         Until(() => Server.Requests.ToList().Skip(reads).Any(request => request.Path.StartsWith("types/event", StringComparison.Ordinal)));
         cut.Settle();
 
@@ -1295,22 +1435,22 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
         Rename(cut, "f-title", "Headline");
         OpenField(cut, "f-city");
-        cut.Find("#field-label").Input("Town");
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
         Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
         cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
         AsksWhatStays(cut);
         Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
 
-        Button(cut, "Add my changes to the new version").Click();
+        Act(cut, () => Button(cut, "Add my changes to the new version").Click());
         cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("Place"));
-        Button(cut, "Add my changes to the new version").Click();
+        Act(cut, () => Button(cut, "Add my changes to the new version").Click());
 
         cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
         cut.Settle();
         cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
-        Button(cut, "Review and save").Click();
+        Act(cut, () => Button(cut, "Review and save").Click());
         AsksWhatStays(cut).ShouldSatisfyAllConditions(text => text.ShouldContain("Town"), text => text.ShouldContain("Place"));
     }
 
@@ -1320,13 +1460,13 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Field("price")["retired"] = true;
         var cut = Open("types/event?part=retired");
         HasButton(cut, "Look again").ShouldBeFalse();
-        Button(cut, "Delete for good… Price").Click();
+        Act(cut, () => Button(cut, "Delete for good… Price").Click());
         cut.WaitForAssertion(() => Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeFalse());
-        Button(cut, "Delete for good").Click();
+        Act(cut, () => Button(cut, "Delete for good").Click());
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Waiting for deletion"));
         Server.Deletions.Clear();
 
-        Button(cut, "Look again").Click();
+        Act(cut, () => Button(cut, "Look again").Click());
 
         cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Waiting for deletion"));
         HasButton(cut, "Look again").ShouldBeFalse();
@@ -1340,9 +1480,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         OpenField(cut, "f-region");
         var first = cut.FindAll("#field-options-list input")[0].Id;
 
-        Button(cut, "Remove Europe").Click();
+        Act(cut, () => Button(cut, "Remove Europe").Click());
         cut.WaitForAssertion(() => Focused().ShouldBe(first));
-        Button(cut, "Remove Asia").Click();
+        Act(cut, () => Button(cut, "Remove Asia").Click());
 
         // The button that adds an option has the id of the group now.
         cut.WaitForAssertion(() => Focused().ShouldBe("field-options"));
@@ -1353,6 +1493,21 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         _ = manage ? Context.Permissions.Add("types.manage") : Context.Permissions.Remove("types.manage");
         return Context.ReadSitesAsync();
+    }
+
+    private JSRuntimeInvocationHandler<string[]?> AskedForUnreadable()
+    {
+        var module = JSInterop.SetupModule("./_content/FluentCMS.Plugins.ContentTypes.Admin/types.js");
+        module.Mode = JSRuntimeMode.Loose;
+        return module.Setup<string[]?>("unreadable", _ => true);
+    }
+
+    // What types.js tells when an input starts or stops to show a text the browser cannot read.
+    private static void Unreadable(IRenderedComponent<TypesPage> cut, string input, bool shown)
+    {
+        cut.Settle();
+        Act(cut, () => cut.Find(input).TriggerEvent("ontypesunreadable", new ChangeEventArgs { Value = shown ? "true" : "false" }));
+        cut.Settle();
     }
 
     private static bool AsksFirst(IRenderedComponent<TypesPage> cut)
@@ -1369,19 +1524,17 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     private static void Retire(IRenderedComponent<TypesPage> cut, string id)
     {
         cut.Settle();
-        cut.FindAll($"#menu-{id} .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click();
+        Act(cut, () => cut.FindAll($"#menu-{id} .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click());
         cut.WaitForAssertion(() => HasButton(cut, "Retire the field").ShouldBeTrue());
-        Button(cut, "Retire the field").Click();
+        Act(cut, () => Button(cut, "Retire the field").Click());
     }
 
     // bUnit repeats a wait only when the page renders, which an address or a toast does not make it do.
     private static void Until(Func<bool> holds) => SpinWait.SpinUntil(holds, TimeSpan.FromSeconds(10)).ShouldBeTrue();
 
-    // The page reads its types again behind the question, and the end of that read renders the choices anew. Inside the renderer
-    // it cannot come between finding a choice and changing it, as it cannot in a browser.
     private static void TakeTheirs(IRenderedComponent<TypesPage> cut)
     {
-        cut.InvokeAsync(() => cut.FindAll("#plan input[type='radio']")[1].Change("theirs"));
+        Act(cut, () => cut.FindAll("#plan input[type='radio']")[1].Change("theirs"));
         cut.WaitForAssertion(() => cut.FindAll("#plan input[type='radio']")[1].HasAttribute("checked").ShouldBeTrue());
     }
 
@@ -1413,29 +1566,29 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     private static void AddCondition(IRenderedComponent<TypesPage> cut, string field, string value)
     {
         cut.Settle();
-        cut.Find("#field-visible").Click();
+        Act(cut, () => cut.Find("#field-visible").Click());
         cut.Settle();
-        cut.Find("select#field-visible").Change(field);
+        Act(cut, () => cut.Find("select#field-visible").Change(field));
         cut.Settle();
-        cut.Find(".admin-condition input").Input(value);
+        Act(cut, () => cut.Find(".admin-condition input").Input(value));
         cut.Settle();
     }
 
     private static void AddField(IRenderedComponent<TypesPage> cut, string type, string label)
     {
         StartField(cut, type, label);
-        Button(cut, "Add the field").Click();
+        Act(cut, () => Button(cut, "Add the field").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
     }
 
     private static void StartField(IRenderedComponent<TypesPage> cut, string type, string label)
     {
-        Button(cut, "Add a field").Click();
+        Act(cut, () => Button(cut, "Add a field").Click());
         cut.WaitForElement("#add-field button.admin-palette__item, #add-field button");
         cut.Settle();
-        cut.FindAll("#add-field button").First(button => button.TextContent.Contains(type, StringComparison.Ordinal)).Click();
+        Act(cut, () => cut.FindAll("#add-field button").First(button => button.TextContent.Contains(type, StringComparison.Ordinal)).Click());
         cut.WaitForElement("#field-label");
         cut.Settle();
-        cut.Find("#field-label").Input(label);
+        Act(cut, () => cut.Find("#field-label").Input(label));
     }
 }

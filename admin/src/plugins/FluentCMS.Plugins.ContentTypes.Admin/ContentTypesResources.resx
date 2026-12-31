@@ -1287,6 +1287,15 @@
   <data name="Types.Field.Unreadable" xml:space="preserve">
     <value>This is not a number yet. Finish it, or clear the box.</value>
   </data>
+  <data name="Types.Field.DateUnreadable" xml:space="preserve">
+    <value>This is not a whole date yet. Finish it, or clear the box.</value>
+  </data>
+  <data name="Types.Field.DateTimeUnreadable" xml:space="preserve">
+    <value>This is not a whole date and time yet. Finish it, or clear the box.</value>
+  </data>
+  <data name="Types.Field.Unchecked" xml:space="preserve">
+    <value>What is typed here could not be checked, so nothing was taken. Try again.</value>
+  </data>
   <data name="Types.Field.FieldGone" xml:space="preserve">
     <value>“{0}” is not another field of this type. Choose one that is there.</value>
   </data>

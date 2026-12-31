@@ -12,8 +12,9 @@
         @if (edit is { } current)
         {
             @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. Each
-               input gives the field its text with every letter, so none has text that the field does not. *@
-            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="TypedAsync" @onfocusout="Touched" @onclick="Touched">
+               input gives the field its text with every letter, so none has text that the field does not. The inputs are drawn
+               anew when a form is opened, and stay with their text when it goes on over another version. *@
+            <div class="fl-stack fl-stack--gap-4" @key="opened" @oninput="TypedAsync" @ontypesunreadable="Touched" @onfocusout="Touched" @onclick="Touched">
                 <div class="admin-lead">
                     <FieldMark Type="@current.Info" />
                     <div>
@@ -129,6 +130,7 @@
     private const int Pause = 500;
 
     private FieldEdit? edit;
+    private int opened;
     private bool adding;
     private string? part = FieldEdit.General;
     private bool tried;
@@ -205,6 +207,7 @@
         (adding, part, tried, problems) = (isAdded, openPart ?? FieldEdit.General, false, []);
         (notes, refusals) = ([], []);
         planned = Now(edit);
+        opened++;
         StateHasChanged();
     }
 
@@ -377,15 +380,15 @@
             return;
         }
 
-        var unreadable = await Interop.UnreadableAsync([.. current.Numbers.Values.Select(number => $"field-{number.Input}")]);
+        var unreadable = await Interop.UnreadableAsync([.. current.Boxes.Select(box => box.Id)]);
         if (edit != current)
         {
             return;
         }
 
-        foreach (var number in current.Numbers.Values)
+        foreach (var box in current.Boxes)
         {
-            number.IsUnreadable = unreadable.Contains($"field-{number.Input}");
+            box.State = unreadable is null ? (box.Entered ? BoxState.Unchecked : box.State) : unreadable.Contains(box.Id) ? BoxState.Unreadable : BoxState.Read;
         }
 
         (tried, problems) = (true, current.Problems(L));
