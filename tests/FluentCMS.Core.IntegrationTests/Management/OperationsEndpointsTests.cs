@@ -113,6 +113,16 @@ public sealed class OperationsEndpointsTests(AdminFixture fixture) : IClassFixtu
     }
 
     [Fact]
+    public async Task AnActionOverTheLimitIsRefused()
+    {
+        var refused = await fixture.GetAsync($"activity?action={new string('y', 256)}*");
+        refused.Status.ShouldBe(HttpStatusCode.BadRequest, refused.Body?.ToJsonString());
+        refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS2207");
+        refused.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("action");
+        (await fixture.GetAsync($"activity?action={new string('y', 255)}*")).Status.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task TheRowsOfNoSiteAreReadOnlyWithAnInstanceWidePermission()
     {
         var marker = Guid.NewGuid().ToString("N");

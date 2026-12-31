@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Identity;
 using FluentCMS.Core.Storage;
@@ -68,6 +70,27 @@ public sealed class UserStoreTests : IDisposable
 
         (await _fixture.UsersAsync(async users => await users.GetRoleIdsAsync((await users.FindByIdAsync(user.Id.ToString("D")))!)))
             .ShouldBe([BuiltInRoles.Editor]);
+    }
+
+    // #4351: SQL Server fails on a LIKE pattern of more than 4,000 characters, with a wildcard counted twice.
+    [Theory]
+    [InlineData('y')]
+    [InlineData('%')]
+    [InlineData('_')]
+    [InlineData('[')]
+    public async Task ASearchOfUsersLongerThanTheLimitIsRefused(char character)
+    {
+        (await SearchAsync($" {new string(character, 256)} ")).ShouldBeEmpty();
+        foreach (var length in new[] { 257, 4000 })
+        {
+            var refused = await Should.ThrowAsync<ValidationException>(() => SearchAsync(new string(character, length)));
+            var error = refused.Errors.ShouldHaveSingleItem();
+            (error.Path, error.Code).ShouldBe(("search", QueryErrorCodes.LimitExceeded));
+            error.Message.ShouldContain("at most 256");
+        }
+
+        async Task<IReadOnlyList<UserInfo>> SearchAsync(string search) =>
+            (await _fixture.WithAsync(services => services.GetRequiredService<UserAdministration>().ListAsync(search, 1, 50, Token))).Items;
     }
 
     // A provider of cms.Sso may be written in another case later; its logins stay its users' (#3010).

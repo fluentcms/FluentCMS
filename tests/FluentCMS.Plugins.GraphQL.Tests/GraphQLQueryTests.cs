@@ -260,6 +260,23 @@ public sealed class GraphQLQueryTests(BlogHost blog)
         data["markdown"]!["body"]!.GetValue<string>().ShouldContain("FluentCMS is a headless CMS for .NET.");
     }
 
+    [Theory]
+    [InlineData("contains")]
+    [InlineData("startsWith")]
+    public async Task ATextOverTheLimitOfAFilterIsRefusedAsInRest(string filterOperator)
+    {
+        using var client = await blog.KeyAsync(ApiKeyClass.Delivery, "content.*.read");
+        string Query(int length) => $$"""{ articleList(filter: { title: { {{filterOperator}}: "{{new string('y', length)}}" } }) { items { id } } }""";
+
+        (await client.QueryAsync(Query(4000)))["articleList"]!["items"]!.AsArray().ShouldBeEmpty();
+        var (data, errors) = await client.FailAsync(Query(4001));
+
+        data!["articleList"].ShouldBeNull();
+        errors.Codes().ShouldBe(["FCMS2207"]);
+        errors[0]!["extensions"]!["status"]!.GetValue<int>().ShouldBe(400);
+        errors[0]!["message"]!.GetValue<string>().ShouldContain("at most 4000");
+    }
+
     [Fact]
     public async Task APageSizeOverTheLimitAndAPathDeeperThanTheCapAreRefusedAsInRest()
     {

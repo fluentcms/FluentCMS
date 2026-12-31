@@ -59,11 +59,7 @@ internal sealed class UserAdministration(
         await RequireAsync(cancellationToken);
 
         var query = users.Users.AsNoTracking();
-        if (LookupNames.Refused(search?.Trim()))
-        {
-            query = query.Where(user => false);
-        }
-        else if (!string.IsNullOrWhiteSpace(search) && users.NormalizeName(search.Trim()) is { } term)
+        if (LookupNames.SearchText(search) is { } text && users.NormalizeName(text) is { } term)
         {
             query = query.Where(user => user.NormalizedUserName!.Contains(term) || user.NormalizedEmail!.Contains(term));
         }

@@ -1,5 +1,6 @@
 using FluentCMS.Activity;
 using FluentCMS.Content;
+using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,9 @@ namespace FluentCMS.Core.ActivityLog;
 
 internal sealed class ActivityQuery(SystemDbContext context, IOperationContextAccessor operation) : IActivityQuery
 {
+    // Far more than an action has. SQL Server fails on a LIKE pattern of more than 4,000 characters (#4351).
+    private const int MaxActionLength = 256;
+
     public async Task<PagedResult<ActivityItem>> QueryAsync(ActivityFilter? filter, PageRequest? page, CancellationToken cancellationToken = default)
     {
         var site = (operation.Current ?? throw new InvalidOperationException("The activity log is read for the site of an operation, and none is running.")).Site.Value;
@@ -45,6 +49,11 @@ internal sealed class ActivityQuery(SystemDbContext context, IOperationContextAc
 
         if (!string.IsNullOrEmpty(filter.Action))
         {
+            if (filter.Action.Length > MaxActionLength)
+            {
+                throw new ValidationException([new ValidationError("action", QueryErrorCodes.LimitExceeded, $"An action to look for has at most {MaxActionLength} characters.")]);
+            }
+
             var action = filter.Action.ToLowerInvariant();
             rows = action.EndsWith('*')
                 ? ByPrefix(rows, action[..^1])

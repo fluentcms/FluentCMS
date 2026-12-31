@@ -1,6 +1,7 @@
 using FluentCMS.Content;
 using FluentCMS.Core.Content.Query;
 using System.Globalization;
+using System.Text.Json;
 using FluentCMS.Core.Storage;
 using FluentCMS.Data.Tests.Content;
 using Shouldly;
@@ -328,7 +329,8 @@ public class FilterTests : IDisposable
     }
 
     // A LIKE pattern of SQL Server ends at 4,000 characters, with a wildcard in the operand counted twice, and a comparison there
-    // takes no notice of spaces at the end.
+    // takes no notice of spaces at the end. A longer text is searched for by its place there, where a wildcard is a character and
+    // case counts too.
     [Theory]
     [InlineData("summary")]
     [InlineData("metadata.text")]
@@ -336,15 +338,15 @@ public class FilterTests : IDisposable
     public async Task ALongTextIsSearchedForUpToALimit(string path)
     {
         Assert.SkipWhen(DocumentTypes.AreOn && path.StartsWith("sections", StringComparison.Ordinal), DocumentTypes.BlockFields);
-        (string Title, char Character)[] entries = [("Percent", '%'), ("Space", ' '), ("Y", 'y')];
+        (string Title, char Character)[] entries = [("Backslash", '\\'), ("Bracket", '['), ("Percent", '%'), ("Space", ' '), ("Underscore", '_'), ("Upper", 'Y'), ("Y", 'y')];
         foreach (var (title, character) in entries)
         {
             var text = $"{new string(character, 4000)}end";
             _database.AddArticle(title, new()
             {
                 ["summary"] = text,
-                ["metadata"] = $$"""{"text":"{{text}}"}""",
-                ["sections"] = $$"""[{"type":"hero","heading":"{{text}}"}]""",
+                ["metadata"] = $$"""{"text":{{JsonSerializer.Serialize(text)}}}""",
+                ["sections"] = $$"""[{"type":"hero","heading":{{JsonSerializer.Serialize(text)}}}]""",
             });
         }
 
@@ -354,7 +356,7 @@ public class FilterTests : IDisposable
         var hasStart = path == "summary";
         foreach (var (title, character) in entries)
         {
-            var others = Split("Alpha,Beta,Gamma,Percent,Space,Y").Where(other => other != title).ToArray();
+            var others = Split("Alpha,Backslash,Beta,Bracket,Gamma,Percent,Space,Underscore,Upper,Y").Where(other => other != title).ToArray();
             foreach (var length in new[] { 1999, 2000, 3999, 4000 })
             {
                 var start = new string(character, length);
