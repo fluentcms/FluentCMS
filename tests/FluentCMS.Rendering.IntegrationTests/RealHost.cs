@@ -9,6 +9,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Sites;
 using FluentCMS.Media;
 using FluentCMS.Plugins.Media;
+using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Schema;
 using FluentCMS.Testing;
 using Microsoft.AspNetCore.Builder;
@@ -45,6 +46,7 @@ public sealed class RealHost : IAsyncLifetime
     {
         Cms = new FluentCmsTestHost()
             .WithContentTypes(typeof(Article), typeof(About), typeof(Page), typeof(Note))
+            .Configure(cms => cms.AddPlugin<MultiSitePlugin>())
             .WithServices(services => services.PostConfigure<MediaOptions>(options => options.Local.Root = media.FullName));
     }
 
@@ -135,7 +137,7 @@ public sealed class RealHost : IAsyncLifetime
 
     // A frontend that reads the host through its FluentCmsClient with the delivery key. Every client of the app, the one
     // preview reads drafts with included, reaches the host's test server.
-    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null)
+    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -149,10 +151,14 @@ public sealed class RealHost : IAsyncLifetime
         var server = (TestServer)Cms.Services.GetRequiredService<IServer>();
         builder.Services.AddSingleton<TimeProvider>(Cms.Time);
         builder.Services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(server.CreateHandler));
-        builder.Services.AddHttpClient<FluentCmsClient>(http =>
+        builder.Services.AddHttpClient<FluentCmsClient>((services, http) =>
         {
             http.BaseAddress = server.BaseAddress;
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("ApiKey", DeliveryKey);
+            if (site?.Invoke(services.GetRequiredService<IHttpContextAccessor>().HttpContext) is { } name)
+            {
+                http.DefaultRequestHeaders.Add("X-Cms-Site", name);
+            }
         });
         builder.Services.AddFluentCmsRendering(rendering =>
         {
@@ -197,11 +203,31 @@ public sealed class RealHost : IAsyncLifetime
         return new Frontend(app, logs);
     }
 
-    public async Task<string> MintPreviewTokenAsync(string type, Guid id)
+    public async Task<string> MintPreviewTokenAsync(string type, Guid id, string? site = null)
     {
-        using var response = await Management.PostAsync(new Uri($"/api/management/v1/content/{type}/{id}/preview-token", UriKind.Relative), null, Token);
-        var minted = await EnsureAsync(response, HttpStatusCode.OK);
+        var minted = await PostAsync($"content/{type}/{id}/preview-token", null, site, HttpStatusCode.OK);
         return minted["token"]!.GetValue<string>();
+    }
+
+    // A site of its own for a test, by its slug, with a draft of a note.
+    public async Task<(string Site, Guid Note)> CreateSiteWithNoteAsync(string noteSlug)
+    {
+        var site = $"site-{Guid.NewGuid():N}";
+        await PostAsync("sites", new { name = "Another", slug = site, defaultLocale = "en" }, null, HttpStatusCode.Created);
+        var note = await PostAsync("content/note", new { title = "Another draft", slug = noteSlug }, site, HttpStatusCode.Created);
+        return (site, note["id"]!.GetValue<Guid>());
+    }
+
+    private async Task<JsonNode> PostAsync(string path, object? body, string? site, HttpStatusCode status)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/management/v1/{path}") { Content = body is null ? null : JsonContent.Create(body) };
+        if (site is not null)
+        {
+            request.Headers.Add("X-Cms-Site", site);
+        }
+
+        using var response = await Management.SendAsync(request, Token);
+        return await EnsureAsync(response, status);
     }
 
     private static async Task<JsonNode> EnsureAsync(HttpResponseMessage response, HttpStatusCode status)
