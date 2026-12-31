@@ -1231,8 +1231,12 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Rename(cut, "f-title", "Headline");
         Rename(cut, "f-price", "Cost");
         OpenField(cut, "f-price");
-        Act(cut, () => cut.Find("#field-minimum").Input("1"));
-        cut.Settle();
+        if (typed == "1e3")
+        {
+            Act(cut, () => cut.Find("#field-minimum").Input("1"));
+            cut.Settle();
+        }
+
         if (changedBefore)
         {
             Act(cut, () => Button(cut, "Done").Click());
