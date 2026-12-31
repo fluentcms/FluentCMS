@@ -1386,6 +1386,11 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         {
             var stored = field.Stored;
             var value = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));
+            if (dialect.IgnoresTrailingSpaces && value is string spaces && spaces.TrimEnd(' ').Length == 0)
+            {
+                value = "";
+            }
+
             if (value is null || (value is "" && !publishing))
             {
                 continue;
@@ -1399,8 +1404,15 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             }
 
             var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
-            var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale) : HeldInData(type, stored, value, id, site, locale);
+            var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale).Select(row => row.DocumentId) : HeldInData(type, stored, value, id, site, locale);
             var isHeld = await held.AnyAsync(cancellationToken);
+            if (isHeld && isIndexed && dialect.IgnoresTrailingSpaces && field.MayBeCut && await HeldInIndex(type, field, value, id, site, locale).AnyAsync(row => row.NumberValue != null, cancellationToken))
+            {
+                // The beginning of a long text in a row equals a short text when spaces follow that. Data has the rest.
+                held = HeldInData(type, stored, value, id, site, locale);
+                isHeld = await held.AnyAsync(cancellationToken);
+            }
+
             if (!isHeld && stale.Count > 0)
             {
                 await HeldInUnique(type, field, value, id, site, locale).Where(row => stale.Contains(row.DocumentId)).ExecuteDeleteAsync(cancellationToken);
@@ -1422,7 +1434,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         }
     }
 
-    private IQueryable<Guid> HeldInIndex(SchemaType type, IndexedField field, object value, Guid id, SiteId site, string locale)
+    private IQueryable<EntryIndexRow> HeldInIndex(SchemaType type, IndexedField field, object value, Guid id, SiteId site, string locale)
     {
         var typeName = type.Name;
         var key = field.Key;
@@ -1432,11 +1444,11 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         rows = value is "" ? rows.Where(row => row.State == EF.Constant(ContentState.Published)) : rows.Where(row => row.State == EF.Constant(ContentState.Draft) || row.State == EF.Constant(ContentState.Published));
         if (IndexedValues.OfStored(field, DocumentCodec.InData(value)) is string text)
         {
-            return rows.Where(row => row.TextValue == text).Select(row => row.DocumentId);
+            return rows.Where(row => row.TextValue == text);
         }
 
         var number = IndexedValues.Number(value);
-        return rows.Where(row => row.NumberValue == number).Select(row => row.DocumentId);
+        return rows.Where(row => row.NumberValue == number);
     }
 
     private IQueryable<EntryUniqueRow> HeldInUnique(SchemaType type, IndexedField field, object value, Guid id, SiteId site, string locale)

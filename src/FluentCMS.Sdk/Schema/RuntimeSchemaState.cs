@@ -12,4 +12,19 @@ public sealed record RuntimeSchemaState(string Definitions, long Version, DateTi
     /// gives the same entries as after, only slower.
     /// </summary>
     public IReadOnlyList<string> Building { get; init; } = [];
+
+    /// <summary>Whether the other state has the same values, with the ids of <see cref="Building"/> compared one by one.</summary>
+    /// <param name="other">The state to compare with.</param>
+    /// <returns><see langword="true"/> when they are the same.</returns>
+    public bool Equals(RuntimeSchemaState? other) =>
+        other is not null
+        && Definitions == other.Definitions
+        && Version == other.Version
+        && UpdatedAt == other.UpdatedAt
+        && UpdatedBy == other.UpdatedBy
+        && Building.SequenceEqual(other.Building);
+
+    /// <summary>A hash code that is the same for equal states.</summary>
+    /// <returns>The hash code.</returns>
+    public override int GetHashCode() => HashCode.Combine(Definitions, Version, UpdatedAt, UpdatedBy);
 }

@@ -11,6 +11,9 @@ namespace FluentCMS.Core.Storage;
 // a member of a holder object, because a bare constant becomes a SQL literal.
 public interface IJsonSqlDialect
 {
+    // The provider's = takes two texts that differ only by spaces at the end for equal.
+    bool IgnoresTrailingSpaces => false;
+
     // Declares the functions the expressions below call. CmsDbContext applies this to its model.
     void ConfigureFunctions(ModelBuilder modelBuilder);
 

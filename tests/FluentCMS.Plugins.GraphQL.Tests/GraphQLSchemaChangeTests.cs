@@ -70,6 +70,35 @@ public sealed class GraphQLSchemaChangeTests : IDisposable
         (await FieldsAsync(admin)).ShouldContain("note");
     }
 
+    // Entries of a runtime type with one value go the way of the sort, by id (decision record 0017), and so does the cursor.
+    [Theory]
+    [InlineData("ASC")]
+    [InlineData("DESC")]
+    public async Task EntriesOfARuntimeTypeWithOneValueGoTheWayOfTheSort(string direction)
+    {
+        await using var host = Host();
+        using var admin = await AdminAsync(host);
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(Shop), Token);
+        await BuiltAsync(2);
+        List<string> ids = [];
+        for (var i = 0; i < 5; i++)
+        {
+            ids.Add((await admin.QueryAsync("mutation { createShop(input: { title: \"Same\" }) { id } }"))["createShop"]!["id"]!.GetValue<string>());
+        }
+
+        List<string> found = [];
+        string? cursor = null;
+        do
+        {
+            var page = (await admin.QueryAsync($$"""query($cursor: String) { shopList(status: DRAFT, sort: [{ field: TITLE, direction: {{direction}} }], pageSize: 2, cursor: $cursor) { nextCursor items { id } } }""", new { cursor }))["shopList"]!;
+            found.AddRange(page["items"].Strings("id"));
+            cursor = page["nextCursor"]?.GetValue<string>();
+        }
+        while (cursor is not null);
+
+        found.ShouldBe(direction == "DESC" ? ids.OrderDescending(StringComparer.Ordinal) : ids.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task AQueryThatWasAcceptedIsValidatedOnTheNextSchema()
     {

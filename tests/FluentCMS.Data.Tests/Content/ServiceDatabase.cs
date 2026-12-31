@@ -117,7 +117,7 @@ internal sealed class ServiceDatabase : IDisposable
     public static Task<T> AsAsync<T>(IServiceProvider instance, Principal principal, Func<IServiceProvider, Task<T>> work, string locale = "en") =>
         AsAsync(instance.CreateScope(), principal, work, locale, null, Origin.Api);
 
-    private static async Task<T> AsAsync<T>(IServiceScope scope, Principal principal, Func<IServiceProvider, Task<T>> work, string locale, SiteId? site, Origin origin)
+    public static async Task<T> AsAsync<T>(IServiceScope scope, Principal principal, Func<IServiceProvider, Task<T>> work, string locale, SiteId? site, Origin origin)
     {
         using var _ = scope;
         var accessor = scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>();

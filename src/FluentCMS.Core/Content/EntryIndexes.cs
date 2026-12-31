@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FluentCMS.Core.Schema;
+using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
@@ -18,6 +19,9 @@ namespace FluentCMS.Core.Content;
 internal sealed record IndexedField(StoredField Stored, string Key, string? IndexForm, string? UniqueForm)
 {
     public bool IsText { get; } = IndexedFields.TypeOf(Stored) == typeof(string) || IndexedFields.TypeOf(Stored) == typeof(decimal);
+
+    // Its rows may hold the beginning of a longer text. A field with a maximum length may have had none before.
+    public bool MayBeCut { get; } = IndexedFields.TypeOf(Stored) == typeof(string) && Stored.Field.FieldType != FieldTypeNames.Select;
 }
 
 internal static class IndexedFields
@@ -200,13 +204,8 @@ internal sealed class IndexState(IReadOnlyDictionary<string, TypeIndexes> types,
     public long SinceOf(string typeId) => types.GetValueOrDefault(typeId)?.Since ?? 0;
 
     // The fields whose rows are not whole yet.
-    public IReadOnlyList<string> Building()
-    {
-        List<string> fields = [.. types.Values.SelectMany(one => one.Wanted.Except(one.Filled)).Select(IndexedFields.FieldIdOf).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-
-        // One instance for none, so that two states that are the same are equal.
-        return fields.Count == 0 ? Array.Empty<string>() : fields;
-    }
+    public IReadOnlyList<string> Building() =>
+        [.. types.Values.SelectMany(one => one.Wanted.Except(one.Filled)).Select(IndexedFields.FieldIdOf).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     // The state under a model that is about to take force, and the types whose rows a job has to bring in line. A type of
     // startsEmpty is new and has no entries, so nothing is missing.

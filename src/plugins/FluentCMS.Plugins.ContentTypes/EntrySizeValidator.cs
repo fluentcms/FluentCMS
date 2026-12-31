@@ -40,7 +40,7 @@ internal sealed class EntrySizeValidator(IOptions<ContentTypesOptions> options, 
         return ValueTask.CompletedTask;
     }
 
-    private bool IsNoLarger(ValidationContext context) => stored.Values is { } values
+    private bool IsNoLarger(ValidationContext context) => stored.Find(context) is { } values
         && Size(context.Values, long.MaxValue) <= Size(values.Where(value => context.Type.FindField(value.Key) is not null || context.Values.ContainsKey(value.Key)), long.MaxValue);
 
     // About the bytes of the value as JSON, without the fields that have none, since a stored entry

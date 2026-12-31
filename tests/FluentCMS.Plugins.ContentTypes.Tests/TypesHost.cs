@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
@@ -76,12 +77,83 @@ public sealed class Refusal : IBeforeDeleteHook<ContentDocument>
     }
 }
 
+// Saves another entry inside the save of the one it is told of, and then changes that one, so that it is validated again.
+public sealed class NestedSave(IContentService content, NestedSave.Plan plan) : IBeforeUpdateHook<ContentDocument>
+{
+    public async ValueTask BeforeUpdateAsync(HookContext<ContentDocument> context, CancellationToken cancellationToken)
+    {
+        if (plan.Of is not { } of || of != (Guid)context.Entry["id"]!)
+        {
+            return;
+        }
+
+        plan.Of = null;
+        var other = (await content.GetAsync("event", plan.Other, new GetOptions { Status = QueryStatus.Draft }, cancellationToken))!;
+        other["title"] = "Abc";
+        await content.UpdateAsync("event", plan.Other, other, (int)other["version"]!, cancellationToken);
+        context.Entry["title"] = "New";
+    }
+
+    public sealed class Plan
+    {
+        public Guid? Of { get; set; }
+
+        public Guid Other { get; set; }
+    }
+}
+
+// While it is on, holds each request that lists the deletions until the second one has listed them too.
+public class MeetingSchema : DispatchProxy
+{
+    private Meeting _meeting = null!;
+    private IRuntimeSchema _inner = null!;
+
+    public static IRuntimeSchema Of(IRuntimeSchema inner, Meeting meeting)
+    {
+        var proxy = Create<IRuntimeSchema, MeetingSchema>();
+        ((MeetingSchema)(object)proxy)._inner = inner;
+        ((MeetingSchema)(object)proxy)._meeting = meeting;
+        return proxy;
+    }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        var result = targetMethod!.Invoke(_inner, args);
+        return _meeting.On && result is Task<IReadOnlyList<RuntimeSchemaPurge>> purges ? MeetAsync(purges) : result;
+    }
+
+    private async Task<IReadOnlyList<RuntimeSchemaPurge>> MeetAsync(Task<IReadOnlyList<RuntimeSchemaPurge>> purges)
+    {
+        var listed = await purges;
+        await _meeting.ArriveAsync();
+        return listed;
+    }
+
+    public sealed class Meeting
+    {
+        private readonly TaskCompletionSource _both = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _arrived;
+
+        public bool On { get; set; }
+
+        public Task ArriveAsync()
+        {
+            if (Interlocked.Increment(ref _arrived) == 2)
+            {
+                _both.SetResult();
+            }
+
+            return _both.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+    }
+}
+
 // A host whose jobs and outbox run when a test says so, and its Management API as a holder of the given permissions.
 public sealed class TypesHost : IAsyncDisposable
 {
     public const string Root = "/api/management/v1/";
 
-    public TypesHost(Action<ContentTypesOptions>? limits = null, FluentCmsTestHost? host = null)
+    public TypesHost(Action<ContentTypesOptions>? limits = null, FluentCmsTestHost? host = null, TimeSpan? pass = null)
     {
         Host = (host ?? new FluentCmsTestHost().WithContentTypes<Article>())
             .Configure(cms =>
@@ -94,7 +166,10 @@ public sealed class TypesHost : IAsyncDisposable
             .WithServices(services =>
             {
                 services.AddSingleton<IBeforeDeleteHook<ContentDocument>>(Refusal);
-                services.AddSingleton(new RuntimeSchemaTimes { Refresh = TimeSpan.FromHours(1) });
+                services.AddSingleton(Nested);
+                services.AddScoped<IBeforeUpdateHook<ContentDocument>, NestedSave>();
+                services.AddScoped(provider => MeetingSchema.Of(provider.GetRequiredService<RuntimeSchema>(), Meeting));
+                services.AddSingleton(new RuntimeSchemaTimes { Refresh = TimeSpan.FromHours(1), Pass = pass ?? TimeSpan.FromMinutes(20) });
                 services.PostConfigure<ContentTypesOptions>(options => limits?.Invoke(options));
             });
     }
@@ -102,6 +177,10 @@ public sealed class TypesHost : IAsyncDisposable
     public FluentCmsTestHost Host { get; }
 
     public Refusal Refusal { get; } = new();
+
+    public NestedSave.Plan Nested { get; } = new();
+
+    public MeetingSchema.Meeting Meeting { get; } = new();
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -176,6 +255,19 @@ public sealed class TypesHost : IAsyncDisposable
     public static string FieldId(JsonNode type, string field) => Fields(type).Single(item => item["name"]!.GetValue<string>() == field)["id"]!.GetValue<string>();
 
     public static List<JsonNode> Fields(JsonNode type) => [.. type["definitions"]!.AsObject().Single().Value![0]!["fields"]!.AsArray().Select(field => field!)];
+
+    // Runs the jobs that are due after a time, up to the first of a type.
+    public async Task RunJobAsync(string type, TimeSpan after)
+    {
+        Host.Time.Advance(after);
+        ClaimedJob job;
+        do
+        {
+            job = (await Host.Services.GetRequiredService<JobStore>().ClaimAsync(JobRunnerOptions.DefaultQueue, "test", Token)).ShouldNotBeNull();
+            await Host.Services.GetRequiredService<JobExecutor>().RunAsync(job);
+        }
+        while (job.Type != type);
+    }
 
     // Runs the jobs that are due after a time, until none is.
     public async Task RunJobsAsync(TimeSpan after)
