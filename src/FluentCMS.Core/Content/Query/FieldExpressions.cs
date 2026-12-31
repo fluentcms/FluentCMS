@@ -24,11 +24,17 @@ internal static class FieldExpressions
             return query.Dialect.Fragment(Data(row, stored), stored.Keys, MayBeOfAnotherKind(stored) ? KindOf(stored.Field) : JsonFragmentKind.Any);
         }
 
+        return InData(query.Dialect, stored, Data(row, stored));
+    }
+
+    // The value of a column field in the data of a row of its document type.
+    public static Expression InData(IJsonSqlDialect dialect, StoredField stored, Expression data)
+    {
         var clrType = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
         var scalar = clrType == typeof(long) ? JsonScalarType.WholeNumber : clrType == typeof(bool) ? JsonScalarType.Boolean : JsonScalarType.Text;
         var longText = clrType == typeof(string) && stored.MaxLength is null or > LongText;
 
-        var value = query.Dialect.Value(Data(row, stored), stored.Keys, scalar, longText, otherKinds: MayBeOfAnotherKind(stored));
+        var value = dialect.Value(data, stored.Keys, scalar, longText, otherKinds: MayBeOfAnotherKind(stored));
 
         // As DocumentCodec reads it: an entry written before the field was there or was required has the placeholder.
         return stored.Required ? Expression.Coalesce(value, Expression.Constant(EntryStore.Placeholder(stored))) : value;

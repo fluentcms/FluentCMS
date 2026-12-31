@@ -65,3 +65,25 @@ public sealed class DocumentReverseRelationQueryTests : ReverseRelationQueryTest
 
 [DocumentStorage]
 public sealed class DocumentSearchQueryTests : SearchQueryTests;
+
+// The query tests once more with every field indexed.
+[DocumentStorage(Indexed = true)]
+public sealed class IndexedFilterTests : FilterTests;
+
+[DocumentStorage(Indexed = true)]
+public sealed class IndexedPaginationTests : PaginationTests;
+
+[DocumentStorage(Indexed = true)]
+public sealed class IndexedPopulationTests : PopulationTests;
+
+[DocumentStorage(Indexed = true)]
+public sealed class IndexedContentServiceReadTests : ContentServiceReadTests;
+
+[DocumentStorage(Indexed = true)]
+public sealed class IndexedContentServiceWriteTests : ContentServiceWriteTests;
+
+[DocumentStorage(Indexed = true)]
+public sealed class IndexedPublishingTransitionTests : PublishingTransitionTests;
+
+[DocumentStorage(Indexed = true)]
+public sealed class IndexedTrashTests : TrashTests;

@@ -124,6 +124,11 @@ internal sealed class FilterCompiler(QueryScope query)
             return Fail();
         }
 
+        if (query.Indexed(scope.Type, stored) is { } field && Indexed(filter, field, type, scope) is { } indexed)
+        {
+            return indexed;
+        }
+
         var column = FieldExpressions.Of(query, scope.Type, stored, scope.Row);
         return filter.Operator switch
         {
@@ -131,6 +136,51 @@ internal sealed class FilterCompiler(QueryScope query)
             FilterOperator.IsNotNull => Expression.Not(NoValue(stored, column)),
             _ => Scalar(filter, column, scope, value => Coerce(value, type, stored, scope.Type.Storage)),
         };
+    }
+
+    // The same condition as the ids that the index rows give, or null when a row cannot tell: it keeps the beginning of a long
+    // text only. What negates is the rows of the opposite, so that an entry with no value matches as it does in data.
+    private Expression? Indexed(FieldFilter filter, IndexedField field, IFieldType type, Scope scope)
+    {
+        var operands = filter.Value is IEnumerable many and not string ? many.Cast<object?>() : [filter.Value];
+        if (filter.Operator == FilterOperator.Contains || operands.Any(operand => operand is string { Length: >= IndexedValues.CutLength }))
+        {
+            return null;
+        }
+
+        var row = Expression.Parameter(typeof(EntryIndexRow), "index");
+        Expression column = Expression.Property(row, field.IsText ? nameof(EntryIndexRow.TextValue) : nameof(EntryIndexRow.NumberValue));
+        var hasValue = Expression.Property(row, nameof(EntryIndexRow.HasValue));
+
+        MethodCallExpression Rows(short present, Expression? condition)
+        {
+            var found = Expression.Equal(hasValue, Expression.Constant(present));
+            var ids = query.IndexRows(scope.Type, field)
+                .Where(Expression.Lambda<Func<EntryIndexRow, bool>>(condition is null ? found : Expression.AndAlso(found, condition), row))
+                .Select(index => index.DocumentId);
+            return Expression.Call(typeof(Queryable), nameof(Queryable.Contains), [typeof(Guid)], ids.Expression, DocumentId(scope.Row));
+        }
+
+        if (filter.Operator is FilterOperator.IsNull or FilterOperator.IsNotNull)
+        {
+            var missing = field.Stored.Required ? Rows(1, Expression.Equal(column, Expression.Constant(""))) : Rows(0, null);
+            return filter.Operator == FilterOperator.IsNull ? missing : Expression.Not(missing);
+        }
+
+        var positive = filter.Operator switch
+        {
+            FilterOperator.NotEqual => FilterOperator.Equal,
+            FilterOperator.NotIn => FilterOperator.In,
+            _ => filter.Operator,
+        };
+        var cut = false;
+        var condition = Scalar(filter with { Operator = positive }, column, scope with { Asked = scope.Asked ?? filter.Operator }, value =>
+        {
+            var (result, problem) = Coerce(value, type, field.Stored, SchemaStorage.Document);
+            cut |= result is string { Length: >= IndexedValues.CutLength };
+            return (result is null ? null : IndexedValues.OfStored(field, result), problem);
+        });
+        return cut ? null : positive == filter.Operator ? Rows(1, condition) : Expression.Not(Rows(1, condition));
     }
 
     // The operators of a value with a type of its own: a column or a system field.

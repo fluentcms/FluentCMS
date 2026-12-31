@@ -651,7 +651,8 @@ internal sealed class ContentTypesService(
                 new TypeLimit(fields.Count, limits.MaxFieldsPerType),
                 new TypeLimit(fields.Count(field => field.Indexed), limits.MaxIndexedFieldsPerType),
                 limits.MaxPatternLength,
-                limits.MaxEntryBytes));
+                limits.MaxEntryBytes),
+            [.. fields.Select(field => field.Id).OfType<string>().Intersect(catalogue.State.Building)]);
     }
 
     private static List<TypeUse> UsesOf(Catalogue catalogue, TypeNode type) =>
