@@ -27,17 +27,26 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     private static readonly MethodInfo OpenJsonAt = Function(nameof(SqlServerJsonFunctions.OpenJsonAt));
     private static readonly MethodInfo JsonValue = Function(nameof(SqlServerJsonFunctions.JsonValue));
     private static readonly MethodInfo JsonQuery = Function(nameof(SqlServerJsonFunctions.JsonQuery));
+    private static readonly MethodInfo CharIndex = Function(nameof(SqlServerJsonFunctions.CharIndex));
     private static readonly MethodInfo TryBigint = Function(nameof(SqlServerJsonFunctions.TryBigint));
     private static readonly MethodInfo TryBit = Function(nameof(SqlServerJsonFunctions.TryBit));
     private static readonly MethodInfo TryDecimal = Function(nameof(SqlServerJsonFunctions.TryDecimal));
     private static readonly MethodInfo Collate = typeof(RelationalDbFunctionsExtensions).GetMethod(nameof(RelationalDbFunctionsExtensions.Collate))!.MakeGenericMethod(typeof(string));
     private static readonly MethodInfo Substring = typeof(string).GetMethod(nameof(string.Substring), [typeof(int), typeof(int)])!;
-    private static readonly MethodInfo StringContains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
+    private static readonly MethodInfo DataLength = typeof(SqlServerDbFunctionsExtensions).GetMethod(nameof(SqlServerDbFunctionsExtensions.DataLength), [typeof(DbFunctions), typeof(string)])!;
     private static readonly MethodInfo AnyEntry = typeof(Queryable).GetMethods()
         .Single(method => method.Name == nameof(Queryable.Any) && method.GetParameters().Length == 2)
         .MakeGenericMethod(typeof(SqlServerJsonEntry));
 
     public bool IgnoresTrailingSpaces => true;
+
+    // string.IndexOf of EF asks whether the fragment = '', which spaces are too, and then gives the place of spaces one too high.
+    public Expression IndexOf(Expression text, Expression fragment) => Expression.Subtract(
+        Expression.Call(CharIndex, fragment, text),
+        Expression.Condition(
+            Expression.Equal(Expression.Call(DataLength, Expression.Property(null, typeof(EF), nameof(EF.Functions)), fragment), Expression.Constant(0, typeof(int?))),
+            Expression.Constant(0),
+            Expression.Constant(1)));
 
     public void ConfigureFunctions(ModelBuilder modelBuilder)
     {
@@ -47,6 +56,7 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
         modelBuilder.HasDbFunction(OpenJsonAt).HasName("OPENJSON").IsBuiltIn();
         modelBuilder.HasDbFunction(JsonValue).HasName("JSON_VALUE").IsBuiltIn().HasStoreType("nvarchar(4000)");
         modelBuilder.HasDbFunction(JsonQuery).HasName("JSON_QUERY").IsBuiltIn();
+        modelBuilder.HasDbFunction(CharIndex).HasName("CHARINDEX").IsBuiltIn();
 
         // TRY_CONVERT takes a type keyword as its first argument, which a plain mapping cannot express.
         modelBuilder.HasDbFunction(TryDecimal).HasName("TRY_CONVERT").IsBuiltIn()
@@ -100,7 +110,8 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     {
         JsonScalar.CheckValue(JsonScalarType.Text, value);
 
-        return AtKey(json, field, JsonString, text => Expression.Call(Binary(text), StringContains, value));
+        // The pattern of a LIKE is too short for a long value.
+        return AtKey(json, field, JsonString, text => Expression.GreaterThanOrEqual(IndexOf(Binary(text), value), Expression.Constant(0)));
     }
 
     public Expression ArrayContains(Expression json, string field, Expression value)
