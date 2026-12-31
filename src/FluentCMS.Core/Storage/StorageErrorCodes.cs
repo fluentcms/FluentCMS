@@ -10,6 +10,7 @@ internal static class StorageErrorCodes
     public const string ForeignMigrations = "FCMS1306";
     public const string MigrationsBeforeBaseline = "FCMS1307";
     public const string EarlierBaseline = "FCMS1308";
+    public const string RemovedAfterMigration = "FCMS1309";
 
     // Numbered with the reference host's codes, which brought it.
     public const string SchemaSyncNotSupported = "FCMS3154";
