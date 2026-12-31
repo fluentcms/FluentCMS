@@ -41,7 +41,7 @@ public sealed class MigrationRunnerTests : IDisposable
         }
 
         _database.Tables().ShouldBe(tables, ignoreOrder: true);
-        _database.ReadStrings("select \"MigrationId\" from cms__migrations").Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave", "AddDocumentEntries"], ignoreOrder: true);
+        _database.ReadStrings("select \"MigrationId\" from cms__migrations").Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave", "AddDocumentEntries", "AddSchemaSource"], ignoreOrder: true);
         _database.ReadStrings("select \"MigrationId\" from cms_content__migrations").ShouldHaveSingleItem().ShouldEndWith("_Initial");
         (await host.Services.GetRequiredService<MigrationRunner>().GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
     }

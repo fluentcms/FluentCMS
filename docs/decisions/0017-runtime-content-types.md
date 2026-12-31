@@ -144,7 +144,7 @@ Two steps, as the maintainer chose.
 ### 9. One registry
 
 - Runtime types and the host's types are in one model, with `SchemaType.Origin` (SDK) saying which. `/schema` answers it, and the admin shows a type of the host as read-only in the builder.
-- **Relations cross both ways.** A runtime type may target a type in code. A type in code may name a runtime type as a target; the composed model is what is validated.
+- **Relations cross one way.** A runtime type may target a type in code. A type in code cannot name a runtime type as a target in the first release: it is `FCMS1204`, as any target that does not exist, since the types in code are validated without the runtime types.
 - **A name taken twice stops the host**, with a code that names both. A deployment that adds a C# type under the name of a runtime type is a developer's change, and it should fail where the developer sees it.
 - **A runtime definition cannot add a field to a type in code**, and the builder cannot change or delete one.
 - **Settled in [#4305](https://github.com/fluentcms/FluentCMS/issues/4305).** What is retired is left out of the snapshot and the schema hash too. Its name stays taken, it keeps its id, and nothing in use may refer to it. A type of the host cannot use a runtime component or block, since its own tables hold their values. No field type needs a class, so a runtime type may have a field of any. The registered field types are answered by the Management API only, as `/schema` is.
@@ -211,6 +211,7 @@ The instance that applies a change swaps at once. Every other instance reads the
 - Shared field sets, taxonomies, tree and manually ordered collections, relations to one of several types (row 1.14), the extra field types of row 1.17.
 - Filters on the fields of a block, cross-field rules, composite uniqueness, validation by script.
 - Row rules for runtime types, until the JSON rules of decision 32.
+- A relation of a type in code to a runtime type (9).
 - Adding fields to a type in code, and moving a type between `Table` and `Document` storage, export to a C# class included.
 - Commands of the `fluentcms` tool for export and import; the endpoints serve until then.
 
@@ -553,3 +554,49 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 - **AI assist, multi-site, media.** Nothing to change: they read the model per request or not at all.
 - **The model at start.** The applied definitions must be in the model before the hosted services of the plugins start. Otherwise each start would look like a change to search.
 - **The rule on singletons.** `SchemaLifetimeTests` also makes every singleton that core and the plugins register, keyed ones and the validators and configuration of options included, and fails when one resolves `SchemaModel` meanwhile. It does not see a singleton that resolves the model in a method later and keeps it; what it resolves there is the model in force, so only keeping it is wrong.
+
+## The runtime schema service as built
+
+[#4308](https://github.com/fluentcms/FluentCMS/issues/4308) added `cms__schema_source` and `IRuntimeSchema`, which the plugin will call. What it settled beyond the sections above:
+
+### A change
+
+- **Matching.** A type or field of a change is the one in force with its id, else with its name, else, for a field, with a name among its `formerNames`. What has no id and matches nothing is new. A type or field of the same name and another id is refused (`FCMS1221`), and so is an id that was deleted for good: the history knows it.
+- **What is left out stays**: a type, a field, and `retired`, which changes only when the change says `true` or `false`. A field that is left out keeps its place behind the one it stood behind.
+- **A name that is taken.** What is retired keeps its name, and a field its former names too, until it is deleted for good (`FCMS1233`).
+- **Fixed once there are entries** (`FCMS1226`), those in the trash included: the name, kind, `localized` and scope of a type, and the type, `multiple`, `localizable`, relation target and component of a field. A component or block has the entries of the types that use it, through other components and blocks too. A block that no field names any more has the entries that still hold one.
+- **Tightened rules** are applied. The plan counts the entries without a value for a newly required field, inside components and blocks too, and those that hold an option or a block that was removed. It gives no count for a length or a pattern.
+- **A `unique`** that two entries of one site and locale already break, in the draft, the published state or the trash, is refused with the count (`FCMS1227`).
+- **The answer.** A change has its kind, type, field, property, effect and count. The effects are: none, applied at the next save, hidden, shown, and fewer versions kept. The problems come all at once, each with its code. A refused change over HTTP is 409 when what is stored stands in the way, 404 for an unknown id, and else 400 with the code of the rule, also for a code that stops a host with 500.
+- **A moved version** (`FCMS1225`) carries the definitions in force with who saved them and when.
+- **A change that changes nothing** makes no version and no row of the history.
+- **The name of a plugin's Delivery route** is refused as the name of a runtime type (`FCMS1230`), since the routes are mapped once.
+- **The keys `id` and `retired`** of a field stand beside its settings, so a plugin's field type with a setting of that name stops the host (`FCMS1530`).
+
+### What is in force
+
+- **The order.** Under the lock, the new model is built with everything core keeps per model, so what the permission catalogue or the row rules refuse is refused as a whole. Then the definitions, the history row, the version and the jobs commit in one transaction, conditional on the version, and then the model is swapped. The lock is waited for ten seconds (`FCMS1229`). A listener of `OnChange` cannot apply a change.
+- **The history.** A row for runtime definitions has `source` set, and what looks for the newest schema of the content tables skips it. The hash of a backup covers the types with tables only, so a restore into an empty database reports no difference.
+- **The start.** The definitions are loaded after the migrations and before any other hosted service starts. This completes the first model: `ISchemaAccessor.Version` stays and no listener is called. If the definitions cannot be read, or no longer fit the types in code, the host does not start: on a model without the runtime types, plugins would take their entries for gone. The commands that work on entries (`export`, `import`, `seed`) load them too.
+- **The scope that applies a change** goes on with the new model for whatever it resolves afterwards. A service it had resolved before keeps the old one, as every other request that is under way does.
+- **Other instances** read the version every five seconds. A request whose route names a type the instance does not know reads it before anything in the request takes the model, so all of that request sees the new one. A type named only in a GraphQL document or an MCP call waits for the timer. An instance that cannot take a version, because its build differs, logs an error once and keeps the model it has.
+
+### Retire and restore
+
+- **A type** that a type in use refers to cannot be retired (`FCMS1222`). The rule about a type in code falls away with the relation of 9.
+- **A block of a retired type** is left out of the lists that hold it when they are read, and goes back behind the block it stood behind when they are written. In rich text its node is shown without its data, and a write that sends the node back keeps the data; a write that leaves the node out removes it, as for any node.
+- **Versions.** A version names the fields inside components and blocks that were retired when it was made. When a version or the published state is brought back, a block or item takes the values of its retired fields from the first place that has it: the draft, the version, the published row. A value that place lacks was removed, and an older place does not bring it back, unless the version says that it could not tell. A renamed field inside a runtime component or block is read under its former names.
+- **A discard** gives the draft the data of the published row, the values of retired fields included, also when the visible values are already the same.
+- **A restored field** has its references inside blocks and repeated components collected again and the status of its entries worked out again, by a job that runs at once and once more after a minute, for what an instance on the older model wrote in between.
+
+### Delete for good
+
+- **A field** leaves the definitions at once. A minute later, twelve times the timer, a job removes its values from the draft and the published rows, shared and per locale, inside components, blocks and the inline blocks of rich text, with its references, index rows and unique rows. Versions and autosaves keep theirs. The job holds the rows of an entry before it reads them, as a save does, and runs again until a pass finds nothing.
+- **A type** stays in the definitions, retired and marked `purging`, until its job is done, so its name is not free while entries have it (`FCMS1231`). The entries are deleted and purged through the content service, with its hooks and events; a block is taken out of the entries that hold it; a component goes at once, since no field can name it any more. What a field names, a retired field included, is not deleted (`FCMS1234`).
+- A hook that refuses the delete of an entry stops the job, which can be retried from the list of failed jobs.
+
+### What stays open
+
+- An entry that is created while a change is applied that is allowed only without entries is not seen by the check.
+- Role permissions, API keys and webhook subscriptions that name a deleted type stay, and hold for a new type of that name.
+- `unique` is checked when it is set, and held by nothing until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309).
