@@ -3,11 +3,14 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Commands;
+using FluentCMS.Core.Identity;
 using FluentCMS.Core.IntegrationTests.Delivery;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
 using FluentCMS.Schema;
 using FluentCMS.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shouldly;
@@ -131,6 +134,52 @@ public sealed class RuntimeSchemaHostTests : IDisposable
         other.Services.GetRequiredService<RuntimeSchemaKeeper>().Version.ShouldBe(0);
     }
 
+    // A command runs in a process whose host does not start.
+    [Fact]
+    public async Task ACommandKnowsTheTypes()
+    {
+        Guid id;
+        await using (var started = Host())
+        {
+            await ApplyAsync(started, Event);
+            var admin = started.As(await started.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+            id = (Guid)(await admin.Content().CreateAsync("event", new ContentDocument { ["title"] = "Launch" }, Token))["id"]!;
+            await admin.Content().DeleteAsync("event", id, Token);
+            await using var scope = started.Services.CreateAsyncScope();
+            var old = DateTimeOffset.UtcNow.AddDays(-400);
+            await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Documents.IgnoreQueryFilters()
+                .ExecuteUpdateAsync(set => set.SetProperty(document => document.DeletedAt, old), Token);
+        }
+
+        await using var host = Host();
+        var key = await host.RunCommandAsync("apikey", "create", "--name", "Site", "--class", "delivery", "--role", "Public", "--types", "event");
+        var purge = await host.RunCommandAsync("jobs", "run", "content.trash.purge", "--inline");
+
+        key.ExitCode.ShouldBe(0, key.Error);
+        purge.ExitCode.ShouldBe(0, purge.Error);
+        await using var after = host.Services.CreateAsyncScope();
+        (await after.ServiceProvider.GetRequiredService<CmsDbContext>().Documents.IgnoreQueryFilters().AnyAsync(document => document.DocumentId == id, Token)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TheDoctorNamesATypeInCodeThatTakesTheNameOfOneInForce()
+    {
+        await using (var first = Host())
+        {
+            await ApplyAsync(first, """{ "collections": [{ "name": "place", "fields": [{ "name": "title", "type": "text" }] }] }""");
+        }
+
+        await using var healthy = Host();
+        (await healthy.RunCommandAsync("doctor")).Error.ShouldNotContain(CommandErrorCodes.HostWouldNotStart);
+        await using var host = Host().WithContentTypes<Place>();
+
+        var result = await host.RunCommandAsync("doctor");
+
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain(CommandErrorCodes.HostWouldNotStart);
+        result.Error.ShouldContain(SchemaErrorCodes.NameOfHostType);
+    }
+
     // The timers of a test host are real, so only the host of a test of the timer has one that is due.
     private FluentCmsTestHost Host(TimeSpan? refresh = null) => new FluentCmsTestHost().UseSqlite(_file).WithContentTypes<Topic>()
         .WithServices(services => services.AddSingleton(new RuntimeSchemaTimes { Refresh = refresh ?? TimeSpan.FromHours(1) }));
@@ -161,6 +210,12 @@ public sealed class RuntimeSchemaHostTests : IDisposable
     }
 
     private static Uri Content(string path) => new($"/api/management/v1/content/{path}", UriKind.Relative);
+
+    [FluentCMS.Schema.Collection("place")]
+    public sealed class Place : ContentItem
+    {
+        public string? Title { get; set; }
+    }
 
     private sealed class Started
     {
