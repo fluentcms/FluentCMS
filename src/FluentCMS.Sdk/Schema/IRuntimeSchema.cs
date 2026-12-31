@@ -11,7 +11,9 @@ namespace FluentCMS.Schema;
 /// <c>formerNames</c>; one that matches none is new and is given an id. A field or a type that is given replaces the one in
 /// force with everything it says. What a change leaves out, types and fields alike, stays as it is, so no change deletes:
 /// a type or field goes by <c>"retired": true</c>, comes back by <c>"retired": false</c>, and stays as it is when the change
-/// does not say.
+/// does not say. A field whose stored form changes while its type has no entries, such as its type, <c>multiple</c> or the
+/// target of its relation, is given a new id, and its old id is refused from then on. So a caller goes on from the definitions
+/// that an apply returns, not from those it sent.
 /// </remarks>
 public interface IRuntimeSchema
 {

@@ -338,7 +338,7 @@ internal sealed class RuntimeSchema(
                 && await counts.UnderNameAsync(change.Type, cancellationToken) is > 0 and var strangers
                 && !await WasNamedAsync(own, change, cancellationToken))
             {
-                problems.Add(new RuntimeSchemaProblem(SchemaErrorCodes.NameHasEntries, $"the name '{change.Type}' has {Entries(strangers)} of a type that had it before; use another name, or give the name back to the type that was renamed") { Type = change.Type, Entries = strangers });
+                problems.Add(new RuntimeSchemaProblem(SchemaErrorCodes.NameHasEntries, $"the name '{change.Type}' has {Entries(strangers)} stored under it that belong to no type in force; use another name, or, if a type defined at run time was renamed from it, give that type the name back") { Type = change.Type, Entries = strangers });
             }
 
             if (item is { RefusedWithEntries: true, Before: { } owner })
@@ -413,7 +413,7 @@ internal sealed class RuntimeSchema(
         }
     }
 
-    // An id that was deleted for good is never used again: a job may still be removing its values.
+    // An id that went out of use is never used again: entries may still hold values under it.
     private static async Task<List<RuntimeSchemaProblem>> DeletedIdsAsync(AsyncServiceScope own, List<string> brought, CancellationToken cancellationToken)
     {
         if (brought.Count == 0)
@@ -427,7 +427,7 @@ internal sealed class RuntimeSchema(
             known.UnionWith(brought.Where(id => HoldsId(snapshot, id)));
         }
 
-        return [.. known.Select(id => new RuntimeSchemaProblem(SchemaErrorCodes.InvalidId, $"the id '{id}' was that of a type or field that was deleted for good, and is not used again; leave it out"))];
+        return [.. known.Select(id => new RuntimeSchemaProblem(SchemaErrorCodes.InvalidId, $"the id '{id}' is not in use any more: its type or field was deleted for good, or its field was given a new id when its stored form changed; read the definitions in force, or leave the id out"))];
     }
 
     // The definitions of every change so far, as SchemaJsonWriter wrote them.

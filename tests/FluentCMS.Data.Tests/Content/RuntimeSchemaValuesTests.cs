@@ -1,10 +1,12 @@
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Content;
+using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Hooks;
+using FluentCMS.Jobs;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
@@ -422,6 +424,18 @@ public class RuntimeSchemaValuesTests
         await database.RetireFieldAsync("card", "writer");
         await database.RetireFieldAsync("card", "writer", retired: false);
         (await database.RunJobsAsync()).ShouldBeGreaterThan(ids.Count);
+
+        var card = database.IdOf("card");
+        await database.ChangeAsync("page", page =>
+        {
+            Field(page, "sections")["blocks"] = new JsonArray("strip");
+            Field(page, "body").Remove("blocks");
+        });
+        await database.ChangeAsync("card", one => one["retired"] = true);
+        await database.PurgeTypeAsync(card);
+        await database.RunJobsAsync();
+        ids.ShouldAllBe(id => !database.AllData(id).Contains("heading", StringComparison.Ordinal));
+        database.InForce.RetiredTypes.ShouldBeEmpty();
         await database.ChangeAsync("page", page => page["retired"] = true);
         await database.PurgeTypeAsync(database.IdOf("page"));
         await database.RunJobsAsync();
@@ -447,7 +461,7 @@ public class RuntimeSchemaValuesTests
         await database.PurgeTypeAsync(page);
         await RefusedAsync(() => database.PurgeTypeAsync(page), SchemaErrorCodes.BeingDeleted);
 
-        await Should.ThrowAsync<InvalidOperationException>(database.RunJobsAsync);
+        await Should.ThrowAsync<JobInvocationException>(database.RunJobsAsync);
 
         database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(document => document.DocumentId).ToList()).ShouldBe([held.Id.Value]);
         held.Id = null;
@@ -456,6 +470,58 @@ public class RuntimeSchemaValuesTests
         await RefusedAsync(() => database.PurgeTypeAsync(page), SchemaErrorCodes.BeingDeleted);
         await database.RunJobsAsync();
         database.InForce.RetiredTypes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ADeletionInPartsThatAHookHoldsUpFailsAndIsRetriedFromTheFirstEntry()
+    {
+        var held = new HeldEntry();
+        using var database = new RuntimeSchemaDatabase(builder => builder.Services.AddSingleton<IBeforeDeleteHook<ContentDocument>>(held), TimeSpan.Zero);
+        await database.ApplyAsync(Page);
+        List<Guid> ids = [];
+        for (var index = 0; index < 3; index++)
+        {
+            ids.Add(await WithCardAsync(database, """{ "heading": "1" }"""));
+        }
+
+        held.Id = ids.Min();
+        var page = database.IdOf("page");
+        await database.ChangeAsync("page", one => one["retired"] = true);
+        await database.PurgeTypeAsync(page);
+
+        var failed = (await database.RunThroughRunnerAsync()).ShouldHaveSingleItem();
+
+        failed.LastError!.ShouldContain("1 entries of the type 'page'");
+        database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(document => document.DocumentId).Distinct().ToList()).ShouldBe([held.Id.Value]);
+        database.InForce.RetiredTypes.ShouldHaveSingleItem();
+
+        held.Id = null;
+        (await database.Database.Database.Services.GetRequiredService<IJobDeadLetters>().RetryAsync(failed.Id, Token)).ShouldBeTrue();
+        (await database.RunThroughRunnerAsync()).ShouldBeEmpty();
+        database.Database.Read(context => context.Documents.IgnoreQueryFilters().Count()).ShouldBe(0);
+        database.InForce.RetiredTypes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AHookLeftRunningHoldsUpOnlyItsOwnEntry()
+    {
+        var held = new HeldEntry { Hangs = true };
+        using var database = new RuntimeSchemaDatabase(builder => builder.Services.AddSingleton<IBeforeDeleteHook<ContentDocument>>(held));
+        database.Database.Database.Services.GetRequiredService<ContentWriteOptions>().HookTimeout = TimeSpan.FromSeconds(2);
+        await database.ApplyAsync(Page);
+        List<Guid> ids = [];
+        for (var index = 0; index < 3; index++)
+        {
+            ids.Add(await WithCardAsync(database, """{ "heading": "1" }"""));
+        }
+
+        held.Id = ids.Min();
+        await database.ChangeAsync("page", one => one["retired"] = true);
+        await database.PurgeTypeAsync(database.IdOf("page"));
+
+        await Should.ThrowAsync<JobInvocationException>(database.RunJobsAsync);
+
+        database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(document => document.DocumentId).Distinct().ToList()).ShouldBe([held.Id.Value]);
     }
 
     [Fact]
@@ -502,8 +568,12 @@ public class RuntimeSchemaValuesTests
     {
         public Guid? Id { get; set; }
 
+        public bool Hangs { get; init; }
+
         public ValueTask BeforeDeleteAsync(HookContext<ContentDocument> context, CancellationToken cancellationToken) =>
-            Id is { } held && (Guid)context.Entry["id"]! == held ? throw new HookRejectedException("HELD", "It is held.") : ValueTask.CompletedTask;
+            Id is not { } held || (Guid)context.Entry["id"]! != held ? ValueTask.CompletedTask
+            : Hangs ? new ValueTask(new TaskCompletionSource().Task)
+            : throw new HookRejectedException("HELD", "It is held.");
     }
 
     private static async Task<RuntimeSchemaDatabase> WithBookAsync()

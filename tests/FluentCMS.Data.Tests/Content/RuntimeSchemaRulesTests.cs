@@ -321,6 +321,16 @@ public class RuntimeSchemaRulesTests
     }
 
     [Fact]
+    public async Task DefinitionsWithHalfOfASurrogatePairAreRefusedWithACode()
+    {
+        using var database = new RuntimeSchemaDatabase();
+        var definitions = WithType("event" + (char)0xD800);
+
+        (await database.PlanAsync(definitions)).Problems.ShouldHaveSingleItem().Code.ShouldBe(SchemaErrorCodes.InvalidSchemaFile);
+        await RefusedAsync(() => database.ApplyAsync(definitions), SchemaErrorCodes.InvalidSchemaFile);
+    }
+
+    [Fact]
     public async Task StoredDefinitionsThatThisBuildCannotTakeAreRefusedWithACode()
     {
         using var database = new RuntimeSchemaDatabase();
