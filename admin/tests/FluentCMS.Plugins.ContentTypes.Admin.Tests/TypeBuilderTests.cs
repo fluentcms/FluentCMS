@@ -428,6 +428,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
         Button(cut, "Add a field").Click();
         cut.WaitForElement("#add-field button");
+        cut.Settle();
         cut.FindAll("#add-field button").First(button => button.TextContent.Contains("Integer", StringComparison.Ordinal)).Click();
         cut.WaitForElement("#field-label").Input("Price");
 
@@ -1367,6 +1368,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
     private static void Retire(IRenderedComponent<TypesPage> cut, string id)
     {
+        cut.Settle();
         cut.FindAll($"#menu-{id} .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click();
         cut.WaitForAssertion(() => HasButton(cut, "Retire the field").ShouldBeTrue());
         Button(cut, "Retire the field").Click();
@@ -1430,7 +1432,10 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     {
         Button(cut, "Add a field").Click();
         cut.WaitForElement("#add-field button.admin-palette__item, #add-field button");
+        cut.Settle();
         cut.FindAll("#add-field button").First(button => button.TextContent.Contains(type, StringComparison.Ordinal)).Click();
-        cut.WaitForElement("#field-label").Input(label);
+        cut.WaitForElement("#field-label");
+        cut.Settle();
+        cut.Find("#field-label").Input(label);
     }
 }

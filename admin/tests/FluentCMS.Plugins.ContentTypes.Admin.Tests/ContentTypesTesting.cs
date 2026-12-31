@@ -154,7 +154,21 @@ internal sealed class FakeContext : IAdminContext, IAdminAccess
 
 internal sealed class FakeToasts : IFlToastService
 {
-    public List<FlToastMessage> Shown { get; } = [];
+    private readonly Lock _lock = new();
+
+    private readonly List<FlToastMessage> _shown = [];
+
+    // A copy, since the page shows a toast while a test reads them.
+    public List<FlToastMessage> Shown
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _shown];
+            }
+        }
+    }
 
     public List<long> Dismissed { get; } = [];
 
@@ -162,8 +176,11 @@ internal sealed class FakeToasts : IFlToastService
 
     public long Show(FlToastMessage message)
     {
-        Shown.Add(message);
-        return Shown.Count;
+        lock (_lock)
+        {
+            _shown.Add(message);
+            return _shown.Count;
+        }
     }
 
     public bool Dismiss(long id)
