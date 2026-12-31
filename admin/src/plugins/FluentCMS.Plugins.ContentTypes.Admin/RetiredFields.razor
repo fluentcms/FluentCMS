@@ -112,7 +112,7 @@
     {
         @if (row.Deletion is { } deletion)
         {
-            @L[deletion.State == Deletion.Failed ? "Types.Deleting.FieldStopped" : "Types.Deleting.Field"]
+            @L[deletion.State switch { Deletion.Failed => "Types.Deleting.FieldStopped", Deletion.Waiting => "Types.Deleting.FieldWaits", _ => "Types.Deleting.Field" }]
         }
         else if (counts.TryGetValue(row.Id, out var count))
         {
@@ -123,7 +123,7 @@
             else
             {
                 @(Detail.Entries is { } entries
-                    ? L["Types.RetiredFields.Of", FieldTexts.Number(count), FieldTexts.Number(entries.Total)]
+                    ? L[entries.Total == 1 ? "Types.RetiredFields.OfOne" : "Types.RetiredFields.Of", FieldTexts.Number(count), FieldTexts.Number(entries.Total)]
                     : L[count == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(count)])
             }
         }

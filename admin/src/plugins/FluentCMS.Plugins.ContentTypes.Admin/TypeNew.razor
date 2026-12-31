@@ -13,7 +13,7 @@
     </header>
     @if (Data.IsFull)
     {
-        <FlAlert Tone="FlTone.Warning" Title="@L["Types.List.Full", Data.List.Limits.Types.Max]">@L["Types.List.FullText"]</FlAlert>
+        <FlAlert Tone="FlTone.Warning" Title="@L[Data.List.Limits.Types.Max == 1 ? "Types.List.FullOne" : "Types.List.Full", Data.List.Limits.Types.Max]">@L["Types.List.FullText"]</FlAlert>
     }
     <form class="fl-columns" novalidate @onsubmit="NextAsync">
         <div class="fl-stack fl-columns__main">
@@ -54,6 +54,7 @@
                 <dl class="fl-description-list">
                     <div class="fl-description-list__item"><dt>@L["Types.New.AnyTime"]</dt><dd>@L[HoldsEntries ? "Types.New.AnyTimeText" : "Types.New.AnyTimePart"]</dd></div>
                     <div class="fl-description-list__item"><dt>@L[HoldsEntries ? "Types.New.UntilEntry" : "Types.New.UntilHeld"]</dt><dd>@L[HoldsEntries ? "Types.New.UntilEntryText" : "Types.New.UntilHeldText"]</dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Types.New.Never"]</dt><dd>@L["Types.New.NeverText"]</dd></div>
                 </dl>
                 <p class="fl-help">@L["Types.New.TrashCounts"]</p>
             </FlCard>

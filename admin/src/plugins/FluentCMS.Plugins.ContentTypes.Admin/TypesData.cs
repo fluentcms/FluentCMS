@@ -17,7 +17,7 @@ public sealed record TypesData(TypeList List, FieldCatalogue Catalogue, TypeName
     public static async Task<TypesData> ReadAsync(IManagementApi api, IAdminSchema schema, bool mayDelete, CancellationToken cancellationToken)
     {
         var list = api.GetTypesAsync(retired: true, cancellationToken);
-        var types = api.GetFieldTypesAsync(cancellationToken);
+        var types = ReadFieldTypesAsync(api, cancellationToken);
         var deletions = mayDelete ? ReadDeletionsAsync(api, cancellationToken) : Task.FromResult<IReadOnlyList<Deletion>>([]);
         await Task.WhenAll(list, types, deletions);
         SchemaDescription? served = null;
@@ -32,6 +32,19 @@ public sealed record TypesData(TypeList List, FieldCatalogue Catalogue, TypeName
 
         var items = await list;
         return new TypesData(items, new FieldCatalogue(await types), new TypeNames(items.Items, served, schema), await deletions);
+    }
+
+    // They need schema.read, which a caller may lack beside types.read: null then, and only the builder misses them.
+    private static async Task<IReadOnlyList<FieldTypeItem>?> ReadFieldTypesAsync(IManagementApi api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await api.GetFieldTypesAsync(cancellationToken);
+        }
+        catch (ApiProblemException exception) when (exception.Problem.Status == 403)
+        {
+            return null;
+        }
     }
 
     private static async Task<IReadOnlyList<Deletion>> ReadDeletionsAsync(IManagementApi api, CancellationToken cancellationToken)

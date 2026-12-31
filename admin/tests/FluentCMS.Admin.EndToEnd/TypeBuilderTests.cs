@@ -74,15 +74,16 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await Expect(page.Locator("#plan")).ToContainTextAsync("places");
         await SaveAsync(tab, "PATCH", $"/types/{Name}", Ui.Format(Text("Types.Save.SaveOne"), "1"), 200);
 
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Ui.Format(Text("Types.List.ActionsFor"), "Region"), Exact = true }).ClickAsync();
-        await MenuItem(page, "Types.Retire.FieldAction").ClickAsync();
+        // The form of the field stays under the question, which is answered over it.
+        await Row(page, "Region").ClickAsync();
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Retire.FieldAction"), Exact = true }).ClickAsync();
         await ConfirmAsync(page.Locator("#retire"), "Types.Retire.FieldConfirm");
         await Expect(Row(page, "Region")).ToHaveCountAsync(0);
 
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}?part=retired").AbsoluteUri);
         await page.Locator("main table").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Delete.Action") }).ClickAsync();
         await ConfirmAsync(page.Locator("#delete-type"), "Types.Delete.Confirm");
-        await Expect(page.Locator("main table")).ToContainTextAsync(Text("Types.Deleting.Badge"));
+        await Expect(page.Locator("main table")).ToContainTextAsync(DeletedOrWaiting);
 
         // The value is under the new name, and the retired field is out of the form.
         await page.GotoAsync(new Uri(Host.Admin, $"content/{Name}/{entry:D}").AbsoluteUri);
@@ -97,9 +98,12 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await Button(page, "Types.Delete.Action").ClickAsync();
         await page.Locator("#delete-type-name").FillAsync(Name);
         await ConfirmAsync(page.Locator("#delete-type"), "Types.Delete.Confirm");
-        await Expect(page.Locator("main")).ToContainTextAsync(Text("Types.Deleting.Badge"));
+        await Expect(page.Locator("main")).ToContainTextAsync(DeletedOrWaiting);
         browser.PolicyViolations.ShouldBeEmpty();
     }
+
+    // The job of a deletion starts within a minute, so either may show.
+    private static Regex DeletedOrWaiting => new($"{Regex.Escape(Text("Types.Deleting.WaitingBadge"))}|{Regex.Escape(Text("Types.Deleting.Badge"))}");
 
     private static string Text(string key) => Repository.Text("plugins/FluentCMS.Plugins.ContentTypes.Admin/ContentTypesResources.resx", key);
 

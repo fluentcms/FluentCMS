@@ -111,12 +111,17 @@ public sealed class TypesPageTests : ContentTypesTestContext
     public void ATypeThatIsInUseIsNotRetired()
     {
         Server.PlannedProblems.Add(new JsonObject { ["code"] = "FCMS1222", ["type"] = "quote", ["message"] = "The field event.sections names it." });
+        Server.PlannedProblems.Add(new JsonObject { ["code"] = "FCMS1200", ["type"] = "quote", ["message"] = "Something else is wrong." });
         var cut = Open("types?show=block");
 
         Button(cut, "Retire the type…").Click();
 
-        cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("The field event.sections names it."));
-        cut.Find("#retire").TextContent.ShouldContain("Quote cannot be retired yet");
+        cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("Quote cannot be retired yet"));
+        cut.Find("#retire").TextContent.ShouldSatisfyAllConditions(
+            text => text.ShouldContain("Retire that field first, or choose another one in it."),
+            text => text.ShouldContain("Something else is wrong."),
+            text => text.ShouldNotContain("The field event.sections names it."));
+        cut.Find("#retire a").GetAttribute("href").ShouldBe("types/event");
         HasButton(cut, "Retire the type").ShouldBeFalse();
     }
 
@@ -156,10 +161,99 @@ public sealed class TypesPageTests : ContentTypesTestContext
         cut.Find("#delete-type-name").Input("event");
         Button(cut, "Delete for good").Click();
 
-        cut.WaitForAssertion(() => Rows(cut).ShouldHaveSingleItem().ShouldContain("Being deleted"));
+        cut.WaitForAssertion(() => Rows(cut).ShouldHaveSingleItem().ShouldContain("Waiting for deletion"));
+        Toasts.Shown[^1].Text!.ShouldContain("in about a minute");
         var sent = Server.Writes.ShouldHaveSingleItem();
         (sent.Method, sent.Path).ShouldBe((HttpMethod.Delete, "types/event?kind=collection&version=1&confirm=event"));
         cut.Find("tbody a[href^='jobs/']").TextContent.ShouldStartWith("Open the job");
+    }
+
+    // A block has no entries of its own: it is taken out of those that hold it, and the server asks for its name all the same.
+    [Theory]
+    [InlineData(1, "1 entry holds this block. It is taken out of it")]
+    [InlineData(4, "4 entries hold this block. It is taken out of them")]
+    public void ABlockIsTakenOutOfTheEntriesThatHoldIt(int holders, string text)
+    {
+        (Server.Types[1].Retired, Server.Types[1].Entries) = (true, holders);
+        var cut = Open("types?show=retired");
+        Rows(cut).ShouldHaveSingleItem().ShouldSatisfyAllConditions(row => row.ShouldContain("Not counted"), row => row.ShouldNotContain("No entry"));
+
+        Button(cut, "Delete for good… Quote").Click();
+        cut.WaitForElement("#delete-type-name").Input("quote");
+        cut.Find("#delete-type").TextContent.ShouldSatisfyAllConditions(said => said.ShouldContain(text), said => said.ShouldNotContain("Versions"), said => said.ShouldNotContain("The type is deleted with"));
+        Button(cut, "Delete for good").Click();
+
+        cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/quote?kind=block&version=1&confirm=quote"));
+        Open("types/quote").Markup.ShouldContain(holders == 1 ? "In 1 entry" : "In 4 entries");
+    }
+
+    [Fact]
+    public void ACountThatFailsIsTriedAgain()
+    {
+        Server.Types[0].Retired = true;
+        Server.Refuse = request => request.Path.Contains("/entries", StringComparison.Ordinal) ? throw new HttpRequestException("down") : null;
+        var cut = Open("types?show=retired");
+        Button(cut, "Delete for good… Events").Click();
+        cut.WaitForAssertion(() => cut.Find("#delete-type").TextContent.ShouldContain("The entries could not be counted"));
+        cut.Find("#delete-type").TextContent.ShouldNotContain("Counting the entries");
+
+        Server.Refuse = null;
+        Button(cut, "Try again").Click();
+
+        cut.WaitForElement("#delete-type-name");
+    }
+
+    [Fact]
+    public void ARetireThatCannotBeCheckedIsNoRefusal()
+    {
+        Server.Refuse = request => request.Path == "types/plan" ? throw new HttpRequestException("down") : null;
+        var cut = Open("types");
+        Button(cut, "Retire the type…").Click();
+        cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("The changes could not be checked"));
+        cut.Find("#retire").TextContent.ShouldNotContain("cannot be retired");
+        cut.FindAll("#retire .admin-text").ShouldBeEmpty();
+
+        Server.Refuse = null;
+        Button(cut, "Try again").Click();
+
+        cut.WaitForAssertion(() => HasButton(cut, "Retire the type").ShouldBeTrue());
+    }
+
+    [Fact]
+    public void ARefusedRestoreSaysThatItIsOne()
+    {
+        Server.Types[0].Retired = true;
+        Server.PlannedProblems.Add(new JsonObject { ["code"] = "FCMS1222", ["type"] = "event", ["message"] = "It names a retired block." });
+        var cut = Open("types?show=retired");
+
+        Button(cut, "Restore Events").Click();
+
+        cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("Events cannot be restored yet"));
+        cut.Find("#retire").TextContent.ShouldContain("It names a retired block.");
+    }
+
+    // Reading the field types needs schema.read, which a caller may lack beside types.read.
+    [Fact]
+    public void WithoutTheFieldTypesOnlyTheBuilderLacksSomething()
+    {
+        Server.Refuse = request => request.Path == "schema/field-types" ? FakeTypes.Problem(403, "FCMS1101", "Not allowed.") : null;
+
+        Rows(Open("types")).Length.ShouldBe(3);
+        Open("types/event").Markup.ShouldContain("schema.read");
+        Context.Permissions.IntersectWith(["types.read"]);
+        Open("types/event").Markup.ShouldNotContain("schema.read");
+    }
+
+    [Fact]
+    public void TypesThatShareANameAreToldApart()
+    {
+        Server.Add("component", "event", "Event card");
+
+        Open("types").FindAll(".fl-table__title a").Select(link => link.GetAttribute("href")).ShouldBe(["types/article", "types/event?kind=component", "types/event?kind=collection", "types/quote?kind=block"]);
+        var cut = Open("types/event");
+
+        cut.Markup.ShouldContain("Several types have the name “event”");
+        cut.FindAll(".fl-empty-state a").Select(link => link.GetAttribute("href")).ShouldBe(["types/event?kind=collection", "types/event?kind=component"]);
     }
 
     [Fact]

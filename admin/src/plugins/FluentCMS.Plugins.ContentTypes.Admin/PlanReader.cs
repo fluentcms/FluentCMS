@@ -103,10 +103,10 @@ internal sealed class PlanReader(FieldCatalogue catalogue, TypeNames names, IStr
         var name = FieldTexts.TypeName(field.Type, catalogue, L);
         var what = FormParts.HasParts(type.Fields) ? $"{name}, {FieldTexts.Place(field, L)}" : name;
         var text = entries is > 0
-            ? L["Types.Plan.FieldAddedText", what, Number(entries.Value), field.Name].Value
+            ? L[entries == 1 ? "Types.Plan.FieldAddedTextOne" : "Types.Plan.FieldAddedText", what, Number(entries.Value), field.Name].Value
             : L["Types.Plan.FieldAddedNone", what, field.Name].Value;
         return change.Effect != "none" && change.Entries is > 0 and var count
-            ? new(PlanTone.Warning, FlIcons.TriangleAlert, L["Types.Plan.FieldAddedRequired", label], $"{text} {L["Types.Plan.FieldAddedNeeds", Number(count)]}", field.Key)
+            ? new(PlanTone.Warning, FlIcons.TriangleAlert, L["Types.Plan.FieldAddedRequired", label], $"{text} {L[count == 1 ? "Types.Plan.FieldAddedNeedsOne" : "Types.Plan.FieldAddedNeeds", Number(count)]}", field.Key)
             : new(PlanTone.Free, FlIcons.Plus, L["Types.Plan.FieldAdded", label], text, field.Key);
     }
 
@@ -118,7 +118,7 @@ internal sealed class PlanReader(FieldCatalogue catalogue, TypeNames names, IStr
         {
             case "required" when on:
                 return change.Entries is > 0 and var without
-                    ? Warned(L["Types.Plan.Required", label], entries is { } all ? L["Types.Plan.RequiredText", Number(without), Number(all)] : L["Types.Plan.RequiredTextAlone", Number(without)])
+                    ? Warned(L["Types.Plan.Required", label], Without(without, entries))
                     : Plain(L["Types.Plan.Required", label], L["Types.Plan.RequiredNone"]);
             case "required":
                 return Plain(L["Types.Plan.NotRequired", label]);
@@ -126,7 +126,7 @@ internal sealed class PlanReader(FieldCatalogue catalogue, TypeNames names, IStr
                 return Plain(L[on ? "Types.Plan.Unique" : "Types.Plan.NotUnique", label], on ? L["Types.Plan.UniqueText"].Value : null);
             case "indexed":
                 return on
-                    ? new(PlanTone.Free, FlIcons.Zap, L["Types.Plan.Indexed", label], entries is > 0 ? L["Types.Plan.IndexedText", Number(entries.Value)].Value : null)
+                    ? new(PlanTone.Free, FlIcons.Zap, L["Types.Plan.Indexed", label], entries is > 0 ? L[entries == 1 ? "Types.Plan.IndexedTextOne" : "Types.Plan.IndexedText", Number(entries.Value)].Value : null)
                     : Plain(L["Types.Plan.NotIndexed", label]);
             case "options" or "blocks":
                 return Listed(change, was, now, label);
@@ -159,7 +159,7 @@ internal sealed class PlanReader(FieldCatalogue catalogue, TypeNames names, IStr
         if (gone.Count > 0)
         {
             var title = L[$"Types.Plan.{kind}Gone", label, string.Join(", ", gone)];
-            return change.Entries is > 0 and var count ? Warned(title, L[$"Types.Plan.{kind}GoneText", Number(count)]) : Plain(title, L["Types.Plan.GoneNone"]);
+            return change.Entries is > 0 and var count ? Warned(title, L[$"Types.Plan.{kind}GoneText{(count == 1 ? "One" : "")}", Number(count)]) : Plain(title, L["Types.Plan.GoneNone"]);
         }
 
         return made.Count > 0 ? Plain(L[$"Types.Plan.{kind}New", label, string.Join(", ", made)]) : Plain(L[$"Types.Plan.{kind}Order", label]);
@@ -227,19 +227,29 @@ internal sealed class PlanReader(FieldCatalogue catalogue, TypeNames names, IStr
             "unpublishedReferences" => now?.BlocksUnpublishedReferences == true
                 ? Warned(L["Types.Plan.References"], L["Types.Plan.ReferencesText"])
                 : Plain(L["Types.Plan.ReferencesGone"]),
-            "maxVersions" => change.Effect == "none"
-                ? Plain(L["Types.Plan.Versions", Number(now?.MaxVersions ?? TypeDefaults.Versions), Number(was?.MaxVersions ?? TypeDefaults.Versions)])
-                : Warned(L["Types.Plan.Versions", Number(now?.MaxVersions ?? TypeDefaults.Versions), Number(was?.MaxVersions ?? TypeDefaults.Versions)], L["Types.Plan.VersionsText"]),
+            "maxVersions" => Versions(change, was?.MaxVersions ?? TypeDefaults.Versions, now?.MaxVersions ?? TypeDefaults.Versions),
             "trashRetentionDays" => Trash(change, was, now),
             _ => Plain(L["Types.Plan.Changes", L["Types.Plan.TheType"], Property(property), FieldTexts.ValueText(was?.Settings[property], L), FieldTexts.ValueText(now?.Settings[property], L)]),
         };
         return line with { Field = "" };
     }
 
+    // How many of the entries have no value, or how many alone when the type has one entry or their number is not known.
+    private string Without(long without, long? entries) => entries is > 1 and var all
+        ? L[without == 1 ? "Types.Plan.RequiredTextOne" : "Types.Plan.RequiredText", Number(without), Number(all)]
+        : L[without == 1 ? "Types.Plan.RequiredTextAloneOne" : "Types.Plan.RequiredTextAlone", Number(without)];
+
+    private PlanLine Versions(TypeChange change, int was, int now)
+    {
+        var title = L[now == 1 ? "Types.Plan.VersionsOne" : "Types.Plan.Versions", Number(now), Number(was)];
+        return change.Effect == "none" ? Plain(title) : Warned(title, L["Types.Plan.VersionsText"]);
+    }
+
     private PlanLine Trash(TypeChange change, TypeDraft? was, TypeDraft? now)
     {
-        var title = L["Types.Plan.Trash", Number(now?.TrashRetentionDays ?? TypeDefaults.TrashDays), Number(was?.TrashRetentionDays ?? TypeDefaults.TrashDays)];
-        return change.Effect == "none" ? Plain(title) : change.Entries is > 0 and var count ? Warned(title, L["Types.Plan.TrashText", Number(count)]) : Plain(title, L["Types.Plan.TrashNone"]);
+        var days = now?.TrashRetentionDays ?? TypeDefaults.TrashDays;
+        var title = L[days == 1 ? "Types.Plan.TrashOne" : "Types.Plan.Trash", Number(days), Number(was?.TrashRetentionDays ?? TypeDefaults.TrashDays)];
+        return change.Effect == "none" ? Plain(title) : change.Entries is > 0 and var count ? Warned(title, L[count == 1 ? "Types.Plan.TrashTextOne" : "Types.Plan.TrashText", Number(count)]) : Plain(title, L["Types.Plan.TrashNone"]);
     }
 
     private string TypeName(TypeChange change, IReadOnlyList<TypeDraft> after) =>

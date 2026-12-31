@@ -25,7 +25,7 @@
                         <dt>@title</dt>
                         <dd><ul class="fl-stack fl-stack--gap-1">@foreach (var type in types)
                         {
-                            <li><a class="fl-link" href="@TypeRoutes.Type(type.Name, type.Kind)">@type.Label</a></li>
+                            <li><a class="fl-link" href="@Data.Names.Address(type.Kind, type.Name)">@type.Label</a></li>
                         }</ul></dd>
                     </div>
                 }
@@ -46,7 +46,7 @@
         }
         @if (reading)
         {
-            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Types.Import.Comparing", sent?.Count ?? 0]</p>
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L[sent is [_] ? "Types.Import.ComparingOne" : "Types.Import.Comparing", sent?.Count ?? 0]</p>
         }
         else if (lines is { } plan && sent is { } types)
         {
@@ -56,7 +56,7 @@
             }
             else if (changed.Count == 0 && usedBefore.Count == 0)
             {
-                <FlAlert Tone="FlTone.Info" Title="@L["Types.Import.Nothing"]" Announce>@L["Types.Import.NothingText", types.Count]</FlAlert>
+                <FlAlert Tone="FlTone.Info" Title="@L["Types.Import.Nothing"]" Announce>@L[types.Count == 1 ? "Types.Import.NothingTextOne" : "Types.Import.NothingText", types.Count]</FlAlert>
             }
             @if (usedBefore.Count > 0 && plan.Refused.Count == 0)
             {
@@ -104,6 +104,9 @@
 @code {
     private const long MaxBytes = 20 * 1024 * 1024;
 
+    // A key that is there twice is refused while the file is read, and not later where the key is looked up.
+    private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
+
     private readonly CancellationTokenSource closing = new();
     private IReadOnlyList<FlFile> files = [];
     private JsonObject? definitions;
@@ -111,6 +114,7 @@
     private string? fileName;
     private long fileSize;
     private bool reading;
+    private int reads;
     private bool busy;
     private long version;
     private PlanLines? lines;
@@ -142,12 +146,13 @@
             return;
         }
 
-        (fileName, fileSize, error, definitions, sent) = (chosen.Name, chosen.Size, [], null, null);
+        // The file chosen last counts, whichever is read first.
+        var mine = ++reads;
         JsonObject? read = null;
         try
         {
             await using var stream = file.OpenReadStream(MaxBytes, closing.Token);
-            read = await JsonNode.ParseAsync(stream, cancellationToken: closing.Token) as JsonObject;
+            read = await JsonNode.ParseAsync(stream, documentOptions: Strict, cancellationToken: closing.Token) as JsonObject;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -158,6 +163,12 @@
             // Said below, as for a file of something else.
         }
 
+        if (mine != reads)
+        {
+            return;
+        }
+
+        (fileName, fileSize, error, definitions, sent) = (chosen.Name, chosen.Size, [], null, null);
         files = [];
         if (read is null || !TypeKinds.All.Any(kind => read[TypeKinds.Key(kind)] is JsonArray))
         {

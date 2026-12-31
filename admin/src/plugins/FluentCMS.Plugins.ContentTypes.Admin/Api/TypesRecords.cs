@@ -174,6 +174,7 @@ public sealed record DeletionQueued
 // Of a type, or with FieldId of a field. State is waiting, running, failed or done.
 public sealed record Deletion
 {
+    public const string Waiting = "waiting";
     public const string Failed = "failed";
     public const string Done = "done";
 

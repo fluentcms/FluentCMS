@@ -66,6 +66,9 @@ public sealed class FieldEdit
 
     private static readonly string[] MediaTypes = ["image/*", "video/*", "audio/*", "application/pdf"];
 
+    private string? label;
+    private string? otherMedia;
+
     public FieldEdit(FieldDraft field, TypeDraft type, FieldTypeInfo info)
     {
         (Original, Field, Type, Info) = (field, field.Clone(), type, info);
@@ -74,7 +77,7 @@ public sealed class FieldEdit
         RequiredWhen = ConditionModel.Read(Field.Json["requiredWhen"]);
         Settings = info.BuiltIn ? [] : [.. info.Settings.Select(setting => new SettingInput(Field, setting))];
         NameTouched = !field.IsNew || field.Name.Length > 0;
-        OtherMedia = string.Join(", ", Field.List("accept").Except(MediaTypes));
+        otherMedia = string.Join(", ", Field.List("accept").Except(MediaTypes));
         (Tab, Group) = (FormParts.Tab(field), FormParts.Group(field));
     }
 
@@ -104,19 +107,21 @@ public sealed class FieldEdit
 
     public string? OtherMedia
     {
-        get;
+        get => otherMedia;
         set
         {
-            field = value;
+            otherMedia = value;
             Accept(MediaTypes.Where(type => Field.List("accept").Contains(type)));
         }
     }
 
+    // A field without a label shows its name as words until the user types one, and stays empty when the user clears it.
     public string? Label
     {
-        get => Field.Label ?? (Field.IsNew ? "" : TypeNames.Field(Field));
+        get => label ?? Field.Label ?? (Field.IsNew ? "" : TypeNames.Field(Field));
         set
         {
+            label = value ?? "";
             Field.Label = value;
             if (!NameTouched)
             {

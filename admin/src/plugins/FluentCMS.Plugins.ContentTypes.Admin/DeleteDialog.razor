@@ -1,5 +1,5 @@
 @* Deletes a retired type or field for good (admin/design/types-retire.html). A type with entries is deleted only after its name
-   is typed; the server asks for it too. *@
+   is typed, and so is a block that entries hold, which is only taken out of them; the server asks for the name too. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IFlToastService Toasts
@@ -11,7 +11,7 @@
         <div class="fl-stack fl-stack--gap-4">
             @if (error.Count > 0)
             {
-                <FlAlert Tone="FlTone.Danger" Title="@L["Types.Delete.Failed"]" Assertive>
+                <FlAlert Tone="FlTone.Danger" Title="@L[Uncounted ? "Types.Delete.NotCounted" : "Types.Delete.Failed"]" Assertive>
                     @foreach (var line in error)
                     {
                         <p>@line</p>
@@ -20,11 +20,11 @@
             }
             @if (target is { } asked)
             {
-                @if (entries is not { } count)
+                @if (counting)
                 {
                     <p class="fl-cluster fl-cluster--gap-2" role="status" id="delete-type-text"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Types.Delete.Counting"]</p>
                 }
-                else
+                else if (entries is { } count)
                 {
                     <p class="admin-text" id="delete-type-text">@Text(asked, count)</p>
                     @if (asked.Field is not null && count > 0)
@@ -33,11 +33,14 @@
                     }
                     @if (Named)
                     {
-                        <dl class="fl-description-list">
-                            <div class="fl-description-list__item"><dt>@L["Types.About.Entries"]</dt><dd>@FieldTexts.Number(count)</dd></div>
-                            <div class="fl-description-list__item"><dt>@L["Types.Settings.VersionsShort"]</dt><dd>@L["Types.Delete.Versions"]</dd></div>
-                            <div class="fl-description-list__item"><dt>@L["Types.Delete.Files"]</dt><dd>@L["Types.Delete.FilesKept"]</dd></div>
-                        </dl>
+                        @if (TypeKinds.HoldsEntries(asked.Kind))
+                        {
+                            <dl class="fl-description-list">
+                                <div class="fl-description-list__item"><dt>@L["Types.About.Entries"]</dt><dd>@FieldTexts.Number(count)</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Types.Settings.VersionsShort"]</dt><dd>@L["Types.Delete.Versions"]</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Types.Delete.Files"]</dt><dd>@L["Types.Delete.FilesKept"]</dd></div>
+                            </dl>
+                        }
                         <FlField Label="@L["Types.Delete.Type"]" Help="@L["Types.Delete.TypeHelp", asked.Name]">
                             <FlTextInput id="delete-type-name" Mono autocomplete="off" spellcheck="false" UpdateOnInput @bind-Value="typed" />
                         </FlField>
@@ -48,7 +51,14 @@
     </ChildContent>
     <Footer>
         <FlButton autofocus Disabled="@busy" OnClick="Close">@L["Types.Dialog.Cancel"]</FlButton>
-        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" Disabled="@(entries is null || (Named && typed?.Trim() != target?.Name))" OnClick="DeleteAsync">@L["Types.Delete.Confirm"]</FlButton>
+        @if (Uncounted)
+        {
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="@(() => CountAsync(target!))">@L["Types.List.TryAgain"]</FlButton>
+        }
+        else
+        {
+            <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" Disabled="@(entries is null || (Named && typed?.Trim() != target?.Name))" OnClick="DeleteAsync">@L["Types.Delete.Confirm"]</FlButton>
+        }
     </Footer>
 </FlDialog>
 
@@ -58,6 +68,7 @@
     private readonly CancellationTokenSource closing = new();
     private Target? target;
     private long? entries;
+    private bool counting;
     private long version;
     private string? typed;
     private bool busy;
@@ -68,6 +79,8 @@
 
     [Parameter]
     public EventCallback OnDone { get; set; }
+
+    private bool Uncounted => target is not null && entries is null && !counting;
 
     private bool Named => target is { Field: null } && entries > 0;
 
@@ -88,15 +101,16 @@
             return;
         }
 
-        (target, entries, typed, error) = (asked, null, null, []);
-        StateHasChanged();
+        (target, typed) = (asked, null);
         await CountAsync(asked);
         StateHasChanged();
     }
 
     // The version is the one the count was made in, so that a change made while the dialog is open is met.
-    private async Task CountAsync(Target asked)
+    private async Task CountAsync(Target asked, IReadOnlyList<string>? said = null)
     {
+        (entries, error, counting) = (null, said ?? [], true);
+        StateHasChanged();
         try
         {
             version = (await Api.GetTypesAsync(retired: true, closing.Token)).Version;
@@ -111,12 +125,17 @@
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
-            error = Said(exception);
+            error = target == asked ? Said(exception) : error;
+        }
+        finally
+        {
+            counting = target != asked && counting;
         }
     }
 
     private string Text(Target asked, long count) => asked.Field is not null
         ? L[count == 0 ? "Types.Delete.FieldEmpty" : count == 1 ? "Types.Delete.FieldTextOne" : "Types.Delete.FieldText", FieldTexts.Number(count)]
+        : count > 0 && !TypeKinds.HoldsEntries(asked.Kind) ? L[count == 1 ? "Types.Delete.BlockTextOne" : "Types.Delete.BlockText", FieldTexts.Number(count)]
         : count > 0 ? L[count == 1 ? "Types.Delete.TypeTextOne" : "Types.Delete.TypeText", FieldTexts.Number(count)]
         : L[$"Types.Delete.Empty.{asked.Kind}", asked.Fields];
 
@@ -134,7 +153,7 @@
                 ? await Api.DeleteFieldAsync(asked.Name, asked.Kind, id, version, closing.Token)
                 : await Api.DeleteTypeAsync(asked.Name, asked.Kind, version, Named ? typed?.Trim() : null, closing.Token);
             (busy, target) = (false, null);
-            Toasts.Show(new FlToastMessage { Title = L["Types.Delete.Started", asked.Label], Text = queued.Entries > 0 ? L["Types.Delete.StartedText"].Value : null, Tone = FlTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Types.Delete.Started", asked.Label], Text = queued.JobId is not null ? L["Types.Delete.StartedText"].Value : null, Tone = FlTone.Success });
             await OnDone.InvokeAsync();
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -145,8 +164,8 @@
             error = Said(exception);
             if (TypesProblems.Has(exception, TypesProblems.VersionMoved))
             {
-                (error, entries, typed) = ([L["Types.Retire.Moved"]], null, null);
-                await CountAsync(asked);
+                typed = null;
+                await CountAsync(asked, [L["Types.Retire.Moved"]]);
             }
         }
         finally

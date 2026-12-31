@@ -99,7 +99,7 @@ internal static class FieldTexts
             case FieldCatalogue.Boolean when field.Json["defaultValue"] is JsonValue value && value.TryGetValue(out bool on):
                 return L["Types.Row.StartsAs", L[on ? "Types.Value.Yes" : "Types.Value.No"]];
             default:
-                return catalogue.Of(field.Type).Length == "Characters" && field.Number("maxLength") is { } most ? L["Types.Row.UpTo", Number((long)most)].Value : null;
+                return catalogue.Of(field.Type).Length == "Characters" && field.Number("maxLength") is { } most ? L[most == 1 ? "Types.Row.UpToOne" : "Types.Row.UpTo", Number((long)most)].Value : null;
         }
     }
 }

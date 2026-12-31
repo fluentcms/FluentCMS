@@ -22,8 +22,8 @@ public sealed class TypeNames(IReadOnlyList<TypeSummary> types, SchemaDescriptio
 
     public TypeSummary? Find(string kind, string name) => Types.FirstOrDefault(type => type.Name == name && type.Kind == kind);
 
-    // The addresses of types that share a name say the kind.
-    public bool IsShared(string name) => Types.Count(type => type.Name == name) > 1;
+    // The address of a type says its kind when a type of another kind has the name too.
+    public string Address(string kind, string name, string? part = null) => TypeRoutes.Type(name, kind, part, Types.Any(type => type.Name == name && type.Kind != kind));
 
     public SchemaTypeDescription? Served(string kind, string name) => kind switch
     {

@@ -100,13 +100,19 @@ public sealed class FieldCatalogue
 
     private readonly IReadOnlyList<FieldTypeInfo> offered;
 
-    public FieldCatalogue(IReadOnlyList<FieldTypeItem> items) =>
-        offered = [.. items.Select(item => Info(item.Name) with
+    public FieldCatalogue(IReadOnlyList<FieldTypeItem>? items)
+    {
+        IsRefused = items is null;
+        offered = [.. (items ?? []).Select(item => Info(item.Name) with
         {
             SupportsMultiple = item.SupportsMultiple,
             AcceptsAnySetting = item.AcceptsAnySetting,
             Settings = item.Settings,
         })];
+    }
+
+    // The caller may not read which types the host has.
+    public bool IsRefused { get; }
 
     // The groups of the palette, each with the types this host has, and last those a plugin added.
     public IReadOnlyList<(string Group, IReadOnlyList<FieldTypeInfo> Types)> Groups =>

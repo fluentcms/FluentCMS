@@ -40,8 +40,8 @@ else if (Name is "import" or "new")
 }
 else
 {
-    <TypeView @key="@($"{Name}?{Kind}")" Name="@Name" Kind="@Kind" Part="@Step" Data="@data" Rights="@rights" CanSeeJobs="@CanSeeJobs" OnChanged="ReadAsync" OnExport="@(() => export!.OpenAsync())"
-              OnRenamed="@(type => Navigation.NavigateTo(TypeRoutes.Type(type.Name, type.Kind, Step), replace: true))" />
+    <TypeView @key="view" Name="@Name" Kind="@Kind" Part="@Step" Data="@data" Rights="@rights" CanSeeJobs="@CanSeeJobs" OnChanged="ReadAsync" OnExport="@(() => export!.OpenAsync())"
+              OnRenamed="Renamed" />
 }
 @if (data is not null)
 {
@@ -56,6 +56,9 @@ else
     private NewTypeValues creating = new();
     private ExportDialog? export;
     private string? shownName;
+    private string? shownAddress;
+    private string? renamedTo;
+    private int view;
     private bool listening;
 
     // Null for the list.
@@ -79,6 +82,23 @@ else
         Context.Changed += AccessChanged;
         listening = true;
         return ReadAsync();
+    }
+
+    // Each type has a page of its own, which stays when its type gets another name, with what is not saved in it.
+    protected override void OnParametersSet()
+    {
+        var address = $"{Name}?{Kind}";
+        if (address == shownAddress)
+        {
+            return;
+        }
+
+        if (Name is null || Name != renamedTo)
+        {
+            view++;
+        }
+
+        (shownAddress, renamedTo) = (address, null);
     }
 
     // The list shows what changed elsewhere since it was read, and a new type starts empty.
@@ -142,9 +162,15 @@ else
         Navigation.NavigateTo("types/new?part=fields");
     }
 
+    private void Renamed(TypeDetail type)
+    {
+        renamedTo = type.Name;
+        Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name, Step), replace: true);
+    }
+
     private void CreatedAsync(TypeDetail type)
     {
         creating = new NewTypeValues();
-        Navigation.NavigateTo(TypeRoutes.Type(type.Name, type.Kind));
+        Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name));
     }
 }

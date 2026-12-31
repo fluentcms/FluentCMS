@@ -10,7 +10,7 @@
         <div class="fl-stack fl-stack--gap-4" id="retire-text">
             @if (error.Count > 0)
             {
-                <FlAlert Tone="FlTone.Danger" Title="@L[target?.Retire == false ? "Types.Restore.Failed" : "Types.Retire.Failed"]" Assertive>
+                <FlAlert Tone="FlTone.Danger" Title="@L[unread ? "Types.Save.PlanFailed" : target?.Retire == false ? "Types.Restore.Failed" : "Types.Retire.Failed"]" Assertive>
                     @foreach (var line in error)
                     {
                         <p>@line</p>
@@ -29,18 +29,37 @@
                     <ul class="fl-stack fl-stack--gap-1">
                         @foreach (var use in uses)
                         {
-                            <li>@use</li>
+                            <li>@use.Before@if (use.Key is { } key)
+                            {
+                                <button type="button" class="fl-link" @onclick="@(() => UseAsync(key))">@use.Label</button>
+                            }
+                            else
+                            {
+                                @use.Label
+                            }@use.After</li>
                         }
                     </ul>
                 }
-                else if (refused.Count > 0)
+                else if (Blocked)
                 {
+                    @if (refused.Count < problems)
+                    {
+                        @if (usedBy.Any(use => use.Origin != TypeKinds.Runtime))
+                        {
+                            <p class="admin-text">@L["Types.Retire.InCode"]</p>
+                        }
+                        @if (usedBy.Any(use => use.Origin == TypeKinds.Runtime))
+                        {
+                            <p class="admin-text">@L[TypeKinds.HoldsEntries(asked.Kind) ? "Types.Retire.Referred" : "Types.Retire.Held"]</p>
+                        }
+                        @Uses
+                    }
                     @foreach (var line in refused)
                     {
                         <p class="admin-text">@line</p>
                     }
                 }
-                else if (!asked.Retire)
+                else if (!unread && !asked.Retire)
                 {
                     <p class="admin-text">@L[asked.Field is null ? "Types.Restore.TypeText" : "Types.Restore.FieldText"]</p>
                     @if (past > 0)
@@ -48,12 +67,12 @@
                         <FlAlert Tone="FlTone.Warning">@L[past == 1 ? "Types.Restore.PastOne" : "Types.Restore.Past", FieldTexts.Number(past)]</FlAlert>
                     }
                 }
-                else if (asked.Field is { } field)
+                else if (!unread && asked.Field is { } field)
                 {
                     <p class="admin-text">@(entries is { } held ? L[held == 0 ? "Types.Retire.FieldEmpty" : held == 1 ? "Types.Retire.FieldTextOne" : "Types.Retire.FieldText", FieldTexts.Number(held)] : L["Types.Retire.FieldTextAlone"])</p>
                     <FlAlert Tone="FlTone.Warning">@L["Types.Retire.FieldClients", field.Name]</FlAlert>
                 }
-                else
+                else if (!unread)
                 {
                     <p class="admin-text">@(!TypeKinds.HoldsEntries(asked.Kind) ? L["Types.Retire.PartText"] : entries is { } held ? L[held == 0 ? "Types.Retire.TypeEmpty" : held == 1 ? "Types.Retire.TypeTextOne" : "Types.Retire.TypeText", FieldTexts.Number(held)] : L["Types.Retire.TypeTextAlone"])</p>
                     @if (published is { } readers || usedBy.Count > 0)
@@ -65,18 +84,27 @@
                             }
                             @if (usedBy.Count > 0)
                             {
-                                <div class="fl-description-list__item"><dt>@L["Types.About.ReferredBy"]</dt><dd>@string.Join("; ", usedBy)</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Types.About.ReferredBy"]</dt><dd>@Uses</dd></div>
                             }
                         </dl>
                     }
+                }
+                @if (loses && !planning && !unread && !Blocked && uses.Count == 0)
+                {
+                    <FlAlert Tone="FlTone.Warning">@L[asked.Retire ? "Types.Retire.Loses" : "Types.Restore.Loses"]</FlAlert>
                 }
             }
         </div>
     </ChildContent>
     <Footer>
-        @if (uses.Count > 0 || refused.Count > 0)
+        @if (uses.Count > 0 || Blocked)
         {
             <FlButton autofocus OnClick="Close">@L["Types.Dialog.Close"]</FlButton>
+        }
+        else if (unread)
+        {
+            <FlButton autofocus OnClick="Close">@L["Types.Dialog.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="AgainAsync">@L["Types.List.TryAgain"]</FlButton>
         }
         else
         {
@@ -93,9 +121,14 @@
     private Target? target;
     private bool planning;
     private bool busy;
-    private IReadOnlyList<string> uses = [];
+    private bool loses;
+    private bool unread;
+    private IReadOnlyList<FieldUse> uses = [];
+
+    // How many things are in the way, and what the server says of those that usedBy does not show.
+    private int problems;
     private IReadOnlyList<string> refused = [];
-    private IReadOnlyList<string> usedBy = [];
+    private IReadOnlyList<TypeUse> usedBy = [];
     private IReadOnlyList<string> error = [];
     private long? entries;
     private long? published;
@@ -109,11 +142,27 @@
     [Parameter]
     public EventCallback<(TypeChanged Changed, string? Field)> OnDone { get; set; }
 
+    // The field that uses the one to be retired, or empty for the settings of the type.
+    [Parameter]
+    public EventCallback<string> OnUse { get; set; }
+
+    private bool Blocked => problems > 0;
+
+    private RenderFragment Uses => __builder =>
+    {
+        <ul class="fl-stack fl-stack--gap-1">
+            @foreach (var use in usedBy)
+            {
+                <li><a class="fl-link" href="@Data.Names.Address(use.Kind, use.Type)">@Data.Names.Of(use.Kind, use.Type)</a>@L["Types.About.InField", TypeNames.Words(use.Field)]</li>
+            }
+        </ul>
+    };
+
     private string Title => target switch
     {
         null => L["Types.Page.Heading"],
-        { Retire: false } asked => L["Types.Restore.Title", asked.Label],
-        { } asked when uses.Count > 0 || refused.Count > 0 => L["Types.Retire.CannotTitle", asked.Label],
+        { Retire: false } asked => L[Blocked ? "Types.Restore.CannotTitle" : "Types.Restore.Title", asked.Label],
+        { } asked when uses.Count > 0 || Blocked => L["Types.Retire.CannotTitle", asked.Label],
         { Field: null } asked => L["Types.Retire.TypeTitle", asked.Label],
         { } asked => L["Types.Retire.FieldTitle", asked.Label],
     };
@@ -125,15 +174,17 @@
         _ => "Types.Retire.FieldConfirm",
     }];
 
-    public Task RetireTypeAsync(string name, string kind) => OpenAsync(new Target(name, kind, Data.Names.Of(kind, name), null, true), []);
+    public Task RetireTypeAsync(string name, string kind) => OpenAsync(new Target(name, kind, Data.Names.Of(kind, name), null, true), [], false);
 
-    // What needs the field in the type as it is edited is said before the server is asked.
-    public Task RetireFieldAsync(string name, string kind, FieldDraft field, IReadOnlyList<string> neededBy) =>
-        OpenAsync(new Target(name, kind, TypeNames.Field(field), field, true), neededBy);
+    // What needs the field in the type as it is edited is said before the server is asked. Loses says that the user changed the
+    // field and has not saved it.
+    public Task RetireFieldAsync(string name, string kind, FieldDraft field, IReadOnlyList<FieldUse> neededBy, bool loses) =>
+        OpenAsync(new Target(name, kind, TypeNames.Field(field), field, true), neededBy, loses);
 
-    // Restoring asks only when something is in the way or entries would go with the next cleaning of the trash.
-    public Task RestoreAsync(string name, string kind, FieldDraft? field) =>
-        OpenAsync(new Target(name, kind, field is null ? Data.Names.Of(kind, name) : TypeNames.Field(field), field, false), []);
+    // Restoring asks only when something is in the way, entries would go with the next cleaning of the trash, or what is typed in
+    // the open form of a field would go with it.
+    public Task RestoreAsync(string name, string kind, FieldDraft? field, bool loses = false) =>
+        OpenAsync(new Target(name, kind, field is null ? Data.Names.Of(kind, name) : TypeNames.Field(field), field, false), [], loses);
 
     public void Dispose()
     {
@@ -141,56 +192,82 @@
         closing.Dispose();
     }
 
-    private async Task OpenAsync(Target asked, IReadOnlyList<string> neededBy)
+    private async Task OpenAsync(Target asked, IReadOnlyList<FieldUse> neededBy, bool losesChanges)
     {
         if (busy || planning)
         {
             return;
         }
 
-        (uses, refused, usedBy, error, entries, published, past) = (neededBy, [], [], [], null, null, 0);
-        (target, planning) = (asked.Retire ? asked : null, neededBy.Count == 0);
-        StateHasChanged();
-        if (!planning)
+        (uses, loses, error, unread, problems, refused, usedBy) = (neededBy, losesChanges, [], false, 0, [], []);
+        if (neededBy.Count > 0)
+        {
+            target = asked;
+            StateHasChanged();
+            return;
+        }
+
+        target = asked.Retire ? asked : null;
+        await ReadAsync(asked);
+        if (closing.IsCancellationRequested)
         {
             return;
         }
 
+        if (!asked.Retire && !unread && !Blocked && past == 0 && !loses)
+        {
+            await SendAsync(asked);
+            return;
+        }
+
+        target = asked;
+        StateHasChanged();
+    }
+
+    private async Task AgainAsync()
+    {
+        if (!planning && target is { } asked)
+        {
+            await ReadAsync(asked);
+        }
+    }
+
+    // The entries it touches and what is in the way; said stays above them.
+    private async Task ReadAsync(Target asked, IReadOnlyList<string>? said = null)
+    {
+        (planning, unread, error, problems, refused, usedBy, entries, published, past) = (true, false, said ?? [], 0, [], [], null, null, 0);
+        StateHasChanged();
         try
         {
             var plan = await Api.PlanRetiredAsync(asked.Name, asked.Kind, asked.Field?.Id, asked.Retire, closing.Token);
             var change = plan.Changes.FirstOrDefault(change => change.Kind is "typeRetired" or "typeRestored" or "fieldRetired" or "fieldRestored");
-            (version, entries, past) = (plan.Version, change?.Entries, change?.TrashedPastRetention ?? 0);
-            refused = [.. plan.Problems.Select(problem => problem.Message).Distinct()];
             if (asked is { Retire: true, Field: null })
             {
                 var detail = await Api.GetTypeAsync(asked.Name, asked.Kind, closing.Token);
-                published = detail.Entries?.Site?.Published;
-                usedBy = [.. detail.UsedBy.Where(use => !use.Retired).Select(use => $"{Data.Names.Of(use.Kind, use.Type)}{L["Types.About.InField", TypeNames.Words(use.Field)]}")];
+                published = TypeKinds.HoldsEntries(asked.Kind) ? detail.Entries?.Site?.Published : null;
+                usedBy = [.. detail.UsedBy.Where(use => !use.Retired)];
             }
 
-            planning = false;
-            if (!asked.Retire && refused.Count == 0 && past == 0)
-            {
-                await SendAsync(asked);
-                return;
-            }
-
-            target = asked;
+            (version, entries, past, problems) = (plan.Version, change?.Entries, change?.TrashedPastRetention ?? 0, plan.Problems.Count);
+            refused = [.. plan.Problems.Where(problem => usedBy.Count == 0 || problem.Code != TypesProblems.RetiredInUse).Select(problem => problem.Message)];
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
-            (target, planning, refused) = (asked, false, Said(exception));
+            (unread, error) = (true, Said(exception));
         }
         finally
         {
             planning = false;
         }
+    }
 
-        StateHasChanged();
+    private async Task UseAsync(string key)
+    {
+        Close();
+        await OnUse.InvokeAsync(key);
     }
 
     private async Task ConfirmAsync()
@@ -217,11 +294,8 @@
         catch (Exception exception) when (TypesProblems.Has(exception, TypesProblems.VersionMoved))
         {
             // The counts and what is in the way may be others now, so the question is put again.
-            busy = false;
-            (target, error) = (asked, [L["Types.Retire.Moved"]]);
-            var said = error;
-            var again = await PlanAgainAsync(asked);
-            error = again ? said : error;
+            (busy, target) = (false, asked);
+            await ReadAsync(asked, [L["Types.Retire.Moved"]]);
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
@@ -233,23 +307,6 @@
         }
 
         StateHasChanged();
-    }
-
-    private async Task<bool> PlanAgainAsync(Target asked)
-    {
-        try
-        {
-            var plan = await Api.PlanRetiredAsync(asked.Name, asked.Kind, asked.Field?.Id, asked.Retire, closing.Token);
-            var change = plan.Changes.FirstOrDefault();
-            (version, entries, past) = (plan.Version, change?.Entries, change?.TrashedPastRetention ?? 0);
-            refused = [.. plan.Problems.Select(problem => problem.Message).Distinct()];
-            return true;
-        }
-        catch (Exception exception) when (TypesProblems.IsFailure(exception))
-        {
-            error = Said(exception);
-            return false;
-        }
     }
 
     private void Say(Target asked, TypeChanged changed)

@@ -67,7 +67,7 @@ else
         <dl class="fl-description-list">
             @if (EntriesText is { } entries)
             {
-                <div class="fl-description-list__item"><dt>@L["Types.About.Entries"]</dt><dd>@entries</dd></div>
+                <div class="fl-description-list__item"><dt>@L[HoldsEntries ? "Types.About.Entries" : "Types.About.InEntries"]</dt><dd>@entries</dd></div>
             }
             <div class="fl-description-list__item">
                 <dt>@L[HoldsEntries ? "Types.About.ReferredBy" : "Types.About.HeldBy"]</dt>
@@ -81,7 +81,7 @@ else
                         <ul class="fl-stack fl-stack--gap-1">
                             @foreach (var use in Detail.UsedBy)
                             {
-                                <li><a class="fl-link" href="@TypeRoutes.Type(use.Type, use.Kind, shared: Data.Names.IsShared(use.Type))">@Data.Names.Of(use.Kind, use.Type)</a>@L["Types.About.InField", TypeNames.Words(use.Field)]</li>
+                                <li><a class="fl-link" href="@Data.Names.Address(use.Kind, use.Type)">@Data.Names.Of(use.Kind, use.Type)</a>@L["Types.About.InField", TypeNames.Words(use.Field)]</li>
                             }
                         </ul>
                     }
@@ -95,7 +95,7 @@ else
                         <ul class="fl-stack fl-stack--gap-1">
                             @foreach (var (kind, name) in Held)
                             {
-                                <li><a class="fl-link" href="@TypeRoutes.Type(name, kind)">@Data.Names.Of(kind, name)</a></li>
+                                <li><a class="fl-link" href="@Data.Names.Address(kind, name)">@Data.Names.Of(kind, name)</a></li>
                             }
                         </ul>
                     </dd>
@@ -152,7 +152,7 @@ else
         [.. Type.Fields.Where(one => one is { Type: FieldCatalogue.Text, Multiple: false } && (!one.Hidden || one.Name == Type.TitleField)).DistinctBy(one => one.Name).Select(one => new FlSelectOption(one.Name, TypeNames.Field(one)))];
 
     private string? EntriesText => Detail?.Entries is not { } entries ? null
-        : entries.Site is { } site && !Detail.Retired
+        : entries.Site is { } site && HoldsEntries && !Detail.Retired
             ? L["Types.About.EntriesOfSite", FieldTexts.Number(entries.Total), FieldTexts.Number(site.Published), FieldTexts.Number(site.Drafts), FieldTexts.Number(site.Trash)]
             : FieldTexts.Number(entries.Total);
 

@@ -16,6 +16,12 @@ internal static class TypesApi
     public static Task<TypeDetail> GetTypeAsync(this IManagementApi api, string name, string? kind, CancellationToken cancellationToken) =>
         Send(api, HttpMethod.Get, Path(name, kind, "", "retired=true"), null, TypesJsonContext.Default.TypeDetail, cancellationToken);
 
+    // The type as it is now, under the name it has now, or null when it is gone.
+    public static async Task<TypeDetail?> FindTypeAsync(this IManagementApi api, TypeDetail known, CancellationToken cancellationToken) =>
+        (await api.GetTypesAsync(retired: true, cancellationToken)).Items.FirstOrDefault(type => known.Id is null ? type.Name == known.Name && type.Kind == known.Kind : type.Id == known.Id) is { } found
+            ? await api.GetTypeAsync(found.Name, found.Kind, cancellationToken)
+            : null;
+
     public static async Task<long> CountEntriesAsync(this IManagementApi api, string name, string kind, string? fieldId, CancellationToken cancellationToken) =>
         (await Send(api, HttpMethod.Get, Path(name, kind, fieldId is null ? "/entries" : $"/fields/{Escape(fieldId)}/entries"), null, TypesJsonContext.Default.EntryCount, cancellationToken)).Entries;
 
@@ -105,6 +111,7 @@ internal static class TypesApi
 internal static class TypesProblems
 {
     public const string VersionMoved = "FCMS1225";
+    public const string RetiredInUse = "FCMS1222";
     public const string UniqueBroken = "FCMS1227";
     public const string AmbiguousName = "FCMS1903";
     public const string TypeNotFound = "FCMS1904";

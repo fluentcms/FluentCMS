@@ -1,12 +1,12 @@
 @* The form of one field in a drawer (admin/design/types-field.html): General, Rules and Form. It edits a copy that Done puts into
-   the type, so nothing is saved here and Cancel loses only this. While it is open the plan of the type with the copy is asked
-   for once the user pauses, and what it says of a rule stands under that rule (T3). *@
+   the type, so nothing is saved here and Cancel loses only this. It stays open while a retire or a restore asks. The plan of
+   the type with the copy is asked for once the user pauses, and what it says of a rule stands under that rule (T3). *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
-<FlDrawer id="@DrawerId" class="admin-type-drawer" Size="FlSize.Large" Title="@Title" closedby="closerequest" RequireAction="@Dirty" Open="@(edit is not null)" OpenChanged="@(open => { if (!open) Close(); })">
+<FlDrawer id="@DrawerId" class="admin-type-drawer" Size="FlSize.Large" Title="@Title" closedby="closerequest" RequireAction="@IsDirty" Open="@(edit is not null)" OpenChanged="@(open => { if (!open) Close(); })">
     <ChildContent>
         @if (edit is { } current)
         {
@@ -58,7 +58,7 @@
                             </div>
                             @if (Error("name") is not null && current.RetiredWithName is { } retired && Rights.Manage && OnRestore.HasDelegate)
                             {
-                                <div><FlButton Size="FlSize.Small" Icon="FlIcons.Undo2" OnClick="@(() => RestoreAsync(retired))">@L["Types.Field.RestoreRetired", TypeNames.Field(retired)]</FlButton></div>
+                                <div><FlButton Size="FlSize.Small" Icon="FlIcons.Undo2" OnClick="@(() => OnRestore.InvokeAsync(retired))">@L["Types.Field.RestoreRetired", TypeNames.Field(retired)]</FlButton></div>
                             }
                             @if (current.IsRenamed)
                             {
@@ -104,7 +104,7 @@
     <Footer>
         @if (edit is { Field.IsNew: false } shown && Rights.Manage)
         {
-            <FlButton Variant="FlButtonVariant.Subtle" Danger Icon="FlIcons.EyeOff" OnClick="@(() => RetireAsync(shown.Original))">@L["Types.Retire.FieldAction"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" Danger Icon="FlIcons.EyeOff" OnClick="@(() => OnRetire.InvokeAsync(shown.Original))">@L["Types.Retire.FieldAction"]</FlButton>
         }
         <span class="admin-foot-space"></span>
         <FlButton OnClick="Close">@L["Types.Dialog.Cancel"]</FlButton>
@@ -127,6 +127,7 @@
     private string? started;
     private string? planned;
     private CancellationTokenSource? planning;
+    private bool told;
 
     // The type as it is edited, with the changes made before this one.
     [Parameter, EditorRequired]
@@ -161,11 +162,16 @@
     [Parameter]
     public EventCallback OnOtherType { get; set; }
 
+    // The first change in the open form, and the last one gone with it.
+    [Parameter]
+    public EventCallback OnDirtyChanged { get; set; }
+
+    // Something is typed that Done has not put into the type.
+    public bool IsDirty => edit is not null && Now(edit) != started;
+
     private bool IsFixed => Fixed && edit is { Field.IsNew: false };
 
-    private bool Dirty => edit is not null && Now(edit) != started;
-
-    private string Title => string.IsNullOrWhiteSpace(edit?.Label) ? L["Types.Field.New"] : edit.Label;
+    private string Title => !string.IsNullOrWhiteSpace(edit?.Label) ? edit.Label : edit is { Field.IsNew: false } named ? TypeNames.Field(named.Original) : L["Types.Field.New"];
 
     private TypeLimit? IndexLimit => Detail is { } detail && edit is not null
         ? detail.Limits.IndexedFields with { Used = Type.Fields.Count(other => other.Key != edit.Field.Key && (other.Indexed || other.Unique)) }
@@ -185,8 +191,14 @@
     public void Dispose() => Stop();
 
     // A change of the copy is seen here whichever input made it.
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (told != IsDirty)
+        {
+            told = IsDirty;
+            await OnDirtyChanged.InvokeAsync();
+        }
+
         if (edit is not { } current)
         {
             return;
@@ -263,9 +275,10 @@
             string? text = property switch
             {
                 "required" => count == 0 ? L["Types.Plan.RequiredNone"]
-                    : total is { } all ? L["Types.Field.RequiredNote", FieldTexts.Number(count), FieldTexts.Number(all)] : L["Types.Plan.RequiredTextAlone", FieldTexts.Number(count)],
-                "options" when count > 0 => L["Types.Plan.OptionGoneText", FieldTexts.Number(count)],
-                "blocks" when count > 0 => L["Types.Plan.BlockGoneText", FieldTexts.Number(count)],
+                    : total is > 1 and var all ? L[count == 1 ? "Types.Field.RequiredNoteOne" : "Types.Field.RequiredNote", FieldTexts.Number(count), FieldTexts.Number(all)]
+                    : L[count == 1 ? "Types.Plan.RequiredTextAloneOne" : "Types.Plan.RequiredTextAlone", FieldTexts.Number(count)],
+                "options" when count > 0 => L[count == 1 ? "Types.Plan.OptionGoneTextOne" : "Types.Plan.OptionGoneText", FieldTexts.Number(count)],
+                "blocks" when count > 0 => L[count == 1 ? "Types.Plan.BlockGoneTextOne" : "Types.Plan.BlockGoneText", FieldTexts.Number(count)],
                 "minLength" or "maxLength" or "minimum" or "maximum" => "",
                 _ => null,
             };
@@ -297,10 +310,11 @@
         planning = null;
     }
 
-    private void Close()
+    public void Close()
     {
         Stop();
         edit = null;
+        StateHasChanged();
     }
 
     private async Task DoneAsync()
@@ -325,18 +339,6 @@
         var before = current.Original;
         Close();
         await OnDone.InvokeAsync((before, done));
-    }
-
-    private async Task RetireAsync(FieldDraft field)
-    {
-        Close();
-        await OnRetire.InvokeAsync(field);
-    }
-
-    private async Task RestoreAsync(FieldDraft field)
-    {
-        Close();
-        await OnRestore.InvokeAsync(field);
     }
 
     private async Task OtherTypeAsync()

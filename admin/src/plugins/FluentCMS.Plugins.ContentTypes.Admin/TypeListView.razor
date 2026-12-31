@@ -39,7 +39,7 @@
 
     @if (Data?.IsFull == true)
     {
-        <FlAlert Tone="FlTone.Warning" Title="@L["Types.List.Full", Data.List.Limits.Types.Max]">@L["Types.List.FullText"]</FlAlert>
+        <FlAlert Tone="FlTone.Warning" Title="@L[Data.List.Limits.Types.Max == 1 ? "Types.List.FullOne" : "Types.List.Full", Data.List.Limits.Types.Max]">@L["Types.List.FullText"]</FlAlert>
     }
 
     @if (Data is null)
@@ -227,7 +227,7 @@
 
     private static string Key(TypeSummary type) => $"{type.Kind}-{type.Name}";
 
-    private string Address(TypeSummary type) => TypeRoutes.Type(type.Name, type.Kind, shared: Data!.Names.IsShared(type.Name));
+    private string Address(TypeSummary type) => Data!.Names.Address(type.Kind, type.Name);
 
     private RenderFragment NameCell(TypeSummary type) => __builder =>
     {
@@ -307,13 +307,13 @@
         {
             <DeletionBadge Of="@Data!.DeletionOf(type.Id)" />
         }
-        else if (type.Entries is { } count and > 0)
+        else if (type.Entries is { } count)
         {
-            @L[count == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(count)]
+            <span class="@(count == 0 ? "admin-media__quiet" : null)">@L[count == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(count)]</span>
         }
         else
         {
-            <span class="admin-media__quiet">@L[TypeKinds.HoldsEntries(type.Kind) ? "Types.List.Entries" : "Types.List.NothingHeld", 0]</span>
+            <span class="admin-media__quiet">–<span class="fl-visually-hidden">@L["Types.List.NotCounted"]</span></span>
         }
     };
 

@@ -246,7 +246,12 @@ internal sealed class FakeTypes : IManagementApi
         var query = (parts.Length > 1 ? parts[1] : "").Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1]);
         var body = request.Body as JsonObject;
         var segments = parts[0].Split('/');
-        StoredType Named(string name) => Types.FirstOrDefault(type => type.Name == name && (!query.TryGetValue("kind", out var kind) || kind == type.Kind)) ?? throw Problem(404, "FCMS1904", "There is no such type.");
+        StoredType Named(string name)
+        {
+            var found = Types.Where(type => type.Name == name && (!query.TryGetValue("kind", out var kind) || kind == type.Kind)).ToList();
+            return found.Count == 1 ? found[0] : throw (found.Count == 0 ? Problem(404, "FCMS1904", "There is no such type.") : Problem(400, "FCMS1903", "Send the kind."));
+        }
+
 
         switch (request.Method.Method, segments)
         {
@@ -407,7 +412,7 @@ internal sealed class FakeTypes : IManagementApi
         ["retired"] = type.Retired || type.Purging,
         ["purging"] = type.Purging,
         ["definitions"] = new JsonObject { [Key(type.Kind)] = new JsonArray(type.Definition.DeepClone()) },
-        ["entries"] = type.Kind is "collection" or "singleton" ? new JsonObject { ["total"] = type.Entries, ["site"] = new JsonObject { ["published"] = type.Entries, ["drafts"] = 0, ["trash"] = 0 } } : null,
+        ["entries"] = type.Kind is "collection" or "singleton" ? new JsonObject { ["total"] = type.Entries, ["site"] = new JsonObject { ["published"] = type.Entries, ["drafts"] = 0, ["trash"] = 0 } } : type.Kind == "block" ? new JsonObject { ["total"] = type.Entries } : null,
         ["usedBy"] = type.UsedBy.DeepClone(),
         ["limits"] = new JsonObject { ["types"] = Limit(1, 100), ["fields"] = Limit(type.Fields.Count(), 100), ["indexedFields"] = Limit(0, 20), ["maxPatternLength"] = 500, ["maxEntryBytes"] = 1048576 },
     };

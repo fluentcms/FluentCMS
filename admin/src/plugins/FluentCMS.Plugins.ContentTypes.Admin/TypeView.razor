@@ -5,7 +5,7 @@
 
 @if (detail is { } read)
 {
-    <TypeBuilder @key="number" Detail="@read" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs" Fixed="@held.Any" Holder="@held.Holder" Part="@Part" PartHref="@Address"
+    <TypeBuilder @key="number" @ref="builder" Detail="@read" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs" Fixed="@held.Any" Holder="@held.Holder" Part="@Part" PartHref="@Address"
                  OnRead="AdoptedAsync" OnReload="ReloadAsync" OnExport="OnExport" />
 }
 else
@@ -28,6 +28,17 @@ else
                         <Actions><FlButton Href="@TypeRoutes.List">@L["Types.Page.Back"]</FlButton></Actions>
                     </FlEmptyState>
                 }
+                else if (ambiguous)
+                {
+                    <FlEmptyState Icon="FlIcons.Layers" Title="@L["Types.Type.Ambiguous", Name]" Text="@L["Types.Type.AmbiguousText"]">
+                        <Actions>
+                            @foreach (var type in Data.List.Items.Where(type => type.Name == Name))
+                            {
+                                <FlButton @key="type.Kind" Href="@Data.Names.Address(type.Kind, type.Name, Part)">@L[$"Types.Kind.{type.Kind}"]</FlButton>
+                            }
+                        </Actions>
+                    </FlEmptyState>
+                }
                 else
                 {
                     <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Types.Type.Failed"]" Text="@failure">
@@ -45,6 +56,8 @@ else
     private (bool Any, string? Holder) held;
     private string? failure;
     private bool missing;
+    private bool ambiguous;
+    private TypeBuilder? builder;
     private int number;
 
     [Parameter, EditorRequired]
@@ -86,11 +99,11 @@ else
         closing.Dispose();
     }
 
-    private string Address(string? part) => TypeRoutes.Type(detail!.Name, detail.Kind, part, Data.Names.IsShared(detail.Name));
+    private string Address(string? part) => Data.Names.Address(detail!.Kind, detail.Name, part);
 
     private async Task ReadAsync()
     {
-        (failure, missing) = (null, false);
+        (failure, missing, ambiguous) = (null, false, false);
         try
         {
             var read = await Api.GetTypeAsync(Name, Kind, closing.Token);
@@ -103,6 +116,7 @@ else
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
             missing = TypesProblems.Has(exception, TypesProblems.TypeNotFound);
+            ambiguous = TypesProblems.Has(exception, TypesProblems.AmbiguousName);
             failure = TypesProblems.Messages(exception).FirstOrDefault() ?? L["Types.List.NoAnswer"];
         }
     }
@@ -123,11 +137,10 @@ else
 
     private async Task AdoptedAsync(TypeDetail now)
     {
-        var renamed = now.Name != Name;
         detail = now;
         await OnChanged.InvokeAsync();
         await HoldAsync(now);
-        if (renamed)
+        if (now.Name != Name)
         {
             await OnRenamed.InvokeAsync(now);
         }
@@ -137,23 +150,38 @@ else
     {
         try
         {
-            var now = await Api.GetTypeAsync(detail!.Name, detail.Kind, closing.Token);
-            detail = now;
-            await OnChanged.InvokeAsync();
-            await HoldAsync(now);
+            if (await Api.FindTypeAsync(detail!, closing.Token) is { } now)
+            {
+                await AdoptedAsync(now);
+            }
+            else
+            {
+                await GoneAsync();
+            }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
         }
         catch (Exception exception) when (TypesProblems.Has(exception, TypesProblems.TypeNotFound))
         {
-            // The job is done, and the type with it.
-            (detail, missing, failure) = (null, true, L["Types.Type.MissingText"]);
-            await OnChanged.InvokeAsync();
+            await GoneAsync();
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
             await OnChanged.InvokeAsync();
         }
+    }
+
+    // The job is done, and the type with it. What the user has not saved stays on the page, which says that it cannot be.
+    private async Task GoneAsync()
+    {
+        if (builder is { HasChanges: true })
+        {
+            await builder.ResolveAsync();
+            return;
+        }
+
+        (detail, missing, failure) = (null, true, L["Types.Type.MissingText"]);
+        await OnChanged.InvokeAsync();
     }
 }

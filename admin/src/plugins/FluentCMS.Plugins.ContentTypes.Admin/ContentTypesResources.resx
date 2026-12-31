@@ -138,9 +138,6 @@
   <data name="Types.List.NotCounted" xml:space="preserve">
     <value>Not counted</value>
   </data>
-  <data name="Types.List.NothingHeld" xml:space="preserve">
-    <value>No entry holds it</value>
-  </data>
   <data name="Types.List.Loading" xml:space="preserve">
     <value>Loading the content types</value>
   </data>
@@ -173,6 +170,9 @@
   </data>
   <data name="Types.List.Full" xml:space="preserve">
     <value>This instance holds {0} types made here, retired ones too, and may hold no more</value>
+  </data>
+  <data name="Types.List.FullOne" xml:space="preserve">
+    <value>This instance holds {0} type made here, retired ones too, and may hold no more</value>
   </data>
   <data name="Types.List.FullText" xml:space="preserve">
     <value>Delete a retired type for good to make room. A developer can raise the limit in the host’s configuration.</value>
@@ -286,13 +286,19 @@
     <value>Until it has its first entry</value>
   </data>
   <data name="Types.New.UntilEntryText" xml:space="preserve">
-    <value>The name, the kind, a value per locale, and who shares the entries</value>
+    <value>The name, a value per locale, and who shares the entries</value>
   </data>
   <data name="Types.New.UntilHeld" xml:space="preserve">
     <value>Until a type that holds it has an entry</value>
   </data>
   <data name="Types.New.UntilHeldText" xml:space="preserve">
-    <value>The name, the kind, and the type of each field</value>
+    <value>The name</value>
+  </data>
+  <data name="Types.New.Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Types.New.NeverText" xml:space="preserve">
+    <value>The kind, and the type of a field once it is saved</value>
   </data>
   <data name="Types.New.TrashCounts" xml:space="preserve">
     <value>An entry in the trash counts as an entry.</value>
@@ -312,8 +318,20 @@
   <data name="Types.Type.MissingText" xml:space="preserve">
     <value>It may have been deleted, or the address is wrong.</value>
   </data>
+  <data name="Types.Type.Ambiguous" xml:space="preserve">
+    <value>Several types have the name “{0}”</value>
+  </data>
+  <data name="Types.Type.AmbiguousText" xml:space="preserve">
+    <value>They are of different kinds. Choose the one to open.</value>
+  </data>
   <data name="Types.Type.NotCreated" xml:space="preserve">
     <value>Not created yet</value>
+  </data>
+  <data name="Types.Type.InEntries" xml:space="preserve">
+    <value>In {0} entries</value>
+  </data>
+  <data name="Types.Type.InEntry" xml:space="preserve">
+    <value>In {0} entry</value>
   </data>
   <data name="Types.Type.Unsaved" xml:space="preserve">
     <value>{0} change not saved</value>
@@ -354,8 +372,17 @@
   <data name="Types.Type.RetiredTextOne" xml:space="preserve">
     <value>Its {0} entry is kept, and no site, form or client sees it. Restore it to use or change it again.</value>
   </data>
+  <data name="Types.Type.RetiredHeld" xml:space="preserve">
+    <value>The entries that hold it ({0}) keep it, and no site, form or client sees it. Restore it to use or change it again.</value>
+  </data>
   <data name="Types.Type.RetiredTextNone" xml:space="preserve">
     <value>No site, form or client sees it. Restore it to use or change it again.</value>
+  </data>
+  <data name="Types.Newer.Title" xml:space="preserve">
+    <value>Someone else changed this type too</value>
+  </data>
+  <data name="Types.Newer.Text" xml:space="preserve">
+    <value>Some of your changes do not fit theirs. “Review and save” asks you what stays.</value>
   </data>
   <data name="Types.Fields.Title" xml:space="preserve">
     <value>Fields</value>
@@ -708,6 +735,9 @@
   <data name="Types.Row.UpTo" xml:space="preserve">
     <value>Up to {0} characters</value>
   </data>
+  <data name="Types.Row.UpToOne" xml:space="preserve">
+    <value>Up to {0} character</value>
+  </data>
   <data name="Types.Row.MadeFrom" xml:space="preserve">
     <value>Made from {0}</value>
   </data>
@@ -910,10 +940,10 @@
     <value>Choose another type</value>
   </data>
   <data name="Types.Field.TypeFixedLater" xml:space="preserve">
-    <value>The type is fixed once the type has an entry.</value>
+    <value>The type is fixed when you save.</value>
   </data>
   <data name="Types.Field.TypeFixed" xml:space="preserve">
-    <value>The type of a field cannot change once the type has an entry. To store something else, add a new field with a name of its own and retire this one.</value>
+    <value>The type of a saved field does not change. To store something else, add a new field with a name of its own and retire this one.</value>
   </data>
   <data name="Types.Field.OfPlugin" xml:space="preserve">
     <value>Added by a plugin.</value>
@@ -1011,8 +1041,14 @@
   <data name="Types.Field.ComponentFixed" xml:space="preserve">
     <value>Fixed since the first entry. It holds {0} fields.</value>
   </data>
+  <data name="Types.Field.ComponentFixedOne" xml:space="preserve">
+    <value>Fixed since the first entry. It holds {0} field.</value>
+  </data>
   <data name="Types.Field.ComponentHolds" xml:space="preserve">
     <value>It holds {0} fields.</value>
+  </data>
+  <data name="Types.Field.ComponentHoldsOne" xml:space="preserve">
+    <value>It holds {0} field.</value>
   </data>
   <data name="Types.Field.AcceptHelp" xml:space="preserve">
     <value>With none chosen, any file of the media library.</value>
@@ -1127,6 +1163,9 @@
   </data>
   <data name="Types.Field.RequiredNote" xml:space="preserve">
     <value>{0} of the {1} entries have no value. Nothing happens to them now; each needs one the next time it is published.</value>
+  </data>
+  <data name="Types.Field.RequiredNoteOne" xml:space="preserve">
+    <value>{0} of the {1} entries has no value. Nothing happens to it now; it needs one the next time it is published.</value>
   </data>
   <data name="Types.Field.Placeholder" xml:space="preserve">
     <value>Placeholder</value>
@@ -1299,6 +1338,12 @@
   <data name="Types.View.Reader" xml:space="preserve">
     <value>You can look at the types. Changing them needs the permission to manage content types.</value>
   </data>
+  <data name="Types.View.NoFieldTypes" xml:space="preserve">
+    <value>You cannot add a field</value>
+  </data>
+  <data name="Types.View.NoFieldTypesText" xml:space="preserve">
+    <value>The field types of this host need the permission to read the schema (schema.read), which your role does not have. You can still change the fields that are here.</value>
+  </data>
   <data name="Types.View.Lead" xml:space="preserve">
     <value>You can look at this field and not change it.</value>
   </data>
@@ -1392,6 +1437,9 @@
   <data name="Types.About.Entries" xml:space="preserve">
     <value>Entries</value>
   </data>
+  <data name="Types.About.InEntries" xml:space="preserve">
+    <value>In entries</value>
+  </data>
   <data name="Types.About.EntriesOfSite" xml:space="preserve">
     <value>{0} in all sites. In this one: {1} published, {2} drafts, {3} in the trash.</value>
   </data>
@@ -1420,7 +1468,7 @@
     <value>You can still add a field, rename one or retire one.</value>
   </data>
   <data name="Types.Uses.Title" xml:space="preserve">
-    <value>It is the title of an entry, under Settings</value>
+    <value>It is the title of an entry, under {0}</value>
   </data>
   <data name="Types.Uses.Slug" xml:space="preserve">
     <value>{0} is made from it</value>
@@ -1494,6 +1542,9 @@
   <data name="Types.Plan.FieldAddedText" xml:space="preserve">
     <value>{0}. It is empty in the {1} entries, and its name is “{2}”.</value>
   </data>
+  <data name="Types.Plan.FieldAddedTextOne" xml:space="preserve">
+    <value>{0}. It is empty in the {1} entry, and its name is “{2}”.</value>
+  </data>
   <data name="Types.Plan.FieldAddedNone" xml:space="preserve">
     <value>{0}. Its name is “{1}”.</value>
   </data>
@@ -1502,6 +1553,9 @@
   </data>
   <data name="Types.Plan.FieldAddedNeeds" xml:space="preserve">
     <value>{0} entries need a value the next time they are published.</value>
+  </data>
+  <data name="Types.Plan.FieldAddedNeedsOne" xml:space="preserve">
+    <value>{0} entry needs a value the next time it is published.</value>
   </data>
   <data name="Types.Plan.FieldRenamed" xml:space="preserve">
     <value>{0} is renamed: {1} becomes {2}</value>
@@ -1524,8 +1578,14 @@
   <data name="Types.Plan.RequiredText" xml:space="preserve">
     <value>{0} of the {1} entries have no value. They stay as they are, published or not, and each needs a value the next time it is published.</value>
   </data>
+  <data name="Types.Plan.RequiredTextOne" xml:space="preserve">
+    <value>{0} of the {1} entries has no value. It stays as it is, published or not, and needs a value the next time it is published.</value>
+  </data>
   <data name="Types.Plan.RequiredTextAlone" xml:space="preserve">
     <value>{0} entries have no value. They stay as they are, published or not, and each needs a value the next time it is published.</value>
+  </data>
+  <data name="Types.Plan.RequiredTextAloneOne" xml:space="preserve">
+    <value>{0} entry has no value. It stays as it is, published or not, and needs a value the next time it is published.</value>
   </data>
   <data name="Types.Plan.RequiredNone" xml:space="preserve">
     <value>Every entry has a value.</value>
@@ -1547,6 +1607,9 @@
   </data>
   <data name="Types.Plan.IndexedText" xml:space="preserve">
     <value>A job reads the {0} entries to build the index. Until it ends, filters and sorting work as they do now.</value>
+  </data>
+  <data name="Types.Plan.IndexedTextOne" xml:space="preserve">
+    <value>A job reads the {0} entry to build the index. Until it ends, filters and sorting work as they do now.</value>
   </data>
   <data name="Types.Plan.NotIndexed" xml:space="preserve">
     <value>{0} loses fast filters and sorting</value>
@@ -1587,6 +1650,9 @@
   <data name="Types.Plan.OptionGoneText" xml:space="preserve">
     <value>{0} entries hold it. They keep it until their next save, which asks for another.</value>
   </data>
+  <data name="Types.Plan.OptionGoneTextOne" xml:space="preserve">
+    <value>{0} entry holds it. It keeps it until its next save, which asks for another.</value>
+  </data>
   <data name="Types.Plan.OptionNew" xml:space="preserve">
     <value>{0} gets {1}</value>
   </data>
@@ -1598,6 +1664,9 @@
   </data>
   <data name="Types.Plan.BlockGoneText" xml:space="preserve">
     <value>{0} entries hold it. They keep it until their next save, which is refused until it is taken out.</value>
+  </data>
+  <data name="Types.Plan.BlockGoneTextOne" xml:space="preserve">
+    <value>{0} entry holds it. It keeps it until its next save, which is refused until it is taken out.</value>
   </data>
   <data name="Types.Plan.BlockNew" xml:space="preserve">
     <value>{0} takes {1}</value>
@@ -1710,14 +1779,23 @@
   <data name="Types.Plan.Versions" xml:space="preserve">
     <value>An entry keeps {0} versions, before {1}</value>
   </data>
+  <data name="Types.Plan.VersionsOne" xml:space="preserve">
+    <value>An entry keeps {0} version, before {1}</value>
+  </data>
   <data name="Types.Plan.VersionsText" xml:space="preserve">
     <value>The oldest versions over the new number are deleted when an entry is saved.</value>
   </data>
   <data name="Types.Plan.Trash" xml:space="preserve">
     <value>An entry stays {0} days in the trash, before {1}</value>
   </data>
+  <data name="Types.Plan.TrashOne" xml:space="preserve">
+    <value>An entry stays {0} day in the trash, before {1}</value>
+  </data>
   <data name="Types.Plan.TrashText" xml:space="preserve">
     <value>{0} entries in the trash are older than that and are deleted for good at the next cleaning.</value>
+  </data>
+  <data name="Types.Plan.TrashTextOne" xml:space="preserve">
+    <value>{0} entry in the trash is older than that and is deleted for good at the next cleaning.</value>
   </data>
   <data name="Types.Plan.TrashNone" xml:space="preserve">
     <value>No entry in the trash is older than that.</value>
@@ -1762,13 +1840,13 @@
     <value>Nothing is saved until it is put right.</value>
   </data>
   <data name="Types.Save.FixedLater" xml:space="preserve">
-    <value>After its first entry some things are fixed</value>
+    <value>Some things cannot change later</value>
   </data>
   <data name="Types.Save.FixedLaterText" xml:space="preserve">
-    <value>The name “{0}”, the kind, a version for each locale, and the type of each field cannot change once an entry exists.</value>
+    <value>The kind and the type of each field are fixed when you create the type. The name “{0}”, a version for each locale, and who shares the entries are fixed once an entry exists.</value>
   </data>
   <data name="Types.Save.FixedLaterPart" xml:space="preserve">
-    <value>The name “{0}”, the kind, and the type of each field cannot change once a type that holds it has an entry.</value>
+    <value>The kind and the type of each field are fixed when you create it. The name “{0}” is fixed once a type that holds it has an entry.</value>
   </data>
   <data name="Types.Save.Created" xml:space="preserve">
     <value>What is created</value>
@@ -1887,6 +1965,9 @@
   <data name="Types.Conflict.Mine" xml:space="preserve">
     <value>What you have not saved</value>
   </data>
+  <data name="Types.Conflict.Order" xml:space="preserve">
+    <value>The order of the fields</value>
+  </data>
   <data name="Types.Conflict.Lost" xml:space="preserve">
     <value>Some of your changes no longer have a place</value>
   </data>
@@ -1915,7 +1996,7 @@
     <value>{0} is no longer here</value>
   </data>
   <data name="Types.Conflict.GoneText" xml:space="preserve">
-    <value>The type was renamed or deleted meanwhile. Your changes ({0}) stay on this page as long as it is open, and cannot be saved to it.</value>
+    <value>The type was deleted meanwhile. Your changes ({0}) stay on this page as long as it is open, and cannot be saved to it.</value>
   </data>
   <data name="Types.Discard.Title" xml:space="preserve">
     <value>Discard {0} changes?</value>
@@ -1940,6 +2021,9 @@
   </data>
   <data name="Types.Leave.TextOne" xml:space="preserve">
     <value>{0} has {1} change that is not saved. It is lost when you leave.</value>
+  </data>
+  <data name="Types.Leave.TextOpen" xml:space="preserve">
+    <value>{0} has changes that are not saved, those in the open field too. They are lost when you leave.</value>
   </data>
   <data name="Types.Leave.NewTitle" xml:space="preserve">
     <value>Leave the new type?</value>
@@ -1980,6 +2064,9 @@
   <data name="Types.RetiredFields.Of" xml:space="preserve">
     <value>{0} of {1} entries</value>
   </data>
+  <data name="Types.RetiredFields.OfOne" xml:space="preserve">
+    <value>{0} of {1} entry</value>
+  </data>
   <data name="Types.RetiredFields.NoEntry" xml:space="preserve">
     <value>No entry</value>
   </data>
@@ -2009,6 +2096,18 @@
   </data>
   <data name="Types.Retire.NeededText" xml:space="preserve">
     <value>Other parts of the type need this field. Change them first.</value>
+  </data>
+  <data name="Types.Retire.InCode" xml:space="preserve">
+    <value>A type of the host’s code refers to it. A developer has to remove the reference from the code first.</value>
+  </data>
+  <data name="Types.Retire.Referred" xml:space="preserve">
+    <value>A field of another type refers to it. Retire that field first, or choose another type in it.</value>
+  </data>
+  <data name="Types.Retire.Held" xml:space="preserve">
+    <value>A field of another type holds it. Retire that field first, or choose another one in it.</value>
+  </data>
+  <data name="Types.Retire.Loses" xml:space="preserve">
+    <value>What you changed in this field and have not saved is lost with it.</value>
   </data>
   <data name="Types.Retire.FieldText" xml:space="preserve">
     <value>It leaves the entry form and the API at once, in every site. The values of {0} entries are kept, and you can restore the field with them. Until then no other field can take its name.</value>
@@ -2082,11 +2181,17 @@
   <data name="Types.Restore.Title" xml:space="preserve">
     <value>Restore {0}?</value>
   </data>
+  <data name="Types.Restore.CannotTitle" xml:space="preserve">
+    <value>{0} cannot be restored yet</value>
+  </data>
   <data name="Types.Restore.TypeText" xml:space="preserve">
     <value>The type is back in the menu, the forms and the API at once, with its entries as they were.</value>
   </data>
   <data name="Types.Restore.FieldText" xml:space="preserve">
     <value>The field is back in the entry form and the API at once, with its values.</value>
+  </data>
+  <data name="Types.Restore.Loses" xml:space="preserve">
+    <value>What you typed in the open field is lost.</value>
   </data>
   <data name="Types.Restore.Past" xml:space="preserve">
     <value>{0} entries in its trash are older than the days they are kept. They are deleted for good at the next cleaning.</value>
@@ -2124,11 +2229,20 @@
   <data name="Types.Delete.Failed" xml:space="preserve">
     <value>Nothing was deleted</value>
   </data>
+  <data name="Types.Delete.NotCounted" xml:space="preserve">
+    <value>The entries could not be counted</value>
+  </data>
   <data name="Types.Delete.TypeText" xml:space="preserve">
     <value>The type is deleted with its {0} entries, those in the trash too, in every site and locale. This cannot be undone.</value>
   </data>
   <data name="Types.Delete.TypeTextOne" xml:space="preserve">
     <value>The type is deleted with its {0} entry, in every site and locale. This cannot be undone.</value>
+  </data>
+  <data name="Types.Delete.BlockText" xml:space="preserve">
+    <value>{0} entries hold this block. It is taken out of them, published or not; the entries stay. This cannot be undone.</value>
+  </data>
+  <data name="Types.Delete.BlockTextOne" xml:space="preserve">
+    <value>{0} entry holds this block. It is taken out of it, published or not; the entry stays. This cannot be undone.</value>
   </data>
   <data name="Types.Delete.Empty.collection" xml:space="preserve">
     <value>The type has no entries. The type and its fields ({0}) are deleted. This cannot be undone.</value>
@@ -2173,13 +2287,19 @@
     <value>{0} is being deleted.</value>
   </data>
   <data name="Types.Delete.StartedText" xml:space="preserve">
-    <value>A job removes the content. You can go on meanwhile.</value>
+    <value>A job starts in about a minute and removes the content. You can go on meanwhile.</value>
   </data>
   <data name="Types.Deleting.Badge" xml:space="preserve">
     <value>Being deleted</value>
   </data>
+  <data name="Types.Deleting.WaitingBadge" xml:space="preserve">
+    <value>Waiting for deletion</value>
+  </data>
   <data name="Types.Deleting.Field" xml:space="preserve">
     <value>A job removes the values</value>
+  </data>
+  <data name="Types.Deleting.FieldWaits" xml:space="preserve">
+    <value>A job removes the values in about a minute</value>
   </data>
   <data name="Types.Deleting.FieldStopped" xml:space="preserve">
     <value>Some entries still hold a value</value>
@@ -2193,11 +2313,23 @@
   <data name="Types.Deleting.Title" xml:space="preserve">
     <value>This type is being deleted</value>
   </data>
+  <data name="Types.Deleting.WaitsTitle" xml:space="preserve">
+    <value>This type waits for its deletion</value>
+  </data>
+  <data name="Types.Deleting.Waits" xml:space="preserve">
+    <value>A job starts in about a minute. You can leave this page.</value>
+  </data>
   <data name="Types.Deleting.Left" xml:space="preserve">
     <value>{0} entries are left. You can leave this page; the job goes on.</value>
   </data>
   <data name="Types.Deleting.LeftOne" xml:space="preserve">
     <value>{0} entry is left. You can leave this page; the job goes on.</value>
+  </data>
+  <data name="Types.Deleting.Held" xml:space="preserve">
+    <value>{0} entries still hold it. You can leave this page; the job goes on.</value>
+  </data>
+  <data name="Types.Deleting.HeldOne" xml:space="preserve">
+    <value>{0} entry still holds it. You can leave this page; the job goes on.</value>
   </data>
   <data name="Types.Deleting.Almost" xml:space="preserve">
     <value>No entry is left. The type is gone in a moment.</value>
@@ -2271,6 +2403,9 @@
   <data name="Types.Import.Comparing" xml:space="preserve">
     <value>Comparing {0} types with the types here…</value>
   </data>
+  <data name="Types.Import.ComparingOne" xml:space="preserve">
+    <value>Comparing {0} type with the types here…</value>
+  </data>
   <data name="Types.Import.Does" xml:space="preserve">
     <value>What the import does</value>
   </data>
@@ -2333,6 +2468,9 @@
   </data>
   <data name="Types.Import.NothingText" xml:space="preserve">
     <value>The {0} types of the file are the same as the types of this instance.</value>
+  </data>
+  <data name="Types.Import.NothingTextOne" xml:space="preserve">
+    <value>The {0} type of the file is the same as the type of this instance.</value>
   </data>
   <data name="Types.Import.NotTypes" xml:space="preserve">
     <value>This file holds no content types</value>

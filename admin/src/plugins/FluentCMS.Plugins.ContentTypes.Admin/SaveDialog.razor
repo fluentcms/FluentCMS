@@ -175,6 +175,11 @@
     [Parameter]
     public EventCallback<string> OnEdit { get; set; }
 
+    // The user retired, restored or deleted something after someone else saved, so the version there is now names the user and not
+    // who made the other changes.
+    [Parameter]
+    public bool AuthorUnknown { get; set; }
+
     // While a save is on its way, so that the page is not left without its answer.
     public bool IsBusy => busy;
 
@@ -213,6 +218,22 @@
         await PlanAsync();
 
         // The shortcut opens the dialog too, and nothing renders it after a call that is not an event.
+        if (!closing.IsCancellationRequested)
+        {
+            StateHasChanged();
+        }
+    }
+
+    // Asks what stays of a version that the page met by something else than a save.
+    public async Task ResolveAsync()
+    {
+        if (step != Step.Closed)
+        {
+            return;
+        }
+
+        (reuse, usedBefore, failed, planFailed) = (false, [], [], false);
+        await MeetAsync();
         if (!closing.IsCancellationRequested)
         {
             StateHasChanged();
@@ -317,7 +338,13 @@
         StateHasChanged();
         try
         {
-            var now = await Api.GetTypeAsync(NameNow(), Detail!.Kind, closing.Token);
+            // A type renamed by someone else is found by its id.
+            if (await Api.FindTypeAsync(Detail!, closing.Token) is not { } now)
+            {
+                step = Step.Gone;
+                return;
+            }
+
             if (now.Retired || now.Purging)
             {
                 (retiredAs, step) = (now, now.Purging ? Step.Gone : Step.Retired);
@@ -352,13 +379,10 @@
         }
     }
 
-    // A type renamed by someone else is found by its id.
-    private string NameNow() => Data.List.Items.FirstOrDefault(type => type.Id is not null && type.Id == Detail!.Id)?.Name ?? Detail!.Name;
-
     // The lines of both sides carry no effect, so they stand together under the name of the side.
     private PlanLines Read(IReadOnlyList<TypeChange> changes, TypeDraft before, TypeDraft after, HashSet<string> clashing)
     {
-        var read = Reader.Read(new TypePlan { Changes = [.. changes.Where(change => !clashing.Contains(change.FieldId ?? (change.Kind == "typeRenamed" ? "name" : change.Property) ?? ""))] }, [before], [after], null, named: false);
+        var read = Reader.Read(new TypePlan { Changes = [.. changes.Where(change => !clashing.Contains(change.FieldId ?? change.Kind switch { "typeRenamed" => "name", "fieldsReordered" => MergeClash.Order, _ => change.Property } ?? ""))] }, [before], [after], null, named: false);
         return new PlanLines([], [], [.. read.First.Concat(read.Free).Select(line => line with { Field = null, Tone = PlanTone.Free })]);
     }
 
@@ -440,18 +464,23 @@
 
     private IReadOnlyList<string> Said(Exception exception) => TypesProblems.Messages(exception) is { Count: > 0 } messages ? messages : [L[Detail is null ? "Types.Save.NoAnswerCreate" : "Types.Save.NoAnswer", Count]];
 
-    private string Who(TypeDetail now, bool within = false) => now.UpdatedBy?.Name is { Length: > 0 } name ? name : L[within ? "Types.Conflict.SomeoneWithin" : "Types.Conflict.Someone"];
+    private string Who(TypeDetail now, bool within = false) => !AuthorUnknown && now.UpdatedBy?.Name is { Length: > 0 } name ? name : L[within ? "Types.Conflict.SomeoneWithin" : "Types.Conflict.Someone"];
 
-    private string When(TypeDetail now) => now.UpdatedAt is { } at ? L["Types.Conflict.When", Formats.FormatDateTime(at)] : L["Types.Conflict.Meanwhile"];
+    private string When(TypeDetail now) => !AuthorUnknown && now.UpdatedAt is { } at ? L["Types.Conflict.When", Formats.FormatDateTime(at)] : L["Types.Conflict.Meanwhile"];
 
     private string ClashName(MergeClash clash) => clash.Mine is { } mine ? TypeNames.Field(mine)
+        : clash.Key == MergeClash.Order ? L["Types.Conflict.Order"]
         : L[$"Types.Property.{clash.Setting}"] is { ResourceNotFound: false } name ? name : clash.Setting ?? "";
 
     private IReadOnlyList<FlRadioOption> Choices(MergeClash clash, TypeDetail now) =>
     [
-        new("mine", L["Types.Conflict.Yours"]) { Description = clash.Mine is { } mine ? Describe(mine, Draft) : FieldTexts.ValueText(Draft.Settings[clash.Setting!], L) },
-        new("theirs", L["Types.Conflict.TheOne", Who(now, within: true)]) { Description = clash.Theirs is { } other ? Describe(other, conflict!.Saved) : FieldTexts.ValueText(conflict!.Saved.Settings[clash.Setting!], L) },
+        new("mine", L["Types.Conflict.Yours"]) { Description = Described(clash, clash.Mine, Draft) },
+        new("theirs", L["Types.Conflict.TheOne", Who(now, within: true)]) { Description = Described(clash, clash.Theirs, conflict!.Saved) },
     ];
+
+    private string Described(MergeClash clash, FieldDraft? field, TypeDraft type) => field is not null ? Describe(field, type)
+        : clash.Key == MergeClash.Order ? string.Join(", ", type.Fields.Select(TypeNames.Field))
+        : FieldTexts.ValueText(type.Settings[clash.Setting!], L);
 
     // What differs between the two is among the lines of its changes against the version both started from.
     private string Describe(FieldDraft field, TypeDraft type)

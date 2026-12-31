@@ -12,7 +12,7 @@
         break;
 
     case FieldCatalogue.Select:
-        <div class="fl-field" role="group" aria-labelledby="field-options-label" aria-describedby="field-options-help">
+        <div class="fl-field" role="group" aria-labelledby="field-options-label" aria-describedby="@(Error("options") is null ? "field-options-help" : "field-options-error field-options-help")">
             <div class="fl-field__label" id="field-options-label">@L["Types.Property.options"] <span class="fl-field__required" aria-hidden="true">*</span></div>
             @if (Edit.Options.Count > 0)
             {
@@ -184,7 +184,7 @@
     };
 
     private string? ComponentHelp => Field.Component is { } name && Data.Names.Find(TypeKinds.Component, name) is { } component
-        ? L[Fixed ? "Types.Field.ComponentFixed" : "Types.Field.ComponentHolds", component.Fields].Value
+        ? L[$"Types.Field.{(Fixed ? "ComponentFixed" : "ComponentHolds")}{(component.Fields == 1 ? "One" : "")}", component.Fields].Value
         : null;
 
     private IReadOnlyList<FlSelectOption> Targets =>

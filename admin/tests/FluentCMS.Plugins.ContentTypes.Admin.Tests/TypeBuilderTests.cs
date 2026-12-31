@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Testing;
+using FluentCMS.Components;
 using Shouldly;
 using Xunit;
 
@@ -43,6 +44,22 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         type["fields"]!.AsArray().Select(field => ((string?)field!["name"], (string?)field["type"], field["id"])).ShouldBe([("title", "text", null), ("slug", "slug", null), ("budgetInTotal", "integer", null)]);
         sent.Body["reuseNames"].ShouldBeNull();
         Toasts.Titles.ShouldContain("Case studies was created.");
+    }
+
+    [Fact]
+    public void ANewTypeWithTheNameOfAnotherKindOpensByItsKind()
+    {
+        Server.Add("component", "office", "Office card");
+        var cut = Open("types/new");
+        cut.Find("#new-display-name").Input("Office");
+        Button(cut, "Add the fields").Click();
+        cut = Open("types/new?part=fields", cut);
+        Button(cut, "Start with Title and Slug").Click();
+        Review(cut, "Review and create");
+
+        Button(cut, "Create the type").Click();
+
+        cut.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("types/office?kind=collection"));
     }
 
     [Fact]
@@ -206,6 +223,176 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.Writes.ShouldBeEmpty();
     }
 
+    // What the user does at once gets the version someone else saved before, so what does not fit is asked then too.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARetireAsksWhatStaysOfAFieldSomeoneElseChanged(bool theirs)
+    {
+        var cut = Open("types/event");
+        Rename(cut, "f-city", "Town");
+        Server.ChangeElsewhere(() => Field("city")["required"] = true);
+
+        Retire(cut, "f-price");
+
+        AsksWhatStays(cut).ShouldNotContain("Price is retired");
+        if (theirs)
+        {
+            cut.FindAll("#plan input[type='radio']")[1].Change("theirs");
+        }
+
+        Button(cut, "Add my changes to the new version").Click();
+        if (theirs)
+        {
+            cut.WaitForAssertion(() => cut.Find("#open-f-city").TextContent.ShouldStartWith("City"));
+            Field("city")["required"]!.GetValue<bool>().ShouldBeTrue();
+        }
+        else
+        {
+            cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("Save 1 change to Events?"));
+        }
+    }
+
+    // Closing the question changes nothing: the page stays on the version the changes were made on, and a save asks again.
+    [Fact]
+    public void ADeleteNamesTheChangesToAFieldSomeoneElseRetired()
+    {
+        Field("price")["retired"] = true;
+        var cut = Open("types/event?part=fields");
+        Rename(cut, "f-city", "Town");
+        Server.ChangeElsewhere(() => Field("city")["retired"] = true);
+        Part(cut, "types/event?part=retired");
+        Button(cut, "Delete for good… Price").Click();
+        cut.WaitForAssertion(() => Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeFalse());
+        Button(cut, "Delete for good").Click();
+
+        AsksWhatStays(cut).ShouldSatisfyAllConditions(text => text.ShouldContain("These fields are retired or gone now: Town."), text => text.ShouldNotContain("Tomas Novak"));
+        cut.InvokeAsync(() => cut.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "plan").Instance.OpenChanged.InvokeAsync(false));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Someone else changed this type too"));
+        Part(cut, "types/event");
+        cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
+        Button(cut, "Review and save").Click();
+        AsksWhatStays(cut);
+        Button(cut, "Discard my changes").Click();
+
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-city").ShouldBeEmpty());
+        Server.Writes.ShouldHaveSingleItem().Method.ShouldBe(HttpMethod.Delete);
+    }
+
+    [Fact]
+    public void AStoppedDeletionStartedAgainAsksWhatStaysToo()
+    {
+        Server.Deletions.Add(new JsonObject { ["typeId"] = "type-event", ["type"] = "event", ["kind"] = "collection", ["fieldId"] = "f-old", ["field"] = "old", ["state"] = "failed" });
+        var cut = Open("types/event");
+        Rename(cut, "f-city", "Town");
+        Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
+
+        Button(cut, "Start again old").Click();
+
+        AsksWhatStays(cut).ShouldContain("City has the label Place");
+    }
+
+    // The type is found by its id, and what is not saved goes along to its new address.
+    [Fact]
+    public void ATypeRenamedMeanwhileKeepsTheChangesAndIsSaved()
+    {
+        var cut = Open("types/event");
+        Rename(cut, "f-city", "Town");
+        Server.ChangeElsewhere(() => _event.Definition["name"] = "happening");
+        Server.Refuse = request => request.Path == "types/plan" && (string?)request.Body!["name"] == "event" ? FakeTypes.Problem(404, "FCMS1904", "There is no such type.") : null;
+        Review(cut).TextContent.ShouldContain("event becomes happening");
+
+        Button(cut, "Add my changes to the new version").Click();
+        cut.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("types/happening"));
+        cut.Render(parameters => parameters.Add(page => page.Name, "happening"));
+        cut.WaitForAssertion(() => HasButton(cut, "Save 1 change").ShouldBeTrue());
+        Button(cut, "Save 1 change").Click();
+
+        cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/happening?kind=collection"));
+        ((string?)Field("city")["display"]!["label"]).ShouldBe("Town");
+    }
+
+    // Cancel leaves the form with what was typed in it, and going on says what is lost.
+    [Fact]
+    public void TheFormStaysOpenWhileARetireAsks()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+        cut.Find("#field-label").Input("Town");
+        cut.FindAll("#field-drawer button").First(button => button.TextContent.Contains("Retire the field…", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("have not saved is lost with it"));
+        cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click();
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
+
+        cut.FindAll("#field-drawer button").First(button => button.TextContent.Contains("Retire the field…", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => HasButton(cut, "Retire the field").ShouldBeTrue());
+        Button(cut, "Retire the field").Click();
+
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-city, #field-label").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void WhatIsTypedInAnOpenFormAsksBeforeThePageIsLeft()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+        cut.Find("#field-label").Input("Town");
+
+        cut.InvokeAsync(() => Navigation.NavigateTo("content"));
+
+        cut.WaitForAssertion(() => cut.Find("#types-leave-dialog").TextContent.ShouldContain("those in the open field too"));
+        Navigation.Uri.ShouldEndWith("types/event");
+    }
+
+    [Fact]
+    public void ALabelThatIsClearedIsAskedFor()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+        cut.Find("#field-label").Input("");
+        cut.Find("#field-label").GetAttribute("value").ShouldBeNullOrEmpty();
+
+        Button(cut, "Done").Click();
+
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("The field needs a label."));
+    }
+
+    // What the half does not know, of the type and of a field of a plugin, goes back as it came.
+    [Fact]
+    public void WhatTheHalfDoesNotKnowIsSentUnchanged()
+    {
+        const string Rating = """{"name":"stars","type":"acme.rating","id":"f-stars","accept":["b/*","a"],"options":["x"],"scale":{"most":5,"half":true},"display":{"label":"Stars","acme":{"icon":"star"}}}""";
+        _event.Definition["acme"] = JsonNode.Parse("""{"level":2}""");
+        _event.Definition["fields"]!.AsArray().Add(JsonNode.Parse(Rating));
+        var cut = Open("types/event");
+        OpenField(cut, "f-stars");
+        Button(cut, "Done").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        Button(cut, "Review and save").HasAttribute("disabled").ShouldBeTrue();
+        Rename(cut, "f-city", "Town");
+        Review(cut);
+
+        Button(cut, "Save 1 change").Click();
+
+        cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem());
+        var sent = Server.Writes.Single().Body!["definitions"]!["collections"]![0]!;
+        sent["acme"]!.ToJsonString().ShouldBe("""{"level":2}""");
+        sent["fields"]![3]!.ToJsonString().ShouldBe(Rating);
+    }
+
+    // By its state, a deletion waits, runs or has stopped, and the page says one of them.
+    [Theory]
+    [InlineData("waiting", "This type waits for its deletion", "This type is being deleted")]
+    [InlineData("running", "3 entries are left", "waits for its deletion")]
+    [InlineData("failed", "A deletion stopped", "the job goes on")]
+    public void ADeletedTypeSaysHowFarItIs(string state, string said, string unsaid)
+    {
+        (_event.Retired, _event.Purging) = (true, true);
+        Server.Deletions.Add(new JsonObject { ["typeId"] = "type-event", ["type"] = "event", ["kind"] = "collection", ["state"] = state });
+
+        Open("types/event").Markup.ShouldSatisfyAllConditions(text => text.ShouldContain(said), text => text.ShouldNotContain(unsaid));
+    }
+
     [Fact]
     public void AFieldIsRetiredRestoredAndDeletedForGood()
     {
@@ -233,7 +420,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Button(cut, "Delete for good… Price").Click();
         cut.WaitForAssertion(() => cut.Find("#delete-type").TextContent.ShouldContain("2 entries hold a value."));
         Button(cut, "Delete for good").Click();
-        cut.WaitForAssertion(() => cut.Find("tbody tr").TextContent.ShouldContain("Being deleted"));
+        cut.WaitForAssertion(() => cut.Find("tbody tr").TextContent.ShouldContain("Waiting for deletion"));
         Server.Writes.Last().Path.ShouldBe("types/event/fields/f-price?kind=collection&version=4");
     }
 
@@ -246,8 +433,10 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.FindAll("#menu-f-title .fl-menu__item").First(item => item.TextContent.Contains("Retire")).Click();
 
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("Title cannot be retired yet"));
-        cut.Find("#retire").TextContent.ShouldContain("Slug");
+        cut.Find("#retire").TextContent.ShouldContain("Slug is made from it");
         Server.Writes.ShouldBeEmpty();
+        cut.Find("#retire li button").Click();
+        cut.WaitForElement("#field-label").GetAttribute("value").ShouldBe("Slug");
     }
 
     [Fact]
@@ -290,6 +479,27 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
     [Fact]
     public void ATypeThatIsGoneSaysSo() => Open("types/nothing").Markup.ShouldContain("Back to the content types");
+
+    private static void Retire(IRenderedComponent<TypesPage> cut, string id)
+    {
+        cut.FindAll($"#menu-{id} .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => HasButton(cut, "Retire the field").ShouldBeTrue());
+        Button(cut, "Retire the field").Click();
+    }
+
+    private static string AsksWhatStays(IRenderedComponent<TypesPage> cut)
+    {
+        cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("Someone else changed Events meanwhile"));
+        cut.Settle();
+        return cut.Find("#plan").TextContent;
+    }
+
+    // Another part of the same page, whose changes stay.
+    private void Part(IRenderedComponent<TypesPage> cut, string path)
+    {
+        cut.InvokeAsync(() => Navigation.NavigateTo(path));
+        cut.Settle();
+    }
 
     private JsonObject Field(string name) => _event.Fields.Single(field => (string)field["name"]! == name);
 

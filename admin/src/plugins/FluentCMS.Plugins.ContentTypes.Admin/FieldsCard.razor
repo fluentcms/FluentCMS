@@ -220,7 +220,7 @@
                         <FieldMark Type="@Data.Catalogue.Of(field.Type)" />
                         <span class="admin-field-row__name">
                             <span>
-                                <button id="@NameId(field)" type="button" class="fl-link fl-link--quiet" aria-haspopup="dialog" @onclick="@(() => OnEdit.InvokeAsync(field))">@TypeNames.Field(field)<span class="fl-visually-hidden">@($", {L[ReadOnly ? "Types.Fields.LookAt" : "Types.Fields.EditHidden"]}")</span></button>
+                                <button id="@NameId(field)" type="button" class="fl-link fl-link--quiet" aria-haspopup="dialog" @onclick="@(() => OnEdit.InvokeAsync(field))">@TypeNames.Field(field)<span class="fl-visually-hidden">@L[ReadOnly ? "Types.Fields.LookAt" : "Types.Fields.EditHidden"]</span></button>
                                 @if (Badge(field) is { } badge)
                                 {
                                     @(" ")<FlBadge Tone="@badge.Tone">@badge.Text</FlBadge>

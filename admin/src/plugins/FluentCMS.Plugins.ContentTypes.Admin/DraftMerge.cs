@@ -2,8 +2,11 @@ using System.Text.Json.Nodes;
 
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
-// A field, or a setting of the type, that both sides changed, each in its own way.
-public sealed record MergeClash(string Key, FieldDraft? Mine, FieldDraft? Theirs, string? Setting = null);
+// A field, a setting of the type or the order of the fields that both sides changed, each in its own way.
+public sealed record MergeClash(string Key, FieldDraft? Mine, FieldDraft? Theirs, string? Setting = null)
+{
+    public const string Order = "order-of-fields";
+}
 
 // Lost are the fields the user changed and the other side retired or deleted, whose changes cannot be kept.
 public sealed record MergeResult(TypeDraft Merged, IReadOnlyList<MergeClash> Clashes, IReadOnlyList<FieldDraft> Lost);
@@ -78,7 +81,14 @@ internal static class DraftMerge
             }
         }
 
-        if (DraftChanges.IsReordered(before, mine))
+        var reordered = DraftChanges.IsReordered(before, mine);
+        if (reordered && DraftChanges.IsReordered(before, theirs) && DraftChanges.IsReordered(mine, theirs))
+        {
+            clashes.Add(new MergeClash(MergeClash.Order, null, null));
+            reordered = takeTheirs?.Contains(MergeClash.Order) != true;
+        }
+
+        if (reordered)
         {
             List<FieldDraft> ordered = [.. mine.Fields.Select(field => merged.Field(field.Key)).OfType<FieldDraft>()];
             foreach (var field in merged.Fields.Where(field => mine.Field(field.Key) is null).ToList())
@@ -101,7 +111,7 @@ internal static class DraftMerge
     }
 
     // Behind the nearest field that stands before it in the order it comes from.
-    private static void Insert(List<FieldDraft> fields, List<FieldDraft> order, FieldDraft field)
+    internal static void Insert(List<FieldDraft> fields, List<FieldDraft> order, FieldDraft field)
     {
         var place = 0;
         for (var index = order.FindIndex(other => other.Key == field.Key) - 1; index >= 0 && place == 0; index--)

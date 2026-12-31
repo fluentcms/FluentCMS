@@ -31,8 +31,8 @@ internal static class TypeRoutes
     public const string New = "types/new";
     public const string Import = "types/import";
 
-    // A component or a block may share its name with another type, so its address says which it is.
-    public static string Type(string name, string kind, string? part = null, bool shared = false)
+    // A component or a block may share its name with another type, so its address says which it is. TypeNames.Address knows.
+    public static string Type(string name, string kind, string? part, bool shared)
     {
         List<string> query = [];
         if (shared || !TypeKinds.HoldsEntries(kind))

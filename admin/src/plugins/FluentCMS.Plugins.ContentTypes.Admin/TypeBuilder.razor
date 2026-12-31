@@ -16,19 +16,19 @@
             <div class="fl-page-header__heading">
                 <h1 class="fl-page-header__title" tabindex="-1">@Label</h1>
                 <span class="fl-page-header__state">
-                    @if (Detail is null)
+                    @if (Current is null)
                     {
                         <FlBadge Tone="FlTone.Info">@L["Types.Fields.New"]</FlBadge>
                     }
-                    else if (!Detail.Runtime)
+                    else if (!Current.Runtime)
                     {
                         <FlBadge Icon="FlIcons.Lock">@L["Types.List.Code"]</FlBadge>
                     }
-                    else if (Detail.Purging)
+                    else if (Current.Purging)
                     {
-                        <DeletionBadge Of="@Data.DeletionOf(Detail.Id)" />
+                        <DeletionBadge Of="@Deleting" />
                     }
-                    else if (Detail.Retired)
+                    else if (Current.Retired)
                     {
                         <FlBadge>@L["Types.Type.Retired"]</FlBadge>
                     }
@@ -41,29 +41,31 @@
             <ul class="fl-page-header__meta">
                 <li>@L[$"Types.Kind.{draft.Kind}"]</li>
                 <li><code dir="ltr">@draft.Name</code></li>
-                @if (Detail is null)
+                @if (Current is null)
                 {
                     <li>@L["Types.Type.NotCreated"]</li>
                 }
-                else if (Detail.Entries is { } entries)
+                else if (Current.Entries is { } entries)
                 {
-                    <li>@L[entries.Total == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(entries.Total)]</li>
+                    <li>@(TypeKinds.HoldsEntries(Current.Kind)
+                        ? L[entries.Total == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(entries.Total)]
+                        : L[entries.Total == 1 ? "Types.Type.InEntry" : "Types.Type.InEntries", FieldTexts.Number(entries.Total)])</li>
                 }
             </ul>
         </div>
         @if (Actions)
         {
             <div class="fl-page-header__actions">
-                @if (Detail is null)
+                @if (Current is null)
                 {
                     <FlButton Variant="FlButtonVariant.Subtle" Href="@TypeRoutes.List">@L["Types.Type.Discard"]</FlButton>
                     <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Disabled="@(draft.Fields.Count == 0)" aria-keyshortcuts="Control+S" OnClick="ReviewAsync">@L["Types.Type.ReviewCreate"]</FlButton>
                 }
-                else if (Detail.Retired && !Detail.Purging)
+                else if (Current.Retired && !Current.Purging)
                 {
                     @if (Rights.Manage)
                     {
-                        <FlButton Icon="FlIcons.Undo2" OnClick="@(() => retireDialog!.RestoreAsync(Detail.Name, Detail.Kind, null))">@L["Types.Restore.Confirm"]</FlButton>
+                        <FlButton Icon="FlIcons.Undo2" OnClick="@(() => retireDialog!.RestoreAsync(Current.Name, Current.Kind, null))">@L["Types.Restore.Confirm"]</FlButton>
                     }
                     @if (Rights.Delete)
                     {
@@ -79,14 +81,14 @@
                     <FlButton class="@(Changes > 0 ? "fl-app-shell__repeated" : null)" Variant="FlButtonVariant.Primary" Disabled="@(Changes == 0)" aria-keyshortcuts="Control+S" OnClick="ReviewAsync">@L["Types.Type.Review"]</FlButton>
                     <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Types.Type.More", Label]" popovertarget="type-menu" aria-haspopup="menu" />
                     <FlMenu id="type-menu" Label="@L["Types.Type.More", Label]" Align="FlAlign.End">
-                        @if (TypeKinds.HoldsEntries(Detail.Kind))
+                        @if (TypeKinds.HoldsEntries(Current.Kind))
                         {
-                            <FlMenuItem Icon="FlIcons.FileText" Href="@($"content/{Detail.Name}")">@L["Types.List.OpenEntries"]</FlMenuItem>
+                            <FlMenuItem Icon="FlIcons.FileText" Href="@($"content/{Current.Name}")">@L["Types.List.OpenEntries"]</FlMenuItem>
                         }
                         <FlMenuItem Icon="FlIcons.Download" aria-haspopup="dialog" OnClick="OnExport">@L["Types.Export.Action"]</FlMenuItem>
                         <FlMenuSeparator />
                         <FlMenuItem Icon="FlIcons.EyeOff" aria-haspopup="dialog" Disabled="@(Changes > 0)" Description="@(Changes > 0 ? L["Types.Retire.SaveFirst"].Value : null)"
-                                    OnClick="@(() => retireDialog!.RetireTypeAsync(Detail.Name, Detail.Kind))">@L["Types.Retire.TypeAction"]</FlMenuItem>
+                                    OnClick="@(() => retireDialog!.RetireTypeAsync(Current.Name, Current.Kind))">@L["Types.Retire.TypeAction"]</FlMenuItem>
                     </FlMenu>
                 }
                 else if (!Rights.Manage)
@@ -99,7 +101,7 @@
     <FlTabs Label="@L["Types.Type.Parts"]" Value="@Shown">
         <FlTab Value="fields" Text="@L["Types.Fields.Title"]" Count="@draft.Fields.Count" Href="@PartHref(null)" />
         <FlTab Value="settings" Text="@L["Types.Settings.Tab"]" Status="@(NameWrong ? FlTabStatus.Danger : null)" StatusText="@(NameWrong ? L["Types.Field.OneProblem"].Value : null)" Href="@PartHref("settings")" />
-        @if (Detail is { Runtime: true, Retired: false })
+        @if (Current is { Runtime: true, Retired: false })
         {
             <FlTab Value="retired" Text="@L["Types.RetiredFields.Tab"]" Count="@(draft.RetiredFields.Count)" Href="@PartHref("retired")" />
         }
@@ -111,70 +113,81 @@
     {
         <FlProblemSummary id="type-problems" Title="@L[problems.Count == 1 ? "Types.Type.OneProblem" : "Types.Type.Problems", problems.Count]" Problems="@problems" />
     }
-    @if (Detail is { Runtime: true, Id: { } typeId })
+    @if (Current is { Runtime: true, Id: { } typeId })
     {
         <Deletions Data="@Data" TypeId="@typeId" CanSeeJobs="@CanSeeJobs" OnRestarted="OnReload" />
     }
-    @if (Detail is { Runtime: false })
+    @if (Current is { Runtime: false })
     {
         <FlAlert Tone="FlTone.Info" Title="@L["Types.View.Code"]">@L["Types.View.CodeText"]</FlAlert>
     }
-    else if (Detail is { Purging: true })
+    else if (Current is { Purging: true })
     {
-        <FlCard Title="@L["Types.Deleting.Title"]">
-            <div class="fl-stack fl-stack--gap-2">
-                <p class="admin-text" role="status">@(Detail.Entries is { Total: > 0 } left ? L[left.Total == 1 ? "Types.Deleting.LeftOne" : "Types.Deleting.Left", FieldTexts.Number(left.Total)] : L["Types.Deleting.Almost"])</p>
-                <div class="fl-cluster fl-cluster--gap-2">
-                    <FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnReload">@L["Types.Deleting.Refresh"]</FlButton>
-                    @if (CanSeeJobs && Data.DeletionOf(Detail.Id)?.JobId is { } job)
-                    {
-                        <FlButton Size="FlSize.Small" Href="@($"jobs/{job:D}")">@L["Types.Deleting.Job"]</FlButton>
-                    }
+        @if (Deleting?.State != Deletion.Failed)
+        {
+            <FlCard Title="@L[Deleting?.State == Deletion.Waiting ? "Types.Deleting.WaitsTitle" : "Types.Deleting.Title"]">
+                <div class="fl-stack fl-stack--gap-2">
+                    <p class="admin-text" role="status">@DeletingText</p>
+                    <div class="fl-cluster fl-cluster--gap-2">
+                        <FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnReload">@L["Types.Deleting.Refresh"]</FlButton>
+                        @if (CanSeeJobs && Deleting?.JobId is { } job)
+                        {
+                            <FlButton Size="FlSize.Small" Href="@($"jobs/{job:D}")">@L["Types.Deleting.Job"]</FlButton>
+                        }
+                    </div>
                 </div>
-            </div>
-        </FlCard>
+            </FlCard>
+        }
     }
-    else if (Detail is { Retired: true } retired)
+    else if (Current is { Retired: true } retired)
     {
-        <FlAlert Tone="FlTone.Warning" Title="@L["Types.Type.RetiredTitle"]">@(retired.Entries is { Total: > 0 } kept ? L[kept.Total == 1 ? "Types.Type.RetiredTextOne" : "Types.Type.RetiredText", FieldTexts.Number(kept.Total)] : L["Types.Type.RetiredTextNone"])</FlAlert>
+        <FlAlert Tone="FlTone.Warning" Title="@L["Types.Type.RetiredTitle"]">@(retired.Entries is { Total: > 0 } kept ? !TypeKinds.HoldsEntries(retired.Kind) ? L["Types.Type.RetiredHeld", FieldTexts.Number(kept.Total)] : L[kept.Total == 1 ? "Types.Type.RetiredTextOne" : "Types.Type.RetiredText", FieldTexts.Number(kept.Total)] : L["Types.Type.RetiredTextNone"])</FlAlert>
     }
-    else if (Detail is not null && !Rights.Manage)
+    else if (Current is not null && !Rights.Manage)
     {
         <FlAlert Tone="FlTone.Info">@L["Types.View.Reader"]</FlAlert>
+    }
+    @if (waiting && CanEdit)
+    {
+        <FlAlert Tone="FlTone.Warning" Title="@L["Types.Newer.Title"]">@L["Types.Newer.Text"]</FlAlert>
+    }
+    @if (CanEdit && Data.Catalogue.IsRefused)
+    {
+        <FlAlert Tone="FlTone.Warning" Title="@L["Types.View.NoFieldTypes"]">@L["Types.View.NoFieldTypesText"]</FlAlert>
     }
 
     @switch (Shown)
     {
         case "settings":
-            <TypeSettings Type="@draft" Detail="@Detail" Data="@Data" Fixed="@Fixed" Holder="@Holder" ReadOnly="@(!CanEdit)" OnChanged="Changed" />
+            <TypeSettings Type="@draft" Detail="@Current" Data="@Data" Fixed="@Fixed" Holder="@Holder" ReadOnly="@(!CanEdit)" OnChanged="Changed" />
             break;
         case "retired":
-            <RetiredFields Detail="@(Detail!)" Type="@draft" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs"
-                           OnRestore="@(field => retireDialog!.RestoreAsync(Detail!.Name, Detail.Kind, field))" OnDelete="@(field => deleteDialog!.DeleteFieldAsync(Detail!.Name, Detail.Kind, field))" />
+            <RetiredFields Detail="@(Current!)" Type="@draft" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs"
+                           OnRestore="RestoreFieldAsync" OnDelete="@(field => deleteDialog!.DeleteFieldAsync(Current!.Name, Current.Kind, field))" />
             break;
         default:
-            <FieldsCard @ref="fields" Type="@draft" Saved="@saved" Data="@Data" ReadOnly="@(!CanEdit)" FieldLimit="@(Detail?.Limits.Fields.Max ?? Data.List.Limits.MaxFieldsPerType)" OnChanged="Changed" OnEdit="EditField"
+            <FieldsCard @ref="fields" Type="@draft" Saved="@saved" Data="@Data" ReadOnly="@(!CanEdit)" FieldLimit="@(Current?.Limits.Fields.Max ?? Data.List.Limits.MaxFieldsPerType)" OnChanged="Changed" OnEdit="EditField"
                         OnMove="@(field => move!.Open(field))" OnRetire="RetireFieldAsync" OnAdd="@(place => palette!.Open(place.Tab, place.Group))" OnRenamePart="@(part => rename!.Open(part.Tab, part.Group))" OnStart="StartWithTitle" />
             break;
     }
 </div>
 
-@if (CanEdit && (Changes > 0 || (Detail is null && draft.Fields.Count > 0)))
+@if (CanEdit && (Changes > 0 || (Current is null && draft.Fields.Count > 0)))
 {
     <div class="fl-app-shell__bar">
-        <span>@(Detail is null ? L["Types.Type.NotCreated"] : Unsaved)</span>
-        <FlButton Variant="FlButtonVariant.Primary" OnClick="ReviewAsync">@L[Detail is null ? "Types.Type.ReviewCreate" : "Types.Type.Review"]</FlButton>
+        <span>@(Current is null ? L["Types.Type.NotCreated"] : Unsaved)</span>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="ReviewAsync">@L[Current is null ? "Types.Type.ReviewCreate" : "Types.Type.Review"]</FlButton>
     </div>
 }
 
 @if (CanEdit)
 {
-    <FieldForm @ref="form" Type="@draft" Detail="@Detail" Saved="@saved" Data="@Data" Rights="@Rights" Fixed="@Fixed" OnDone="PutFieldAsync" OnRetire="RetireFieldAsync"
-               OnRestore="@(field => retireDialog!.RestoreAsync(Detail!.Name, Detail.Kind, field))" OnOtherType="@(() => palette!.Open(place.Tab, place.Group))" />
+    <FieldForm @ref="form" Type="@draft" Detail="@Current" Saved="@saved" Data="@Data" Rights="@Rights" Fixed="@Fixed" OnDone="PutFieldAsync" OnRetire="RetireFieldAsync"
+               OnRestore="RestoreFieldAsync" OnOtherType="@(() => palette!.Open(place.Tab, place.Group))" OnDirtyChanged="StateHasChanged" />
     <PaletteDialog @ref="palette" Data="@Data" OnChoose="AddField" />
     <MoveDialog @ref="move" Type="@draft" OnMoved="MovedAsync" />
     <RenamePartDialog @ref="rename" Type="@draft" OnRenamed="Changed" />
-    <SaveDialog @ref="save" Detail="@Detail" Saved="@saved" Draft="@draft" Data="@Data" OnSaved="SavedAsync" OnRebased="RebasedAsync" OnEdit="EditFromPlan" />
+    <SaveDialog @ref="save" Detail="@Current" Saved="@saved" Draft="@draft" Data="@Data" AuthorUnknown="@waiting" OnSaved="SavedAsync" OnRebased="RebasedAsync" OnEdit="EditFromPlan" />
     <FlDialog id="discard" Alert Size="FlSize.Small" Title="@L[Changes == 1 ? "Types.Discard.TitleOne" : "Types.Discard.Title", Changes]" Description="@DiscardText" Open="@discarding" OpenChanged="@(open => discarding = open)">
         <Footer>
             <FlButton autofocus OnClick="@(() => discarding = false)">@L["Types.Save.Keep"]</FlButton>
@@ -186,16 +199,19 @@ else
 {
     <FieldView @ref="view" Type="@draft" Data="@Data" />
 }
-@if (Detail is not null)
+@if (Current is not null)
 {
-    <RetireDialog @ref="retireDialog" Data="@Data" OnDone="RetiredAsync" />
+    <RetireDialog @ref="retireDialog" Data="@Data" OnDone="RetiredAsync" OnUse="EditFromPlan" />
     <DeleteDialog @ref="deleteDialog" Data="@Data" OnDone="OnReload" />
 }
-<LeaveGuard Asks="@(() => CanEdit && !leaving && (Detail is null || Changes > 0))" Title="@L[Detail is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
-            Text="@(Detail is null ? L["Types.Leave.NewText"] : L[Changes == 1 ? "Types.Leave.TextOne" : "Types.Leave.Text", Label, Changes])" />
+<LeaveGuard Asks="@(() => CanEdit && !leaving && (Current is null || Changes > 0 || form?.IsDirty == true))" Own="@(() => PartHref(null))" Title="@L[Current is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
+            Text="@(Current is null ? L["Types.Leave.NewText"] : form?.IsDirty == true ? L["Types.Leave.TextOpen", Label] : L[Changes == 1 ? "Types.Leave.TextOne" : "Types.Leave.Text", Label, Changes])" />
 
 @code {
-    private TypeDetail? read;
+    private TypeDetail? based;
+    private TypeDetail? seen;
+    private bool waiting;
+    private bool asks;
     private TypeDraft? saved;
     private TypeDraft draft = TypeDraft.Create(TypeKinds.Collection);
     private IReadOnlyList<FlProblem> problems = [];
@@ -254,27 +270,51 @@ else
     [Parameter]
     public EventCallback OnExport { get; set; }
 
-    private bool CanEdit => Rights.Manage && (Detail is null or { Runtime: true, Retired: false });
+    // What the user has not saved, which a type that is gone cannot take.
+    public bool HasChanges => Changes > 0;
 
-    private bool Actions => Detail is null or { Runtime: true, Purging: false } || (!Rights.Manage && Detail is { Purging: false });
+    // The version the draft is made on. It is not the newest one while the user has not said what stays of the two.
+    private TypeDetail? Current => based ?? Detail;
+
+    private Deletion? Deleting => Data.DeletionOf(Current?.Id);
+
+    private string DeletingText
+    {
+        get
+        {
+            if (Deleting?.State == Deletion.Waiting)
+            {
+                return L["Types.Deleting.Waits"];
+            }
+
+            var left = Current?.Entries?.Total ?? 0;
+            return left == 0 ? L["Types.Deleting.Almost"]
+                : TypeKinds.HoldsEntries(draft.Kind) ? L[left == 1 ? "Types.Deleting.LeftOne" : "Types.Deleting.Left", FieldTexts.Number(left)]
+                : L[left == 1 ? "Types.Deleting.HeldOne" : "Types.Deleting.Held", FieldTexts.Number(left)];
+        }
+    }
+
+    private bool CanEdit => Rights.Manage && (Current is null or { Runtime: true, Retired: false });
+
+    private bool Actions => Current is null or { Runtime: true, Purging: false } || (!Rights.Manage && Current is { Purging: false });
 
     private string Shown => Part switch
     {
         "settings" => "settings",
-        "retired" when Detail is { Runtime: true, Retired: false } => "retired",
+        "retired" when Current is { Runtime: true, Retired: false } => "retired",
         _ => "fields",
     };
 
-    private string Label => Detail is { Runtime: false } ? Data.Names.Of(Detail.Kind, Detail.Name) : TypeNames.Of(draft);
+    private string Label => Current is { Runtime: false } ? Data.Names.Of(Current.Kind, Current.Name) : TypeNames.Of(draft);
 
-    private int Changes => Detail is null || saved is null || !CanEdit ? 0 : DraftChanges.Count(saved, draft);
+    private int Changes => Current is null || saved is null || !CanEdit ? 0 : DraftChanges.Count(saved, draft);
 
     private string Unsaved => L[Changes == 1 ? "Types.Type.Unsaved" : "Types.Type.UnsavedMany", Changes];
 
     private bool NameWrong => CanEdit && (!NameRules.IsTypeName(draft.Name) || draft.DisplayName is { } typed && string.IsNullOrWhiteSpace(typed));
 
-    private TypeSummary Summary => Data.Names.Find(Detail!.Kind, Detail.Name)
-        ?? new TypeSummary { Name = Detail.Name, Kind = Detail.Kind, Origin = Detail.Origin, Fields = draft.Fields.Count, RetiredFields = draft.RetiredFields.Count };
+    private TypeSummary Summary => Data.Names.Find(Current!.Kind, Current.Name)
+        ?? new TypeSummary { Name = Current.Name, Kind = Current.Kind, Origin = Current.Origin, Fields = draft.Fields.Count, RetiredFields = draft.RetiredFields.Count };
 
     private string DiscardText
     {
@@ -303,7 +343,7 @@ else
                 Adopt(Detail);
             }
         }
-        else if (Detail is not null && !ReferenceEquals(read, Detail))
+        else if (Detail is not null && !ReferenceEquals(seen, Detail))
         {
             Rebase(Detail);
         }
@@ -311,6 +351,12 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (asks)
+        {
+            asks = false;
+            await ResolveAsync();
+        }
+
         if (firstRender && CanEdit)
         {
             var listener = await Interop.OnSaveAsync(() => InvokeAsync(ReviewAsync));
@@ -325,6 +371,9 @@ else
         }
     }
 
+    // Says what became of the type under the changes that are not saved, and asks what stays of both.
+    public Task ResolveAsync() => save!.ResolveAsync();
+
     public async ValueTask DisposeAsync()
     {
         disposed = true;
@@ -336,24 +385,35 @@ else
 
     private void Adopt(TypeDetail detail)
     {
-        read = detail;
+        (based, seen, waiting, asks) = (detail, detail, false, false);
         saved = TypeDraft.Read(detail.Definitions, detail.Kind);
         draft = saved.Clone();
         problems = [];
     }
 
-    // The version of the server under the changes that are not saved.
-    private void Rebase(TypeDetail detail)
+    // The version of the server under the changes that are not saved. Field is what the user retired or restored to get it. When
+    // someone else changed the same things, the user says what stays, as after a save that met another version, and until then
+    // the page stays on the version the changes were made on.
+    private void Rebase(TypeDetail detail, string? field = null)
     {
+        var now = TypeDraft.Read(detail.Definitions, detail.Kind);
+        saved?.Follow(now, field);
+        draft.Follow(now, field);
         if (saved is null || DraftChanges.Count(saved, draft) == 0)
         {
             Adopt(detail);
             return;
         }
 
-        var merged = DraftMerge.Merge(saved, draft, TypeDraft.Read(detail.Definitions, detail.Kind)).Merged;
+        var merge = DraftMerge.Merge(saved, draft, now);
+        if (detail.Retired || merge.Clashes.Count > 0 || merge.Lost.Count > 0)
+        {
+            (seen, waiting, asks) = (detail, true, true);
+            return;
+        }
+
         Adopt(detail);
-        draft = merged;
+        draft = merge.Merged;
     }
 
     private void Changed() => problems = problems.Count > 0 ? Problems() : problems;
@@ -382,8 +442,14 @@ else
 
     private async Task ReviewAsync()
     {
-        if (!CanEdit || (Detail is null ? draft.Fields.Count == 0 : Changes == 0))
+        if (!CanEdit || (Current is null ? draft.Fields.Count == 0 : Changes == 0))
         {
+            return;
+        }
+
+        if (waiting)
+        {
+            await ResolveAsync();
             return;
         }
 
@@ -418,6 +484,7 @@ else
         }
         else
         {
+            form!.Close();
             Navigation.NavigateTo(PartHref(key.Length == 0 ? "settings" : null));
         }
     }
@@ -480,7 +547,17 @@ else
         await Interop.FocusAfterDialogAsync(FieldsCard.NameId(field));
     }
 
-    private Task RetireFieldAsync(FieldDraft field) => retireDialog!.RetireFieldAsync(Detail!.Name, Detail.Kind, saved!.Field(field.Key) ?? field, FieldUses.Of(field, draft, Data.Catalogue, L));
+    // The form of a field stays open under the question, so that a Cancel finds what was typed. The way to another field would
+    // close it, so it is offered only while nothing is.
+    private Task RetireFieldAsync(FieldDraft field)
+    {
+        var was = saved!.Field(field.Key) ?? field;
+        var typed = form?.IsDirty == true;
+        var uses = FieldUses.Of(field, draft, Data.Catalogue, L);
+        return retireDialog!.RetireFieldAsync(Current!.Name, Current.Kind, was, typed ? [.. uses.Select(use => use with { Key = null })] : uses, typed || !was.SameAs(field));
+    }
+
+    private Task RestoreFieldAsync(FieldDraft field) => retireDialog!.RestoreAsync(Current!.Name, Current.Kind, field, form?.IsDirty == true);
 
     private void Discard()
     {
@@ -495,8 +572,8 @@ else
     {
         var count = Changes;
         var name = TypeNames.Of(draft);
-        leaving = Detail is null || changed.Type.Name != Detail.Name;
-        if (Detail is null)
+        leaving = Current is null;
+        if (Current is null)
         {
             Toasts.Show(new FlToastMessage
             {
@@ -531,8 +608,13 @@ else
     private async Task RetiredAsync((TypeChanged Changed, string? Field) done)
     {
         var index = done.Field is null ? -1 : draft.Fields.FindIndex(field => field.Key == done.Field);
-        Rebase(done.Changed.Type);
+        form?.Close();
+        Rebase(done.Changed.Type, done.Field);
         await OnRead.InvokeAsync(done.Changed.Type);
+        if (waiting)
+        {
+            return;
+        }
 
         // The row that had the focus is gone, so the next one takes it.
         if (index >= 0 && Shown == "fields" && draft.Fields.Count > 0)

@@ -27,6 +27,10 @@
     [Parameter, EditorRequired]
     public string Text { get; set; } = "";
 
+    // The address of the type as it is now, which is another one after a rename.
+    [Parameter]
+    public Func<string>? Own { get; set; }
+
     protected override void OnAfterRender(bool firstRender)
     {
         if (Asks())
@@ -77,6 +81,7 @@
 
     private void Answer(bool leave) => answer?.TrySetResult(leave);
 
-    private bool SamePage(string target) =>
-        string.Equals(Navigation.ToAbsoluteUri(target).GetLeftPart(UriPartial.Path), new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path), StringComparison.Ordinal);
+    private bool SamePage(string target) => PathOf(target) == PathOf(Navigation.Uri) || Own is { } own && PathOf(target) == PathOf(own());
+
+    private string PathOf(string address) => Navigation.ToAbsoluteUri(address).GetLeftPart(UriPartial.Path);
 }

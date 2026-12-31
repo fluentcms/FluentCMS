@@ -70,7 +70,7 @@
             _ = deletion.FieldId is { } field
                 ? await Api.DeleteFieldAsync(deletion.Type, deletion.Kind, field, version, closing.Token)
                 : await Api.DeleteTypeAsync(deletion.Type, deletion.Kind, version, deletion.Type, closing.Token);
-            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.Restarted", Name(deletion)], Tone = FlTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.Restarted", Name(deletion)], Text = L["Types.Delete.StartedText"], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

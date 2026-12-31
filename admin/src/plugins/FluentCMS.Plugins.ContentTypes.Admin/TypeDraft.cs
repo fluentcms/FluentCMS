@@ -19,7 +19,7 @@ public sealed class TypeDraft
 
     public List<FieldDraft> Fields { get; }
 
-    public IReadOnlyList<FieldDraft> RetiredFields { get; }
+    public IReadOnlyList<FieldDraft> RetiredFields { get; private set; }
 
     public string Name
     {
@@ -95,6 +95,21 @@ public sealed class TypeDraft
         {
             Fields[index] = field;
         }
+    }
+
+    // Takes over what the user retired, restored or deleted from the version that has it, and no other change of that version.
+    public void Follow(TypeDraft now, string? key)
+    {
+        if (key is not null && now.Field(key) is null)
+        {
+            Fields.RemoveAll(field => field.Key == key);
+        }
+        else if (key is not null && Field(key) is null)
+        {
+            DraftMerge.Insert(Fields, now.Fields, now.Field(key)!.Clone());
+        }
+
+        RetiredFields = [.. now.RetiredFields.Where(field => Field(field.Key) is null)];
     }
 
     public JsonObject ToDefinitions()

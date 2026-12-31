@@ -1,6 +1,8 @@
+using System.Text;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Testing;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Shouldly;
 using Xunit;
@@ -60,6 +62,8 @@ public sealed class TypeImportTests : ContentTypesTestContext
     [Theory]
     [InlineData("nothing")]
     [InlineData("""{ "entries": [] }""")]
+    [InlineData("""{ "collections": [], "collections": [] }""")]
+    [InlineData("""{ "collections": [{ "name": "event", "name": "other", "fields": [] }] }""")]
     public void AFileOfSomethingElseIsSaidToBeNone(string text)
     {
         var cut = Choose(text);
@@ -83,11 +87,52 @@ public sealed class TypeImportTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 type was imported"));
     }
 
+    // The first file is slow and is read to its end after the second one.
+    [Fact]
+    public async Task OfTwoFilesTheOneChosenLastCounts()
+    {
+        var cut = Open("types/import");
+        var slow = new TaskCompletionSource();
+        var added = cut.FindComponent<FlFileDropZone>().Instance.OnFilesAdded;
+
+        var first = cut.InvokeAsync(() => added.InvokeAsync([new FlFile("first", "first.json", 23) { BrowserFile = new ChosenFile("first.json", """{ "collections": [] }""", slow.Task) }]));
+        await cut.InvokeAsync(() => added.InvokeAsync([new FlFile("second", "second.json", File.Length) { BrowserFile = new ChosenFile("second.json", File, Task.CompletedTask) }]));
+        slow.SetResult();
+        await first;
+
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Events is a new collection"));
+        cut.Markup.ShouldContain("second.json");
+        cut.Markup.ShouldNotContain("first.json");
+        Server.Plans.ShouldHaveSingleItem();
+    }
+
     private IRenderedComponent<TypesPage> Choose(string text)
     {
         var cut = Open("types/import");
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(text, "types.json", contentType: "application/json"));
         cut.Settle();
         return cut;
+    }
+
+    private sealed class ChosenFile(string name, string text, Task ready) : IBrowserFile
+    {
+        public string Name => name;
+
+        public DateTimeOffset LastModified => default;
+
+        public long Size => Encoding.UTF8.GetByteCount(text);
+
+        public string ContentType => "application/json";
+
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default) => new WaitingStream(Encoding.UTF8.GetBytes(text), ready);
+    }
+
+    private sealed class WaitingStream(byte[] bytes, Task ready) : MemoryStream(bytes)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await ready;
+            return Read(buffer.Span);
+        }
     }
 }
