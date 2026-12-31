@@ -81,14 +81,13 @@ public abstract class AccountTestContext : AdminTestContext
     private protected static IElement Shown(IRenderedComponent<AdminApp> app) =>
         app.FindAll("main .fl-app-shell__page > div.fl-stack").Single(panel => !panel.HasAttribute("hidden"));
 
-    // The administration assembly is in the test's process already.
+    // The administration assembly is in the test's process already, so its load completes at once and Render returns with the
+    // page drawn. After a load that yields, the thread pool draws the page, its several hundred time zones among it, while
+    // the timeout of the wait for it runs.
     private sealed class AdministrationLoader : IAdminAssemblyLoader
     {
-        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
-        {
-            await Task.Yield();
-            return assemblyName == AdministrationAreas.AssemblyName ? typeof(CommonResources).Assembly
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) =>
+            assemblyName == AdministrationAreas.AssemblyName ? Task.FromResult(typeof(CommonResources).Assembly)
                 : throw new InvalidOperationException($"{assemblyName} is not an assembly of this test.");
-        }
     }
 }
