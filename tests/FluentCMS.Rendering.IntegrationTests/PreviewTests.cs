@@ -137,6 +137,24 @@ public sealed class PreviewTests(RealHost host)
         start.Headers.Contains("Set-Cookie").ShouldBeFalse();
     }
 
+    // Every other test has the multi-site plugin in its host.
+    [Fact]
+    public async Task AHostWithoutTheMultiSitePluginServesTheSitemapAndAPreview()
+    {
+        await using var single = new RealHost(multiSite: false);
+        await single.InitializeAsync();
+        await using var frontend = await single.StartFrontendAsync();
+        using var http = frontend.CreateClient();
+        var token = await single.MintPreviewTokenAsync("note", single.NoteId);
+
+        using var start = await StartAsync(http, $"type=note&id={single.NoteId}&token={token}");
+
+        start.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await start.Content.ReadAsStringAsync(RealHost.Token));
+        (await PageAsync(http, $"/notes/{RealHost.NoteSlug}", CookieOf(start))).ShouldStartWith("Draft hours|");
+        (await PageAsync(http, "/sitemap.xml", cookie: null)).ShouldContain($"{RealHost.Origin}/fr/articles/bateaux");
+        frontend.Logs.ShouldBeEmpty();
+    }
+
     // The app names its site on its client, and the host refuses a token of another site there; the frontend of the token's
     // own site takes it.
     [Fact]

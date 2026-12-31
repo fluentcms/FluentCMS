@@ -16,7 +16,7 @@ namespace FluentCMS.Rendering.Tests;
 // the cache and its answer never stored, whatever policy the page has, unless the app does not map the preview.
 public sealed class PreviewCacheTests : IAsyncLifetime
 {
-    private static readonly string Cookie = $"__Host-fluentcms-preview={CookieValue()}";
+    internal static readonly string Cookie = $"__Host-fluentcms-preview={CookieValue()}";
 
     private WebApplication app = default!;
     private HttpClient http = default!;

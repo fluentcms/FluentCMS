@@ -30,6 +30,14 @@ public static class SitemapEndpointRouteBuilderExtensions
         // here would make a 405 of another method at any missing address of one segment. The handler refuses it instead.
         group.Map("/sitemap-{file:int}.xml", context =>
         {
+            // The constraint also takes 01, +1 and spaces, each of which would be another copy of the file in the output cache.
+            var file = (string)context.Request.RouteValues["file"]!;
+            if (file.StartsWith('0') || !int.TryParse(file, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            }
+
             if (!EndpointResponse.Reads.Contains(context.Request.Method))
             {
                 context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
@@ -37,7 +45,7 @@ public static class SitemapEndpointRouteBuilderExtensions
                 return Task.CompletedTask;
             }
 
-            return WriteSitemapAsync(context, source, int.Parse((string)context.Request.RouteValues["file"]!, CultureInfo.InvariantCulture));
+            return WriteSitemapAsync(context, source, number);
         });
 
         // Neither the query nor the Host header changes the answer, so neither makes another copy.
@@ -63,7 +71,7 @@ public static class SitemapEndpointRouteBuilderExtensions
         var files = urls.Count > limit ? (urls.Count + limit - 1) / limit : 0;
 
         // A file the cached index names is there, with what this list has for it, which may be nothing.
-        var isOnlyInCachedIndex = false;
+        var isEmptyFile = false;
         byte[] body;
         if (file is not { } number)
         {
@@ -71,8 +79,9 @@ public static class SitemapEndpointRouteBuilderExtensions
                 ? Sitemap.WriteUrls(urls)
                 : Sitemap.WriteIndex(Enumerable.Range(1, files).Select(index => string.Create(CultureInfo.InvariantCulture, $"{options.Origin}/sitemap-{index}.xml")));
         }
-        else if (number >= 1 && (number <= files || (isOnlyInCachedIndex = await source.IsInCachedIndexAsync(number, context.RequestAborted))))
+        else if (number <= files || await source.IsInCachedIndexAsync(number, context.RequestAborted))
         {
+            isEmptyFile = number > (urls.Count + limit - 1) / limit;
             body = Sitemap.WriteUrls(urls.Skip((number - 1) * limit).Take(limit));
         }
         else
@@ -82,14 +91,16 @@ public static class SitemapEndpointRouteBuilderExtensions
         }
 
         // A copy lasts no longer than the list it is made from, and none is kept of a list evicted while it was read, nor of a
-        // file that the next index may fill.
+        // file without a URL, which the next index may fill.
         if (cache is not null)
         {
             var remaining = snapshot.Expires - DateTimeOffset.UtcNow;
-            if (!isOnlyInCachedIndex && remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
+            if (!isEmptyFile && remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
             {
                 cache.ResponseExpirationTimeSpan = remaining;
-                if (file is null && cache.AllowCacheStorage)
+
+                // The answer to a preview is not stored either, but the policy that refuses it runs after this.
+                if (file is null && cache.AllowCacheStorage && !PreviewCachePolicy.IsPreview(context))
                 {
                     await source.KeepIndexAsync(files, options, lifetime, context.RequestAborted);
                 }

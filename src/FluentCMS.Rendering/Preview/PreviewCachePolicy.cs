@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -15,7 +16,7 @@ internal sealed class PreviewCachePolicy : IOutputCachePolicy
 
     public ValueTask CacheRequestAsync(OutputCacheContext context, CancellationToken cancellation)
     {
-        if (IsPreview(context))
+        if (IsPreview(context.HttpContext))
         {
             context.EnableOutputCaching = false;
             context.AllowCacheLookup = false;
@@ -26,11 +27,11 @@ internal sealed class PreviewCachePolicy : IOutputCachePolicy
         return ValueTask.CompletedTask;
     }
 
-    private static bool IsPreview(OutputCacheContext context)
+    internal static bool IsPreview(HttpContext context)
     {
-        var services = context.HttpContext.RequestServices;
-        return services.GetRequiredService<PreviewMapped>().IsMapped
-            && PreviewCookie.IsPresent(context.HttpContext.Request, services.GetRequiredService<IOptions<RenderingOptions>>().Value);
+        var services = context.RequestServices;
+        return services.GetService<PreviewMapped>() is { IsMapped: true }
+            && PreviewCookie.IsPresent(context.Request, services.GetRequiredService<IOptions<RenderingOptions>>().Value);
     }
 
     // The cookie holds the token, so the key holds only its hash.
@@ -40,7 +41,7 @@ internal sealed class PreviewCachePolicy : IOutputCachePolicy
 
     public ValueTask ServeResponseAsync(OutputCacheContext context, CancellationToken cancellation)
     {
-        if (IsPreview(context))
+        if (IsPreview(context.HttpContext))
         {
             context.AllowCacheStorage = false;
         }

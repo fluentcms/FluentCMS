@@ -43,10 +43,21 @@ public sealed class RealHost : IAsyncLifetime
     private readonly DirectoryInfo media = Directory.CreateTempSubdirectory("fluentcms-rendering-media-");
 
     public RealHost()
+        : this(multiSite: true)
+    {
+    }
+
+    internal RealHost(bool multiSite)
     {
         Cms = new FluentCmsTestHost()
             .WithContentTypes(typeof(Article), typeof(About), typeof(Page), typeof(Note))
-            .Configure(cms => cms.AddPlugin<MultiSitePlugin>())
+            .Configure(cms =>
+            {
+                if (multiSite)
+                {
+                    cms.AddPlugin<MultiSitePlugin>();
+                }
+            })
             .WithServices(services => services.PostConfigure<MediaOptions>(options => options.Local.Root = media.FullName));
     }
 
