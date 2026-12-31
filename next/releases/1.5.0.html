@@ -134,6 +134,8 @@
 </li>
 <li><p><strong>The sitemap of <code>FluentCMS.Rendering</code></strong> on several instances that share an output cache: a numbered file that the cached index names no longer answers 404 on an instance whose own list is shorter, and may have no URL there. It can answer so for up to one cache lifetime after the index no longer names it, or until an eviction (<a href="https://github.com/fluentcms/FluentCMS/issues/4262">#4262</a>).</p>
 </li>
+<li><p><strong>A numbered sitemap file of <code>FluentCMS.Rendering</code></strong> answers only at the address the index gives it. <code>/sitemap-01.xml</code>, which answered as <code>/sitemap-1.xml</code> does, is now a 404 (<a href="https://github.com/fluentcms/FluentCMS/issues/4262">#4262</a>).</p>
+</li>
 <li><p><strong>MCP <code>ExposedTypes</code>.</strong> A name that the schema does not have no longer stops the host. It is left out and logged once (event 9287) until a type of that name is there, so look for the warning after a rename.</p>
 </li>
 <li><p><strong>Workflows.</strong> A type that is not in the schema, such as one removed from the code, now keeps the stages of its entries.</p>
