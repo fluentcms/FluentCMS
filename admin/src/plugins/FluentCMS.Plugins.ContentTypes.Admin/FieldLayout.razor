@@ -10,15 +10,15 @@
     @if (Edit.Info.Placeholder || Edit.Field.Placeholder is not null)
     {
         <FlField class="admin-span-6" Label="@L["Types.Field.Placeholder"]" Help="@L["Types.Field.PlaceholderHelp"]">
-            <FlTextInput id="field-placeholder" autocomplete="off" @bind-Value="Edit.Field.Placeholder" />
+            <FlTextInput id="field-placeholder" autocomplete="off" UpdateOnInput @bind-Value="Edit.Field.Placeholder" />
         </FlField>
     }
 </div>
 <FlField Group For="field-visible" Label="@L["Types.Property.visibleWhen"]" Help="@L["Types.Field.VisibleHelp"]" Error="@Error("visible")">
-    <ConditionEditor Id="field-visible" Model="@Edit.VisibleWhen" Fields="@Edit.Others" AddText="@L["Types.Condition.Set"]" />
+    <ConditionEditor Id="field-visible" Model="@Edit.VisibleWhen" Fields="@Edit.Others" Catalogue="@Edit.Catalogue" AddText="@L["Types.Condition.Set"]" />
 </FlField>
 <FlField Group For="field-required-when" Label="@L["Types.Property.requiredWhen"]" Help="@L["Types.Field.RequiredWhenHelp"]" Error="@Error("required-when")">
-    <ConditionEditor Id="field-required-when" Model="@Edit.RequiredWhen" Fields="@Edit.Others" AddText="@L["Types.Condition.Set"]" />
+    <ConditionEditor Id="field-required-when" Model="@Edit.RequiredWhen" Fields="@Edit.Others" Catalogue="@Edit.Catalogue" AddText="@L["Types.Condition.Set"]" />
 </FlField>
 <FlDisclosure Bordered>
     <Summary>@L["Types.Field.Programs"]</Summary>

@@ -70,24 +70,60 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
 
         // Escape closes the form of a field only while nothing is typed in it, in whichever input.
-        await Row(page, "Seats").ClickAsync();
-        await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
-        foreach (var (part, input, typed) in ((string, string, string)[])[("Types.Field.General", "#field-help", "How many"), ("Types.Field.Rules", "#field-minimum", "5"), ("Types.Field.General", "#field-label", "Chairs")])
+        await EscapeClosesAsync(page, "Seats");
+        foreach (var (part, input, typed) in ((string, string, string)[])[("Types.Field.General", "#field-help", "How many"), ("Types.Field.Rules", "#field-minimum", "-5"), ("Types.Field.General", "#field-label", "Chairs")])
         {
             await Row(page, "Seats").ClickAsync();
             await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text(part) }).ClickAsync();
-            await page.Locator(input).FillAsync(typed);
+            await page.Locator(input).ClearAsync();
+            await page.Locator(input).PressSequentiallyAsync(typed);
             await page.Keyboard.PressAsync("Escape");
             await Expect(page.Locator(input)).ToBeVisibleAsync();
             await Expect(page.Locator(input)).ToHaveValueAsync(typed);
-            if (input != "#field-label")
-            {
-                await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Dialog.Cancel"), Exact = true }).ClickAsync();
-                await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
-            }
+            await CancelAsync(page);
+            await EscapeClosesAsync(page, "Seats");
         }
+
+        // The digits of a number stay under the cursor, and a text that is no number for the input is not taken as one.
+        await Row(page, "Price").ClickAsync();
+        await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Rules") }).ClickAsync();
+        var minimum = page.Locator("#field-minimum");
+        await minimum.PressSequentiallyAsync("1.05");
+        foreach (var (key, shown) in ((string, string)[])[("Backspace", "1.0"), ("7", "1.07"), ("Backspace", "1.0"), ("0", "1.00"), ("3", "1.003"), ("Home", "1.003"), ("2", "21.003")])
+        {
+            await page.Keyboard.PressAsync(key);
+            await Expect(minimum).ToHaveValueAsync(shown);
+        }
+
+        // What the browser cannot read has no value to ask the input for, so the message is the sign that Done took nothing.
+        foreach (var typed in (string[])["5e", "5-"])
+        {
+            await minimum.ClearAsync();
+            await minimum.PressSequentiallyAsync(typed);
+            await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+            await Expect(Drawer(page)).ToContainTextAsync(Text("Types.Field.Unreadable"));
+            (await minimum.EvaluateAsync<bool>("input => input.validity.badInput")).ShouldBeTrue();
+            await page.Keyboard.PressAsync("Backspace");
+            await Expect(minimum).ToHaveValueAsync("5");
+            await Expect(Drawer(page)).Not.ToContainTextAsync(Text("Types.Field.Unreadable"));
+        }
+
+        await minimum.ClearAsync();
+        await minimum.PressSequentiallyAsync("1e3");
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+        await Expect(minimum).ToHaveValueAsync("1e3");
+        await Expect(Drawer(page)).ToContainTextAsync(Ui.Format(Text("Types.Field.NotNumber"), "1e3"));
+        await CancelAsync(page);
+
+        // A choice counts as soon as it is made, without a move of the focus or a wait.
+        await Row(page, "Seats").ClickAsync();
+        await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Form") }).ClickAsync();
+        await page.Locator("#field-width").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-width")).ToBeVisibleAsync();
+        await CancelAsync(page);
+        await Row(page, "Seats").ClickAsync();
+        await page.Locator("#field-label").FillAsync("Chairs");
 
         await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
         await OtherKindAsync(page);
@@ -154,6 +190,20 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
     {
         await page.EvaluateAsync("address => Blazor.navigateTo(address)", $"types/{Name}?kind=component");
         await Expect(page.Locator("#types-leave-dialog")).ToBeVisibleAsync();
+    }
+
+    private static async Task EscapeClosesAsync(IPage page, string label)
+    {
+        await Row(page, label).ClickAsync();
+        await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
+    }
+
+    private static async Task CancelAsync(IPage page)
+    {
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Dialog.Cancel"), Exact = true }).ClickAsync();
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
     }
 
     private static string Text(string key) => Repository.Text("plugins/FluentCMS.Plugins.ContentTypes.Admin/ContentTypesResources.resx", key);

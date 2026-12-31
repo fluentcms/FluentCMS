@@ -1,0 +1,22 @@
+@* A number input of the field form, which gives the field each text as it is typed, also one that is no number. *@
+@implements IDisposable
+
+<div data-types-number @oninput="@(args => Entry.Take(args.Value?.ToString()))">
+    <FlNumberInput TValue="decimal?" id="@($"field-{Entry.Input}")" Min="@Min" Max="@Max" Step="@(Entry.Most is null ? Step : 1)" UpdateOnInput Value="@Entry.Value" ValueExpression="@(() => Entry.Value)" ValueChanged="@((decimal? value) => Entry.Set(value))" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public NumberEntry Entry { get; set; } = null!;
+
+    [Parameter]
+    public decimal? Min { get; set; }
+
+    [Parameter]
+    public decimal? Max { get; set; }
+
+    [Parameter]
+    public decimal? Step { get; set; }
+
+    public void Dispose() => Entry.Reset();
+}

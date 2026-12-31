@@ -24,29 +24,29 @@
 @if (Length is { } unit)
 {
     <div class="admin-fields">
-        <FlField class="admin-span-6" Label="@L[$"Types.Field.Least{unit}"]">
-            <FlNumberInput TValue="int?" id="field-min-length" Min="0" @bind-Value="Field.MinLength" />
+        <FlField class="admin-span-6" Label="@L[$"Types.Field.Least{unit}"]" Error="@Error("min-length")">
+            <NumberInput Entry="@Edit.Numbers["minLength"]" Min="0" />
         </FlField>
         <FlField class="admin-span-6" Label="@L[$"Types.Field.Most{unit}"]" Error="@Error("max-length")" Help="@MostHelp">
-            <FlNumberInput TValue="int?" id="field-max-length" Min="1" @bind-Value="Field.MaxLength" />
+            <NumberInput Entry="@Edit.Numbers["maxLength"]" Min="1" />
         </FlField>
     </div>
 }
 @if (Info.Range || Field.Minimum is not null || Field.Maximum is not null)
 {
     <div class="admin-fields">
-        <FlField class="admin-span-6" Label="@L["Types.Property.minimum"]">
-            <FlNumberInput TValue="decimal?" id="field-minimum" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" @bind-Value="Field.Minimum" />
+        <FlField class="admin-span-6" Label="@L["Types.Property.minimum"]" Error="@Error("minimum")">
+            <NumberInput Entry="@Edit.Numbers["minimum"]" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" />
         </FlField>
         <FlField class="admin-span-6" Label="@L["Types.Property.maximum"]" Error="@Error("maximum")" Help="@(Notes.ContainsKey("maximum") || Notes.ContainsKey("minimum") ? L["Types.Plan.LimitText"].Value : null)">
-            <FlNumberInput TValue="decimal?" id="field-maximum" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" @bind-Value="Field.Maximum" />
+            <NumberInput Entry="@Edit.Numbers["maximum"]" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" />
         </FlField>
     </div>
 }
 @if (Info.Pattern || Field.Pattern is not null)
 {
     <FlField Label="@L["Types.Property.pattern"]" Help="@L["Types.Field.PatternHelp"]" Error="@Error("pattern")">
-        <FlTextInput id="field-pattern" Mono autocomplete="off" spellcheck="false" MaxLength="@PatternLimit" @bind-Value="Field.Pattern" />
+        <FlTextInput id="field-pattern" Mono autocomplete="off" spellcheck="false" MaxLength="@PatternLimit" UpdateOnInput @bind-Value="Field.Pattern" />
     </FlField>
 }
 @if (Info.Default && !Field.Multiple)
@@ -64,8 +64,8 @@
             </FlField>
             break;
         case FieldCatalogue.Integer or FieldCatalogue.Decimal:
-            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
-                <FlNumberInput TValue="decimal?" id="field-default" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" @bind-Value="DefaultNumber" />
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]" Error="@Error("default")">
+                <NumberInput Entry="@Edit.Numbers[DefaultKey]" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" />
             </FlField>
             break;
         case FieldCatalogue.Date:
@@ -80,7 +80,7 @@
             break;
         default:
             <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
-                <FlTextInput id="field-default" autocomplete="off" @bind-Value="DefaultText" />
+                <FlTextInput id="field-default" autocomplete="off" UpdateOnInput @bind-Value="DefaultText" />
             </FlField>
             break;
     }
@@ -118,7 +118,8 @@
 
     private string? IndexesText => !Field.Indexed && !Field.Unique && IndexLimit is { } limit && limit.Used >= limit.Max ? L["Types.Field.IndexesUsed", limit.Used, limit.Max].Value : null;
 
-    private string? Length => Info.Length is { } unit && (!Info.LengthOfSeveral || Field.Multiple) ? unit
+    private string? Length => !Info.BuiltIn && Field.Multiple ? "Items"
+        : Info.Length is { } unit && (!Info.LengthOfSeveral || Field.Multiple) ? unit
         : Field.MinLength is not null || Field.MaxLength is not null ? Info.Length ?? "Characters" : null;
 
     private string? MostHelp => Notes.ContainsKey("maxLength") ? L["Types.Field.MostTightened"].Value
@@ -139,12 +140,6 @@
     {
         get => Field.Json[DefaultKey] is JsonValue value && value.TryGetValue(out bool on) ? on ? "yes" : "no" : "none";
         set => Field.Set(DefaultKey, value switch { "yes" => JsonValue.Create(true), "no" => JsonValue.Create(false), _ => null });
-    }
-
-    private decimal? DefaultNumber
-    {
-        get => Field.Number(DefaultKey);
-        set => Field.SetNumber(DefaultKey, value);
     }
 
     private DateOnly? DefaultDate
