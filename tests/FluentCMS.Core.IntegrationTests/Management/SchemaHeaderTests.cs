@@ -25,7 +25,7 @@ public class SchemaHeaderTests
 
     // The refusals of an authenticated caller too: without the permission, an unknown type and one request over the limit.
     [Fact]
-    public async Task EveryManagementResponseToAnAuthenticatedCallerCarriesTheValueThatSchemaAnswers()
+    public async Task EveryManagementResponseToACallerWithTheScopeCarriesTheValueThatSchemaAnswers()
     {
         await using var host = new FluentCmsTestHost()
             .WithContentTypes([.. BlogSample.ContentTypes])
@@ -81,6 +81,22 @@ public class SchemaHeaderTests
         HeaderOf(allowed).ShouldBeNull();
         client.DefaultRequestHeaders.Add("X-Api-Key", "not-a-key");
         (await AnswerAsync(client, "schema", HttpStatusCode.Unauthorized)).ShouldBeNull();
+    }
+
+    // Anyone may be a member where registration is open, and a Delivery key stands in the code of a page.
+    [Fact]
+    public async Task ACallerWithoutTheManagementScopeGetsNone()
+    {
+        await using var host = Host().Configure(cms => cms.Members.AllowRegistration = true);
+        await host.CreateRoleAsync("reader", ["schema.read", "content.*.read"], Token);
+        using var member = await host.AsMemberAsync(await host.CreateMemberAsync(cancellationToken: Token));
+        using var delivery = host.AsKey(await host.CreateApiKeyAsync(ApiKeyClass.Delivery, "reader", cancellationToken: Token));
+        using var signedIn = await host.AsUserAsync(await host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+
+        (await AnswerAsync(member, "schema", HttpStatusCode.Forbidden)).ShouldBeNull();
+        (await AnswerAsync(member, "me", HttpStatusCode.Forbidden)).ShouldBeNull();
+        (await AnswerAsync(delivery, "schema", HttpStatusCode.Forbidden)).ShouldBeNull();
+        (await AnswerAsync(signedIn, "schema", HttpStatusCode.OK)).ShouldNotBeNull();
     }
 
     // The body and the value are of one model, so that a client which keeps both is told of the change by its next answer.

@@ -11,7 +11,9 @@ namespace FluentCMS.Schema;
 /// <c>formerNames</c>; one that matches none is new and is given an id. A field or a type that is given replaces the one in
 /// force with everything it says. What a change leaves out, types and fields alike, stays as it is, so no change deletes:
 /// a type or field goes by <c>"retired": true</c>, comes back by <c>"retired": false</c>, and stays as it is when the change
-/// does not say.
+/// does not say. A field whose stored form changes while its type has no entries, such as its type, <c>multiple</c> or the
+/// target of its relation, is given a new id, and its old id is refused from then on. So a caller goes on from the definitions
+/// that an apply returns, not from those it sent.
 /// </remarks>
 public interface IRuntimeSchema
 {
@@ -45,25 +47,40 @@ public interface IRuntimeSchema
     /// <exception cref="RuntimeSchemaException">Nothing defined at run time has the id.</exception>
     Task<long> CountEntriesAsync(string id, CancellationToken cancellationToken = default);
 
+    /// <summary>Counts the entries of every collection and singleton defined at run time, in one query.</summary>
+    /// <param name="cancellationToken">Cancels the count.</param>
+    /// <returns>The entries by the id of the type, over all sites, those in the trash included.</returns>
+    Task<IReadOnlyDictionary<string, long>> CountEntriesByTypeAsync(CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Deletes a retired field for good. It leaves the definitions at once, and a job then removes its values from the
-    /// entries. The versions of an entry keep theirs. This cannot be undone.
+    /// entries. The versions of an entry keep theirs. This cannot be undone. Asked for again, it queues another job only when
+    /// none waits or runs.
     /// </summary>
     /// <param name="fieldId">The id of the field.</param>
     /// <param name="expectedVersion">The version the request was made against.</param>
     /// <param name="cancellationToken">Cancels the work, up to the moment the change is stored.</param>
-    /// <returns>What is in force now.</returns>
+    /// <returns>What is in force now, and the job that removes the values.</returns>
     /// <exception cref="RuntimeSchemaException">The field is not known or not retired, or another change came first.</exception>
-    Task<RuntimeSchemaState> PurgeFieldAsync(string fieldId, long expectedVersion, CancellationToken cancellationToken = default);
+    Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string fieldId, long expectedVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a retired type for good, with every entry of it. A job deletes the entries, and the type keeps its name in the
-    /// definitions, marked <c>purging</c>, until they are gone. It cannot be restored meanwhile. This cannot be undone.
+    /// definitions, marked <c>purging</c>, until they are gone. It cannot be restored meanwhile. This cannot be undone. Asked
+    /// for again, it queues another job only when none waits or runs.
     /// </summary>
     /// <param name="typeId">The id of the type.</param>
     /// <param name="expectedVersion">The version the request was made against.</param>
     /// <param name="cancellationToken">Cancels the work, up to the moment the change is stored.</param>
-    /// <returns>What is in force now.</returns>
+    /// <returns>What is in force now, and the job that deletes the entries.</returns>
     /// <exception cref="RuntimeSchemaException">The type is not known, not retired or still named by a field, or another change came first.</exception>
-    Task<RuntimeSchemaState> PurgeTypeAsync(string typeId, long expectedVersion, CancellationToken cancellationToken = default);
+    Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string typeId, long expectedVersion, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says how the deletions for good stand whose jobs the host still has, one for each type and field. A deletion may take
+    /// several jobs, one after another, and this follows them.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The deletions. One whose jobs were removed by the retention of jobs is not among them.</returns>
+    Task<IReadOnlyList<RuntimeSchemaPurge>> ListPurgesAsync(CancellationToken cancellationToken = default);
 }

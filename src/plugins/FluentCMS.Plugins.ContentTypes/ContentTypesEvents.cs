@@ -3,12 +3,13 @@ using FluentCMS.Schema;
 
 namespace FluentCMS.Plugins.ContentTypes;
 
-// The activity rows of a change of the types. Version is that of the definitions after the change.
+// The activity rows of a change of the types. Version is that of the definitions after the change, and ReusedNames are the
+// names of other types that the request took on purpose.
 public abstract record ContentTypeEvent(string TypeId, string Name, SchemaTypeKind Kind, long Version) : CmsEvent;
 
-public sealed record ContentTypeCreatedEvent(string TypeId, string Name, SchemaTypeKind Kind, long Version) : ContentTypeEvent(TypeId, Name, Kind, Version);
+public sealed record ContentTypeCreatedEvent(string TypeId, string Name, SchemaTypeKind Kind, long Version, string? ReusedNames) : ContentTypeEvent(TypeId, Name, Kind, Version);
 
-public sealed record ContentTypeChangedEvent(string TypeId, string Name, SchemaTypeKind Kind, long Version, string Changes) : ContentTypeEvent(TypeId, Name, Kind, Version);
+public sealed record ContentTypeChangedEvent(string TypeId, string Name, SchemaTypeKind Kind, long Version, string Changes, string? ReusedNames) : ContentTypeEvent(TypeId, Name, Kind, Version);
 
 public sealed record ContentTypeRetiredEvent(string TypeId, string Name, SchemaTypeKind Kind, long Version) : ContentTypeEvent(TypeId, Name, Kind, Version);
 
@@ -24,4 +25,4 @@ public sealed record ContentFieldRestoredEvent(string TypeId, string Name, Schem
 // Field is null when the field had left the definitions before, and its deletion was asked for again.
 public sealed record ContentFieldDeletedEvent(string TypeId, string Name, SchemaTypeKind Kind, long Version, string FieldId, string? Field, long Entries) : ContentTypeEvent(TypeId, Name, Kind, Version);
 
-public sealed record ContentTypesImportedEvent(long Version, string Types, int Changes) : CmsEvent;
+public sealed record ContentTypesImportedEvent(long Version, string Types, int Changes, string? ReusedNames) : CmsEvent;

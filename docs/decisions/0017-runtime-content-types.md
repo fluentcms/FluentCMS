@@ -512,7 +512,7 @@ Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType typ
 
 [#4312](https://github.com/fluentcms/FluentCMS/issues/4312), build issue 9.
 
-**The header.** `X-Cms-Schema` is on every response of a Management endpoint to an authenticated caller, refusals and the routes of plugins included.
+**The header.** `X-Cms-Schema` is on every response of a Management endpoint to a caller with the management scope, refusals and the routes of plugins included.
 
 - Its value is the SHA-256, in lowercase hexadecimal, of the JSON that `/schema` gives a caller who may read all of it. It is computed once per model. It is the same on every instance that serves the same schema and for every caller, and it changes with a label or a help text too. A client compares it and reads nothing from it.
 - It is neither `ISchemaAccessor.Version`, which counts the changes of one process, nor the hash of the canonical snapshot, which leaves out the origin, the storage and the reverse relations.
@@ -574,7 +574,7 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 
 ### A change
 
-- **Matching.** A type or field of a change is the one in force with its id, else with its name, else, for a field, with a name among its `formerNames`. What has no id and matches nothing is new. A type or field of the same name and another id is refused (`FCMS1221`), and so is an id that was deleted for good: the history knows it.
+- **Matching.** A type or field of a change is the one in force with its id, else with its name, else, for a field, with a name among its `formerNames`. What has no id and matches nothing is new. A type or field of the same name and another id is refused (`FCMS1221`), and so is an id that is not in use any more, because it was deleted for good or its field got a new one: the history knows it.
 - **What is left out stays**: a type, a field, and `retired`, which changes only when the change says `true` or `false`. A field that is left out keeps its place behind the one it stood behind.
 - **A name that is taken.** What is retired keeps its name, and a field its former names too, until it is deleted for good (`FCMS1233`). A rename that changes only the case of a field's name leaves no former name; an older version is then read without regard to case.
 - **Fixed once there are entries** (`FCMS1226`), those in the trash included: the name, kind, `localized` and scope of a type, and the type, `multiple`, `localizable`, relation target and component of a field. A component or block has the entries of the types that use it, through other components and blocks too. A block that no field names any more has the entries that still hold one.
@@ -608,8 +608,8 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 
 - **A field** leaves the definitions at once. A minute later, twelve times the timer, a job removes its values from the draft and the published rows, shared and per locale, inside components, blocks and the inline blocks of rich text, with its references, index rows and unique rows. Versions and autosaves keep theirs. The job holds the rows of an entry before it reads them, as a save does, and runs again until a pass finds nothing. A pass that takes longer than twenty minutes hands the rest to a new job, as the job of a restore does.
 - **A type** stays in the definitions, retired and marked `purging`, until its job is done, so its name is not free while entries have it (`FCMS1231`). The entries are deleted and purged through the content service, with its hooks and events; a block is taken out of the entries that hold it; a component goes at once, since no field can name it any more. What a field names, a retired field included, is not deleted (`FCMS1234`).
-- An entry that a hook does not let go is logged and passed over, and the job fails at the end while any is left. It can be retried from the list of failed jobs.
-- **A deletion whose job is lost** is started by asking for it again, for a type and for a field, whose id the history knows. While a job of it waits or runs the answer is `FCMS1231`. Until the job is done, a type is in the definitions as `purging`, and any change to it, or a new type of its name, is refused with `FCMS1231`; a field is gone from the definitions, and its name is free.
+- An entry that a hook does not let go is logged and passed over, and the job fails at the end while any is left. A deletion that takes several jobs goes over all entries again as long as it deletes some, and then fails too. It can be retried from the list of failed jobs, and starts at the first entry again.
+- **A deletion whose job is lost** is started by asking for it again, for a type and for a field, whose id the history knows. While a job of it waits or runs, asking again answers the id of that job and queues nothing. Until the job is done, a type is in the definitions as `purging`, and any change to it, or a new type of its name, is refused with `FCMS1231`; a field is gone from the definitions, and its name is free.
 
 ### What stays open
 
@@ -624,12 +624,13 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 
 ### Requests
 
-- **One save, one version.** `POST /types` and `PATCH /types/{name}` take `version` and `definitions`, the JSON of section 4 with one type in the list of its kind, and `POST /types/plan` takes the same body. `POST /types/{name}/fields` and `PATCH /types/{name}/fields/{id}` change one field through the same path. A plan also answers for a retire and a restore, with the counts. The answer of a write has none, because core counts there only what can refuse the change.
-- **Version.** It is the version of all definitions, in the body, or in the query of a `DELETE`. A missing one is refused and never read as "any". A moved one is refused before anything else about the change. The status is 409, as section 4 says, and not the 412 of `If-Match`.
+- **One save, one version.** `POST /types` and `PATCH /types/{name}` take `version` and `definitions`, the JSON of section 4 with one type in the list of its kind, and `POST /types/plan` takes the same body. `POST /types/{name}/fields` and `PATCH /types/{name}/fields/{id}` change one field through the same path. A plan also answers for a retire and a restore, with the counts. The answer of a write has none, because core counts there only what can refuse the change; a write does not plan first either.
+- **What a write answers** is what is in force: the type, or for an import all the definitions. An id can change, so a client goes on from the answer.
+- **Version.** It is the version of all definitions, in the body, or in the query of a `DELETE`. A missing one is refused and never read as "any". A moved one is refused before anything else about the change. The status is 409, as section 4 says, and not the 412 of `If-Match`. The refusal says who saved, as a read does.
 - **`kind`.** A content type, a component and a block may share a name, so a name that stands for several needs `?kind=`. The last segments of the plugin's own routes and `new`, a route of the admin, are not names of types.
 - **Ids.** A create takes none, and a change only those of the type it is for. Only an import may bring ids, since it matches by them; core refuses one that was deleted for good.
-- **Requests of their own.** A create or a change that would retire or restore is refused, also when only the plan shows it. An import drops `retired` for what is in force, and keeps it for what is new. An export leaves out a type that is being deleted.
-- **What a read adds** to the definition: the entries over all sites with the trash, and for the site and locale of the request the published, the unpublished and the trashed ones, if the caller may read the type; what refers to the type; the limits with how much is used. `updatedBy` has the id of a user, and a name unless it is an email address. A type of the host is given in the same form.
+- **Requests of their own.** A create or a change that would retire or restore is refused. An import drops `retired` for what is in force, and keeps it for what is new. An export leaves out a type that is being deleted.
+- **What a read adds** to the definition: the entries over all sites with the trash, and for the site and locale of the request the published, the unpublished and the trashed ones, if the caller may read the type; what refers to the type; the limits with how much is used. `updatedBy` has the id of a user, and a name unless it is an email address. A type of the host is given in the same form. The list counts the entries of all content types in one query. What holds a block is found by reading entries, so only the read of the block says how many there are.
 
 ### Permissions
 
@@ -638,20 +639,27 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 ### Limits
 
 - The defaults are 100 types, 100 fields and 20 indexed or unique fields in a type, 500 characters of a pattern and 1 MB of an entry. What is retired counts. A limit that was lowered refuses only what grows.
-- The size of an entry is that of its fields in one locale, checked when a draft is saved, by a field validator, since a hook is not told the type of the entry. A publish is not refused for it.
+- The size of an entry is that of its fields in one locale, checked when a draft is saved, by a field validator, since a hook is not told the type of the entry. A hook gives the validator the draft as it was, so that an entry over the limit may be saved while it does not grow. A publish is not refused for it.
+- A plan that breaks a limit of the types is answered with that alone, before core works on it.
 
 ### Deleting
 
-- **Names that were used.** Permissions, API keys, webhook subscriptions and workflow settings that name a type stay when it is deleted or renamed. The plugin does not touch them, because they belong to other parts and may be meant to stay. It keeps the names of such content types in its plugin store and refuses a later type of that name (`FCMS1912`) until the request lists it in `reuseNames`. The type that gave the name up may take it back. A change made by host code through `IRuntimeSchema` is not seen by this.
-- **A job that stopped.** `GET /types/deletions` lists the types still being deleted and the failed jobs of deletions. The same `DELETE` sent again queues the job again, unless one waits or runs (`FCMS1231`).
+- **Names that were used.** Permissions, API keys, webhook subscriptions and workflow settings that name a type stay when it is deleted or renamed. The plugin does not touch them, because they belong to other parts and may be meant to stay. It keeps the names of such content types in its plugin store and refuses a later type of that name (`FCMS1912`) until the request lists it in `reuseNames`. A name that another type gives up in the same import counts as used, two types that swap names included. The type that had the name last may take it back. A change made by host code through `IRuntimeSchema` is not seen by this.
+- **The jobs.** `PurgeTypeAsync` and `PurgeFieldAsync` now return the id of the job. Asked for again while a job of the deletion waits or runs, they return that one and queue nothing, where the service first refused with `FCMS1231`. `ListPurgesAsync` says how each deletion stands, since a deletion may take several jobs one after another and the list of failed jobs does not say what a job was to delete.
+- **How a deletion stands.** The plugin keeps in its store who asked for which deletion and when, with the names, and `GET /types/deletions` joins that with the state core gives: `waiting`, `running`, `failed` with the error, or `done`. A deletion that has ended stays in the list for a day after it was first seen there as done, so that a read can be repeated. The retention of jobs removes the job of a deletion in the end. A type that is still in the definitions then is `failed`. A field has left the definitions whether its job ended or not, so the plugin keeps, through the outbox, that a job of it failed for good: that one is `failed` and any other is `done`. What is `failed` can be asked for again, which does no harm.
+- **The same `DELETE` again** starts a stopped deletion, answers the job of one under way without a second row in the activity log, and finds no field once its deletion has ended.
+
+### Activity
+
+- A change and its row are not one transaction. When the host fails between them, the change is in force without an activity row. The schema history has the definitions and the time, and a read says who saved last.
+- A rename has the former name in its row, and a name taken with `reuseNames` is there too. The log keeps 256 characters of a detail, so a longer list is a count with the version. The schema history has a row for each version, in order, with the rest.
 
 ### The header
 
 - The answer of a change already names the new schema in `X-Cms-Schema`, since the scope of the request moves to the new model. The client that made the change therefore reads `/schema` again like every other.
-- The header goes to every authenticated caller of the Management API. It holds a hash, which tells that the schema changed and not how.
+- The header goes to a caller with the management scope alone, since anyone may be a member where registration is open. It holds a hash, which tells that the schema changed and not how.
 
 ### What the endpoints do not answer
 
-- The answer of a delete has no id of its job, because `IRuntimeSchema` does not give it.
 - The split into published, unpublished and trashed is that of one site and locale.
 - Whether the index of a field is still being built is not answered until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) knows it.

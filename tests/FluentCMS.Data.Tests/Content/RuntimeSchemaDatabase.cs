@@ -95,17 +95,21 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
         return field is null ? owner.Id! : owner.Fields.Concat(owner.RetiredFields).Single(item => item.Name == field).Id!;
     }
 
-    public async Task<RuntimeSchemaState> PurgeFieldAsync(string id)
+    public async Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string id)
     {
         var version = (await ReadAsync()).Version;
         return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeFieldAsync(id, version, Token));
     }
 
-    public async Task<RuntimeSchemaState> PurgeTypeAsync(string id)
+    public async Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string id)
     {
         var version = (await ReadAsync()).Version;
         return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeTypeAsync(id, version, Token));
     }
+
+    public Task<IReadOnlyList<RuntimeSchemaPurge>> PurgesAsync() => AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().ListPurgesAsync(Token));
+
+    public Task<IReadOnlyDictionary<string, long>> CountsAsync() => AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().CountEntriesByTypeAsync(Token));
 
     public List<Job> Waiting() => _database.Read(context => context.Set<Job>().AsNoTracking().Where(job => job.Type.StartsWith("schema.")).ToList());
 
@@ -118,12 +122,26 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
             foreach (var job in waiting)
             {
                 LoseJob(job.Id);
-                ran++;
+                (++ran).ShouldBeLessThan(200);
                 await RunAsync(job);
             }
         }
 
         return ran;
+    }
+
+    // Runs the jobs that wait through the runner, whenever they are due, until none is left, and gives those that failed for good.
+    public async Task<List<Job>> RunThroughRunnerAsync()
+    {
+        for (var ran = 0; Waiting().Exists(job => job.Status == JobStatus.Pending); ran++)
+        {
+            ran.ShouldBeLessThan(200);
+            var due = DateTimeOffset.UtcNow.AddMinutes(-1);
+            _database.Read(context => context.Set<Job>().Where(job => job.Status == JobStatus.Pending && job.Type.StartsWith("schema.")).ExecuteUpdate(set => set.SetProperty(job => job.RunAt, due)));
+            await _database.Database.Services.GetRequiredService<JobExecutor>().RunNextAsync(JobRunnerOptions.DefaultQueue, "worker", Token);
+        }
+
+        return [.. Waiting().Where(job => job.Status == JobStatus.DeadLettered)];
     }
 
     public void LoseJob(Guid id) => _database.Read(context => context.Set<Job>().Where(row => row.Id == id).ExecuteDelete());

@@ -38,7 +38,7 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
 
         List<RuntimeSchemaProblem> problems = [];
         List<string> taken = [];
-        List<(string, string)> left = [];
+        List<(string Name, string TypeId)> left = [];
         List<(TypeNode Type, TypeNode? Before)> pairs = [];
         HashSet<TypeNode> matched = new(ReferenceEqualityComparer.Instance);
         foreach (var type in sent)
@@ -50,6 +50,10 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
             }
 
             pairs.Add((type, before));
+            if (before is { Purging: false } && UsedNames.Covers(before.Kind) && (before.Name != type.Name || !UsedNames.Covers(type.Kind)))
+            {
+                left.Add((before.Name, before.Id!));
+            }
         }
 
         foreach (var (type, before) in pairs)
@@ -62,18 +66,14 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
             }
 
             CheckIds(use, type, before, problems);
-            if (use == ChangeUse.Create && before is { Retired: false })
+            // Core refuses the name of a retired type, but for a create that says retired itself.
+            if (use == ChangeUse.Create && before is not null && (!before.Retired || type.SaysRetired))
             {
-                problems.Add(new RuntimeSchemaProblem(ContentTypesErrorCodes.NameTaken, $"There is a {KindName(before.Kind)} '{type.Name}' already.") { Type = type.Name });
+                problems.Add(new RuntimeSchemaProblem(ContentTypesErrorCodes.NameTaken, $"There is a {(before.Retired ? "retired " : "")}{KindName(before.Kind)} '{type.Name}' already.") { Type = type.Name });
             }
 
             CheckRetired(use, type, before, problems);
-            await CheckNameAsync(type, before, reuse, problems, taken, cancellationToken);
-            if (before is not null && UsedNames.Covers(before.Kind) && (before.Name != type.Name || !UsedNames.Covers(type.Kind)))
-            {
-                left.Add((before.Name, before.Id!));
-            }
-
+            await CheckNameAsync(type, before, left, reuse, problems, taken, cancellationToken);
             CheckFields(type, before, problems);
         }
 
@@ -86,6 +86,9 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
 
         return new PreparedChange(Definitions.Of(sent), problems, taken, left);
     }
+
+    public static bool IsLimit(RuntimeSchemaProblem problem) => problem.Code
+        is ContentTypesErrorCodes.TooManyTypes or ContentTypesErrorCodes.TooManyFields or ContentTypesErrorCodes.TooManyIndexedFields or ContentTypesErrorCodes.PatternTooLong;
 
     public static string KindName(SchemaTypeKind kind) => kind.ToString().ToLowerInvariant();
 
@@ -182,7 +185,7 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
     private static RuntimeSchemaProblem OwnRequest(string type, string? field) =>
         new(ContentTypesErrorCodes.OwnRequest, $"{(field is null ? $"The type '{type}'" : $"The field '{field}' of '{type}'")} is not retired or restored by a save; use its own request.") { Type = type, Field = field };
 
-    private async Task CheckNameAsync(TypeNode type, TypeNode? before, IReadOnlyList<string>? reuse, List<RuntimeSchemaProblem> problems, List<string> taken, CancellationToken cancellationToken)
+    private async Task CheckNameAsync(TypeNode type, TypeNode? before, List<(string Name, string TypeId)> left, IReadOnlyList<string>? reuse, List<RuntimeSchemaProblem> problems, List<string> taken, CancellationToken cancellationToken)
     {
         var moves = before is null || before.Name != type.Name || !Definitions.SameSpace(before.Kind, type.Kind);
         if (!moves)
@@ -195,8 +198,10 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
             problems.Add(new RuntimeSchemaProblem(ContentTypesErrorCodes.ReservedName, $"The name '{type.Name}' is that of an endpoint of the types; use another.") { Type = type.Name });
         }
 
-        // A name that breaks the rules is refused by core, with the rule it breaks.
-        if (!UsedNames.Covers(type.Kind) || !Definitions.IsName(type.Name) || !await names.WasUsedAsync(type.Name, before?.Id, cancellationToken))
+        // A name that breaks the rules is refused by core, with the rule it breaks. One that another type gives up in the same
+        // request is used too, as that of two types that swap theirs.
+        if (!UsedNames.Covers(type.Kind) || !Definitions.IsName(type.Name)
+            || !(left.Exists(other => other.Name == type.Name && other.TypeId != before?.Id) || await names.WasUsedAsync(type.Name, before?.Id, cancellationToken)))
         {
             return;
         }
@@ -209,7 +214,7 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
 
         problems.Add(new RuntimeSchemaProblem(
             ContentTypesErrorCodes.NameUsedBefore,
-            $"A type that was deleted or renamed had the name '{type.Name}'. Role permissions, API keys, webhooks and workflow settings that still name it would hold for this type; use another name, or send the name in reuseNames once they are as they should be.") { Type = type.Name });
+            $"Another type, deleted or renamed, had the name '{type.Name}'. Role permissions, API keys, webhooks and workflow settings that still name it would hold for this type; use another name, or send the name in reuseNames once they are as they should be.") { Type = type.Name });
     }
 
     private void CheckFields(TypeNode type, TypeNode? before, List<RuntimeSchemaProblem> problems)

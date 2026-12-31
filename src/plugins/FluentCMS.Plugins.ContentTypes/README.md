@@ -33,7 +33,7 @@ Under `/api/management/v1/types`:
 
 | Endpoint | Does |
 | --- | --- |
-| `GET /types` | the types with their origin, counts and the limits; `?retired=true` adds the retired ones |
+| `GET /types` | the types with their origin, the entries of each content type and the limits; `?retired=true` adds the retired ones |
 | `GET /types/{name}` | one type with its definition, its entries, what refers to it and how much of the limits it uses; `?retired=true` for a retired type and retired fields |
 | `GET /types/{name}/entries` | how many entries a delete for good would take |
 | `GET /types/{name}/fields/{id}/entries` | how many entries hold a value of the field |
@@ -45,7 +45,7 @@ Under `/api/management/v1/types`:
 | `POST /types/{name}/fields/{id}/retire`, `.../restore` | the same for a field and its values |
 | `DELETE /types/{name}?version=&confirm=` | delete a retired type and every entry of it for good |
 | `DELETE /types/{name}/fields/{id}?version=` | delete a retired field and its values for good |
-| `GET /types/deletions` | the types that are being deleted, and the jobs that stopped |
+| `GET /types/deletions` | the deletions for good, with how each stands |
 | `GET /types/export`, `POST /types/import` | the definitions as one document |
 
 A content type, a component and a block may have the same name. `?kind=` (`collection`, `singleton`, `component`, `block`) says which is meant; without it such a name is refused with `FCMS1903`.
@@ -75,16 +75,17 @@ Content-Type: application/json
 }
 ```
 
-- **`version`** is that of all the definitions, from the read the change is based on. A change of anybody in between is answered with `409` and `FCMS1225`: read again. A write without it is `FCMS1901`.
+- **`version`** is that of all the definitions, from the read the change is based on. A change of anybody in between is answered with `409` and `FCMS1225`, which says who saved and when: read again. A write without it is `FCMS1901`.
+- **One change at a time.** While another change is applied, a write can be answered with `409` and `FCMS1229`. That takes longest for one that sets `unique` on a type with many entries, since every value is compared first. Nothing was changed: send it again in a moment.
 - **A type or a field that is sent replaces the one in force** with everything it says, so send all its settings. **What is left out stays**: a field that a change does not name is neither changed nor removed.
 - **Ids** are given by the server. A create takes none (`FCMS1909`). In a change, an `id` says which field is meant, so a field keeps its values when its name changes.
 - **`retired`** is not changed by a save (`FCMS1910`); retire and restore are requests of their own.
 
-A write answers the type as it now is, with its retired fields, the new `version` and the `changes`. Its `X-Cms-Schema` header has the schema it made. A change that changes nothing makes no version.
+A write answers the type as it now is, with its retired fields, the new `version` and the `changes`; an import answers `definitions`, all the types as an export has them. **Replace your copy with the answer after every write**, and do not go on from what you sent: the server gives the ids, and the id of a field can change, as when its type changes while the content type has no entries. The old id is refused from then on. The entries that hold a block are counted by `GET /types/{name}` and not in the list or the answer of a write. Its `X-Cms-Schema` header has the schema it made. A change that changes nothing makes no version.
 
 ## The plan
 
-`POST /types/plan` takes the body of the save and answers `version`, `changes` and `problems`. With `"name"` (and `"kind"`) it plans a change of that type, with `"import": true` an import, and otherwise a create. With `"name"` and `"retired": true` or `false`, and no definitions, it plans a retire or a restore of the type, or of the field in `"fieldId"`; the plan of a restore also counts in `trashedPastRetention` the trashed entries that the next purge of the trash deletes. Each change has its effect (`none`, `atNextSave`, `hidden`, `shown`, `keptShorter`) and, where it can be counted, how many entries it touches; the `changes` of a save have no counts. The problems are the codes a save would be refused with, all at once.
+`POST /types/plan` takes the body of the save and answers `version`, `changes` and `problems`. With `"name"` (and `"kind"`) it plans a change of that type, with `"import": true` an import, and otherwise a create. With `"name"` and `"retired": true` or `false`, and no definitions, it plans a retire or a restore of the type, or of the field in `"fieldId"`; the plan of a restore also counts in `trashedPastRetention` the trashed entries that the next purge of the trash deletes. Each change has its effect (`none`, `atNextSave`, `hidden`, `shown`, `keptShorter`) and, where it can be counted, how many entries it touches; the `changes` of a save have no counts. The problems are the codes a save would be refused with, all at once; when one of them is a [limit](#limits), the change is not worked through and `changes` is empty.
 
 What is fixed once a type has an entry, such as the type of a field, is in the [decision record](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md).
 
@@ -92,11 +93,15 @@ What is fixed once a type has an entry, such as the type of a field, is in the [
 
 Nothing is deleted in one step. A retired field or type is hidden everywhere and keeps its values and entries; a restore brings them back. A type that something in use refers to cannot be retired, and the refusal names every use (`FCMS1222`).
 
-Only what is retired can be deleted for good. A delete of a type with entries needs its name in `confirm` (`FCMS1913`). It answers `202`, and a job then deletes the entries or removes the values, which starts about a minute later. **This cannot be undone.** Versions of an entry keep the values of a deleted field.
+Only what is retired can be deleted for good. A delete of a type with entries needs its name in `confirm` (`FCMS1913`). It answers `202` with the `jobId`, and a job then deletes the entries or removes the values, which starts about a minute later. **This cannot be undone.** Versions of an entry keep the values of a deleted field.
 
-A hook that refuses the delete of an entry stops the job after its attempts. `GET /types/deletions` lists the types that are still being deleted under `types` and the jobs that stopped under `failed`, with the error. Send the same delete again to start it again; while its job waits or runs, that is refused with `FCMS1231`.
+`GET /types/deletions` lists the deletions with the type, the field if it is one, who asked and when, the job and the `state`: `waiting`, `running`, `failed` with the `error`, or `done`. One that is done stays in the list for a day after it was first listed as done, so a deletion that is not listed any more has ended. A deletion may take several jobs, one after another, and `jobId` is then that of the newest.
 
-**The name of a type that was deleted or renamed** is not free at once. Role permissions, API keys, webhooks and workflow settings name a type and stay when it goes, so they would hold for a new type of that name. Such a name is refused with `FCMS1912`, in the plan too, until the request lists it in `"reuseNames": ["event"]`. Look through the roles, keys and webhooks first. The type that gave a name up may take it back without this. A name under which entries are still stored stays refused by core (`FCMS1235`).
+A hook that refuses the delete of an entry stops the job after its attempts, and the deletion is `failed`. Send the same delete again to start it again, or retry the job. While a job waits or runs, the same delete answers that job and queues none. A field whose deletion has ended is not there any more (`FCMS1905`).
+
+**The name of a type that was deleted or renamed** is not free at once. Role permissions, API keys, webhooks and workflow settings name a type and stay when it goes, so they would hold for a new type of that name. Such a name is refused with `FCMS1912`, in the plan too, until the request lists it in `"reuseNames": ["event"]`. Look through the roles, keys and webhooks first. The type that gave a name up may take it back without this. This holds inside one import too, for a type that takes the name another one gives up there, and for two types that swap names.
+
+A name under which entries of another type are still stored is refused by core (`FCMS1235`), and `reuseNames` does not change that. To free it, give the name back to the renamed type, or, for a type removed from code, put the type back and delete its entries.
 
 ## Export and import
 
@@ -114,11 +119,13 @@ The options are in `FluentCms:Types`. What is over a limit that was lowered stay
 | `MaxFieldsPerType` | `100` | Fields of a type, the retired ones included (`FCMS1921`). |
 | `MaxIndexedFieldsPerType` | `20` | Fields of a type that are indexed or unique (`FCMS1922`). |
 | `MaxPatternLength` | `500` | Characters of a field's pattern (`FCMS1923`). |
-| `MaxEntryBytes` | `1048576` | The fields of an entry in one locale as JSON, checked when a draft is saved (`FCMS1924`). It holds for types defined at run time only. |
+| `MaxEntryBytes` | `1048576` | The fields of an entry in one locale as JSON, checked when a draft is saved (`FCMS1924`). |
+
+`MaxEntryBytes` holds for every write of a draft: a create, a change, an import of entries, the restore of a version and a discard. An entry that is over it already may be saved as long as it does not grow, compared with its draft before the write. A publish is not held to it, since it writes what the draft holds, and neither are the types of the host's code.
 
 ## Activity
 
-Every change is a row of the activity log with who made it, the type and the version of the definitions: `type.created`, `type.changed`, `type.retired`, `type.restored`, `type.deleted`, `type.field_retired`, `type.field_restored`, `type.field_deleted` and `type.imported`.
+Every change is a row of the activity log with who made it, the type and the version of the definitions: `type.created`, `type.changed`, `type.retired`, `type.restored`, `type.deleted`, `type.field_retired`, `type.field_restored`, `type.field_deleted` and `type.imported`. A rename has the former name, and `reusedNames` the names that the request took with `reuseNames`. A detail that is too long for the log is a count with the version. The schema history (`cms_schema_history`) has the definitions of every version, a row for each, in order.
 
 ## Error codes
 
@@ -138,7 +145,7 @@ A refusal of core keeps its own code (`FCMS1201` to `FCMS1236`).
 | `FCMS1909` | 400 | an id that the server did not give |
 | `FCMS1910` | 400 | a save that would retire or restore |
 | `FCMS1911` | 409 | the type is retired |
-| `FCMS1912` | 409 | a type that was deleted or renamed had the name |
+| `FCMS1912` | 409 | another type, deleted or renamed, had the name |
 | `FCMS1913` | 409 | the name is missing in `confirm` |
 | `FCMS1914` | 400 | an unknown `kind` |
 | `FCMS1920` to `FCMS1924` | 422 | a [limit](#limits) |

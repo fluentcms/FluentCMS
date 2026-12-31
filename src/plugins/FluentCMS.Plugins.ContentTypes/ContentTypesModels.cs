@@ -30,8 +30,8 @@ public sealed record TypeLimit(int Used, int Max);
 
 public sealed record TypeListLimits(TypeLimit Types, int MaxFieldsPerType, int MaxIndexedFieldsPerType, int MaxPatternLength, int MaxEntryBytes);
 
-// Entries are those of every site, the trash included; for a block, the entries that hold one. It is null for a component and
-// for a type of the host's code. HeldBy is how many types have a field that holds the component or block, null for the others.
+// Entries are those of every site, the trash included. It is null for a component, for a block, whose count reads every entry
+// that may hold one and is in the detail, and for a type of the host's code. HeldBy is how many types have a field that holds the component or block, null for the others.
 public sealed record TypeSummary(
     string Name,
     [property: JsonConverter(typeof(CamelCaseNames<SchemaTypeKind>))] SchemaTypeKind Kind,
@@ -56,7 +56,7 @@ public sealed record TypeUse(string Type, [property: JsonConverter(typeof(CamelC
 
 public sealed record TypeLimits(TypeLimit Types, TypeLimit Fields, TypeLimit IndexedFields, int MaxPatternLength, int MaxEntryBytes);
 
-// Definitions is the type in the form that a change takes it in, with this type alone.
+// Entries is null for a component, for a type of the host's code and, in the answer of a write, for a block. Definitions is the type in the form that a change takes it in, with this type alone.
 public sealed record TypeDetail(
     long Version,
     DateTimeOffset? UpdatedAt,
@@ -74,20 +74,32 @@ public sealed record TypeDetail(
 
 public sealed record TypeChanged(long Version, TypeDetail Type, IReadOnlyList<TypeChange> Changes);
 
-public sealed record TypesImported(long Version, IReadOnlyList<TypeChange> Changes);
+// Definitions is what an export answers now: every type defined at run time, with the ids that are in force.
+public sealed record TypesImported(long Version, JsonObject Definitions, IReadOnlyList<TypeChange> Changes);
 
 public sealed record TypePlan(long Version, IReadOnlyList<TypeChange> Changes, IReadOnlyList<RuntimeSchemaProblem> Problems);
 
 public sealed record EntryCount(long Entries);
 
-// Entries is how many the job was to change or delete when it was asked for.
-public sealed record DeletionQueued(long Version, string Id, string? Name, long Entries);
+// Entries is how many the job was to change or delete when it was asked for. JobId is null for a component, which is gone at once.
+public sealed record DeletionQueued(long Version, string Id, string? Name, long Entries, Guid? JobId);
 
-public sealed record DeletingType(string Id, string Name, [property: JsonConverter(typeof(CamelCaseNames<SchemaTypeKind>))] SchemaTypeKind Kind);
+// FieldId is null for the deletion of a type. JobId is that of its newest job. Entries, By and At are of the last request, and
+// null when it did not come through these endpoints.
+public sealed record Deletion(
+    string TypeId,
+    string Type,
+    [property: JsonConverter(typeof(CamelCaseNames<SchemaTypeKind>))] SchemaTypeKind Kind,
+    string? FieldId,
+    string? Field,
+    [property: JsonConverter(typeof(CamelCaseNames<RuntimeSchemaPurgeStatus>))] RuntimeSchemaPurgeStatus State,
+    Guid? JobId,
+    string? Error,
+    long? Entries,
+    TypeAuthor? By,
+    DateTimeOffset? At);
 
-public sealed record FailedDeletion(Guid JobId, string Of, int Attempts, string? Error, DateTimeOffset? FailedAt);
-
-public sealed record DeletionList(IReadOnlyList<DeletingType> Types, IReadOnlyList<FailedDeletion> Failed);
+public sealed record DeletionList(IReadOnlyList<Deletion> Items);
 
 // ReuseNames are the names of types that were deleted or renamed and that this change takes on purpose.
 public sealed record TypeRequest(long? Version, JsonElement Definitions, IReadOnlyList<string>? ReuseNames = null);
