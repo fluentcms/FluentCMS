@@ -399,7 +399,7 @@ internal sealed class ContentTypesService(
     }
 
     private static List<TypeChange> Shown(IReadOnlyList<RuntimeSchemaChange> done) =>
-        [.. done.Select(change => new TypeChange(change.Kind, change.TypeKind, change.Type, change.TypeId, change.Field, change.FieldId, change.Property, change.FormerName, change.Effect, change.Entries))];
+        [.. done.Select(change => new TypeChange(change.Kind, change.TypeKind, change.Type, change.TypeId, change.Field, change.FieldId, change.Property, change.FormerName, change.Effect, change.Entries, change.TrashedPastRetention))];
 
     private static string Describe(RuntimeSchemaChange change) => (change.Field, change.Property) switch
     {

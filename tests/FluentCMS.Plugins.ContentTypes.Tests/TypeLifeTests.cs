@@ -156,7 +156,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
 
         (await DeleteAsync(admin, $"types/event/fields/{place}?version=1")).Refused(HttpStatusCode.Conflict, SchemaErrorCodes.NotRetired);
         var retired = (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
-        retired["changes"]!.AsArray().ShouldHaveSingleItem()!["entries"]!.GetValue<long>().ShouldBe(1);
+        retired["changes"]!.AsArray().ShouldHaveSingleItem()!["kind"]!.GetValue<string>().ShouldBe("fieldRetired");
         (await GetAsync(admin, $"content/event/{entry}")).Ok().AsObject().ContainsKey("place").ShouldBeFalse();
         Fields((await GetAsync(admin, "types/event")).Ok()).Count.ShouldBe(1);
         Fields((await GetAsync(admin, "types/event?retired=true")).Ok()).Count.ShouldBe(2);
@@ -168,6 +168,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
         var deleted = await DeleteAsync(admin, $"types/event/fields/{place}?version=4");
         deleted.Status.ShouldBe(HttpStatusCode.Accepted);
         (deleted.Body!["entries"]!.GetValue<long>(), deleted.Body["name"]!.GetValue<string>()).ShouldBe((1, "place"));
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=5")).Refused(HttpStatusCode.Conflict, SchemaErrorCodes.BeingDeleted);
         await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
 
         Fields((await GetAsync(admin, "types/event?retired=true")).Ok()).Count.ShouldBe(1);
@@ -199,6 +200,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
         deleted.Status.ShouldBe(HttpStatusCode.Accepted, deleted.Body?.ToJsonString());
 
         // Until the job has ended nothing else is done to it, and it is not exported.
+        (await DeleteAsync(admin, "types/event?version=5&confirm=event")).Refused(HttpStatusCode.Conflict, SchemaErrorCodes.BeingDeleted);
         (await PostAsync(admin, "types/event/restore", Version(5))).Refused(HttpStatusCode.Conflict, SchemaErrorCodes.BeingDeleted);
         (await PostAsync(admin, "types", Save(5, Event))).Refused(HttpStatusCode.Conflict, SchemaErrorCodes.BeingDeleted);
         (await GetAsync(admin, "types/export")).Ok().ToJsonString().ShouldBe("{}");

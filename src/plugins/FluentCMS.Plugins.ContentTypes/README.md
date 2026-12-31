@@ -84,7 +84,7 @@ A write answers the type as it now is, with its retired fields, the new `version
 
 ## The plan
 
-`POST /types/plan` takes the body of the save and answers `version`, `changes` and `problems`. With `"name"` (and `"kind"`) it plans a change of that type, with `"import": true` an import, and otherwise a create. Each change has its effect (`none`, `atNextSave`, `hidden`, `shown`, `keptShorter`) and, where it can be counted, how many entries it touches. The problems are the codes a save would be refused with, all at once.
+`POST /types/plan` takes the body of the save and answers `version`, `changes` and `problems`. With `"name"` (and `"kind"`) it plans a change of that type, with `"import": true` an import, and otherwise a create. Each change has its effect (`none`, `atNextSave`, `hidden`, `shown`, `keptShorter`) and, where it can be counted, how many entries it touches; the `changes` of a save have no counts. The problems are the codes a save would be refused with, all at once.
 
 What is fixed once a type has an entry, such as the type of a field, is in the [decision record](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md).
 
@@ -94,9 +94,9 @@ Nothing is deleted in one step. A retired field or type is hidden everywhere and
 
 Only what is retired can be deleted for good. A delete of a type with entries needs its name in `confirm` (`FCMS1913`). It answers `202`, and a job then deletes the entries or removes the values, which starts about a minute later. **This cannot be undone.** Versions of an entry keep the values of a deleted field.
 
-A hook that refuses the delete of an entry stops the job after its attempts. `GET /types/deletions` lists the types that are still being deleted under `types` and the jobs that stopped under `failed`, with the error. Send the same delete again to start it again.
+A hook that refuses the delete of an entry stops the job after its attempts. `GET /types/deletions` lists the types that are still being deleted under `types` and the jobs that stopped under `failed`, with the error. Send the same delete again to start it again; while its job waits or runs, that is refused with `FCMS1231`.
 
-**The name of a type that was deleted or renamed** is not free at once. Role permissions, API keys, webhooks and workflow settings name a type and stay when it goes, so they would hold for a new type of that name. Such a name is refused with `FCMS1912`, in the plan too, until the request lists it in `"reuseNames": ["event"]`. Look through the roles, keys and webhooks first. The type that gave a name up may take it back without this.
+**The name of a type that was deleted or renamed** is not free at once. Role permissions, API keys, webhooks and workflow settings name a type and stay when it goes, so they would hold for a new type of that name. Such a name is refused with `FCMS1912`, in the plan too, until the request lists it in `"reuseNames": ["event"]`. Look through the roles, keys and webhooks first. The type that gave a name up may take it back without this. A name under which entries are still stored stays refused by core (`FCMS1235`).
 
 ## Export and import
 
@@ -122,7 +122,7 @@ Every change is a row of the activity log with who made it, the type and the ver
 
 ## Error codes
 
-A refusal of core keeps its own code (`FCMS1201` to `FCMS1234`).
+A refusal of core keeps its own code (`FCMS1201` to `FCMS1236`).
 
 | Code | Status | Meaning |
 | --- | --- | --- |

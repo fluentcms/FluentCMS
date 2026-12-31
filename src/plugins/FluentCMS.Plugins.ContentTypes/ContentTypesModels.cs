@@ -9,7 +9,7 @@ namespace FluentCMS.Plugins.ContentTypes;
 public sealed class CamelCaseNames<TEnum>() : JsonStringEnumConverter<TEnum>(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
     where TEnum : struct, Enum;
 
-// A RuntimeSchemaChange of core.
+// A RuntimeSchemaChange of core. Only a plan has the counts.
 public sealed record TypeChange(
     [property: JsonConverter(typeof(CamelCaseNames<RuntimeSchemaChangeKind>))] RuntimeSchemaChangeKind Kind,
     [property: JsonConverter(typeof(CamelCaseNames<SchemaTypeKind>))] SchemaTypeKind TypeKind,
@@ -20,7 +20,8 @@ public sealed record TypeChange(
     string? Property,
     string? FormerName,
     [property: JsonConverter(typeof(CamelCaseNames<RuntimeSchemaEffect>))] RuntimeSchemaEffect Effect,
-    long? Entries);
+    long? Entries,
+    long? TrashedPastRetention);
 
 // Name is null for a user whose only name is an email address, and for a key or a job.
 public sealed record TypeAuthor(Guid Id, string? Name);

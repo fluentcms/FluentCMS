@@ -643,7 +643,7 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 ### Deleting
 
 - **Names that were used.** Permissions, API keys, webhook subscriptions and workflow settings that name a type stay when it is deleted or renamed. The plugin does not touch them, because they belong to other parts and may be meant to stay. It keeps the names of such content types in its plugin store and refuses a later type of that name (`FCMS1912`) until the request lists it in `reuseNames`. The type that gave the name up may take it back. A change made by host code through `IRuntimeSchema` is not seen by this.
-- **A job that stopped.** `GET /types/deletions` lists the types still being deleted and the failed jobs of deletions. The same `DELETE` sent again queues the job again.
+- **A job that stopped.** `GET /types/deletions` lists the types still being deleted and the failed jobs of deletions. The same `DELETE` sent again queues the job again, unless one waits or runs (`FCMS1231`).
 
 ### The header
 
