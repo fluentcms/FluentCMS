@@ -3,6 +3,7 @@
    for once the user pauses, and what it says of a rule stands under that rule (T3). *@
 @implements IDisposable
 @inject IManagementApi Api
+@inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
 <FlDrawer id="@DrawerId" class="admin-type-drawer" Size="FlSize.Large" Title="@Title" closedby="closerequest" RequireAction="@Dirty" Open="@(edit is not null)" OpenChanged="@(open => { if (!open) Close(); })">
@@ -123,9 +124,6 @@
     private string? planned;
     private CancellationTokenSource? planning;
 
-    [Inject]
-    private TypesInterop Interop { get; set; } = null!;
-
     // The type as it is edited, with the changes made before this one.
     [Parameter, EditorRequired]
     public TypeDraft Type { get; set; } = null!;
@@ -163,11 +161,13 @@
 
     private bool Dirty => edit is not null && Now(edit) != started;
 
-    private string Title => edit is null ? "" : string.IsNullOrWhiteSpace(edit.Label) ? L["Types.Field.New"] : edit.Label;
+    private string Title => string.IsNullOrWhiteSpace(edit?.Label) ? L["Types.Field.New"] : edit.Label;
 
     private TypeLimit? IndexLimit => Detail is { } detail && edit is not null
         ? detail.Limits.IndexedFields with { Used = Type.Fields.Count(other => other.Key != edit.Field.Key && (other.Indexed || other.Unique)) }
         : null;
+
+    private TypesInterop Interop => Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>();
 
     public void Open(FieldDraft field, bool isAdded, string? openPart = null)
     {

@@ -76,7 +76,7 @@
 
         @if (View != "retired" && Data.List.Items.All(type => !type.Runtime))
         {
-            <FlCard>
+            <FlCard aria-label="@L["Types.List.NoneMade"]">
                 <FlEmptyState Icon="FlIcons.Layers" Title="@L["Types.List.NoneMade"]" Text="@L[Rights.Manage ? "Types.List.NoneMadeText" : "Types.List.NoneMadeRead"]">
                     <Actions>
                         @if (Rights.Manage)
@@ -280,7 +280,7 @@
         }
         else
         {
-            <span class="admin-media__mark"><FlIcon Icon="FlIcons.Lock" />@L["Types.List.Code"]</span>
+            <span class="admin-media__mark"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" />@L["Types.List.Code"]</span>
         }
     };
 

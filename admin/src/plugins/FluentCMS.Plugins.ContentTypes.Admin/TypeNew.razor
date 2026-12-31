@@ -1,7 +1,7 @@
 @* The first step of a new type: its kind and its names, and how its entries belong to locales and sites
    (admin/design/types-new.html). Nothing is made here; the fields come next and the type is created with them. *@
 @inject IStringLocalizer<ContentTypesResources> L
-@inject TypesInterop Interop
+@inject IAdminPluginServices Plugins
 
 <div class="fl-stack fl-app-shell__page">
     <header class="fl-page-header">
@@ -88,6 +88,8 @@
 
     private string NameHelp => !HoldsEntries ? L["Types.New.PartNameHelp", TypeNames.Readable(string.IsNullOrEmpty(Values.Name) ? L["Types.New.PartSample"] : Values.Name)]
         : string.IsNullOrEmpty(Values.Name) ? L["Types.New.NameHelp"] : L["Types.New.NameServed", $"/api/delivery/v1/{Values.Name}"];
+
+    private TypesInterop Interop => Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>();
 
     protected override void OnInitialized()
     {

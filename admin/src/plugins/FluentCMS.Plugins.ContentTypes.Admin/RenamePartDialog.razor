@@ -27,7 +27,7 @@
     [Parameter]
     public EventCallback OnRenamed { get; set; }
 
-    private string Title => section is not { } part ? "" : part.Group is { } group ? L["Types.Part.RenameGroup", group] : L["Types.Part.RenameTab", part.Tab ?? ""];
+    private string Title => section is not { } part ? L["Types.Part.RenameConfirm"] : part.Group is { } group ? L["Types.Part.RenameGroup", group] : L["Types.Part.RenameTab", part.Tab ?? ""];
 
     // Without a group it renames the tab.
     public void Open(string? tab, string? group)

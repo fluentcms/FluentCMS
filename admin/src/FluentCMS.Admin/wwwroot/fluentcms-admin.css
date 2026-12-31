@@ -1205,3 +1205,16 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
 .admin-card-lead:has(> .fl-help) {
   padding-block-end: var(--fl-space-3);
 }
+
+/* An icon before a word in a cell, and a line of plain text in the muted
+   colour (types.html, types-retire.html). */
+.admin-media__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fl-space-1);
+  vertical-align: bottom;
+}
+
+.admin-media__quiet {
+  color: var(--fl-color-text-muted);
+}

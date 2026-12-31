@@ -6,7 +6,7 @@
 @inject IFlToastService Toasts
 @inject IAnnouncer Announcer
 @inject NavigationManager Navigation
-@inject TypesInterop Interop
+@inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
 <div class="fl-app-shell__band fl-app-shell__band--sticky">
@@ -153,15 +153,15 @@
                         OnMove="@(field => move!.Open(field))" OnRetire="RetireFieldAsync" OnAdd="@(place => palette!.Open(place.Tab, place.Group))" OnRenamePart="@(part => rename!.Open(part.Tab, part.Group))" OnStart="StartWithTitle" />
             break;
     }
-
-    @if (CanEdit && (Changes > 0 || (Detail is null && draft.Fields.Count > 0)))
-    {
-        <div class="fl-app-shell__bar">
-            <span>@(Detail is null ? L["Types.Type.NotCreated"] : Unsaved)</span>
-            <FlButton Variant="FlButtonVariant.Primary" OnClick="ReviewAsync">@L[Detail is null ? "Types.Type.ReviewCreate" : "Types.Type.Review"]</FlButton>
-        </div>
-    }
 </div>
+
+@if (CanEdit && (Changes > 0 || (Detail is null && draft.Fields.Count > 0)))
+{
+    <div class="fl-app-shell__bar">
+        <span>@(Detail is null ? L["Types.Type.NotCreated"] : Unsaved)</span>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="ReviewAsync">@L[Detail is null ? "Types.Type.ReviewCreate" : "Types.Type.Review"]</FlButton>
+    </div>
+}
 
 @if (CanEdit)
 {
@@ -281,6 +281,8 @@ else
             return added.Count == 0 ? L["Types.Discard.Text"] : $"{L["Types.Discard.Text"]} {L[added.Count == 1 ? "Types.Discard.LostOne" : "Types.Discard.Lost", string.Join(", ", added)]}";
         }
     }
+
+    private TypesInterop Interop => Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>();
 
     // A type that is read anew replaces the draft only when the page asked for it, as Adopt does; a read of the other types
     // leaves it alone.

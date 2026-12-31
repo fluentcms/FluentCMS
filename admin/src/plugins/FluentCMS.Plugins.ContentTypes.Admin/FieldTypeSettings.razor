@@ -1,5 +1,6 @@
 @* What a field type asks for in the General part of the form (admin/design/types-field.html). A field type of a plugin says
    its settings by key and kind only, so they show under their keys. *@
+@inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
 @switch (Field.Type)
@@ -157,9 +158,6 @@
 @code {
     private static readonly (string Type, string Name)[] MediaTypes = [("image/*", "Images"), ("video/*", "Video"), ("audio/*", "Audio"), ("application/pdf", "Pdf")];
 
-    [Inject]
-    private TypesInterop Interop { get; set; } = null!;
-
     [Parameter, EditorRequired]
     public FieldEdit Edit { get; set; } = null!;
 
@@ -198,6 +196,8 @@
             .Concat(Missing(Field.Target, Data.InUse.Where(type => TypeKinds.HoldsEntries(type.Kind)).Select(type => type.Name).Append(Edit.Type.Name)))
             .OrderBy(option => option.Label, StringComparer.CurrentCulture),
     ];
+
+    private TypesInterop Interop => Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>();
 
     private string? Error(string input) => Problems.FirstOrDefault(problem => problem.Input == input)?.Text;
 

@@ -2,7 +2,7 @@
 @using System.Text.Json
 @implements IDisposable
 @inject IManagementApi Api
-@inject TypesInterop Interop
+@inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
 <FlDialog id="export" Title="@L["Types.Export.Title"]" @bind-Open="open">
@@ -46,6 +46,8 @@
 
     [Parameter, EditorRequired]
     public TypesData Data { get; set; } = null!;
+
+    private TypesInterop Interop => Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>();
 
     public async Task OpenAsync()
     {

@@ -111,7 +111,7 @@
 
     private string Title => target switch
     {
-        null => "",
+        null => L["Types.Page.Heading"],
         { Retire: false } asked => L["Types.Restore.Title", asked.Label],
         { } asked when uses.Count > 0 || refused.Count > 0 => L["Types.Retire.CannotTitle", asked.Label],
         { Field: null } asked => L["Types.Retire.TypeTitle", asked.Label],

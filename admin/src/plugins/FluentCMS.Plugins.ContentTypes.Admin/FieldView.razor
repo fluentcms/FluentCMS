@@ -2,7 +2,7 @@
    permission (admin/design/types-read-only.html). *@
 @inject IStringLocalizer<ContentTypesResources> L
 
-<FlDrawer id="field-view" class="admin-type-drawer" Size="FlSize.Large" Title="@(field is { } titled ? TypeNames.Field(titled) : "")" Open="@(field is not null)" OpenChanged="@(open => { if (!open) field = null; })">
+<FlDrawer id="field-view" class="admin-type-drawer" Size="FlSize.Large" Title="@(field is { } titled ? TypeNames.Field(titled) : L["Types.RetiredFields.Field"].Value)" Open="@(field is not null)" OpenChanged="@(open => { if (!open) field = null; })">
     <ChildContent>
         @if (field is { } shown)
         {

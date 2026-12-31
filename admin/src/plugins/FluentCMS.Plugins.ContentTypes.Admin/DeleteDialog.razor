@@ -5,7 +5,7 @@
 @inject IFlToastService Toasts
 @inject IStringLocalizer<ContentTypesResources> L
 
-<FlDialog id="delete-type" Alert Size="@(Named ? FlSize.Medium : FlSize.Small)" Title="@(target is { } titled ? L[titled.Field is null ? "Types.Delete.TypeTitle" : "Types.Delete.FieldTitle", titled.Label] : "")" aria-describedby="delete-type-text"
+<FlDialog id="delete-type" Alert Size="@(Named ? FlSize.Medium : FlSize.Small)" Title="@(target is { } titled ? L[titled.Field is null ? "Types.Delete.TypeTitle" : "Types.Delete.FieldTitle", titled.Label] : L["Types.Page.Heading"])" aria-describedby="delete-type-text"
           Open="@(target is not null)" OpenChanged="@(open => { if (!open) Close(); })">
     <ChildContent>
         <div class="fl-stack fl-stack--gap-4">

@@ -56,6 +56,7 @@ else
     private NewTypeValues creating = new();
     private ExportDialog? export;
     private string? shownName;
+    private bool listening;
 
     // Null for the list.
     [Parameter]
@@ -76,6 +77,7 @@ else
     {
         rights = TypeRights.Of(Context.Access);
         Context.Changed += AccessChanged;
+        listening = true;
         return ReadAsync();
     }
 
@@ -102,7 +104,11 @@ else
 
     public void Dispose()
     {
-        Context.Changed -= AccessChanged;
+        if (listening)
+        {
+            Context.Changed -= AccessChanged;
+        }
+
         closing.Cancel();
         closing.Dispose();
     }

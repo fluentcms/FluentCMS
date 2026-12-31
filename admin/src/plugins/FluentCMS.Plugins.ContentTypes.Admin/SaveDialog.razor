@@ -211,6 +211,12 @@
 
         (reuse, usedBefore) = (false, []);
         await PlanAsync();
+
+        // The shortcut opens the dialog too, and nothing renders it after a call that is not an event.
+        if (!closing.IsCancellationRequested)
+        {
+            StateHasChanged();
+        }
     }
 
     public void Dispose()
