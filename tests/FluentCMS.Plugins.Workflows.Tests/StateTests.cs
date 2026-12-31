@@ -188,7 +188,9 @@ public sealed class StateTests : IAsyncDisposable
         await _workflows.AttachAsync(null, ("article", "legal"));
 
         (await GateAsync(() => admin.PublishAsync(id))).ShouldBe("FCMS1820");
-        (await admin.TakeAsync(_workflows, id, "clear")).Stage.Name.ShouldBe("cleared");
+        var cleared = await admin.TakeAsync(_workflows, id, "clear");
+        cleared.Stage.Name.ShouldBe("cleared");
+        cleared.History.Select(move => move.Workflow).ShouldBe(["legal", "editorial", "editorial"]);
         await _workflows.PumpAsync();
 
         (await _workflows.StateAsync(id))!.Workflow.ShouldBe("legal");

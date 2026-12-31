@@ -124,6 +124,25 @@ public sealed class WorkflowsSettingsPageTests : WorkflowsTestContext
         page.FindAll("nav.fl-tabs").ShouldBeEmpty();
     }
 
+    // The page lists the types, and settings.workflows.manage does not let a caller read them.
+    [Theory]
+    [InlineData(true, false, "(schema.read)")]
+    [InlineData(true, true, "The server did not answer.")]
+    [InlineData(false, false, "The server did not answer.")]
+    public void ACallerWhoMayNotReadTheSchemaIsToldSo(bool refused, bool holds, string text)
+    {
+        Schema.Failure = refused ? Problem(403, "FCMS3103") : new HttpRequestException();
+        if (holds)
+        {
+            Admin.Held.Add("schema.read");
+        }
+
+        var page = Render<WorkflowsSettingsPage>();
+
+        page.WaitForAssertion(() => page.Find("[role=alert]").TextContent.ShouldContain("The settings could not be loaded"));
+        page.Find("[role=alert]").TextContent.ShouldContain(text);
+    }
+
     private IRenderedComponent<WorkflowsSettingsPage> Show()
     {
         var page = Render<WorkflowsSettingsPage>();

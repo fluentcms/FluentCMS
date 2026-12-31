@@ -53,7 +53,7 @@ internal sealed partial class WorkflowService(
             }
         }
 
-        var types = (await locales.ReadByCallerAsync(attached.Keys, operation.Site, cancellationToken))
+        var types = (await locales.ReadByCallerAsync(attached.Keys, cancellationToken))
             .GroupBy(type => attached[type], StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Order(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
 
@@ -376,7 +376,7 @@ internal sealed partial class WorkflowService(
             await permissions.AllowsAsync(workflow.AssignPermission, entry.Subject.Site, cancellationToken),
             entered is null || position.Stale ? TasksOf(workflow, position.Stage) : [.. (await store.TasksAsync(id, locale, cancellationToken)).Select(task => new WorkflowTaskInfo(task.Task, task.Type, task.Status))],
             workflow.IsAt(state, position) ? await people.AssigneesAsync(new StagedEntry(entry.Subject, workflow, position.Stage), operation.Site, cancellationToken) : [],
-            [.. history.Select(move => new WorkflowHistoryItem(move.Id, move.Transition, move.FromStage, move.ToStage, move.Version, new WorkflowActor(move.ActorKind, move.ActorId, move.ActorName), move.Origin, move.ClientId, move.Comment, move.OccurredAt))],
+            [.. history.Select(move => new WorkflowHistoryItem(move.Id, move.Transition, move.FromStage, move.ToStage, move.Version, new WorkflowActor(move.ActorKind, move.ActorId, move.ActorName), move.Origin, move.ClientId, move.Comment, move.OccurredAt) { Workflow = move.Workflow })],
             new WorkflowGateInfo(gate.IsOpen, gate.Code, gate.Message));
     }
 

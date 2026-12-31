@@ -94,6 +94,25 @@ public sealed class LocaleReachTests : IAsyncDisposable
         (await whole.TakeAsync(_workflows, id, "submit", type: "page", locale: "fr")).Stage.Name.ShouldBe("review");
     }
 
+    // The first locale of the site is one that both may read.
+    [Fact]
+    public async Task TheEmailOfAnAssignmentLinksToALocaleTheUserMayUpdateWhenThereIsOne()
+    {
+        await _workflows.AddLocaleAsync("fr");
+        var admin = await _workflows.UserAsync("Super Admin");
+        var writer = await _workflows.UserAsync(("content.page.read", null), ("content.page.update", French), ("workflows.editorial.submit", null));
+        var reviewer = await _workflows.UserAsync(("content.page.read", null), ("workflows.editorial.approve", null));
+        var (written, reviewed) = (await admin.CreateAsync("page", "Written"), await admin.CreateAsync("page", "Reviewed"));
+
+        await admin.AssignAsync(_workflows, written, "page", writer);
+        await admin.TakeAsync(_workflows, reviewed, "submit", type: "page", assignees: reviewer);
+        await _workflows.RunMailAsync();
+
+        _workflows.Mail.Sent.Count.ShouldBe(2);
+        _workflows.Mail.Sent[0].TextBody.ShouldContain($"https://admin.example.com/content/page/{written:D}?locale=fr");
+        _workflows.Mail.Sent[1].TextBody.ShouldContain($"https://admin.example.com/content/page/{reviewed:D}?locale=en");
+    }
+
     [Fact]
     public async Task AGrantInALocaleTheSiteDoesNotHaveReachesNothing()
     {

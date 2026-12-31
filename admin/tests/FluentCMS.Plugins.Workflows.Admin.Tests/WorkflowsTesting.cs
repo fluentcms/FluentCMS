@@ -31,7 +31,7 @@ public abstract class WorkflowsTestContext : BunitContext
         Services.AddLocalization();
         Services.AddSingleton<TimeProvider>(new FixedTime());
         Services.AddSingleton<IManagementApi>(Server);
-        Services.AddSingleton<IAdminSchema>(new FakeSchema());
+        Services.AddSingleton<IAdminSchema>(Schema);
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAdminFormats>(new FakeFormats());
         Services.AddSingleton<IFlToastService>(Toasts);
@@ -58,6 +58,8 @@ public abstract class WorkflowsTestContext : BunitContext
 
     internal FakeServer Server { get; } = new();
 
+    internal FakeSchema Schema { get; } = new();
+
     internal FakeAdminContext Admin { get; } = new();
 
     internal FakeToasts Toasts { get; } = new();
@@ -81,9 +83,9 @@ public abstract class WorkflowsTestContext : BunitContext
 
     internal static string Assignee(Guid id, string name) => $$"""{ "id": "{{id}}", "name": "{{name}}", "assignedAt": "2026-12-02T08:50:00Z" }""";
 
-    internal static string Move(string? transition, string from, string to, string by = "Jonas Weber", string origin = "admin", int version = 3, string? comment = null) => $$"""
+    internal static string Move(string? transition, string from, string to, string by = "Jonas Weber", string origin = "admin", int version = 3, string? comment = null, string workflow = "editorial") => $$"""
         {
-          "id": "{{Guid.NewGuid()}}", "transition": {{Text(transition)}}, "from": "{{from}}", "to": "{{to}}", "version": {{version}},
+          "id": "{{Guid.NewGuid()}}", "workflow": "{{workflow}}", "transition": {{Text(transition)}}, "from": "{{from}}", "to": "{{to}}", "version": {{version}},
           "actor": { "kind": "{{(by == "System" ? "system" : "adminUser")}}", "id": "{{(by == "Elena Marsh" ? Elena : Jonas)}}", "name": "{{by}}" }, "origin": "{{origin}}",
           "clientId": {{(origin == "mcp" ? "\"content-agent\"" : "null")}}, "comment": {{Text(comment)}}, "occurredAt": "2026-12-02T08:50:00Z"
         }
@@ -152,10 +154,12 @@ internal sealed class FakeSchema : IAdminSchema
 {
     public static IReadOnlyList<SchemaTypeDescription> Types { get; } = [Type("article", "Article"), Type("page", "Page"), Type("tag", "Tag", "global")];
 
+    public Exception? Failure { get; set; }
+
     public string TypeLabel(SchemaTypeDescription type) => type.DisplayName ?? type.Name;
 
     public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new SchemaDescription { Types = Types, Components = [], Blocks = [] });
+        Failure is { } failure ? Task.FromException<SchemaDescription>(failure) : Task.FromResult(new SchemaDescription { Types = Types, Components = [], Blocks = [] });
 
     private static SchemaTypeDescription Type(string name, string label, string? scope = null) => new()
     {

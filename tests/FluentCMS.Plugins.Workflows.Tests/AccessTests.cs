@@ -219,6 +219,23 @@ public sealed class AccessTests : IAsyncDisposable
         (await ListAsync(french)).ShouldHaveSingleItem().Types.ShouldBe(["article"]);
     }
 
+    // Whether a grant of the caller names a locale or not.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("de")]
+    public async Task TheAccessOfTheCallerIsDescribedOnceForEveryLocaleOfTheSite(string? locale)
+    {
+        var access = new WatchedAccess();
+        await using var host = new WorkflowHost(services: access.Register);
+        await host.AddLocaleAsync("fr");
+        await host.AddLocaleAsync("de");
+        var caller = await host.UserAsync(("content.page.read", locale is null ? null : new PermissionConstraints { Locales = [locale] }));
+
+        (await ListAsync(caller)).ShouldHaveSingleItem().Types.ShouldBe(["page"]);
+
+        access.Described.ShouldBe(1);
+    }
+
     // What a grant gives in no locale a request may name, or in another site alone, is not read here.
     [Theory]
     [InlineData("disabled")]

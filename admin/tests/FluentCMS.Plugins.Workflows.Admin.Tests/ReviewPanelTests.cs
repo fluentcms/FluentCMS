@@ -59,6 +59,22 @@ public sealed class ReviewPanelTests : WorkflowsTestContext
         panel.Find(".fl-timeline__item").TextContent.ShouldContain("Jonas Weber moved version 3 to In review");
     }
 
+    // The former workflow has a stage of the same name, which this one's display name does not tell of.
+    [Fact]
+    public void AMoveOfAFormerWorkflowNamesIt()
+    {
+        var panel = Show(EntryRead("review", $"{Approve},{Reject}", history: Move("submit", "draft", "review") + "," + Move("clear", "intake", "review", workflow: "legal")));
+        panel.Find(".fl-timeline__item").TextContent.ShouldContain("moved version 3 to review");
+        panel.Find(".fl-timeline__detail").TextContent.ShouldBe("Former workflow legal");
+
+        panel.FindAll("button.fl-link--standalone").Single(button => button.TextContent.Contains("Review history", StringComparison.Ordinal)).Click();
+
+        panel.WaitForAssertion(() => panel.FindAll("#workflow-history-drawer .fl-timeline__item").Count.ShouldBe(2));
+        var moves = panel.FindAll("#workflow-history-drawer .fl-timeline__item");
+        moves[0].TextContent.ShouldNotContain("Former workflow");
+        moves[1].QuerySelectorAll(".fl-timeline__detail").Select(detail => detail.TextContent).ShouldBe(["Clear, from intake", "Former workflow legal"]);
+    }
+
     // The caller holds the permission of approve and of assign, and the server withholds both for another reason than four eyes.
     [Fact]
     public void AStepTheServerWithholdsIsNotPutDownToFourEyes()

@@ -11,13 +11,16 @@ namespace FluentCMS.Plugins.Workflows;
 // The tools an agent has through the MCP server: where an entry is, and the transitions that allow agents. Both go to
 // IWorkflowService as the caller, which decides every one of them; a list shows what a grant of the caller gives. A host
 // without the MCP plugin registers this provider and never asks it.
-internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefinitions definitions, IEffectiveAccess access) : IMcpToolProvider
+internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefinitions definitions, IEffectiveAccess access, EntryLocales locales) : IMcpToolProvider
 {
     public const string State = "workflow_state";
     public const string Transition = "workflow_transition";
 
     // An agent reads what happened last; the Management API has the longer history.
     public const int HistoryLimit = 20;
+
+    // How core refuses a type that the caller may not read in the locale of the read.
+    private const string UnreadableType = "FCMS2202";
 
     private static readonly string[] StateArguments = ["type", "id", "locale"];
     private static readonly string[] TransitionArguments = ["type", "id", "transition", "expectedVersion", "comment", "locale"];
@@ -82,20 +85,37 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         {
             case State:
                 Only(arguments, StateArguments);
-                return Result(await workflows.GetAsync(Required(arguments, "type"), Id(arguments), Text(arguments, "locale"), cancellationToken));
+                return await AnswerAsync(arguments, (type, locale) => workflows.GetAsync(type, Id(arguments), locale, cancellationToken), cancellationToken);
 
             case Transition:
                 Only(arguments, TransitionArguments);
-                return Result(await workflows.TransitionAsync(
-                    Required(arguments, "type"),
-                    Id(arguments),
-                    Required(arguments, "transition"),
-                    new WorkflowTransitionRequest(Version(arguments), Text(arguments, "comment")),
-                    Text(arguments, "locale"),
-                    cancellationToken));
+                return await AnswerAsync(
+                    arguments,
+                    (type, locale) => workflows.TransitionAsync(type, Id(arguments), Required(arguments, "transition"), new WorkflowTransitionRequest(Version(arguments), Text(arguments, "comment")), locale, cancellationToken),
+                    cancellationToken);
 
             default:
                 return null;
+        }
+    }
+
+    // The tools are listed for a type the caller may read in any locale of the site, so a refusal of the type in the one of
+    // the call names those to call with.
+    private async Task<McpToolResult> AnswerAsync(JsonElement arguments, Func<string, string?, Task<EntryWorkflow>> call, CancellationToken cancellationToken)
+    {
+        var type = Required(arguments, "type");
+        try
+        {
+            return Result(await call(type, Text(arguments, "locale")));
+        }
+        catch (ValidationException exception) when (exception.Errors is [{ Path: "type", Code: UnreadableType }])
+        {
+            if (await locales.ReadableInAsync(type, cancellationToken) is not { Count: > 0 } readable)
+            {
+                throw;
+            }
+
+            throw Invalid("locale", UnreadableType, $"You may not read '{type}' in this locale. Call again with 'locale' set to one you may read it in: {string.Join(", ", readable)}.");
         }
     }
 
@@ -116,7 +136,7 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
             AssignedTo = AssignedTo(entry),
             entry.Gate,
             Next = NextOf(entry),
-            History = entry.History.Take(HistoryLimit).Select(move => new { move.Transition, move.From, move.To, move.Version, By = NameOf(move.Actor.Name), move.Origin, move.ClientId, move.Comment, move.OccurredAt }),
+            History = entry.History.Take(HistoryLimit).Select(move => new { move.Workflow, move.Transition, move.From, move.To, move.Version, By = NameOf(move.Actor.Name), move.Origin, move.ClientId, move.Comment, move.OccurredAt }),
         },
         Json));
 

@@ -16,6 +16,9 @@ internal static class WorkflowTexts
 
     public const string Manage = "settings.workflows.manage";
 
+    // Core's, for the types that the settings page lists.
+    public const string ReadSchema = "schema.read";
+
     public static string Permission(string workflow, string of) => $"workflows.{workflow}.{of}";
 
     // A transition has no display name, so its name is read as words: pass-on as "Pass on".
