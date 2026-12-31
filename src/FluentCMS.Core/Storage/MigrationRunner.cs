@@ -540,31 +540,59 @@ public sealed class MigrationRunner(
 
             var assembly = context.GetService<IMigrationsAssembly>();
             var ran = new List<MigrationOperation>();
-            var pending = new List<MigrationOperation>();
+            var pending = new List<(string Id, Migration Migration)>();
             foreach (var (id, type) in assembly.Migrations)
             {
-                var operations = assembly.CreateMigration(type, context.Database.ProviderName!).UpOperations;
+                var migration = assembly.CreateMigration(type, context.Database.ProviderName!);
+                var operations = migration.UpOperations;
 
                 // Every later target model descends from the baseline's, so what is not listed there cannot hide a later drop.
                 if (id != baseline && operations.FirstOrDefault(operation => NameChange.Of(operation) is null) is { } unknown)
                 {
-                    var listed = string.Join(", ", missing);
-                    MigrationLog.PendingStreamLeft(logger, stream.Name, listed, id, unknown.GetType().Name);
-                    return [];
+                    return Leave(missing, id, $"holds an operation the check does not follow ({unknown.GetType().Name}), which can have removed them or can still make them");
                 }
 
-                (applied.Contains(id, StringComparer.Ordinal) ? ran : pending).AddRange(operations);
+                if (applied.Contains(id, StringComparer.Ordinal))
+                {
+                    ran.AddRange(operations);
+                }
+                else
+                {
+                    pending.Add((id, migration));
+                }
             }
 
             var names = new MigrationNames(ran);
-            return [.. missing.Where(part => names.Has(part) && !MigrationNames.CanBeMadeBy(pending, part))];
+            var made = pending.SelectMany(waiting => waiting.Migration.UpOperations).ToList();
+            var lost = missing.Where(part => names.Has(part) && !MigrationNames.CanBeMadeBy(made, part)).ToList();
+            if (lost.Count > 0 && pending.Find(waiting => CommitsInParts(context, waiting.Migration)) is { Id: { } inParts })
+            {
+                return Leave(lost, inParts, "commits in parts, so a run of it that was stopped can have left them out");
+            }
+
+            return lost;
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             MigrationLog.PendingStreamCheckFailed(logger, stream.Name, exception.GetType().Name, exception);
             return [];
         }
+
+        List<SchemaPart> Leave(List<SchemaPart> parts, string migration, string reason)
+        {
+            var listed = string.Join(", ", parts);
+            MigrationLog.PendingStreamLeft(logger, stream.Name, listed, migration, reason);
+            return [];
+        }
     }
+
+    // Whether a part of the migration's work is committed before the row of its history, which a run that is stopped in between
+    // leaves behind. On SQLite the rebuild of a table does so, with a pragma outside the transaction, and which operations need
+    // one depends on the model and on the operations before them, so the SQL is generated as EF does to apply it.
+    private static bool CommitsInParts(DbContext context, Migration migration) =>
+        context.GetService<IMigrationsSqlGenerator>()
+            .Generate(migration.UpOperations, context.GetService<IModelRuntimeInitializer>().Initialize(migration.TargetModel))
+            .Any(command => command.TransactionSuppressed);
 
     // What is missing, by the applied migrations that can have made it: from the newest back, the last whose target model has
     // the name before one whose target model lacks it. A migration written by hand without a target model does not say what it

@@ -879,6 +879,47 @@ public sealed partial class BaselineTests : IDisposable
         logs.Messages.ShouldContain($"The custom stream seems to lack {CustomPlugin.Rows}, but its migration {CustomPlugin.CustomId} holds an operation the check does not follow (CustomOperation), which can have removed them or can still make them, so the stream is not checked until nothing is pending.");
     }
 
+    // On SQLite the pending migration rebuilds the table, and a run that was stopped after the rebuild leaves the index out with
+    // nothing in the history, so the migration runs again. The servers apply it in one transaction.
+    [Fact]
+    public async Task WhatAStoppedRebuildOfAPendingMigrationLeftOutIsMadeByTheNextRun()
+    {
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services => RebuildPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await MigrateToAsync<RebuildDbContext>(host.Services, RebuildPlugin.InitialId);
+        DropIndex(RebuildPlugin.TitleIndex, RebuildPlugin.Rows);
+
+        if (!TestProvider.IsSqlite)
+        {
+            (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
+                .ShouldBe($"FCMS1308: stream rebuild has applied its baseline {RebuildPlugin.InitialId} but lacks index {RebuildPlugin.TitleIndex}; {RestoreOrRecreate}");
+            return;
+        }
+
+        await runner.MigrateAsync(Token);
+        await runner.MigrateAsync(Token);
+
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
+        logs.Messages.ShouldContain($"The rebuild stream seems to lack index {RebuildPlugin.TitleIndex}, but its migration {RebuildPlugin.RequireTitleId} commits in parts, so a run of it that was stopped can have left them out, so the stream is not checked until nothing is pending.");
+    }
+
+    [Fact]
+    public async Task ACheckThatIsCancelledIsNotLoggedAsAFailedOne()
+    {
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs));
+        await MigrateToAsync<SystemDbContext>(host.Services, BaselineOf<SystemDbContext>(host.Services));
+        _database.Execute($"drop table {TestProvider.Quote(TablesAddedToTheBaseline[0])}");
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var catalog = new CatalogReader(host.Services.GetRequiredService<IDataProvider>().SchemaReader, afterFirstRead: stopping.CancelAsync);
+        var runner = InterceptedProvider.Runner(host.Services, (member, value) => member == $"get_{nameof(IDataProvider.SchemaReader)}" ? catalog : value);
+
+        await Should.ThrowAsync<OperationCanceledException>(() => runner.RefuseEarlierBaselineAsync(stopping.Token));
+
+        logs.Messages.ShouldNotContain(message => message.StartsWith("The check of the system stream", StringComparison.Ordinal));
+    }
+
     // The start then ends as it did before the check read the operations, with the pending migration named.
     [Fact]
     public async Task AMigrationWhoseOperationsCannotBeReadLeavesItsStreamUnchecked()

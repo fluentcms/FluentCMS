@@ -9,8 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FluentCMS.Data.Tests.Migrations;
 
 // A plugin stream merged from two branches: Tidy drops and renames what Initial made, and AddEntries, with a later id, was
-// scaffolded without it, so its target model still has all of that. AddAudits comes last. AddEntries itself renames the topics, of which Tidy dropped one column and renamed another, and its target model has both under
-// the new name. Tidy also makes the lists again, without a column and a unique index that Initial gave them.
+// scaffolded without it, so its target model still has all of that. AddEntries itself renames the topics, of which Tidy dropped
+// one column and renamed another, and its target model has both under the new name. Tidy also makes the lists again, without a
+// column and a unique index that Initial gave them. AddAudits comes last.
 internal sealed class BranchesPlugin : IPluginMigrations
 {
     public const string PluginName = "branches";

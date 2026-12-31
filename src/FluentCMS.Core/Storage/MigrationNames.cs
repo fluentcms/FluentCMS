@@ -35,7 +35,9 @@ internal sealed record NameChange(NamedObject Object, string? Table, string? Fro
             new(NamedObject.Table, null, null, table.Name, [.. table.Columns.Select(column => column.Name)]),
             .. table.UniqueConstraints.Select(constraint => new NameChange(NamedObject.Index, table.Name, null, constraint.Name, constraint.Columns)),
         ],
-        RenameTableOperation { NewName: { } name } table => [new(NamedObject.Table, null, table.Name, name)],
+
+        // EF gives a move to another schema as a rename to the same name.
+        RenameTableOperation { NewName: { } name } table when table.NewSchema == table.Schema => [new(NamedObject.Table, null, table.Name, name)],
         DropTableOperation table => [new(NamedObject.Table, null, table.Name, null)],
         AddColumnOperation column => [new(NamedObject.Column, column.Table, null, column.Name)],
         RenameColumnOperation column => [new(NamedObject.Column, column.Table, column.Name, column.NewName)],

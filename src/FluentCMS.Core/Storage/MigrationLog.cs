@@ -28,6 +28,6 @@ internal static partial class MigrationLog
     [LoggerMessage(EventId = 9308, Level = LogLevel.Warning, Message = "The check of the {Stream} stream for missing tables, columns and indexes failed ({ExceptionType}), so the stream is not checked until nothing is pending.")]
     public static partial void PendingStreamCheckFailed(ILogger logger, string stream, string exceptionType, Exception exception);
 
-    [LoggerMessage(EventId = 9309, Level = LogLevel.Information, Message = "The {Stream} stream seems to lack {Names}, but its migration {Migration} holds an operation the check does not follow ({Operation}), which can have removed them or can still make them, so the stream is not checked until nothing is pending.")]
-    public static partial void PendingStreamLeft(ILogger logger, string stream, string names, string migration, string operation);
+    [LoggerMessage(EventId = 9309, Level = LogLevel.Information, Message = "The {Stream} stream seems to lack {Names}, but its migration {Migration} {Reason}, so the stream is not checked until nothing is pending.")]
+    public static partial void PendingStreamLeft(ILogger logger, string stream, string names, string migration, string reason);
 }

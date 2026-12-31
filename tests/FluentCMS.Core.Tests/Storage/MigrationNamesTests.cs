@@ -89,7 +89,7 @@ public sealed class MigrationNamesTests
         NameChange.Of(new SqlOperation { Sql = "UPDATE t SET note = 'a'" }).ShouldBeNull();
         NameChange.Of(new CustomOperation()).ShouldBeNull();
         NameChange.Of(new CustomColumnOperation { Table = "t", Name = "note" }).ShouldBeNull("it is derived from a listed one");
-        NameChange.Of(new RenameTableOperation { Name = "t", NewSchema = "other" }).ShouldBeNull("the table is no longer in its schema");
+        NameChange.Of(new RenameTableOperation { Name = "t", NewName = "t", NewSchema = "other" }).ShouldBeNull("the table is no longer in its schema");
     }
 
     // A new operation of EF Core fails here, to be listed or left out on purpose.
