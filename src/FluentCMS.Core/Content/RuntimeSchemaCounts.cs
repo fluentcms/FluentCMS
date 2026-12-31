@@ -59,10 +59,10 @@ internal sealed class RuntimeSchemaCounts
             case EntryCount.WithBlock:
                 return await WithPartAsync(type, cancellationToken);
             case EntryCount.WithValue:
-                return await HoldingAsync(type, request.Field!, value => HasValue(request.Field!, value), byReference: true, cancellationToken);
+                return await HoldingAsync(type, DocumentWalk.KeyOf(request.Field!), value => HasValue(request.Field!, value), byReference: true, cancellationToken);
             case EntryCount.WithOneOf:
                 var values = request.Values!.ToHashSet(StringComparer.Ordinal);
-                return await HoldingAsync(type, request.Field!, value => HoldsOneOf(request.Field!, value, values), byReference: false, cancellationToken);
+                return await HoldingAsync(type, DocumentWalk.KeyOf(request.Field!), value => HoldsOneOf(request.Field!, value, values), byReference: false, cancellationToken);
             case EntryCount.WithoutValue:
                 return await WithoutValueAsync(type, request.Field!, cancellationToken);
             case EntryCount.Sharing:
@@ -89,11 +89,10 @@ internal sealed class RuntimeSchemaCounts
         return found.Count;
     }
 
-    private async Task<long> HoldingAsync(SchemaType owner, SchemaField field, Func<JsonNode?, bool> holds, bool byReference, CancellationToken cancellationToken)
+    private async Task<long> HoldingAsync(SchemaType owner, string key, Func<JsonNode?, bool> holds, bool byReference, CancellationToken cancellationToken)
     {
         HashSet<Guid> found = [];
         var holders = _walk.MayHold(owner);
-        var key = DocumentWalk.KeyOf(field);
         await foreach (var row in RowsAsync(holders, cancellationToken))
         {
             _walk.Visit(row.Type, row.Data, (type, item, _) =>
@@ -111,6 +110,23 @@ internal sealed class RuntimeSchemaCounts
         }
 
         return found.Count;
+    }
+
+    // The entries that a field deleted for good has left something in.
+    public async Task<long> LeftAsync(SchemaType owner, string fieldId, CancellationToken cancellationToken)
+    {
+        var type = _walk.FindById(owner.Id!)!;
+        var held = await HoldingAsync(type, fieldId, value => value is not null, byReference: true, cancellationToken);
+        if (held > 0)
+        {
+            return held;
+        }
+
+        // A component may have had relations alone.
+        List<string> names = [.. _walk.MayHold(type).Select(holder => holder.Name)];
+        var inside = fieldId + ".";
+        return await _context.References.Where(reference => names.Contains(reference.SourceType) && reference.Field.Contains(inside))
+            .Select(reference => reference.SourceDocumentId).Distinct().LongCountAsync(cancellationToken);
     }
 
     private async Task<long> WithoutValueAsync(SchemaType owner, SchemaField field, CancellationToken cancellationToken)

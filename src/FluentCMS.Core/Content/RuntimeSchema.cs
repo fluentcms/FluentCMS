@@ -78,6 +78,11 @@ internal sealed class RuntimeSchema(
             return await counts.CountAsync(new CountRequest(type.Kind == SchemaTypeKind.Block ? EntryCount.WithBlock : EntryCount.OfType, type), cancellationToken);
         }
 
+        if (await DeletedFromAsync(own, model, id, cancellationToken) is { } deletedFrom)
+        {
+            return await counts.LeftAsync(deletedFrom, id, cancellationToken);
+        }
+
         var (owner, field) = FindField(model, id);
         return await counts.CountAsync(new CountRequest(EntryCount.WithValue, owner, field), cancellationToken);
     }
@@ -631,13 +636,14 @@ internal sealed class RuntimeSchema(
         (await PurgesAsync(own, cancellationToken))
             .Find(purge => purge.TypeId == typeId && purge.FieldId == fieldId && purge.Status is RuntimeSchemaPurgeStatus.Waiting or RuntimeSchemaPurgeStatus.Running)?.JobId;
 
-    // The jobs of one deletion follow each other. One that runs or waits is the one that counts, else the newest.
+    // The jobs of one deletion follow each other. One that runs or waits is the one that counts, else the one that ended last,
+    // which one that failed and was retried is after a newer one.
     private static async Task<List<RuntimeSchemaPurge>> PurgesAsync(AsyncServiceScope own, CancellationToken cancellationToken)
     {
         // The payload is no text on every provider, so it is read here.
         var rows = await own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>().AsNoTracking()
             .Where(row => row.Type == FieldPurgeJob.Type || row.Type == TypePurgeJob.Type)
-            .Select(row => new { row.Id, row.Type, row.Payload, row.Status, row.LastError, row.CreatedAt })
+            .Select(row => new { row.Id, row.Type, row.Payload, row.Status, row.LastError, row.CreatedAt, row.CompletedAt })
             .ToListAsync(cancellationToken);
         return
         [
@@ -652,13 +658,13 @@ internal sealed class RuntimeSchema(
                         _ => RuntimeSchemaPurgeStatus.Done,
                     };
                     var payload = JobJson.Deserialize<PurgePayload>(row.Payload) as PurgePayload;
-                    return (row.CreatedAt, Purge: new RuntimeSchemaPurge(payload!.TypeId, payload.FieldId, row.Id, status) { Error = status is RuntimeSchemaPurgeStatus.Waiting or RuntimeSchemaPurgeStatus.Failed ? row.LastError : null });
+                    return (EndedAt: row.CompletedAt ?? row.CreatedAt, Purge: new RuntimeSchemaPurge(payload!.TypeId, payload.FieldId, row.Id, status) { Error = status is RuntimeSchemaPurgeStatus.Waiting or RuntimeSchemaPurgeStatus.Failed ? row.LastError : null });
                 })
                 .GroupBy(item => (item.Purge.TypeId, item.Purge.FieldId))
                 .Select(jobs => jobs
                     .OrderByDescending(item => item.Purge.Status == RuntimeSchemaPurgeStatus.Running)
                     .ThenByDescending(item => item.Purge.Status == RuntimeSchemaPurgeStatus.Waiting)
-                    .ThenByDescending(item => item.CreatedAt)
+                    .ThenByDescending(item => item.EndedAt)
                     .First().Purge),
         ];
     }

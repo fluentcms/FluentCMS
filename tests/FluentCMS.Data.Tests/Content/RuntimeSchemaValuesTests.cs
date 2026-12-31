@@ -128,7 +128,10 @@ public class RuntimeSchemaValuesTests
         await database.PurgeFieldAsync(source);
         await database.PurgeFieldAsync(note);
         database.InForce.FindBlock("card")!.RetiredFields.ShouldBeEmpty();
+        (await LeftAsync(database, source), await LeftAsync(database, note)).ShouldBe((2, 1));
         await database.RunJobsAsync();
+        (await LeftAsync(database, source), await LeftAsync(database, note)).ShouldBe((0, 0));
+        await RefusedAsync(() => LeftAsync(database, "zzzzzzz1"), SchemaErrorCodes.UnknownId);
 
         foreach (var data in new[] { database.AllData(id), database.AllData(inline) })
         {
@@ -181,9 +184,27 @@ public class RuntimeSchemaValuesTests
 
         await database.PurgeFieldAsync(direct);
         await database.PurgeFieldAsync(nested);
+        (await LeftAsync(database, direct), await LeftAsync(database, nested)).ShouldBe((1, 1));
         await database.RunJobsAsync();
 
+        (await LeftAsync(database, direct), await LeftAsync(database, nested)).ShouldBe((0, 0));
         database.Database.Read(context => context.References.Count(reference => reference.SourceDocumentId == id)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ADeletedComponentThatHeldOnlyARelationIsCountedUntilItIsGone()
+    {
+        using var database = await StartAsync();
+        await database.ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }, { "name": "host", "type": "component", "component": "person" }] }], "components": [{ "name": "person", "fields": [{ "name": "who", "type": "relation", "target": "author" }] }] }""");
+        var author = ServiceDatabase.IdOf(await database.CreateAsync("author", """{ "name": "Ann" }"""));
+        await database.CreateAsync("event", $$"""{ "title": "A", "host": { "who": "{{author}}" } }""");
+        var host = database.IdOf("event", "host");
+        await database.RetireFieldAsync("event", "host");
+        await database.PurgeFieldAsync(host);
+
+        (await LeftAsync(database, host)).ShouldBe(1);
+        await database.RunJobsAsync();
+        (await LeftAsync(database, host)).ShouldBe(0);
     }
 
     [Fact]
@@ -722,6 +743,9 @@ public class RuntimeSchemaValuesTests
         await database.ApplyAsync(Page);
         return database;
     }
+
+    private static Task<long> LeftAsync(RuntimeSchemaDatabase database, string field) =>
+        database.AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().CountEntriesAsync(field, Token));
 
     private static async Task RetireCardAsync(RuntimeSchemaDatabase database)
     {

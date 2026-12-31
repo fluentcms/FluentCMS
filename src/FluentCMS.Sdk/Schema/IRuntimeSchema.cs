@@ -41,7 +41,7 @@ public interface IRuntimeSchema
     Task<RuntimeSchemaResult> ApplyAsync(string definitions, long expectedVersion, CancellationToken cancellationToken = default);
 
     /// <summary>Counts what deleting a type or field for good would take, for the confirmation that comes before it.</summary>
-    /// <param name="id">The id of the type or the field.</param>
+    /// <param name="id">The id of the type or the field. A field that was deleted for good is counted by what its deletion has not removed yet.</param>
     /// <param name="cancellationToken">Cancels the count.</param>
     /// <returns>The entries of the type, the entries that hold a block of the type, or the entries that hold a value of the field, those in the trash included.</returns>
     /// <exception cref="RuntimeSchemaException">Nothing defined at run time has the id.</exception>
