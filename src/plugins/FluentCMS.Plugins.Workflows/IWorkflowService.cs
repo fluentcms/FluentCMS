@@ -142,7 +142,11 @@ public sealed record WorkflowHistoryItem(
     Origin Origin,
     string? ClientId,
     string? Comment,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt)
+{
+    // The workflow the move was made in, by name. The type may have had another one then, whose stages From and To are.
+    public string Workflow { get; init; } = "";
+}
 
 // Whether the caller may publish past a closed gate is core's to say, with publishGate of the entry's own read: it takes the
 // permission to publish the entry too.

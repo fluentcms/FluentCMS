@@ -327,6 +327,74 @@ public class FilterTests : IDisposable
         (await Titles("filter[title][contains]=l%25a")).ShouldBeEmpty();
     }
 
+    // A LIKE pattern of SQL Server ends at 4,000 characters, with a wildcard in the operand counted twice, and a comparison there
+    // takes no notice of spaces at the end.
+    [Theory]
+    [InlineData("summary")]
+    [InlineData("metadata.text")]
+    [InlineData("sections.hero.heading")]
+    public async Task ALongTextIsSearchedForUpToALimit(string path)
+    {
+        Assert.SkipWhen(DocumentTypes.AreOn && path.StartsWith("sections", StringComparison.Ordinal), DocumentTypes.BlockFields);
+        (string Title, char Character)[] entries = [("Percent", '%'), ("Space", ' '), ("Y", 'y')];
+        foreach (var (title, character) in entries)
+        {
+            var text = $"{new string(character, 4000)}end";
+            _database.AddArticle(title, new()
+            {
+                ["summary"] = text,
+                ["metadata"] = $$"""{"text":"{{text}}"}""",
+                ["sections"] = $$"""[{"type":"hero","heading":"{{text}}"}]""",
+            });
+        }
+
+        async Task<string[]> Found(ContentFilter filter) =>
+            [.. (await _database.Engine().ExecuteAsync("article", new() { Locale = "en", Filter = filter, Sort = [new SortField("title", false)] }, TestContext.Current.CancellationToken)).Items.Select(item => (string)item["title"]!)];
+
+        var hasStart = path == "summary";
+        foreach (var (title, character) in entries)
+        {
+            var others = Split("Alpha,Beta,Gamma,Percent,Space,Y").Where(other => other != title).ToArray();
+            foreach (var length in new[] { 1999, 2000, 3999, 4000 })
+            {
+                var start = new string(character, length);
+                var end = $"{start[3..]}end";
+                var what = $"{length} of {title}";
+
+                (await Found(new FieldFilter(path, FilterOperator.Contains, start))).ShouldBe([title], what);
+                (await Found(new FieldFilter(path, FilterOperator.Contains, end))).ShouldBe([title], what);
+                (await Found(new Not(new FieldFilter(path, FilterOperator.Contains, end)))).ShouldBe(others, what);
+                if (hasStart)
+                {
+                    (await Found(new FieldFilter(path, FilterOperator.StartsWith, start))).ShouldBe([title], what);
+                    (await Found(new FieldFilter(path, FilterOperator.StartsWith, end))).ShouldBeEmpty(what);
+                    (await Found(new Not(new FieldFilter(path, FilterOperator.StartsWith, start)))).ShouldBe(others, what);
+                }
+            }
+        }
+
+        foreach (var filterOperator in hasStart ? new[] { FilterOperator.Contains, FilterOperator.StartsWith } : [FilterOperator.Contains])
+        {
+            var refused = await Should.ThrowAsync<ValidationException>(() => Found(new FieldFilter(path, filterOperator, new string('y', 4001))));
+            var error = refused.Errors.Single();
+            (error.Path, error.Code).ShouldBe((path, QueryErrorCodes.LimitExceeded));
+            error.Message.ShouldContain("at most 4000");
+        }
+    }
+
+    [Fact]
+    public async Task SpacesAndNothingAreFoundWhereTheyAre()
+    {
+        _database.AddArticle("Omega", new() { ["summary"] = "  two", ["metadata"] = """{"text":"  two"}""" });
+
+        (await Titles("filter[summary][startsWith]=%20%20")).ShouldBe(["Omega"]);
+        (await Titles("filter[summary][startsWith]=%20%20%20")).ShouldBeEmpty();
+        (await Titles("filter[metadata.text][contains]=%20%20")).ShouldBe(["Omega"]);
+        (await Titles("filter[metadata.text][contains]=%20%20%20")).ShouldBeEmpty();
+        (await Titles("filter[summary][startsWith]=")).ShouldBe(["Alpha", "Beta", "Omega"]);
+        (await Titles("filter[metadata.audience][contains]=")).ShouldBe(["Alpha", "Beta"]);
+    }
+
     [Theory]
     [InlineData("filter[sections][hasBlock]=hero", "Alpha")]
     [InlineData("filter[sections][hasBlock]=quote", "Alpha,Beta")]

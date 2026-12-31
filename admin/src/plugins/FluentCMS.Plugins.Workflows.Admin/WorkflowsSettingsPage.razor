@@ -91,7 +91,7 @@ else if (settings is not null)
 else if (failed)
 {
     <FlCard aria-label="@L["Workflows.Settings.Title"]" role="alert">
-        <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Settings.Failed"]" Text="@L["Workflows.Common.NoAnswer"]">
+        <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Settings.Failed"]" Text="@(noSchema ? L["Workflows.Settings.NoSchema", WorkflowTexts.ReadSchema] : L["Workflows.Common.NoAnswer"])">
             <Actions><FlButton @ref="tryAgain" Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
         </FlEmptyState>
     </FlCard>
@@ -133,6 +133,7 @@ else
     private string storedEmail = "";
     private string email = "";
     private bool failed;
+    private bool noSchema;
     private bool saving;
     private bool resetting;
     private bool busy;
@@ -190,6 +191,7 @@ else
         }
         catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
         {
+            noSchema = WorkflowProblems.IsForbidden(exception) && !Context.Access.Allows(WorkflowTexts.ReadSchema);
             failed = true;
         }
     }

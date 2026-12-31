@@ -17,7 +17,12 @@ internal sealed class FilterCompiler(QueryScope query)
 {
     private static readonly MethodInfo StringContains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
     private static readonly MethodInfo StringStartsWith = typeof(string).GetMethod(nameof(string.StartsWith), [typeof(string)])!;
-    private static readonly MethodInfo StringIndexOf = typeof(string).GetMethod(nameof(string.IndexOf), [typeof(string)])!;
+
+    // SQL Server searches for at most 4,000 characters, and every provider keeps to that.
+    private const int MaxFragmentLength = 4000;
+
+    // LIKE has the same limit for its pattern, which may escape every character and has a % at both ends.
+    private const int MaxLikeLength = (MaxFragmentLength - 2) / 2;
 
     // Asked is what the client wrote where a relation rewrites a negative operator, which the field type must allow.
     // Source is the query parameter of the condition being compiled, when its parse recorded one (FilterSources).
@@ -242,12 +247,18 @@ internal sealed class FilterCompiler(QueryScope query)
                     Compare(ExpressionType.GreaterThanOrEqual, column, Bind(range[0], column.Type)),
                     Compare(ExpressionType.LessThanOrEqual, column, Bind(range[1], column.Type)));
             case FilterOperator.Contains:
-                return Text(fragment => Expression.Call(column, StringContains, fragment));
+                return Text((fragment, isLong) => isLong
+                    ? Expression.AndAlso(
+                        Expression.NotEqual(column, Expression.Constant(null, typeof(string))),
+                        Expression.NotEqual(query.Dialect.IndexOf(column, fragment), Expression.Constant(-1)))
+                    : Expression.Call(column, StringContains, fragment));
             case FilterOperator.StartsWith:
                 // LIKE is what a provider can serve from an index, but it ignores case on SQLite, unlike contains.
-                return Text(fragment => Expression.AndAlso(
-                    Expression.Call(column, StringStartsWith, fragment),
-                    Expression.Equal(Expression.Call(column, StringIndexOf, fragment), Expression.Constant(0))));
+                return Text((fragment, isLong) =>
+                {
+                    Expression isFirst = Expression.Equal(query.Dialect.IndexOf(column, fragment), Expression.Constant(0));
+                    return isLong ? isFirst : Expression.AndAlso(Expression.Call(column, StringStartsWith, fragment), isFirst);
+                });
             case FilterOperator.IsNull:
                 return column.Type.IsValueType && Nullable.GetUnderlyingType(column.Type) is null
                     ? Expression.Constant(false)
@@ -264,15 +275,32 @@ internal sealed class FilterCompiler(QueryScope query)
             One(filter, scope, coerce) is { } value ? Compare(comparison, column, Bind(value, column.Type)) : Fail();
 
         // The operand is a fragment of a value, so the field type's format check does not apply to it.
-        Expression Text(Func<Expression, Expression> compare)
+        Expression Text(Func<Expression, bool, Expression> compare)
         {
             if (column.Type != typeof(string))
             {
                 return NotAllowed(filter, scope);
             }
 
-            return filter.Value is string text ? compare(Bind(text)) : Invalid(filter, scope, "needs text");
+            return Fragment(filter, scope) is { } fragment ? compare(Bind(fragment), fragment.Length > MaxLikeLength) : Fail();
         }
+    }
+
+    private string? Fragment(FieldFilter filter, Scope scope)
+    {
+        if (filter.Value is not string text)
+        {
+            Invalid(filter, scope, "needs text");
+            return null;
+        }
+
+        if (text.Length > MaxFragmentLength)
+        {
+            query.Report(scope.ReportPath(filter), QueryErrorCodes.LimitExceeded, $"The filter on '{scope.PathOf(filter)}' looks for a text of {text.Length} characters; {filter.Operator} takes at most {MaxFragmentLength}.");
+            return null;
+        }
+
+        return text;
     }
 
     // A column with a placeholder for a missing value holds that placeholder and never null (spec 4.3).
@@ -377,10 +405,10 @@ internal sealed class FilterCompiler(QueryScope query)
                 return JsonEquals(filter, json, key, scope);
             case FilterOperator.NotEqual:
                 return Expression.Not(JsonEquals(filter, json, key, scope));
-            case FilterOperator.Contains when filter.Value is string text:
-                return Expression.OrElse(query.Dialect.ScalarContains(json, key, Bind(text)), query.Dialect.ArrayContains(json, key, Bind(text)));
             case FilterOperator.Contains:
-                return Invalid(filter, scope, "needs text");
+                return Fragment(filter, scope) is { } text
+                    ? Expression.OrElse(query.Dialect.ScalarContains(json, key, Bind(text)), query.Dialect.ArrayContains(json, key, Bind(text)))
+                    : Fail();
             default:
                 return Invalid(filter, scope, "cannot use this operator on a key inside JSON");
         }
@@ -459,12 +487,14 @@ internal sealed class FilterCompiler(QueryScope query)
                 return BlockScalar(filter, field, type, scalar, scope) is { } different
                     ? Expression.Not(dialect.AnyBlock(json, blockType, value => dialect.ScalarEquals(value, key, scalar, different)))
                     : Fail();
-            case FilterOperator.Contains when filter.Value is string text:
-                return dialect.AnyBlock(json, blockType, value => field.Multiple
-                    ? dialect.ArrayContains(value, key, Bind(text))
-                    : dialect.ScalarContains(value, key, Bind(text)));
+            case FilterOperator.Contains when field.Multiple:
+                return filter.Value is string item
+                    ? dialect.AnyBlock(json, blockType, value => dialect.ArrayContains(value, key, Bind(item)))
+                    : Invalid(filter, scope, "needs text");
             case FilterOperator.Contains:
-                return Invalid(filter, scope, "needs text");
+                return Fragment(filter, scope) is { } text
+                    ? dialect.AnyBlock(json, blockType, value => dialect.ScalarContains(value, key, Bind(text)))
+                    : Fail();
             default:
                 return Invalid(filter, scope, "cannot use this operator inside a block");
         }

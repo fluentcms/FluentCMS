@@ -318,7 +318,7 @@ public sealed partial class BaselineTests : IDisposable
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<MediaPlugin>());
         var refusal = $"FCMS1308: stream system has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks cms_default_grant; " +
             $"stream media has applied its baseline {BaselineOf<PluginDbContext<MediaPlugin>>(host.Services)} but lacks cms_media_preset; " +
-            "nothing was applied: the database was made by an earlier build of the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again";
+            RestoreOrRecreate;
 
         var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token));
         var (exitCode, _, error) = await RunAsync(host, "migrate");
@@ -368,7 +368,7 @@ public sealed partial class BaselineTests : IDisposable
         var before = DatabaseCatalog.Of(_database, historyRows: true);
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production);
         var refusal = $"FCMS1308: stream system has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks {table}.{column}; " +
-            "nothing was applied: the database was made by an earlier build of the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again";
+            RestoreOrRecreate;
 
         var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token));
         var (exitCode, _, error) = await RunAsync(host, "migrate");
@@ -397,7 +397,7 @@ public sealed partial class BaselineTests : IDisposable
         var before = DatabaseCatalog.Of(_database, historyRows: true);
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<MediaPlugin>());
         var refusal = $"FCMS1308: stream media has applied its baseline {BaselineOf<PluginDbContext<MediaPlugin>>(host.Services)} but lacks {table}.{column}; " +
-            "nothing was applied: the database was made by an earlier build of the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again";
+            RestoreOrRecreate;
 
         var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token));
 
@@ -421,7 +421,7 @@ public sealed partial class BaselineTests : IDisposable
         var before = DatabaseCatalog.Of(_database, historyRows: true);
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<AiAssistPlugin>());
         var refusal = $"FCMS1308: stream ai has applied its baseline {BaselineOf<PluginDbContext<AiAssistPlugin>>(host.Services)} but lacks {table}.{column}; " +
-            "nothing was applied: the database was made by an earlier build of the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again";
+            RestoreOrRecreate;
 
         var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token));
 
@@ -453,17 +453,63 @@ public sealed partial class BaselineTests : IDisposable
             await untouched.StopAsync(Token);
         }
 
-        healthy.Messages.ShouldNotContain(message => message.Contains("but lacks the indexes", StringComparison.Ordinal));
+        healthy.Messages.ShouldNotContain(message => LacksIndexes(message));
 
         const string index = "ix_cms_job_status_completed";
-        _database.Execute(TestProvider.IsSqlServer ? $"drop index {TestProvider.Quote(index)} on {TestProvider.Quote("cms_job")}" : $"drop index {TestProvider.Quote(index)}");
+        DropIndex(index, "cms_job");
         var logs = new CapturedLogs();
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs));
 
         await host.StartAsync(Token);
         await host.StopAsync(Token);
 
-        logs.Messages.ShouldContain(message => message.StartsWith($"The system stream has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks the indexes {index}, which a later build", StringComparison.Ordinal));
+        logs.Messages.ShouldContain($"The system stream has applied {BaselineOf<SystemDbContext>(host.Services)} but lacks the indexes {index}. {MakeTheIndexes("system")}");
+    }
+
+    // An index of a later migration was removed after it ran (#4344): the warning names that migration, and what it says to do
+    // brings back an index of a baseline and one of a later migration alike.
+    [Fact]
+    public async Task ADroppedIndexIsNamedWithItsMigrationAndTheScriptOfItsStreamMakesItAgain()
+    {
+        using (var built = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<WorkflowsPlugin>()))
+        {
+            await built.StartAsync(Token);
+            await built.StopAsync(Token);
+        }
+
+        (string Stream, string Table, string Index)[] dropped = [("system", "cms_job", "ix_cms_job_status_completed"), ("workflows", "cms_workflows_state", "ix_cms_workflows_state_site_entered")];
+        foreach (var (_, table, index) in dropped)
+        {
+            DropIndex(index, table);
+        }
+
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms =>
+        {
+            cms.AddPlugin<WorkflowsPlugin>();
+            cms.Services.AddSingleton<ILoggerProvider>(logs);
+        });
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+
+        await runner.RunAtStartupAsync(Token);
+
+        logs.Messages.Where(LacksIndexes).ShouldBe(
+        [
+            $"The system stream has applied {BaselineOf<SystemDbContext>(host.Services)} but lacks the indexes {dropped[0].Index}. {MakeTheIndexes("system")}",
+            $"The workflows stream has applied {MigrationOf<PluginDbContext<WorkflowsPlugin>>(host.Services, "AddAssigneesAndNotifications")} but lacks the indexes {dropped[1].Index}. {MakeTheIndexes("workflows")}",
+        ]);
+
+        foreach (var (stream, _, index) in dropped)
+        {
+            var (exitCode, script, _) = await RunAsync(host, "migrations", "script", "--stream", stream);
+            exitCode.ShouldBe(0);
+            _database.Execute(Regex.Match(script, $@"CREATE INDEX \W?{index}\W[^;]*;").Value);
+        }
+
+        logs.Messages.Clear();
+        await runner.RunAtStartupAsync(Token);
+
+        logs.Messages.ShouldNotContain(message => LacksIndexes(message));
     }
 
     // A unique index that is missing would let in rows the model refuses, so it is refused with the columns.
@@ -481,7 +527,7 @@ public sealed partial class BaselineTests : IDisposable
         var before = DatabaseCatalog.Of(_database, historyRows: true);
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production);
         var refusal = $"FCMS1308: stream system has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks index {index}; " +
-            "nothing was applied: the database was made by an earlier build of the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again";
+            RestoreOrRecreate;
 
         var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token));
 
@@ -536,14 +582,14 @@ public sealed partial class BaselineTests : IDisposable
 
         _database.Execute($"drop table {TestProvider.Quote("cms_workflows_assignee")}");
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<WorkflowsPlugin>());
-        var workflows = $"stream workflows has applied {MigrationOf<PluginDbContext<WorkflowsPlugin>>(host.Services, "AddAssigneesAndNotifications")} but lacks cms_workflows_assignee; {Restore}";
+        var workflows = $"stream workflows has applied {MigrationOf<PluginDbContext<WorkflowsPlugin>>(host.Services, "AddAssigneesAndNotifications")} but lacks cms_workflows_assignee";
         var runner = host.Services.GetRequiredService<MigrationRunner>();
 
-        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message.ShouldBe($"FCMS1309: {workflows}");
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message.ShouldBe($"FCMS1309: {workflows}; {Restore}");
 
         _database.Execute($"drop table {TestProvider.Quote(TablesAddedToTheBaseline[0])}");
         (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
-            .ShouldBe($"FCMS1309: stream system has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks {TablesAddedToTheBaseline[0]}; {workflows}");
+            .ShouldBe($"FCMS1309: stream system has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks {TablesAddedToTheBaseline[0]}; {workflows}; {RestorePart}");
     }
 
     // A column that a later migration added to a table of the baseline, and a unique index of a later migration's table.
@@ -567,11 +613,75 @@ public sealed partial class BaselineTests : IDisposable
             $"stream media has applied {MigrationOf<PluginDbContext<MediaPlugin>>(host.Services, "AssetFrames")} but lacks cms_media_asset.frames; {Restore}");
     }
 
+    // No preview had the workflows plugin (#4344), so its baseline made the table and something removed it since.
+    [Fact]
+    public async Task ADroppedTableOfABaselineMadeAfterThePreviewsIsRefusedWithAnAdviceToRestoreIt()
+    {
+        using (var built = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<WorkflowsPlugin>()))
+        {
+            await built.StartAsync(Token);
+            await built.StopAsync(Token);
+        }
+
+        _database.Execute($"drop table {TestProvider.Quote("cms_workflows_state")}");
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<WorkflowsPlugin>());
+
+        var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token));
+
+        exception.Code.ShouldBe("FCMS1309");
+        exception.Message.ShouldBe($"FCMS1309: stream workflows has applied its baseline {BaselineOf<PluginDbContext<WorkflowsPlugin>>(host.Services)} but lacks cms_workflows_state; {Restore}");
+    }
+
+    // A migration without a target model does not say what it made (#4344), so the newest one is named for what no target model
+    // has, and one just before the first target model that has the table is named with that model's migration.
+    [Fact]
+    public async Task ADroppedTableThatAMigrationWithoutATargetModelMadeIsRefusedWithAnAdviceToRestoreIt()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => NotesPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+
+        _database.Execute($"drop table {TestProvider.Quote(NotesPlugin.Labels)}");
+        var labels = $"stream notes has applied {NotesPlugin.AddLabelsId} but lacks {NotesPlugin.Labels}; {Restore}";
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message.ShouldBe($"FCMS1309: {labels}");
+
+        _database.Execute($"drop table {TestProvider.Quote(NotesPlugin.Tags)}");
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
+            .ShouldBe($"FCMS1309: stream notes has applied {NotesPlugin.AddTagsId}, {NotesPlugin.UniqueTitleId} but lacks {NotesPlugin.Tags}; {labels}");
+    }
+
+    // The baseline made an index of that name, but not a unique one (#4344). AddTags has no target model, so it is named too.
+    [Fact]
+    public async Task ADroppedIndexThatALaterMigrationMadeUniqueNamesThatMigration()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => NotesPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+
+        DropIndex(NotesPlugin.TitleIndex, NotesPlugin.Notes);
+
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
+            .ShouldBe($"FCMS1309: stream notes has applied {NotesPlugin.AddTagsId}, {NotesPlugin.UniqueTitleId} but lacks index {NotesPlugin.TitleIndex}; {Restore}");
+    }
+
+    private void DropIndex(string index, string table) =>
+        _database.Execute(TestProvider.IsSqlServer ? $"drop index {TestProvider.Quote(index)} on {TestProvider.Quote(table)}" : $"drop index {TestProvider.Quote(index)}");
+
+    private static bool LacksIndexes(string message) => message.Contains("but lacks the indexes", StringComparison.Ordinal);
+
+    private static string MakeTheIndexes(string stream) =>
+        "The host starts and its content is whole, but what they serve reads more rows. An applied migration does not run again, so run their CREATE INDEX statements on the database to get them back; " +
+        $"'fluentcms migrations script --stream {stream}' writes them.";
+
     private static readonly Dictionary<string, string?> NoMigrationOnStartup = new() { ["FluentCms:Database:MigrateOnStartup"] = "false" };
 
     private const string WhatToDo = "nothing was applied: the database was made by the migrations from before the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again";
 
     private const string Restore = "nothing was applied: what is missing was removed after the migration that made it had run, and an applied migration does not run again, so restore the database from a backup made before the removal";
+
+    private const string RestorePart = "nothing was applied: at least part of what is missing was removed after the migration that made it had run, and an applied migration does not run again, so restore the database from a backup made before the removal";
+
+    private const string RestoreOrRecreate = "nothing was applied: if what is missing was removed after the baseline had run, restore the database from a backup made before the removal, and do not delete it, since the content in its other tables is still there; only if the database was made by an earlier build of the baseline, such as that of a preview of 1.0.0, which does not upgrade, recreate it (on SQLite, delete its file) and apply the migrations again";
 
     private static string ProviderFolder => TestProvider.Name switch
     {

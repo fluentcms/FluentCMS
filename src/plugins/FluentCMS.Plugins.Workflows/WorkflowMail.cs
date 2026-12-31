@@ -76,7 +76,13 @@ internal sealed class WorkflowMailJob(
         }
 
         var subject = new WorkflowSubject(notification.Type, notification.DocumentId, notification.Locale, notification.SiteId is null ? null : site);
-        if (await reader.AsUserAsync(user, subject, site, update: false, cancellationToken) is not { } draft
+        // The link names one locale of the site for a type that is not localized. An assignee may have to update the entry, so
+        // one in which the user may comes before one in which the user may only read it.
+        var draft = notification.Kind == NotificationKind.Assigned && subject.Locale.Length == 0
+            ? await reader.AsUserAsync(user, subject, site, update: true, cancellationToken)
+            : null;
+        draft ??= await reader.AsUserAsync(user, subject, site, update: false, cancellationToken);
+        if (draft is null
             || (notification.Kind == NotificationKind.Assigned && !await IsAssignedAsync(user.Id, subject, draft.Version, site, cancellationToken)))
         {
             return;

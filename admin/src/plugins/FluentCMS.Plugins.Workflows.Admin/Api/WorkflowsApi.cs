@@ -58,6 +58,9 @@ public sealed record WorkflowHistoryItem(
 {
     public const string Mcp = "mcp";
 
+    // The workflow the move was made in, by name; null from a host that does not say it.
+    public string? Workflow { get; init; }
+
     [JsonIgnore]
     public bool IsOfAgent => Origin == Mcp;
 }

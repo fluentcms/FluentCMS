@@ -92,7 +92,7 @@ public static class ErrorCodeRegistry
         Startup(StorageErrorCodes.PendingStreamMigrations, "Pending stream migrations"),
         Startup(StorageErrorCodes.ForeignMigrations, "Migrations of another provider"),
         Startup(StorageErrorCodes.MigrationsBeforeBaseline, "Migrations from before the baseline"),
-        Startup(StorageErrorCodes.EarlierBaseline, "Database of an earlier baseline"),
+        Startup(StorageErrorCodes.EarlierBaseline, "Database without a part of its baseline"),
         Startup(StorageErrorCodes.RemovedAfterMigration, "Tables of an applied migration removed"),
 
         // 14xx authorization and content writes
