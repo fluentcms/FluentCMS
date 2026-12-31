@@ -11,9 +11,9 @@
     <ChildContent>
         @if (edit is { } current)
         {
-            @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. A
-               change does not bubble in Blazor, and the focus that leaves after it does. *@
-            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="@(() => typedOn = Now(current))" @onfocusout="Touched" @onclick="Touched">
+            @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. Each
+               input gives the field its text with every letter, so none has text that the field does not. *@
+            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="TypedAsync" @onfocusout="Touched" @onclick="Touched">
                 <div class="admin-lead">
                     <FieldMark Type="@current.Info" />
                     <div>
@@ -50,8 +50,7 @@
                 <FlTabs Label="@L["Types.Field.Parts"]" @bind-Value="part">
                     <FlTab Value="@FieldEdit.General" Text="@L["Types.Field.General"]" Status="@Status(FieldEdit.General)" StatusText="@StatusText(FieldEdit.General)">
                         <div class="fl-stack fl-stack--gap-4">
-                            @* These two put each letter into the field at once, so nothing of them waits for the change. *@
-                            <div class="admin-fields" @oninput="Touched" @oninput:stopPropagation>
+                            <div class="admin-fields">
                                 <FlField class="admin-span-6" Label="@L["Types.Field.Label"]" Required Help="@L["Types.Field.LabelHelp"]" Error="@Error("label")">
                                     <FlTextInput id="field-label" autocomplete="off" autofocus UpdateOnInput @bind-Value="current.Label" />
                                 </FlField>
@@ -68,7 +67,7 @@
                                 <FlAlert Tone="FlTone.Warning" Title="@L["Types.Field.RenameTitle"]" Announce>@L["Types.Field.RenameText", current.Field.Name, current.Original.Name]</FlAlert>
                             }
                             <FlField Label="@L["Types.Field.Help"]" Help="@L["Types.Field.HelpHelp"]">
-                                <FlTextInput id="field-help" autocomplete="off" @bind-Value="current.Field.Help" />
+                                <FlTextInput id="field-help" autocomplete="off" UpdateOnInput @bind-Value="current.Field.Help" />
                             </FlField>
                             <FieldTypeSettings Edit="@current" Data="@Data" Fixed="@IsFixed" Problems="@problems" />
                             @foreach (var key in (string[])["options", "blocks"])
@@ -136,14 +135,10 @@
     private IReadOnlyList<FieldProblem> problems = [];
     private Dictionary<string, FieldNote> notes = [];
     private IReadOnlyList<string> refusals = [];
-    private string? started;
     private string? planned;
     private CancellationTokenSource? planning;
     private bool told;
-
-    // The field at the last letter typed. Most inputs give it their text only as they are left, and Escape does not leave them
-    // first, so while the field is still this one there is text it does not have.
-    private string? typedOn;
+    private bool typing;
 
     // The type as it is edited, with the changes made before this one.
     [Parameter, EditorRequired]
@@ -186,7 +181,10 @@
     public EventCallback OnDirtyChanged { get; set; }
 
     // Something is typed that Done has not put into the type.
-    public bool IsDirty => edit is not null && Now(edit) is var now && (now != started || now == typedOn);
+    public bool IsDirty => edit is { } open && (typing || open.IsChanged);
+
+    // The form is of a field that is not in the type yet.
+    public bool IsAdding => adding;
 
     // The field as it was opened, or null while the form is closed.
     public FieldDraft? Opened => edit?.Original;
@@ -203,23 +201,35 @@
 
     public void Open(FieldDraft field, bool isAdded, string? openPart = null)
     {
-        edit = new FieldEdit(field, Type, Data.Catalogue.Of(field.Type));
-        (adding, part, tried, typedOn, problems) = (isAdded, openPart ?? FieldEdit.General, false, null, []);
+        edit = new FieldEdit(field, Type, Data.Catalogue);
+        (adding, part, tried, problems) = (isAdded, openPart ?? FieldEdit.General, false, []);
         (notes, refusals) = ([], []);
-        started = planned = Now(edit);
+        planned = Now(edit);
         StateHasChanged();
     }
 
     // Whether the form is of the field, or of a new one that took its name.
     public bool IsOf(FieldDraft field) => edit is { } open && (open.Field.Key == field.Key || string.Equals(open.Field.Name, field.Name, StringComparison.OrdinalIgnoreCase));
 
-    // Goes on with what is typed, over another version of the type that has the field as it was opened.
+    // Goes on with what is typed, over another version of the type. Where that has the field in another state than it was opened
+    // in, only what was typed is put on it.
     public void Follow(TypeDraft type)
     {
-        if (edit is { } open)
+        if (edit is not { } open)
+        {
+            return;
+        }
+
+        if (type.Field(open.Original.Key) is not { } now || now.SameAs(open.Original))
         {
             open.Type = type;
+            return;
         }
+
+        edit = open.Over(now, type);
+        (notes, refusals, planned) = ([], [], null);
+        problems = tried ? edit.Problems(L) : [];
+        StateHasChanged();
     }
 
     public void Reopen(FieldDraft field) => Open(field, isAdded: false, part);
@@ -257,7 +267,16 @@
     {
     }
 
-    private static string Now(FieldEdit edit) => $"{edit.Finished().Json.ToJsonString()}{edit.Tab}\u001f{edit.Group}";
+    // A select and a checkbox tell of a choice with an input and then a change, and only the change, which does not bubble in
+    // Blazor, sets the field. The form holds on to the choice until then, and renders once more after both.
+    private async Task TypedAsync()
+    {
+        typing = true;
+        await Task.Yield();
+        typing = false;
+    }
+
+    private static string Now(FieldEdit edit) => edit.Finished().Json.ToJsonString();
 
     private async Task PlanAsync(FieldEdit current)
     {
@@ -371,7 +390,6 @@
         }
 
         var done = current.Finished();
-        (done.Tab, done.Group) = (current.Tab?.Trim(), current.Group?.Trim());
         var before = current.Original;
 
         // What was typed is on its way to the page and not gone, so nobody is told that nothing is left.

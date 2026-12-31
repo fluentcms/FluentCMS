@@ -214,6 +214,16 @@ public sealed record FieldTypeItem
     public bool AcceptsAnySetting { get; init; }
 
     public IReadOnlyList<FieldTypeSetting> Settings { get; init; } = [];
+
+    public string? Storage { get; init; }
+
+    public string? ValueKind { get; init; }
+
+    public bool SupportsUnique { get; init; }
+
+    public bool SupportsIndexed { get; init; }
+
+    public bool SupportsLength { get; init; }
 }
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

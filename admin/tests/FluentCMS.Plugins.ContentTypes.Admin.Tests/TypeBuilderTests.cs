@@ -803,7 +803,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Focused().ShouldBe("field-visible");
     }
 
-    // An input that is typed in gives its text to the field only as it is left, which Escape does not do first.
+    // Escape does not leave the input first, so what is typed counts with its first letter, and no more once it is taken back.
     [Theory]
     [InlineData("#field-help", "Where it is")]
     [InlineData("#field-pattern", "[a-z]+")]
@@ -822,17 +822,266 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         cut.Find(input).Input(text);
         AsksFirst(cut).ShouldBeTrue();
-        Leave(text);
+        cut.Find(input).FocusOut();
         AsksFirst(cut).ShouldBeTrue();
         cut.Find(input).Input(before);
-        Leave(before);
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
+    // What came in another order is the same field, though its JSON is not the same text.
+    [Fact]
+    public void ATextThatIsClearedAndTypedAgainIsNoChange()
+    {
+        Field("city")["display"] = new JsonObject { ["help"] = "Where", ["label"] = "City" };
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+
+        cut.Find("#field-help").Input("");
+        AsksFirst(cut).ShouldBeTrue();
+        cut.Find("#field-help").Input("Where");
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnOptionThatIsAddedAndRemovedIsNoChange()
+    {
+        _event.Definition["fields"]!.AsArray().Add(new JsonObject { ["name"] = "region", ["type"] = "select", ["id"] = "f-region", ["options"] = new JsonArray("Asia"), ["display"] = new JsonObject { ["label"] = "Region" } });
+        var cut = Open("types/event");
+        OpenField(cut, "f-region");
+
+        Button(cut, "Add an option").Click();
+        AsksFirst(cut).ShouldBeFalse();
+        cut.FindAll("#field-options-list input")[1].Input("Europe");
+        AsksFirst(cut).ShouldBeTrue();
+        Button(cut, "Remove Europe").Click();
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
+    // A line of a condition counts from its field on, since Done asks for the rest of it and a Cancel loses it.
+    [Fact]
+    public void ALineOfAConditionThatIsNotCompleteKeepsTheFormOpen()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+
+        cut.Find("#field-visible").Click();
         AsksFirst(cut).ShouldBeFalse();
 
-        void Leave(string value)
+        // A browser sends both for one choice, with nothing between them.
+        cut.InvokeAsync(() =>
         {
-            cut.Find(input).Change(value);
-            cut.Find(input).FocusOut();
+            cut.Find("select#field-visible").Input("title");
+            cut.Find("select#field-visible").Change("title");
+        });
+        AsksFirst(cut).ShouldBeTrue();
+        cut.Find(".admin-condition input").Input("x");
+        AsksFirst(cut).ShouldBeTrue();
+        Button(cut, "Remove condition 1").Click();
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("tab")]
+    [InlineData("group")]
+    public void APartWithoutANameIsNoChange(string part)
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+
+        cut.Find($"#field-{part}").Change("new");
+        AsksFirst(cut).ShouldBeFalse();
+        cut.Find($"#field-new-{part}").Input("More");
+        AsksFirst(cut).ShouldBeTrue();
+        cut.Find($"#field-new-{part}").Input("");
+        AsksFirst(cut).ShouldBeFalse();
+        cut.Find($"#field-{part}").Change("none");
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
+    // What a Cancel dropped is nothing the next form has.
+    [Fact]
+    public void AFormOpenedAgainAfterACancelIsClean()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+        cut.Find("#field-help").Input("Where it is");
+        AsksFirst(cut).ShouldBeTrue();
+        Button(cut, "Cancel").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+
+        OpenField(cut, "f-city");
+        cut.Find("#field-help").Click();
+
+        AsksFirst(cut).ShouldBeFalse();
+        cut.Find("#field-help").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
+
+    // The form goes with the right to change the type, and holds nothing up any more: a version that waited for it, or that
+    // comes after it, is taken.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFormThatWentWithTheRightHoldsNothingUp(bool waited)
+    {
+        _event.Building.Add("f-title");
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        OpenField(cut, "f-city");
+        cut.Find("#field-label").Input("Town");
+        Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
+        if (waited)
+        {
+            cut.InvokeAsync(() => Toasts.Shown[^1].OnAction.InvokeAsync());
+            cut.WaitForAssertion(() => cut.Markup.ShouldContain("Someone else changed this type too"));
         }
+
+        cut.InvokeAsync(() => Allow(false));
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        if (!waited)
+        {
+            Button(cut, "Look again").Click();
+        }
+
+        cut.WaitForAssertion(() => cut.Find("#open-f-city").TextContent.ShouldStartWith("Place"));
+        cut.InvokeAsync(() => Allow(true));
+        cut.WaitForAssertion(() => HasButton(cut, "Review and save").ShouldBeTrue());
+        cut.Markup.ShouldNotContain("Someone else changed this type too");
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        LeaveAsked(cut).ShouldBeFalse();
+    }
+
+    // The earlier changes go and do not come back with Done, and what is typed stays. A rename made here is one of the name the
+    // field has now, so what names the field follows it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EarlierChangesThatAreLetGoDoNotComeBackWithTheOpenForm(bool changedToo)
+    {
+        _event.Definition["titleField"] = "city";
+        Field("title")["visibleWhen"] = JsonNode.Parse("""{"field":"city","equals":"Oslo"}""");
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        Rename(cut, "f-city", "Town", "town");
+        Rename(cut, "f-title", "Headline");
+        OpenField(cut, "f-city");
+        cut.Find("#field-help").Input("Where it is");
+        cut.Settle();
+        cut.Find("#field-name").Input("place");
+        Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
+        cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
+        AsksWhatStays(cut);
+        if (changedToo)
+        {
+            // A third version changes the field of the form as well, so the page stays on the version the form was opened on.
+            Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
+            Button(cut, "Add my changes to the new version").Click();
+            cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("Place"));
+        }
+
+        Button(cut, "Discard my changes").Click();
+
+        cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
+        cut.Settle();
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("City");
+        cut.Find("#field-name").GetAttribute("value").ShouldBe("place");
+        cut.Find("#field-help").GetAttribute("value").ShouldBe("Where it is");
+        Button(cut, "Done").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        if (changedToo)
+        {
+            Button(cut, "Review and save").Click();
+            cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("changed Events meanwhile"));
+            Button(cut, "Add my changes to the new version").Click();
+            cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldSatisfyAllConditions(text => text.ShouldContain("to Events?"), text => text.ShouldNotContain("Counting the entries")));
+        }
+        else
+        {
+            Review(cut);
+        }
+
+        cut.Settle();
+        cut.FindAll("#plan button").First(button => button.TextContent.Trim().StartsWith("Save ", StringComparison.Ordinal)).Click();
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
+        var saved = Field("place");
+        ((string?)saved["display"]!["label"], (string?)saved["display"]!["help"]).ShouldBe(("City", "Where it is"));
+        ((string?)_event.Definition["titleField"], (string?)Field("title")["visibleWhen"]!["field"], (string?)Field("title")["display"]!["label"]).ShouldBe(("place", "place", "Theirs"));
+    }
+
+    // A new field is one of the changes that go, unless something is typed in its form.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ANewFieldThatIsLetGoIsKeptOnlyWithWhatIsTyped(bool typed)
+    {
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        Rename(cut, "f-title", "Headline");
+        AddField(cut, "Integer", "Seats");
+        cut.Settle();
+        OpenField(cut, cut.FindAll("[id^='open-new-']").ShouldHaveSingleItem().Id!["open-".Length..]);
+        if (typed)
+        {
+            cut.Find("#field-help").Input("How many");
+        }
+
+        Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
+        cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
+        AsksWhatStays(cut);
+        Button(cut, "Discard my changes").Click();
+
+        cut.WaitForAssertion(() => cut.Find("#open-f-title").TextContent.ShouldStartWith("Theirs"));
+        cut.Settle();
+        cut.FindAll("[id^='open-new-']").ShouldBeEmpty();
+        cut.FindAll("#field-label").Count.ShouldBe(typed ? 1 : 0);
+        if (typed)
+        {
+            cut.Find("#field-label").GetAttribute("value").ShouldBe("Seats");
+            Button(cut, "Done").Click();
+            cut.WaitForAssertion(() => cut.FindAll("[id^='open-new-']").ShouldHaveSingleItem());
+        }
+    }
+
+    // The host says what a type of a plugin stores and which rules it can have.
+    [Fact]
+    public void AFieldOfAPluginOffersWhatTheHostSaysOfItsType()
+    {
+        Server.PluginFieldTypes.AddRange(
+        [
+            PluginType("acme.color", "column", "string", unique: true, indexed: true, length: true),
+            PluginType("acme.shape", "json", null, unique: false, indexed: true, length: false),
+            PluginType("acme.flag", "column", "boolean", unique: false, indexed: false, length: false),
+        ]);
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("color", "acme.color"));
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("shape", "acme.shape"));
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("flag", "acme.flag"));
+        var cut = Open("types/event");
+
+        OpenField(cut, "f-shape");
+        cut.FindAll("#field-unique, #field-indexed, #field-max-length").ShouldBeEmpty();
+        Button(cut, "Cancel").Click();
+        OpenField(cut, "f-color");
+        cut.FindAll("#field-unique, #field-indexed, #field-max-length").Count.ShouldBe(3);
+
+        cut.Find("#field-visible").Click();
+        cut.Settle();
+        cut.Find("select#field-visible").Change("flag");
+        cut.Settle();
+        cut.FindAll(".admin-condition select")[2].Change("true");
+        Button(cut, "Done").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        Review(cut);
+        Button(cut, "Save 1 change").Click();
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
+        Field("color")["visibleWhen"]!["equals"]!.GetValue<bool>().ShouldBeTrue();
+
+        static JsonObject PluginType(string name, string storage, string? kind, bool unique, bool indexed, bool length) => new()
+        {
+            ["name"] = name, ["supportsMultiple"] = false, ["acceptsAnySetting"] = false, ["settings"] = new JsonArray(),
+            ["storage"] = storage, ["valueKind"] = kind, ["supportsUnique"] = unique, ["supportsIndexed"] = indexed, ["supportsLength"] = length,
+        };
     }
 
     // The dialog that asks goes with the right to change the type, and what waits is asked once the right is back.

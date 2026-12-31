@@ -70,24 +70,29 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
 
         // Escape closes the form of a field only while nothing is typed in it, in whichever input.
-        await Row(page, "Seats").ClickAsync();
-        await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
-        foreach (var (part, input, typed) in ((string, string, string)[])[("Types.Field.General", "#field-help", "How many"), ("Types.Field.Rules", "#field-minimum", "5"), ("Types.Field.General", "#field-label", "Chairs")])
+        await EscapeClosesAsync(page, "Seats");
+        foreach (var (part, input, typed) in ((string, string, string)[])[("Types.Field.General", "#field-help", "How many"), ("Types.Field.Rules", "#field-minimum", "-5"), ("Types.Field.General", "#field-label", "Chairs")])
         {
             await Row(page, "Seats").ClickAsync();
             await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text(part) }).ClickAsync();
-            await page.Locator(input).FillAsync(typed);
+            await page.Locator(input).ClearAsync();
+            await page.Locator(input).PressSequentiallyAsync(typed);
             await page.Keyboard.PressAsync("Escape");
             await Expect(page.Locator(input)).ToBeVisibleAsync();
             await Expect(page.Locator(input)).ToHaveValueAsync(typed);
-            if (input != "#field-label")
-            {
-                await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Dialog.Cancel"), Exact = true }).ClickAsync();
-                await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
-            }
+            await CancelAsync(page);
+            await EscapeClosesAsync(page, "Seats");
         }
+
+        // A choice counts as soon as it is made, without a move of the focus or a wait.
+        await Row(page, "Seats").ClickAsync();
+        await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Form") }).ClickAsync();
+        await page.Locator("#field-width").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-width")).ToBeVisibleAsync();
+        await CancelAsync(page);
+        await Row(page, "Seats").ClickAsync();
+        await page.Locator("#field-label").FillAsync("Chairs");
 
         await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
         await OtherKindAsync(page);
@@ -154,6 +159,20 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
     {
         await page.EvaluateAsync("address => Blazor.navigateTo(address)", $"types/{Name}?kind=component");
         await Expect(page.Locator("#types-leave-dialog")).ToBeVisibleAsync();
+    }
+
+    private static async Task EscapeClosesAsync(IPage page, string label)
+    {
+        await Row(page, label).ClickAsync();
+        await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
+    }
+
+    private static async Task CancelAsync(IPage page)
+    {
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Dialog.Cancel"), Exact = true }).ClickAsync();
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
     }
 
     private static string Text(string key) => Repository.Text("plugins/FluentCMS.Plugins.ContentTypes.Admin/ContentTypesResources.resx", key);

@@ -19,7 +19,7 @@ public sealed class ConditionRow
 {
     public string Id { get; } = Guid.NewGuid().ToString("N");
 
-    // The values the condition came with, which say what a field of a plugin's type stores. Another field stores its own.
+    // The values the condition came with, which say what a field stores whose type does not. Another field stores its own.
     public IReadOnlyList<JsonValue> Came { get; set; } = [];
 
     public string Field
@@ -35,6 +35,9 @@ public sealed class ConditionRow
     public bool NeedsValue => Comparison is Comparison.Is or Comparison.IsNot or Comparison.OneOf;
 
     public bool IsComplete => Field.Length > 0 && (!NeedsValue || !string.IsNullOrWhiteSpace(Value));
+
+    // Something is chosen or typed in the line, and not all it needs.
+    public bool IsOpen => !IsComplete && (Field.Length > 0 || !string.IsNullOrWhiteSpace(Value));
 }
 
 // A condition as the form edits it: lines that all hold, or of which one does. A condition the form cannot show as lines is
@@ -46,6 +49,9 @@ public sealed class ConditionModel
     public List<ConditionRow> Rows { get; private init; } = [];
 
     public JsonNode? Nested { get; set; }
+
+    // The lines that ToJson has no place for, to tell whether they are still those the condition came with.
+    public string OpenRows => string.Join('|', Rows.Where(row => row.IsOpen).Select(row => $"{row.Field} {row.Comparison} {row.Value}"));
 
     public static ConditionModel Read(JsonNode? json)
     {
@@ -62,15 +68,32 @@ public sealed class ConditionModel
             : new ConditionModel { Any = any, Rows = [.. rows.OfType<ConditionRow>()] };
     }
 
+    // The same lines in a type that may call the fields they read by another name.
+    public ConditionModel Over(Func<string, string> renamed)
+    {
+        var nested = Nested?.DeepClone();
+        foreach (var name in Conditions.Fields(nested).Distinct().ToList())
+        {
+            Conditions.Rename(nested, name, renamed(name));
+        }
+
+        return new ConditionModel
+        {
+            Any = Any,
+            Nested = nested,
+            Rows = [.. Rows.Select(row => new ConditionRow { Field = renamed(row.Field), Came = row.Came, Comparison = row.Comparison, Value = row.Value })],
+        };
+    }
+
     // Null when there is no condition. Every line is complete.
-    public JsonNode? ToJson(IReadOnlyList<FieldDraft> fields)
+    public JsonNode? ToJson(IReadOnlyList<FieldDraft> fields, FieldCatalogue catalogue)
     {
         if (Nested is not null)
         {
             return Nested.DeepClone();
         }
 
-        var parts = Rows.Select(row => Json(row, fields.FirstOrDefault(field => field.Name == row.Field)?.Type)).ToList();
+        var parts = Rows.Select(row => Json(row, fields.FirstOrDefault(field => field.Name == row.Field) is { } field ? catalogue.Of(field.Type).ValueKind : null)).ToList();
         return parts.Count switch
         {
             0 => null,
@@ -108,22 +131,22 @@ public sealed class ConditionModel
             : null;
     }
 
-    private static JsonObject Json(ConditionRow row, string? type)
+    private static JsonObject Json(ConditionRow row, string? kind)
     {
         JsonObject Leaf(string key, JsonNode? value) => new() { ["field"] = row.Field, [key] = value };
         return row.Comparison switch
         {
-            Comparison.Is => Leaf("equals", Value(row, row.Value, type)),
-            Comparison.IsNot => new JsonObject { ["not"] = Leaf("equals", Value(row, row.Value, type)) },
-            Comparison.OneOf => Leaf("in", new JsonArray([.. row.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(item => Value(row, item, type))])),
+            Comparison.Is => Leaf("equals", Value(row, row.Value, kind)),
+            Comparison.IsNot => new JsonObject { ["not"] = Leaf("equals", Value(row, row.Value, kind)) },
+            Comparison.OneOf => Leaf("in", new JsonArray([.. row.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(item => Value(row, item, kind))])),
             Comparison.Empty => Leaf("isEmpty", true),
             _ => new JsonObject { ["not"] = Leaf("isEmpty", true) },
         };
     }
 
-    // The value in the kind the field stores, or as text when it is none, which the server then refuses with its reason. What a
-    // field of a plugin's type stores is known by the values that were there.
-    private static JsonValue Value(ConditionRow row, string typed, string? type)
+    // The value in the kind the field stores, or as text when it is none, which the server then refuses with its reason. Where
+    // the type of the field does not say its kind, the values that were there do.
+    private static JsonValue Value(ConditionRow row, string typed, string? kind)
     {
         var text = typed.Trim();
         if (row.Came.FirstOrDefault(value => Shown(value).Trim() == text) is { } same)
@@ -131,7 +154,7 @@ public sealed class ConditionModel
             return same.DeepClone().AsValue();
         }
 
-        return (type is FieldCatalogue.Boolean or FieldCatalogue.Integer or FieldCatalogue.Decimal || row.Came.Count == 0 ? type : KindOf(row.Came)) switch
+        return (kind ?? (row.Came.Count == 0 ? null : KindOf(row.Came))) switch
         {
             FieldCatalogue.Boolean when bool.TryParse(text, out var flag) => JsonValue.Create(flag),
             FieldCatalogue.Integer when long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole) => JsonValue.Create(whole),

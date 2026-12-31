@@ -191,7 +191,7 @@ curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: appl
 
 The answer has the type as it now is, with the `id` the server gave the type and each field, and the new `version`. Keep your copy from the answer and not from what you sent.
 
-The field types are those the host registers: `text`, `longText`, `richText`, `integer`, `decimal`, `boolean`, `date`, `dateTime`, `email`, `url`, `slug`, `select`, `json`, `relation`, `component`, `blocks`, `media` with the media plugin, and any that another plugin adds. `GET $CMS/schema/field-types` lists them with their settings.
+The field types are those the host registers: `text`, `longText`, `richText`, `integer`, `decimal`, `boolean`, `date`, `dateTime`, `email`, `url`, `slug`, `select`, `json`, `relation`, `component`, `blocks`, `media` with the media plugin, and any that another plugin adds. `GET $CMS/schema/field-types` lists them with their settings and, for a field with a single value, what the value is stored as (`storage`), its kind in JSON (`valueKind`: `string`, `integer`, `decimal`, `boolean`, or null for any other) and whether the type supports `unique`, `indexed` and a length.
 
 The rules of a field are those of a field in code: `required`, `unique`, `minLength` and `maxLength`, `minimum` and `maximum`, `pattern`, the `options` of a select, `defaultValue`, and the conditions `visibleWhen` and `requiredWhen`. A pattern that does not compile is refused when the type is saved. `display` holds `label`, `help`, `placeholder`, `group`, `tab` and `width`. A field of a localized type that sets `localizable` has a value per locale.
 

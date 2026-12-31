@@ -15,6 +15,8 @@ public sealed class OptionRow(string text)
 // A setting of a plugin's field type, as the kinds of input its descriptor asks for.
 public sealed class SettingInput(FieldDraft edited, Api.FieldTypeSetting setting)
 {
+    private string? typedList;
+
     public string Key => setting.Key;
 
     public bool Required => setting.Required;
@@ -50,8 +52,12 @@ public sealed class SettingInput(FieldDraft edited, Api.FieldTypeSetting setting
 
     public string? List
     {
-        get => string.Join(", ", edited.List(setting.Key));
-        set => edited.SetList(setting.Key, Split(value));
+        get => typedList ?? string.Join(", ", edited.List(setting.Key));
+        set
+        {
+            typedList = value ?? "";
+            edited.SetList(setting.Key, Split(value));
+        }
     }
 
     public static IReadOnlyList<string> Split(string? text) => [.. (text ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct()];
@@ -77,19 +83,20 @@ public sealed class FieldEdit
         "component", "blocks", "target", "ordered", "reverse", "accept", "precision", "scale",
     ];
 
+    // The field as Done would have taken it when the form was opened, which is not always how it came.
+    private readonly FieldDraft start;
+    private readonly (string Visible, string Required) startRows;
+
     private string? label;
     private string? otherMedia;
 
-    public FieldEdit(FieldDraft field, TypeDraft type, FieldTypeInfo info)
+    public FieldEdit(FieldDraft field, TypeDraft type, FieldCatalogue catalogue)
     {
-        (Original, Field, Type, Info) = (field, field.Clone(), type, info);
-        Options = [.. Field.List("options").Select(option => new OptionRow(option))];
-        VisibleWhen = ConditionModel.Read(Field.Json["visibleWhen"]);
-        RequiredWhen = ConditionModel.Read(Field.Json["requiredWhen"]);
-        Settings = info.BuiltIn ? [] : [.. info.Settings.Select(setting => new SettingInput(Field, setting))];
+        (Original, Field, Type, Catalogue, Info) = (field, field.Clone(), type, catalogue, catalogue.Of(field.Type));
+        Settings = Info.BuiltIn ? [] : [.. Info.Settings.Select(setting => new SettingInput(Field, setting))];
         NameTouched = !field.IsNew || field.Name.Length > 0;
-        otherMedia = string.Join(", ", Field.List("accept").Except(MediaTypes));
-        (Tab, Group) = (FormParts.Tab(field), FormParts.Group(field));
+        ReadParts();
+        (start, startRows) = (Finished(), (VisibleWhen.OpenRows, RequiredWhen.OpenRows));
     }
 
     public FieldDraft Original { get; }
@@ -99,15 +106,17 @@ public sealed class FieldEdit
     // Another version of the type once one is read under the open form.
     public TypeDraft Type { get; set; }
 
+    public FieldCatalogue Catalogue { get; }
+
     public FieldTypeInfo Info { get; }
 
     public IReadOnlyList<FieldDraft> Others => [.. Type.Fields.Where(other => other.Key != Field.Key)];
 
-    public List<OptionRow> Options { get; set; }
+    public List<OptionRow> Options { get; set; } = [];
 
-    public ConditionModel VisibleWhen { get; }
+    public ConditionModel VisibleWhen { get; private set; } = new();
 
-    public ConditionModel RequiredWhen { get; }
+    public ConditionModel RequiredWhen { get; private set; } = new();
 
     public IReadOnlyList<SettingInput> Settings { get; }
 
@@ -152,6 +161,10 @@ public sealed class FieldEdit
         set => (Field.Name, NameTouched) = (value?.Trim() ?? "", !string.IsNullOrWhiteSpace(value));
     }
 
+    // Something is typed that a Cancel would lose. A line of a condition that is not complete counts too, though Done does not
+    // take it; an option, a tab or a group without a text does not.
+    public bool IsChanged => !Finished().SameAs(start) || (VisibleWhen.OpenRows, RequiredWhen.OpenRows) != startRows;
+
     public bool IsRenamed => !Field.IsNew && Original.Name != Field.Name && Field.Name.Length > 0;
 
     // The retired field of the type that keeps the name until it is deleted for good.
@@ -175,9 +188,47 @@ public sealed class FieldEdit
             done.Set(setting.Key, JsonValue.Create(false));
         }
 
-        done.Set("visibleWhen", Complete(VisibleWhen).ToJson(Type.Fields));
-        done.Set("requiredWhen", Complete(RequiredWhen).ToJson(Type.Fields));
+        done.Set("visibleWhen", Complete(VisibleWhen).ToJson(Type.Fields, Catalogue));
+        done.Set("requiredWhen", Complete(RequiredWhen).ToJson(Type.Fields, Catalogue));
+        (done.Tab, done.Group) = (Tab?.Trim(), Group?.Trim());
         return done;
+    }
+
+    // What is typed here, on the field as another version of the type has it: what the user did not touch is that version's.
+    public FieldEdit Over(FieldDraft now, TypeDraft type)
+    {
+        var typed = Finished();
+        var over = new FieldEdit(now, type, Catalogue) { NameTouched = NameTouched };
+        foreach (var key in DraftChanges.Differing(start.Json, typed.Json).Where(key => key != "display"))
+        {
+            over.Field.Set(key, typed.Json[key]?.DeepClone());
+        }
+
+        var (was, shown) = (start.Json["display"] as JsonObject ?? [], typed.Json["display"] as JsonObject ?? []);
+        foreach (var key in DraftChanges.Differing(was, shown))
+        {
+            over.Field.SetDisplay(key, shown[key]?.DeepClone().AsValue());
+            over.label = key == "label" ? label : over.label;
+        }
+
+        if (typed.Name != start.Name)
+        {
+            over.Field.Name = typed.Name;
+        }
+
+        // What is typed names the fields as they were called here.
+        string Renamed(string name) => Type.Fields.FirstOrDefault(field => field.Name == name) is { } known && type.Field(known.Key) is { } renamed ? renamed.Name : name;
+        foreach (var key in FieldUses.References(Field, Catalogue).Where(key => typed.Text(key) is not null && typed.Text(key) != start.Text(key)))
+        {
+            over.Field.SetText(key, Renamed(typed.Text(key)!));
+        }
+
+        over.ReadParts();
+        over.VisibleWhen = IsTyped("visibleWhen", VisibleWhen, startRows.Visible) ? VisibleWhen.Over(Renamed) : over.VisibleWhen;
+        over.RequiredWhen = IsTyped("requiredWhen", RequiredWhen, startRows.Required) ? RequiredWhen.Over(Renamed) : over.RequiredWhen;
+        return over;
+
+        bool IsTyped(string key, ConditionModel model, string rows) => model.OpenRows != rows || !JsonNode.DeepEquals(start.Json[key], typed.Json[key]);
     }
 
     // What the form can tell by itself. The server checks all of it again.
@@ -272,6 +323,16 @@ public sealed class FieldEdit
         }
 
         return problems;
+    }
+
+    // The parts of the form that are held apart while they are typed, as the field has them.
+    private void ReadParts()
+    {
+        Options = [.. Field.List("options").Select(option => new OptionRow(option))];
+        VisibleWhen = ConditionModel.Read(Field.Json["visibleWhen"]);
+        RequiredWhen = ConditionModel.Read(Field.Json["requiredWhen"]);
+        otherMedia = string.Join(", ", Field.List("accept").Except(MediaTypes));
+        (Tab, Group) = (FormParts.Tab(Field), FormParts.Group(Field));
     }
 
     private static ConditionModel Complete(ConditionModel model)

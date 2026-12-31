@@ -19,7 +19,7 @@
                 <FlSortableList id="field-options-list" class="fl-sortable-list--wrap" Label="@L["Types.Field.OptionsLabel"]" Items="@Edit.Options"
                                 ItemsChanged="@((IReadOnlyList<OptionRow> moved) => Edit.Options = [.. moved])" ItemId="@(option => option.Id)" ItemLabel="@OptionLabel">
                     <ItemTemplate Context="option">
-                        <FlTextInput id="@OptionId(option)" aria-label="@L["Types.Field.Option", Edit.Options.IndexOf(option) + 1]" autocomplete="off" @bind-Value="option.Text" />
+                        <FlTextInput id="@OptionId(option)" aria-label="@L["Types.Field.Option", Edit.Options.IndexOf(option) + 1]" autocomplete="off" UpdateOnInput @bind-Value="option.Text" />
                     </ItemTemplate>
                     <ItemActions Context="option">
                         <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Types.Field.OptionRemove", OptionLabel(option)]" OnClick="@(() => RemoveOptionAsync(option))" />
@@ -87,17 +87,17 @@
             </div>
         </FlField>
         <FlField Label="@L["Types.Field.AcceptOther"]" Help="@L["Types.Field.AcceptOtherHelp"]">
-            <FlTextInput id="field-accept-other" Mono autocomplete="off" @bind-Value="Edit.OtherMedia" />
+            <FlTextInput id="field-accept-other" Mono autocomplete="off" UpdateOnInput @bind-Value="Edit.OtherMedia" />
         </FlField>
         break;
 
     case FieldCatalogue.Decimal:
         <div class="admin-fields">
             <FlField class="admin-span-6" Label="@L["Types.Property.scale"]" Help="@L["Types.Field.ScaleHelp"]" Error="@Error("scale")">
-                <FlNumberInput TValue="int?" id="field-scale" Min="0" Max="28" @bind-Value="Field.Scale" />
+                <FlNumberInput TValue="int?" id="field-scale" Min="0" Max="28" UpdateOnInput @bind-Value="Field.Scale" />
             </FlField>
             <FlField class="admin-span-6" Label="@L["Types.Property.precision"]" Help="@L["Types.Field.PrecisionHelp"]">
-                <FlNumberInput TValue="int?" id="field-precision" Min="1" Max="28" @bind-Value="Field.Precision" />
+                <FlNumberInput TValue="int?" id="field-precision" Min="1" Max="28" UpdateOnInput @bind-Value="Field.Precision" />
             </FlField>
         </div>
         break;
@@ -123,19 +123,19 @@
                 @switch (setting.Kind)
                 {
                     case "integer":
-                        <FlNumberInput TValue="long?" id="@id" @bind-Value="setting.Whole" />
+                        <FlNumberInput TValue="long?" id="@id" UpdateOnInput @bind-Value="setting.Whole" />
                         break;
                     case "decimal":
-                        <FlNumberInput TValue="decimal?" id="@id" @bind-Value="setting.Number" />
+                        <FlNumberInput TValue="decimal?" id="@id" UpdateOnInput @bind-Value="setting.Number" />
                         break;
                     case "stringlist":
-                        <FlTextInput id="@id" autocomplete="off" @bind-Value="setting.List" />
+                        <FlTextInput id="@id" autocomplete="off" UpdateOnInput @bind-Value="setting.List" />
                         break;
                     case "fieldreference":
                         <FlSelect id="@id" Options="@FieldOptions(Edit.Others, setting.Text)" Placeholder="@L["Types.Field.SettingNone"]" @bind-Value="setting.Text" />
                         break;
                     default:
-                        <FlTextInput id="@id" autocomplete="off" @bind-Value="setting.Text" />
+                        <FlTextInput id="@id" autocomplete="off" UpdateOnInput @bind-Value="setting.Text" />
                         break;
                 }
             </FlField>
@@ -173,7 +173,7 @@
     @if (TypeKinds.HoldsEntries(Edit.Type.Kind))
     {
         <FlField Label="@L["Types.Property.reverse"]" Error="@Error("reverse")" Help="@L["Types.Field.ReverseHelp", Field.Reverse ?? NameRules.FieldNameOf(TypeNames.Readable(Edit.Type.Name))]">
-            <FlTextInput id="field-reverse" Mono autocomplete="off" spellcheck="false" @bind-Value="Field.Reverse" />
+            <FlTextInput id="field-reverse" Mono autocomplete="off" spellcheck="false" UpdateOnInput @bind-Value="Field.Reverse" />
         </FlField>
     }
 }

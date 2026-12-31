@@ -238,7 +238,7 @@ public sealed class FieldDraft
     internal static decimal? NumberOf(JsonValue value) =>
         value.TryGetValue(out decimal number) ? number : value.TryGetValue(out long whole) ? whole : value.TryGetValue(out int small) ? small : value.TryGetValue(out double real) ? (decimal)real : null;
 
-    private void SetDisplay(string key, JsonValue? value)
+    internal void SetDisplay(string key, JsonValue? value)
     {
         var display = Json[DisplayKey] as JsonObject;
         if (value is not null)
