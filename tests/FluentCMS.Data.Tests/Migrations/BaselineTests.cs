@@ -11,6 +11,7 @@ using FluentCMS.Plugins.Media;
 using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Plugins.Search;
 using FluentCMS.Plugins.Webhooks;
+using FluentCMS.Plugins.Workflows;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -489,9 +490,88 @@ public sealed partial class BaselineTests : IDisposable
         DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
     }
 
+    // What 'schema apply --allow-destructive' of 1.4.0 leaves of a database of 1.5.0 (#4335): the baseline is whole and so is
+    // the content, so the refusal names the migrations that made the tables and does not say to recreate the database.
+    [Fact]
+    public async Task ADatabaseWhoseTablesOfALaterMigrationWereDroppedIsRefusedWithAnAdviceToRestoreIt()
+    {
+        using (var built = _database.CreateHost(ArticleSchemas.NoTypes, Production))
+        {
+            await built.StartAsync(Token);
+            await built.StopAsync(Token);
+        }
+
+        foreach (var table in new[] { "cms__entry_index", "cms__entry_unique", "cms__entry_i18n", "cms__entry", "cms__schema_source" })
+        {
+            _database.Execute($"drop table {TestProvider.Quote(table)}");
+        }
+
+        var before = DatabaseCatalog.Of(_database, historyRows: true);
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production);
+        var refusal = $"FCMS1309: stream system has applied {MigrationOf<SystemDbContext>(host.Services, "AddDocumentEntries")} but lacks cms__entry, cms__entry_i18n, cms__entry_index, cms__entry_unique; " +
+            $"stream system has applied {MigrationOf<SystemDbContext>(host.Services, "AddSchemaSource")} but lacks cms__schema_source; {Restore}";
+
+        var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token));
+        var (exitCode, _, error) = await RunAsync(host, "migrate");
+        var (_, _, doctor) = await RunAsync(host, "doctor");
+
+        exception.Code.ShouldBe("FCMS1309");
+        exception.Message.ShouldBe(refusal);
+        exitCode.ShouldBe(1);
+        error.ShouldBe(refusal + Environment.NewLine);
+        doctor.ShouldContain(refusal);
+        DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
+    }
+
+    // A plugin's stream is told apart the same way. With a table of a baseline missing too, the advice that keeps the content
+    // is the one given.
+    [Fact]
+    public async Task ADroppedTableOfALaterPluginMigrationIsRefusedSoAlsoWhenABaselineLacksATable()
+    {
+        using (var built = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<WorkflowsPlugin>()))
+        {
+            await built.StartAsync(Token);
+            await built.StopAsync(Token);
+        }
+
+        _database.Execute($"drop table {TestProvider.Quote("cms_workflows_assignee")}");
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<WorkflowsPlugin>());
+        var workflows = $"stream workflows has applied {MigrationOf<PluginDbContext<WorkflowsPlugin>>(host.Services, "AddAssigneesAndNotifications")} but lacks cms_workflows_assignee; {Restore}";
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message.ShouldBe($"FCMS1309: {workflows}");
+
+        _database.Execute($"drop table {TestProvider.Quote(TablesAddedToTheBaseline[0])}");
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
+            .ShouldBe($"FCMS1309: stream system has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks {TablesAddedToTheBaseline[0]}; {workflows}");
+    }
+
+    // A column that a later migration added to a table of the baseline, and a unique index of a later migration's table.
+    [Fact]
+    public async Task ADroppedColumnOrUniqueIndexOfALaterMigrationNamesThatMigration()
+    {
+        using (var built = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<MediaPlugin>()))
+        {
+            await built.StartAsync(Token);
+            await built.StopAsync(Token);
+        }
+
+        var index = TestProvider.Quote("uq_cms_autosave_key");
+        _database.Execute(TestProvider.IsSqlServer ? $"drop index {index} on {TestProvider.Quote("cms_autosave")}" : $"drop index {index}");
+        _database.Execute($"alter table {TestProvider.Quote("cms_media_asset")} drop column {TestProvider.Quote("frames")}");
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<MediaPlugin>());
+
+        var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token));
+
+        exception.Message.ShouldBe($"FCMS1309: stream system has applied {MigrationOf<SystemDbContext>(host.Services, "AddAutosave")} but lacks index uq_cms_autosave_key; " +
+            $"stream media has applied {MigrationOf<PluginDbContext<MediaPlugin>>(host.Services, "AssetFrames")} but lacks cms_media_asset.frames; {Restore}");
+    }
+
     private static readonly Dictionary<string, string?> NoMigrationOnStartup = new() { ["FluentCms:Database:MigrateOnStartup"] = "false" };
 
     private const string WhatToDo = "nothing was applied: the database was made by the migrations from before the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again";
+
+    private const string Restore = "nothing was applied: what is missing was removed after the migration that made it had run, and an applied migration does not run again, so restore the database from a backup made before the removal";
 
     private static string ProviderFolder => TestProvider.Name switch
     {
@@ -539,6 +619,13 @@ public sealed partial class BaselineTests : IDisposable
         var baseline = scope.ServiceProvider.GetRequiredService<TContext>().Database.GetMigrations().First();
         baseline.ShouldEndWith("_Initial");
         return baseline;
+    }
+
+    private static string MigrationOf<TContext>(IServiceProvider services, string name)
+        where TContext : DbContext
+    {
+        using var scope = services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<TContext>().Database.GetMigrations().Single(id => id.EndsWith($"_{name}", StringComparison.Ordinal));
     }
 
     private static List<string> WithoutWhatTheModelDoesNotSay(List<string> catalog)
