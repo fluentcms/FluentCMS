@@ -458,16 +458,20 @@ public class RuntimeSchemaValuesTests
         held.Id = ids.Min();
         var page = database.IdOf("page");
         await database.ChangeAsync("page", one => one["retired"] = true);
-        await database.PurgeTypeAsync(page);
-        await RefusedAsync(() => database.PurgeTypeAsync(page), SchemaErrorCodes.BeingDeleted);
+        (await database.CountsAsync()).ShouldBe(new Dictionary<string, long> { [page] = 3 });
+        var job = (await database.PurgeTypeAsync(page)).JobId.ShouldNotBeNull();
+        (await database.PurgeTypeAsync(page)).JobId.ShouldBe(job);
+        database.Waiting().ShouldHaveSingleItem().Id.ShouldBe(job);
+        (await database.PurgesAsync()).ShouldBe([new RuntimeSchemaPurge(page, null, job, RuntimeSchemaPurgeStatus.Waiting)]);
 
         await Should.ThrowAsync<JobInvocationException>(database.RunJobsAsync);
 
         database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(document => document.DocumentId).ToList()).ShouldBe([held.Id.Value]);
         held.Id = null;
         var version = (await database.ReadAsync()).Version;
-        (await database.PurgeTypeAsync(page)).Version.ShouldBe(version);
-        await RefusedAsync(() => database.PurgeTypeAsync(page), SchemaErrorCodes.BeingDeleted);
+        var again = await database.PurgeTypeAsync(page);
+        again.State.Version.ShouldBe(version);
+        again.JobId.ShouldBe(database.Waiting().ShouldHaveSingleItem().Id);
         await database.RunJobsAsync();
         database.InForce.RetiredTypes.ShouldBeEmpty();
     }
@@ -492,12 +496,15 @@ public class RuntimeSchemaValuesTests
         var failed = (await database.RunThroughRunnerAsync()).ShouldHaveSingleItem();
 
         failed.LastError!.ShouldContain("1 entries of the type 'page'");
+        (await database.PurgesAsync()).ShouldBe([new RuntimeSchemaPurge(page, null, failed.Id, RuntimeSchemaPurgeStatus.Failed) { Error = failed.LastError }]);
         database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(document => document.DocumentId).Distinct().ToList()).ShouldBe([held.Id.Value]);
         database.InForce.RetiredTypes.ShouldHaveSingleItem();
 
         held.Id = null;
         (await database.Database.Database.Services.GetRequiredService<IJobDeadLetters>().RetryAsync(failed.Id, Token)).ShouldBeTrue();
+        (await database.PurgesAsync()).ShouldHaveSingleItem().Status.ShouldBe(RuntimeSchemaPurgeStatus.Waiting);
         (await database.RunThroughRunnerAsync()).ShouldBeEmpty();
+        (await database.PurgesAsync()).ShouldAllBe(purge => purge.Status == RuntimeSchemaPurgeStatus.Done && purge.Error == null);
         database.Database.Read(context => context.Documents.IgnoreQueryFilters().Count()).ShouldBe(0);
         database.InForce.RetiredTypes.ShouldBeEmpty();
     }
@@ -532,11 +539,14 @@ public class RuntimeSchemaValuesTests
         var source = database.IdOf("card", "source");
         await database.RetireFieldAsync("card", "source");
         var before = DateTimeOffset.UtcNow;
-        await database.PurgeFieldAsync(source);
+        var queued = await database.PurgeFieldAsync(source);
 
         var job = database.Waiting().ShouldHaveSingleItem();
+        job.Id.ShouldBe(queued.JobId.ShouldNotBeNull());
         job.RunAt.ShouldBeGreaterThan(before.AddSeconds(59));
-        await RefusedAsync(() => database.PurgeFieldAsync(source), SchemaErrorCodes.BeingDeleted);
+        (await database.PurgeFieldAsync(source)).ShouldBe(queued);
+        database.Waiting().Count.ShouldBe(1);
+        (await database.PurgesAsync()).ShouldBe([new RuntimeSchemaPurge(database.IdOf("card"), source, job.Id, RuntimeSchemaPurgeStatus.Waiting)]);
         database.LoseJob(job.Id);
         await database.PurgeFieldAsync(source);
         await database.RunJobsAsync();
