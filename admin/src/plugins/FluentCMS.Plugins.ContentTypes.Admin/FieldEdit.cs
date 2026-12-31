@@ -27,10 +27,13 @@ public sealed class SettingInput(FieldDraft edited, Api.FieldTypeSetting setting
         set => edited.SetText(setting.Key, value);
     }
 
+    public bool IsSet => edited.Json[setting.Key] is not null;
+
+    // Off is said too, since what the plugin takes for a setting that is not there may be on.
     public bool Flag
     {
         get => edited.Flag(setting.Key);
-        set => edited.Set(setting.Key, value ? JsonValue.Create(true) : null);
+        set => edited.Set(setting.Key, JsonValue.Create(value));
     }
 
     public long? Whole
@@ -66,6 +69,14 @@ public sealed class FieldEdit
 
     private static readonly string[] MediaTypes = ["image/*", "video/*", "audio/*", "application/pdf"];
 
+    // The settings the parts of the form have an input for; a field type of a plugin says its own.
+    private static readonly HashSet<string> Known =
+    [
+        "name", "type", "id", "retired", "multiple", "required", "unique", "indexed", "searchable", "readOnly", "hidden", "localizable", "formerNames",
+        "display", "visibleWhen", "requiredWhen", "minLength", "maxLength", "minimum", "maximum", "pattern", "defaultValue", "options", "source",
+        "component", "blocks", "target", "ordered", "reverse", "accept", "precision", "scale",
+    ];
+
     private string? label;
     private string? otherMedia;
 
@@ -85,7 +96,8 @@ public sealed class FieldEdit
 
     public FieldDraft Field { get; }
 
-    public TypeDraft Type { get; }
+    // Another version of the type once one is read under the open form.
+    public TypeDraft Type { get; set; }
 
     public FieldTypeInfo Info { get; }
 
@@ -98,6 +110,10 @@ public sealed class FieldEdit
     public ConditionModel RequiredWhen { get; }
 
     public IReadOnlyList<SettingInput> Settings { get; }
+
+    // What the field has that no input here stands for. It is kept as it is.
+    public IReadOnlyList<KeyValuePair<string, JsonNode?>> Unknown =>
+        [.. Field.Json.Where(pair => !Known.Contains(pair.Key) && Settings.All(setting => setting.Key != pair.Key))];
 
     public bool NameTouched { get; private set; }
 
@@ -152,6 +168,11 @@ public sealed class FieldEdit
         if (Field.Type == FieldCatalogue.Select)
         {
             done.SetList("options", [.. Options.Select(option => option.Text.Trim()).Where(text => text.Length > 0)]);
+        }
+
+        foreach (var setting in Settings.Where(setting => setting is { Required: true, Kind: "boolean", IsSet: false }))
+        {
+            done.Set(setting.Key, JsonValue.Create(false));
         }
 
         done.Set("visibleWhen", Complete(VisibleWhen).ToJson(Type.Fields));

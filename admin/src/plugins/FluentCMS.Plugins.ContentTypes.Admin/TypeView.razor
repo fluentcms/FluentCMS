@@ -102,7 +102,7 @@ else
     // Whether an address leads to the type that is open, whatever it was opened by. One without a kind leads to the choice of a
     // kind when the name is shared.
     public bool Shows(string name, string? kind) => detail is { } type && name == type.Name
-        && (kind == type.Kind || kind is null && !Data.Names.IsShared(type.Kind, name));
+        && (kind == type.Kind || kind is null && !Data.Names.IsShared(type.Kind, name) && !TypeRoutes.IsPage(name));
 
     private string Address(string? part) => Data.Names.Address(detail!.Kind, detail.Name, part);
 

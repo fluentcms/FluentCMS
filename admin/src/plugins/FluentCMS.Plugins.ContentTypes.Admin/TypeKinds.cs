@@ -26,6 +26,9 @@ internal static class TypesPermissions
     public const string Manage = "types.manage";
     public const string Delete = "types.delete";
     public const string Import = "types.import";
+
+    // Of the page of roles, which the page of the types leads to.
+    public const string Roles = "roles.manage";
 }
 
 internal static class TypeRoutes
@@ -33,6 +36,9 @@ internal static class TypeRoutes
     public const string List = "types";
     public const string New = "types/new";
     public const string Import = "types/import";
+
+    // A type of the host's code may have the name of a page, and its address then says its kind.
+    public static bool IsPage(string name) => name is "new" or "import";
 
     // The type an address names, or null for another page. Its kind is null when the address does not say it.
     public static (string Name, string? Kind)? Read(NavigationManager navigation, string address)
@@ -49,7 +55,7 @@ internal static class TypeRoutes
     public static string Type(string name, string kind, string? part, bool shared)
     {
         List<string> query = [];
-        if (shared || !TypeKinds.HoldsEntries(kind))
+        if (shared || !TypeKinds.HoldsEntries(kind) || IsPage(name))
         {
             query.Add($"kind={kind}");
         }

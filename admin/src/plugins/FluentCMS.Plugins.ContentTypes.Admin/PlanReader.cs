@@ -12,8 +12,9 @@ public enum PlanTone
     Danger,
 }
 
-// Field is the key of the field "Edit" opens, and empty for the settings of the type; null offers nothing to edit.
-public sealed record PlanLine(PlanTone Tone, FlIconDefinition Icon, string Title, string? Text = null, string? Field = null);
+// Field is the key of the field "Edit" opens, and empty for the settings of the type; null offers nothing to edit. Code is that
+// of a refusal, for who looks it up.
+public sealed record PlanLine(PlanTone Tone, FlIconDefinition Icon, string Title, string? Text = null, string? Field = null, string? Code = null);
 
 public sealed record PlanLines(IReadOnlyList<PlanLine> Refused, IReadOnlyList<PlanLine> First, IReadOnlyList<PlanLine> Free)
 {
@@ -47,7 +48,7 @@ internal sealed class PlanReader(FieldCatalogue catalogue, TypeNames names, IStr
         var type = after.FirstOrDefault(draft => draft.Name == problem.Type) ?? (after.Count == 1 ? after[0] : null);
         var field = problem.Field is { } name ? type?.Fields.FirstOrDefault(draft => draft.Name == name) : null;
         var title = field is not null ? TypeNames.Field(field) : type is not null && !named ? L["Types.Plan.TheType"].Value : type is not null ? Label(type) : problem.Type ?? L["Types.Plan.TheType"];
-        return new PlanLine(PlanTone.Danger, FlIcons.CircleAlert, named && field is not null ? L["Types.Plan.OfType", Label(type!), title] : title, problem.Message, field?.Key ?? "");
+        return new PlanLine(PlanTone.Danger, FlIcons.CircleAlert, named && field is not null ? L["Types.Plan.OfType", Label(type!), title] : title, problem.Message, field?.Key ?? "", problem.Code);
     }
 
     private List<PlanLine> Lines(TypeChange change, IReadOnlyList<TypeDraft> before, IReadOnlyList<TypeDraft> after, long? entries)

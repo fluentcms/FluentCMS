@@ -24,6 +24,18 @@
                 {
                     <p class="fl-cluster fl-cluster--gap-2" role="status" id="delete-type-text"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Types.Delete.Counting"]</p>
                 }
+                else if (Blocked)
+                {
+                    <div class="fl-stack fl-stack--gap-2" id="delete-type-text">
+                        <p class="admin-text">@L["Types.Delete.StillNamed"]</p>
+                        <ul class="fl-stack fl-stack--gap-1">
+                            @foreach (var use in usedBy)
+                            {
+                                <li><UseLink Use="@use" Data="@Data" /></li>
+                            }
+                        </ul>
+                    </div>
+                }
                 else if (entries is { } count)
                 {
                     <p class="admin-text" id="delete-type-text">@Text(asked, count)</p>
@@ -50,8 +62,11 @@
         </div>
     </ChildContent>
     <Footer>
-        <FlButton autofocus Disabled="@busy" OnClick="Close">@L["Types.Dialog.Cancel"]</FlButton>
-        @if (Uncounted)
+        <FlButton autofocus Disabled="@busy" OnClick="Close">@L[Blocked ? "Types.Dialog.Close" : "Types.Dialog.Cancel"]</FlButton>
+        @if (Blocked)
+        {
+        }
+        else if (Uncounted)
         {
             <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="@(() => CountAsync(target!))">@L["Types.List.TryAgain"]</FlButton>
         }
@@ -68,6 +83,7 @@
     private readonly CancellationTokenSource closing = new();
     private Target? target;
     private long? entries;
+    private IReadOnlyList<TypeUse> usedBy = [];
     private bool counting;
     private long version;
     private string? typed;
@@ -77,8 +93,12 @@
     [Parameter, EditorRequired]
     public TypesData Data { get; set; } = null!;
 
+    // What is being deleted; FieldId is null for a type.
     [Parameter]
-    public EventCallback OnDone { get; set; }
+    public EventCallback<(string Name, string Kind, string? FieldId)> OnDone { get; set; }
+
+    // What names a type still, a retired field too, is deleted before it; the server refuses it until then.
+    private bool Blocked => target is not null && usedBy.Count > 0;
 
     private bool Uncounted => target is not null && entries is null && !counting;
 
@@ -109,15 +129,18 @@
     // The version is the one the count was made in, so that a change made while the dialog is open is met.
     private async Task CountAsync(Target asked, IReadOnlyList<string>? said = null)
     {
-        (entries, error, counting) = (null, said ?? [], true);
+        (entries, usedBy, error, counting) = (null, [], said ?? [], true);
         StateHasChanged();
         try
         {
             version = (await Api.GetTypesAsync(retired: true, closing.Token)).Version;
             var count = await Api.CountEntriesAsync(asked.Name, asked.Kind, asked.Field?.Id, closing.Token);
+            IReadOnlyList<TypeUse> uses = asked.Field is null
+                ? [.. (await Api.GetTypeAsync(asked.Name, asked.Kind, closing.Token)).UsedBy.Where(use => use.Origin == TypeKinds.Runtime && (use.Kind != asked.Kind || use.Type != asked.Name))]
+                : [];
             if (target == asked)
             {
-                entries = count;
+                (entries, usedBy) = (count, uses);
             }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -154,7 +177,7 @@
                 : await Api.DeleteTypeAsync(asked.Name, asked.Kind, version, Named ? typed?.Trim() : null, closing.Token);
             (busy, target) = (false, null);
             Toasts.Show(new FlToastMessage { Title = L["Types.Delete.Started", asked.Label], Text = queued.JobId is not null ? L["Types.Delete.StartedText"].Value : null, Tone = FlTone.Success });
-            await OnDone.InvokeAsync();
+            await OnDone.InvokeAsync((asked.Name, asked.Kind, asked.Field?.Id));
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -162,10 +185,11 @@
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
             error = Said(exception);
-            if (TypesProblems.Has(exception, TypesProblems.VersionMoved))
+            if (TypesProblems.Has(exception, TypesProblems.VersionMoved) || TypesProblems.Has(exception, TypesProblems.ConfirmationMissing))
             {
+                // Entries made meanwhile move no version, and the name is asked for only once there are any.
                 typed = null;
-                await CountAsync(asked, [L["Types.Retire.Moved"]]);
+                await CountAsync(asked, [L[TypesProblems.Has(exception, TypesProblems.VersionMoved) ? "Types.Retire.Moved" : "Types.Delete.Counted"]]);
             }
         }
         finally

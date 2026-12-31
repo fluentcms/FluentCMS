@@ -1335,7 +1335,7 @@
         {
             <FlAlert Tone="FlTone.Warning" Title="@L[$"Content.Form.Type.{change}.Title"]">@L[$"Content.Form.Type.{change}"]</FlAlert>
         }
-        @if (Newer is { } now && SchemaChanges.GoneBlocks(fields, drawnFrom!, now) is { Count: > 0 } gone)
+        @if (Newer is { } now && SchemaChanges.GoneBlocks(Type, fields, drawnFrom!, now) is { Count: > 0 } gone)
         {
             <FlAlert Tone="FlTone.Warning" Title="@L[gone.Count == 1 ? "Content.Form.Type.Block.Title" : "Content.Form.Type.Blocks.Title"]">@L[gone.Count == 1 ? "Content.Form.Type.Block" : "Content.Form.Type.Blocks", string.Join(", ", gone.Select(block => AdminLabels.Type(block, Admin)))]</FlAlert>
         }
@@ -2550,7 +2550,8 @@
         </div>
     };
 
-    // The library's summary draws nothing without a problem, so a refusal that names none still shows and takes focus.
+    // The library's summary draws nothing without a problem, so a refusal that names none still shows and takes focus. One whose
+    // problems are all corrected has nothing left to say.
     private IReadOnlyList<FlProblem> ProblemsOf(EntryAction action)
     {
         IReadOnlyList<FlProblem> problems =
@@ -2560,7 +2561,7 @@
                 ? FieldEditorBase.LabelOf(problem.Field)
                 : $"{FieldEditorBase.LabelOf(problem.Field)}: {problem.Message}") { For = ProblemTargetId(problem.Field) }),
         ];
-        return problems.Count > 0 ? problems : [new FlProblem(NotDoneErrors(action))];
+        return problems.Count > 0 || formErrors.Count == 0 ? problems : [new FlProblem(NotDoneErrors(action))];
     }
 
     // The problem of the last action other than a refused save, which stays on the page.

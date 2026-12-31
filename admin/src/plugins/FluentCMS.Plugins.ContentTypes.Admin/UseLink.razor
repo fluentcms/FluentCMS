@@ -1,0 +1,17 @@
+@* What names a type: a link to the type that does, and the field it does it with. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+@shown.Before<a class="fl-link" href="@Data.Names.Address(Use.Kind, Use.Type)">@shown.Label</a>@shown.After
+
+@code {
+    private FieldUse shown = new("", "", null);
+
+    [Parameter, EditorRequired]
+    public TypeUse Use { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    protected override void OnParametersSet() =>
+        shown = new FieldUse(L["Types.About.InField", FieldUse.Gap, TypeNames.Words(Use.Field)], Data.Names.Of(Use.Kind, Use.Type), null);
+}

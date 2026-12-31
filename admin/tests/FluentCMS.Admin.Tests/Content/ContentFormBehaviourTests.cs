@@ -84,6 +84,10 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         app.WaitForAssertion(() => Problems(app).ShouldBe(["Title: A value is required to publish."]));
         Content.Writes.Count.ShouldBe(1);
         app.Find(".fl-app-shell__page .fl-alert--danger .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.NotPublishedErrors"));
+
+        // Once the value is there the summary has nothing left to say.
+        Input(app, "title").Input("Again");
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldBeEmpty());
     }
 
     [Fact]

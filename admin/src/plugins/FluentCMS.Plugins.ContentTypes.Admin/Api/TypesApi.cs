@@ -118,6 +118,8 @@ internal static class TypesProblems
     public const string FieldNotFound = "FCMS1905";
     public const string TypeRetired = "FCMS1911";
     public const string NameUsedBefore = "FCMS1912";
+    public const string ConfirmationMissing = "FCMS1913";
+    public const string BeingDeleted = "FCMS1231";
 
     // What a call may throw: a problem, or a server that did not answer or answered nonsense.
     public static bool IsFailure(Exception exception) =>
@@ -125,6 +127,10 @@ internal static class TypesProblems
 
     public static bool Has(Exception exception, string code) =>
         exception is ApiProblemException { Problem: var problem } && (problem.Code == code || problem.Errors.Any(error => error.Code == code));
+
+    // The type or field is gone or on its way out, so asking again gets the same answer.
+    public static bool IsGone(Exception exception) =>
+        Has(exception, BeingDeleted) || Has(exception, TypeNotFound) || Has(exception, FieldNotFound);
 
     // What the server says, each refusal on a line of its own, or null when it said nothing a reader can use.
     public static IReadOnlyList<string> Messages(Exception exception)

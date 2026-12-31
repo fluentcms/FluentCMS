@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
@@ -15,6 +16,16 @@ internal static partial class NameRules
         "id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "fallbacks",
         "scheduledPublishAt", "scheduledUnpublishAt", "deletedAt", "deletedBy",
     };
+
+    // The endpoints of the types, and pages of the admin.
+    private static readonly HashSet<string> OfTypes = new(StringComparer.Ordinal) { "deletions", "export", "import", "new", "plan" };
+
+    // What is wrong with the name of a type, or null. One it already has is not questioned.
+    public static string? TypeNameError(string name, string? known, IStringLocalizer<ContentTypesResources> L) =>
+        name == known ? null
+        : !IsTypeName(name) ? L["Types.New.NameShape"].Value
+        : OfTypes.Contains(name) ? L["Types.New.NameReserved", name].Value
+        : null;
 
     public static bool IsTypeName(string name) => name.Length is > 0 and <= MaxLength && TypeName().IsMatch(name);
 

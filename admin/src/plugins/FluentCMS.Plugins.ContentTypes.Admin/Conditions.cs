@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Localization;
 
@@ -18,7 +19,14 @@ public sealed class ConditionRow
 {
     public string Id { get; } = Guid.NewGuid().ToString("N");
 
-    public string Field { get; set; } = "";
+    // The values the condition came with, which say what a field of a plugin's type stores. Another field stores its own.
+    public IReadOnlyList<JsonValue> Came { get; set; } = [];
+
+    public string Field
+    {
+        get;
+        set => (Came, field) = (value == field ? Came : [], value);
+    } = "";
 
     public Comparison Comparison { get; set; }
 
@@ -87,12 +95,12 @@ public sealed class ConditionModel
 
         if (leaf["equals"] is JsonValue value)
         {
-            return new ConditionRow { Field = field, Comparison = negated ? Comparison.IsNot : Comparison.Is, Value = Shown(value) };
+            return new ConditionRow { Field = field, Came = [value], Comparison = negated ? Comparison.IsNot : Comparison.Is, Value = Shown(value) };
         }
 
         if (leaf["in"] is JsonArray values && !negated && values.All(item => item is JsonValue one && !Shown(one).Contains(',', StringComparison.Ordinal)))
         {
-            return new ConditionRow { Field = field, Comparison = Comparison.OneOf, Value = string.Join(", ", values.Select(item => Shown((JsonValue)item!))) };
+            return new ConditionRow { Field = field, Came = [.. values.Select(item => (JsonValue)item!)], Comparison = Comparison.OneOf, Value = string.Join(", ", values.Select(item => Shown((JsonValue)item!))) };
         }
 
         return leaf["isEmpty"] is JsonValue flag && flag.TryGetValue(out bool empty)
@@ -105,22 +113,37 @@ public sealed class ConditionModel
         JsonObject Leaf(string key, JsonNode? value) => new() { ["field"] = row.Field, [key] = value };
         return row.Comparison switch
         {
-            Comparison.Is => Leaf("equals", Value(row.Value, type)),
-            Comparison.IsNot => new JsonObject { ["not"] = Leaf("equals", Value(row.Value, type)) },
-            Comparison.OneOf => Leaf("in", new JsonArray([.. row.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(item => Value(item, type))])),
+            Comparison.Is => Leaf("equals", Value(row, row.Value, type)),
+            Comparison.IsNot => new JsonObject { ["not"] = Leaf("equals", Value(row, row.Value, type)) },
+            Comparison.OneOf => Leaf("in", new JsonArray([.. row.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(item => Value(row, item, type))])),
             Comparison.Empty => Leaf("isEmpty", true),
             _ => new JsonObject { ["not"] = Leaf("isEmpty", true) },
         };
     }
 
-    // The value in the kind the field stores, or as text when it is none, which the server then refuses with its reason.
-    private static JsonValue Value(string text, string? type) => type switch
+    // The value in the kind the field stores, or as text when it is none, which the server then refuses with its reason. What a
+    // field of a plugin's type stores is known by the values that were there.
+    private static JsonValue Value(ConditionRow row, string typed, string? type)
     {
-        FieldCatalogue.Boolean when bool.TryParse(text, out var flag) => JsonValue.Create(flag),
-        FieldCatalogue.Integer when long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole) => JsonValue.Create(whole),
-        FieldCatalogue.Decimal when decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) => JsonValue.Create(number),
-        _ => JsonValue.Create(text.Trim()),
-    };
+        var text = typed.Trim();
+        if (row.Came.FirstOrDefault(value => Shown(value).Trim() == text) is { } same)
+        {
+            return same.DeepClone().AsValue();
+        }
+
+        return (type is FieldCatalogue.Boolean or FieldCatalogue.Integer or FieldCatalogue.Decimal || row.Came.Count == 0 ? type : KindOf(row.Came)) switch
+        {
+            FieldCatalogue.Boolean when bool.TryParse(text, out var flag) => JsonValue.Create(flag),
+            FieldCatalogue.Integer when long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole) => JsonValue.Create(whole),
+            FieldCatalogue.Decimal when decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) => JsonValue.Create(number),
+            _ => JsonValue.Create(text),
+        };
+    }
+
+    private static string? KindOf(IReadOnlyList<JsonValue> values) =>
+        values.All(value => value.GetValueKind() is JsonValueKind.True or JsonValueKind.False) ? FieldCatalogue.Boolean
+        : values.All(value => value.GetValueKind() == JsonValueKind.Number) ? FieldCatalogue.Decimal
+        : null;
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
 

@@ -1,6 +1,7 @@
 @* The content types of the instance and one of them (decision record 0017; admin/design/types*.html), for a caller who holds
    types.read for the instance. One page for all routes: a new type is made in two steps whose values are held here in memory
-   only, and the types and field types every screen needs are read once. "new" and "import" are names no type can have. *@
+   only, and the types and field types every screen needs are read once. "new" and "import" are names no type made here can
+   have; one of the host's code is opened with its kind in the address. *@
 @page "/types"
 @page "/types/{Name}"
 @attribute [AdminPage("/types", Permission = "types.read", InstanceOnly = true)]
@@ -17,11 +18,11 @@
 {
     <TypeListView Data="@(Name is null ? data : null)" Failure="@failure" Rights="@rights" CanSeeJobs="@CanSeeJobs" Show="@Show" OnReload="ReadAsync" OnExport="@(() => export!.OpenAsync())" />
 }
-else if (Name == "import" && rights.Import)
+else if (Kind is null && Name == "import" && rights.Import)
 {
     <TypeImport Data="@data" OnImported="ReadAsync" />
 }
-else if (Name == "new" && rights.Manage)
+else if (Kind is null && Name == "new" && rights.Manage)
 {
     @if (Step is not null && creating.Draft is { } draft)
     {
@@ -32,7 +33,7 @@ else if (Name == "new" && rights.Manage)
         <TypeNew Values="@creating" Data="@data" OnNext="FieldsNext" />
     }
 }
-else if (Name is "import" or "new")
+else if (Kind is null && TypeRoutes.IsPage(Name))
 {
     <div class="fl-stack fl-app-shell__page">
         <FlCard aria-label="@L["Types.Page.Heading"]"><FlEmptyState Icon="FlIcons.Lock" Title="@L["Types.Page.NotAllowed"]" Text="@L["Types.View.Reader"]"><Actions><FlButton Href="@TypeRoutes.List">@L["Types.Page.Back"]</FlButton></Actions></FlEmptyState></FlCard>
@@ -55,7 +56,7 @@ else
     private string? failure;
     private NewTypeValues creating = new();
     private ExportDialog? export;
-    private string? shownName;
+    private (string? Name, bool IsType) shownPage;
     private string? shownAddress;
     private TypeView? shown;
     private int view;
@@ -105,14 +106,15 @@ else
     // The list shows what changed elsewhere since it was read, and a new type starts empty.
     protected override async Task OnParametersSetAsync()
     {
-        if (shownName == Name)
+        var page = (Name, Name is not null && Kind is not null && TypeRoutes.IsPage(Name));
+        if (shownPage == page)
         {
             return;
         }
 
-        var left = shownName;
-        shownName = Name;
-        if (left == "new")
+        var left = shownPage;
+        shownPage = page;
+        if (left is ("new", false))
         {
             creating = new NewTypeValues();
         }

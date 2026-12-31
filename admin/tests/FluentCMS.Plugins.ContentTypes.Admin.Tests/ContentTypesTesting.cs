@@ -122,6 +122,8 @@ internal sealed class FakeContext : IAdminContext, IAdminAccess
 {
     public HashSet<string> Permissions { get; } = ["types.read", "types.manage", "types.delete", "types.import", "jobs.manage"];
 
+    public bool ManagesRoles { get; set; } = true;
+
     public MeResponse? User => null;
 
     public MySiteInfo? Site => null;
@@ -139,7 +141,7 @@ internal sealed class FakeContext : IAdminContext, IAdminAccess
     }
 
     // A grant in one site is no grant for the types, which every site shares.
-    public bool Allows(string permission) => true;
+    public bool Allows(string permission) => permission != "roles.manage" || ManagesRoles;
 
     public bool AllowsForInstance(string permission) => Permissions.Contains(permission);
 
@@ -152,6 +154,8 @@ internal sealed class FakeToasts : IFlToastService
 {
     public List<FlToastMessage> Shown { get; } = [];
 
+    public List<long> Dismissed { get; } = [];
+
     public IEnumerable<string> Titles => Shown.Select(toast => toast.Title);
 
     public long Show(FlToastMessage message)
@@ -160,7 +164,11 @@ internal sealed class FakeToasts : IFlToastService
         return Shown.Count;
     }
 
-    public bool Dismiss(long id) => false;
+    public bool Dismiss(long id)
+    {
+        Dismissed.Add(id);
+        return true;
+    }
 
     public bool Announce(string message, bool assertive = false) => false;
 }
@@ -404,6 +412,7 @@ internal sealed class FakeTypes : IManagementApi
     {
         ["version"] = Version,
         ["updatedAt"] = "2026-12-30T09:00:00+00:00",
+        ["building"] = new JsonArray([.. type.Building.Select(id => (JsonNode)id)]),
         ["updatedBy"] = new JsonObject { ["id"] = Guid.Empty, ["name"] = "Tomas Novak" },
         ["name"] = type.Name,
         ["kind"] = type.Kind,
@@ -437,6 +446,8 @@ internal sealed class StoredType(string kind, JsonObject definition)
     public long Entries { get; set; }
 
     public JsonArray UsedBy { get; } = [];
+
+    public List<string> Building { get; } = [];
 
     public string Name => (string)Definition["name"]!;
 

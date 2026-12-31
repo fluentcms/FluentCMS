@@ -22,7 +22,7 @@
                         <FlTextInput id="@OptionId(option)" aria-label="@L["Types.Field.Option", Edit.Options.IndexOf(option) + 1]" autocomplete="off" @bind-Value="option.Text" />
                     </ItemTemplate>
                     <ItemActions Context="option">
-                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Types.Field.OptionRemove", OptionLabel(option)]" OnClick="@(() => Edit.Options.Remove(option))" />
+                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Types.Field.OptionRemove", OptionLabel(option)]" OnClick="@(() => RemoveOptionAsync(option))" />
                     </ItemActions>
                 </FlSortableList>
             }
@@ -38,7 +38,7 @@
     case FieldCatalogue.RichText or FieldCatalogue.Blocks:
         var rich = Field.Type == FieldCatalogue.RichText;
         <FlField Group For="field-blocks" Label="@L[rich ? "Types.Field.BlocksInText" : "Types.Field.Blocks"]" Required="@(!rich)" Error="@Error("blocks")"
-                 Help="@L[rich ? "Types.Field.BlocksInTextHelp" : "Types.Field.BlocksHelp"]">
+                 Help="@(rich ? L["Types.Field.BlocksInTextHelp"].Value : IsSaved ? null : L["Types.Field.BlocksHelp", L["Types.Field.MakeBlock"]].Value)">
             @if (Parts(TypeKinds.Block) is { Count: > 0 } blocks)
             {
                 <div class="admin-checks" id="field-blocks" tabindex="-1">
@@ -51,15 +51,24 @@
             }
             else
             {
-                <p class="admin-text" id="field-blocks" tabindex="-1">@L["Types.Field.NoBlocks"]</p>
+                <p class="admin-text" id="field-blocks" tabindex="-1">@L[IsSaved ? "Types.Field.NoBlocksYet" : "Types.Field.NoBlocks"]</p>
             }
         </FlField>
+        @if (IsSaved)
+        {
+            var make = new FieldUse(L["Types.Field.BlocksHelp", FieldUse.Gap], L["Types.Field.MakeBlock"], null);
+            <p class="fl-help">@make.Before<a class="fl-link" href="@TypeRoutes.New">@make.Label</a>@make.After</p>
+        }
         break;
 
     case FieldCatalogue.Component:
         <FlField Label="@L["Types.Property.component"]" Required Error="@Error("component")" Help="@ComponentHelp">
             <FlSelect id="field-component" Disabled="@Fixed" Options="@PartOptions(TypeKinds.Component, Field.Component)" Placeholder="@L["Types.Condition.Choose"]" @bind-Value="Field.Component" />
         </FlField>
+        @if (IsSaved && Field.Component is { } chosen && Data.Names.Find(TypeKinds.Component, chosen) is { } known)
+        {
+            <p class="fl-help"><a class="fl-link" href="@Data.Names.Address(known.Kind, known.Name)">@L["Types.Field.OpenComponent", Data.Names.Of(known)]</a></p>
+        }
         break;
 
     case FieldCatalogue.Relation:
@@ -107,7 +116,7 @@
             var wrong = Error($"setting-{setting.Key}");
             @if (setting.Kind == "boolean")
             {
-                <FlSwitch @key="setting.Key" id="@id" Label="@TypeNames.Words(setting.Key)" @bind-Value="setting.Flag" />
+                <FlSwitch @key="setting.Key" id="@id" Label="@TypeNames.Words(setting.Key)" Description="@(setting.IsSet || setting.Required ? null : L["Types.Field.SettingUnset"].Value)" @bind-Value="setting.Flag" />
                 continue;
             }
             <FlField @key="setting.Key" Label="@TypeNames.Words(setting.Key)" Required="@setting.Required" Error="@wrong" Help="@(setting.Kind == "stringlist" ? L["Types.Field.ListHelp"].Value : null)">
@@ -131,6 +140,20 @@
                 }
             </FlField>
         }
+    </section>
+}
+
+@if (Edit.Unknown is { Count: > 0 } unknown)
+{
+    <section class="fl-stack fl-stack--gap-1" aria-labelledby="field-unknown-title">
+        <h3 class="admin-plan-title" id="field-unknown-title">@L["Types.Field.Unknown"]</h3>
+        <p class="fl-help">@L["Types.Field.UnknownHelp"]</p>
+        <dl class="fl-description-list">
+            @foreach (var (key, value) in unknown)
+            {
+                <div class="fl-description-list__item"><dt>@TypeNames.Words(key)</dt><dd>@FieldTexts.ValueText(value, L)</dd></div>
+            }
+        </dl>
     </section>
 }
 
@@ -172,6 +195,9 @@
     public IReadOnlyList<FieldProblem> Problems { get; set; } = [];
 
     private FieldDraft Field => Edit.Field;
+
+    // The way to another page would lose a type that is not created yet.
+    private bool IsSaved => Edit.Type.Settings["id"] is not null;
 
     private IEnumerable<FieldDraft> Sources => Edit.Others.Where(other => other.Type is FieldCatalogue.Text or FieldCatalogue.LongText && !other.Multiple);
 
@@ -235,5 +261,14 @@
         Edit.Options.Add(added);
         StateHasChanged();
         await Interop.FocusAsync(OptionId(added));
+    }
+
+    // The option after it takes the focus, or the one before, or the button that adds one, which then has the id of the first.
+    private async Task RemoveOptionAsync(OptionRow option)
+    {
+        var index = Edit.Options.IndexOf(option);
+        Edit.Options.Remove(option);
+        StateHasChanged();
+        await Interop.FocusAsync(Edit.Options.Count == 0 ? "field-options" : OptionId(Edit.Options[Math.Min(index, Edit.Options.Count - 1)]));
     }
 }
