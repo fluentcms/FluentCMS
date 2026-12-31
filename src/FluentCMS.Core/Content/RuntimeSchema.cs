@@ -489,8 +489,12 @@ internal sealed class RuntimeSchema(
 
     private static async Task ThrowIfUnderWayAsync(AsyncServiceScope own, string job, string id, string message, SchemaType type, CancellationToken cancellationToken)
     {
-        if (await own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>()
-            .AnyAsync(row => row.Type == job && (row.Status == JobStatus.Pending || row.Status == JobStatus.Running) && row.Payload.Contains(id), cancellationToken))
+        // The payload is no text on every provider, so it is searched here.
+        var payloads = await own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>()
+            .Where(row => row.Type == job && (row.Status == JobStatus.Pending || row.Status == JobStatus.Running))
+            .Select(row => row.Payload)
+            .ToListAsync(cancellationToken);
+        if (payloads.Exists(payload => payload.Contains($"\"{id}\"", StringComparison.Ordinal)))
         {
             throw Refused(SchemaErrorCodes.BeingDeleted, message, type.Name);
         }

@@ -428,7 +428,7 @@ public class RuntimeSchemaRulesTests
         (await database.DraftAsync("page", id))!["code"].ShouldBeNull();
         await database.PatchAsync("page", id, """{ "code": 7 }""");
         (await database.DraftAsync("page", id))!["code"].ShouldBe(7L);
-        database.Data(id).ShouldContain($"\"{before}\":\"c1\"");
+        JsonNode.Parse(database.Data(id))![before]!.GetValue<string>().ShouldBe("c1");
         await RefusedAsync(() => database.ChangeAsync("page", page => page["fields"]!.AsArray().Add(new JsonObject { ["name"] = "old", ["type"] = "text", ["id"] = before })), SchemaErrorCodes.InvalidId);
         await database.PurgeFieldAsync(before);
         await database.RunJobsAsync();
