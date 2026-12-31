@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Settings;
 using ValidationError = FluentCMS.Content.ValidationError;
@@ -127,7 +128,22 @@ internal sealed class SettingsDescriptor
 
         return value is null
             ? throw Fail("", SettingsErrorCodes.InvalidJson, "The settings must be a JSON object.")
-            : Write(Validated(value));
+            : Storable(Write(Validated(value)));
+    }
+
+    // A secret may hold U+0000, since it is protected before it is stored.
+    private string Storable(string canonical)
+    {
+        if (!NulText.InJson(canonical))
+        {
+            return canonical;
+        }
+
+        var errors = JsonNode.Parse(canonical, documentOptions: new JsonDocumentOptions { MaxDepth = SettingsJson.MaxDepth })!.AsObject()
+            .Where(property => !SecretKeys.Contains(property.Key) && NulText.PathIn(property.Value) is not null)
+            .Select(property => new ValidationError(property.Key, SettingsErrorCodes.InvalidValue, $"The value {NulText.Problem}."))
+            .ToList();
+        return errors.Count > 0 ? throw new ValidationException(errors) : canonical;
     }
 
     // The error of a setting that cannot be written, with the path of the key it is about.

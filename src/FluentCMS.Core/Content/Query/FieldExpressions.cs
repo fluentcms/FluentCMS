@@ -49,7 +49,8 @@ internal static class FieldExpressions
     {
         var clrType = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
         return clrType == typeof(string)
-            || (MayBeOfAnotherKind(stored) ? !text.Contains('\0', StringComparison.Ordinal) : DocumentCodec.OfText(text, clrType) is { } value && text.Equals(DocumentCodec.InData(value)));
+            || MayBeOfAnotherKind(stored)
+            || (DocumentCodec.OfText(text, clrType) is { } value && text.Equals(DocumentCodec.InData(value)));
     }
 
     private static JsonFragmentKind KindOf(SchemaField field) =>

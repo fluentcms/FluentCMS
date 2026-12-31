@@ -84,6 +84,9 @@ internal sealed partial class WebhookService(
     public const int MaxHeaders = 20;
     public const int HeaderValueMaxLength = 1024;
 
+    // PostgreSQL holds no such text, so it is refused on every database (#4356).
+    private const string NulProblem = "The text holds the character U+0000, which no text can hold.";
+
     // What an answer gives for the value of every header. Sent back in a PUT, it keeps the value stored under that name.
     public const string RedactedValue = "***";
 
@@ -384,11 +387,19 @@ internal sealed partial class WebhookService(
         {
             errors.Add(new("name", WebhookErrorCodes.InvalidField, $"A name is required, of at most {WebhookModel.NameMaxLength} characters."));
         }
+        else if (name.Contains('\0', StringComparison.Ordinal))
+        {
+            errors.Add(new("name", WebhookErrorCodes.InvalidField, NulProblem));
+        }
 
         var url = request.Url?.Trim();
         if (string.IsNullOrEmpty(url) || url.Length > WebhookModel.UrlMaxLength)
         {
             errors.Add(new("url", WebhookErrorCodes.InvalidUrl, $"A URL is required, of at most {WebhookModel.UrlMaxLength} characters."));
+        }
+        else if (url.Contains('\0', StringComparison.Ordinal))
+        {
+            errors.Add(new("url", WebhookErrorCodes.InvalidUrl, NulProblem));
         }
         else if (WebhookAddresses.UrlRefusal(url, environment.IsDevelopment()) is { } refusal)
         {

@@ -118,6 +118,24 @@ public sealed class ActivityQueryTests
     }
 
     [Fact]
+    public async Task ATextWithTheCharacterU0000IsRefused()
+    {
+        using var database = Seeded();
+
+        foreach (var (filter, path) in new[]
+        {
+            (new ActivityFilter { Action = "a\0" }, "action"),
+            (new ActivityFilter { Action = "a\0*" }, "action"),
+            (new ActivityFilter { TargetType = "a\0" }, "targetType"),
+            (new ActivityFilter { TargetId = "a\0" }, "targetId"),
+        })
+        {
+            var error = (await Should.ThrowAsync<ValidationException>(() => QueryAsync(database, filter))).Errors.ShouldHaveSingleItem();
+            (error.Path, error.Code).ShouldBe((path, QueryErrorCodes.InvalidValue));
+        }
+    }
+
+    [Fact]
     public async Task ItFiltersByTarget()
     {
         using var database = Seeded();

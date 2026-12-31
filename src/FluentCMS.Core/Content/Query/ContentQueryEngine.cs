@@ -499,6 +499,10 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         {
             scope.Report("q", QueryErrorCodes.InvalidValue, "A search needs a text to search for.");
         }
+        else if (NulText.In(text))
+        {
+            scope.Report("q", QueryErrorCodes.InvalidValue, $"The text {NulText.Problem}.");
+        }
         else if (text.Length > MaxSearchLength)
         {
             scope.Report("q", QueryErrorCodes.LimitExceeded, $"A search text has at most {MaxSearchLength} characters.");

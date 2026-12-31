@@ -318,7 +318,7 @@ internal static class SortKeys
                 return true;
             case JsonValueKind.String:
                 var text = element.GetString()!;
-                return TryReadText(text, type, out value) && (type != typeof(string) || key.IsText?.Invoke(text) != false);
+                return TryReadText(text, type, out value) && (type != typeof(string) || (!NulText.In(text) && key.IsText?.Invoke(text) != false));
             default:
                 return false;
         }

@@ -299,6 +299,18 @@ public sealed class WebhookManagementTests(WebhookFixture hosts) : IClassFixture
         (await CodeAsync(taken)).ShouldBe(WebhookErrorCodes.NameTaken);
     }
 
+    // #4356: PostgreSQL holds no such text.
+    [Fact]
+    public async Task ANameOrAUrlWithTheCharacterU0000IsRefused()
+    {
+        var host = await hosts.HostAsync();
+        using var client = await AdminAsync(host);
+
+        var refused = await RefusalAsync(client, new { name = "a\0b", url = "https://example.com/a\0b", events = new List<string> { "content.published" } });
+
+        refused.ShouldBe([("name", WebhookErrorCodes.InvalidField), ("url", WebhookErrorCodes.InvalidUrl)]);
+    }
+
     [Fact]
     public async Task TheStreamsMigrationAppliesAndMatchesTheModel()
     {

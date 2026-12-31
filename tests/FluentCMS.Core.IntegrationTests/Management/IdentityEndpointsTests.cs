@@ -357,6 +357,15 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         (await fixture.GetAsync("invitations")).Json["items"]!.AsArray().ShouldNotContain(item => item!["email"]!.GetValue<string>() == email);
     }
 
+    [Fact]
+    public async Task ASearchForUsersWithTheCharacterU0000IsRefused()
+    {
+        var refused = await fixture.GetAsync("users?search=a%00b");
+        refused.Status.ShouldBe(HttpStatusCode.BadRequest, refused.Body?.ToJsonString());
+        refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS2204");
+        refused.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("search");
+    }
+
     // Identity's normalizer refuses a name or address of more than 256 characters that is not all ASCII (#3952): one
     // given to a user or an invitation is invalid. One test per path, so that each fails on
     // its own without the guard.

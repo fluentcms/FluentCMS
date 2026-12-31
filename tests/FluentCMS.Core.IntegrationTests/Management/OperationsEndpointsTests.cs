@@ -112,6 +112,20 @@ public sealed class OperationsEndpointsTests(AdminFixture fixture) : IClassFixtu
         row["details"]!["removed"]!.GetValue<string>().ShouldBe("2");
     }
 
+    [Theory]
+    [InlineData("activity?action=a%00*", "action")]
+    [InlineData("activity?targetType=%00", "targetType")]
+    [InlineData("activity?targetId=%00", "targetId")]
+    [InlineData("jobs?type=%00", "type")]
+    [InlineData("jobs?queue=%00", "queue")]
+    public async Task ATextWithTheCharacterU0000IsRefused(string list, string path)
+    {
+        var refused = await fixture.GetAsync(list);
+        refused.Status.ShouldBe(HttpStatusCode.BadRequest, refused.Body?.ToJsonString());
+        refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS2204");
+        refused.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe(path);
+    }
+
     [Fact]
     public async Task AnActionOverTheLimitIsRefused()
     {

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FluentCMS.Activity;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Localization;
 using FluentCMS.Core.Settings;
@@ -73,6 +74,10 @@ internal sealed partial class SiteManager(
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > NameLength)
         {
             errors.Add(new("name", SiteErrorCodes.InvalidSite, $"A site has a name of 1 to {NameLength} characters."));
+        }
+        else if (NulText.In(name))
+        {
+            errors.Add(new("name", SiteErrorCodes.InvalidSite, $"The name {NulText.Problem}."));
         }
 
         if (slug.Length > SlugLength || !SlugPattern().IsMatch(slug))
@@ -299,6 +304,10 @@ internal sealed partial class SiteManager(
             if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > NameLength)
             {
                 errors.Add(new("name", SiteErrorCodes.InvalidSite, $"A site has a name of 1 to {NameLength} characters."));
+            }
+            else if (NulText.In(name))
+            {
+                errors.Add(new("name", SiteErrorCodes.InvalidSite, $"The name {NulText.Problem}."));
             }
             else
             {
