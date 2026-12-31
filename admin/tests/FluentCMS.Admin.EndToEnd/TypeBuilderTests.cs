@@ -95,6 +95,19 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
             await Expect(minimum).ToHaveValueAsync(shown);
         }
 
+        // What the browser cannot read has no value to ask the input for, so the message is the sign that Done took nothing.
+        foreach (var typed in (string[])["5e", "5-"])
+        {
+            await minimum.ClearAsync();
+            await minimum.PressSequentiallyAsync(typed);
+            await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+            await Expect(Drawer(page)).ToContainTextAsync(Text("Types.Field.Unreadable"));
+            (await minimum.EvaluateAsync<bool>("input => input.validity.badInput")).ShouldBeTrue();
+            await page.Keyboard.PressAsync("Backspace");
+            await Expect(minimum).ToHaveValueAsync("5");
+            await Expect(Drawer(page)).Not.ToContainTextAsync(Text("Types.Field.Unreadable"));
+        }
+
         await minimum.ClearAsync();
         await minimum.PressSequentiallyAsync("1e3");
         await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();

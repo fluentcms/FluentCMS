@@ -1107,6 +1107,32 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Field("price")[input["#field-".Length..]]!.ToJsonString().ShouldBe("2");
     }
 
+    // The browser tells nothing of a text such as "5e", so Done asks it, and the 5 before it is not taken.
+    [Fact]
+    public void ATextTheBrowserCannotReadIsNamed()
+    {
+        var module = JSInterop.SetupModule("./_content/FluentCMS.Plugins.ContentTypes.Admin/types.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var unreadable = module.Setup<string[]?>("unreadable", _ => true);
+        unreadable.SetResult(["field-minimum"]);
+        var cut = Open("types/event");
+        OpenField(cut, "f-price");
+        cut.Find("#field-minimum").Input("5");
+        cut.Settle();
+
+        Button(cut, "Done").Click();
+        cut.Settle();
+        cut.Find("#field-minimum").GetAttribute("aria-invalid").ShouldBe("true");
+        cut.Markup.ShouldContain("This is not a number yet.");
+
+        unreadable.SetResult([]);
+        cut.Find("#field-minimum").Input("5");
+        cut.Settle();
+        cut.Markup.ShouldNotContain("This is not a number yet.");
+        Button(cut, "Done").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
     // The field of the form has no earlier change, or is new, and what is typed in it names one that a discard renames back.
     [Theory]
     [InlineData("title")]

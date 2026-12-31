@@ -19,8 +19,15 @@ public sealed class NumberEntry(FieldDraft edited, string key, string part, stri
     // What the input shows when it is no number the field can have, which Done does not take. The field has the one before it.
     public string? Wrong { get; private set; }
 
+    // The input shows a text the browser cannot read, such as "5e", of which nothing tells but the browser when Done asks.
+    public bool IsUnreadable { get; set; }
+
+    public bool IsWrong => IsUnreadable || Wrong is not null;
+
     public void Set(decimal? value)
     {
+        IsUnreadable = false;
+
         // An equal number with other digits is not told to the input's owner by the library, whose text then stays too.
         Value = value == Value ? Value : value;
         Wrong = value is { } number && most is { } limit && (number != decimal.Truncate(number) || Math.Abs(number) > limit) ? number.ToString(CultureInfo.InvariantCulture) : null;
@@ -43,12 +50,12 @@ public sealed class NumberEntry(FieldDraft edited, string key, string part, stri
         }
         else
         {
-            Wrong = text;
+            (Wrong, IsUnreadable) = (text, false);
         }
     }
 
     // The input is gone, and what it alone had goes with it.
-    public void Reset() => (Value, Wrong) = (edited.Number(key), null);
+    public void Reset() => (Value, Wrong, IsUnreadable) = (edited.Number(key), null, false);
 
     // Goes on with a text that is no number, in another edit of the field.
     internal void Follow(NumberEntry typed) => (Value, Wrong) = typed.Wrong is null ? (Value, Wrong) : (typed.Value, typed.Wrong);

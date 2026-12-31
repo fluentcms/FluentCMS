@@ -1284,6 +1284,9 @@
   <data name="Types.Field.NotWhole" xml:space="preserve">
     <value>“{0}” does not fit here. Type a whole number up to {1}.</value>
   </data>
+  <data name="Types.Field.Unreadable" xml:space="preserve">
+    <value>This is not a number yet. Finish it, or clear the box.</value>
+  </data>
   <data name="Types.Field.FieldGone" xml:space="preserve">
     <value>“{0}” is not another field of this type. Choose one that is there.</value>
   </data>

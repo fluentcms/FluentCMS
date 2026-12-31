@@ -154,7 +154,7 @@ public sealed class FieldEdit
 
     // Something is typed that a Cancel would lose. A line of a condition that is not complete counts too, though Done does not
     // take it; an option, a tab or a group without a text does not.
-    public bool IsChanged => !Finished().SameAs(start) || (VisibleWhen.OpenRows, RequiredWhen.OpenRows) != startRows || Numbers.Values.Any(number => number.Wrong is not null);
+    public bool IsChanged => !Finished().SameAs(start) || (VisibleWhen.OpenRows, RequiredWhen.OpenRows) != startRows || Numbers.Values.Any(number => number.IsWrong);
 
     public bool IsRenamed => !Field.IsNew && Original.Name != Field.Name && Field.Name.Length > 0;
 
@@ -280,9 +280,9 @@ public sealed class FieldEdit
         List<FieldProblem> problems = [];
         void Say(string part, string input, string text) => problems.Add(new(part, input, text));
 
-        foreach (var number in Numbers.Values.Where(number => number.Wrong is not null))
+        foreach (var number in Numbers.Values.Where(number => number.IsWrong))
         {
-            Say(number.Part, number.Input, number.Most is { } most ? L["Types.Field.NotWhole", number.Wrong!, FieldTexts.Number(most)] : L["Types.Field.NotNumber", number.Wrong!]);
+            Say(number.Part, number.Input, number.IsUnreadable ? L["Types.Field.Unreadable"] : number.Most is { } most ? L["Types.Field.NotWhole", number.Wrong!, FieldTexts.Number(most)] : L["Types.Field.NotNumber", number.Wrong!]);
         }
 
         if (string.IsNullOrWhiteSpace(Label))

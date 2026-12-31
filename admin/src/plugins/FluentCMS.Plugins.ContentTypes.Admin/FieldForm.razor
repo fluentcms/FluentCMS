@@ -377,6 +377,17 @@
             return;
         }
 
+        var unreadable = await Interop.UnreadableAsync([.. current.Numbers.Values.Select(number => $"field-{number.Input}")]);
+        if (edit != current)
+        {
+            return;
+        }
+
+        foreach (var number in current.Numbers.Values)
+        {
+            number.IsUnreadable = unreadable.Contains($"field-{number.Input}");
+        }
+
         (tried, problems) = (true, current.Problems(L));
         if (problems.Count > 0)
         {
