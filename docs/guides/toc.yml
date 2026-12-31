@@ -72,6 +72,8 @@
       href: ../../src/plugins/FluentCMS.Plugins.Search/README.md
     - name: Workflows
       href: ../../src/plugins/FluentCMS.Plugins.Workflows/README.md
+    - name: Content types
+      href: ../../src/plugins/FluentCMS.Plugins.ContentTypes/README.md
 - name: Editors
   href: ../editors.md
 - name: Administrators

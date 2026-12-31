@@ -600,3 +600,41 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 - An entry that is created while a change is applied that is allowed only without entries is not seen by the check.
 - Role permissions, API keys and webhook subscriptions that name a deleted type stay, and hold for a new type of that name.
 - `unique` is checked when it is set, and held by nothing until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309).
+
+## The content types plugin as built
+
+[#4310](https://github.com/fluentcms/FluentCMS/issues/4310) added `FluentCMS.Plugins.ContentTypes`, plugin `types`. It keeps no definitions and has no tables. What it settled beyond section 10:
+
+### Requests
+
+- **One save, one version.** `POST /types` and `PATCH /types/{name}` take `version` and `definitions`, the JSON of section 4 with one type in the list of its kind, and `POST /types/plan` takes the same body. `POST /types/{name}/fields` and `PATCH /types/{name}/fields/{id}` change one field through the same path.
+- **Version.** It is the version of all definitions, in the body, or in the query of a `DELETE`. A missing one is refused and never read as "any". A moved one is refused before anything else about the change. The status is 409, as section 4 says, and not the 412 of `If-Match`.
+- **`kind`.** A content type, a component and a block may share a name, so a name that stands for several needs `?kind=`. The last segments of the plugin's own routes and `new`, a route of the admin, are not names of types.
+- **Ids.** A create takes none, and a change only those of the type it is for. Only an import may bring ids, since it matches by them; core refuses one that was deleted for good.
+- **Requests of their own.** A create or a change that would retire or restore is refused, also when only the plan shows it. An import drops `retired` for what is in force, and keeps it for what is new. An export leaves out a type that is being deleted.
+- **What a read adds** to the definition: the entries over all sites with the trash, and for the site and locale of the request the published, the unpublished and the trashed ones, if the caller may read the type; what refers to the type; the limits with how much is used. `updatedBy` has the id of a user, and a name unless it is an email address. A type of the host is given in the same form.
+
+### Permissions
+
+- They are asked for in the instance, not in the site of the request, before anything is read. `types.manage`, `types.delete` and `types.import` each need `types.read` too, since their answers and refusals name types.
+
+### Limits
+
+- The defaults are 100 types, 100 fields and 20 indexed or unique fields in a type, 500 characters of a pattern and 1 MB of an entry. What is retired counts. A limit that was lowered refuses only what grows.
+- The size of an entry is that of its fields in one locale, checked when a draft is saved, by a field validator, since a hook is not told the type of the entry. A publish is not refused for it.
+
+### Deleting
+
+- **Names that were used.** Permissions, API keys, webhook subscriptions and workflow settings that name a type stay when it is deleted or renamed. The plugin does not touch them, because they belong to other parts and may be meant to stay. It keeps the names of such content types in its plugin store and refuses a later type of that name (`FCMS1912`) until the request lists it in `reuseNames`. The type that gave the name up may take it back. A change made by host code through `IRuntimeSchema` is not seen by this.
+- **A job that stopped.** `GET /types/deletions` lists the types still being deleted and the failed jobs of deletions. The same `DELETE` sent again queues the job again.
+
+### The header
+
+- The answer of a change already names the new schema in `X-Cms-Schema`, since the scope of the request moves to the new model. The client that made the change therefore reads `/schema` again like every other.
+- The header goes to every authenticated caller of the Management API. It holds a hash, which tells that the schema changed and not how.
+
+### What the endpoints do not answer
+
+- The answer of a delete has no id of its job, because `IRuntimeSchema` does not give it.
+- The split into published, unpublished and trashed is that of one site and locale.
+- Whether the index of a field is still being built is not answered until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) knows it.
