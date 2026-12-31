@@ -1,0 +1,457 @@
+@* The way of a change to the server (admin/design/types-review.html): the plan with its counts, the save, and what to do when
+   someone else saved in between. The plan is asked for each time, since only it says what is touched. Nothing typed is lost:
+   whatever is refused leaves the page as it was, and a version someone else saved is put together with it here (T18). *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminFormats Formats
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDialog id="plan" Size="FlSize.Large" Title="@Title" Open="@(step != Step.Closed)" OpenChanged="@(open => { if (!open) Close(); })">
+    <ChildContent>
+        <div class="fl-stack fl-stack--gap-4">
+            @if (failed.Count > 0)
+            {
+                <FlAlert Tone="FlTone.Danger" Title="@L[planFailed ? "Types.Save.PlanFailed" : Detail is null ? "Types.Save.CreateFailed" : "Types.Save.Failed"]" Assertive>
+                    <ChildContent>
+                        @foreach (var line in failed)
+                        {
+                            <p>@line</p>
+                        }
+                    </ChildContent>
+                </FlAlert>
+            }
+            @switch (step)
+            {
+                case Step.Counting:
+                    <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Types.Save.Counting"]</p>
+                    break;
+
+                case Step.Plan when lines is { } shown:
+                    @if (shown.Refused.Count > 0)
+                    {
+                        <FlAlert Tone="FlTone.Danger" Title="@L[shown.Refused.Count == 1 ? "Types.Save.OneRefused" : "Types.Save.SomeRefused", shown.Refused.Count]">@L["Types.Save.RefusedText"]</FlAlert>
+                    }
+                    @if (usedBefore.Count > 0)
+                    {
+                        <FlAlert Tone="FlTone.Warning" Title="@L["Types.Reuse.Title", string.Join(", ", usedBefore)]">
+                            <div class="fl-stack fl-stack--gap-2">
+                                <p>@L["Types.Reuse.Text"]</p>
+                                <FlCheckbox id="reuse-name" Label="@L["Types.Reuse.Confirm"]" Disabled="@busy" @bind-Value="reuse" />
+                            </div>
+                        </FlAlert>
+                    }
+                    @if (Detail is null && shown.Refused.Count == 0)
+                    {
+                        <FlAlert Tone="FlTone.Info" Title="@L["Types.Save.FixedLater"]">@L[TypeKinds.HoldsEntries(Draft.Kind) ? "Types.Save.FixedLaterText" : "Types.Save.FixedLaterPart", Draft.Name]</FlAlert>
+                    }
+                    @if (Detail is null)
+                    {
+                        @if (shown.Refused.Count > 0)
+                        {
+                            <PlanList Id="plan-lines" Lines="@(new PlanLines(shown.Refused, [], []))" OnEdit="EditAsync" />
+                        }
+                        <section class="fl-stack fl-stack--gap-1" aria-labelledby="plan-created">
+                            <h3 class="admin-plan-title" id="plan-created">@L["Types.Save.Created"]</h3>
+                            <ul class="admin-plan">
+                                <li><FlIcon Icon="FlIcons.Plus" /><div><strong>@L[$"Types.Save.The.{Draft.Kind}", TypeNames.Of(Draft)]</strong><p>@CreatedText</p></div><span></span></li>
+                                <li><FlIcon Icon="FlIcons.List" /><div><strong>@L[Draft.Fields.Count == 1 ? "Types.Save.OneField" : "Types.Save.Fields", Draft.Fields.Count]</strong><p>@string.Join(", ", Draft.Fields.Select(TypeNames.Field))</p></div><span></span></li>
+                            </ul>
+                        </section>
+                        <p class="fl-help">@L[TypeKinds.HoldsEntries(Draft.Kind) ? "Types.Save.RolesHelp" : "Types.Save.PartHelp"]</p>
+                    }
+                    else
+                    {
+                        <PlanList Id="plan-lines" Lines="@shown" OnEdit="EditAsync" />
+                        <p class="fl-help">@L["Types.Save.InForce"]</p>
+                    }
+                    break;
+
+                case Step.Conflict when conflict is { } met:
+                    <p class="admin-text">@When(met.Detail) @if (met.Merge.Clashes.Count > 0)
+                    {
+                        @($" {L["Types.Conflict.Choose"]}")
+                    }</p>
+                    @foreach (var clash in met.Merge.Clashes)
+                    {
+                        <FlField @key="clash.Key" Label="@ClashName(clash)">
+                            <FlRadioGroup id="@($"keep-{clash.Key}")" Options="@Choices(clash, met.Detail)" Value="@(theirs.Contains(clash.Key) ? "theirs" : "mine")" ValueExpression="@(() => clash.Key)"
+                                          ValueChanged="@((string? value) => Choose(clash.Key, value == "theirs"))" />
+                        </FlField>
+                    }
+                    @if (met.Merge.Lost.Count > 0)
+                    {
+                        <FlAlert Tone="FlTone.Warning" Title="@L["Types.Conflict.Lost"]">@L["Types.Conflict.LostText", string.Join(", ", met.Merge.Lost.Select(TypeNames.Field))]</FlAlert>
+                    }
+                    <PlanList Id="conflict-theirs" Lines="@met.Theirs" FreeTitle="@L["Types.Conflict.Theirs", Who(met.Detail)]" />
+                    <PlanList Id="conflict-mine" Lines="@met.Mine" FreeTitle="@L["Types.Conflict.Mine"]" />
+                    <p class="fl-help">@L[met.Merge.Clashes.Count == 0 ? "Types.Conflict.Fits" : "Types.Conflict.Again"]</p>
+                    break;
+
+                case Step.Retired:
+                    <p class="admin-text">@L["Types.Conflict.RetiredText", Count]</p>
+                    break;
+
+                case Step.Gone:
+                    <p class="admin-text">@L["Types.Conflict.GoneText", Count]</p>
+                    break;
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        @switch (step)
+        {
+            case Step.Conflict:
+                <FlButton Variant="FlButtonVariant.Subtle" Danger OnClick="DiscardAsync">@L["Types.Conflict.Discard"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="AddMineAsync">@L["Types.Conflict.Add"]</FlButton>
+                break;
+            case Step.Retired:
+                <FlButton Variant="FlButtonVariant.Subtle" Danger Disabled="@busy" OnClick="DiscardAsync">@L["Types.Conflict.Discard"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" Busy="@busy" OnClick="RestoreTypeAsync">@L["Types.Restore.Type"]</FlButton>
+                break;
+            case Step.Gone:
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="Close">@L["Types.Dialog.Close"]</FlButton>
+                break;
+            default:
+                <FlButton Disabled="@busy" OnClick="Close">@L["Types.Save.Keep"]</FlButton>
+                @if (planFailed)
+                {
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="PlanAsync">@L["Types.List.TryAgain"]</FlButton>
+                }
+                else
+                {
+                    <FlButton Variant="FlButtonVariant.Primary" Disabled="@(!CanSave)" Busy="@busy" OnClick="SaveAsync">@(failed.Count > 0 ? L["Types.List.TryAgain"] : Detail is null ? L["Types.Save.Create"] : L[Count == 1 ? "Types.Save.SaveOne" : "Types.Save.SaveMany", Count])</FlButton>
+                }
+                break;
+        }
+    </Footer>
+</FlDialog>
+
+@code {
+    private enum Step
+    {
+        Closed,
+        Counting,
+        Plan,
+        Conflict,
+        Retired,
+        Gone,
+    }
+
+    private sealed record Met(TypeDetail Detail, TypeDraft Saved, MergeResult Merge, PlanLines Theirs, PlanLines Mine);
+
+    private readonly CancellationTokenSource closing = new();
+    private readonly HashSet<string> theirs = new(StringComparer.Ordinal);
+    private Step step;
+    private PlanLines? lines;
+    private IReadOnlyList<string> usedBefore = [];
+    private bool reuse;
+    private long version;
+    private bool planFailed;
+    private IReadOnlyList<string> failed = [];
+    private bool busy;
+    private Met? conflict;
+    private TypeDetail? retiredAs;
+
+    // The type as the server had it when the page read it, or null for a create.
+    [Parameter]
+    public TypeDetail? Detail { get; set; }
+
+    [Parameter]
+    public TypeDraft? Saved { get; set; }
+
+    [Parameter, EditorRequired]
+    public TypeDraft Draft { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<TypeChanged> OnSaved { get; set; }
+
+    // The version someone else saved, and the changes of the user put on it, or null to let them go.
+    [Parameter]
+    public EventCallback<(TypeDetail Detail, TypeDraft? Draft)> OnRebased { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnEdit { get; set; }
+
+    // While a save is on its way, so that the page is not left without its answer.
+    public bool IsBusy => busy;
+
+    private int Count => Detail is null || Saved is null ? 0 : DraftChanges.Count(Saved, Draft);
+
+    private bool CanSave => step == Step.Plan && lines is { Refused.Count: 0 } && (usedBefore.Count == 0 || reuse);
+
+    private string Title => step switch
+    {
+        Step.Conflict => L["Types.Conflict.Title", Who(conflict!.Detail), TypeNames.Of(Draft)],
+        Step.Retired => L["Types.Conflict.RetiredTitle", Who(retiredAs!), TypeNames.Of(Draft)],
+        Step.Gone => L["Types.Conflict.GoneTitle", TypeNames.Of(Draft)],
+        Step.Plan when lines is { Refused.Count: > 0 } => L["Types.Save.CannotTitle"],
+        _ when Detail is null => L["Types.Save.CreateTitle", TypeNames.Of(Draft)],
+        _ => L[Count == 1 ? "Types.Save.TitleOne" : "Types.Save.Title", Count, TypeNames.Of(Draft)],
+    };
+
+    private string CreatedText => !TypeKinds.HoldsEntries(Draft.Kind)
+        ? L[Draft.Kind == TypeKinds.Component ? "Types.Save.ComponentText" : "Types.Save.BlockText"]
+        : string.Join(" ", new[]
+        {
+            Draft.Localized ? L["Types.Save.WithLocales"].Value : null,
+            L[Draft.Global ? "Types.Save.Shared" : "Types.Save.PerSite", $"/api/delivery/v1/{Draft.Name}"].Value,
+        }.OfType<string>());
+
+    private PlanReader Reader => new(Data.Catalogue, Data.Names, L);
+
+    public async Task OpenAsync()
+    {
+        if (step != Step.Closed)
+        {
+            return;
+        }
+
+        (reuse, usedBefore) = (false, []);
+        await PlanAsync();
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task PlanAsync()
+    {
+        (step, lines, failed, planFailed) = (Step.Counting, null, [], false);
+        StateHasChanged();
+        try
+        {
+            var plan = await Api.PlanAsync(Draft.ToDefinitions(), Detail?.Name, Detail?.Kind, [], closing.Token);
+            if (step != Step.Counting)
+            {
+                return;
+            }
+
+            if (Detail is not null && plan.Version != Detail.Version)
+            {
+                await MeetAsync();
+                return;
+            }
+
+            // The save of a create names the version it was planned for, which is the one the user has seen the plan of.
+            version = plan.Version;
+            usedBefore = [.. plan.Problems.Where(problem => problem.Code == TypesProblems.NameUsedBefore).Select(problem => problem.Type ?? Draft.Name).Distinct()];
+            var rest = plan with { Problems = [.. plan.Problems.Where(problem => problem.Code != TypesProblems.NameUsedBefore)] };
+            (step, lines) = (Step.Plan, Reader.Read(rest, Saved is null ? [] : [Saved], [Draft], Detail?.Entries?.Total, named: false));
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            if (Detail is not null && (TypesProblems.Has(exception, TypesProblems.TypeRetired) || TypesProblems.Has(exception, TypesProblems.TypeNotFound)))
+            {
+                await MeetAsync();
+                return;
+            }
+
+            (planFailed, failed) = (true, Said(exception));
+            step = Step.Plan;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy || !CanSave)
+        {
+            return;
+        }
+
+        (busy, failed) = (true, []);
+        try
+        {
+            IReadOnlyList<string> names = reuse ? usedBefore : [];
+            var changed = Detail is null
+                ? await Api.CreateTypeAsync(version, Draft.ToDefinitions(), names, closing.Token)
+                : await Api.ChangeTypeAsync(Detail.Name, Detail.Kind, Detail.Version, Draft.ToDefinitions(), names, closing.Token);
+            busy = false;
+            step = Step.Closed;
+            await OnSaved.InvokeAsync(changed);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            busy = false;
+            if (Detail is null && TypesProblems.Has(exception, TypesProblems.VersionMoved))
+            {
+                // Another type was saved meanwhile. The plan is made again and shown again, since it may read otherwise now.
+                await PlanAsync();
+            }
+            else if (Detail is not null && (TypesProblems.Has(exception, TypesProblems.VersionMoved) || TypesProblems.Has(exception, TypesProblems.TypeRetired) || TypesProblems.Has(exception, TypesProblems.TypeNotFound)))
+            {
+                await MeetAsync();
+            }
+            else
+            {
+                failed = Said(exception);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    // The version covers all types, so most of the time another type moved it and this one is as it was: the page then takes
+    // the new version and plans again without a word.
+    private async Task MeetAsync()
+    {
+        step = Step.Counting;
+        StateHasChanged();
+        try
+        {
+            var now = await Api.GetTypeAsync(NameNow(), Detail!.Kind, closing.Token);
+            if (now.Retired || now.Purging)
+            {
+                (retiredAs, step) = (now, now.Purging ? Step.Gone : Step.Retired);
+                return;
+            }
+
+            var saved = TypeDraft.Read(now.Definitions, now.Kind);
+            var made = DraftChanges.Of(Saved!, saved);
+            if (made.Count == 0)
+            {
+                await OnRebased.InvokeAsync((now, Draft));
+                await PlanAsync();
+                return;
+            }
+
+            theirs.Clear();
+            var merge = DraftMerge.Merge(Saved!, Draft, saved);
+            var clashing = merge.Clashes.Select(clash => clash.Key).ToHashSet(StringComparer.Ordinal);
+            conflict = new Met(now, saved, merge, Read(made, Saved!, saved, clashing), Read(DraftChanges.Of(Saved!, Draft), Saved!, Draft, clashing));
+            step = Step.Conflict;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.Has(exception, TypesProblems.TypeNotFound))
+        {
+            step = Step.Gone;
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            (step, planFailed, failed) = (Step.Plan, true, Said(exception));
+        }
+    }
+
+    // A type renamed by someone else is found by its id.
+    private string NameNow() => Data.List.Items.FirstOrDefault(type => type.Id is not null && type.Id == Detail!.Id)?.Name ?? Detail!.Name;
+
+    // The lines of both sides carry no effect, so they stand together under the name of the side.
+    private PlanLines Read(IReadOnlyList<TypeChange> changes, TypeDraft before, TypeDraft after, HashSet<string> clashing)
+    {
+        var read = Reader.Read(new TypePlan { Changes = [.. changes.Where(change => !clashing.Contains(change.FieldId ?? (change.Kind == "typeRenamed" ? "name" : change.Property) ?? ""))] }, [before], [after], null, named: false);
+        return new PlanLines([], [], [.. read.First.Concat(read.Free).Select(line => line with { Field = null, Tone = PlanTone.Free })]);
+    }
+
+    private void Choose(string key, bool other)
+    {
+        if (other)
+        {
+            theirs.Add(key);
+        }
+        else
+        {
+            theirs.Remove(key);
+        }
+    }
+
+    private async Task AddMineAsync()
+    {
+        if (conflict is not { } met)
+        {
+            return;
+        }
+
+        await OnRebased.InvokeAsync((met.Detail, DraftMerge.Merge(Saved!, Draft, met.Saved, theirs).Merged));
+        conflict = null;
+        await PlanAsync();
+    }
+
+    private async Task DiscardAsync()
+    {
+        var now = conflict?.Detail ?? retiredAs;
+        Close();
+        if (now is not null)
+        {
+            await OnRebased.InvokeAsync((now, null));
+        }
+    }
+
+    // Restores the type as the other left it, and goes on with the changes of the user from there.
+    private async Task RestoreTypeAsync()
+    {
+        if (busy || retiredAs is not { } retired)
+        {
+            return;
+        }
+
+        (busy, failed) = (true, []);
+        try
+        {
+            await Api.SetRetiredAsync(retired.Name, retired.Kind, null, retired: false, retired.Version, closing.Token);
+            busy = false;
+            await MeetAsync();
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            failed = Said(exception);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task EditAsync(string field)
+    {
+        Close();
+        await OnEdit.InvokeAsync(field);
+    }
+
+    private void Close()
+    {
+        if (!busy)
+        {
+            (step, conflict, retiredAs, lines, failed, planFailed) = (Step.Closed, null, null, null, [], false);
+        }
+    }
+
+    private IReadOnlyList<string> Said(Exception exception) => TypesProblems.Messages(exception) is { Count: > 0 } messages ? messages : [L[Detail is null ? "Types.Save.NoAnswerCreate" : "Types.Save.NoAnswer", Count]];
+
+    private string Who(TypeDetail now) => now.UpdatedBy?.Name is { Length: > 0 } name ? name : L["Types.Conflict.Someone"];
+
+    private string When(TypeDetail now) => now.UpdatedAt is { } at ? L["Types.Conflict.When", Formats.FormatDateTime(at)] : L["Types.Conflict.Meanwhile"];
+
+    private string ClashName(MergeClash clash) => clash.Mine is { } mine ? TypeNames.Field(mine)
+        : L[$"Types.Property.{clash.Setting}"] is { ResourceNotFound: false } name ? name : clash.Setting ?? "";
+
+    private IReadOnlyList<FlRadioOption> Choices(MergeClash clash, TypeDetail now) =>
+    [
+        new("mine", L["Types.Conflict.Yours"]) { Description = clash.Mine is { } mine ? Describe(mine, Draft) : FieldTexts.ValueText(Draft.Settings[clash.Setting!], L) },
+        new("theirs", L["Types.Conflict.TheOne", Who(now)]) { Description = clash.Theirs is { } other ? Describe(other, conflict!.Saved) : FieldTexts.ValueText(conflict!.Saved.Settings[clash.Setting!], L) },
+    ];
+
+    // What differs between the two is among the lines of its changes against the version both started from.
+    private string Describe(FieldDraft field, TypeDraft type)
+    {
+        var changes = DraftChanges.Of(Saved!, type).Where(change => change.FieldId == field.Key).ToList();
+        var read = Reader.Read(new TypePlan { Changes = changes }, [Saved!], [type], null, named: false);
+        return string.Join("; ", read.First.Concat(read.Free).Select(line => line.Title)) + ".";
+    }
+}

@@ -1,0 +1,109 @@
+@* The first step of a new type: its kind and its names, and how its entries belong to locales and sites
+   (admin/design/types-new.html). Nothing is made here; the fields come next and the type is created with them. *@
+@inject IStringLocalizer<ContentTypesResources> L
+@inject TypesInterop Interop
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Types.Page.Back"]" Href="@TypeRoutes.List" />
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Types.New.Title"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Types.New.Intro"]</p>
+        </div>
+    </header>
+    @if (Data.IsFull)
+    {
+        <FlAlert Tone="FlTone.Warning" Title="@L["Types.List.Full", Data.List.Limits.Types.Max]">@L["Types.List.FullText"]</FlAlert>
+    }
+    <form class="fl-columns" novalidate @onsubmit="NextAsync">
+        <div class="fl-stack fl-columns__main">
+            <FlCard Title="@L["Types.New.What"]">
+                <div class="fl-stack fl-stack--gap-4">
+                    <FlField Label="@L["Types.List.Kind"]">
+                        <FlRadioGroup id="new-kind" name="new-kind" Options="@kinds" @bind-Value="Values.Kind" />
+                    </FlField>
+                    @if (HoldsEntries)
+                    {
+                        <FlField Label="@L["Types.Settings.DisplayName"]" Required Help="@L[Values.Kind == TypeKinds.Collection ? "Types.New.DisplayNameHelp" : "Types.Settings.DisplayNameHelp"]" Error="@(tried ? LabelError : null)">
+                            <FlTextInput id="new-display-name" autocomplete="off" placeholder="@L["Types.New.DisplayNameSample"]" UpdateOnInput @bind-Value="Values.DisplayName" />
+                        </FlField>
+                    }
+                    <FlField Label="@L["Types.Settings.TypeName"]" Required Help="@NameHelp" Error="@(tried || Values.NameTouched ? NameError : null)">
+                        <FlTextInput id="new-name" Mono autocomplete="off" spellcheck="false" UpdateOnInput @bind-Value="Values.Name" />
+                    </FlField>
+                </div>
+            </FlCard>
+            @if (HoldsEntries)
+            {
+                <FlCard Title="@L["Types.New.Reach"]">
+                    <div class="fl-stack fl-stack--gap-4">
+                        <FlSwitch id="new-localized" Label="@L["Types.New.Localized"]" Description="@L["Types.New.LocalizedHelp"]" @bind-Value="Values.Localized" />
+                        <FlField Label="@L["Types.New.Scope"]">
+                            <FlRadioGroup id="new-scope" name="new-scope" Options="@scopes" @bind-Value="Values.Scope" />
+                        </FlField>
+                    </div>
+                </FlCard>
+            }
+            <div class="fl-cluster fl-cluster--gap-2">
+                <FlButton Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" IconEnd="FlIcons.ArrowRight" Disabled="@Data.IsFull">@L["Types.New.Next"]</FlButton>
+                <FlButton Href="@TypeRoutes.List">@L["Types.Dialog.Cancel"]</FlButton>
+            </div>
+        </div>
+        <div class="fl-stack fl-columns__side">
+            <FlCard Title="@L["Types.New.Later"]">
+                <dl class="fl-description-list">
+                    <div class="fl-description-list__item"><dt>@L["Types.New.AnyTime"]</dt><dd>@L[HoldsEntries ? "Types.New.AnyTimeText" : "Types.New.AnyTimePart"]</dd></div>
+                    <div class="fl-description-list__item"><dt>@L[HoldsEntries ? "Types.New.UntilEntry" : "Types.New.UntilHeld"]</dt><dd>@L[HoldsEntries ? "Types.New.UntilEntryText" : "Types.New.UntilHeldText"]</dd></div>
+                </dl>
+                <p class="fl-help">@L["Types.New.TrashCounts"]</p>
+            </FlCard>
+        </div>
+    </form>
+</div>
+<LeaveGuard Asks="@(() => !Values.IsEmpty)" Title="@L["Types.Leave.NewTitle"]" Text="@L["Types.Leave.NewText"]" />
+
+@code {
+    private IReadOnlyList<FlRadioOption> kinds = [];
+    private IReadOnlyList<FlRadioOption> scopes = [];
+    private bool tried;
+
+    // Kept by the page, so that the way back from the fields finds what was filled in.
+    [Parameter, EditorRequired]
+    public NewTypeValues Values { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnNext { get; set; }
+
+    private bool HoldsEntries => TypeKinds.HoldsEntries(Values.Kind ?? "");
+
+    private string? LabelError => HoldsEntries && string.IsNullOrWhiteSpace(Values.DisplayName) ? L["Types.New.NeedsDisplayName"].Value : null;
+
+    // Collections and singletons share one set of names, and components and blocks have one each.
+    private string? NameError => !NameRules.IsTypeName(Values.Name ?? "") ? L["Types.New.NameShape"].Value
+        : Data.List.Items.FirstOrDefault(type => type.Name == Values.Name && (type.Kind == Values.Kind || HoldsEntries && TypeKinds.HoldsEntries(type.Kind))) is not { } taken ? null
+        : L[taken.Runtime ? taken.Retired ? "Types.New.NameRetired" : "Types.New.NameTaken" : "Types.New.NameOfCode"].Value;
+
+    private string NameHelp => !HoldsEntries ? L["Types.New.PartNameHelp", TypeNames.Readable(string.IsNullOrEmpty(Values.Name) ? L["Types.New.PartSample"] : Values.Name)]
+        : string.IsNullOrEmpty(Values.Name) ? L["Types.New.NameHelp"] : L["Types.New.NameServed", $"/api/delivery/v1/{Values.Name}"];
+
+    protected override void OnInitialized()
+    {
+        kinds = [.. TypeKinds.All.Select(kind => new FlRadioOption(kind, L[$"Types.Kind.{kind}"]) { Description = L[$"Types.New.Kind.{kind}"] })];
+        scopes = [new("site", L["Types.New.ScopeSite"]) { Description = L["Types.New.ScopeSiteHelp"] }, new("global", L["Types.New.ScopeGlobal"]) { Description = L["Types.New.ScopeGlobalHelp"] }];
+    }
+
+    private async Task NextAsync()
+    {
+        tried = true;
+        if ((LabelError ?? NameError) is not null)
+        {
+            await Interop.FocusAsync(LabelError is not null ? "new-display-name" : "new-name");
+            return;
+        }
+
+        await OnNext.InvokeAsync();
+    }
+}

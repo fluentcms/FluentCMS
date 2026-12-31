@@ -1,0 +1,239 @@
+@* What a field type asks for in the General part of the form (admin/design/types-field.html). A field type of a plugin says
+   its settings by key and kind only, so they show under their keys. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+@switch (Field.Type)
+{
+    case FieldCatalogue.Slug:
+        <FlField Label="@L["Types.Property.source"]" Help="@L["Types.Field.SourceHelp"]">
+            <FlSelect id="field-source" Options="@FieldOptions(Sources, Field.Source)" Placeholder="@L["Types.Field.SourceNone"]" @bind-Value="Field.Source" />
+        </FlField>
+        break;
+
+    case FieldCatalogue.Select:
+        <div class="fl-field" role="group" aria-labelledby="field-options-label" aria-describedby="field-options-help">
+            <div class="fl-field__label" id="field-options-label">@L["Types.Property.options"] <span class="fl-field__required" aria-hidden="true">*</span></div>
+            @if (Edit.Options.Count > 0)
+            {
+                <FlSortableList id="field-options-list" class="fl-sortable-list--wrap" Label="@L["Types.Field.OptionsLabel"]" Items="@Edit.Options"
+                                ItemsChanged="@((IReadOnlyList<OptionRow> moved) => Edit.Options = [.. moved])" ItemId="@(option => option.Id)" ItemLabel="@OptionLabel">
+                    <ItemTemplate Context="option">
+                        <FlTextInput id="@OptionId(option)" aria-label="@L["Types.Field.Option", Edit.Options.IndexOf(option) + 1]" autocomplete="off" @bind-Value="option.Text" />
+                    </ItemTemplate>
+                    <ItemActions Context="option">
+                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Types.Field.OptionRemove", OptionLabel(option)]" OnClick="@(() => Edit.Options.Remove(option))" />
+                    </ItemActions>
+                </FlSortableList>
+            }
+            @if (Error("options") is { } wrong)
+            {
+                <p class="fl-field__error" id="field-options-error">@wrong</p>
+            }
+            <div><FlButton id="@(Edit.Options.Count == 0 ? "field-options" : "field-options-add")" Size="FlSize.Small" Icon="FlIcons.Plus" OnClick="AddOptionAsync">@L["Types.Field.OptionAdd"]</FlButton></div>
+            <p class="fl-field__help" id="field-options-help">@L["Types.Field.OptionsHelp"]</p>
+        </div>
+        break;
+
+    case FieldCatalogue.RichText or FieldCatalogue.Blocks:
+        var rich = Field.Type == FieldCatalogue.RichText;
+        <FlField Group For="field-blocks" Label="@L[rich ? "Types.Field.BlocksInText" : "Types.Field.Blocks"]" Required="@(!rich)" Error="@Error("blocks")"
+                 Help="@L[rich ? "Types.Field.BlocksInTextHelp" : "Types.Field.BlocksHelp"]">
+            @if (Parts(TypeKinds.Block) is { Count: > 0 } blocks)
+            {
+                <div class="admin-checks" id="field-blocks" tabindex="-1">
+                    @foreach (var block in blocks)
+                    {
+                        <FlCheckbox @key="block.Name" Label="@Data.Names.Of(block)" Value="@Field.List("blocks").Contains(block.Name)" ValueExpression="@(() => block.Retired)"
+                                    ValueChanged="@((bool on) => Allow(block.Name, on))" />
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="admin-text" id="field-blocks" tabindex="-1">@L["Types.Field.NoBlocks"]</p>
+            }
+        </FlField>
+        break;
+
+    case FieldCatalogue.Component:
+        <FlField Label="@L["Types.Property.component"]" Required Error="@Error("component")" Help="@ComponentHelp">
+            <FlSelect id="field-component" Disabled="@Fixed" Options="@PartOptions(TypeKinds.Component, Field.Component)" Placeholder="@L["Types.Condition.Choose"]" @bind-Value="Field.Component" />
+        </FlField>
+        break;
+
+    case FieldCatalogue.Relation:
+        <FlField Label="@L["Types.Property.target"]" Required Error="@Error("target")" Help="@(Fixed ? L["Types.Field.Fixed"].Value : null)">
+            <FlSelect id="field-target" Disabled="@Fixed" Options="@Targets" Placeholder="@L["Types.Condition.Choose"]" @bind-Value="Field.Target" />
+        </FlField>
+        break;
+
+    case FieldCatalogue.Media:
+        <FlField Group For="field-accept" Label="@L["Types.Property.accept"]" Help="@L["Types.Field.AcceptHelp"]">
+            <div class="admin-checks" id="field-accept">
+                @foreach (var (type, name) in MediaTypes)
+                {
+                    <FlCheckbox @key="type" Label="@L[$"Types.Field.Accept.{name}"]" Value="@Edit.Accepts(type)" ValueExpression="@(() => Field.Retired)" ValueChanged="@((bool on) => Edit.SetAccepts(type, on))" />
+                }
+            </div>
+        </FlField>
+        <FlField Label="@L["Types.Field.AcceptOther"]" Help="@L["Types.Field.AcceptOtherHelp"]">
+            <FlTextInput id="field-accept-other" Mono autocomplete="off" @bind-Value="Edit.OtherMedia" />
+        </FlField>
+        break;
+
+    case FieldCatalogue.Decimal:
+        <div class="admin-fields">
+            <FlField class="admin-span-6" Label="@L["Types.Property.scale"]" Help="@L["Types.Field.ScaleHelp"]" Error="@Error("scale")">
+                <FlNumberInput TValue="int?" id="field-scale" Min="0" Max="28" @bind-Value="Field.Scale" />
+            </FlField>
+            <FlField class="admin-span-6" Label="@L["Types.Property.precision"]" Help="@L["Types.Field.PrecisionHelp"]">
+                <FlNumberInput TValue="int?" id="field-precision" Min="1" Max="28" @bind-Value="Field.Precision" />
+            </FlField>
+        </div>
+        break;
+}
+
+@if (Edit.Settings.Count > 0)
+{
+    <section class="fl-stack fl-stack--gap-4" aria-labelledby="field-settings-title">
+        <div>
+            <h3 class="admin-plan-title" id="field-settings-title">@L["Types.Field.SettingsOf", Field.Type]</h3>
+            <p class="fl-help">@L["Types.Field.SettingsHelp"]</p>
+        </div>
+        @foreach (var setting in Edit.Settings)
+        {
+            var id = $"field-setting-{setting.Key}";
+            var wrong = Error($"setting-{setting.Key}");
+            @if (setting.Kind == "boolean")
+            {
+                <FlSwitch @key="setting.Key" id="@id" Label="@TypeNames.Words(setting.Key)" @bind-Value="setting.Flag" />
+                continue;
+            }
+            <FlField @key="setting.Key" Label="@TypeNames.Words(setting.Key)" Required="@setting.Required" Error="@wrong" Help="@(setting.Kind == "stringlist" ? L["Types.Field.ListHelp"].Value : null)">
+                @switch (setting.Kind)
+                {
+                    case "integer":
+                        <FlNumberInput TValue="long?" id="@id" @bind-Value="setting.Whole" />
+                        break;
+                    case "decimal":
+                        <FlNumberInput TValue="decimal?" id="@id" @bind-Value="setting.Number" />
+                        break;
+                    case "stringlist":
+                        <FlTextInput id="@id" autocomplete="off" @bind-Value="setting.List" />
+                        break;
+                    case "fieldreference":
+                        <FlSelect id="@id" Options="@FieldOptions(Edit.Others, setting.Text)" Placeholder="@L["Types.Field.SettingNone"]" @bind-Value="setting.Text" />
+                        break;
+                    default:
+                        <FlTextInput id="@id" autocomplete="off" @bind-Value="setting.Text" />
+                        break;
+                }
+            </FlField>
+        }
+    </section>
+}
+
+@if (Edit.Info.SupportsMultiple || Field.Multiple)
+{
+    <Told Note="@(Fixed ? L["Types.Field.Fixed"].Value : null)">
+        <FlSwitch id="field-multiple" Label="@L[MultipleKey]" Description="@(Field.Type == FieldCatalogue.Select && !Fixed ? L["Types.Field.MultipleSelectHelp"].Value : null)" Disabled="@Fixed" @bind-Value="Field.Multiple" />
+    </Told>
+}
+
+@if (Field.Type == FieldCatalogue.Relation)
+{
+    @if (Field.Multiple)
+    {
+        <FlSwitch id="field-ordered" Label="@L["Types.Property.ordered"]" Description="@L["Types.Field.OrderedHelp"]" @bind-Value="Field.Ordered" />
+    }
+    @if (TypeKinds.HoldsEntries(Edit.Type.Kind))
+    {
+        <FlField Label="@L["Types.Property.reverse"]" Error="@Error("reverse")" Help="@L["Types.Field.ReverseHelp", Field.Reverse ?? NameRules.FieldNameOf(TypeNames.Readable(Edit.Type.Name))]">
+            <FlTextInput id="field-reverse" Mono autocomplete="off" spellcheck="false" @bind-Value="Field.Reverse" />
+        </FlField>
+    }
+}
+
+@code {
+    private static readonly (string Type, string Name)[] MediaTypes = [("image/*", "Images"), ("video/*", "Video"), ("audio/*", "Audio"), ("application/pdf", "Pdf")];
+
+    [Inject]
+    private TypesInterop Interop { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public FieldEdit Edit { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    // The field stands in entries, so what its values are stored by does not change.
+    [Parameter]
+    public bool Fixed { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<FieldProblem> Problems { get; set; } = [];
+
+    private FieldDraft Field => Edit.Field;
+
+    private IEnumerable<FieldDraft> Sources => Edit.Others.Where(other => other.Type is FieldCatalogue.Text or FieldCatalogue.LongText && !other.Multiple);
+
+    private string MultipleKey => Field.Type switch
+    {
+        FieldCatalogue.Select => "Types.Field.MultipleSelect",
+        FieldCatalogue.Component => "Types.Field.MultipleComponent",
+        FieldCatalogue.Media => "Types.Field.MultipleMedia",
+        _ => "Types.Property.multiple",
+    };
+
+    private string? ComponentHelp => Field.Component is { } name && Data.Names.Find(TypeKinds.Component, name) is { } component
+        ? L[Fixed ? "Types.Field.ComponentFixed" : "Types.Field.ComponentHolds", component.Fields].Value
+        : null;
+
+    private IReadOnlyList<FlSelectOption> Targets =>
+    [
+        .. Data.InUse.Where(type => TypeKinds.HoldsEntries(type.Kind)).Select(type => new FlSelectOption(type.Name, Data.Names.Of(type)))
+            .Concat(Edit.Type.Name.Length > 0 && Data.List.Items.All(type => type.Name != Edit.Type.Name) && TypeKinds.HoldsEntries(Edit.Type.Kind)
+                ? [new FlSelectOption(Edit.Type.Name, TypeNames.Of(Edit.Type))]
+                : [])
+            .Concat(Missing(Field.Target, Data.InUse.Where(type => TypeKinds.HoldsEntries(type.Kind)).Select(type => type.Name).Append(Edit.Type.Name)))
+            .OrderBy(option => option.Label, StringComparer.CurrentCulture),
+    ];
+
+    private string? Error(string input) => Problems.FirstOrDefault(problem => problem.Input == input)?.Text;
+
+    // The component or block itself cannot hold itself.
+    private List<TypeSummary> Parts(string kind) =>
+        [.. Data.List.Items.Where(type => type.Kind == kind && !(type.Kind == Edit.Type.Kind && type.Name == Edit.Type.Name) && (!type.Retired || Field.List("blocks").Contains(type.Name)))
+            .OrderBy(Data.Names.Of, StringComparer.CurrentCulture)];
+
+    private IReadOnlyList<FlSelectOption> PartOptions(string kind, string? chosen)
+    {
+        var parts = Parts(kind);
+        return [.. parts.Select(type => new FlSelectOption(type.Name, Data.Names.Of(type))), .. Missing(chosen, parts.Select(type => type.Name))];
+    }
+
+    private static IReadOnlyList<FlSelectOption> FieldOptions(IEnumerable<FieldDraft> fields, string? chosen)
+    {
+        List<FieldDraft> known = [.. fields.Where(field => field.Name.Length > 0).DistinctBy(field => field.Name)];
+        return [.. known.Select(field => new FlSelectOption(field.Name, TypeNames.Field(field))), .. Missing(chosen, known.Select(field => field.Name))];
+    }
+
+    // A choice that is gone stays shown until the user makes another.
+    private static IEnumerable<FlSelectOption> Missing(string? chosen, IEnumerable<string> offered) =>
+        string.IsNullOrEmpty(chosen) || offered.Contains(chosen) ? [] : [new FlSelectOption(chosen, chosen)];
+
+    private void Allow(string block, bool on) =>
+        Field.SetList("blocks", on ? [.. Field.List("blocks"), block] : [.. Field.List("blocks").Where(name => name != block)]);
+
+    private string OptionLabel(OptionRow option) => option.Text.Length > 0 ? option.Text : L["Types.Field.Option", Edit.Options.IndexOf(option) + 1];
+
+    private string OptionId(OptionRow option) => Edit.Options.IndexOf(option) == 0 ? "field-options" : $"field-option-{option.Id}";
+
+    private async Task AddOptionAsync()
+    {
+        var added = new OptionRow("");
+        Edit.Options.Add(added);
+        StateHasChanged();
+        await Interop.FocusAsync(OptionId(added));
+    }
+}

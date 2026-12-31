@@ -1,0 +1,333 @@
+@* The fields of a type in the parts of the entry form (admin/design/types-type.html, types-form.html): as rows that sort, or as
+   boxes at the width each takes. A type without tabs and groups is one list. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlCard Title="@L["Types.Fields.Title"]">
+    <Actions>
+        @if (Type.Fields.Count > 0)
+        {
+            <FlSegmented aria-label="@L["Types.Fields.ViewLabel"]" Options="@views" @bind-Value="view" />
+        }
+        @if (!ReadOnly && Type.Fields.Count > 0)
+        {
+            <FlButton Icon="FlIcons.Plus" aria-haspopup="dialog" Disabled="@IsFull" OnClick="@(() => OnAdd.InvokeAsync((null, null)))">@L["Types.Fields.Add"]</FlButton>
+        }
+    </Actions>
+    <ChildContent>
+        @if (Type.Fields.Count == 0)
+        {
+            @if (ReadOnly)
+            {
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.List" Title="@L["Types.Fields.None"]" />
+            }
+            else
+            {
+                <FlEmptyState Icon="FlIcons.List" Title="@L["Types.Fields.None"]" Text="@L[TypeKinds.HoldsEntries(Type.Kind) ? "Types.Fields.NoneText" : "Types.Fields.NonePart"]">
+                    <Actions>
+                        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => OnAdd.InvokeAsync((null, null)))">@L["Types.Fields.Add"]</FlButton>
+                        @if (TypeKinds.HoldsEntries(Type.Kind))
+                        {
+                            <FlButton OnClick="OnStart">@L["Types.Fields.Start"]</FlButton>
+                        }
+                    </Actions>
+                </FlEmptyState>
+            }
+        }
+        else
+        {
+            <p class="fl-card__intro">@L[view == FormView ? ReadOnly ? "Types.Fields.FormHelpReadOnly" : "Types.Fields.FormHelp" : ReadOnly ? "Types.Fields.HelpReadOnly" : "Types.Fields.Help"]@if (IsFull && !ReadOnly)
+            {
+                @($" {L["Types.Fields.Full", FieldLimit!.Value]}")
+            }</p>
+            @if (FormParts.HasParts(Type.Fields))
+            {
+                <div class="admin-parts">
+                    @foreach (var (part, index) in FormParts.Of(Type.Fields).Select((part, index) => (part, index)))
+                    {
+                        var id = $"part-{index}";
+                        <section @key="@($"part-{part.Tab}")" class="admin-part" aria-labelledby="@id">
+                            <header class="admin-part__header">
+                                <h3 class="admin-part__title" id="@id">
+                                    @if (part.Tab is null)
+                                    {
+                                        @L["Types.Place.Above"]
+                                    }
+                                    else
+                                    {
+                                        <span class="admin-part__kind">@L["Types.Part.Tab"]</span>@($" {part.Tab}")
+                                    }
+                                </h3>
+                                @if (!ReadOnly)
+                                {
+                                    <div class="admin-part__actions">
+                                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Plus" aria-haspopup="dialog" Disabled="@IsFull" OnClick="@(() => OnAdd.InvokeAsync((part.Tab, null)))">@L["Types.Fields.Add"]<span class="fl-visually-hidden">@($" {L["Types.Fields.AddTo", part.Tab ?? L["Types.Place.Above"].Value]}")</span></FlButton>
+                                        @if (part.Tab is { } tab)
+                                        {
+                                            var last = FormParts.Of(Type.Fields).Count - 1;
+                                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Types.Part.TabActions", tab]" popovertarget="@($"{id}-menu")" aria-haspopup="menu" />
+                                            <FlMenu id="@($"{id}-menu")" Label="@L["Types.Part.TabActions", tab]" Align="FlAlign.End">
+                                                <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => OnRenamePart.InvokeAsync((tab, null)))">@L["Types.Part.RenameTabAction"]</FlMenuItem>
+                                                <FlMenuItem Icon="FlIcons.ArrowUp" Disabled="@(index <= 1)" OnClick="@(() => ChangeAsync(() => FormParts.MoveTab(Type.Fields, tab, -1)))">@L["Types.Part.Earlier"]</FlMenuItem>
+                                                <FlMenuItem Icon="FlIcons.ArrowDown" Disabled="@(index == last)" OnClick="@(() => ChangeAsync(() => FormParts.MoveTab(Type.Fields, tab, 1)))">@L["Types.Part.Later"]</FlMenuItem>
+                                                <FlMenuSeparator />
+                                                <FlMenuItem Icon="FlIcons.Undo2" OnClick="@(() => ChangeAsync(() => Clear(part.Fields, true)))">@L["Types.Part.TabClear"]</FlMenuItem>
+                                            </FlMenu>
+                                        }
+                                    </div>
+                                }
+                            </header>
+                            @foreach (var (section, place) in part.Sections.Select((section, place) => (section, place)))
+                            {
+                                @if (section.Group is { } group)
+                                {
+                                    var groupId = $"{id}-group-{place}";
+                                    <section @key="section.Id" class="admin-part admin-part--group" aria-labelledby="@groupId">
+                                        <header class="admin-part__header">
+                                            <h4 class="admin-part__title" id="@groupId"><span class="admin-part__kind">@L["Types.Part.Group"]</span>@($" {group}")</h4>
+                                            @if (!ReadOnly)
+                                            {
+                                                <div class="admin-part__actions">
+                                                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Types.Part.GroupActions", group]" popovertarget="@($"{groupId}-menu")" aria-haspopup="menu" />
+                                                    <FlMenu id="@($"{groupId}-menu")" Label="@L["Types.Part.GroupActions", group]" Align="FlAlign.End">
+                                                        <FlMenuItem Icon="FlIcons.Plus" aria-haspopup="dialog" Disabled="@IsFull" OnClick="@(() => OnAdd.InvokeAsync((section.Tab, group)))">@L["Types.Fields.Add"]</FlMenuItem>
+                                                        <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => OnRenamePart.InvokeAsync((section.Tab, group)))">@L["Types.Part.RenameGroupAction"]</FlMenuItem>
+                                                        <FlMenuSeparator />
+                                                        <FlMenuItem Icon="FlIcons.Undo2" OnClick="@(() => ChangeAsync(() => Clear(section.Fields, false)))">@L["Types.Part.GroupClear"]</FlMenuItem>
+                                                    </FlMenu>
+                                                </div>
+                                            }
+                                        </header>
+                                        @Section(section, groupId)
+                                    </section>
+                                }
+                                else
+                                {
+                                    @Section(section, id)
+                                }
+                            }
+                        </section>
+                    }
+                </div>
+            }
+            else
+            {
+                @Section(new FormSection(null, null, Type.Fields), "fields")
+            }
+        }
+    </ChildContent>
+</FlCard>
+
+@* One popover for every box: the button names it before the press that says which field it is of. *@
+@if (view == FormView && !ReadOnly && (Type.Field(boxed ?? "") ?? Type.Fields.FirstOrDefault()) is { } box)
+{
+    <FlPopover id="box-layout" Title="@TypeNames.Field(box)" Open="@boxOpen" OpenChanged="@(value => boxOpen = value)">
+        <ChildContent>
+            <div class="fl-stack fl-stack--gap-4">
+                <FlField Label="@L["Types.Width.Label"]" Help="@L["Types.Width.Help"]">
+                    <FlSelect id="box-width" Options="@FieldWidths.Options(L)" Value="@FieldWidths.Value(box.Width)" ValueExpression="@(() => box.Name)" ValueChanged="@((string? value) => ChangeAsync(() => box.Width = FieldWidths.Read(value)))" />
+                </FlField>
+                <div class="fl-cluster fl-cluster--gap-2">
+                    <FlButton Size="FlSize.Small" Icon="FlIcons.ArrowUp" Disabled="@(!CanMove(box, -1))" OnClick="@(() => MoveAsync(box, -1))">@L["Types.Box.Earlier"]</FlButton>
+                    <FlButton Size="FlSize.Small" Icon="FlIcons.ArrowDown" Disabled="@(!CanMove(box, 1))" OnClick="@(() => MoveAsync(box, 1))">@L["Types.Box.Later"]</FlButton>
+                    <FlButton Size="FlSize.Small" aria-haspopup="dialog" OnClick="@(() => LeaveBox(() => OnMove.InvokeAsync(box)))">@L["Types.Fields.Move"]</FlButton>
+                </div>
+            </div>
+        </ChildContent>
+        <Footer>
+            <FlButton Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => LeaveBox(() => OnEdit.InvokeAsync(box)))">@L["Types.Fields.Edit"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" popovertarget="box-layout" popovertargetaction="hide">@L["Types.Field.Done"]</FlButton>
+        </Footer>
+    </FlPopover>
+}
+
+@code {
+    private const string ListView = "list";
+    private const string FormView = "form";
+
+    private IReadOnlyList<FlSegmentedOption> views = [];
+    private string? view = ListView;
+    private string? boxed;
+    private bool boxOpen;
+
+    [Parameter, EditorRequired]
+    public TypeDraft Type { get; set; } = null!;
+
+    // The type as it was last saved, against which a row says that it is new or changed.
+    [Parameter]
+    public TypeDraft? Saved { get; set; }
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public int? FieldLimit { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnMove { get; set; }
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnRetire { get; set; }
+
+    [Parameter]
+    public EventCallback<(string? Tab, string? Group)> OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback<(string? Tab, string? Group)> OnRenamePart { get; set; }
+
+    [Parameter]
+    public EventCallback OnStart { get; set; }
+
+    // Retired fields count too, since they are kept.
+    private bool IsFull => FieldLimit is { } limit && Type.Fields.Count + Type.RetiredFields.Count >= limit;
+
+    protected override void OnInitialized() => views = [new(ListView, L["Types.Fields.List"]), new(FormView, L["Types.Fields.Form"])];
+
+    // The id of the link a field opens by, to which the focus returns.
+    public static string NameId(FieldDraft field) => $"open-{field.Key}";
+
+    private RenderFragment Section(FormSection section, string id) => __builder =>
+    {
+        if (view == FormView)
+        {
+            <div @key="@($"form-{section.Id}")" class="admin-fields">
+                @foreach (var field in section.Fields)
+                {
+                    <div @key="field.Key" class="@(field.Width is { } width and < 12 ? $"admin-span-{width}" : null)">
+                        <button id="@($"box-{field.Key}")" type="button" class="@(Data.Catalogue.Of(field.Type).Tall ? "admin-box admin-box--tall" : "admin-box")" popovertarget="@(ReadOnly ? null : "box-layout")"
+                                aria-haspopup="dialog" @onclick="@(() => OpenBoxAsync(field))">
+                            <FieldMark Type="@Data.Catalogue.Of(field.Type)" />
+                            <span class="admin-box__text">@TypeNames.Field(field)<span>@L["Types.Box.Line", FieldTexts.TypeName(field.Type, Data.Catalogue, L), FieldTexts.WidthName(field.Width, L)]</span></span>
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <FlSortableList TItem="FieldDraft" @key="@($"list-{section.Id}")" id="@($"{id}-list")" class="fl-sortable-list--wrap admin-field-rows" Label="@Label(section)" ReadOnly="@ReadOnly" Items="@section.Fields"
+                            ItemsChanged="@((IReadOnlyList<FieldDraft> moved) => ChangeAsync(() => FormParts.Reorder(Type.Fields, moved)))" ItemId="@(field => field.Key)" ItemLabel="@TypeNames.Field">
+                <ItemTemplate Context="field">
+                    <div class="admin-field-row">
+                        <FieldMark Type="@Data.Catalogue.Of(field.Type)" />
+                        <span class="admin-field-row__name">
+                            <span>
+                                <button id="@NameId(field)" type="button" class="fl-link fl-link--quiet" aria-haspopup="dialog" @onclick="@(() => OnEdit.InvokeAsync(field))">@TypeNames.Field(field)<span class="fl-visually-hidden">@($", {L[ReadOnly ? "Types.Fields.LookAt" : "Types.Fields.EditHidden"]}")</span></button>
+                                @if (Badge(field) is { } badge)
+                                {
+                                    @(" ")<FlBadge Tone="@badge.Tone">@badge.Text</FlBadge>
+                                }
+                            </span>
+                            <code dir="ltr">@field.Name</code>
+                        </span>
+                        <span class="admin-field-row__type">@FieldTexts.TypeLine(field, Type, Data.Catalogue, Data.Names, L)</span>
+                        <span class="admin-field-row__set">@FieldTexts.SetLine(field, L)</span>
+                    </div>
+                </ItemTemplate>
+                <ItemActions Context="field">
+                    @if (!ReadOnly)
+                    {
+                        var menu = $"menu-{field.Key}";
+                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Types.List.ActionsFor", TypeNames.Field(field)]" popovertarget="@menu" aria-haspopup="menu" />
+                        <FlMenu id="@menu" Label="@L["Types.List.ActionsFor", TypeNames.Field(field)]" Align="FlAlign.End">
+                            <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => OnEdit.InvokeAsync(field))">@L["Types.Fields.Edit"]</FlMenuItem>
+                            <FlMenuItem Icon="FlIcons.ArrowRight" aria-haspopup="dialog" OnClick="@(() => OnMove.InvokeAsync(field))">@L["Types.Fields.Move"]</FlMenuItem>
+                            <FlMenuSeparator />
+                            @if (field.IsNew)
+                            {
+                                <FlMenuItem Icon="FlIcons.X" OnClick="@(() => ChangeAsync(() => Type.Fields.Remove(field)))">@L["Types.Fields.Remove"]</FlMenuItem>
+                            }
+                            else
+                            {
+                                <FlMenuItem Icon="FlIcons.EyeOff" aria-haspopup="dialog" OnClick="@(() => OnRetire.InvokeAsync(field))">@L["Types.Retire.FieldAction"]</FlMenuItem>
+                            }
+                        </FlMenu>
+                    }
+                </ItemActions>
+            </FlSortableList>
+        }
+    };
+
+    private string Label(FormSection section) => section switch
+    {
+        { Group: { } group } => L["Types.Fields.OfGroup", group],
+        { Tab: { } tab } => L["Types.Fields.OfTab", tab],
+        _ => L[FormParts.HasParts(Type.Fields) ? "Types.Fields.OfTop" : "Types.Fields.InOrder"],
+    };
+
+    private (FlTone Tone, string Text)? Badge(FieldDraft field)
+    {
+        if (Saved is null || ReadOnly)
+        {
+            return null;
+        }
+
+        return Saved.Field(field.Key) is not { } was ? (FlTone.Success, L["Types.Fields.New"])
+            : was.Name != field.Name ? (FlTone.Info, L["Types.Fields.Renamed"])
+            : was.SameAs(field) ? null
+            : (FlTone.Info, L["Types.Fields.Changed"]);
+    }
+
+    private async Task ChangeAsync(Action change)
+    {
+        change();
+        await OnChanged.InvokeAsync();
+    }
+
+    private static void Clear(IEnumerable<FieldDraft> fields, bool tab)
+    {
+        foreach (var field in fields.ToList())
+        {
+            if (tab)
+            {
+                field.Tab = null;
+            }
+            else
+            {
+                field.Group = null;
+            }
+        }
+    }
+
+    private async Task OpenBoxAsync(FieldDraft field)
+    {
+        if (ReadOnly)
+        {
+            await OnEdit.InvokeAsync(field);
+            return;
+        }
+
+        boxed = field.Key;
+    }
+
+    private async Task LeaveBox(Func<Task> next)
+    {
+        boxOpen = false;
+        await next();
+    }
+
+    private List<FieldDraft> Around(FieldDraft field) =>
+        [.. Type.Fields.Where(other => FormParts.Tab(other) == FormParts.Tab(field) && FormParts.Group(other) == FormParts.Group(field))];
+
+    private bool CanMove(FieldDraft field, int by)
+    {
+        var section = Around(field);
+        return section.FindIndex(other => other.Key == field.Key) + by is >= 0 and var target && target < section.Count;
+    }
+
+    private Task MoveAsync(FieldDraft field, int by) => ChangeAsync(() =>
+    {
+        var section = Around(field);
+        var index = section.FindIndex(other => other.Key == field.Key);
+        (section[index], section[index + by]) = (section[index + by], section[index]);
+        FormParts.Reorder(Type.Fields, section);
+    });
+}

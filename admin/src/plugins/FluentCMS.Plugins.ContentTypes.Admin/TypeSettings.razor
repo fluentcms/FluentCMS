@@ -1,0 +1,211 @@
+@* The settings of a type (admin/design/types-type.html, "Settings"): its names, how its entries behave and what is kept, and
+   what it is used by. What the entries are stored by is fixed from the first entry on. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+@if (ReadOnly)
+{
+    <FlCard Title="@L["Types.Settings.Tab"]">
+        <dl class="fl-description-list">
+            @foreach (var (name, value) in Shown())
+            {
+                <div class="fl-description-list__item"><dt>@name</dt><dd>@value</dd></div>
+            }
+        </dl>
+    </FlCard>
+}
+else
+{
+    <FlCard Title="@L["Types.Settings.Name"]">
+        <div class="fl-stack fl-stack--gap-4">
+            @if (HoldsEntries)
+            {
+                <FlField Label="@L["Types.Settings.DisplayName"]" Required Help="@L["Types.Settings.DisplayNameHelp"]" Error="@(Type.DisplayName is { } typed && string.IsNullOrWhiteSpace(typed) ? L["Types.New.NeedsDisplayName"].Value : null)">
+                    <FlTextInput id="type-display-name" autocomplete="off" UpdateOnInput Value="@(Type.DisplayName ?? TypeNames.Readable(Type.Name))" ValueExpression="@(() => Type.DisplayName)" ValueChanged="@((string? value) => ChangeAsync(() => Type.DisplayName = value))" />
+                </FlField>
+            }
+            <FlField Label="@L["Types.Settings.TypeName"]" Mark="@(Fixed ? FlIcons.Lock : null)" MarkText="@(Fixed ? L["Types.Settings.Fixed"].Value : null)" Error="@NameError" Help="@NameHelp">
+                <FlTextInput id="type-name" Mono autocomplete="off" spellcheck="false" ReadOnly="@Fixed" UpdateOnInput Value="@Type.Name" ValueExpression="@(() => Type.Name)" ValueChanged="@((string? value) => ChangeAsync(() => Type.Name = value?.Trim() ?? ""))" />
+            </FlField>
+            @if (HoldsEntries)
+            {
+                <FlField Label="@L["Types.Settings.TitleField"]" Help="@L["Types.Settings.TitleFieldHelp"]">
+                    <FlSelect id="type-title-field" Options="@TitleFields" Placeholder="@L["Types.Settings.FirstText"]" Value="@Type.TitleField" ValueExpression="@(() => Type.TitleField)" ValueChanged="@((string? value) => ChangeAsync(() => Type.TitleField = value))" />
+                </FlField>
+            }
+        </div>
+    </FlCard>
+    @if (HoldsEntries)
+    {
+        <FlCard Title="@L["Types.Settings.Entries"]">
+            <div class="fl-stack fl-stack--gap-4">
+                <Told Note="@(Fixed ? L["Types.Field.Fixed"].Value : null)">
+                    <FlSwitch id="type-localized" Label="@L["Types.New.Localized"]" Description="@(Fixed ? null : L["Types.New.LocalizedHelp"].Value)" Disabled="@Fixed" Value="@Type.Localized" ValueExpression="@(() => Type.Localized)" ValueChanged="@((bool on) => ChangeAsync(() => Localize(Type, on)))" />
+                </Told>
+                <FlField Label="@L["Types.New.Scope"]" Help="@(Fixed ? L["Types.Field.Fixed"].Value : null)">
+                    <FlRadioGroup id="type-scope" Disabled="@Fixed" Options="@scopes" Value="@(Type.Global ? "global" : "site")" ValueExpression="@(() => Type.Kind)" ValueChanged="@((string? value) => ChangeAsync(() => Type.Global = value == "global"))" />
+                </FlField>
+                <FlField Label="@L["Types.Settings.References"]">
+                    <FlRadioGroup id="type-references" Options="@references" Value="@(Type.BlocksUnpublishedReferences ? "block" : "warn")" ValueExpression="@(() => Type.Kind)" ValueChanged="@((string? value) => ChangeAsync(() => Type.BlocksUnpublishedReferences = value == "block"))" />
+                </FlField>
+            </div>
+        </FlCard>
+        <FlCard Title="@L["Types.Settings.Kept"]">
+            <div class="admin-fields">
+                <FlField class="admin-span-6" Label="@L["Types.Settings.Versions"]" Help="@L["Types.Settings.VersionsHelp"]">
+                    <FlNumberInput TValue="int?" id="type-versions" Min="1" Value="@(Type.MaxVersions ?? TypeDefaults.Versions)" ValueExpression="@(() => Type.MaxVersions)" ValueChanged="@((int? value) => ChangeAsync(() => Type.MaxVersions = value == TypeDefaults.Versions ? null : value))" />
+                </FlField>
+                <FlField class="admin-span-6" Label="@L["Types.Settings.Trash"]" Help="@L["Types.Settings.TrashHelp"]">
+                    <FlNumberInput TValue="int?" id="type-trash" Min="1" Max="36500" Value="@(Type.TrashRetentionDays ?? TypeDefaults.TrashDays)" ValueExpression="@(() => Type.TrashRetentionDays)" ValueChanged="@((int? value) => ChangeAsync(() => Type.TrashRetentionDays = value == TypeDefaults.TrashDays ? null : value))" />
+                </FlField>
+            </div>
+        </FlCard>
+    }
+}
+@if (Detail is not null)
+{
+    <FlCard Title="@L[$"Types.About.{Type.Kind}"]">
+        <dl class="fl-description-list">
+            @if (EntriesText is { } entries)
+            {
+                <div class="fl-description-list__item"><dt>@L["Types.About.Entries"]</dt><dd>@entries</dd></div>
+            }
+            <div class="fl-description-list__item">
+                <dt>@L[HoldsEntries ? "Types.About.ReferredBy" : "Types.About.HeldBy"]</dt>
+                <dd>
+                    @if (Detail.UsedBy.Count == 0)
+                    {
+                        @L["Types.About.Nothing"]
+                    }
+                    else
+                    {
+                        <ul class="fl-stack fl-stack--gap-1">
+                            @foreach (var use in Detail.UsedBy)
+                            {
+                                <li><a class="fl-link" href="@TypeRoutes.Type(use.Type, use.Kind, shared: Data.Names.IsShared(use.Type))">@Data.Names.Of(use.Kind, use.Type)</a>@L["Types.About.InField", TypeNames.Words(use.Field)]</li>
+                            }
+                        </ul>
+                    }
+                </dd>
+            </div>
+            @if (Held.Count > 0)
+            {
+                <div class="fl-description-list__item">
+                    <dt>@L["Types.About.Holds"]</dt>
+                    <dd>
+                        <ul class="fl-stack fl-stack--gap-1">
+                            @foreach (var (kind, name) in Held)
+                            {
+                                <li><a class="fl-link" href="@TypeRoutes.Type(name, kind)">@Data.Names.Of(kind, name)</a></li>
+                            }
+                        </ul>
+                    </dd>
+                </div>
+            }
+            @if (Fixed && !HoldsEntries)
+            {
+                <div class="fl-description-list__item"><dt>@L["Types.About.FixedToo"]</dt><dd>@L["Types.About.FixedTooText"]</dd></div>
+            }
+        </dl>
+        @if (Fixed && !HoldsEntries && !ReadOnly)
+        {
+            <p class="fl-help">@L["Types.About.StillFree"]</p>
+        }
+    </FlCard>
+}
+
+@code {
+    private IReadOnlyList<FlRadioOption> scopes = [];
+    private IReadOnlyList<FlRadioOption> references = [];
+
+    [Parameter, EditorRequired]
+    public TypeDraft Type { get; set; } = null!;
+
+    // Null while the type is not created.
+    [Parameter]
+    public TypeDetail? Detail { get; set; }
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter]
+    public bool Fixed { get; set; }
+
+    // The name of a type with entries that holds the component or block.
+    [Parameter]
+    public string? Holder { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool HoldsEntries => TypeKinds.HoldsEntries(Type.Kind);
+
+    private string? NameError => !NameRules.IsTypeName(Type.Name) ? L["Types.New.NameShape"].Value : null;
+
+    private string NameHelp => HoldsEntries
+        ? L[Fixed ? "Types.Settings.NameFixed" : "Types.New.NameServed", $"/api/delivery/v1/{Type.Name}"]
+        : Fixed && Holder is not null ? L["Types.Settings.PartFixed", Holder, TypeNames.Readable(Type.Name)] : L["Types.New.PartNameHelp", TypeNames.Readable(Type.Name)];
+
+    private IReadOnlyList<FlSelectOption> TitleFields =>
+        [.. Type.Fields.Where(one => one is { Type: FieldCatalogue.Text, Multiple: false } && (!one.Hidden || one.Name == Type.TitleField)).DistinctBy(one => one.Name).Select(one => new FlSelectOption(one.Name, TypeNames.Field(one)))];
+
+    private string? EntriesText => Detail?.Entries is not { } entries ? null
+        : entries.Site is { } site && !Detail.Retired
+            ? L["Types.About.EntriesOfSite", FieldTexts.Number(entries.Total), FieldTexts.Number(site.Published), FieldTexts.Number(site.Drafts), FieldTexts.Number(site.Trash)]
+            : FieldTexts.Number(entries.Total);
+
+    private IReadOnlyList<(string Kind, string Name)> Held =>
+    [
+        .. Type.Fields.SelectMany(one => one.Type switch
+        {
+            FieldCatalogue.Component when one.Component is { } component => [(TypeKinds.Component, component)],
+            FieldCatalogue.Blocks or FieldCatalogue.RichText => one.List("blocks").Select(block => (TypeKinds.Block, block)),
+            _ => Enumerable.Empty<(string, string)>(),
+        }).Distinct(),
+    ];
+
+    protected override void OnInitialized()
+    {
+        scopes = [new("site", L["Types.New.ScopeSite"]) { Description = L["Types.New.ScopeSiteHelp"] }, new("global", L["Types.New.ScopeGlobal"]) { Description = L["Types.New.ScopeGlobalHelp"] }];
+        references = [new("warn", L["Types.Settings.Warn"]) { Description = L["Types.Settings.WarnHelp"] }, new("block", L["Types.Settings.Refuse"]) { Description = L["Types.Settings.RefuseHelp"] }];
+    }
+
+    // A field cannot have a value for each locale in a type without locales.
+    public static void Localize(TypeDraft type, bool on)
+    {
+        type.Localized = on;
+        if (!on)
+        {
+            foreach (var field in type.Fields)
+            {
+                field.Localizable = false;
+            }
+        }
+    }
+
+    private async Task ChangeAsync(Action change)
+    {
+        change();
+        await OnChanged.InvokeAsync();
+    }
+
+    private IEnumerable<(string Name, string Value)> Shown()
+    {
+        var served = Data.Names.Served(Type.Kind, Type.Name);
+        yield return (L["Types.Settings.DisplayName"], Data.Names.Of(Type.Kind, Type.Name));
+        yield return (L["Types.Settings.TypeName"], Type.Name);
+        if (!HoldsEntries)
+        {
+            yield break;
+        }
+
+        yield return (L["Types.Settings.TitleField"], Type.TitleField is { } title ? Type.Fields.FirstOrDefault(field => field.Name == title) is { } field ? TypeNames.Field(field) : title : L["Types.Settings.FirstText"]);
+        yield return (L["Types.New.Localized"], L[Type.Localized ? "Types.Value.Yes" : "Types.Value.No"]);
+        yield return (L["Types.New.Scope"], L[Type.Global ? "Types.New.ScopeGlobal" : "Types.New.ScopeSite"]);
+        yield return (L["Types.Settings.References"], L[Type.BlocksUnpublishedReferences ? "Types.Settings.Refuse" : "Types.Settings.Warn"]);
+        yield return (L["Types.Settings.Versions"], FieldTexts.Number(Type.MaxVersions ?? served?.MaxVersions ?? TypeDefaults.Versions));
+        yield return (L["Types.Settings.Trash"], FieldTexts.Number(Type.TrashRetentionDays ?? served?.TrashRetentionDays ?? TypeDefaults.TrashDays));
+    }
+}

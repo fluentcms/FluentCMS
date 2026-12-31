@@ -1,0 +1,108 @@
+@* One field to look at and not to change: of a type of the host's code, of a retired type, or for a caller without the
+   permission (admin/design/types-read-only.html). *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDrawer id="field-view" class="admin-type-drawer" Size="FlSize.Large" Title="@(field is { } titled ? TypeNames.Field(titled) : "")" Open="@(field is not null)" OpenChanged="@(open => { if (!open) field = null; })">
+    <ChildContent>
+        @if (field is { } shown)
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                <div class="admin-lead">
+                    <FieldMark Type="@Data.Catalogue.Of(shown.Type)" />
+                    <div><strong>@FieldTexts.TypeName(shown.Type, Data.Catalogue, L)</strong><span>@L["Types.View.Lead"]</span></div>
+                </div>
+                <dl class="fl-description-list">
+                    @foreach (var (name, value) in General(shown))
+                    {
+                        <div class="fl-description-list__item"><dt>@name</dt><dd>@value</dd></div>
+                    }
+                </dl>
+                <section class="fl-stack fl-stack--gap-1" aria-labelledby="field-view-form">
+                    <h3 class="admin-plan-title" id="field-view-form">@L["Types.View.InForm"]</h3>
+                    <dl class="fl-description-list">
+                        @foreach (var (name, value) in InForm(shown))
+                        {
+                            <div class="fl-description-list__item"><dt>@name</dt><dd>@value</dd></div>
+                        }
+                    </dl>
+                </section>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus OnClick="@(() => field = null)">@L["Types.Dialog.Close"]</FlButton>
+    </Footer>
+</FlDrawer>
+
+@code {
+    private static readonly string[] Rules = ["minLength", "maxLength", "minimum", "maximum", "pattern", "defaultValue"];
+    private static readonly HashSet<string> Known =
+    [
+        "name", "type", "id", "retired", "multiple", "required", "unique", "indexed", "searchable", "readOnly", "hidden", "localizable", "formerNames",
+        "display", "visibleWhen", "requiredWhen", .. Rules,
+    ];
+
+    private FieldDraft? field;
+
+    [Parameter, EditorRequired]
+    public TypeDraft Type { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    public void Open(FieldDraft shown)
+    {
+        field = shown;
+        StateHasChanged();
+    }
+
+    private IEnumerable<(string Name, string Value)> General(FieldDraft shown)
+    {
+        yield return (L["Types.Field.Name"], shown.Name);
+        foreach (var (key, value) in shown.Json.Where(pair => !Known.Contains(pair.Key)))
+        {
+            yield return (Property(key), key switch
+            {
+                "component" => Data.Names.Of(TypeKinds.Component, shown.Component ?? ""),
+                "blocks" => string.Join(", ", shown.List(key).Select(block => Data.Names.Of(TypeKinds.Block, block))),
+                "target" => Data.Names.OfEntries(shown.Target ?? ""),
+                _ => FieldTexts.ValueText(value, L),
+            });
+        }
+
+        if (Data.Catalogue.Of(shown.Type).SupportsMultiple)
+        {
+            yield return (L["Types.Property.multiple"], YesNo(shown.Multiple));
+        }
+
+        if (Type.Localized)
+        {
+            yield return (L["Types.Property.localizable"], YesNo(shown.Localizable));
+        }
+
+        yield return (L["Types.Field.Rules"], FieldTexts.SetLine(shown, L) is { Length: > 0 } set ? set : L["Types.Value.None"]);
+        foreach (var key in Rules.Where(key => shown.Json[key] is not null))
+        {
+            yield return (Property(key), FieldTexts.ValueText(shown.Json[key], L));
+        }
+    }
+
+    private IEnumerable<(string Name, string Value)> InForm(FieldDraft shown)
+    {
+        yield return (L["Types.View.Place"], FieldTexts.Capital(FieldTexts.Place(shown, L)));
+        yield return (L["Types.Width.Label"], FieldTexts.WidthName(shown.Width, L));
+        yield return (L["Types.Field.Placeholder"], shown.Placeholder ?? L["Types.Value.None"]);
+        yield return (L["Types.Field.Help"], shown.Help ?? L["Types.Value.None"]);
+        foreach (var key in (string[])["visibleWhen", "requiredWhen"])
+        {
+            if (shown.Json[key] is { } condition)
+            {
+                yield return (Property(key), FieldTexts.Capital(Conditions.Words(condition, Type.Fields, L)));
+            }
+        }
+    }
+
+    private string Property(string key) => L[$"Types.Property.{key}"] is { ResourceNotFound: false } name ? name.Value : TypeNames.Words(key);
+
+    private string YesNo(bool value) => L[value ? "Types.Value.Yes" : "Types.Value.No"];
+}

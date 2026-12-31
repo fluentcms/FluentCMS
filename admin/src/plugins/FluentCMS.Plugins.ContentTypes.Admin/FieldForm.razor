@@ -1,0 +1,354 @@
+@* The form of one field in a drawer (admin/design/types-field.html): General, Rules and Form. It edits a copy that Done puts into
+   the type, so nothing is saved here and Cancel loses only this. While it is open the plan of the type with the copy is asked
+   for once the user pauses, and what it says of a rule stands under that rule (T3). *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDrawer id="@DrawerId" class="admin-type-drawer" Size="FlSize.Large" Title="@Title" closedby="closerequest" RequireAction="@Dirty" Open="@(edit is not null)" OpenChanged="@(open => { if (!open) Close(); })">
+    <ChildContent>
+        @if (edit is { } current)
+        {
+            @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. *@
+            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="Touched" @onchange="Touched" @onclick="Touched">
+                <div class="admin-lead">
+                    <FieldMark Type="@current.Info" />
+                    <div>
+                        <strong>@FieldTexts.TypeName(current.Field.Type, Data.Catalogue, L)</strong>
+                        <span>@if (!current.Info.BuiltIn)
+                        {
+                            @L["Types.Field.OfPlugin"]@(" ")
+                        }
+                        @if (current.Field.IsNew)
+                        {
+                            <button type="button" class="fl-link" @onclick="OtherTypeAsync">@L["Types.Field.OtherType"]</button>@(" ")@L["Types.Field.TypeFixedLater"]
+                        }
+                        else
+                        {
+                            @L["Types.Field.TypeFixed"]
+                        }</span>
+                    </div>
+                </div>
+
+                @if (refusals.Count > 0)
+                {
+                    <FlAlert Tone="FlTone.Danger" Title="@L["Types.Field.Refused"]" Announce>
+                        @foreach (var refusal in refusals)
+                        {
+                            <p>@refusal</p>
+                        }
+                    </FlAlert>
+                }
+
+                <FlTabs Label="@L["Types.Field.Parts"]" @bind-Value="part">
+                    <FlTab Value="@FieldEdit.General" Text="@L["Types.Field.General"]" Status="@Status(FieldEdit.General)" StatusText="@StatusText(FieldEdit.General)">
+                        <div class="fl-stack fl-stack--gap-4">
+                            <div class="admin-fields">
+                                <FlField class="admin-span-6" Label="@L["Types.Field.Label"]" Required Help="@L["Types.Field.LabelHelp"]" Error="@Error("label")">
+                                    <FlTextInput id="field-label" autocomplete="off" autofocus UpdateOnInput @bind-Value="current.Label" />
+                                </FlField>
+                                <FlField class="admin-span-6" Label="@L["Types.Field.Name"]" Required Help="@L[current.Field.IsNew ? "Types.Field.NameHelpNew" : "Types.Field.NameHelp"]" Error="@Error("name")">
+                                    <FlTextInput id="field-name" Mono autocomplete="off" spellcheck="false" UpdateOnInput @bind-Value="current.Name" />
+                                </FlField>
+                            </div>
+                            @if (Error("name") is not null && current.RetiredWithName is { } retired && Rights.Manage && OnRestore.HasDelegate)
+                            {
+                                <div><FlButton Size="FlSize.Small" Icon="FlIcons.Undo2" OnClick="@(() => RestoreAsync(retired))">@L["Types.Field.RestoreRetired", TypeNames.Field(retired)]</FlButton></div>
+                            }
+                            @if (current.IsRenamed)
+                            {
+                                <FlAlert Tone="FlTone.Warning" Title="@L["Types.Field.RenameTitle"]" Announce>@L["Types.Field.RenameText", current.Field.Name, current.Original.Name]</FlAlert>
+                            }
+                            <FlField Label="@L["Types.Field.Help"]" Help="@L["Types.Field.HelpHelp"]">
+                                <FlTextInput id="field-help" autocomplete="off" @bind-Value="current.Field.Help" />
+                            </FlField>
+                            <FieldTypeSettings Edit="@current" Data="@Data" Fixed="@IsFixed" Problems="@problems" />
+                            @foreach (var key in (string[])["options", "blocks"])
+                            {
+                                @if (notes.GetValueOrDefault(key) is { } note)
+                                {
+                                    <FlAlert @key="key" Tone="FlTone.Warning" Announce>@note.Text</FlAlert>
+                                }
+                            }
+                            @if (Type.Localized && TypeKinds.HoldsEntries(Type.Kind))
+                            {
+                                <Told Note="@(IsFixed ? L["Types.Field.Fixed"].Value : null)">
+                                    <FlSwitch id="field-localizable" Label="@L["Types.Property.localizable"]" Description="@(IsFixed ? null : L["Types.Field.LocalizableHelp"].Value)" Disabled="@IsFixed" @bind-Value="current.Field.Localizable" />
+                                </Told>
+                            }
+                            @if (!current.Field.IsNew && Type.TitleField == current.Original.Name)
+                            {
+                                <FlAlert Tone="FlTone.Info">@L["Types.Field.IsTitle"]</FlAlert>
+                            }
+                        </div>
+                    </FlTab>
+                    <FlTab Value="@FieldEdit.Rules" Text="@L["Types.Field.Rules"]" Status="@Status(FieldEdit.Rules)" StatusText="@StatusText(FieldEdit.Rules)">
+                        <div class="fl-stack fl-stack--gap-4">
+                            <FieldRules Edit="@current" Problems="@problems" Notes="@notes" IndexLimit="@IndexLimit" PatternLimit="@Data.List.Limits.MaxPatternLength" />
+                        </div>
+                    </FlTab>
+                    <FlTab Value="@FieldEdit.Form" Text="@L["Types.Field.Form"]" Status="@Status(FieldEdit.Form)" StatusText="@StatusText(FieldEdit.Form)">
+                        <div class="fl-stack fl-stack--gap-4">
+                            <FieldLayout Edit="@current" Problems="@problems" />
+                        </div>
+                    </FlTab>
+                </FlTabs>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        @if (edit is { Field.IsNew: false } shown && Rights.Manage)
+        {
+            <FlButton Variant="FlButtonVariant.Subtle" Danger Icon="FlIcons.EyeOff" OnClick="@(() => RetireAsync(shown.Original))">@L["Types.Retire.FieldAction"]</FlButton>
+        }
+        <span class="admin-foot-space"></span>
+        <FlButton OnClick="Close">@L["Types.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="DoneAsync">@L[adding ? "Types.Field.Add" : "Types.Field.Done"]</FlButton>
+    </Footer>
+</FlDrawer>
+
+@code {
+    public const string DrawerId = "field-drawer";
+
+    private const int Pause = 500;
+
+    private FieldEdit? edit;
+    private bool adding;
+    private string? part = FieldEdit.General;
+    private bool tried;
+    private IReadOnlyList<FieldProblem> problems = [];
+    private Dictionary<string, FieldNote> notes = [];
+    private IReadOnlyList<string> refusals = [];
+    private string? started;
+    private string? planned;
+    private CancellationTokenSource? planning;
+
+    [Inject]
+    private TypesInterop Interop { get; set; } = null!;
+
+    // The type as it is edited, with the changes made before this one.
+    [Parameter, EditorRequired]
+    public TypeDraft Type { get; set; } = null!;
+
+    // The type as the server has it, or null while it is not created; the plan and its counts are those of a change of it.
+    [Parameter]
+    public TypeDetail? Detail { get; set; }
+
+    [Parameter]
+    public TypeDraft? Saved { get; set; }
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypeRights Rights { get; set; } = null!;
+
+    [Parameter]
+    public bool Fixed { get; set; }
+
+    // The field as it was opened and as it is now.
+    [Parameter]
+    public EventCallback<(FieldDraft Before, FieldDraft After)> OnDone { get; set; }
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnRetire { get; set; }
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnRestore { get; set; }
+
+    [Parameter]
+    public EventCallback OnOtherType { get; set; }
+
+    private bool IsFixed => Fixed && edit is { Field.IsNew: false };
+
+    private bool Dirty => edit is not null && Now(edit) != started;
+
+    private string Title => edit is null ? "" : string.IsNullOrWhiteSpace(edit.Label) ? L["Types.Field.New"] : edit.Label;
+
+    private TypeLimit? IndexLimit => Detail is { } detail && edit is not null
+        ? detail.Limits.IndexedFields with { Used = Type.Fields.Count(other => other.Key != edit.Field.Key && (other.Indexed || other.Unique)) }
+        : null;
+
+    public void Open(FieldDraft field, bool isAdded, string? openPart = null)
+    {
+        edit = new FieldEdit(field, Type, Data.Catalogue.Of(field.Type));
+        (adding, part, tried, problems) = (isAdded, openPart ?? FieldEdit.General, false, []);
+        (notes, refusals) = ([], []);
+        started = planned = Now(edit);
+        StateHasChanged();
+    }
+
+    public void Dispose() => Stop();
+
+    // A change of the copy is seen here whichever input made it.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (edit is not { } current)
+        {
+            return;
+        }
+
+        if (tried && !problems.SequenceEqual(current.Problems(L)))
+        {
+            problems = current.Problems(L);
+            StateHasChanged();
+        }
+
+        if (Detail is not null && Rights.Manage && Now(current) is var now && now != planned)
+        {
+            planned = now;
+            _ = PlanAsync(current);
+        }
+    }
+
+    private static void Touched()
+    {
+    }
+
+    private static string Now(FieldEdit edit) => $"{edit.Finished().Json.ToJsonString()}{edit.Tab}\u001f{edit.Group}";
+
+    private async Task PlanAsync(FieldEdit current)
+    {
+        Stop();
+        var mine = planning = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(Pause, mine.Token);
+            if (current.Problems(L).Count > 0)
+            {
+                return;
+            }
+
+            var draft = Type.Clone();
+            draft.Replace(current.Finished());
+            if (current.IsRenamed)
+            {
+                FieldUses.Rename(draft, current.Field.Key, current.Original.Name, current.Field.Name, Data.Catalogue);
+            }
+
+            var plan = await Api.PlanAsync(draft.ToDefinitions(), Detail!.Name, Detail.Kind, [], mine.Token);
+            Read(plan, current);
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            // The counts are a help only; the review asks for the plan again and says when that fails.
+        }
+        finally
+        {
+            if (planning == mine)
+            {
+                planning = null;
+            }
+
+            mine.Dispose();
+        }
+    }
+
+    private void Read(TypePlan plan, FieldEdit current)
+    {
+        Dictionary<string, FieldNote> read = [];
+        var total = Detail?.Entries?.Total;
+        foreach (var change in plan.Changes.Where(change => change.Field == current.Field.Name && change.Effect != "none"))
+        {
+            var property = change.Property ?? (change.Kind == "fieldAdded" ? "required" : "");
+            var count = change.Entries ?? 0;
+            string? text = property switch
+            {
+                "required" => count == 0 ? L["Types.Plan.RequiredNone"]
+                    : total is { } all ? L["Types.Field.RequiredNote", FieldTexts.Number(count), FieldTexts.Number(all)] : L["Types.Plan.RequiredTextAlone", FieldTexts.Number(count)],
+                "options" when count > 0 => L["Types.Plan.OptionGoneText", FieldTexts.Number(count)],
+                "blocks" when count > 0 => L["Types.Plan.BlockGoneText", FieldTexts.Number(count)],
+                "minLength" or "maxLength" or "minimum" or "maximum" => "",
+                _ => null,
+            };
+            if (text is not null)
+            {
+                read[property] = new FieldNote(count > 0 ? PlanTone.Warning : PlanTone.Free, text);
+            }
+        }
+
+        List<string> said = [];
+        foreach (var problem in plan.Problems.Where(problem => problem.Field == current.Field.Name))
+        {
+            if (problem.Code == TypesProblems.UniqueBroken)
+            {
+                read["unique"] = new FieldNote(PlanTone.Danger, problem.Message);
+            }
+            else
+            {
+                said.Add(problem.Message);
+            }
+        }
+
+        (notes, refusals) = (read, said);
+    }
+
+    private void Stop()
+    {
+        planning?.Cancel();
+        planning = null;
+    }
+
+    private void Close()
+    {
+        Stop();
+        edit = null;
+    }
+
+    private async Task DoneAsync()
+    {
+        if (edit is not { } current)
+        {
+            return;
+        }
+
+        (tried, problems) = (true, current.Problems(L));
+        if (problems.Count > 0)
+        {
+            var first = problems.OrderBy(problem => problem.Part switch { FieldEdit.General => 0, FieldEdit.Rules => 1, _ => 2 }).First();
+            part = first.Part;
+            StateHasChanged();
+            await Interop.FocusAsync($"field-{first.Input}");
+            return;
+        }
+
+        var done = current.Finished();
+        (done.Tab, done.Group) = (current.Tab?.Trim(), current.Group?.Trim());
+        var before = current.Original;
+        Close();
+        await OnDone.InvokeAsync((before, done));
+    }
+
+    private async Task RetireAsync(FieldDraft field)
+    {
+        Close();
+        await OnRetire.InvokeAsync(field);
+    }
+
+    private async Task RestoreAsync(FieldDraft field)
+    {
+        Close();
+        await OnRestore.InvokeAsync(field);
+    }
+
+    private async Task OtherTypeAsync()
+    {
+        Close();
+        await OnOtherType.InvokeAsync();
+    }
+
+    private string? Error(string input) => problems.FirstOrDefault(problem => problem.Input == input)?.Text;
+
+    private FlTabStatus? Status(string name) => problems.Any(problem => problem.Part == name) ? FlTabStatus.Danger : null;
+
+    private string? StatusText(string name) => problems.Count(problem => problem.Part == name) switch
+    {
+        0 => null,
+        1 => L["Types.Field.OneProblem"].Value,
+        var count => L["Types.Field.Problems", count],
+    };
+}

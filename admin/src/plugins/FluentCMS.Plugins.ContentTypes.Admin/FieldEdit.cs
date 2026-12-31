@@ -1,0 +1,259 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Localization;
+
+namespace FluentCMS.Plugins.ContentTypes.Admin;
+
+// An option of a select while it is edited, which keeps its identity while its text changes and it moves.
+public sealed class OptionRow(string text)
+{
+    public string Id { get; } = Guid.NewGuid().ToString("N");
+
+    public string Text { get; set; } = text;
+}
+
+// A setting of a plugin's field type, as the kinds of input its descriptor asks for.
+public sealed class SettingInput(FieldDraft edited, Api.FieldTypeSetting setting)
+{
+    public string Key => setting.Key;
+
+    public bool Required => setting.Required;
+
+    public string Kind => setting.Kind.ToLowerInvariant();
+
+    public string? Text
+    {
+        get => edited.Text(setting.Key);
+        set => edited.SetText(setting.Key, value);
+    }
+
+    public bool Flag
+    {
+        get => edited.Flag(setting.Key);
+        set => edited.Set(setting.Key, value ? JsonValue.Create(true) : null);
+    }
+
+    public long? Whole
+    {
+        get => (long?)edited.Number(setting.Key);
+        set => edited.SetNumber(setting.Key, value);
+    }
+
+    public decimal? Number
+    {
+        get => edited.Number(setting.Key);
+        set => edited.SetNumber(setting.Key, value);
+    }
+
+    public string? List
+    {
+        get => string.Join(", ", edited.List(setting.Key));
+        set => edited.SetList(setting.Key, Split(value));
+    }
+
+    public static IReadOnlyList<string> Split(string? text) => [.. (text ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct()];
+}
+
+// The part of the form a problem is in, the id of its input after the prefix of the form, and what is wrong.
+public sealed record FieldProblem(string Part, string Input, string Text);
+
+// One field while its form is open: a copy, so that Cancel leaves the type as it was.
+public sealed class FieldEdit
+{
+    public const string General = "general";
+    public const string Rules = "rules";
+    public const string Form = "form";
+
+    private static readonly string[] MediaTypes = ["image/*", "video/*", "audio/*", "application/pdf"];
+
+    public FieldEdit(FieldDraft field, TypeDraft type, FieldTypeInfo info)
+    {
+        (Original, Field, Type, Info) = (field, field.Clone(), type, info);
+        Options = [.. Field.List("options").Select(option => new OptionRow(option))];
+        VisibleWhen = ConditionModel.Read(Field.Json["visibleWhen"]);
+        RequiredWhen = ConditionModel.Read(Field.Json["requiredWhen"]);
+        Settings = info.BuiltIn ? [] : [.. info.Settings.Select(setting => new SettingInput(Field, setting))];
+        NameTouched = !field.IsNew || field.Name.Length > 0;
+        OtherMedia = string.Join(", ", Field.List("accept").Except(MediaTypes));
+        (Tab, Group) = (FormParts.Tab(field), FormParts.Group(field));
+    }
+
+    public FieldDraft Original { get; }
+
+    public FieldDraft Field { get; }
+
+    public TypeDraft Type { get; }
+
+    public FieldTypeInfo Info { get; }
+
+    public IReadOnlyList<FieldDraft> Others => [.. Type.Fields.Where(other => other.Key != Field.Key)];
+
+    public List<OptionRow> Options { get; set; }
+
+    public ConditionModel VisibleWhen { get; }
+
+    public ConditionModel RequiredWhen { get; }
+
+    public IReadOnlyList<SettingInput> Settings { get; }
+
+    public bool NameTouched { get; private set; }
+
+    public string? Tab { get; set; }
+
+    public string? Group { get; set; }
+
+    public string? OtherMedia
+    {
+        get;
+        set
+        {
+            field = value;
+            Accept(MediaTypes.Where(type => Field.List("accept").Contains(type)));
+        }
+    }
+
+    public string? Label
+    {
+        get => Field.Label ?? (Field.IsNew ? "" : TypeNames.Field(Field));
+        set
+        {
+            Field.Label = value;
+            if (!NameTouched)
+            {
+                Field.Name = NameRules.FieldNameOf(value ?? "");
+            }
+        }
+    }
+
+    public string? Name
+    {
+        get => Field.Name;
+        set => (Field.Name, NameTouched) = (value?.Trim() ?? "", !string.IsNullOrWhiteSpace(value));
+    }
+
+    public bool IsRenamed => !Field.IsNew && Original.Name != Field.Name && Field.Name.Length > 0;
+
+    // The retired field of the type that keeps the name until it is deleted for good.
+    public FieldDraft? RetiredWithName => Type.RetiredFields.FirstOrDefault(other => string.Equals(other.Name, Field.Name, StringComparison.OrdinalIgnoreCase));
+
+    public bool Accepts(string mediaType) => Field.List("accept").Contains(mediaType);
+
+    public void SetAccepts(string mediaType, bool accepted) => Accept(MediaTypes.Where(type => type == mediaType ? accepted : Accepts(type)));
+
+    // The field as Done takes it, with the parts of the form that are held apart while they are typed.
+    public FieldDraft Finished()
+    {
+        var done = Field.Clone();
+        if (Field.Type == FieldCatalogue.Select)
+        {
+            done.SetList("options", [.. Options.Select(option => option.Text.Trim()).Where(text => text.Length > 0)]);
+        }
+
+        done.Set("visibleWhen", Complete(VisibleWhen).ToJson(Type.Fields));
+        done.Set("requiredWhen", Complete(RequiredWhen).ToJson(Type.Fields));
+        return done;
+    }
+
+    // What the form can tell by itself. The server checks all of it again.
+    internal IReadOnlyList<FieldProblem> Problems(IStringLocalizer<ContentTypesResources> L)
+    {
+        List<FieldProblem> problems = [];
+        void Say(string part, string input, string text) => problems.Add(new(part, input, text));
+
+        if (string.IsNullOrWhiteSpace(Label))
+        {
+            Say(General, "label", L["Types.Field.NeedsLabel"]);
+        }
+
+        if (!NameRules.IsFieldName(Field.Name))
+        {
+            Say(General, "name", L["Types.Field.NameShape"]);
+        }
+        else if (NameRules.IsReserved(Field.Name, Type.Kind))
+        {
+            Say(General, "name", L[Type.Kind == TypeKinds.Block ? "Types.Field.NameReservedBlock" : "Types.Field.NameReserved", Field.Name]);
+        }
+        else if (Others.Any(field => string.Equals(field.Name, Field.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            Say(General, "name", L["Types.Field.NameTaken", Field.Name]);
+        }
+        else if (RetiredWithName is { } retired && retired.Key != Field.Key)
+        {
+            Say(General, "name", L["Types.Field.NameRetired", TypeNames.Field(retired)]);
+        }
+
+        var options = Options.Select(option => option.Text.Trim()).Where(text => text.Length > 0).ToList();
+        switch (Field.Type)
+        {
+            case FieldCatalogue.Select when options.Count == 0:
+                Say(General, "options", L["Types.Field.NeedsOption"]);
+                break;
+            case FieldCatalogue.Select when options.Distinct(StringComparer.Ordinal).Count() != options.Count:
+                Say(General, "options", L["Types.Field.OptionTwice", options.GroupBy(option => option).First(group => group.Count() > 1).Key]);
+                break;
+            case FieldCatalogue.Component when string.IsNullOrEmpty(Field.Component):
+                Say(General, "component", L["Types.Field.NeedsComponent"]);
+                break;
+            case FieldCatalogue.Relation when string.IsNullOrEmpty(Field.Target):
+                Say(General, "target", L["Types.Field.NeedsTarget"]);
+                break;
+            case FieldCatalogue.Relation when Field.Reverse is { } reverse && !NameRules.IsFieldName(reverse):
+                Say(General, "reverse", L["Types.Field.NameShape"]);
+                break;
+            case FieldCatalogue.Blocks when Field.List("blocks").Count == 0:
+                Say(General, "blocks", L["Types.Field.NeedsBlock"]);
+                break;
+            case FieldCatalogue.Decimal when Field.Scale > (Field.Precision ?? 28):
+                Say(General, "scale", L["Types.Field.ScaleOver", Field.Precision ?? 28]);
+                break;
+        }
+
+        foreach (var setting in Settings.Where(setting => setting.Required && Field.Json[setting.Key] is null && setting.Kind != "boolean"))
+        {
+            Say(General, $"setting-{setting.Key}", L["Types.Field.NeedsSetting", setting.Key]);
+        }
+
+        if (Field.MinLength > Field.MaxLength)
+        {
+            Say(Rules, "max-length", L["Types.Field.MostUnderLeast", Field.MinLength]);
+        }
+
+        if (Field.Minimum > Field.Maximum)
+        {
+            Say(Rules, "maximum", L["Types.Field.MostUnderLeast", Field.Minimum]);
+        }
+
+        if (Field.Pattern is { } pattern)
+        {
+            try
+            {
+                _ = new Regex(pattern);
+            }
+            catch (ArgumentException exception)
+            {
+                Say(Rules, "pattern", L["Types.Field.PatternBroken", exception.Message]);
+            }
+        }
+
+        if (VisibleWhen.Nested is null && VisibleWhen.Rows.Any(row => !row.IsComplete))
+        {
+            Say(Form, "visible", L["Types.Field.ConditionOpen"]);
+        }
+
+        if (RequiredWhen.Nested is null && RequiredWhen.Rows.Any(row => !row.IsComplete))
+        {
+            Say(Form, "required-when", L["Types.Field.ConditionOpen"]);
+        }
+
+        return problems;
+    }
+
+    private static ConditionModel Complete(ConditionModel model)
+    {
+        var complete = new ConditionModel { Any = model.Any, Nested = model.Nested };
+        complete.Rows.AddRange(model.Rows.Where(row => row.IsComplete));
+        return complete;
+    }
+
+    private void Accept(IEnumerable<string> known) => Field.SetList("accept", [.. known, .. SettingInput.Split(OtherMedia).Except(MediaTypes)]);
+}

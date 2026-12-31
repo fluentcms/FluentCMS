@@ -1,0 +1,28 @@
+@* The deletions that stopped (admin/design/types-retire.html): a job may fail, as when a hook refuses the delete of an entry,
+   and the same delete asked for again starts it again. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+@if (Failed.Count > 0)
+{
+    <FlAlert Tone="FlTone.Danger" Title="@L[Failed.Count == 1 ? "Types.Deleting.Stopped" : "Types.Deleting.StoppedMany", Failed.Count]">
+        <ChildContent>
+            <ul class="fl-stack fl-stack--gap-1">
+                @foreach (var job in Failed)
+                {
+                    <li>@L[job.Of == "type" ? "Types.Deleting.OfType" : "Types.Deleting.OfField", job.Attempts] @job.Error @if (CanSeeJobs)
+                    {
+                        <a class="fl-link" href="@($"jobs/{job.JobId:D}")">@L["Types.Deleting.Job"]</a>
+                    }</li>
+                }
+            </ul>
+        </ChildContent>
+    </FlAlert>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<FailedDeletion> Failed { get; set; } = [];
+
+    [Parameter]
+    public bool CanSeeJobs { get; set; }
+}

@@ -1,0 +1,56 @@
+@* The lines of a plan under their headings (admin/design/types-review.html). *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+@foreach (var (id, title, lines) in Sections)
+{
+    <section class="fl-stack fl-stack--gap-1" aria-labelledby="@id">
+        <h3 class="admin-plan-title" id="@id">@title</h3>
+        <ul class="admin-plan">
+            @foreach (var line in lines)
+            {
+                <li>
+                    <FlIcon Icon="line.Icon" class="@(line.Tone switch { PlanTone.Danger => "admin-plan__icon--danger", PlanTone.Warning => "admin-plan__icon--warning", _ => null })" />
+                    <div>
+                        <strong>@line.Title</strong>
+                        @if (line.Text is { Length: > 0 } text)
+                        {
+                            <p>@text</p>
+                        }
+                    </div>
+                    @if (OnEdit.HasDelegate && line.Field is { } field)
+                    {
+                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" OnClick="@(() => OnEdit.InvokeAsync(field))">@L["Types.Plan.Edit"]<span class="fl-visually-hidden">@($" {line.Title}")</span></FlButton>
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public PlanLines Lines { get; set; } = null!;
+
+    // The heading of what changes no entry, which is another where the lines were not planned.
+    [Parameter]
+    public string? FreeTitle { get; set; }
+
+    // With the key of a field, or an empty text for the settings.
+    [Parameter]
+    public EventCallback<string> OnEdit { get; set; }
+
+    private IEnumerable<(string Id, string Title, IReadOnlyList<PlanLine> Lines)> Sections =>
+        new[]
+        {
+            ($"{Id}-refused", L["Types.Plan.Refused"].Value, Lines.Refused),
+            ($"{Id}-first", L["Types.Plan.First"].Value, Lines.First),
+            ($"{Id}-free", FreeTitle ?? L["Types.Plan.Free"].Value, Lines.Free),
+        }.Where(section => section.Item3.Count > 0);
+}

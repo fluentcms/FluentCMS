@@ -1,0 +1,396 @@
+@* The content types of the instance (admin/design/types.html): those made here and those of the host's code, by kind, and what
+   is retired. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IFlToastService Toasts
+@inject IStringLocalizer<ContentTypesResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@L["Types.Page.Heading"]</h1>
+                @if (Data is { } counted)
+                {
+                    var inUse = counted.InUse.Count();
+                    <span class="fl-page-header__count">@FieldTexts.Number(inUse)<span class="fl-visually-hidden">@($" {L[inUse == 1 ? "Types.List.CountOne" : "Types.List.Count"]}")</span></span>
+                }
+            </div>
+            <p class="fl-page-header__subtitle">@L["Types.Page.Intro"]</p>
+        </div>
+        <div class="fl-page-header__actions">
+            @if (Rights.Import)
+            {
+                <FlButton popovertarget="transfer-menu" aria-haspopup="menu" IconEnd="FlIcons.ChevronDown">@L["Types.List.Transfer"]</FlButton>
+                <FlMenu id="transfer-menu" Label="@L["Types.List.Transfer"]" Align="FlAlign.End">
+                    <FlMenuItem Icon="FlIcons.Download" aria-haspopup="dialog" Disabled="@(Data is null)" OnClick="OnExport">@L["Types.Export.Action"]</FlMenuItem>
+                    <FlMenuItem Icon="FlIcons.Upload" Href="@TypeRoutes.Import">@L["Types.Import.Action"]</FlMenuItem>
+                </FlMenu>
+            }
+            else
+            {
+                <FlButton Icon="FlIcons.Download" aria-haspopup="dialog" Disabled="@(Data is null)" OnClick="OnExport">@L["Types.Export.Action"]</FlButton>
+            }
+            @if (Rights.Manage)
+            {
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Disabled="@(Data?.IsFull == true)" Href="@(Data?.IsFull == true ? null : TypeRoutes.New)">@L["Types.New.Title"]</FlButton>
+            }
+        </div>
+    </header>
+
+    @if (Data?.IsFull == true)
+    {
+        <FlAlert Tone="FlTone.Warning" Title="@L["Types.List.Full", Data.List.Limits.Types.Max]">@L["Types.List.FullText"]</FlAlert>
+    }
+
+    @if (Data is null)
+    {
+        <section class="fl-card" aria-label="@L["Types.Page.Heading"]">
+            <div class="fl-card__body fl-card__body--flush">
+                @if (Failure is { } failure)
+                {
+                    <div role="alert">
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Types.List.Failed"]" Text="@failure">
+                            <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="OnReload">@L["Types.List.TryAgain"]</FlButton></Actions>
+                        </FlEmptyState>
+                    </div>
+                }
+                else
+                {
+                    <p class="fl-visually-hidden" role="status">@L["Types.List.Loading"]</p>
+                    <FlTable TRow="TypeSummary" class="admin-queue" Label="@L["Types.Page.Heading"]" Rows="@(Array.Empty<TypeSummary>())" RowId="@Key" Columns="@columns" Flush Busy />
+                }
+            </div>
+        </section>
+    }
+    else
+    {
+        <FlTabs Label="@L["Types.List.Kinds"]" Value="@View">
+            <FlTab Value="all" Text="@L["Types.List.All"]" Count="@Data.InUse.Count()" Href="@TypeRoutes.List" />
+            @foreach (var kind in TypeKinds.All)
+            {
+                <FlTab @key="kind" Value="@kind" Text="@L[$"Types.List.Kind.{kind}"]" Count="@Data.InUse.Count(type => type.Kind == kind)" Href="@($"types?show={kind}")" />
+            }
+            <FlTab Value="retired" Text="@L["Types.Type.Retired"]" Count="@Data.List.Items.Count(type => type.Retired)" Href="types?show=retired" />
+        </FlTabs>
+
+        @if (View != "retired" && Data.List.Items.All(type => !type.Runtime))
+        {
+            <FlCard>
+                <FlEmptyState Icon="FlIcons.Layers" Title="@L["Types.List.NoneMade"]" Text="@L[Rights.Manage ? "Types.List.NoneMadeText" : "Types.List.NoneMadeRead"]">
+                    <Actions>
+                        @if (Rights.Manage)
+                        {
+                            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@TypeRoutes.New">@L["Types.New.Title"]</FlButton>
+                        }
+                        @if (Rights.Import)
+                        {
+                            <FlButton Icon="FlIcons.Upload" Href="@TypeRoutes.Import">@L["Types.Import.Action"]</FlButton>
+                        }
+                    </Actions>
+                </FlEmptyState>
+            </FlCard>
+        }
+
+        @if (View == "retired")
+        {
+            <Deletions Failed="@failed" CanSeeJobs="@CanSeeJobs" />
+            <FlCard aria-label="@L["Types.List.RetiredTypes"]" Flush>
+                <div class="admin-card-lead"><p class="fl-help">@L["Types.List.RetiredHelp"]@if (!Rights.Delete)
+                {
+                    @($" {L["Types.List.CannotDelete"]}")
+                }</p></div>
+                <FlTable TRow="TypeSummary" class="admin-queue" Label="@L["Types.List.RetiredTypes"]" Rows="@Retired" RowId="@Key" Columns="@retiredColumns" Flush>
+                    <Empty>
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.EyeOff" Title="@L["Types.List.NoneRetired"]" />
+                    </Empty>
+                </FlTable>
+            </FlCard>
+        }
+        else
+        {
+            <section class="fl-card" aria-label="@L["Types.Page.Heading"]">
+                <div class="fl-card__body fl-card__body--flush">
+                    <div class="fl-toolbar" role="group" aria-label="@L["Types.List.Filters"]">
+                        <div class="fl-toolbar__search">
+                            <FlTextInput id="types-search" Type="FlTextInputType.Search" Clearable UpdateOnInput aria-label="@L["Types.List.Search"]" placeholder="@L["Types.List.Search"]" maxlength="256" @bind-Value="search" />
+                        </div>
+                        <div class="fl-toolbar__group">
+                            <FlButton popovertarget="origin-menu" aria-haspopup="menu" IconEnd="FlIcons.ChevronDown"><span class="fl-toolbar__label">@L["Types.List.Defined"]</span><span class="fl-toolbar__value">@L[$"Types.List.Origin.{origin}"]</span></FlButton>
+                            <FlMenu id="origin-menu" Label="@L["Types.List.Defined"]">
+                                <FlMenuGroup @bind-Value="origin">
+                                    @foreach (var choice in Origins)
+                                    {
+                                        <FlMenuItem @key="choice" Choice="@choice">@L[$"Types.List.Origin.{choice}"]</FlMenuItem>
+                                    }
+                                </FlMenuGroup>
+                            </FlMenu>
+                        </div>
+                    </div>
+                    <FlTable TRow="TypeSummary" class="admin-queue" Label="@L["Types.Page.Heading"]" Rows="@Found" RowId="@Key" Columns="@columns" Flush>
+                        <Empty>
+                            @if (string.IsNullOrWhiteSpace(search))
+                            {
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Layers" Title="@L["Types.List.NoneOfKind"]" />
+                            }
+                            else
+                            {
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Types.List.NoMatch", search]" Text="@L["Types.List.NoMatchText"]">
+                                    <Actions><FlButton OnClick="@(() => search = null)">@L["Types.List.ClearSearch"]</FlButton></Actions>
+                                </FlEmptyState>
+                            }
+                        </Empty>
+                    </FlTable>
+                </div>
+            </section>
+        }
+        <RetireDialog @ref="retire" Data="@Data" OnDone="OnReload" />
+        <DeleteDialog @ref="delete" Data="@Data" OnDone="DeletedAsync" />
+    }
+</div>
+
+@code {
+    private const string Anywhere = "any";
+    private const string Here = "runtime";
+    private const string InCode = "host";
+
+    private static readonly string[] Origins = [Anywhere, Here, InCode];
+
+    private readonly CancellationTokenSource closing = new();
+    private IReadOnlyList<FlColumn<TypeSummary>> columns = [];
+    private IReadOnlyList<FlColumn<TypeSummary>> retiredColumns = [];
+    private IReadOnlyList<FailedDeletion> failed = [];
+    private string? search;
+    private string? origin = Anywhere;
+    private RetireDialog? retire;
+    private DeleteDialog? delete;
+    private TypesData? readFor;
+    private bool restarting;
+
+    // Null while it is read, or when that failed.
+    [Parameter]
+    public TypesData? Data { get; set; }
+
+    [Parameter]
+    public string? Failure { get; set; }
+
+    [Parameter, EditorRequired]
+    public TypeRights Rights { get; set; } = null!;
+
+    [Parameter]
+    public bool CanSeeJobs { get; set; }
+
+    // A kind, or "retired".
+    [Parameter]
+    public string? Show { get; set; }
+
+    [Parameter]
+    public EventCallback OnReload { get; set; }
+
+    [Parameter]
+    public EventCallback OnExport { get; set; }
+
+    private string View => Show == "retired" || TypeKinds.All.Contains(Show) ? Show! : "all";
+
+    private IReadOnlyList<TypeSummary> Retired => [.. Data!.List.Items.Where(type => type.Retired).OrderBy(Data.Names.Of, StringComparer.CurrentCulture)];
+
+    private IReadOnlyList<TypeSummary> Found =>
+    [
+        .. Data!.InUse
+            .Where(type => View == "all" || type.Kind == View)
+            .Where(type => origin == Anywhere || type.Origin == origin)
+            .Where(type => string.IsNullOrWhiteSpace(search) || type.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || Data.Names.Of(type).Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase))
+            .OrderBy(Data.Names.Of, StringComparer.CurrentCulture),
+    ];
+
+    protected override void OnInitialized()
+    {
+        columns =
+        [
+            new("type", L["Types.List.Type"], NameCell) { RowHeader = true },
+            new("kind", L["Types.List.Kind"], KindCell),
+            new("defined", L["Types.List.Defined"], DefinedCell),
+            new("fields", L["Types.Fields.Title"], type => __builder => __builder.AddContent(0, FieldTexts.Number(type.Fields))),
+            new("used", L["Types.List.InUse"], UsedCell),
+            new("actions", L["Types.List.Actions"], ActionsCell) { ActionsColumn = true },
+        ];
+        retiredColumns =
+        [
+            new("type", L["Types.List.Type"], NameCell) { RowHeader = true },
+            new("kind", L["Types.List.Kind"], type => __builder => __builder.AddContent(0, L[$"Types.Kind.{type.Kind}"].Value)),
+            new("kept", L["Types.List.Kept"], KeptCell),
+            new("actions", L["Types.List.Actions"], RetiredActionsCell) { ActionsColumn = true },
+        ];
+    }
+
+    // The deletions are read with each read of the types while the retired ones show.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (View != "retired" || !Rights.Delete || Data is null || ReferenceEquals(readFor, Data))
+        {
+            return;
+        }
+
+        readFor = Data;
+        try
+        {
+            failed = (await Api.GetDeletionsAsync(closing.Token)).Failed;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            // The rows say what is being deleted, and the jobs say why one stopped.
+        }
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private static string Key(TypeSummary type) => $"{type.Kind}-{type.Name}";
+
+    private string Address(TypeSummary type) => TypeRoutes.Type(type.Name, type.Kind, shared: Data!.Names.IsShared(type.Name));
+
+    private RenderFragment NameCell(TypeSummary type) => __builder =>
+    {
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@Address(type)">@Data!.Names.Of(type)</a></span>
+        <span class="fl-table__meta"><code dir="ltr">@type.Name</code></span>
+    };
+
+    private RenderFragment KindCell(TypeSummary type) => __builder =>
+    {
+        var served = Data!.Names.Served(type.Kind, type.Name);
+        var meta = new[] { served?.Localized == true ? L["Types.List.PerLocale"].Value : null, string.Equals(served?.Scope, "global", StringComparison.OrdinalIgnoreCase) ? L["Types.List.Shared"].Value : null }.OfType<string>().ToList();
+        @L[$"Types.Kind.{type.Kind}"]
+        @if (meta.Count > 0)
+        {
+            <span class="fl-table__meta">@string.Join(", ", meta)</span>
+        }
+    };
+
+    private RenderFragment DefinedCell(TypeSummary type) => __builder =>
+    {
+        @if (type.Runtime)
+        {
+            @L["Types.List.Origin.runtime"]
+        }
+        else
+        {
+            <span class="admin-media__mark"><FlIcon Icon="FlIcons.Lock" />@L["Types.List.Code"]</span>
+        }
+    };
+
+    // The API gives no count of entries for a type of the host's code.
+    private RenderFragment UsedCell(TypeSummary type) => __builder =>
+    {
+        @if (TypeKinds.HoldsEntries(type.Kind))
+        {
+            @if (type.Entries is { } count)
+            {
+                <span class="@(count == 0 ? "admin-media__quiet" : null)">@L[count == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(count)]</span>
+            }
+            else
+            {
+                <span class="admin-media__quiet">–<span class="fl-visually-hidden">@L["Types.List.NotCounted"]</span></span>
+            }
+        }
+        else if (type.HeldBy is > 0 and var held)
+        {
+            @L[held == 1 ? "Types.List.InType" : "Types.List.InTypes", held]
+        }
+        else
+        {
+            <span class="admin-media__quiet">@L["Types.List.NotUsed"]</span>
+        }
+    };
+
+    private RenderFragment ActionsCell(TypeSummary type) => __builder =>
+    {
+        @if (type.Runtime && Rights.Manage)
+        {
+            var name = Data!.Names.Of(type);
+            var menu = $"menu-{Key(type)}";
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Types.List.ActionsFor", name]" popovertarget="@menu" aria-haspopup="menu" />
+            <FlMenu id="@menu" Label="@L["Types.List.ActionsFor", name]" Align="FlAlign.End">
+                <FlMenuItem Icon="FlIcons.Pencil" Href="@Address(type)">@L["Types.List.Open"]</FlMenuItem>
+                @if (TypeKinds.HoldsEntries(type.Kind))
+                {
+                    <FlMenuItem Icon="FlIcons.FileText" Href="@($"content/{type.Name}")">@L["Types.List.OpenEntries"]</FlMenuItem>
+                }
+                <FlMenuSeparator />
+                <FlMenuItem Icon="FlIcons.EyeOff" aria-haspopup="dialog" OnClick="@(() => retire!.RetireTypeAsync(type.Name, type.Kind))">@L["Types.Retire.TypeAction"]</FlMenuItem>
+            </FlMenu>
+        }
+    };
+
+    private RenderFragment KeptCell(TypeSummary type) => __builder =>
+    {
+        @if (type.Purging)
+        {
+            <FlBadge Tone="FlTone.Pending">@L["Types.Deleting.Badge"]</FlBadge>
+        }
+        else if (type.Entries is { } count and > 0)
+        {
+            @L[count == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(count)]
+        }
+        else
+        {
+            <span class="admin-media__quiet">@L[TypeKinds.HoldsEntries(type.Kind) ? "Types.List.Entries" : "Types.List.NothingHeld", 0]</span>
+        }
+    };
+
+    private RenderFragment RetiredActionsCell(TypeSummary type) => __builder =>
+    {
+        var name = Data!.Names.Of(type);
+        <span class="fl-cluster fl-cluster--gap-1">
+            @if (type.Purging)
+            {
+                @if (Rights.Delete && failed.Any(job => job.Of == "type"))
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@restarting" OnClick="@(() => RestartAsync(type))">@L["Types.Deleting.Restart"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                }
+            }
+            else
+            {
+                @if (Rights.Manage)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Undo2" OnClick="@(() => retire!.RestoreAsync(type.Name, type.Kind, null))">@L["Types.Restore.Confirm"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                }
+                @if (Rights.Delete)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Danger aria-haspopup="dialog" OnClick="@(() => delete!.DeleteTypeAsync(type))">@L["Types.Delete.Action"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                }
+            }
+        </span>
+    };
+
+    private Task DeletedAsync() => OnReload.InvokeAsync();
+
+    private async Task RestartAsync(TypeSummary type)
+    {
+        restarting = true;
+        try
+        {
+            await Api.DeleteTypeAsync(type.Name, type.Kind, Data!.List.Version, null, closing.Token);
+            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.Restarted", Data.Names.Of(type)], Tone = FlTone.Success });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.RestartFailed"], Text = TypesProblems.Messages(exception).FirstOrDefault() ?? L["Types.List.NoAnswer"], Tone = FlTone.Danger });
+        }
+        finally
+        {
+            restarting = false;
+        }
+
+        await OnReload.InvokeAsync();
+    }
+}

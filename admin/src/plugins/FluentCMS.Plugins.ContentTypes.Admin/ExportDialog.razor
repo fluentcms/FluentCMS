@@ -1,0 +1,122 @@
+@* Hands over the types made here as one file, which another instance imports (admin/design/types.html, "Export…"). *@
+@using System.Text.Json
+@implements IDisposable
+@inject IManagementApi Api
+@inject TypesInterop Interop
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDialog id="export" Title="@L["Types.Export.Title"]" @bind-Open="open">
+    <ChildContent>
+        <div class="fl-stack fl-stack--gap-4">
+            @if (error is { } said)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@said</FlAlert>
+            }
+            <p class="admin-text">@L["Types.Export.Text", made, retired]</p>
+            <p class="admin-text">@L["Types.Export.Without", code]</p>
+            <dl class="fl-description-list">
+                <div class="fl-description-list__item"><dt>@L["Types.Export.File"]</dt><dd><code>@FileName</code></dd></div>
+                @if (refers.Count > 0)
+                {
+                    <div class="fl-description-list__item"><dt>@L["Types.Export.Refers"]</dt><dd>@string.Join(", ", refers)</dd></div>
+                }
+            </dl>
+        </div>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => open = false)">@L["Types.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Download" Busy="@busy" Disabled="@(made + retired == 0)" OnClick="DownloadAsync">@L["Types.Export.Download"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    public const string FileName = "content-types.json";
+
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private readonly CancellationTokenSource closing = new();
+    private bool open;
+    private bool busy;
+    private string? error;
+    private JsonObject? definitions;
+    private int made;
+    private int retired;
+    private int code;
+    private IReadOnlyList<string> refers = [];
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    public async Task OpenAsync()
+    {
+        made = Data.List.Items.Count(type => type is { Runtime: true, Retired: false });
+        retired = Data.List.Items.Count(type => type is { Runtime: true, Retired: true, Purging: false });
+        code = Data.List.Items.Count(type => !type.Runtime);
+        (open, error, definitions, refers) = (true, null, null, []);
+        StateHasChanged();
+        await ReadAsync();
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            definitions = await Api.ExportAsync(closing.Token);
+            refers =
+            [
+                .. TypeDraft.ReadAll(definitions).SelectMany(type => type.Fields).SelectMany(Names).Distinct()
+                    .Where(part => Data.Names.Find(part.Kind, part.Name) is { Runtime: false }).Select(part => Data.Names.Of(part.Kind, part.Name)).Order(StringComparer.CurrentCulture),
+            ];
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            error = string.Join(" ", TypesProblems.Messages(exception).DefaultIfEmpty(L["Types.Export.Failed"]));
+        }
+    }
+
+    private IEnumerable<(string Kind, string Name)> Names(FieldDraft field) => field.Type switch
+    {
+        FieldCatalogue.Component when field.Component is { } component => [(TypeKinds.Component, component)],
+        FieldCatalogue.Blocks or FieldCatalogue.RichText => field.List("blocks").Select(block => (TypeKinds.Block, block)),
+        FieldCatalogue.Relation when field.Target is { } target => [(Data.Names.Find(TypeKinds.Singleton, target) is null ? TypeKinds.Collection : TypeKinds.Singleton, target)],
+        _ => [],
+    };
+
+    private async Task DownloadAsync()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (busy, error) = (true, null);
+        if (definitions is null)
+        {
+            await ReadAsync();
+        }
+
+        if (definitions is { } file)
+        {
+            if (await Interop.TryDownloadAsync(FileName, file.ToJsonString(Indented)))
+            {
+                open = false;
+            }
+            else
+            {
+                error = L["Types.Export.Failed"];
+            }
+        }
+
+        busy = false;
+    }
+}
