@@ -209,6 +209,17 @@ public class SearchQueryTests : IDisposable
         index.Requests.Count.ShouldBe(1);
     }
 
+    [Fact]
+    public async Task ASearchTextWithTheCharacterU0000IsRefused()
+    {
+        var index = new FakeSearchIndex();
+
+        var exception = await Should.ThrowAsync<ValidationException>(() => _database.RunAsync("locale=en&q=a%00b", search: index));
+
+        exception.Errors.ShouldHaveSingleItem().Code.ShouldBe(QueryErrorCodes.InvalidValue);
+        index.Requests.ShouldBeEmpty();
+    }
+
     private sealed class FakeSearchIndex(params Guid[] ids) : ISearchIndex
     {
         public List<SearchRequest> Requests { get; } = [];

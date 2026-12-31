@@ -112,6 +112,10 @@ public sealed class InstanceCommandTests(InstanceFixture instance) : IClassFixtu
         (await run.RunAsync("user", "add-role", "--email", "nobody@example.com", "--role", BuiltInRoles.AuthorName, "--url", InstanceFixture.Url, "--token", admin)).ShouldBe(1);
         run.Error.ToString().ShouldStartWith("FCMS3353");
 
+        // Longer than the search of the API takes, and than any address stored.
+        (await run.RunAsync("user", "add-role", "--email", new string('a', 257) + "@example.com", "--role", BuiltInRoles.AuthorName, "--url", InstanceFixture.Url, "--token", admin)).ShouldBe(1);
+        run.Error.ToString().ShouldStartWith("FCMS3353");
+
         (await run.RunAsync("user", "add-role", "--email", user.Email, "--role", "Nobody", "--url", InstanceFixture.Url, "--token", admin)).ShouldBe(2);
         run.Error.ToString().ShouldStartWith("FCMS3350");
     }

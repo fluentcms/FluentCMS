@@ -396,7 +396,7 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
     public async Task TheFieldsOfAnAssetLineAreHeldToWhatTheServiceAllows()
     {
         using var admin = await media.AdminAsync();
-        Guid[] ids = [Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.Empty];
+        Guid[] ids = [Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.Empty, Guid.CreateVersion7(), Guid.CreateVersion7()];
         var pngs = ids.Select((_, index) => Files.Png(10 + index, 3)).ToArray();
         var lines = ids.Select((id, index) => Line(id, $"photo-{index}.png", "image/png", pngs[index])).ToList();
         lines[0]["title"] = new string('t', MediaModel.TitleMaxLength + 1);
@@ -406,13 +406,15 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
         lines[3]["focalY"] = 0.5;
         lines[4]["tags"] = new[] { " spaced ", "net", "spaced" };
         lines[4]["alt"] = new Dictionary<string, object?> { ["en"] = "An image", ["fr"] = "Une image" };
+        lines[6]["credit"] = "a\0b";
+        lines[7]["caption"] = new Dictionary<string, object?> { ["en"] = "a\0b" };
         var package = await PackageAsync(admin, lines, [.. ids.Select((id, index) => (FileOf(id, ".png"), pngs[index]))]);
 
         var dryReport = await ImportAsync(admin, package, dryRun: true);
         var realReport = await ImportAsync(admin, package);
 
         Items(dryReport).ShouldBe(Items(realReport));
-        Counts(realReport).ShouldBe((1, 0, 5));
+        Counts(realReport).ShouldBe((1, 0, 7));
         Items(realReport).ShouldBe(new Dictionary<Guid, (string, string?)>
         {
             [ids[0]] = ("error", MediaErrorCodes.InvalidField),
@@ -420,6 +422,8 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
             [ids[2]] = ("error", MediaErrorCodes.InvalidField),
             [ids[3]] = ("error", MediaErrorCodes.InvalidField),
             [Guid.Empty] = ("error", MediaErrorCodes.InvalidField),
+            [ids[6]] = ("error", MediaErrorCodes.InvalidField),
+            [ids[7]] = ("error", MediaErrorCodes.InvalidField),
         });
         var stored = (await AssetAsync(ids[4])).ShouldNotBeNull();
         stored.Tags.ShouldBe("""["spaced","net"]""");

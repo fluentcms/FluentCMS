@@ -1,4 +1,5 @@
 using FluentCMS.Content;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Sites;
@@ -66,6 +67,12 @@ internal sealed class SiteResolver(CmsDbContext context, IEnumerable<ISiteHostRe
         if (Guid.TryParse(value, out var id))
         {
             return await ExistingAsync(new SiteId(id), source, cancellationToken);
+        }
+
+        // No slug holds one, and PostgreSQL would fail on the query.
+        if (NulText.In(value))
+        {
+            throw NotFound(source, $"There is no site '{value}'.");
         }
 
         var slug = value.ToLowerInvariant();

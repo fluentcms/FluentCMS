@@ -231,6 +231,19 @@ public sealed class DeliveryApiTests(DeliveryFixture fixture) : IClassFixture<De
         body["errors"]![0]!["message"]!.GetValue<string>().ShouldContain("at most 4000");
     }
 
+    [Theory]
+    [InlineData("filter[title][eq]")]
+    [InlineData("filter[title][contains]")]
+    [InlineData("filter[title][in]")]
+    public async Task ATextWithTheCharacterU0000IsRefused(string parameter)
+    {
+        var (refused, body) = await fixture.GetAsync($"article?{parameter}=a%00b");
+
+        refused.ShouldBe(HttpStatusCode.BadRequest);
+        body["code"]!.GetValue<string>().ShouldBe("FCMS2204");
+        body["errors"]![0]!["path"]!.GetValue<string>().ShouldBe(parameter);
+    }
+
     [Fact]
     public async Task WithNoSearchIndexASearchIsRefused()
     {

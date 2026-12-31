@@ -11,6 +11,7 @@ namespace FluentCMS.Cli;
 internal sealed class RemoteCommands(ManagementClient client, TextWriter output, TextWriter error)
 {
     private const int UserPageSize = 100;
+    private const int AddressMaxLength = 256;
 
     public async Task<int> ApiKeyCreateAsync(string name, string keyClass, string role, string? site, IReadOnlyList<string>? types, DateTimeOffset? expires, bool json, CancellationToken cancellationToken)
     {
@@ -133,9 +134,14 @@ internal sealed class RemoteCommands(ManagementClient client, TextWriter output,
     }
 
     // The search matches a part of the user name or the address, oldest first, so the pages are read until the address is
-    // found or the total is reached; addresses are unique.
+    // found or the total is reached; addresses are unique. The API refuses a search longer than any address it stores.
     private async Task<JsonElement?> UserAsync(string email, CancellationToken cancellationToken)
     {
+        if (email.Length > AddressMaxLength)
+        {
+            return null;
+        }
+
         for (var page = 1; ; page++)
         {
             var users = await client.GetAsync(string.Create(CultureInfo.InvariantCulture, $"users?search={Uri.EscapeDataString(email)}&page={page}&pageSize={UserPageSize}"), cancellationToken);

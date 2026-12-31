@@ -109,6 +109,21 @@ public sealed class MediaMetadataTests(MediaHost media) : IClassFixture<MediaHos
         errors.ShouldBe([("title", MediaErrorCodes.InvalidField), ("tags[0]", MediaErrorCodes.InvalidField), ("focalPoint", MediaErrorCodes.InvalidField)], ignoreOrder: true);
     }
 
+    // #4356: PostgreSQL holds no such text.
+    [Fact]
+    public async Task ATextWithTheCharacterU0000IsRefused()
+    {
+        using var client = await media.AdminAsync();
+        var id = Id((await UploadedAsync(client, null, ("photo.jpg", Files.Jpeg(10, 10)))).Single()!);
+
+        using var saved = await client.PatchAsJsonAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), new { title = "a\0b", alt = "a\0b", caption = "a\0b", credit = "a\0b" }, Token);
+        using var searched = await client.GetAsync(new Uri($"{Root}?search=a%00b", UriKind.Relative), Token);
+
+        (await JsonAsync(saved, HttpStatusCode.UnprocessableEntity))["errors"]!.AsArray().Select(error => (error!["path"]!.GetValue<string>(), error["code"]!.GetValue<string>()))
+            .ShouldBe([("title", MediaErrorCodes.InvalidField), ("alt", MediaErrorCodes.InvalidField), ("caption", MediaErrorCodes.InvalidField), ("credit", MediaErrorCodes.InvalidField)]);
+        (await JsonAsync(searched, HttpStatusCode.UnprocessableEntity))["errors"]![0]!["path"]!.GetValue<string>().ShouldBe("search");
+    }
+
     [Fact]
     public async Task TheListFiltersByFolderTypeAndTagAndADeletedAssetIsGone()
     {
