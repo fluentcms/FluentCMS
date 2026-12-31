@@ -408,7 +408,7 @@ internal sealed class RuntimeSchema(
         [
             .. changes
                 .Where(change => change.Kind == RuntimeSchemaChangeKind.FieldRestored || (change.Kind == RuntimeSchemaChangeKind.TypeRestored && change.TypeKind == SchemaTypeKind.Block))
-                .SelectMany(change => change.Kind == RuntimeSchemaChangeKind.TypeRestored ? walk.WithRoomForBlocks() : walk.HoldersOf(walk.FindById(change.TypeId!)!))
+                .SelectMany(change => change.Kind == RuntimeSchemaChangeKind.TypeRestored ? walk.WithRoomForBlocks() : walk.MayHold(walk.FindById(change.TypeId!)!))
                 .Select(type => type.Id!)
                 .Distinct(),
         ];

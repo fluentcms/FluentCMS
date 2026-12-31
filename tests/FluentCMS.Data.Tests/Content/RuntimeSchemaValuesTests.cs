@@ -143,6 +143,25 @@ public class RuntimeSchemaValuesTests
     }
 
     [Fact]
+    public async Task ABlockThatNoFieldTakesAnyMoreStillCounts()
+    {
+        using var database = await StartAsync();
+        var id = await WithCardAsync(database, """{ "heading": "1", "source": "First" }""");
+        await database.ChangeAsync("page", page =>
+        {
+            Field(page, "sections")["blocks"] = new JsonArray("strip");
+            Field(page, "body").Remove("blocks");
+        });
+
+        await RefusedAsync(() => database.ChangeAsync("card", card => Field(card, "heading")["type"] = "integer"), SchemaErrorCodes.FixedByEntries);
+        (await database.RetireFieldAsync("card", "source")).Changes.ShouldHaveSingleItem().Entries.ShouldBe(1);
+        await database.PurgeFieldAsync(database.IdOf("card", "source"));
+        await database.RunJobsAsync();
+
+        database.AllData(id).ShouldNotContain("First");
+    }
+
+    [Fact]
     public async Task ADeletedRelationLeavesNoReference()
     {
         using var database = await StartAsync();

@@ -30,12 +30,12 @@ internal sealed class RuntimeSchemaCounts
     }
 
     // Whether what an entry is stored by may still change. A component or a block has the entries of the types that use it,
-    // and a block that no field names any more has those that still hold one.
+    // and what no field names any more has those that still hold one.
     public async Task<long> EntriesOfAsync(SchemaType type, CancellationToken cancellationToken)
     {
         List<string> names = [.. _walk.HoldersOf(_walk.FindById(type.Id!)!).Select(holder => holder.Name)];
         var entries = await _context.Documents.IgnoreQueryFilters().Where(document => names.Contains(document.Type)).Select(document => document.DocumentId).Distinct().LongCountAsync(cancellationToken);
-        return entries == 0 && type.Kind == SchemaTypeKind.Block ? await WithBlockAsync(type, cancellationToken) : entries;
+        return entries == 0 && type.Kind is SchemaTypeKind.Block or SchemaTypeKind.Component ? await WithPartAsync(_walk.FindById(type.Id!)!, cancellationToken) : entries;
     }
 
     public async Task<long> CountAsync(CountRequest request, CancellationToken cancellationToken)
@@ -50,7 +50,7 @@ internal sealed class RuntimeSchemaCounts
                     .Where(document => document.Type == name && document.DeletedAt != null && document.DeletedAt < before)
                     .Select(document => document.DocumentId).Distinct().LongCountAsync(cancellationToken);
             case EntryCount.WithBlock:
-                return await WithBlockAsync(type, cancellationToken);
+                return await WithPartAsync(type, cancellationToken);
             case EntryCount.WithValue:
                 return await HoldingAsync(type, request.Field!, value => HasValue(request.Field!, value), cancellationToken);
             case EntryCount.WithOneOf:
@@ -65,15 +65,18 @@ internal sealed class RuntimeSchemaCounts
         }
     }
 
-    private async Task<long> WithBlockAsync(SchemaType block, CancellationToken cancellationToken)
+    private async Task<long> WithPartAsync(SchemaType part, CancellationToken cancellationToken)
     {
         HashSet<Guid> found = [];
-        await foreach (var row in RowsAsync(_walk.WithRoomForBlocks(), cancellationToken))
+        await foreach (var row in RowsAsync(_walk.MayHold(part), cancellationToken))
         {
-            if (!found.Contains(row.Id) && _walk.RemoveBlocks(row.Type, row.Data, block.Name))
+            _walk.Visit(row.Type, row.Data, (type, _, _) =>
             {
-                found.Add(row.Id);
-            }
+                if (type == part)
+                {
+                    found.Add(row.Id);
+                }
+            });
         }
 
         return found.Count;
@@ -82,7 +85,7 @@ internal sealed class RuntimeSchemaCounts
     private async Task<long> HoldingAsync(SchemaType owner, SchemaField field, Func<JsonNode?, bool> holds, CancellationToken cancellationToken)
     {
         HashSet<Guid> found = [];
-        var holders = _walk.HoldersOf(owner);
+        var holders = _walk.MayHold(owner);
         var key = DocumentWalk.KeyOf(field);
         await foreach (var row in RowsAsync(holders, cancellationToken))
         {
@@ -102,7 +105,7 @@ internal sealed class RuntimeSchemaCounts
     private async Task<long> WithoutValueAsync(SchemaType owner, SchemaField field, CancellationToken cancellationToken)
     {
         HashSet<Guid> found = [];
-        var holders = _walk.HoldersOf(owner);
+        var holders = _walk.MayHold(owner);
         var key = field.Id is null ? null : DocumentWalk.KeyOf(field);
         HashSet<(Guid, string, string)> references = key is null
             ? []

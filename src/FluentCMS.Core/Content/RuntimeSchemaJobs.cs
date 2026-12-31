@@ -58,7 +58,7 @@ internal sealed class FieldPurgeJob(RuntimeSchemaWork work, IJobScheduler schedu
         }
 
         var found = await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>().RunAsync(
-            walk.HoldersOf(owner),
+            walk.MayHold(owner),
             (type, data) =>
             {
                 var removed = false;

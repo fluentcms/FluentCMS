@@ -19,9 +19,12 @@ internal sealed class DocumentWalk(SchemaModel schema)
     public SchemaType? FindById(string id) => _types.Find(type => type.Id == id);
 
     // The document types an entry of which can hold a field of the type: itself, or those that use the component or the block
-    // at some depth. A block that no field names any more may still be in any entry that has room for blocks.
+    // at some depth.
     public List<SchemaType> HoldersOf(SchemaType type) =>
         [.. _types.Where(holder => IsContentType(holder) && holder.Storage == SchemaStorage.Document && Reaches(holder, type, []))];
+
+    // Those, and where a block is that its field no longer names, which any entry with room for blocks may still hold.
+    public List<SchemaType> MayHold(SchemaType type) => IsContentType(type) ? HoldersOf(type) : [.. HoldersOf(type).Union(WithRoomForBlocks())];
 
     public List<SchemaType> WithRoomForBlocks() =>
         [.. _types.Where(holder => IsContentType(holder) && holder.Storage == SchemaStorage.Document && HasRoom(holder, []))];
