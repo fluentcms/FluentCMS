@@ -6585,6 +6585,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.IRuntimeSchema.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.IRuntimeSchema.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.IRuntimeSchema",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.IRuntimeSchema.yml\" sourcestartlinenumber=\"1\">The content types, components and blocks that are defined while the host runs. Core keeps their definitions, holds a change\nto the rules that protect stored entries, and puts a new <xref href=\"FluentCMS.Schema.SchemaModel\" data-throw-if-not-resolved=\"false\"></xref> in force on every instance. It asks no\npermission and writes no activity, so the code that calls it does both. Resolve it from a scope, such as a request.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.ISchemaAccessor.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.ISchemaAccessor.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.ISchemaAccessor",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.ISchemaAccessor.yml\" sourcestartlinenumber=\"1\">The schema of the running host, which can be replaced while the host runs. A <xref href=\"FluentCMS.Schema.SchemaModel\" data-throw-if-not-resolved=\"false\"></xref> never changes; a\nchange of the schema puts a new one in its place. A singleton takes this and reads <xref href=\"FluentCMS.Schema.ISchemaAccessor.Current\" data-throw-if-not-resolved=\"false\"></xref> once in each\noperation. A scoped or transient service may take the <xref href=\"FluentCMS.Schema.SchemaModel\" data-throw-if-not-resolved=\"false\"></xref> itself: in a scope, such as a request or a\njob, that is the one in force when the scope first asked for it, for as long as the scope lives. A singleton that takes\nit keeps the one it was made with.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Schema.ISchemaBuilder.yml",
       "output": {
         ".html": {
@@ -6935,6 +6963,160 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaChange.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaChange.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaChange",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaChange.yml\" sourcestartlinenumber=\"1\">One change of a type or field defined at run time.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaChangeKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaChangeKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaChangeKind",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaChangeKind.yml\" sourcestartlinenumber=\"1\">What happens to a type or field in a <xref href=\"FluentCMS.Schema.RuntimeSchemaChange\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaEffect.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaEffect.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaEffect",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaEffect.yml\" sourcestartlinenumber=\"1\">What a <xref href=\"FluentCMS.Schema.RuntimeSchemaChange\" data-throw-if-not-resolved=\"false\"></xref> means for the entries that are stored.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaException",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaException.yml\" sourcestartlinenumber=\"1\">Thrown when <xref href=\"FluentCMS.Schema.IRuntimeSchema\" data-throw-if-not-resolved=\"false\"></xref> refuses a change, which has then changed nothing. The HTTP layer answers 409 when\nwhat is stored stands in the way, such as a version that moved or a type that has entries, 404 for an id that nothing has,\nand 400 when the definitions are wrong.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaPlan.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaPlan.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaPlan",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaPlan.yml\" sourcestartlinenumber=\"1\">What a change of the types defined at run time would do.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaProblem.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaProblem.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaProblem",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaProblem.yml\" sourcestartlinenumber=\"1\">One reason why a change of the types defined at run time is refused.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaPurge.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaPurge.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaPurge",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaPurge.yml\" sourcestartlinenumber=\"1\">A deletion of a type or a field for good.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaPurgeResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaPurgeResult",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaPurgeResult.yml\" sourcestartlinenumber=\"1\">What a deletion for good came to when it was asked for.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaPurgeStatus",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.yml\" sourcestartlinenumber=\"1\">How the deletion of a type or a field for good stands.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaResult",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaResult.yml\" sourcestartlinenumber=\"1\">The answer to a change that was applied.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.RuntimeSchemaState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.RuntimeSchemaState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.RuntimeSchemaState",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.RuntimeSchemaState.yml\" sourcestartlinenumber=\"1\">The definitions in force of the types defined at run time.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Schema.SchemaDescription.yml",
       "output": {
         ".html": {
@@ -6988,6 +7170,34 @@
       "IsMRef": true,
       "Title": "FluentCMS.Schema.SchemaModel",
       "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.SchemaModel.yml\" sourcestartlinenumber=\"1\">The immutable description of every content type, component and block. The attributes, the fluent builder\nand a <code>schema.json</code> file all produce it. Types are ordered by name and fields by declaration.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.SchemaOrigin.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.SchemaOrigin.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.SchemaOrigin",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.SchemaOrigin.yml\" sourcestartlinenumber=\"1\">Where a <xref href=\"FluentCMS.Schema.SchemaType\" data-throw-if-not-resolved=\"false\"></xref> is defined.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Schema.SchemaStorage.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Schema.SchemaStorage.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Schema.SchemaStorage",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Schema.SchemaStorage.yml\" sourcestartlinenumber=\"1\">How the values of a <xref href=\"FluentCMS.Schema.SchemaType\" data-throw-if-not-resolved=\"false\"></xref> are stored.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7352,6 +7562,20 @@
       "IsMRef": true,
       "Title": "FluentCMS.Sites.ISiteAdministration",
       "Summary": "<p sourcefile=\"docs/api/FluentCMS.Sites.ISiteAdministration.yml\" sourcestartlinenumber=\"1\">Reads, creates and deletes sites, for a plugin that manages more than the default site, such as the multi-site plugin.\nEvery call needs <code>sites.manage</code> for the instance as a whole, which a role of one site or a grant limited to sites\ndoes not hold, and runs inside an operation.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Sites.ISiteDirectory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Sites.ISiteDirectory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Sites.ISiteDirectory",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Sites.ISiteDirectory.yml\" sourcestartlinenumber=\"1\">Lists the sites of the instance, for work of a plugin that no caller asked for and that every site needs, such as a job\nqueued for each of them.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7945,6 +8169,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/releases/1.5.0.md",
+      "output": {
+        ".html": {
+          "relative_path": "releases/1.5.0.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/releasing.md",
       "output": {
         ".html": {
@@ -8055,6 +8289,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/runtime-content-types.md",
+      "output": {
+        ".html": {
+          "relative_path": "runtime-content-types.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/system-migrations.md",
       "output": {
         ".html": {
@@ -8152,6 +8396,16 @@
       "output": {
         ".html": {
           "relative_path": "src/plugins/FluentCMS.Plugins.AiAssist/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "src/plugins/FluentCMS.Plugins.ContentTypes/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "src/plugins/FluentCMS.Plugins.ContentTypes/README.html"
         }
       },
       "version": ""

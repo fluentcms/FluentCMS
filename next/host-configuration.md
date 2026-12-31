@@ -126,7 +126,7 @@ The client address is the connection's remote address, an IPv4-mapped address co
 
 ## CORS
 
-`Cors:Delivery:AllowedOrigins` applies to `/api/delivery/v1`, which allows `GET` and `HEAD`. `Cors:Management:AllowedOrigins` applies to `/api/management/v1`, `/connect` and `/.well-known`, so the admin application can sign in from its own origin. `Cors:Members:AllowedOrigins` applies to `/api/members/v1`, which allows `GET`, `HEAD`, `POST`, `PATCH` and `DELETE` with the `Authorization` and `Content-Type` headers and no credentials, and `/connect` answers these origins too, so a front end can sign members in from its own origin. Both allow the `X-Cms-Site` and `X-Cms-Locale` headers, Management also `Idempotency-Key`, and a browser can read `ETag`, `Location`, `Retry-After` and the `RateLimit-*` headers, and `Idempotent-Replayed` on Management. An origin that is not on the list gets no CORS headers, and an empty list, the default, allows none. The lists come from configuration only; a setting that edits them at run time is not part of this release.
+`Cors:Delivery:AllowedOrigins` applies to `/api/delivery/v1`, which allows `GET` and `HEAD`. `Cors:Management:AllowedOrigins` applies to `/api/management/v1`, `/connect` and `/.well-known`, so the admin application can sign in from its own origin. `Cors:Members:AllowedOrigins` applies to `/api/members/v1`, which allows `GET`, `HEAD`, `POST`, `PATCH` and `DELETE` with the `Authorization` and `Content-Type` headers and no credentials, and `/connect` answers these origins too, so a front end can sign members in from its own origin. Both allow the `X-Cms-Site` and `X-Cms-Locale` headers, Management also `Idempotency-Key`, and a browser can read `ETag`, `Location`, `Retry-After` and the `RateLimit-*` headers, and `Idempotent-Replayed` and `X-Cms-Schema` on Management. An origin that is not on the list gets no CORS headers, and an empty list, the default, allows none. The lists come from configuration only; a setting that edits them at run time is not part of this release.
 
 ## Security headers and request limits
 
@@ -669,7 +669,7 @@ The MCP plugin (`FluentCMS.Plugins.Mcp`, which the reference host adds) serves t
 | --- | --- | --- |
 | `Name` | `fluentcms` | What the server calls itself to a client: 1 to 64 letters, digits, hyphens, underscores and dots. |
 | `Title` | `FluentCMS` | Its name for people, which the resource metadata carries too. |
-| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin: `workflow_state` and `workflow_transition` of the workflows plugin reach every type with a workflow that the caller may read. |
+| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have is left out, with a warning in the log (event 9287), until a type of that name is there. It does not limit the tools of another plugin: `workflow_state` and `workflow_transition` of the workflows plugin reach every type with a workflow that the caller may read. |
 | `MaxExposedTypes` | `10` | How many of those types get tools of their own, from 0 to 100. A type over it is reached through the `query` tool, and the log names it once. |
 | `UploadTimeout` | `00:00:30` | The longest the `media_upload` tool waits for a URL, up to 10 minutes. |
 | `MaxBulkItems` | `100` | The most entries one call of the `bulk` tool names or selects, from 1 to 1000. |
@@ -783,3 +783,17 @@ The workflows plugin (`FluentCMS.Plugins.Workflows`, which the reference host ad
 | `NotificationRetention` | `90.00:00:00` | How long a notification in the admin is kept, read or not. It must be positive. |
 
 A value that is not valid stops the host. The emails go through the sender of [Email](#email); outside Development a host without one sends none and logs event 9335. The plugin's tables are a [migration stream](plugin-migrations.md) of its own, `cms_workflows__migrations`, which the host applies with its other migrations (`FluentCms:Database:MigrateOnStartup`). It is on by default on SQLite only, so run `fluentcms migrate` on PostgreSQL and SQL Server.
+
+## Content types
+
+The content types plugin (`FluentCMS.Plugins.ContentTypes`, which the reference host adds) lets a caller define content types, components and blocks while the host runs, under `/api/management/v1/types` with `types.read`, `types.manage`, `types.delete` and `types.import`. No built-in role has these but Super Admin. Its limits are in `FluentCms:Types`:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MaxTypes` | `100` | Types, components and blocks defined at run time, the retired ones included. |
+| `MaxFieldsPerType` | `100` | Fields of a type, the retired ones included. |
+| `MaxIndexedFieldsPerType` | `20` | Fields of a type that are indexed or unique. |
+| `MaxPatternLength` | `500` | Characters of a field's pattern. |
+| `MaxEntryBytes` | `1048576` | The fields of an entry of such a type in one locale, as JSON. A body is held to `FluentCms:Limits:MaxBodySize` first. |
+
+A value that is not valid stops the host. The [guide](runtime-content-types.md) says how to use it, and the plugin's [README](src/plugins/FluentCMS.Plugins.ContentTypes/README.md) has the endpoints and the form of a definition.

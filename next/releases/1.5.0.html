@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title> | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content=" | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.5.0.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+
+<p>The fifth minor release after 1.0.0. Its main feature is content types defined while the host runs: with the new plugin <code>FluentCMS.Plugins.ContentTypes</code>, an administrator makes collections, singletons, components and blocks in the admin, with no build and no deployment, and their entries have drafts, publishing, versions, locales and relations like those of a type defined in code (<a href="../runtime-content-types.html">guide</a>).</p>
+<p>These notes name the changes since 1.4.0: what to do when upgrading first, then what was added.</p>
+<h2 id="upgrading-from-140">Upgrading from 1.4.0</h2>
+<p>No public member of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Client</code>, <code>FluentCMS.Rendering</code> or <code>FluentCMS.Admin.Abstractions</code> was removed or changed since 1.4.0, so plugins and hosts built on these compile without a change. A public interface of <code>FluentCMS.Core</code> changed, and some behaviour changed that no compiler reports; <a href="#hosts-and-plugins">the points below</a> name it. A host that does not add the new plugin defines its types as before.</p>
+<h3 id="database">Database</h3>
+<ul>
+<li><strong>Two migrations of the system stream.</strong> <code>AddDocumentEntries</code> adds <code>cms__entry</code>, <code>cms__entry_i18n</code>, <code>cms__entry_index</code> and <code>cms__entry_unique</code>. <code>AddSchemaSource</code> adds <code>cms__schema_source</code> and the column <code>source</code> of <code>cms_schema_history</code>. Every host gets them, with the plugin or without it. They are applied at start where <code>FluentCms:Database:MigrateOnStartup</code> is on, which is the default on SQLite only. Elsewhere, run <code>fluentcms migrate</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4306">#4306</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4308">#4308</a>).</li>
+<li><strong>Do not run <code>fluentcms schema apply</code> of 1.4.0 once the migrations are applied.</strong> It does not know the new tables, takes them for those of removed types and refuses (<code>FCMS3337</code>). The compose file of the reference host runs that command at every start, so it does not start again with the 1.4.0 image. With <code>--allow-destructive</code> it drops all five new tables, <code>cms__schema_source</code> included, so the definitions and the entries of runtime types are both lost. The migration history still lists the two migrations as applied, so 1.5.0 does not create the tables again, and a restore from a <a href="../backups.html">backup</a> is the way back. A host with content migrations cannot run <code>schema apply</code> (<code>FCMS3335</code>).</li>
+<li><strong>Define no content type in the admin until every instance runs 1.5.0.</strong> An instance of 1.4.0 does not serve such types.</li>
+</ul>
+<h3 id="tool-commands">Tool commands</h3>
+<p><code>export</code>, <code>import</code>, <code>jobs run</code> and <code>apikey create</code>, run in the host's project or in the image, now load the content types defined at run time before they work. On a database with a pending system or plugin migration they refuse with <code>FCMS3303</code>: run <code>fluentcms migrate</code> first, also in a script that makes a key on a new database. <code>seed</code> refused already. <code>export</code>, <code>import</code> and <code>apikey create</code> against a running instance, with <code>--url</code>, work as before (<a href="https://github.com/fluentcms/FluentCMS/issues/4308">#4308</a>).</p>
+<h3 id="hosts-and-plugins">Hosts and plugins</h3>
+<ul>
+<li><strong>An admin app of your own</strong>, made with <code>dotnet new fluentcms-admin</code>, gets the builder with a reference to <code>FluentCMS.Plugins.ContentTypes.Admin</code> and its line <code>&lt;BlazorWebAssemblyLazyLoad Include=&quot;FluentCMS.Plugins.ContentTypes.Admin.wasm&quot; /&gt;</code>, as the template has now. The prebuilt admin has it already (<a href="https://github.com/fluentcms/FluentCMS/issues/4314">#4314</a>).</li>
+<li><strong>A singleton that takes <code>SchemaModel</code>.</strong> The model can now be replaced while the host runs. Resolving <code>SchemaModel</code> gives the one in force, and in a scope such as a request or a job the one in force when the scope first asked. A singleton of your own that takes <code>SchemaModel</code>, or the public <code>PermissionCatalogue</code>, keeps the one it was built with: it serves a host without runtime types as before, and does not see a type made later. Take <code>ISchemaAccessor</code> and read <code>Current</code> where you need it (<a href="https://github.com/fluentcms/FluentCMS/issues/4304">#4304</a>).</li>
+<li><strong>A <code>SchemaModel</code> registered after <code>AddFluentCms</code></strong> stays in force and cannot be replaced, so such a host cannot use content types defined at run time. Register it before <code>AddFluentCms</code>.</li>
+<li><strong><code>MigrationRunner</code>.</strong> Its public constructor takes <code>ISchemaAccessor</code> in place of <code>SchemaModel</code>.</li>
+<li><strong>A data provider of your own.</strong> <code>IJsonSqlDialect</code>, a public interface of <code>FluentCMS.Core</code>, gains the members <code>Value</code> and <code>Fragment</code>, and <code>HasBlock</code> has a new optional parameter, <code>otherKinds</code>. A provider written outside this repository has to add the first two and change the third (<a href="https://github.com/fluentcms/FluentCMS/issues/4307">#4307</a>).</li>
+<li><strong>A field type of a plugin with a setting named <code>id</code> or <code>retired</code></strong> now stops the host (<code>FCMS1530</code>), since both are keys of a field defined at run time. Use another key. Only field types added with <code>AddFieldType</code> are checked.</li>
+<li><strong><code>IGraphQLSchemaContributor</code>.</strong> <code>Configure</code> is called each time the GraphQL schema is built, at start and after each change of the content types, and no longer once. Add the types to the builder that is given and keep nothing of it (<a href="../src/plugins/FluentCMS.Plugins.GraphQL/README.html#when-the-content-schema-changes">GraphQL</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4311">#4311</a>).</li>
+<li><strong>MCP <code>ExposedTypes</code>.</strong> A name that the schema does not have no longer stops the host. It is left out and logged once (event 9287) until a type of that name is there, so look for the warning after a rename.</li>
+<li><strong>Workflows.</strong> A type that is not in the schema, such as one removed from the code, now keeps the stages of its entries.</li>
+<li><strong>A field of a component of your own that changes its type</strong> in a deployment leaves values of the old type in runtime types that use the component. They read as none, and the next save of such an entry removes them. Deploying the old code again brings back only what was not saved meanwhile.</li>
+<li><strong><code>X-Cms-Schema</code>.</strong> Every response of a Management endpoint to a caller with the management scope has this header, which names the schema the host serves. CORS exposes it to the Management origins (<a href="https://github.com/fluentcms/FluentCMS/issues/4312">#4312</a>).</li>
+</ul>
+<h2 id="additions">Additions</h2>
+<h3 id="content-types-defined-at-run-time">Content types defined at run time</h3>
+<ul>
+<li><strong>The plugin.</strong> Add <code>FluentCMS.Plugins.ContentTypes</code> with <code>cms.AddPlugin&lt;ContentTypesPlugin&gt;()</code>; the reference host has it. It serves <code>/api/management/v1/types</code>, with the permissions <code>types.read</code>, <code>types.manage</code>, <code>types.delete</code> and <code>types.import</code>, which no built-in role but Super Admin has (<a href="https://github.com/fluentcms/FluentCMS/issues/4310">#4310</a>, <a href="../src/plugins/FluentCMS.Plugins.ContentTypes/README.html">README</a>).</li>
+<li><strong>The builder in the admin</strong>, under <strong>Administration</strong>, <strong>Content types</strong>, with the new package <code>FluentCMS.Plugins.ContentTypes.Admin</code>: make types and fields, see the plan of a change before it is saved, retire, restore and delete for good, export and import. The reference host and the <code>fluentcms-admin</code> template have it (<a href="https://github.com/fluentcms/FluentCMS/issues/4314">#4314</a>).</li>
+<li><strong>Entries</strong> of such a type are kept as JSON documents in shared tables, so no table is created or altered while the host runs. They are filtered and sorted with the query syntax of any type, and fields can be indexed or unique (<a href="https://github.com/fluentcms/FluentCMS/issues/4307">#4307</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4309">#4309</a>).</li>
+<li><strong>Every surface follows a change</strong> without a restart: the Delivery and Management APIs, OpenAPI, permissions, API keys, GraphQL, MCP, search, webhooks, workflows and the admin (<a href="https://github.com/fluentcms/FluentCMS/issues/4311">#4311</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4312">#4312</a>).</li>
+<li><a href="../decisions/0017-runtime-content-types.html">Decision record 0017</a> has the design.</li>
+</ul>
+<h3 id="for-plugins-and-host-code">For plugins and host code</h3>
+<p><code>FluentCMS.Sdk</code> gains <code>ISchemaAccessor</code>, <code>IRuntimeSchema</code> (with <code>CountEntriesByTypeAsync</code> and <code>ListPurgesAsync</code>, among others) and its records, such as <code>RuntimeSchemaPurgeResult</code> and <code>RuntimeSchemaState</code> with <code>Building</code>, <code>ISiteDirectory</code>, <code>SchemaType.Origin</code>, <code>Storage</code>, <code>Id</code>, <code>Retired</code> and <code>RetiredFields</code>, <code>SchemaField.Id</code> and <code>Retired</code>, <code>SchemaModel.RetiredTypes</code>, and the matching members of the introspection records. <code>FluentCMS.Admin.Abstractions</code> gains <code>SchemaTypeDescription.Origin</code>. The Management API gains <code>GET /schema/field-types</code>, the field types the host registers with their settings.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releases/1.5.0.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

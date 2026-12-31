@@ -350,6 +350,48 @@ JSON text is identical. Parsing and rendering live in the engine.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaChange.html">RuntimeSchemaChange</a></dt>
+      <dd><p>One change of a type or field defined at run time.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaException.html">RuntimeSchemaException</a></dt>
+      <dd><p>Thrown when <a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html">IRuntimeSchema</a> refuses a change, which has then changed nothing. The HTTP layer answers 409 when
+what is stored stands in the way, such as a version that moved or a type that has entries, 404 for an id that nothing has,
+and 400 when the definitions are wrong.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaPlan.html">RuntimeSchemaPlan</a></dt>
+      <dd><p>What a change of the types defined at run time would do.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaProblem.html">RuntimeSchemaProblem</a></dt>
+      <dd><p>One reason why a change of the types defined at run time is refused.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaPurge.html">RuntimeSchemaPurge</a></dt>
+      <dd><p>A deletion of a type or a field for good.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaPurgeResult.html">RuntimeSchemaPurgeResult</a></dt>
+      <dd><p>What a deletion for good came to when it was asked for.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaResult.html">RuntimeSchemaResult</a></dt>
+      <dd><p>The answer to a change that was applied.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaState.html">RuntimeSchemaState</a></dt>
+      <dd><p>The definitions in force of the types defined at run time.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Schema.SchemaDescription.html">SchemaDescription</a></dt>
       <dd><p>A <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a> as plain data, for clients such as the admin, type generators and agents. It is what
 <a class="xref" href="FluentCMS.Schema.ISchemaIntrospection.html">ISchemaIntrospection</a> returns and what the Management API serves at <code>/schema</code>, so a client can read
@@ -470,6 +512,22 @@ a built in node type replaces the built in output.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html">IRuntimeSchema</a></dt>
+      <dd><p>The content types, components and blocks that are defined while the host runs. Core keeps their definitions, holds a change
+to the rules that protect stored entries, and puts a new <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a> in force on every instance. It asks no
+permission and writes no activity, so the code that calls it does both. Resolve it from a scope, such as a request.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ISchemaAccessor.html">ISchemaAccessor</a></dt>
+      <dd><p>The schema of the running host, which can be replaced while the host runs. A <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a> never changes; a
+change of the schema puts a new one in its place. A singleton takes this and reads <a class="xref" href="FluentCMS.Schema.ISchemaAccessor.html#FluentCMS_Schema_ISchemaAccessor_Current">Current</a> once in each
+operation. A scoped or transient service may take the <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a> itself: in a scope, such as a request or a
+job, that is the one in force when the scope first asked for it, for as long as the scope lives. A singleton that takes
+it keeps the one it was made with.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Schema.ISchemaBuilder.html">ISchemaBuilder</a></dt>
       <dd><p>Collects the types of the schema from classes with attributes, from calls that define a type without a class,
 and from <code>schema.json</code> files. All three produce the same <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a>.</p>
@@ -509,6 +567,31 @@ Enums
     <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Schema.FieldStorageKind.html">FieldStorageKind</a></dt>
       <dd><p>How the value of a field is stored.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaChangeKind.html">RuntimeSchemaChangeKind</a></dt>
+      <dd><p>What happens to a type or field in a <a class="xref" href="FluentCMS.Schema.RuntimeSchemaChange.html">RuntimeSchemaChange</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaEffect.html">RuntimeSchemaEffect</a></dt>
+      <dd><p>What a <a class="xref" href="FluentCMS.Schema.RuntimeSchemaChange.html">RuntimeSchemaChange</a> means for the entries that are stored.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RuntimeSchemaPurgeStatus.html">RuntimeSchemaPurgeStatus</a></dt>
+      <dd><p>How the deletion of a type or a field for good stands.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaOrigin.html">SchemaOrigin</a></dt>
+      <dd><p>Where a <a class="xref" href="FluentCMS.Schema.SchemaType.html">SchemaType</a> is defined.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaStorage.html">SchemaStorage</a></dt>
+      <dd><p>How the values of a <a class="xref" href="FluentCMS.Schema.SchemaType.html">SchemaType</a> are stored.</p>
 </dd>
     </dl>
     <dl class="jumplist">

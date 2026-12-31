@@ -1,6 +1,6 @@
 # FluentCMS
 
-> FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C# and read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.
+> FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C#, or administrators define it in the admin; developers read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.
 
 Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.md`). [llms-full.txt](llms-full.txt) holds every page listed here in one file.
 
@@ -21,6 +21,7 @@ Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.m
 
 - [Concepts](concepts.md): The guides of a concept are still to be written: the content model (content types, components and blocks), drafts, publishing and versions, locales, identity, roles and permissions, and plugins.
 - [Approval workflows](workflows.md): The workflows plugin, `FluentCMS.Plugins.Workflows`, takes an entry through stages such as Draft, In review and Approved, and core publishes its draft only from the stage the workflow requires.
+- [Content types in the admin](runtime-content-types.md): The content types plugin, `FluentCMS.Plugins.ContentTypes`, lets an administrator define content types while the host runs, with no build and no deployment.
 - [Design decisions](decisions/README.md): This folder holds short architecture decision records (ADRs) for choices made while implementing FluentCMS.
 
 ## Frontend developers
@@ -46,12 +47,13 @@ Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.m
 - [Plugins: Media on S3](src/plugins/FluentCMS.Plugins.Media.S3/README.md): Media storage for the media plugin of FluentCMS on Amazon S3 and S3-compatible services such as MinIO, with private objects: new uploads go to the bucket, and files are served through the plugin's signed URLs.
 - [Plugins: Media on Azure Blob](src/plugins/FluentCMS.Plugins.Media.AzureBlob/README.md): Media storage for the media plugin of FluentCMS on Azure Blob Storage, in a private container: new uploads go to the container, and files are served through the plugin's signed URLs.
 - [Plugins: Webhooks](src/plugins/FluentCMS.Plugins.Webhooks/README.md): Signed deliveries of content and cache events to the webhooks of a site, with retries and a delivery log.
-- [Plugins: GraphQL](src/plugins/FluentCMS.Plugins.GraphQL/README.md): GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts.
+- [Plugins: GraphQL](src/plugins/FluentCMS.Plugins.GraphQL/README.md): GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts, and again when that changes.
 - [Plugins: MCP](src/plugins/FluentCMS.Plugins.Mcp/README.md): The Model Context Protocol server of FluentCMS: an agent or an IDE connects to `/mcp` and works as the user or key it signed in with.
 - [Plugins: AI assist](src/plugins/FluentCMS.Plugins.AiAssist/README.md): AI actions on the fields of an entry: rewrite, shorten, expand, fix the grammar, write a title, a summary, SEO texts, a translation or the alternative text of an image.
 - [Plugins: Multi-site](src/plugins/FluentCMS.Plugins.MultiSite/README.md): Sites beyond the default one, and the host names that decide the site of a request.
 - [Plugins: Search](src/plugins/FluentCMS.Plugins.Search/README.md): Full-text search for `q=` on the Delivery and Management lists.
 - [Plugins: Workflows](src/plugins/FluentCMS.Plugins.Workflows/README.md): Approval workflows: an entry goes through the stages of a workflow, and is published only once its draft is at the required one.
+- [Plugins: Content types](src/plugins/FluentCMS.Plugins.ContentTypes/README.md): Content types, components and blocks that are defined while the host runs, over the Management API.
 
 ## Editors
 
@@ -77,6 +79,7 @@ Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.m
 
 - [Upgrade guides](upgrading.md): Each release has notes that name what it changes and what breaks a plugin or a host built on the release before.
 - [Change log](CHANGELOG.md): The releases of FluentCMS, newest first.
+- [1.5.0](releases/1.5.0.md): The fifth minor release after 1.0.0.
 - [1.4.0](releases/1.4.0.md): The fourth minor release after 1.0.0.
 - [1.3.0](releases/1.3.0.md): The third minor release after 1.0.0.
 - [1.2.0](releases/1.2.0.md): The second minor release after 1.0.0.

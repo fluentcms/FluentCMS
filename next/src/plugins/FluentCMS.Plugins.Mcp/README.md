@@ -149,7 +149,7 @@ Which types the tools reach is set in `FluentCms:Mcp`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin, such as [the workflow tools](#adding-tools-resources-and-prompts). |
+| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have is left out, with a warning in the log (event 9287), until a type of that name is there. It does not limit the tools of another plugin, such as [the workflow tools](#adding-tools-resources-and-prompts). |
 | `MaxExposedTypes` | `10` | How many of those types get tools of their own, in the order of the schema, which is by name. A type over it is reached through `query`, its own tools are unknown even when called by name, and a warning (event 9288) names it once. |
 | `UploadTimeout` | `00:00:30` | The longest `media_upload` waits for a URL, connection and body together. |
 

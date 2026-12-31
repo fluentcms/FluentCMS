@@ -115,7 +115,7 @@
 <li><code>AgentDraftStage(&quot;review&quot;)</code> names the stage a draft goes to when an agent saves it (<a href="#agents">Agents</a>). Without it an agent's save is treated as anybody's.</li>
 <li><code>FormerNames(&quot;in-review&quot;)</code> on a stage keeps the entries of a stage that was renamed. An entry at a stage the workflow no longer has, under any name, starts at the first stage.</li>
 <li>A transition is given to <code>Editor</code> by default, and with <code>ForAuthors()</code> to <code>Author</code> too. <code>AllowAgents()</code> lets an agent take it through MCP. <code>CommentRequired()</code> asks for a comment. <code>FourEyes()</code> asks for a second person, and is on for a transition into the required stage unless <code>FourEyes(false)</code> turns it off.</li>
-<li><code>ForTypes</code> names the content types that use the workflow where no setting says otherwise.</li>
+<li><code>ForTypes</code> names the content types that use the workflow where no setting says otherwise. It names types of the host only: a type defined at run time gets its workflow in the <a href="#which-types-use-it">settings</a>.</li>
 </ul>
 <p>A definition that breaks a rule stops the host:</p>
 <table>
@@ -144,7 +144,7 @@
 </tr>
 <tr>
 <td><code>FCMS1804</code></td>
-<td>the types are in the schema</td>
+<td>the types are in the schema, and defined by the host and not at run time</td>
 </tr>
 <tr>
 <td><code>FCMS1805</code></td>
@@ -165,7 +165,7 @@
 <pre><code class="lang-json">{ &quot;types&quot;: { &quot;article&quot;: &quot;editorial&quot;, &quot;page&quot;: &quot;none&quot; } }
 </code></pre>
 <p>A type that a site leaves out takes the instance's setting, and then <code>ForTypes</code>. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with <code>FCMS1829</code>, rather than let it be published without a review. In a site where the plugin is disabled the gate is not asked, for the entries of a global type either.</p>
-<p>Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage.</p>
+<p>Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage. A type that is retired keeps the stages of its entries for when it is restored, and so does any other type that the schema of the host does not have, such as one removed from the code.</p>
 <h2 id="stages-and-versions">Stages and versions</h2>
 <p>Each locale of an entry has a stage of its own, and an entry of a type that is not localized has one. A stage is entered with one version of the draft. When the draft moves on, by a save, a discard, a restore of a version, a change of a shared field in another locale or a locale added to the entry, the entry is at the stage of <code>OnEdit</code> again and has to be approved again. The gate compares the versions itself, so this holds at once, whether or not the events of the change were delivered. A publish, an unpublish and the trash leave the stage as it is.</p>
 <p>A publish, a bulk publish and a schedule of a publish are refused with <code>FCMS2413</code> while the gate is closed, with the plugin's <code>FCMS1820</code> in <code>errors</code>. <code>bypassGate=true</code> publishes past it with the permission <code>workflows.{workflow}.bypass</code>, and the activity log says so.</p>

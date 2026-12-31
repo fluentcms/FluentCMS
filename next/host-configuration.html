@@ -294,7 +294,7 @@ app.MapFluentCms();
 <p>The files a surface serves as they are, such as the fingerprinted files of the admin, count under <code>StaticFiles:PermitLimit</code> instead of the coarse limit once the surface marks their endpoints, so that an office behind one address can load the admin many times a minute: a cold load is some 230 files, and the default holds forty loads a minute with room to spare. Only an endpoint the surface marks counts there, never a path or an extension the caller sends, so a page such as the admin's <code>index.html</code>, its <code>config.json</code>, the page its client routes fall back to, a fallback that answers a path matching no file and every API and sign-in request still count under the coarse limit. A key sent with such a file is never looked up, as on <code>/health</code>, so the limit lets through no key lookup that the coarse limit would have held back. The admin marks the files of its app, their compressed copies and fingerprinted paths included, and not <code>index.html</code>, <code>config.json</code>, <code>/admin/</code> or the page of its client routes. Raise the limit only when more people than that load a surface behind one address.</p>
 <p>The client address is the connection's remote address, an IPv4-mapped address counted as its IPv4 address and an IPv6 address by its /64. Behind a proxy, turn on <code>FluentCms:ReverseProxy:ForwardedHeaders</code> with the proxies you trust, which <code>UseFluentCms()</code> applies before the limiters, or every caller shares the proxy's address.</p>
 <h2 id="cors">CORS</h2>
-<p><code>Cors:Delivery:AllowedOrigins</code> applies to <code>/api/delivery/v1</code>, which allows <code>GET</code> and <code>HEAD</code>. <code>Cors:Management:AllowedOrigins</code> applies to <code>/api/management/v1</code>, <code>/connect</code> and <code>/.well-known</code>, so the admin application can sign in from its own origin. <code>Cors:Members:AllowedOrigins</code> applies to <code>/api/members/v1</code>, which allows <code>GET</code>, <code>HEAD</code>, <code>POST</code>, <code>PATCH</code> and <code>DELETE</code> with the <code>Authorization</code> and <code>Content-Type</code> headers and no credentials, and <code>/connect</code> answers these origins too, so a front end can sign members in from its own origin. Both allow the <code>X-Cms-Site</code> and <code>X-Cms-Locale</code> headers, Management also <code>Idempotency-Key</code>, and a browser can read <code>ETag</code>, <code>Location</code>, <code>Retry-After</code> and the <code>RateLimit-*</code> headers, and <code>Idempotent-Replayed</code> on Management. An origin that is not on the list gets no CORS headers, and an empty list, the default, allows none. The lists come from configuration only; a setting that edits them at run time is not part of this release.</p>
+<p><code>Cors:Delivery:AllowedOrigins</code> applies to <code>/api/delivery/v1</code>, which allows <code>GET</code> and <code>HEAD</code>. <code>Cors:Management:AllowedOrigins</code> applies to <code>/api/management/v1</code>, <code>/connect</code> and <code>/.well-known</code>, so the admin application can sign in from its own origin. <code>Cors:Members:AllowedOrigins</code> applies to <code>/api/members/v1</code>, which allows <code>GET</code>, <code>HEAD</code>, <code>POST</code>, <code>PATCH</code> and <code>DELETE</code> with the <code>Authorization</code> and <code>Content-Type</code> headers and no credentials, and <code>/connect</code> answers these origins too, so a front end can sign members in from its own origin. Both allow the <code>X-Cms-Site</code> and <code>X-Cms-Locale</code> headers, Management also <code>Idempotency-Key</code>, and a browser can read <code>ETag</code>, <code>Location</code>, <code>Retry-After</code> and the <code>RateLimit-*</code> headers, and <code>Idempotent-Replayed</code> and <code>X-Cms-Schema</code> on Management. An origin that is not on the list gets no CORS headers, and an empty list, the default, allows none. The lists come from configuration only; a setting that edits them at run time is not part of this release.</p>
 <h2 id="security-headers-and-request-limits">Security headers and request limits</h2>
 <p>Every FluentCMS response carries <code>X-Content-Type-Options: nosniff</code> and <code>Referrer-Policy</code> (<code>FluentCms:Security:ReferrerPolicy</code>, default <code>no-referrer</code>). The <code>/account</code> group, which is where the hosted pages are, also carries <code>Content-Security-Policy: frame-ancestors ...</code> from <code>FluentCms:Security:FrameAncestors</code>, default <code>'none'</code>. A FluentCMS response other than a Delivery read that says nothing of caching carries <code>Cache-Control: no-store</code>, so a key's secret, recovery codes and <code>/me</code> are kept by no browser or proxy. A header that an endpoint sets itself is kept, and <code>frame-ancestors</code> is added to an endpoint's own policy when that has none. A host's own endpoints are not touched.</p>
 <p>A request to a FluentCMS endpoint, or to any path under its groups such as <code>/connect/token</code>, with a body larger than <code>FluentCms:Limits:MaxBodySize</code> bytes (default 2 MiB) is refused with 413 and code <code>FCMS3111</code>, whether the size is declared or only found out while the body is read. The cap applies before authentication, which is where the authorization server reads its requests. The cap only lowers: a lower limit that the host or Kestrel already set stays, and an endpoint with its own size limit keeps it. The page size, populate depth and filter node caps are the engine's <code>FluentCms:Query</code> options; a query over one comes back as a 400 problem with code <code>FCMS2207</code>.</p>
@@ -1071,7 +1071,7 @@ builder.Services.AddFluentCms(cms =&gt;
 <tr>
 <td><code>ExposedTypes</code></td>
 <td>empty</td>
-<td>The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin: <code>workflow_state</code> and <code>workflow_transition</code> of the workflows plugin reach every type with a workflow that the caller may read.</td>
+<td>The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have is left out, with a warning in the log (event 9287), until a type of that name is there. It does not limit the tools of another plugin: <code>workflow_state</code> and <code>workflow_transition</code> of the workflows plugin reach every type with a workflow that the caller may read.</td>
 </tr>
 <tr>
 <td><code>MaxExposedTypes</code></td>
@@ -1366,6 +1366,45 @@ builder.Services.AddFluentCms(cms =&gt;
 </tbody>
 </table>
 <p>A value that is not valid stops the host. The emails go through the sender of <a href="#email">Email</a>; outside Development a host without one sends none and logs event 9335. The plugin's tables are a <a href="plugin-migrations.html">migration stream</a> of its own, <code>cms_workflows__migrations</code>, which the host applies with its other migrations (<code>FluentCms:Database:MigrateOnStartup</code>). It is on by default on SQLite only, so run <code>fluentcms migrate</code> on PostgreSQL and SQL Server.</p>
+<h2 id="content-types">Content types</h2>
+<p>The content types plugin (<code>FluentCMS.Plugins.ContentTypes</code>, which the reference host adds) lets a caller define content types, components and blocks while the host runs, under <code>/api/management/v1/types</code> with <code>types.read</code>, <code>types.manage</code>, <code>types.delete</code> and <code>types.import</code>. No built-in role has these but Super Admin. Its limits are in <code>FluentCms:Types</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MaxTypes</code></td>
+<td><code>100</code></td>
+<td>Types, components and blocks defined at run time, the retired ones included.</td>
+</tr>
+<tr>
+<td><code>MaxFieldsPerType</code></td>
+<td><code>100</code></td>
+<td>Fields of a type, the retired ones included.</td>
+</tr>
+<tr>
+<td><code>MaxIndexedFieldsPerType</code></td>
+<td><code>20</code></td>
+<td>Fields of a type that are indexed or unique.</td>
+</tr>
+<tr>
+<td><code>MaxPatternLength</code></td>
+<td><code>500</code></td>
+<td>Characters of a field's pattern.</td>
+</tr>
+<tr>
+<td><code>MaxEntryBytes</code></td>
+<td><code>1048576</code></td>
+<td>The fields of an entry of such a type in one locale, as JSON. A body is held to <code>FluentCms:Limits:MaxBodySize</code> first.</td>
+</tr>
+</tbody>
+</table>
+<p>A value that is not valid stops the host. The <a href="runtime-content-types.html">guide</a> says how to use it, and the plugin's <a href="src/plugins/FluentCMS.Plugins.ContentTypes/README.html">README</a> has the endpoints and the form of a definition.</p>
 
 </article>
 

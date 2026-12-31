@@ -8,7 +8,7 @@ Source: [index.md](index.md)
 
 # FluentCMS documentation
 
-FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C# and read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.
+FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C#, or administrators define it in the admin; developers read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.
 
 | Start here | For |
 | --- | --- |
@@ -17,6 +17,7 @@ FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add
 | [Frontend developers](frontend.md) | reading content from a website or an app, with the TypeScript or the C# client |
 | [.NET developers](dotnet.md) | the host, content types in C#, plugins and their admin halves, tests |
 | [Editors](editors.md) | working with content in the admin |
+| [Content types in the admin](runtime-content-types.md) | defining content types without code or a deployment |
 | [Approval workflows](workflows.md) | reviewing entries before they are published |
 | [Administrators](administrators.md) | running, configuring, securing and backing up an instance |
 | [Upgrade guides](upgrading.md) | what changes from one release to the next |
@@ -59,7 +60,7 @@ Source: [templates/README.md](templates/README.md)
 The `dotnet new` templates of [FluentCMS](https://github.com/fluentcms/FluentCMS), a headless CMS for .NET:
 
 - `fluentcms`: an API host on SQLite, PostgreSQL or SQL Server (`--provider`) with the media, search and webhooks plugins, one `Article` type or the Blog sample (`--sample blog`), the admin at `/admin`, the `fluentcms` tool pinned in `.config/dotnet-tools.json`, and a Dockerfile. The admin is the prebuilt build that the `FluentCMS.Admin.Hosting` package carries, with the first-party admin halves; `--admin false` leaves it out.
-- `fluentcms-admin`: the admin as a Blazor WebAssembly app of your own, with the administration pages, the rich text editor and the seven first-party admin halves as packages, each loaded lazily, and a trimmed publish. Add the admin halves of your own plugins to it, then host it as static files or from a host of `fluentcms`, which serves it at `/admin` in place of the prebuilt build once it references the app's project. It has no option.
+- `fluentcms-admin`: the admin as a Blazor WebAssembly app of your own, with the administration pages, the rich text editor and the eight first-party admin halves as packages, each loaded lazily, and a trimmed publish. Add the admin halves of your own plugins to it, then host it as static files or from a host of `fluentcms`, which serves it at `/admin` in place of the prebuilt build once it references the app's project. It has no option.
 - `fluentcms-plugin`: a plugin, with a server half that has a table of its own and its migrations for each provider, a permission, endpoints and a hook, and its tests on the FluentCMS test host; and an admin half with a page, a menu item, a settings page, a dashboard widget and its manifest, and its tests (`--admin false` leaves it out), which goes into an app of `fluentcms-admin`.
 
 ```bash
@@ -251,7 +252,7 @@ dotnet new install FluentCMS.Templates
 dotnet new fluentcms-admin -n FluentCms-AdminApp
 ```
 
-It is the app that `FluentCMS.Admin.Hosting` carries prebuilt, `FluentCMS.Admin.App` of the FluentCMS repository, built from packages: the shell, the administration pages, the rich text editor and the seven first-party admin halves, of the media, webhooks, MCP, AI assist, multi-site, search and workflows plugins. Make it when the admin needs a half the prebuilt build does not have, such as the half of a plugin of your own, or to build and host the admin yourself. The template has no option.
+It is the app that `FluentCMS.Admin.Hosting` carries prebuilt, `FluentCMS.Admin.App` of the FluentCMS repository, built from packages: the shell, the administration pages, the rich text editor and the eight first-party admin halves, of the media, webhooks, MCP, AI assist, multi-site, search, workflows and content types plugins. Make it when the admin needs a half the prebuilt build does not have, such as the half of a plugin of your own, or to build and host the admin yourself. The template has no option.
 
 ## What is here
 
@@ -489,6 +490,7 @@ Source: [concepts.md](concepts.md)
 The guides of a concept are still to be written: the content model (content types, components and blocks), drafts, publishing and versions, locales, identity, roles and permissions, and plugins. Until then:
 
 - [Content migrations](content-migrations.md): how a change of a content type in C# reaches the stored content.
+- [Content types in the admin](runtime-content-types.md): types defined while the host runs, and how they differ from types in C#.
 - [Approval workflows](workflows.md): the stages of a draft, and what a review of it stops.
 - [Analyzer rules](analyzers.md): what the build checks in a content type.
 - [Design decisions](decisions/README.md): the records of the choices made while FluentCMS was built, and why.
@@ -913,6 +915,404 @@ With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage
 
 ---
 
+Source: [runtime-content-types.md](runtime-content-types.md)
+
+# Define content types in the admin
+
+The content types plugin, `FluentCMS.Plugins.ContentTypes`, lets an administrator define content types while the host runs, with no build and no deployment. Such a type is called a runtime type here. A type that comes from the host's C# code or [schema file](host-configuration.md) is called a type of the host. A runtime type has endpoints, permissions and forms at once, and its entries have drafts, publishing, versions, scheduling, trash, locales and relations like those of any other type.
+
+This guide is for someone who runs a FluentCMS host. Runtime types are made in the admin or over the Management API. The [README of the plugin](src/plugins/FluentCMS.Plugins.ContentTypes/README.md) is the reference for every route, code and limit, and [decision record 0017](decisions/0017-runtime-content-types.md) says why it is built so.
+
+## Code or admin
+
+Both are supported ways to define a type, and one host can have both.
+
+| Define a type in C# when | Define it in the admin when |
+| --- | --- |
+| the code works with it: `IContentService<T>`, hooks bound to the class, `IEntryValidator<T>`, row rules, the generated field builders or the analyzers | the people who run the site need it without a developer or a deployment |
+| its definition is to be reviewed and versioned with the code | it is edited where it runs, in production too |
+| it is large or queried heavily, and needs a table of its own | the entries can live as JSON documents in shared tables |
+
+A runtime type lives in the database. No table is created or altered for it: its entries are JSON documents in tables that core's system migrations make. Editing is always allowed, in production too, and there is no setting that locks an environment. Each change is live in every site as soon as it is saved, and there is no draft of a definition and no undo.
+
+The two kinds of type see each other in one direction:
+
+- A runtime type can have a relation to a type of the host, and can use a component or a block of the host.
+- A type of the host cannot name a runtime type as the target of a relation, and cannot use a runtime component or block.
+- The admin and the API show a type of the host next to the runtime types, read-only. It changes in the code only (`FCMS1906`).
+
+A runtime type cannot take the name of a type of the host. If a later deployment adds a C# type under the name of a runtime type, the host does not start (`FCMS1223`). It does not start either when the stored definitions no longer fit the types in code, such as when a type that a runtime relation targets was removed. `fluentcms doctor` names the type that does not fit.
+
+## Add the plugin
+
+The reference host and its image have the plugin already. To another host, add the package at the version of the host's FluentCMS packages:
+
+```bash
+dotnet add package FluentCMS.Plugins.ContentTypes --version <version>
+```
+
+and the plugin to the host:
+
+```csharp
+using FluentCMS.Plugins.ContentTypes;
+
+builder.Services.AddFluentCms(cms =>
+{
+    cms.UseSqlite(builder.Configuration.GetConnectionString("FluentCms"));
+    cms.AddPlugin<ContentTypesPlugin>();
+});
+```
+
+In a project of `dotnet new fluentcms`, the call to `AddPlugin` goes into `CmsSetup.Configure`, beside the plugins that are there. The templates do not add it by themselves. The plugin has no tables of its own.
+
+Removing the plugin from a host does not remove the types. Core loads the stored definitions at start with the plugin or without it, so the types and their entries go on being served. There is then no endpoint to change them, and the plugin's limit on the size of an entry ([`MaxEntryBytes`](runtime-content-types.md#limits)) no longer applies.
+
+## Permissions
+
+No built-in role has a permission of the plugin; Super Admin has every permission. The types belong to the whole instance, so a role holds these for the instance and not for one site.
+
+| Permission | Opens |
+| --- | --- |
+| `types.read` | the list of types, one type, its counts and the export |
+| `types.manage` | create and change, see the plan of a change, retire and restore |
+| `types.delete` | delete for good, and the list of deletions |
+| `types.import` | import, and the plan of an import |
+
+The last three need `types.read` beside them. A plan is the list of what a change would do, asked for before it is saved. To retire a type or field is to hide it and keep what it holds.
+
+These permissions are about definitions. Entries need the content permissions of each type, such as `content.event.read`, which can be granted as soon as the type exists; wildcard grants cover a new type too. Nothing of a new type is public until a role allows it.
+
+## In the admin
+
+**Content types**, under **Administration** in the menu, lists the types, components and blocks of the instance (`/admin/types`). Types of the host are listed too and are shown read-only. The page opens with `types.read`; adding a field also needs `schema.read`, which the list of field types is read with. An action that needs a `types.*` permission the user does not have is not shown; without `schema.read` the page says that no field can be added.
+
+- **A new type** takes two steps. Under **New type**, choose the kind, the names, the locales and who shares the entries, and go on with **Add the fields**. **Review and create** then shows what will be created, and **Create the type** creates it, fields included. Nothing is saved before that.
+- **A change** to the fields and settings of a type is kept in the page until **Review and save**. It shows the plan, with anything that would be refused, and saves all the changes together. Every save shows its plan first.
+- **Someone else's change** made meanwhile is put together with yours, field by field and setting by setting. Where both changed the same thing, you choose. The same happens when you retire, restore or delete something while you have changes not saved.
+- **The kind of a saved type and the type of a saved field** cannot be changed here. The API allows both while the type has no entries.
+- **Retire and restore** are saved at once. **Retire the type** is off while there are changes not saved. Retired fields have a tab of their own on the page of the type.
+- **Delete for good** asks you to type the name of a type that has entries. A block is taken out of the entries that hold it, and the entries stay. The deletion starts about a minute later and shows as waiting, running or stopped. **Start again** starts a stopped one again.
+- **A name that was used before** is a warning in the plan, with the box **Use the name again, with what still names it** ([names](runtime-content-types.md#names-that-were-used-before)).
+- **Export** downloads the types as a file, and **Import** shows what a file would do before anything changes ([move types](runtime-content-types.md#move-types-between-hosts)).
+
+A content type, a component and a block may share a name, and the address of the page then carries `?kind=`. The builder does not show whether an index is still being built ([indexed fields](runtime-content-types.md#indexed-and-unique-fields)).
+
+## Kinds and names
+
+There are four kinds:
+
+| Kind | List in `definitions` | What it is |
+| --- | --- | --- |
+| collection | `collections` | many entries |
+| singleton | `singletons` | one entry per site |
+| component | `components` | a group of fields that a field of another type holds, once or repeated |
+| block | `blocks` | a group of fields that a blocks field holds in a list, mixed with other blocks |
+
+A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved, and the name of a Delivery route of a plugin is refused (`FCMS1230`).
+
+## Make a type over the API
+
+The routes are under `/api/management/v1/types`; the [README of the plugin](src/plugins/FluentCMS.Plugins.ContentTypes/README.md#endpoints) has each one and its error codes. Every change is a row of the activity log.
+
+One request creates one type with its fields. The examples use a management API key whose role has `types.read` and `types.manage`:
+
+```bash
+export CMS=http://localhost:5080/api/management/v1
+export KEY='<the key>'
+```
+
+Every write names the `version` of the definitions it is based on. The version is one number for all runtime types; `GET $CMS/types` answers it, and it is `0` before the first type. A body is `version` and `definitions`, which has the form of a [schema file](host-configuration.md) with one type in the list of its kind. A collection or a singleton is localized with `"localized": true`, and belongs to the whole instance instead of one site with `"scope": "global"`.
+
+A collection:
+
+```bash
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 0,
+  "definitions": {
+    "collections": [
+      {
+        "name": "speaker",
+        "displayName": "Speakers",
+        "fields": [
+          { "name": "name", "type": "text", "required": true, "searchable": true }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+### Components and blocks
+
+Define a component or a block before the type that uses it:
+
+```bash
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 1,
+  "definitions": {
+    "components": [
+      {
+        "name": "venue",
+        "fields": [
+          { "name": "name", "type": "text", "required": true },
+          { "name": "city", "type": "text" }
+        ]
+      }
+    ]
+  }
+}'
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 2,
+  "definitions": {
+    "blocks": [
+      {
+        "name": "quote",
+        "fields": [
+          { "name": "text", "type": "longText", "required": true },
+          { "name": "author", "type": "text" }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+Components and blocks nest at most three levels below a content type. A content type, a component and a block may have the same name; `?kind=collection` (or `singleton`, `component`, `block`) then says which one a request means.
+
+### Fields, validations and relations
+
+A collection that uses a relation, a component and a block list:
+
+```bash
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 3,
+  "definitions": {
+    "collections": [
+      {
+        "name": "event",
+        "displayName": "Events",
+        "titleField": "title",
+        "fields": [
+          { "name": "title", "type": "text", "required": true, "maxLength": 200, "searchable": true },
+          { "name": "slug", "type": "slug", "source": "title", "unique": true },
+          { "name": "startsAt", "type": "dateTime", "required": true, "indexed": true },
+          { "name": "seats", "type": "integer", "minimum": 1 },
+          { "name": "level", "type": "select", "options": ["beginner", "advanced"] },
+          { "name": "speakers", "type": "relation", "target": "speaker", "multiple": true },
+          { "name": "venue", "type": "component", "component": "venue" },
+          { "name": "body", "type": "blocks", "blocks": ["quote"] }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+The answer has the type as it now is, with the `id` the server gave the type and each field, and the new `version`. Keep your copy from the answer and not from what you sent.
+
+The field types are those the host registers: `text`, `longText`, `richText`, `integer`, `decimal`, `boolean`, `date`, `dateTime`, `email`, `url`, `slug`, `select`, `json`, `relation`, `component`, `blocks`, `media` with the media plugin, and any that another plugin adds. `GET $CMS/schema/field-types` lists them with their settings.
+
+The rules of a field are those of a field in code: `required`, `unique`, `minLength` and `maxLength`, `minimum` and `maximum`, `pattern`, the `options` of a select, `defaultValue`, and the conditions `visibleWhen` and `requiredWhen`. A pattern that does not compile is refused when the type is saved. `display` holds `label`, `help`, `placeholder`, `group`, `tab` and `width`. A field of a localized type that sets `localizable` has a value per locale.
+
+Entries are then written and read like any other, such as `POST $CMS/content/event` and, once published and allowed by a role, `GET /api/delivery/v1/event`.
+
+## Change a type
+
+`PATCH $CMS/types/{name}` changes a type and its fields in one save, and `POST $CMS/types/{name}/fields` and `PATCH $CMS/types/{name}/fields/{id}` change one field.
+
+- **What is sent replaces what is in force.** A type or a field in the body has everything it says, so send all its settings.
+- **What is left out stays.** A field the body does not name is neither changed nor removed.
+- **A field keeps its values when it is renamed**, if the change names its `id`. The old name is remembered in `formerNames`.
+- **Someone else's change is not overwritten.** A `version` that has moved is refused with `409` and `FCMS1225`, which says who saved and when. Read again and repeat the change.
+- **One change is applied at a time.** A write that comes while another is applied can be answered with `409` and `FCMS1229`. Nothing was changed: send it again in a moment.
+
+### See the plan first
+
+`POST $CMS/types/plan` takes the same body as the save and changes nothing. It answers the `changes` with their effect, and every reason a save would be refused in `problems`. To plan a change of an existing type, name it:
+
+```bash
+curl -X POST "$CMS/types/plan" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "name": "speaker",
+  "kind": "collection",
+  "definitions": {
+    "collections": [
+      {
+        "name": "speaker",
+        "displayName": "Speakers",
+        "fields": [
+          { "name": "company", "type": "text", "required": true }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+The effect of a change is `none`, `atNextSave`, `hidden`, `shown` or `keptShorter` (fewer versions are kept). Where it can be counted, a change says how many entries it touches.
+
+### What can change once a type has entries
+
+The server applies the same rules to the admin and the API. The admin is stricter in one thing: it never changes the kind of a saved type or the type of a saved field.
+
+While a type has no entry, anything may change. An entry in the trash counts as an entry. A component or a block has entries when a type that uses it has.
+
+| Change | With entries |
+| --- | --- |
+| labels, help, order, group, tab, width, editor settings, conditions, default value, `searchable`, `indexed`, a new field | allowed |
+| a relaxed rule | allowed |
+| a tightened rule, such as `required`, a shorter `maxLength` or a removed option | allowed, and held against an entry at its next save or publish |
+| the name of a field | allowed |
+| the name, kind, `localized` or `scope` of a type | refused (`FCMS1226`) |
+| the type of a field, `multiple`, `localizable`, the target of a relation, the component of a component field | refused (`FCMS1226`) |
+| `unique` on values that two entries already share, those in the trash included | refused (`FCMS1227`) |
+
+A tightened rule changes and unpublishes no entry. The plan counts the entries without a value for a newly required field, and those that hold a removed option or block; it gives no count for a new length or pattern.
+
+To change the type of a field, add a new field with another name and retire the old one. The new field needs another name because a retired field keeps its own until it is deleted for good.
+
+## Indexed and unique fields
+
+Every field that a type in code could filter or sort by can be filtered and sorted in a runtime type, with the same query syntax. By default the value is read from the JSON document, so the query reads every entry of the type. Such a filter scans the rows of the type and state, which takes seconds at a million entries. A sort on a field that is not indexed takes seconds there too, and on SQL Server it can pass the default command timeout of 30 seconds.
+
+- **`indexed`** (in the admin, **Fast filters and sorting**) keeps the values of a field in a table with fixed indexes, written with the entry. Set it on the fields your lists filter and sort by. Filters use it, and so does the first field of a sort. The query still reads the documents for `contains`, for a comparison with a text of 449 characters or more, for a sort of a list of every locale, and for a read across sites. A list, such as a multi select, has no index, and a field inside a component of the host is always read from the document. A maximum length of 4,000 or less on a text field that is filtered also helps on SQL Server.
+- **`unique`** allows a value once per site and locale, as for a type in code. A save or a publish is refused with `FCMS2111` when another entry has the value, in its draft, its published state or the trash, and the message says so when only the trash holds it. A unique field is indexed too.
+
+Both may be set on a field that already has entries. A job (`schema.index.fill`) then fills the index, starting about a minute later. Until it ends, queries read the documents, so they give the same entries, only slower, and `unique` is held from the start by every instance that has the change. `GET $CMS/types/{name}` lists the ids of the fields being built in `building`.
+
+Each indexed or unique field adds work to every write, which is why a type may have only so many of them ([limits](runtime-content-types.md#limits)). [Record 0017](decisions/0017-runtime-content-types.md#the-cost) measured a create, save or publish with ten indexed text fields at 1 to 4 ms more than with none, on one development machine.
+
+## Retire, restore and delete for good
+
+Nothing is deleted in one step.
+
+**Retire** hides a field or a type and keeps what it holds. A retired field is left out of responses, forms, writes, validation and queries. A retired type is not served, and its entries stay. A type that something in use refers to cannot be retired, and the refusal names each use (`FCMS1222`).
+
+A retired type or field keeps its name, and a field its former names too, until it is deleted for good; another cannot take it meanwhile (`FCMS1233`).
+
+**Restore** brings it back with its values. One thing can be lost: entries of a restored collection or singleton that have been in the trash longer than the retention of the type are deleted by the next purge of the trash. The plan of the restore counts them in `trashedPastRetention`.
+
+```bash
+curl -X POST "$CMS/types/event/retire" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{ "version": 4 }'
+curl -X POST "$CMS/types/event/restore" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{ "version": 5 }'
+```
+
+A retire of `speaker` would be refused here, since `event` refers to it: retire the `speakers` field of `event` first. A field has the same two requests at `$CMS/types/{name}/fields/{id}/retire` and `.../restore`.
+
+**Delete for good** works on a retired field or type only, and needs `types.delete`. **This cannot be undone.** `GET $CMS/types/{name}/entries`, or `.../fields/{id}/entries` for a field, says first how many entries it touches.
+
+```text
+DELETE /api/management/v1/types/{name}?version=<version>&confirm=<name>
+DELETE /api/management/v1/types/{name}/fields/{id}?version=<version>
+```
+
+A type that any field still names, a retired field included, is refused with `FCMS1234`: delete that field for good first. In the example above, `speaker` can be retired once the `speakers` field of `event` is retired, and deleted only once that field is deleted for good.
+
+A type with entries needs its name in `confirm`. The answer is `202`, and a job does the work, starting about a minute later:
+
+- **A field** leaves the definition at once, and the job removes its values from the entries. Versions and autosaves keep theirs, as history.
+- **A type** stays, marked as being deleted, until the job is done, and its name is not free until then. The job deletes and purges its entries through the content service, so hooks run and events are sent. A block is taken out of the entries that hold it. A component is gone at once.
+
+`GET $CMS/types/deletions` says how each deletion stands: `waiting`, `running`, `failed` with the error, or `done`. A hook that refuses the delete of an entry makes the deletion fail. Send the `DELETE` again with the current `version`, or retry the job.
+
+## Names that were used before
+
+Role permissions, API keys, webhooks and workflow settings name a collection or a singleton. They stay when the type is renamed or deleted, and would then apply to a new type of that name. So the name of a collection or singleton that was renamed or deleted is refused with `FCMS1912`, in the plan too. Look through your roles, keys and webhooks, then repeat the request with `"reuseNames": ["event"]` beside `version`. The type that gave a name up may take it back without this. The names of components and blocks are not remembered.
+
+This is not remembered for a type that was removed from the host's code, or renamed or removed by host code through `IRuntimeSchema`. A name under which entries of another type are still stored is refused with `FCMS1235`, which `reuseNames` does not change.
+
+## Move types between hosts
+
+`GET $CMS/types/export` answers all runtime types, the retired ones included and those being deleted for good left out, as one document with their ids and no entries. `POST $CMS/types/import` takes it on another host:
+
+```bash
+curl "$CMS/types/export" -H "Authorization: ApiKey $KEY" -o types.json
+```
+
+The body of the import is the `version` of the target host and, as `definitions`, the contents of `types.json`:
+
+```json
+{ "version": 0, "definitions": { "collections": [ { "name": "speaker", "fields": [ { "name": "name", "type": "text" } ] } ] } }
+```
+
+An import merges. It adds and changes types, and never retires, restores or deletes a type or field that the host has. A new type or field that the file has as retired arrives retired. It is taken whole or not at all, and is held to the same rules, limits and version check as a create. `POST $CMS/types/plan` with `"import": true` in the body shows first what it would do.
+
+A type is matched by its id and then by its name. If the two hosts each made a type of the same name, their ids differ and the import is refused (`FCMS1221`); remove the ids from the file to merge by name.
+
+The export of the types holds no entries. To move content, import the types first, and then a [content package](src/FluentCMS.Cli/README.md), which needs the types to be there.
+
+## How the rest of FluentCMS follows
+
+The instance that applies a change uses it at once. Other instances of the same host read the version of the definitions every five seconds, and at once when a REST request names a type they do not know. The five seconds are not a setting. Until an instance has followed, it may serve the types as they were; a GraphQL query or an MCP call for a new type is answered there as for a type that does not exist.
+
+An instance that cannot take a change, because its build differs, such as during a rolling deployment, logs an error once and keeps the types it has. Plan and apply answer `FCMS1236` there.
+
+| Part | With a new or changed runtime type |
+| --- | --- |
+| Delivery and Management API | the type has its routes at once; the OpenAPI document and the Delivery output cache follow |
+| Permissions, API keys, preview tokens | the type can be named once it exists. A key or a webhook that names a type retired since must leave it out at its next save |
+| GraphQL | the schema is built again in the background; requests use the old one until it is ready. A type whose GraphQL name is taken is left out, with an error in the log |
+| MCP | tools are listed per request. A name in `ExposedTypes` that does not exist is left out and logged |
+| Search | a change of the searchable fields queues a rebuild of the type ([details](src/plugins/FluentCMS.Plugins.Search/README.md)) |
+| Webhooks | a subscription may name the type; events carry its name |
+| Workflows | give the type a workflow in the settings; `ForTypes` in code names types of the host only (`FCMS1804`) |
+| Admin | the menu follows a save, and other open sessions read the schema again after their next request. An open entry form keeps what was typed and says that the type changed; a save that the change refuses is not repeated by itself |
+| Clients | calls by type name work at once; `fluentcms generate` against a running instance writes typed classes |
+
+Every Management response to a caller with the management scope names the schema the host serves in the header `X-Cms-Schema`, so a client can tell that its copy of `/schema` is old.
+
+## What a runtime type does not have
+
+Some features need a C# class, and a runtime type has none:
+
+- `IContentService<T>` (use `IContentService` with the name of the type) and hooks bound to a class (hooks on `ContentDocument` apply);
+- `IEntryValidator<T>` (field validators and the declarative rules apply);
+- row rules, the generated field builders and the analyzers.
+
+Its tables are not part of content migrations: `fluentcms migrations add`, schema sync and `fluentcms schema apply` leave runtime types alone. A [backup](backups.md) of the database holds the definitions and the entries.
+
+## Limits
+
+The options are in `FluentCms:Types`, such as `FluentCms__Types__MaxTypes=200` in the environment. A value that is not valid stops the host.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MaxTypes` | `100` | Runtime types, components and blocks, the retired ones included (`FCMS1920`). |
+| `MaxFieldsPerType` | `100` | Fields of a type, the retired ones included (`FCMS1921`). |
+| `MaxIndexedFieldsPerType` | `20` | Fields of a type that are indexed or unique (`FCMS1922`). |
+| `MaxPatternLength` | `500` | Characters of a field's pattern (`FCMS1923`). |
+| `MaxEntryBytes` | `1048576` | The fields of an entry in one locale as JSON, checked when a draft is saved (`FCMS1924`). A request body is held to `FluentCms:Limits:MaxBodySize` first. |
+
+What is over a limit that was lowered stays, and may change as long as it does not grow.
+
+## Known limits
+
+Not in this release:
+
+- A lock that makes the definitions read-only in an environment, a draft of a definition, undo, and a history screen.
+- Changing the type of a field by converting its values.
+- Filters on the fields of a block (`FCMS2203`); `hasBlock` works. Rules across fields, uniqueness over several fields and validation by script.
+- Row rules for runtime types.
+- A relation from a type of the host to a runtime type, fields added to a type of the host, and moving a type between code and the admin.
+- Commands of the `fluentcms` tool for export and import of types.
+
+Cases to know about:
+
+- **Old versions.** Versions keep values by the name of a field. A new field that takes the name of a field deleted for good, or lists it in `formerNames`, can receive the old value when an old version is restored. A field that was renamed and then retired inside a block or a component is not found in an old version.
+- **Components of the host.** Renaming a field of a component of the host leaves the values of runtime types under the old name. When its type changes to another that is also stored as text, a filter still sees the old text until the entry is saved again. A change to a type of another form, such as after a mistaken deployment, makes the value read as none, and the next save of the entry removes it.
+- **SQL Server.** When a maximum length of 4,000 or less is set on a text field that already holds longer texts, those read as missing in filters and sorts until the entry is saved again.
+- **Indexes during a rolling deployment.** An instance that cannot take a change of the types goes on writing as before. An entry that it creates is not in the index of a field marked `indexed` or `unique` since, so on the other instances a filter or a sort on the field can miss it or match it wrongly, until the entry is saved on an instance that has the change. For a `unique` field, two entries can then have the same value.
+- **A failed index job** shows only as a field that stays in `building`. Retry the failed job, or make any later change to the types; saving the same definitions again does not repair it.
+- **Filling an index on SQLite.** The job writes each entry in a transaction of its own, at least twice over, so a large type means many short write locks.
+- **Spaces at the end on SQL Server.** SQL Server ignores them in a comparison. The plan of `unique` does not, so two values that differ only by a space at the end pass the plan and are refused when saved. A short text followed by more than 440 spaces can also match the short text through an index.
+- **Assets.** An asset that only a retired value inside a block or a repeated component names can be deleted, and a restore then shows a missing asset. A retired field elsewhere still counts as a use, so an asset can say that it is used and list no use, and cannot be deleted.
+- **Search.** An entry that was brought back from the trash just before its type was retired can stay out of search after the type is restored, until it is edited or published.
+- **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
+- **GraphQL.** If the GraphQL schema cannot be built again after a change, an error is logged (event 9323) and the schema before it is served until the next change. If it cannot be built with the runtime types at start, the host starts with a GraphQL schema without them, logs an error, and tries again at the next change of the content types.
+- **Names.** A type of the host named `export`, `import`, `plan` or `deletions` cannot be read at `/types/{name}`. The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
+- **Activity.** A change and its activity row are not saved together. A host that fails between the two has the change without the row; the schema history (`cms_schema_history`) has every version.
+
+---
+
 Source: [decisions/README.md](decisions/README.md)
 
 # Decision records
@@ -941,7 +1341,7 @@ Write an ADR only for a choice that is not already settled in the [decisions log
 | [0014 Build approval workflows as a first-party plugin on a publish gate in core](decisions/0014-approval-workflows.md) | Accepted |
 | [0015 Keep an autosave per user beside the entry](decisions/0015-autosave.md) | Accepted |
 | [0016 Post the preview token to the site instead of putting it in the address](decisions/0016-preview-token-out-of-the-address.md) | Accepted |
-| [0017 Let a plugin define content types at run time, kept as JSON documents in shared tables](decisions/0017-runtime-content-types.md) | Proposed |
+| [0017 Let a plugin define content types at run time, kept as JSON documents in shared tables](decisions/0017-runtime-content-types.md) | Accepted |
 
 ## Proposing a decision
 
@@ -1165,6 +1565,14 @@ if (draft.publishGate?.open === false && draft.publishGate.canBypass) {
 
 A content type with a field of its own called `publishGate` has that field there instead.
 
+A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is reached by its name, without generated code; run `generate` again to get its types:
+
+```ts
+import { FluentCmsClient, type Entry } from "@fluentcms/client";
+
+const talks = new FluentCmsClient({ baseUrl: "https://cms.example.com/" }).collection<Entry & { title?: string }>("talk");
+```
+
 `FluentCMS.Client` on nuget.org is the same client for .NET.
 
 ---
@@ -1188,6 +1596,8 @@ if (draft.PublishGate is { Open: false, CanBypass: true })
 ```
 
 A content type may have a field of its own called `publishGate`. Its generated class then has the field in place of this member.
+
+A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is read and written by its name, with a class of your own derived from `Entry`, such as `GetAsync<Talk>("talk", id)`. No new build of the host is needed, and a client generated earlier keeps working after a change that only adds. To get typed classes for it, run `generate` again.
 
 `fluentcms generate csharp --url https://cms.example.com` writes the entry classes and field builders of an instance's schema, and that code compiles against this package. `@fluentcms/client` is the same client for TypeScript.
 
@@ -1998,7 +2408,7 @@ Source: [dotnet.md](dotnet.md)
 
 # .NET developers
 
-A host is an ASP.NET Core app that adds FluentCMS with `AddFluentCms()`. Content types are C# classes, and plugins are NuGet packages on the public SDK.
+A host is an ASP.NET Core app that adds FluentCMS with `AddFluentCms()`. Content types are C# classes, or are [defined in the admin](runtime-content-types.md), and plugins are NuGet packages on the public SDK.
 
 - [Host configuration](host-configuration.md): the settings of a host and the endpoints it maps.
 - [Scaffold a content type](agents/content-type.md), [content migrations](content-migrations.md) and [analyzer rules](analyzers.md).
@@ -2007,7 +2417,7 @@ A host is an ASP.NET Core app that adds FluentCMS with `AddFluentCms()`. Content
 - [The test host](src/FluentCMS.Testing/README.md): `FluentCmsTestHost`, for integration tests on SQLite.
 - [The .NET API](api/index.md): `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`.
 
-The first-party plugins: [media](src/plugins/FluentCMS.Plugins.Media/README.md) (with [S3](src/plugins/FluentCMS.Plugins.Media.S3/README.md) and [Azure Blob](src/plugins/FluentCMS.Plugins.Media.AzureBlob/README.md)), [webhooks](src/plugins/FluentCMS.Plugins.Webhooks/README.md), [GraphQL](src/plugins/FluentCMS.Plugins.GraphQL/README.md), [MCP](src/plugins/FluentCMS.Plugins.Mcp/README.md), [AI assist](src/plugins/FluentCMS.Plugins.AiAssist/README.md), [multi-site](src/plugins/FluentCMS.Plugins.MultiSite/README.md), [search](src/plugins/FluentCMS.Plugins.Search/README.md) and [workflows](src/plugins/FluentCMS.Plugins.Workflows/README.md).
+The first-party plugins: [media](src/plugins/FluentCMS.Plugins.Media/README.md) (with [S3](src/plugins/FluentCMS.Plugins.Media.S3/README.md) and [Azure Blob](src/plugins/FluentCMS.Plugins.Media.AzureBlob/README.md)), [webhooks](src/plugins/FluentCMS.Plugins.Webhooks/README.md), [GraphQL](src/plugins/FluentCMS.Plugins.GraphQL/README.md), [MCP](src/plugins/FluentCMS.Plugins.Mcp/README.md), [AI assist](src/plugins/FluentCMS.Plugins.AiAssist/README.md), [multi-site](src/plugins/FluentCMS.Plugins.MultiSite/README.md), [search](src/plugins/FluentCMS.Plugins.Search/README.md), [workflows](src/plugins/FluentCMS.Plugins.Workflows/README.md) and [content types](src/plugins/FluentCMS.Plugins.ContentTypes/README.md).
 
 ---
 
@@ -3510,6 +3920,10 @@ The options are in `FluentCms:Webhooks`:
 | `SecretOverlap` | `1.00:00:00` | How long the secret a rotation replaces keeps signing beside the new one. `00:00:00` ends it at the rotation. |
 | `DisableAfter` | unset | Disables a webhook when a delivery to it dies and every attempt to it has failed for at least this long. Unset never disables one. At most `Retention`. |
 
+## The types of a webhook
+
+A webhook may be limited to content types with `types`. Each is checked against the schema in force when the webhook is saved, so a type that a running host gets can be named at once. A webhook that names a type that was retired since stays as it is, and its next save must leave that type out. An event of the type that was waiting when it was retired is still delivered.
+
 ## The webhooks queue
 
 Every attempt runs on the job queue `webhooks`: the first attempt of a delivery, its retries at 1m, 5m, 30m, 2h and 24h, a redelivery and a ping. A receiver that hangs holds the workers of this queue for its timeout, and scheduled publishing and the other jobs of the `default` queue keep running. `FluentCms:Jobs:Queues:webhooks` sets the workers too, and wins over `Workers`.
@@ -3595,7 +4009,7 @@ Source: [src/plugins/FluentCMS.Plugins.GraphQL/README.md](src/plugins/FluentCMS.
 
 # FluentCMS.Plugins.GraphQL
 
-GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts. Every read and write goes through `IContentService`, so permissions, row rules, field limits, validation, versions, events and the activity log are those of REST. Section 5.3 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design, and [ADR 0006](decisions/0006-one-graphql-schema-per-instance.md) the choice of one schema per instance.
+GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts, and again [when that changes](src/plugins/FluentCMS.Plugins.GraphQL/README.md#when-the-content-schema-changes). Every read and write goes through `IContentService`, so permissions, row rules, field limits, validation, versions, events and the activity log are those of REST. Section 5.3 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design, and [ADR 0006](decisions/0006-one-graphql-schema-per-instance.md) the choice of one schema per instance.
 
 A host adds the plugin with `cms.AddPlugin<GraphQLPlugin>()`, or by referencing the package, which is discovered. It builds on [HotChocolate](https://chillicream.com/docs/hotchocolate) 16, and its schema is named `FluentCMS`, so a host with a HotChocolate schema of its own keeps the default one.
 
@@ -3614,7 +4028,7 @@ The options are in `FluentCms:GraphQL`:
 | `PersistedQueries` | unset | A folder of query files, each named `{id}.graphql`. A relative path is under the content root. |
 | `OnlyPersisted` | `false` | Refuses every query that is not in the folder. |
 
-The page size and the populate depth are those of REST, in `FluentCms:Query`. Options that are not valid, a folder that does not exist and two content types that would share a GraphQL name stop the host (`FCMS1640`, `FCMS1641`).
+The page size and the populate depth are those of REST, in `FluentCms:Query`. Options that are not valid, a folder that does not exist and two types of the host that would share a GraphQL name stop the host (`FCMS1640`, `FCMS1641`).
 
 ## The schema
 
@@ -3718,7 +4132,7 @@ A value is answered to about 60 levels of nesting. HotChocolate writes a result 
 | `FCMS1647` | No persisted query has the id |
 | `FCMS1648` | The request ran longer than `ExecutionTimeout` |
 
-A query over the depth or the cost limit is refused before any field runs. Log event ids 9320 to 9329: 9320 the schema at start, 9321 a field that failed unexpectedly, 9322 a request refused by a limit.
+A query over the depth or the cost limit is refused before any field runs. Log event ids 9320 to 9329: 9320 the schema at each build, 9321 a field that failed unexpectedly, 9322 a request refused by a limit, 9323 a rebuild that failed, 9324 a type left out for its name and 9325 a start that left out every type defined at run time.
 
 ## Introspection
 
@@ -3735,6 +4149,15 @@ With `PersistedQueries`, a request names a query of the folder by its id, the fi
 ```
 
 The files are read once, at start. With `OnlyPersisted`, a request that carries a query of its own is refused (`FCMS1646`).
+
+## When the content schema changes
+
+A change of the content schema while the host runs has the GraphQL schema built again in the background. Until the new one is ready, a moment later, requests run on the one before it. A request that is running then ends on the schema it began with, within its `ExecutionTimeout`.
+
+- A type defined at run time whose names give a GraphQL name that is taken is left out of GraphQL, with an error in the log (event 9324), at a start as at a rebuild. A field that points to it is JSON, as a relation to a type outside the schema is. Rename the type to have it served. Two types of the host still stop it.
+- A component or a block with no field to show, as when its last field was retired, is left out too.
+- When a rebuild fails, as on a type of a contributor that has the name of a new content type, the error is logged (event 9323) and the schema before it is served until the next change.
+- When the first build fails at a start and the content schema has types defined at run time, the error is logged (event 9325) and the schema is built without any of them, so that a change in the admin never stops a start. The next change of the content schema tries all of them again. The host stops only when its own types fail too.
 
 ## Adding types from a plugin
 
@@ -3756,6 +4179,8 @@ public sealed class ShopSchema : IGraphQLSchemaContributor
 
 plugin.Services.AddSingleton<IGraphQLSchemaContributor, ShopSchema>();
 ```
+
+`Configure` is called for each build of the schema, so it adds its types to the builder it is given and keeps nothing of it.
 
 A contributed resolver runs inside the operation of the request and checks its own permissions with `IPermissionChecker`.
 
@@ -3914,7 +4339,7 @@ Which types the tools reach is set in `FluentCms:Mcp`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin, such as [the workflow tools](src/plugins/FluentCMS.Plugins.Mcp/README.md#adding-tools-resources-and-prompts). |
+| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have is left out, with a warning in the log (event 9287), until a type of that name is there. It does not limit the tools of another plugin, such as [the workflow tools](src/plugins/FluentCMS.Plugins.Mcp/README.md#adding-tools-resources-and-prompts). |
 | `MaxExposedTypes` | `10` | How many of those types get tools of their own, in the order of the schema, which is by name. A type over it is reached through `query`, its own tools are unknown even when called by name, and a warning (event 9288) names it once. |
 | `UploadTimeout` | `00:00:30` | The longest `media_upload` waits for a URL, connection and body together. |
 
@@ -4522,7 +4947,9 @@ needs `search.manage` in the site of the request, answers `202` with `{ "jobId" 
 Run it once:
 
 - when you add the plugin to a host that already has content;
-- after a schema change that marks a field `[Searchable]`, since the rows change only as entries change. A field that is no longer searchable, or is now hidden, is not searched from the start that has the change, and a rebuild removes its rows.
+- after a deployment whose classes mark a field `[Searchable]`, since the rows change only as entries change. A field that is no longer searchable, or is now hidden, is not searched from the start that has the change, and a rebuild removes its rows.
+
+A change of the schema while the host runs needs no call: the plugin queues the job for each type whose searchable fields changed, in every site where it is enabled (event 9384), and tries again when that fails (event 9385). Each instance queues its own, and a run with nothing to do writes nothing. An instance that stops between the change and the queueing queues nothing, so call the rebuild for the type then, or, when the change took the last searchable field of the type, the rebuild of all types, which removes its rows: a rebuild of a type with no searchable field is refused with `FCMS1700`. Until the job has run, a search finds what the index held before. A type that is retired is not served and keeps its rows, through a rebuild of all types too, and is rebuilt when it is restored.
 
 A list reads one locale, so the job lists a localized type in each locale the site allows among the site's default, the locales that the entries in it hold, and the locales the index holds. An entry that exists only in a locale that none of those has is not found by the rebuild, and is indexed at its next change. The rows of the site in a locale it no longer allows are removed. The rows of a global type in a locale the site does not allow are left alone, since another site may allow it, so a rebuild of one site never removes what another site reads.
 
@@ -4537,7 +4964,7 @@ Where the plugin is disabled in a site, `q=` is refused there, and its handlers 
 | `FCMS1700` | 400 | the type has no field marked `[Searchable]` |
 | `FCMS1701` | 422 | a rebuild that names no content type |
 
-`FCMS1702` to `FCMS1719` are free. Log event ids: 9380 a rebuild with what it wrote and removed, 9381 the rows of a deleted site, 9382 a rebuild queued when the plugin is enabled in a site and 9383 an entry that could not be read for the index, of 9380 to 9399. No line holds the text of an entry.
+`FCMS1702` to `FCMS1719` are free. Log event ids: 9380 a rebuild with what it wrote and removed, 9381 the rows of a deleted site, 9382 a rebuild queued when the plugin is enabled in a site, 9383 an entry that could not be read for the index, 9384 a rebuild queued for a type whose searchable fields changed and 9385 one that could not be queued, of 9380 to 9399. No line holds the text of an entry.
 
 ---
 
@@ -4571,7 +4998,7 @@ builder.Services.AddFluentCms(cms =>
 - `AgentDraftStage("review")` names the stage a draft goes to when an agent saves it ([Agents](src/plugins/FluentCMS.Plugins.Workflows/README.md#agents)). Without it an agent's save is treated as anybody's.
 - `FormerNames("in-review")` on a stage keeps the entries of a stage that was renamed. An entry at a stage the workflow no longer has, under any name, starts at the first stage.
 - A transition is given to `Editor` by default, and with `ForAuthors()` to `Author` too. `AllowAgents()` lets an agent take it through MCP. `CommentRequired()` asks for a comment. `FourEyes()` asks for a second person, and is on for a transition into the required stage unless `FourEyes(false)` turns it off.
-- `ForTypes` names the content types that use the workflow where no setting says otherwise.
+- `ForTypes` names the content types that use the workflow where no setting says otherwise. It names types of the host only: a type defined at run time gets its workflow in the [settings](src/plugins/FluentCMS.Plugins.Workflows/README.md#which-types-use-it).
 
 A definition that breaks a rule stops the host:
 
@@ -4581,7 +5008,7 @@ A definition that breaks a rule stops the host:
 | `FCMS1801` | names are unique, the former names of stages included |
 | `FCMS1802` | `OnEdit`, `AgentDraftStage` and both ends of a transition are stages |
 | `FCMS1803` | at most one stage is required for publish; it is not the first stage or that of `OnEdit` or `AgentDraftStage`, and a transition leads to it |
-| `FCMS1804` | the types are in the schema |
+| `FCMS1804` | the types are in the schema, and defined by the host and not at run time |
 | `FCMS1805` | no type is in two workflows |
 | `FCMS1806` | no transition is named `assign` or `bypass`, and no workflow `none` |
 | `FCMS1807` | a workflow has a stage, a transition goes to another stage, and none into the required stage allows agents |
@@ -4596,7 +5023,7 @@ The settings area `workflows` (`settings.workflows.manage`) gives a type a workf
 
 A type that a site leaves out takes the instance's setting, and then `ForTypes`. A global type takes the instance's alone, since every site shares its entries. A name that the host has no workflow for closes the gate of the type with `FCMS1829`, rather than let it be published without a review. In a site where the plugin is disabled the gate is not asked, for the entries of a global type either.
 
-Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage.
+Adding the plugin or a workflow unpublishes nothing: every entry is at the first stage, and its next publish needs the review. A workflow taken off a type gates nothing, and keeps the history of the entries; put back, every entry starts at the first stage. A type that is retired keeps the stages of its entries for when it is restored, and so does any other type that the schema of the host does not have, such as one removed from the code.
 
 ## Stages and versions
 
@@ -4733,6 +5160,175 @@ The tables `cms_workflows_state`, `cms_workflows_task`, `cms_workflows_transitio
 
 ---
 
+Source: [src/plugins/FluentCMS.Plugins.ContentTypes/README.md](src/plugins/FluentCMS.Plugins.ContentTypes/README.md)
+
+# FluentCMS.Plugins.ContentTypes
+
+Content types, components and blocks that are defined while the host runs, over the Management API. A new type has its Delivery and Management endpoints, permissions and forms at once, on every instance and with no restart. [Decision record 0017](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md) has the full design, and the [guide](runtime-content-types.md) takes you through using it.
+
+The plugin is named `types`. Core keeps the definitions and puts them in force; the plugin says who may change them, holds them to limits and records each change.
+
+```csharp
+builder.Services.AddFluentCms(cms =>
+{
+    cms.UsePostgreSql(builder.Configuration.GetConnectionString("cms"));
+    cms.AddPlugin<ContentTypesPlugin>();
+});
+```
+
+A type of the host's code is listed and read here too, and is changed only in the code (`FCMS1906`).
+
+## Permissions
+
+No built-in role has any of them; Super Admin has every permission. The types are those of the instance, so a role holds them for every site and not for one.
+
+| Permission | Opens |
+| --- | --- |
+| `types.read` | the list, a type, its counts and the export |
+| `types.manage` | create, change, plan, retire and restore |
+| `types.delete` | delete a retired type or field for good, and the list of deletions |
+| `types.import` | import, and the plan of an import |
+
+Each of the last three needs `types.read` beside it. A caller without `types.read` is refused before anything is read, so the refusal says nothing about which types there are.
+
+## Endpoints
+
+Under `/api/management/v1/types`:
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /types` | the types with their origin, the entries of each content type and the limits; `?retired=true` adds the retired ones |
+| `GET /types/{name}` | one type with its definition, its entries, what refers to it and how much of the limits it uses; `?retired=true` for a retired type and retired fields |
+| `GET /types/{name}/entries` | how many entries a delete for good would take |
+| `GET /types/{name}/fields/{id}/entries` | how many entries hold a value of the field |
+| `POST /types` | create a type with its fields |
+| `PATCH /types/{name}` | change a type and its fields in one save |
+| `POST /types/{name}/fields`, `PATCH /types/{name}/fields/{id}` | add or change one field |
+| `POST /types/plan` | what a save or an import would do, without doing it |
+| `POST /types/{name}/retire`, `POST /types/{name}/restore` | hide a type and keep its entries, and bring it back |
+| `POST /types/{name}/fields/{id}/retire`, `.../restore` | the same for a field and its values |
+| `DELETE /types/{name}?version=&confirm=` | delete a retired type and every entry of it for good |
+| `DELETE /types/{name}/fields/{id}?version=` | delete a retired field and its values for good |
+| `GET /types/deletions` | the deletions for good, with how each stands |
+| `GET /types/export`, `POST /types/import` | the definitions as one document |
+
+A content type, a component and a block may have the same name. `?kind=` (`collection`, `singleton`, `component`, `block`) says which is meant; without it such a name is refused with `FCMS1903`.
+
+## A definition
+
+Definitions are the JSON of a [schema file](host-configuration.md), where each type and field also has an `id` and, once it is retired, `retired`. A create takes one type in the list of its kind: `collections`, `singletons`, `components` or `blocks`.
+
+```http
+POST /api/management/v1/types
+Content-Type: application/json
+
+{
+  "version": 0,
+  "definitions": {
+    "collections": [
+      {
+        "name": "event",
+        "displayName": "Events",
+        "fields": [
+          { "name": "title", "type": "text", "required": true },
+          { "name": "place", "type": "text", "indexed": true }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- **`version`** is that of all the definitions, from the read the change is based on. A change of anybody in between is answered with `409` and `FCMS1225`, which says who saved and when: read again. A write without it is `FCMS1901`.
+- **One change at a time.** While another change is applied, a write can be answered with `409` and `FCMS1229`. That takes longest for one that sets `unique` on a type with many entries, since every value is compared first. Nothing was changed: send it again in a moment.
+- **A type or a field that is sent replaces the one in force** with everything it says, so send all its settings. **What is left out stays**: a field that a change does not name is neither changed nor removed.
+- **Ids** are given by the server. A create takes none (`FCMS1909`). In a change, an `id` says which field is meant, so a field keeps its values when its name changes.
+- **`retired`** is not changed by a save (`FCMS1910`); retire and restore are requests of their own.
+
+A write answers the type as it now is, with its retired fields, the new `version` and the `changes`; an import answers `definitions`, all the types as an export has them. **Replace your copy with the answer after every write**, and do not go on from what you sent: the server gives the ids, and the id of a field can change, as when its type changes while the content type has no entries. The old id is refused from then on. The entries that hold a block are counted by `GET /types/{name}` and not in the list or the answer of a write. Its `X-Cms-Schema` header has the schema it made. A change that changes nothing makes no version.
+
+**An index is built by a job.** A field that is set to `indexed` or `unique` while the type has entries is in `building`, a list of ids in the answer of a write and of `GET /types/{name}`, until the job is done, which starts about a minute later. Filters and sorts on the field give the same entries meanwhile, only slower, and a `unique` value is held from the start.
+
+## The plan
+
+`POST /types/plan` takes the body of the save and answers `version`, `changes` and `problems`. With `"name"` (and `"kind"`) it plans a change of that type, with `"import": true` an import, and otherwise a create. With `"name"` and `"retired": true` or `false`, and no definitions, it plans a retire or a restore of the type, or of the field in `"fieldId"`; the plan of a restore also counts in `trashedPastRetention` the trashed entries that the next purge of the trash deletes. Each change has its effect (`none`, `atNextSave`, `hidden`, `shown`, `keptShorter`) and, where it can be counted, how many entries it touches; the `changes` of a save have no counts. The problems are the codes a save would be refused with, all at once; when one of them is a [limit](src/plugins/FluentCMS.Plugins.ContentTypes/README.md#limits), the change is not worked through and `changes` is empty.
+
+What is fixed once a type has an entry, such as the type of a field, is in the [decision record](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md).
+
+## Retire and delete
+
+Nothing is deleted in one step. A retired field or type is hidden everywhere and keeps its values and entries; a restore brings them back. A type that something in use refers to cannot be retired, and the refusal names every use (`FCMS1222`).
+
+Only what is retired can be deleted for good. A delete of a type with entries needs its name in `confirm` (`FCMS1913`). It answers `202` with the `jobId`, and a job then deletes the entries or removes the values, which starts about a minute later. **This cannot be undone.** Versions of an entry keep the values of a deleted field.
+
+`GET /types/deletions` lists the deletions with the type, the field if it is one, who asked and when, the job and the `state`: `waiting`, `running`, `failed` with the `error`, or `done`. One that is done stays in the list for a day after it was first listed as done, so a deletion that is not listed any more has ended. A deletion may take several jobs, one after another, and `jobId` is then that of the newest.
+
+A hook that refuses the delete of an entry stops the job after its attempts, and the deletion is `failed`. Send the delete again with the current `version` to start it again, or retry the job. While a job waits or runs, such a delete answers that job and queues none. A field whose deletion has ended is not there any more (`FCMS1905`).
+
+**The name of a type that was deleted or renamed** is not free at once. Role permissions, API keys, webhooks and workflow settings name a type and stay when it goes, so they would hold for a new type of that name. Such a name is refused with `FCMS1912`, in the plan too, until the request lists it in `"reuseNames": ["event"]`. Look through the roles, keys and webhooks first. The type that gave a name up may take it back without this. This holds inside one import too, for a type that takes the name another one gives up there, and for two types that swap names.
+
+A name under which entries of another type are still stored is refused by core (`FCMS1235`), and `reuseNames` does not change that. To free it, give the name back to the renamed type, or, for a type removed from code, put the type back and delete its entries.
+
+## Export and import
+
+The export holds every type defined at run time, the retired ones included and those being deleted for good left out, with their ids, and no entries. An import merges: it adds and changes types, and never retires, restores or deletes. What the file marks as retired stays as it is here, and is retired only when it is new. The import is taken whole or not at all, and is held to the same rules, limits and version as a create.
+
+A type is matched by its id and then by its name. A file from an instance where a type of the same name was made separately has another id, and is refused (`FCMS1221`); take the ids out of the file to merge by name.
+
+## Limits
+
+The options are in `FluentCms:Types`. What is over a limit that was lowered stays, and may change as long as it does not grow.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MaxTypes` | `100` | Types, components and blocks defined at run time, the retired ones included (`FCMS1920`). |
+| `MaxFieldsPerType` | `100` | Fields of a type, the retired ones included (`FCMS1921`). |
+| `MaxIndexedFieldsPerType` | `20` | Fields of a type that are indexed or unique (`FCMS1922`). |
+| `MaxPatternLength` | `500` | Characters of a field's pattern (`FCMS1923`). |
+| `MaxEntryBytes` | `1048576` | The fields of an entry in one locale as JSON, checked when a draft is saved (`FCMS1924`). |
+
+`MaxEntryBytes` holds for every write of a draft: a create, a change, an import of entries, the restore of a version and a discard. An entry that is over it already may be saved as long as it does not grow, compared with its draft before the write. A publish is not held to it, since it writes what the draft holds, and neither are the types of the host's code.
+
+## In the admin
+
+`FluentCMS.Plugins.ContentTypes.Admin` is the admin half of the plugin, which the admin of the reference host and of the templates has. For a user who holds `types.read` in the instance it adds the page "Content types" (`/admin/types`):
+
+- the list of the types, components and blocks, those of the code and the retired ones too, with the export;
+- a type with its fields and settings. The changes are made in the page and saved together, after their plan was shown; when somebody else saved the type meanwhile, the changes of both are put together, and where both changed the same thing the user chooses;
+- retire, restore and delete for good, of a type and of a field, with how each deletion stands and a way to start a stopped one again;
+- the import of an export, with what it does shown first.
+
+An action that needs a [permission](src/plugins/FluentCMS.Plugins.ContentTypes/README.md#permissions) of the plugin that the user does not have is not shown. A user with `types.manage` needs `schema.read` too, which the field types to choose from are read with; without it the builder says that no field can be added. Entries of the types are edited like those of any other type.
+
+## Activity
+
+Every change is a row of the activity log with who made it, the type and the version of the definitions: `type.created`, `type.changed`, `type.retired`, `type.restored`, `type.deleted`, `type.field_retired`, `type.field_restored`, `type.field_deleted` and `type.imported`. A rename has the former name, and `reusedNames` the names that the request took with `reuseNames`. A detail that is too long for the log is a count with the version. The schema history (`cms_schema_history`) has the definitions of every version, a row for each, in order.
+
+## Error codes
+
+A refusal of core keeps its own code (`FCMS1201` to `FCMS1236`).
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `FCMS1900` | 400 | the definitions have the wrong shape |
+| `FCMS1901` | 400 | the version is missing |
+| `FCMS1902` | 400 | a create or a change holds no type or several |
+| `FCMS1903` | 400 | the name is that of several kinds of type; send `kind` |
+| `FCMS1904` | 404 | no such type |
+| `FCMS1905` | 404 | no such field |
+| `FCMS1906` | 409 | the type is defined in code |
+| `FCMS1907` | 409 | the name is taken |
+| `FCMS1908` | 400 | the name is reserved: `deletions`, `export`, `import`, `new`, `plan` |
+| `FCMS1909` | 400 | an id that the server did not give |
+| `FCMS1910` | 400 | a save that would retire or restore |
+| `FCMS1911` | 409 | the type is retired |
+| `FCMS1912` | 409 | another type, deleted or renamed, had the name |
+| `FCMS1913` | 409 | the name is missing in `confirm` |
+| `FCMS1914` | 400 | an unknown `kind` |
+| `FCMS1920` to `FCMS1924` | 422 | a [limit](src/plugins/FluentCMS.Plugins.ContentTypes/README.md#limits) |
+
+---
+
 Source: [editors.md](editors.md)
 
 # Editors
@@ -4755,6 +5351,7 @@ An administrator runs an instance: its host or image, its database, its admin an
 - [Host configuration](host-configuration.md): settings, sign-in, keys, rate limits and the OpenAPI document.
 - [System migrations](system-migrations.md) and [backups](backups.md).
 - The admin: [overview](admin.md), [configuration](admin-configuration.md), [hosting](admin-hosting.md), [translating](admin-translating.md) and [accessibility](admin-accessibility.md).
+- [Content types in the admin](runtime-content-types.md): who may define them, what can change once there are entries, and moving them between hosts.
 - [Approval workflows](workflows.md#run-it-administrators): turning a review on for a content type, who may take its steps, and its emails.
 - [Multi-site](src/plugins/FluentCMS.Plugins.MultiSite/README.md) and [media storage on S3](src/plugins/FluentCMS.Plugins.Media.S3/README.md) or [Azure Blob](src/plugins/FluentCMS.Plugins.Media.AzureBlob/README.md).
 
@@ -5027,6 +5624,8 @@ The same image runs the commands that administer the instance, as the system, wi
 | `fluentcms media sanitize-svg [--dry-run]` | sanitises every stored SVG of the media libraries again with the current pass and replaces each whose bytes change as a replace of its file does, with a new key, size, checksum and version and a replaced event; `--dry-run` lists them by site, id and file name and changes nothing; an SVG over the site's `maxSvgFileSize`, or one the pass no longer takes, is named and left, and the command then ends with `FCMS3309`; checksums and the `v` of the URLs change, and a CDN serves the old bytes under an old `v` until its copy expires (see [the media plugin](src/plugins/FluentCMS.Plugins.Media/README.md)) |
 
 List commands print a table, and one line of JSON in the shape of the Management API with `--json`. The invitation and reset emails link to `FluentCms__PublicOrigin`, which these commands need (`FCMS3354` otherwise). Set `Logging__Console__LogToStandardErrorThreshold=Trace` so that standard output holds only what the command prints, such as the key of `apikey create`. What a command writes to the activity log reaches it through the outbox, which a running instance delivers.
+
+`seed`, `export`, `import`, `jobs run` and `apikey create` load the [content types defined at run time](runtime-content-types.md) before they work, so on a database with a pending system or plugin migration they refuse (`FCMS3303`): run `fluentcms migrate` first.
 
 The `fluentcms` tool runs `apikey`, `user invite`, `user add-role`, `jobs list` and `jobs retry` against a running instance too, with `--url https://cms.example.com` and a management API key in `FLUENTCMS_TOKEN` (or `--token`, which a process list shows for as long as the command runs). They call the Management API as that key, so a key without the permission is refused with the API's problem and exit code 1. Every command with `--url` warns with `FCMS3363` when the key goes over plain http to another machine, and a usage error never repeats the value after `--token`; the tool reads no `@file` response file, so put the key in `FLUENTCMS_TOKEN` rather than in one. Ctrl+C cancels such a command, which then has 10 seconds to clean up: an export removes the file it was writing, and `mcp` ends its session.
 
@@ -5366,7 +5965,7 @@ The client address is the connection's remote address, an IPv4-mapped address co
 
 ## CORS
 
-`Cors:Delivery:AllowedOrigins` applies to `/api/delivery/v1`, which allows `GET` and `HEAD`. `Cors:Management:AllowedOrigins` applies to `/api/management/v1`, `/connect` and `/.well-known`, so the admin application can sign in from its own origin. `Cors:Members:AllowedOrigins` applies to `/api/members/v1`, which allows `GET`, `HEAD`, `POST`, `PATCH` and `DELETE` with the `Authorization` and `Content-Type` headers and no credentials, and `/connect` answers these origins too, so a front end can sign members in from its own origin. Both allow the `X-Cms-Site` and `X-Cms-Locale` headers, Management also `Idempotency-Key`, and a browser can read `ETag`, `Location`, `Retry-After` and the `RateLimit-*` headers, and `Idempotent-Replayed` on Management. An origin that is not on the list gets no CORS headers, and an empty list, the default, allows none. The lists come from configuration only; a setting that edits them at run time is not part of this release.
+`Cors:Delivery:AllowedOrigins` applies to `/api/delivery/v1`, which allows `GET` and `HEAD`. `Cors:Management:AllowedOrigins` applies to `/api/management/v1`, `/connect` and `/.well-known`, so the admin application can sign in from its own origin. `Cors:Members:AllowedOrigins` applies to `/api/members/v1`, which allows `GET`, `HEAD`, `POST`, `PATCH` and `DELETE` with the `Authorization` and `Content-Type` headers and no credentials, and `/connect` answers these origins too, so a front end can sign members in from its own origin. Both allow the `X-Cms-Site` and `X-Cms-Locale` headers, Management also `Idempotency-Key`, and a browser can read `ETag`, `Location`, `Retry-After` and the `RateLimit-*` headers, and `Idempotent-Replayed` and `X-Cms-Schema` on Management. An origin that is not on the list gets no CORS headers, and an empty list, the default, allows none. The lists come from configuration only; a setting that edits them at run time is not part of this release.
 
 ## Security headers and request limits
 
@@ -5909,7 +6508,7 @@ The MCP plugin (`FluentCMS.Plugins.Mcp`, which the reference host adds) serves t
 | --- | --- | --- |
 | `Name` | `fluentcms` | What the server calls itself to a client: 1 to 64 letters, digits, hyphens, underscores and dots. |
 | `Title` | `FluentCMS` | Its name for people, which the resource metadata carries too. |
-| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin: `workflow_state` and `workflow_transition` of the workflows plugin reach every type with a workflow that the caller may read. |
+| `ExposedTypes` | empty | The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have is left out, with a warning in the log (event 9287), until a type of that name is there. It does not limit the tools of another plugin: `workflow_state` and `workflow_transition` of the workflows plugin reach every type with a workflow that the caller may read. |
 | `MaxExposedTypes` | `10` | How many of those types get tools of their own, from 0 to 100. A type over it is reached through the `query` tool, and the log names it once. |
 | `UploadTimeout` | `00:00:30` | The longest the `media_upload` tool waits for a URL, up to 10 minutes. |
 | `MaxBulkItems` | `100` | The most entries one call of the `bulk` tool names or selects, from 1 to 1000. |
@@ -6024,6 +6623,20 @@ The workflows plugin (`FluentCMS.Plugins.Workflows`, which the reference host ad
 
 A value that is not valid stops the host. The emails go through the sender of [Email](host-configuration.md#email); outside Development a host without one sends none and logs event 9335. The plugin's tables are a [migration stream](plugin-migrations.md) of its own, `cms_workflows__migrations`, which the host applies with its other migrations (`FluentCms:Database:MigrateOnStartup`). It is on by default on SQLite only, so run `fluentcms migrate` on PostgreSQL and SQL Server.
 
+## Content types
+
+The content types plugin (`FluentCMS.Plugins.ContentTypes`, which the reference host adds) lets a caller define content types, components and blocks while the host runs, under `/api/management/v1/types` with `types.read`, `types.manage`, `types.delete` and `types.import`. No built-in role has these but Super Admin. Its limits are in `FluentCms:Types`:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MaxTypes` | `100` | Types, components and blocks defined at run time, the retired ones included. |
+| `MaxFieldsPerType` | `100` | Fields of a type, the retired ones included. |
+| `MaxIndexedFieldsPerType` | `20` | Fields of a type that are indexed or unique. |
+| `MaxPatternLength` | `500` | Characters of a field's pattern. |
+| `MaxEntryBytes` | `1048576` | The fields of an entry of such a type in one locale, as JSON. A body is held to `FluentCms:Limits:MaxBodySize` first. |
+
+A value that is not valid stops the host. The [guide](runtime-content-types.md) says how to use it, and the plugin's [README](src/plugins/FluentCMS.Plugins.ContentTypes/README.md) has the endpoints and the form of a definition.
+
 ---
 
 Source: [system-migrations.md](system-migrations.md)
@@ -6094,7 +6707,7 @@ A backup of a FluentCMS instance is its database and its media files, taken toge
 
 ## What belongs to a backup
 
-- **The database.** It holds everything the instance knows: content with its versions, the trash and the schedules, sites and locales, settings, roles, users, members, API keys, OAuth clients and tokens, the activity log, jobs, the schema history, and the tables of every plugin. It also holds the Data Protection key ring (`cms_data_protection_key`), so a restored instance reads the cookies and protected values it wrote, and, unless a signing certificate is configured, the keys that sign tokens. A database restored without its key ring signs users out and makes protected settings unreadable.
+- **The database.** It holds everything the instance knows: content with its versions, the trash and the schedules, sites and locales, settings, roles, users, members, API keys, OAuth clients and tokens, the activity log, jobs, the schema history, the definitions and entries of [content types defined at run time](runtime-content-types.md), and the tables of every plugin. It also holds the Data Protection key ring (`cms_data_protection_key`), so a restored instance reads the cookies and protected values it wrote, and, unless a signing certificate is configured, the keys that sign tokens. A database restored without its key ring signs users out and makes protected settings unreadable.
 - **The media files.** The originals and variants the media plugin keeps in its storage. Assets in the database refer to them by storage and key, so the two belong to the same moment. Take the database first and the files second. A file uploaded in between is only one more. A deleted asset normally keeps its file for `FluentCms:Media:DeletedRetention` (30 days), but replacing an asset can remove the previous file immediately. For manual backups, pause replacements and purges or use coordinated snapshots of the database and storage.
 - **Not in either.** Configuration (`appsettings.json`, environment variables, the schema file of `FLUENTCMS_SCHEMA`), the signing certificate and the key ring certificate, and secrets such as `FluentCms:Media:SigningKey` live outside the instance. Keep them in source control or in a secret store, since a restore needs them too.
 
@@ -6236,7 +6849,7 @@ All three are the same app, built from the same packages. They differ in who bui
 
 **The prebuilt static build.** Each release attaches `fluentcms-admin-{version}.zip`: the published app with the first-party halves. Unzip it, edit `config.json` and the `<base href>` of `index.html`, and serve it with the headers and caching that [hosting the admin](admin-hosting.md) describes. The API host then needs the two settings of [an admin on another origin](admin-configuration.md#an-admin-on-another-origin).
 
-**An admin app of your own.** `dotnet new fluentcms-admin` writes the app as a project of your own, with the administration pages, the rich text editor and the seven first-party halves as package references. Add the halves of your own plugins to it ([writing an admin half](admin-plugins.md#use-the-half-in-an-admin-app)), then either reference its project from a host with `FluentCMS.Admin.Hosting`, which then serves it at `/admin` in place of the prebuilt build, or publish it and host it as static files ([the template's README](templates/fluentcms-admin/README.md)).
+**An admin app of your own.** `dotnet new fluentcms-admin` writes the app as a project of your own, with the administration pages, the rich text editor and the eight first-party halves as package references. Add the halves of your own plugins to it ([writing an admin half](admin-plugins.md#use-the-half-in-an-admin-app)), then either reference its project from a host with `FluentCMS.Admin.Hosting`, which then serves it at `/admin` in place of the prebuilt build, or publish it and host it as static files ([the template's README](templates/fluentcms-admin/README.md)).
 
 A project made by a template references the FluentCMS packages, the admin's among them, at the version of the templates.
 
@@ -7017,6 +7630,7 @@ Source: [upgrading.md](upgrading.md)
 
 Each release has notes that name what it changes and what breaks a plugin or a host built on the release before:
 
+- [1.5.0](releases/1.5.0.md)
 - [1.4.0](releases/1.4.0.md)
 - [1.3.0](releases/1.3.0.md)
 - [1.2.0](releases/1.2.0.md)
@@ -7098,6 +7712,56 @@ The first public preview of the backend: the engine with the Delivery and Manage
 ## Before the restart
 
 The 0.0.x releases of 2024 belong to the earlier code, which stays under `archive/*` and is not maintained.
+
+---
+
+Source: [releases/1.5.0.md](releases/1.5.0.md)
+
+The fifth minor release after 1.0.0. Its main feature is content types defined while the host runs: with the new plugin `FluentCMS.Plugins.ContentTypes`, an administrator makes collections, singletons, components and blocks in the admin, with no build and no deployment, and their entries have drafts, publishing, versions, locales and relations like those of a type defined in code ([guide](runtime-content-types.md)).
+
+These notes name the changes since 1.4.0: what to do when upgrading first, then what was added.
+
+## Upgrading from 1.4.0
+
+No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client`, `FluentCMS.Rendering` or `FluentCMS.Admin.Abstractions` was removed or changed since 1.4.0, so plugins and hosts built on these compile without a change. A public interface of `FluentCMS.Core` changed, and some behaviour changed that no compiler reports; [the points below](releases/1.5.0.md#hosts-and-plugins) name it. A host that does not add the new plugin defines its types as before.
+
+### Database
+
+- **Two migrations of the system stream.** `AddDocumentEntries` adds `cms__entry`, `cms__entry_i18n`, `cms__entry_index` and `cms__entry_unique`. `AddSchemaSource` adds `cms__schema_source` and the column `source` of `cms_schema_history`. Every host gets them, with the plugin or without it. They are applied at start where `FluentCms:Database:MigrateOnStartup` is on, which is the default on SQLite only. Elsewhere, run `fluentcms migrate` ([#4306](https://github.com/fluentcms/FluentCMS/issues/4306), [#4308](https://github.com/fluentcms/FluentCMS/issues/4308)).
+- **Do not run `fluentcms schema apply` of 1.4.0 once the migrations are applied.** It does not know the new tables, takes them for those of removed types and refuses (`FCMS3337`). The compose file of the reference host runs that command at every start, so it does not start again with the 1.4.0 image. With `--allow-destructive` it drops all five new tables, `cms__schema_source` included, so the definitions and the entries of runtime types are both lost. The migration history still lists the two migrations as applied, so 1.5.0 does not create the tables again, and a restore from a [backup](backups.md) is the way back. A host with content migrations cannot run `schema apply` (`FCMS3335`).
+- **Define no content type in the admin until every instance runs 1.5.0.** An instance of 1.4.0 does not serve such types.
+
+### Tool commands
+
+`export`, `import`, `jobs run` and `apikey create`, run in the host's project or in the image, now load the content types defined at run time before they work. On a database with a pending system or plugin migration they refuse with `FCMS3303`: run `fluentcms migrate` first, also in a script that makes a key on a new database. `seed` refused already. `export`, `import` and `apikey create` against a running instance, with `--url`, work as before ([#4308](https://github.com/fluentcms/FluentCMS/issues/4308)).
+
+### Hosts and plugins
+
+- **An admin app of your own**, made with `dotnet new fluentcms-admin`, gets the builder with a reference to `FluentCMS.Plugins.ContentTypes.Admin` and its line `<BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.ContentTypes.Admin.wasm" />`, as the template has now. The prebuilt admin has it already ([#4314](https://github.com/fluentcms/FluentCMS/issues/4314)).
+- **A singleton that takes `SchemaModel`.** The model can now be replaced while the host runs. Resolving `SchemaModel` gives the one in force, and in a scope such as a request or a job the one in force when the scope first asked. A singleton of your own that takes `SchemaModel`, or the public `PermissionCatalogue`, keeps the one it was built with: it serves a host without runtime types as before, and does not see a type made later. Take `ISchemaAccessor` and read `Current` where you need it ([#4304](https://github.com/fluentcms/FluentCMS/issues/4304)).
+- **A `SchemaModel` registered after `AddFluentCms`** stays in force and cannot be replaced, so such a host cannot use content types defined at run time. Register it before `AddFluentCms`.
+- **`MigrationRunner`.** Its public constructor takes `ISchemaAccessor` in place of `SchemaModel`.
+- **A data provider of your own.** `IJsonSqlDialect`, a public interface of `FluentCMS.Core`, gains the members `Value` and `Fragment`, and `HasBlock` has a new optional parameter, `otherKinds`. A provider written outside this repository has to add the first two and change the third ([#4307](https://github.com/fluentcms/FluentCMS/issues/4307)).
+- **A field type of a plugin with a setting named `id` or `retired`** now stops the host (`FCMS1530`), since both are keys of a field defined at run time. Use another key. Only field types added with `AddFieldType` are checked.
+- **`IGraphQLSchemaContributor`.** `Configure` is called each time the GraphQL schema is built, at start and after each change of the content types, and no longer once. Add the types to the builder that is given and keep nothing of it ([GraphQL](src/plugins/FluentCMS.Plugins.GraphQL/README.md#when-the-content-schema-changes), [#4311](https://github.com/fluentcms/FluentCMS/issues/4311)).
+- **MCP `ExposedTypes`.** A name that the schema does not have no longer stops the host. It is left out and logged once (event 9287) until a type of that name is there, so look for the warning after a rename.
+- **Workflows.** A type that is not in the schema, such as one removed from the code, now keeps the stages of its entries.
+- **A field of a component of your own that changes its type** in a deployment leaves values of the old type in runtime types that use the component. They read as none, and the next save of such an entry removes them. Deploying the old code again brings back only what was not saved meanwhile.
+- **`X-Cms-Schema`.** Every response of a Management endpoint to a caller with the management scope has this header, which names the schema the host serves. CORS exposes it to the Management origins ([#4312](https://github.com/fluentcms/FluentCMS/issues/4312)).
+
+## Additions
+
+### Content types defined at run time
+
+- **The plugin.** Add `FluentCMS.Plugins.ContentTypes` with `cms.AddPlugin<ContentTypesPlugin>()`; the reference host has it. It serves `/api/management/v1/types`, with the permissions `types.read`, `types.manage`, `types.delete` and `types.import`, which no built-in role but Super Admin has ([#4310](https://github.com/fluentcms/FluentCMS/issues/4310), [README](src/plugins/FluentCMS.Plugins.ContentTypes/README.md)).
+- **The builder in the admin**, under **Administration**, **Content types**, with the new package `FluentCMS.Plugins.ContentTypes.Admin`: make types and fields, see the plan of a change before it is saved, retire, restore and delete for good, export and import. The reference host and the `fluentcms-admin` template have it ([#4314](https://github.com/fluentcms/FluentCMS/issues/4314)).
+- **Entries** of such a type are kept as JSON documents in shared tables, so no table is created or altered while the host runs. They are filtered and sorted with the query syntax of any type, and fields can be indexed or unique ([#4307](https://github.com/fluentcms/FluentCMS/issues/4307), [#4309](https://github.com/fluentcms/FluentCMS/issues/4309)).
+- **Every surface follows a change** without a restart: the Delivery and Management APIs, OpenAPI, permissions, API keys, GraphQL, MCP, search, webhooks, workflows and the admin ([#4311](https://github.com/fluentcms/FluentCMS/issues/4311), [#4312](https://github.com/fluentcms/FluentCMS/issues/4312)).
+- [Decision record 0017](decisions/0017-runtime-content-types.md) has the design.
+
+### For plugins and host code
+
+`FluentCMS.Sdk` gains `ISchemaAccessor`, `IRuntimeSchema` (with `CountEntriesByTypeAsync` and `ListPurgesAsync`, among others) and its records, such as `RuntimeSchemaPurgeResult` and `RuntimeSchemaState` with `Building`, `ISiteDirectory`, `SchemaType.Origin`, `Storage`, `Id`, `Retired` and `RetiredFields`, `SchemaField.Id` and `Retired`, `SchemaModel.RetiredTypes`, and the matching members of the introspection records. `FluentCMS.Admin.Abstractions` gains `SchemaTypeDescription.Origin`. The Management API gains `GET /schema/field-types`, the field types the host registers with their settings.
 
 ---
 
@@ -8321,7 +8985,7 @@ The `CI` workflow builds the whole solution on Linux and runs every test project
 
 The shards are not listed by hand: the `Plan` job runs `eng/test-shards.sh`, which gives each test project of `FluentCMS.slnx` (each project that references `xunit.v3`) the shard of the first rule its path matches, so a new test project under `tests/` or `admin/tests/` runs without a change to the workflow. `Plan` fails when a test project matches no rule, when a shard is left empty, and when a `package-lock.json` sits in a folder that no job of `ci.yml` runs in. A test project that discovers no tests fails its run (exit code 8), and a filtered run also sets a minimum with `--minimum-expected-tests`.
 
-The admin's tests are under `admin/tests/`. The component tests (`FluentCMS.Admin.Tests`, and the `.Admin.Tests` of the seven halves) run on bUnit 2.15.2 with xUnit v3 and Shouldly and need no browser, so they join the fast checks; the halves' run on Linux only, to keep the Windows job inside its 15 minutes. The `Tests (admin)` shard runs them with the API tests (`FluentCMS.Admin.ApiTests`), which run the admin's client against `FluentCmsTestHost`; the Linux fast checks of `Feature CI` run the API tests too. The end-to-end tests (`FluentCMS.Admin.EndToEnd`) run in full CI only, in the `End-to-end (admin)` job: they publish the reference host, run it in Production on SQLite with the Blog sample on a free port of `127.0.0.1` over https with a certificate the run makes, seed it with its own commands, and drive the admin at `/admin` in Chromium with Playwright 1.64.1. The job downloads Chromium's headless shell on every run, which takes seconds, and fails a skipped test, so a browser that did not install fails the job. A case that fails is run once more on a new host from the same publish (`run-with-retry.ps1`): one that passes then is named as flaky in the job summary and the job passes, and one that fails twice fails it. A skipped case, more than five failed cases, or a run that ended otherwise, such as by its timeout, fails the job without a second run. A manual run of `CI`, or of `Compose` for the run on the image, with the `traces` input keeps a Playwright trace of each failed test in the job's test results, with the network log and response bodies left out and the passwords, tokens, codes and cookies the browser saw masked. A failed case also prints the address of each page its browser had open and the last lines of the host's log, masked the same way. The `Pack` job publishes `FluentCMS.Admin.App` trimmed, and a trim warning in a FluentCMS assembly fails it; it makes the prebuilt static build of the admin from that publish, `fluentcms-admin-{version}.zip`, which `eng/admin-zip.cs` checks ([hosting the admin](admin-hosting.md)).
+The admin's tests are under `admin/tests/`. The component tests (`FluentCMS.Admin.Tests`, and the `.Admin.Tests` of the eight halves) run on bUnit 2.15.2 with xUnit v3 and Shouldly and need no browser, so they join the fast checks; the halves' run on Linux only, to keep the Windows job inside its 15 minutes. The `Tests (admin)` shard runs them with the API tests (`FluentCMS.Admin.ApiTests`), which run the admin's client against `FluentCmsTestHost`; the Linux fast checks of `Feature CI` run the API tests too. The end-to-end tests (`FluentCMS.Admin.EndToEnd`) run in full CI only, in the `End-to-end (admin)` job: they publish the reference host, run it in Production on SQLite with the Blog sample on a free port of `127.0.0.1` over https with a certificate the run makes, seed it with its own commands, and drive the admin at `/admin` in Chromium with Playwright 1.64.1. The job downloads Chromium's headless shell on every run, which takes seconds, and fails a skipped test, so a browser that did not install fails the job. A case that fails is run once more on a new host from the same publish (`run-with-retry.ps1`): one that passes then is named as flaky in the job summary and the job passes, and one that fails twice fails it. A skipped case, more than five failed cases, or a run that ended otherwise, such as by its timeout, fails the job without a second run. A manual run of `CI`, or of `Compose` for the run on the image, with the `traces` input keeps a Playwright trace of each failed test in the job's test results, with the network log and response bodies left out and the passwords, tokens, codes and cookies the browser saw masked. A failed case also prints the address of each page its browser had open and the last lines of the host's log, masked the same way. The `Pack` job publishes `FluentCMS.Admin.App` trimmed, and a trim warning in a FluentCMS assembly fails it; it makes the prebuilt static build of the admin from that publish, `fluentcms-admin-{version}.zip`, which `eng/admin-zip.cs` checks ([hosting the admin](admin-hosting.md)).
 
 The `Compose` workflow builds the image, starts `src/FluentCMS.Host/compose.yaml` on PostgreSQL and MinIO and runs a smoke test against it ([Docker](docker.md#compose-with-postgresql-and-minio)). `CI` calls it on pushes to `main` and on manual runs that are not quick, and `Publish` calls it on the image it built; pull requests run it only through the `Publish` dry run. A push to a `feature/*` branch does not run it, since each merged issue pull request would start one: when a batch touches the image or the compose file, run it by hand on the feature branch (**Actions → Compose → Run workflow**) before the final pull request. Beside the smoke test, its `End-to-end on the image (admin)` job builds the image once and runs the end-to-end project against a container of it (admin spec 7), leaving out the cases with the trait `Host=Publish`, which need what only a publish of the repository has, such as the pseudo-cultures or the host's database file. The run holds the host, its commands as one-off containers on a volume of the run, and Chromium against its https port on `127.0.0.1`. A failed case is run once more against the same image, a flaky one is named in the summary as in `End-to-end (admin)`, and a skipped case fails the job. A manual run of `Compose` with an image runs that published image without building one. The job is left out when `Publish` calls the workflow, so a release waits for the smoke test only.
 
@@ -8352,7 +9016,7 @@ dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
 
 ### Feature branches and validation
 
-For a batch of related issues, create a branch such as `feature/media` from `main`. Each issue branches from it and opens its pull request back into it. The `Feature CI` workflow builds the whole solution on Linux and Windows and runs the fast tests, the same as the Windows job of `CI`: SDK unit tests, core unit tests, architecture tests, the admin's component tests and, on Linux only, those of its seven halves, the tool's tests and the host's commands on SQLite, and Markdown lint. On Linux only they also run the admin's API tests (`FluentCMS.Admin.ApiTests`), and a `Feature templates` job beside them runs the templates job of full CI (`templates/test-templates.sh`). The rest of the integration tests, the data, host and plugin tests and the packaging checks run in full CI.
+For a batch of related issues, create a branch such as `feature/media` from `main`. Each issue branches from it and opens its pull request back into it. The `Feature CI` workflow builds the whole solution on Linux and Windows and runs the fast tests, the same as the Windows job of `CI`: SDK unit tests, core unit tests, architecture tests, the admin's component tests and, on Linux only, those of its eight halves, the tool's tests and the host's commands on SQLite, and Markdown lint. On Linux only they also run the admin's API tests (`FluentCMS.Admin.ApiTests`), and a `Feature templates` job beside them runs the templates job of full CI (`templates/test-templates.sh`). The rest of the integration tests, the data, host and plugin tests and the packaging checks run in full CI.
 
 Merge the issue pull requests into the feature branch as they pass review and fast checks; enable auto-merge on each as soon as its review is done, so that nobody waits on a check. Keep the heavy steps out of the fast checks: a trimmed publish, a browser test or a job that needs a container belongs in full CI, or, as `Feature templates` does, in a job of its own that does not lengthen them. When the batch is ready, open one pull request from the feature branch into `main`. The `CI` workflow automatically runs all test projects on Linux, the fast tests on Windows, the data jobs, Markdown lint, packaging and the templates job. Fix any failures on the feature branch and push again; the full checks rerun. Keep the feature branch current with `main` and rerun validation after incorporating changes from it. A passing run from before a change does not validate the updated code.
 
@@ -8539,6 +9203,7 @@ dotnet test --project tests/FluentCMS.Core.Tests -c Release --no-build
 dotnet test --project tests/FluentCMS.Architecture.Tests -c Release --no-build
 dotnet test --project admin/tests/FluentCMS.Admin.Tests -c Release --no-build
 dotnet test --project admin/tests/FluentCMS.Plugins.AiAssist.Admin.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Plugins.ContentTypes.Admin.Tests -c Release --no-build
 dotnet test --project admin/tests/FluentCMS.Plugins.Mcp.Admin.Tests -c Release --no-build
 dotnet test --project admin/tests/FluentCMS.Plugins.Media.Admin.Tests -c Release --no-build
 dotnet test --project admin/tests/FluentCMS.Plugins.MultiSite.Admin.Tests -c Release --no-build
@@ -8610,11 +9275,11 @@ The previews of 1.0.0 could break the contract between them (spec 10.4, H1), and
 
 ## The admin packages
 
-A release pushes thirteen packages of the admin: `FluentCMS.Admin.Abstractions`, `FluentCMS.Admin`, `FluentCMS.Admin.Administration`, `FluentCMS.Admin.Editor`, `FluentCMS.Admin.RichText` and `FluentCMS.Admin.Hosting`, and the admin halves of the first-party plugins, `FluentCMS.Plugins.Media.Admin`, `FluentCMS.Plugins.Webhooks.Admin`, `FluentCMS.Plugins.Mcp.Admin`, `FluentCMS.Plugins.AiAssist.Admin`, `FluentCMS.Plugins.MultiSite.Admin`, `FluentCMS.Plugins.Search.Admin` and `FluentCMS.Plugins.Workflows.Admin`, each with its symbols, and the prebuilt static build of the admin as `fluentcms-admin-{version}.zip` on the GitHub release. They are a preview of the admin:
+A release pushes fourteen packages of the admin: `FluentCMS.Admin.Abstractions`, `FluentCMS.Admin`, `FluentCMS.Admin.Administration`, `FluentCMS.Admin.Editor`, `FluentCMS.Admin.RichText` and `FluentCMS.Admin.Hosting`, and the admin halves of the first-party plugins, `FluentCMS.Plugins.Media.Admin`, `FluentCMS.Plugins.Webhooks.Admin`, `FluentCMS.Plugins.Mcp.Admin`, `FluentCMS.Plugins.AiAssist.Admin`, `FluentCMS.Plugins.MultiSite.Admin`, `FluentCMS.Plugins.Search.Admin`, `FluentCMS.Plugins.Workflows.Admin` and `FluentCMS.Plugins.ContentTypes.Admin`, each with its symbols, and the prebuilt static build of the admin as `fluentcms-admin-{version}.zip` on the GitHub release. They are a preview of the admin:
 
 - **The contract of a half.** `FluentCMS.Admin.Abstractions` carries the promise above from 1.0.0 (row 11.11 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md)). A half also references `FluentCMS.Components`, which is not a package of this repository and has versions of its own.
 - **A half built for one minor version.** A half names the versions of `FluentCMS.Admin.Abstractions` it runs on in its `AdminRange`, such as `[1.2.0,2.0.0)`, and the admin compares the range with the assembly version of the `FluentCMS.Admin.Abstractions` it runs, which has no pre-release label. So a half built for 1.2 with that range is loaded by an admin of 1.2 and of each later 1.x, and left out by one of 1.1 or 2.0, which lists it on `/system/plugins`; the `version` of its manifest is the half's own and decides nothing. Every preview of 1.0.0 has the assembly version 1.0.0, so an admin loads a half built against another preview, whose contract may differ: build a half again for each preview ([writing an admin half](admin-plugins.md#versions)).
-- **The rest is a preview without a promise.** `FluentCMS.Admin`, `FluentCMS.Admin.Administration`, `FluentCMS.Admin.Editor`, `FluentCMS.Admin.RichText`, `FluentCMS.Admin.Hosting` and the seven halves may change in any release. `FluentCMS.Admin` and `FluentCMS.Admin.Hosting` hold what an app's or a host's `Program.cs` calls (`AddFluentCmsAdmin`, `AdminApp`, `AddAdmin`, `MapFluentCmsAdmin`, `AdminOptions`) and have the public API analyzer, so that a change of their public surface shows in the pull request, with every entry kept in `PublicAPI.Unshipped.txt`; a release moves none of them (step 2).
+- **The rest is a preview without a promise.** `FluentCMS.Admin`, `FluentCMS.Admin.Administration`, `FluentCMS.Admin.Editor`, `FluentCMS.Admin.RichText`, `FluentCMS.Admin.Hosting` and the eight halves may change in any release. `FluentCMS.Admin` and `FluentCMS.Admin.Hosting` hold what an app's or a host's `Program.cs` calls (`AddFluentCmsAdmin`, `AdminApp`, `AddAdmin`, `MapFluentCmsAdmin`, `AdminOptions`) and have the public API analyzer, so that a change of their public surface shows in the pull request, with every entry kept in `PublicAPI.Unshipped.txt`; a release moves none of them (step 2).
 - **The hosting package and Core.** `FluentCMS.Admin.Hosting` serves `/admin` with public members of `FluentCMS.Core` that no public API file tracks, so its package depends on the exact version of `FluentCMS.Core` it was built with, such as `[1.0.0-preview.2]`. A host that takes another version of Core with it is told at restore, which stops only in some cases: a host that references a newer `FluentCMS.Core` itself, as a host of `dotnet new fluentcms` does, gets `NU1608`, a warning, and restores, and so runs the package with a Core it was not built with; one that references an older Core gets `NU1605`, an error by default; and `NU1107` stops a restore where two packages ask for different versions. Keep every FluentCMS package of a host at one version: every package of a release has it, so a host on one release restores as before.
 
 ## One version
@@ -8632,7 +9297,7 @@ Every package has a description, a README (the `README.md` beside its project, w
 [`.github/workflows/publish.yml`](https://github.com/fluentcms/FluentCMS/blob/main/.github/workflows/publish.yml) publishes a release. A tag `v*` starts it, and its jobs are:
 
 1. **Check the release.** It refuses a tag that is not `v` and a version, a version that is not of the prefix in `Directory.Build.props`, a pre-release `ci`, `dev` or `fresh`, a tag without its notes in `docs/releases/{version}.md`, a tag that has a GitHub release already, a commit that is not on `main`, a commit with no successful run of `CI` or no successful `Fresh machine` job on Linux and on Windows that tested its own packages (from CI, or from the `Fresh machine` workflow on a push or a manual run without a feed; a run with a feed has names of its own and does not count), and a `release` environment that does not exist, has no required reviewer or deploys to anything but the tags `v*`. The environment is read through the API with the job's `GITHUB_TOKEN`, which the environments of a public repository allow; the environment and the list of its deployment policies need the same access, so when either cannot be read the check refuses and names the endpoint. A refused tag publishes nothing, and no job names the environment, so GitHub never makes one without a reviewer.
-2. **Pack.** Every package of the solution at the version of the tag, the thirteen of the admin among them ("The admin packages", above), `@fluentcms/client` at the same version, and the metadata check. No step leaves a package out, and [`eng/check-dependencies.cs`](https://github.com/fluentcms/FluentCMS/blob/main/eng/check-dependencies.cs) fails the job, a dry run too, when a package depends on a FluentCMS package that is not among them. It leaves out `FluentCMS.Components`, the one FluentCMS package of another repository, which nuget.org already holds, and accepts it at the version `Directory.Packages.props` pins, no other. Before them the job publishes `FluentCMS.Admin.App` at the version, which `FluentCMS.Admin.Hosting` packs as its first-party build, and makes the prebuilt static build of the admin, `fluentcms-admin-{version}.zip`, with [`eng/admin-zip.cs`](https://github.com/fluentcms/FluentCMS/blob/main/eng/admin-zip.cs), which fails the job when the zip misses a file of the build, holds one twice or outside its folder, a name under `_framework/` without a fingerprint, another `<base href>`, a compressed copy of `index.html` or `config.json` or a resource of a pseudo-culture ([hosting the admin](admin-hosting.md)).
+2. **Pack.** Every package of the solution at the version of the tag, the fourteen of the admin among them ("The admin packages", above), `@fluentcms/client` at the same version, and the metadata check. No step leaves a package out, and [`eng/check-dependencies.cs`](https://github.com/fluentcms/FluentCMS/blob/main/eng/check-dependencies.cs) fails the job, a dry run too, when a package depends on a FluentCMS package that is not among them. It leaves out `FluentCMS.Components`, the one FluentCMS package of another repository, which nuget.org already holds, and accepts it at the version `Directory.Packages.props` pins, no other. Before them the job publishes `FluentCMS.Admin.App` at the version, which `FluentCMS.Admin.Hosting` packs as its first-party build, and makes the prebuilt static build of the admin, `fluentcms-admin-{version}.zip`, with [`eng/admin-zip.cs`](https://github.com/fluentcms/FluentCMS/blob/main/eng/admin-zip.cs), which fails the job when the zip misses a file of the build, holds one twice or outside its folder, a name under `_framework/` without a fingerprint, another `<base href>`, a compressed copy of `index.html` or `config.json` or a resource of a pseudo-culture ([hosting the admin](admin-hosting.md)).
 3. **Image.** The image of the reference host for `linux/amd64` and `linux/arm64`, built once, into an OCI archive of both platforms that the run keeps as its artifact `image` (30 days for a release, a day for a dry run), with the digest of its index. Nothing is pushed and no job before the publish job holds a credential, so the image travels between the jobs as that archive. It holds the admin's files, which it serves at `/admin` unless `FluentCms__Admin__Enabled=false` ([Docker](docker.md#the-admin)).
 4. **Compose.** The smoke test of the `Compose` workflow ([Docker](docker.md#compose-with-postgresql-and-minio)), which loads the archive instead of building an image, checks that it holds the digest of the Image job, runs `migrate`, `schema-apply` and the host from that digest on PostgreSQL and MinIO, and fails unless the image the three services ran is that digest, which it gives on.
 5. **What a release pushes.** The list of the packages, the client and where it goes, the zip of the admin, the image with the digest the smoke test ran and its tags, and the GitHub release, in the log and the summary of the run.
@@ -8662,7 +9327,7 @@ For `1.0.0`, finish the [before-1.0 checklist](https://github.com/fluentcms/Flue
 1. Check that the commit to release on `main` has a successful `CI` run, which includes the `Fresh machine` jobs on pushes to `main`, or run them with **Actions → Fresh machine → Run workflow**. They run [`eng/fresh-machine.ps1`](https://github.com/fluentcms/FluentCMS/blob/main/eng/fresh-machine.ps1), which packs every package into a folder feed and, on a clean runner, installs the templates and the `fluentcms` tool from it, makes a Blog host with `dotnet new fluentcms`, runs `migrations add` and `migrate` on SQLite (and on PostgreSQL on Linux), makes an administrator and a key, compiles the output of `generate typescript`, exports the site and imports it into a second new host, and builds and tests a plugin from `dotnet new fluentcms-plugin`. The Linux job then checks that a package that misses a file and a template that names a wrong version fail the script. The script runs on a developer's machine too (PowerShell 7.4, the .NET SDK and Node.js); beyond the repository's own build output, it leaves nothing behind but its work directory.
 2. For a release that is not a preview: in `src/FluentCMS.Sdk`, `src/FluentCMS.Plugins.Abstractions`, `src/FluentCMS.Client`, `src/FluentCMS.Rendering` and `admin/src/FluentCMS.Admin.Abstractions`, move every entry from `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt`; those of `FluentCMS.Admin` and `FluentCMS.Admin.Hosting` stay where they are ("The admin packages", above). Keep the `#nullable enable` first line in each file, keep `PublicAPI.Shipped.txt` sorted, and leave `PublicAPI.Unshipped.txt` with only the `#nullable enable` line. For a `*REMOVED*` line, delete the entry it names from `PublicAPI.Shipped.txt` and drop the `*REMOVED*` line itself. Commit the files with the release, for example `Ship public API for 1.1.0`. A preview skips this step.
 3. Write the notes in `docs/releases/{version}.md`, such as `docs/releases/1.0.0-preview.1.md`, in a pull request into `main`, and wait for `CI` on the commit it makes.
-4. Rehearse with **Actions → Publish → Run workflow** on `main` and the tag, such as `v1.0.0-preview.1`. The run lists every package with its symbols, the thirteen of the admin among them, `fluentcms-admin-{version}.zip`, the image and its tags, and warns of what a release would refuse.
+4. Rehearse with **Actions → Publish → Run workflow** on `main` and the tag, such as `v1.0.0-preview.1`. The run lists every package with its symbols, the fourteen of the admin among them, `fluentcms-admin-{version}.zip`, the image and its tags, and warns of what a release would refuse.
 5. Tag the commit and push the tag: `git tag -a v1.0.0-preview.1 -m "FluentCMS 1.0.0-preview.1"` and `git push origin v1.0.0-preview.1`. Check the list of the run, and that its commit, which the run's page and the summary of **Check the release** name, is in the history of `main` on GitHub, since the workflow that ran is the tagged commit's own; then approve the `release` environment under **Review deployments**.
 6. After the first publish, make the image public (above). Then run the new user's path against what was published: **Actions → Fresh machine → Run workflow** with the feed `https://api.nuget.org/v3/index.json` and the version, a run named `Fresh machine of the published {version}` whose jobs are `Published packages (…)`, once nuget.org lists the packages (indexing takes some minutes), which takes `@fluentcms/client` from the GitHub release while it is not on npm and makes the hosts and the plugin of the templates with their admin, from the admin packages of the release; and **Actions → Compose → Run workflow** with the image, such as `ghcr.io/fluentcms/fluentcms:1.0.0-preview.1`, which runs the smoke test and the admin's end-to-end tests on the published image. These runs are the maintainer's, after the tag; no workflow starts them. Locally, `pwsh eng/fresh-machine.ps1 -Feed https://api.nuget.org/v3/index.json -Version 1.0.0-preview.1 -Client <the .tgz of the release>` does the same.
 7. For a release that is not a preview, open a follow-up pull request that sets `PackageValidationBaselineVersion` in `src/FluentCMS.Sdk/FluentCMS.Sdk.csproj`, `src/FluentCMS.Plugins.Abstractions/FluentCMS.Plugins.Abstractions.csproj`, `src/FluentCMS.Rendering/FluentCMS.Rendering.csproj` and `admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj` to the version that was just released, so the next release is compared with it, and raises `VersionPrefix`. 1.0.0 was the first release with a baseline ([#4004](https://github.com/fluentcms/FluentCMS/issues/4004)), and 1.2.0 was the first release of `FluentCMS.Rendering`, whose baseline it is since.

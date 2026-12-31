@@ -5821,6 +5821,18 @@ references:
   commentId: Overload:FluentCMS.Admin.Api.SchemaTypeDescription.Name
   fullName: FluentCMS.Admin.Api.SchemaTypeDescription.Name
   nameWithType: SchemaTypeDescription.Name
+- uid: FluentCMS.Admin.Api.SchemaTypeDescription.Origin
+  name: Origin
+  href: api/FluentCMS.Admin.Api.SchemaTypeDescription.html#FluentCMS_Admin_Api_SchemaTypeDescription_Origin
+  commentId: P:FluentCMS.Admin.Api.SchemaTypeDescription.Origin
+  fullName: FluentCMS.Admin.Api.SchemaTypeDescription.Origin
+  nameWithType: SchemaTypeDescription.Origin
+- uid: FluentCMS.Admin.Api.SchemaTypeDescription.Origin*
+  name: Origin
+  href: api/FluentCMS.Admin.Api.SchemaTypeDescription.html#FluentCMS_Admin_Api_SchemaTypeDescription_Origin_
+  commentId: Overload:FluentCMS.Admin.Api.SchemaTypeDescription.Origin
+  fullName: FluentCMS.Admin.Api.SchemaTypeDescription.Origin
+  nameWithType: SchemaTypeDescription.Origin
 - uid: FluentCMS.Admin.Api.SchemaTypeDescription.Previewable
   name: Previewable
   href: api/FluentCMS.Admin.Api.SchemaTypeDescription.html#FluentCMS_Admin_Api_SchemaTypeDescription_Previewable
@@ -51240,6 +51252,168 @@ references:
   commentId: Overload:FluentCMS.Schema.IRichTextRenderer.Render
   fullName: FluentCMS.Schema.IRichTextRenderer.Render
   nameWithType: IRichTextRenderer.Render
+- uid: FluentCMS.Schema.IRuntimeSchema
+  name: IRuntimeSchema
+  href: api/FluentCMS.Schema.IRuntimeSchema.html
+  commentId: T:FluentCMS.Schema.IRuntimeSchema
+  fullName: FluentCMS.Schema.IRuntimeSchema
+  nameWithType: IRuntimeSchema
+- uid: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Threading.CancellationToken)
+  name: ApplyAsync(string, long, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ApplyAsync_System_String_System_Int64_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Threading.CancellationToken)
+  name.vb: ApplyAsync(String, Long, CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(string, long, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(String, Long, System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.ApplyAsync(string, long, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.ApplyAsync(String, Long, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.ApplyAsync*
+  name: ApplyAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ApplyAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.ApplyAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.ApplyAsync
+  nameWithType: IRuntimeSchema.ApplyAsync
+- uid: FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync(System.String,System.Threading.CancellationToken)
+  name: CountEntriesAsync(string, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_CountEntriesAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync(System.String,System.Threading.CancellationToken)
+  name.vb: CountEntriesAsync(String, CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync(string, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync(String, System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.CountEntriesAsync(string, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.CountEntriesAsync(String, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync*
+  name: CountEntriesAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_CountEntriesAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync
+  nameWithType: IRuntimeSchema.CountEntriesAsync
+- uid: FluentCMS.Schema.IRuntimeSchema.CountEntriesByTypeAsync(System.Threading.CancellationToken)
+  name: CountEntriesByTypeAsync(CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_CountEntriesByTypeAsync_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.CountEntriesByTypeAsync(System.Threading.CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.CountEntriesByTypeAsync(System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.CountEntriesByTypeAsync(CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.CountEntriesByTypeAsync*
+  name: CountEntriesByTypeAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_CountEntriesByTypeAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.CountEntriesByTypeAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.CountEntriesByTypeAsync
+  nameWithType: IRuntimeSchema.CountEntriesByTypeAsync
+- uid: FluentCMS.Schema.IRuntimeSchema.ListPurgesAsync(System.Threading.CancellationToken)
+  name: ListPurgesAsync(CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ListPurgesAsync_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.ListPurgesAsync(System.Threading.CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.ListPurgesAsync(System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.ListPurgesAsync(CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.ListPurgesAsync*
+  name: ListPurgesAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ListPurgesAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.ListPurgesAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.ListPurgesAsync
+  nameWithType: IRuntimeSchema.ListPurgesAsync
+- uid: FluentCMS.Schema.IRuntimeSchema.PlanAsync(System.String,System.Threading.CancellationToken)
+  name: PlanAsync(string, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PlanAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.PlanAsync(System.String,System.Threading.CancellationToken)
+  name.vb: PlanAsync(String, CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.PlanAsync(string, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.PlanAsync(String, System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.PlanAsync(string, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.PlanAsync(String, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.PlanAsync*
+  name: PlanAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PlanAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.PlanAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.PlanAsync
+  nameWithType: IRuntimeSchema.PlanAsync
+- uid: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Threading.CancellationToken)
+  name: PurgeFieldAsync(string, long, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_System_String_System_Int64_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Threading.CancellationToken)
+  name.vb: PurgeFieldAsync(String, Long, CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(string, long, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(String, Long, System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.PurgeFieldAsync(string, long, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.PurgeFieldAsync(String, Long, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync*
+  name: PurgeFieldAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync
+  nameWithType: IRuntimeSchema.PurgeFieldAsync
+- uid: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Threading.CancellationToken)
+  name: PurgeTypeAsync(string, long, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_System_String_System_Int64_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Threading.CancellationToken)
+  name.vb: PurgeTypeAsync(String, Long, CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(string, long, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(String, Long, System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.PurgeTypeAsync(string, long, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.PurgeTypeAsync(String, Long, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync*
+  name: PurgeTypeAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync
+  nameWithType: IRuntimeSchema.PurgeTypeAsync
+- uid: FluentCMS.Schema.IRuntimeSchema.ReadAsync(System.Threading.CancellationToken)
+  name: ReadAsync(CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ReadAsync_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.ReadAsync(System.Threading.CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.ReadAsync(System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.ReadAsync(CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.ReadAsync*
+  name: ReadAsync
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ReadAsync_
+  commentId: Overload:FluentCMS.Schema.IRuntimeSchema.ReadAsync
+  fullName: FluentCMS.Schema.IRuntimeSchema.ReadAsync
+  nameWithType: IRuntimeSchema.ReadAsync
+- uid: FluentCMS.Schema.ISchemaAccessor
+  name: ISchemaAccessor
+  href: api/FluentCMS.Schema.ISchemaAccessor.html
+  commentId: T:FluentCMS.Schema.ISchemaAccessor
+  fullName: FluentCMS.Schema.ISchemaAccessor
+  nameWithType: ISchemaAccessor
+- uid: FluentCMS.Schema.ISchemaAccessor.Current
+  name: Current
+  href: api/FluentCMS.Schema.ISchemaAccessor.html#FluentCMS_Schema_ISchemaAccessor_Current
+  commentId: P:FluentCMS.Schema.ISchemaAccessor.Current
+  fullName: FluentCMS.Schema.ISchemaAccessor.Current
+  nameWithType: ISchemaAccessor.Current
+- uid: FluentCMS.Schema.ISchemaAccessor.Current*
+  name: Current
+  href: api/FluentCMS.Schema.ISchemaAccessor.html#FluentCMS_Schema_ISchemaAccessor_Current_
+  commentId: Overload:FluentCMS.Schema.ISchemaAccessor.Current
+  fullName: FluentCMS.Schema.ISchemaAccessor.Current
+  nameWithType: ISchemaAccessor.Current
+- uid: FluentCMS.Schema.ISchemaAccessor.OnChange(System.Action{FluentCMS.Schema.SchemaModel})
+  name: OnChange(Action<SchemaModel>)
+  href: api/FluentCMS.Schema.ISchemaAccessor.html#FluentCMS_Schema_ISchemaAccessor_OnChange_System_Action_FluentCMS_Schema_SchemaModel__
+  commentId: M:FluentCMS.Schema.ISchemaAccessor.OnChange(System.Action{FluentCMS.Schema.SchemaModel})
+  name.vb: OnChange(Action(Of SchemaModel))
+  fullName: FluentCMS.Schema.ISchemaAccessor.OnChange(System.Action<FluentCMS.Schema.SchemaModel>)
+  fullName.vb: FluentCMS.Schema.ISchemaAccessor.OnChange(System.Action(Of FluentCMS.Schema.SchemaModel))
+  nameWithType: ISchemaAccessor.OnChange(Action<SchemaModel>)
+  nameWithType.vb: ISchemaAccessor.OnChange(Action(Of SchemaModel))
+- uid: FluentCMS.Schema.ISchemaAccessor.OnChange*
+  name: OnChange
+  href: api/FluentCMS.Schema.ISchemaAccessor.html#FluentCMS_Schema_ISchemaAccessor_OnChange_
+  commentId: Overload:FluentCMS.Schema.ISchemaAccessor.OnChange
+  fullName: FluentCMS.Schema.ISchemaAccessor.OnChange
+  nameWithType: ISchemaAccessor.OnChange
+- uid: FluentCMS.Schema.ISchemaAccessor.Version
+  name: Version
+  href: api/FluentCMS.Schema.ISchemaAccessor.html#FluentCMS_Schema_ISchemaAccessor_Version
+  commentId: P:FluentCMS.Schema.ISchemaAccessor.Version
+  fullName: FluentCMS.Schema.ISchemaAccessor.Version
+  nameWithType: ISchemaAccessor.Version
+- uid: FluentCMS.Schema.ISchemaAccessor.Version*
+  name: Version
+  href: api/FluentCMS.Schema.ISchemaAccessor.html#FluentCMS_Schema_ISchemaAccessor_Version_
+  commentId: Overload:FluentCMS.Schema.ISchemaAccessor.Version
+  fullName: FluentCMS.Schema.ISchemaAccessor.Version
+  nameWithType: ISchemaAccessor.Version
 - uid: FluentCMS.Schema.ISchemaBuilder
   name: ISchemaBuilder
   href: api/FluentCMS.Schema.ISchemaBuilder.html
@@ -52730,6 +52904,1449 @@ references:
   commentId: Overload:FluentCMS.Schema.RichTextRenderOptions.MediaUrlResolver
   fullName: FluentCMS.Schema.RichTextRenderOptions.MediaUrlResolver
   nameWithType: RichTextRenderOptions.MediaUrlResolver
+- uid: FluentCMS.Schema.RuntimeSchemaChange
+  name: RuntimeSchemaChange
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaChange
+  fullName: FluentCMS.Schema.RuntimeSchemaChange
+  nameWithType: RuntimeSchemaChange
+- uid: FluentCMS.Schema.RuntimeSchemaChange.#ctor(FluentCMS.Schema.RuntimeSchemaChangeKind,FluentCMS.Schema.SchemaTypeKind,System.String,FluentCMS.Schema.RuntimeSchemaEffect)
+  name: RuntimeSchemaChange(RuntimeSchemaChangeKind, SchemaTypeKind, string, RuntimeSchemaEffect)
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange__ctor_FluentCMS_Schema_RuntimeSchemaChangeKind_FluentCMS_Schema_SchemaTypeKind_System_String_FluentCMS_Schema_RuntimeSchemaEffect_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.#ctor(FluentCMS.Schema.RuntimeSchemaChangeKind,FluentCMS.Schema.SchemaTypeKind,System.String,FluentCMS.Schema.RuntimeSchemaEffect)
+  name.vb: New(RuntimeSchemaChangeKind, SchemaTypeKind, String, RuntimeSchemaEffect)
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.RuntimeSchemaChange(FluentCMS.Schema.RuntimeSchemaChangeKind, FluentCMS.Schema.SchemaTypeKind, string, FluentCMS.Schema.RuntimeSchemaEffect)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.New(FluentCMS.Schema.RuntimeSchemaChangeKind, FluentCMS.Schema.SchemaTypeKind, String, FluentCMS.Schema.RuntimeSchemaEffect)
+  nameWithType: RuntimeSchemaChange.RuntimeSchemaChange(RuntimeSchemaChangeKind, SchemaTypeKind, string, RuntimeSchemaEffect)
+  nameWithType.vb: RuntimeSchemaChange.New(RuntimeSchemaChangeKind, SchemaTypeKind, String, RuntimeSchemaEffect)
+- uid: FluentCMS.Schema.RuntimeSchemaChange.#ctor*
+  name: RuntimeSchemaChange
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.RuntimeSchemaChange
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.New
+  nameWithType: RuntimeSchemaChange.RuntimeSchemaChange
+  nameWithType.vb: RuntimeSchemaChange.New
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Deconstruct(FluentCMS.Schema.RuntimeSchemaChangeKind@,FluentCMS.Schema.SchemaTypeKind@,System.String@,FluentCMS.Schema.RuntimeSchemaEffect@)
+  name: Deconstruct(out RuntimeSchemaChangeKind, out SchemaTypeKind, out string, out RuntimeSchemaEffect)
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Deconstruct_FluentCMS_Schema_RuntimeSchemaChangeKind__FluentCMS_Schema_SchemaTypeKind__System_String__FluentCMS_Schema_RuntimeSchemaEffect__
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.Deconstruct(FluentCMS.Schema.RuntimeSchemaChangeKind@,FluentCMS.Schema.SchemaTypeKind@,System.String@,FluentCMS.Schema.RuntimeSchemaEffect@)
+  name.vb: Deconstruct(RuntimeSchemaChangeKind, SchemaTypeKind, String, RuntimeSchemaEffect)
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Deconstruct(out FluentCMS.Schema.RuntimeSchemaChangeKind, out FluentCMS.Schema.SchemaTypeKind, out string, out FluentCMS.Schema.RuntimeSchemaEffect)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.Deconstruct(FluentCMS.Schema.RuntimeSchemaChangeKind, FluentCMS.Schema.SchemaTypeKind, String, FluentCMS.Schema.RuntimeSchemaEffect)
+  nameWithType: RuntimeSchemaChange.Deconstruct(out RuntimeSchemaChangeKind, out SchemaTypeKind, out string, out RuntimeSchemaEffect)
+  nameWithType.vb: RuntimeSchemaChange.Deconstruct(RuntimeSchemaChangeKind, SchemaTypeKind, String, RuntimeSchemaEffect)
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Deconstruct_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Deconstruct
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Deconstruct
+  nameWithType: RuntimeSchemaChange.Deconstruct
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Effect
+  name: Effect
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Effect
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.Effect
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Effect
+  nameWithType: RuntimeSchemaChange.Effect
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Effect*
+  name: Effect
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Effect_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Effect
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Effect
+  nameWithType: RuntimeSchemaChange.Effect
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Entries
+  name: Entries
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Entries
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.Entries
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Entries
+  nameWithType: RuntimeSchemaChange.Entries
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Entries*
+  name: Entries
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Entries_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Entries
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Entries
+  nameWithType: RuntimeSchemaChange.Entries
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Equals(FluentCMS.Schema.RuntimeSchemaChange)
+  name: Equals(RuntimeSchemaChange?)
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Equals_FluentCMS_Schema_RuntimeSchemaChange_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.Equals(FluentCMS.Schema.RuntimeSchemaChange)
+  name.vb: Equals(RuntimeSchemaChange)
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Equals(FluentCMS.Schema.RuntimeSchemaChange?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.Equals(FluentCMS.Schema.RuntimeSchemaChange)
+  nameWithType: RuntimeSchemaChange.Equals(RuntimeSchemaChange?)
+  nameWithType.vb: RuntimeSchemaChange.Equals(RuntimeSchemaChange)
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Equals_System_Object_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Equals(object?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.Equals(Object)
+  nameWithType: RuntimeSchemaChange.Equals(object?)
+  nameWithType.vb: RuntimeSchemaChange.Equals(Object)
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Equals*
+  name: Equals
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Equals_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Equals
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Equals
+  nameWithType: RuntimeSchemaChange.Equals
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Field
+  name: Field
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Field
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.Field
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Field
+  nameWithType: RuntimeSchemaChange.Field
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Field*
+  name: Field
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Field_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Field
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Field
+  nameWithType: RuntimeSchemaChange.Field
+- uid: FluentCMS.Schema.RuntimeSchemaChange.FieldId
+  name: FieldId
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_FieldId
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.FieldId
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.FieldId
+  nameWithType: RuntimeSchemaChange.FieldId
+- uid: FluentCMS.Schema.RuntimeSchemaChange.FieldId*
+  name: FieldId
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_FieldId_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.FieldId
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.FieldId
+  nameWithType: RuntimeSchemaChange.FieldId
+- uid: FluentCMS.Schema.RuntimeSchemaChange.FormerName
+  name: FormerName
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_FormerName
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.FormerName
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.FormerName
+  nameWithType: RuntimeSchemaChange.FormerName
+- uid: FluentCMS.Schema.RuntimeSchemaChange.FormerName*
+  name: FormerName
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_FormerName_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.FormerName
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.FormerName
+  nameWithType: RuntimeSchemaChange.FormerName
+- uid: FluentCMS.Schema.RuntimeSchemaChange.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_GetHashCode
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.GetHashCode()
+  nameWithType: RuntimeSchemaChange.GetHashCode()
+- uid: FluentCMS.Schema.RuntimeSchemaChange.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_GetHashCode_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.GetHashCode
+  nameWithType: RuntimeSchemaChange.GetHashCode
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Kind
+  name: Kind
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Kind
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.Kind
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Kind
+  nameWithType: RuntimeSchemaChange.Kind
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Kind*
+  name: Kind
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Kind_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Kind
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Kind
+  nameWithType: RuntimeSchemaChange.Kind
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Property
+  name: Property
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Property
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.Property
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Property
+  nameWithType: RuntimeSchemaChange.Property
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Property*
+  name: Property
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Property_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Property
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Property
+  nameWithType: RuntimeSchemaChange.Property
+- uid: FluentCMS.Schema.RuntimeSchemaChange.ToString
+  name: ToString()
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_ToString
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.ToString()
+  nameWithType: RuntimeSchemaChange.ToString()
+- uid: FluentCMS.Schema.RuntimeSchemaChange.ToString*
+  name: ToString
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_ToString_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.ToString
+  nameWithType: RuntimeSchemaChange.ToString
+- uid: FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention
+  name: TrashedPastRetention
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_TrashedPastRetention
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention
+  nameWithType: RuntimeSchemaChange.TrashedPastRetention
+- uid: FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention*
+  name: TrashedPastRetention
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_TrashedPastRetention_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention
+  nameWithType: RuntimeSchemaChange.TrashedPastRetention
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Type
+  name: Type
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Type
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.Type
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Type
+  nameWithType: RuntimeSchemaChange.Type
+- uid: FluentCMS.Schema.RuntimeSchemaChange.Type*
+  name: Type
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_Type_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.Type
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.Type
+  nameWithType: RuntimeSchemaChange.Type
+- uid: FluentCMS.Schema.RuntimeSchemaChange.TypeId
+  name: TypeId
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_TypeId
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.TypeId
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.TypeId
+  nameWithType: RuntimeSchemaChange.TypeId
+- uid: FluentCMS.Schema.RuntimeSchemaChange.TypeId*
+  name: TypeId
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_TypeId_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.TypeId
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.TypeId
+  nameWithType: RuntimeSchemaChange.TypeId
+- uid: FluentCMS.Schema.RuntimeSchemaChange.TypeKind
+  name: TypeKind
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_TypeKind
+  commentId: P:FluentCMS.Schema.RuntimeSchemaChange.TypeKind
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.TypeKind
+  nameWithType: RuntimeSchemaChange.TypeKind
+- uid: FluentCMS.Schema.RuntimeSchemaChange.TypeKind*
+  name: TypeKind
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_TypeKind_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.TypeKind
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.TypeKind
+  nameWithType: RuntimeSchemaChange.TypeKind
+- uid: FluentCMS.Schema.RuntimeSchemaChange.op_Equality(FluentCMS.Schema.RuntimeSchemaChange,FluentCMS.Schema.RuntimeSchemaChange)
+  name: operator ==(RuntimeSchemaChange?, RuntimeSchemaChange?)
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_op_Equality_FluentCMS_Schema_RuntimeSchemaChange_FluentCMS_Schema_RuntimeSchemaChange_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.op_Equality(FluentCMS.Schema.RuntimeSchemaChange,FluentCMS.Schema.RuntimeSchemaChange)
+  name.vb: =(RuntimeSchemaChange, RuntimeSchemaChange)
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.operator ==(FluentCMS.Schema.RuntimeSchemaChange?, FluentCMS.Schema.RuntimeSchemaChange?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.=(FluentCMS.Schema.RuntimeSchemaChange, FluentCMS.Schema.RuntimeSchemaChange)
+  nameWithType: RuntimeSchemaChange.operator ==(RuntimeSchemaChange?, RuntimeSchemaChange?)
+  nameWithType.vb: RuntimeSchemaChange.=(RuntimeSchemaChange, RuntimeSchemaChange)
+- uid: FluentCMS.Schema.RuntimeSchemaChange.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_op_Equality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.operator ==
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.=
+  nameWithType: RuntimeSchemaChange.operator ==
+  nameWithType.vb: RuntimeSchemaChange.=
+- uid: FluentCMS.Schema.RuntimeSchemaChange.op_Inequality(FluentCMS.Schema.RuntimeSchemaChange,FluentCMS.Schema.RuntimeSchemaChange)
+  name: operator !=(RuntimeSchemaChange?, RuntimeSchemaChange?)
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_op_Inequality_FluentCMS_Schema_RuntimeSchemaChange_FluentCMS_Schema_RuntimeSchemaChange_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaChange.op_Inequality(FluentCMS.Schema.RuntimeSchemaChange,FluentCMS.Schema.RuntimeSchemaChange)
+  name.vb: <>(RuntimeSchemaChange, RuntimeSchemaChange)
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.operator !=(FluentCMS.Schema.RuntimeSchemaChange?, FluentCMS.Schema.RuntimeSchemaChange?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.<>(FluentCMS.Schema.RuntimeSchemaChange, FluentCMS.Schema.RuntimeSchemaChange)
+  nameWithType: RuntimeSchemaChange.operator !=(RuntimeSchemaChange?, RuntimeSchemaChange?)
+  nameWithType.vb: RuntimeSchemaChange.<>(RuntimeSchemaChange, RuntimeSchemaChange)
+- uid: FluentCMS.Schema.RuntimeSchemaChange.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Schema.RuntimeSchemaChange.html#FluentCMS_Schema_RuntimeSchemaChange_op_Inequality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaChange.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Schema.RuntimeSchemaChange.operator !=
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaChange.<>
+  nameWithType: RuntimeSchemaChange.operator !=
+  nameWithType.vb: RuntimeSchemaChange.<>
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind
+  name: RuntimeSchemaChangeKind
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaChangeKind
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind
+  nameWithType: RuntimeSchemaChangeKind
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldAdded
+  name: FieldAdded
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_FieldAdded
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.FieldAdded
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldAdded
+  nameWithType: RuntimeSchemaChangeKind.FieldAdded
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldChanged
+  name: FieldChanged
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_FieldChanged
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.FieldChanged
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldChanged
+  nameWithType: RuntimeSchemaChangeKind.FieldChanged
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRenamed
+  name: FieldRenamed
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_FieldRenamed
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRenamed
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRenamed
+  nameWithType: RuntimeSchemaChangeKind.FieldRenamed
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRestored
+  name: FieldRestored
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_FieldRestored
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRestored
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRestored
+  nameWithType: RuntimeSchemaChangeKind.FieldRestored
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRetired
+  name: FieldRetired
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_FieldRetired
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRetired
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRetired
+  nameWithType: RuntimeSchemaChangeKind.FieldRetired
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldsReordered
+  name: FieldsReordered
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_FieldsReordered
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.FieldsReordered
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.FieldsReordered
+  nameWithType: RuntimeSchemaChangeKind.FieldsReordered
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeAdded
+  name: TypeAdded
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_TypeAdded
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.TypeAdded
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeAdded
+  nameWithType: RuntimeSchemaChangeKind.TypeAdded
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeChanged
+  name: TypeChanged
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_TypeChanged
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.TypeChanged
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeChanged
+  nameWithType: RuntimeSchemaChangeKind.TypeChanged
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRenamed
+  name: TypeRenamed
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_TypeRenamed
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRenamed
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRenamed
+  nameWithType: RuntimeSchemaChangeKind.TypeRenamed
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRestored
+  name: TypeRestored
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_TypeRestored
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRestored
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRestored
+  nameWithType: RuntimeSchemaChangeKind.TypeRestored
+- uid: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRetired
+  name: TypeRetired
+  href: api/FluentCMS.Schema.RuntimeSchemaChangeKind.html#FluentCMS_Schema_RuntimeSchemaChangeKind_TypeRetired
+  commentId: F:FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRetired
+  fullName: FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRetired
+  nameWithType: RuntimeSchemaChangeKind.TypeRetired
+- uid: FluentCMS.Schema.RuntimeSchemaEffect
+  name: RuntimeSchemaEffect
+  href: api/FluentCMS.Schema.RuntimeSchemaEffect.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaEffect
+  fullName: FluentCMS.Schema.RuntimeSchemaEffect
+  nameWithType: RuntimeSchemaEffect
+- uid: FluentCMS.Schema.RuntimeSchemaEffect.AtNextSave
+  name: AtNextSave
+  href: api/FluentCMS.Schema.RuntimeSchemaEffect.html#FluentCMS_Schema_RuntimeSchemaEffect_AtNextSave
+  commentId: F:FluentCMS.Schema.RuntimeSchemaEffect.AtNextSave
+  fullName: FluentCMS.Schema.RuntimeSchemaEffect.AtNextSave
+  nameWithType: RuntimeSchemaEffect.AtNextSave
+- uid: FluentCMS.Schema.RuntimeSchemaEffect.Hidden
+  name: Hidden
+  href: api/FluentCMS.Schema.RuntimeSchemaEffect.html#FluentCMS_Schema_RuntimeSchemaEffect_Hidden
+  commentId: F:FluentCMS.Schema.RuntimeSchemaEffect.Hidden
+  fullName: FluentCMS.Schema.RuntimeSchemaEffect.Hidden
+  nameWithType: RuntimeSchemaEffect.Hidden
+- uid: FluentCMS.Schema.RuntimeSchemaEffect.KeptShorter
+  name: KeptShorter
+  href: api/FluentCMS.Schema.RuntimeSchemaEffect.html#FluentCMS_Schema_RuntimeSchemaEffect_KeptShorter
+  commentId: F:FluentCMS.Schema.RuntimeSchemaEffect.KeptShorter
+  fullName: FluentCMS.Schema.RuntimeSchemaEffect.KeptShorter
+  nameWithType: RuntimeSchemaEffect.KeptShorter
+- uid: FluentCMS.Schema.RuntimeSchemaEffect.None
+  name: None
+  href: api/FluentCMS.Schema.RuntimeSchemaEffect.html#FluentCMS_Schema_RuntimeSchemaEffect_None
+  commentId: F:FluentCMS.Schema.RuntimeSchemaEffect.None
+  fullName: FluentCMS.Schema.RuntimeSchemaEffect.None
+  nameWithType: RuntimeSchemaEffect.None
+- uid: FluentCMS.Schema.RuntimeSchemaEffect.Shown
+  name: Shown
+  href: api/FluentCMS.Schema.RuntimeSchemaEffect.html#FluentCMS_Schema_RuntimeSchemaEffect_Shown
+  commentId: F:FluentCMS.Schema.RuntimeSchemaEffect.Shown
+  fullName: FluentCMS.Schema.RuntimeSchemaEffect.Shown
+  nameWithType: RuntimeSchemaEffect.Shown
+- uid: FluentCMS.Schema.RuntimeSchemaException
+  name: RuntimeSchemaException
+  href: api/FluentCMS.Schema.RuntimeSchemaException.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaException
+  fullName: FluentCMS.Schema.RuntimeSchemaException
+  nameWithType: RuntimeSchemaException
+- uid: FluentCMS.Schema.RuntimeSchemaException.#ctor(System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaProblem},FluentCMS.Schema.RuntimeSchemaState)
+  name: RuntimeSchemaException(IReadOnlyList<RuntimeSchemaProblem>, RuntimeSchemaState?)
+  href: api/FluentCMS.Schema.RuntimeSchemaException.html#FluentCMS_Schema_RuntimeSchemaException__ctor_System_Collections_Generic_IReadOnlyList_FluentCMS_Schema_RuntimeSchemaProblem__FluentCMS_Schema_RuntimeSchemaState_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaException.#ctor(System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaProblem},FluentCMS.Schema.RuntimeSchemaState)
+  name.vb: New(IReadOnlyList(Of RuntimeSchemaProblem), RuntimeSchemaState)
+  fullName: FluentCMS.Schema.RuntimeSchemaException.RuntimeSchemaException(System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem>, FluentCMS.Schema.RuntimeSchemaState?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaException.New(System.Collections.Generic.IReadOnlyList(Of FluentCMS.Schema.RuntimeSchemaProblem), FluentCMS.Schema.RuntimeSchemaState)
+  nameWithType: RuntimeSchemaException.RuntimeSchemaException(IReadOnlyList<RuntimeSchemaProblem>, RuntimeSchemaState?)
+  nameWithType.vb: RuntimeSchemaException.New(IReadOnlyList(Of RuntimeSchemaProblem), RuntimeSchemaState)
+- uid: FluentCMS.Schema.RuntimeSchemaException.#ctor*
+  name: RuntimeSchemaException
+  href: api/FluentCMS.Schema.RuntimeSchemaException.html#FluentCMS_Schema_RuntimeSchemaException__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaException.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaException.RuntimeSchemaException
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaException.New
+  nameWithType: RuntimeSchemaException.RuntimeSchemaException
+  nameWithType.vb: RuntimeSchemaException.New
+- uid: FluentCMS.Schema.RuntimeSchemaException.Current
+  name: Current
+  href: api/FluentCMS.Schema.RuntimeSchemaException.html#FluentCMS_Schema_RuntimeSchemaException_Current
+  commentId: P:FluentCMS.Schema.RuntimeSchemaException.Current
+  fullName: FluentCMS.Schema.RuntimeSchemaException.Current
+  nameWithType: RuntimeSchemaException.Current
+- uid: FluentCMS.Schema.RuntimeSchemaException.Current*
+  name: Current
+  href: api/FluentCMS.Schema.RuntimeSchemaException.html#FluentCMS_Schema_RuntimeSchemaException_Current_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaException.Current
+  fullName: FluentCMS.Schema.RuntimeSchemaException.Current
+  nameWithType: RuntimeSchemaException.Current
+- uid: FluentCMS.Schema.RuntimeSchemaException.Problems
+  name: Problems
+  href: api/FluentCMS.Schema.RuntimeSchemaException.html#FluentCMS_Schema_RuntimeSchemaException_Problems
+  commentId: P:FluentCMS.Schema.RuntimeSchemaException.Problems
+  fullName: FluentCMS.Schema.RuntimeSchemaException.Problems
+  nameWithType: RuntimeSchemaException.Problems
+- uid: FluentCMS.Schema.RuntimeSchemaException.Problems*
+  name: Problems
+  href: api/FluentCMS.Schema.RuntimeSchemaException.html#FluentCMS_Schema_RuntimeSchemaException_Problems_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaException.Problems
+  fullName: FluentCMS.Schema.RuntimeSchemaException.Problems
+  nameWithType: RuntimeSchemaException.Problems
+- uid: FluentCMS.Schema.RuntimeSchemaPlan
+  name: RuntimeSchemaPlan
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaPlan
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan
+  nameWithType: RuntimeSchemaPlan
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.#ctor(System.Int64,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange},System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaProblem})
+  name: RuntimeSchemaPlan(long, IReadOnlyList<RuntimeSchemaChange>, IReadOnlyList<RuntimeSchemaProblem>)
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan__ctor_System_Int64_System_Collections_Generic_IReadOnlyList_FluentCMS_Schema_RuntimeSchemaChange__System_Collections_Generic_IReadOnlyList_FluentCMS_Schema_RuntimeSchemaProblem__
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.#ctor(System.Int64,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange},System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaProblem})
+  name.vb: New(Long, IReadOnlyList(Of RuntimeSchemaChange), IReadOnlyList(Of RuntimeSchemaProblem))
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.RuntimeSchemaPlan(long, System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange>, System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem>)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.New(Long, System.Collections.Generic.IReadOnlyList(Of FluentCMS.Schema.RuntimeSchemaChange), System.Collections.Generic.IReadOnlyList(Of FluentCMS.Schema.RuntimeSchemaProblem))
+  nameWithType: RuntimeSchemaPlan.RuntimeSchemaPlan(long, IReadOnlyList<RuntimeSchemaChange>, IReadOnlyList<RuntimeSchemaProblem>)
+  nameWithType.vb: RuntimeSchemaPlan.New(Long, IReadOnlyList(Of RuntimeSchemaChange), IReadOnlyList(Of RuntimeSchemaProblem))
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.#ctor*
+  name: RuntimeSchemaPlan
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.RuntimeSchemaPlan
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.New
+  nameWithType: RuntimeSchemaPlan.RuntimeSchemaPlan
+  nameWithType.vb: RuntimeSchemaPlan.New
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Changes
+  name: Changes
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Changes
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPlan.Changes
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Changes
+  nameWithType: RuntimeSchemaPlan.Changes
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Changes*
+  name: Changes
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Changes_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.Changes
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Changes
+  nameWithType: RuntimeSchemaPlan.Changes
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct(System.Int64@,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange}@,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaProblem}@)
+  name: Deconstruct(out long, out IReadOnlyList<RuntimeSchemaChange>, out IReadOnlyList<RuntimeSchemaProblem>)
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Deconstruct_System_Int64__System_Collections_Generic_IReadOnlyList_FluentCMS_Schema_RuntimeSchemaChange___System_Collections_Generic_IReadOnlyList_FluentCMS_Schema_RuntimeSchemaProblem___
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct(System.Int64@,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange}@,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaProblem}@)
+  name.vb: Deconstruct(Long, IReadOnlyList(Of RuntimeSchemaChange), IReadOnlyList(Of RuntimeSchemaProblem))
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct(out long, out System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange>, out System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem>)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct(Long, System.Collections.Generic.IReadOnlyList(Of FluentCMS.Schema.RuntimeSchemaChange), System.Collections.Generic.IReadOnlyList(Of FluentCMS.Schema.RuntimeSchemaProblem))
+  nameWithType: RuntimeSchemaPlan.Deconstruct(out long, out IReadOnlyList<RuntimeSchemaChange>, out IReadOnlyList<RuntimeSchemaProblem>)
+  nameWithType.vb: RuntimeSchemaPlan.Deconstruct(Long, IReadOnlyList(Of RuntimeSchemaChange), IReadOnlyList(Of RuntimeSchemaProblem))
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Deconstruct_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct
+  nameWithType: RuntimeSchemaPlan.Deconstruct
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Equals(FluentCMS.Schema.RuntimeSchemaPlan)
+  name: Equals(RuntimeSchemaPlan?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Equals_FluentCMS_Schema_RuntimeSchemaPlan_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.Equals(FluentCMS.Schema.RuntimeSchemaPlan)
+  name.vb: Equals(RuntimeSchemaPlan)
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Equals(FluentCMS.Schema.RuntimeSchemaPlan?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.Equals(FluentCMS.Schema.RuntimeSchemaPlan)
+  nameWithType: RuntimeSchemaPlan.Equals(RuntimeSchemaPlan?)
+  nameWithType.vb: RuntimeSchemaPlan.Equals(RuntimeSchemaPlan)
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Equals_System_Object_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Equals(object?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.Equals(Object)
+  nameWithType: RuntimeSchemaPlan.Equals(object?)
+  nameWithType.vb: RuntimeSchemaPlan.Equals(Object)
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Equals*
+  name: Equals
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Equals_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.Equals
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Equals
+  nameWithType: RuntimeSchemaPlan.Equals
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_GetHashCode
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.GetHashCode()
+  nameWithType: RuntimeSchemaPlan.GetHashCode()
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_GetHashCode_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.GetHashCode
+  nameWithType: RuntimeSchemaPlan.GetHashCode
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Problems
+  name: Problems
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Problems
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPlan.Problems
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Problems
+  nameWithType: RuntimeSchemaPlan.Problems
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Problems*
+  name: Problems
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Problems_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.Problems
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Problems
+  nameWithType: RuntimeSchemaPlan.Problems
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.ToString
+  name: ToString()
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_ToString
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.ToString()
+  nameWithType: RuntimeSchemaPlan.ToString()
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.ToString*
+  name: ToString
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_ToString_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.ToString
+  nameWithType: RuntimeSchemaPlan.ToString
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Version
+  name: Version
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Version
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPlan.Version
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Version
+  nameWithType: RuntimeSchemaPlan.Version
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.Version*
+  name: Version
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_Version_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.Version
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.Version
+  nameWithType: RuntimeSchemaPlan.Version
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.op_Equality(FluentCMS.Schema.RuntimeSchemaPlan,FluentCMS.Schema.RuntimeSchemaPlan)
+  name: operator ==(RuntimeSchemaPlan?, RuntimeSchemaPlan?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_op_Equality_FluentCMS_Schema_RuntimeSchemaPlan_FluentCMS_Schema_RuntimeSchemaPlan_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.op_Equality(FluentCMS.Schema.RuntimeSchemaPlan,FluentCMS.Schema.RuntimeSchemaPlan)
+  name.vb: =(RuntimeSchemaPlan, RuntimeSchemaPlan)
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.operator ==(FluentCMS.Schema.RuntimeSchemaPlan?, FluentCMS.Schema.RuntimeSchemaPlan?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.=(FluentCMS.Schema.RuntimeSchemaPlan, FluentCMS.Schema.RuntimeSchemaPlan)
+  nameWithType: RuntimeSchemaPlan.operator ==(RuntimeSchemaPlan?, RuntimeSchemaPlan?)
+  nameWithType.vb: RuntimeSchemaPlan.=(RuntimeSchemaPlan, RuntimeSchemaPlan)
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_op_Equality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.operator ==
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.=
+  nameWithType: RuntimeSchemaPlan.operator ==
+  nameWithType.vb: RuntimeSchemaPlan.=
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.op_Inequality(FluentCMS.Schema.RuntimeSchemaPlan,FluentCMS.Schema.RuntimeSchemaPlan)
+  name: operator !=(RuntimeSchemaPlan?, RuntimeSchemaPlan?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_op_Inequality_FluentCMS_Schema_RuntimeSchemaPlan_FluentCMS_Schema_RuntimeSchemaPlan_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPlan.op_Inequality(FluentCMS.Schema.RuntimeSchemaPlan,FluentCMS.Schema.RuntimeSchemaPlan)
+  name.vb: <>(RuntimeSchemaPlan, RuntimeSchemaPlan)
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.operator !=(FluentCMS.Schema.RuntimeSchemaPlan?, FluentCMS.Schema.RuntimeSchemaPlan?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.<>(FluentCMS.Schema.RuntimeSchemaPlan, FluentCMS.Schema.RuntimeSchemaPlan)
+  nameWithType: RuntimeSchemaPlan.operator !=(RuntimeSchemaPlan?, RuntimeSchemaPlan?)
+  nameWithType.vb: RuntimeSchemaPlan.<>(RuntimeSchemaPlan, RuntimeSchemaPlan)
+- uid: FluentCMS.Schema.RuntimeSchemaPlan.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Schema.RuntimeSchemaPlan.html#FluentCMS_Schema_RuntimeSchemaPlan_op_Inequality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPlan.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Schema.RuntimeSchemaPlan.operator !=
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPlan.<>
+  nameWithType: RuntimeSchemaPlan.operator !=
+  nameWithType.vb: RuntimeSchemaPlan.<>
+- uid: FluentCMS.Schema.RuntimeSchemaProblem
+  name: RuntimeSchemaProblem
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaProblem
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem
+  nameWithType: RuntimeSchemaProblem
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.#ctor(System.String,System.String)
+  name: RuntimeSchemaProblem(string, string)
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem__ctor_System_String_System_String_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.#ctor(System.String,System.String)
+  name.vb: New(String, String)
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.RuntimeSchemaProblem(string, string)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.New(String, String)
+  nameWithType: RuntimeSchemaProblem.RuntimeSchemaProblem(string, string)
+  nameWithType.vb: RuntimeSchemaProblem.New(String, String)
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.#ctor*
+  name: RuntimeSchemaProblem
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.RuntimeSchemaProblem
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.New
+  nameWithType: RuntimeSchemaProblem.RuntimeSchemaProblem
+  nameWithType.vb: RuntimeSchemaProblem.New
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Code
+  name: Code
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Code
+  commentId: P:FluentCMS.Schema.RuntimeSchemaProblem.Code
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Code
+  nameWithType: RuntimeSchemaProblem.Code
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Code*
+  name: Code
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Code_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.Code
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Code
+  nameWithType: RuntimeSchemaProblem.Code
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct(System.String@,System.String@)
+  name: Deconstruct(out string, out string)
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Deconstruct_System_String__System_String__
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct(System.String@,System.String@)
+  name.vb: Deconstruct(String, String)
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct(out string, out string)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct(String, String)
+  nameWithType: RuntimeSchemaProblem.Deconstruct(out string, out string)
+  nameWithType.vb: RuntimeSchemaProblem.Deconstruct(String, String)
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Deconstruct_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct
+  nameWithType: RuntimeSchemaProblem.Deconstruct
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Entries
+  name: Entries
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Entries
+  commentId: P:FluentCMS.Schema.RuntimeSchemaProblem.Entries
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Entries
+  nameWithType: RuntimeSchemaProblem.Entries
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Entries*
+  name: Entries
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Entries_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.Entries
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Entries
+  nameWithType: RuntimeSchemaProblem.Entries
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Equals(FluentCMS.Schema.RuntimeSchemaProblem)
+  name: Equals(RuntimeSchemaProblem?)
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Equals_FluentCMS_Schema_RuntimeSchemaProblem_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.Equals(FluentCMS.Schema.RuntimeSchemaProblem)
+  name.vb: Equals(RuntimeSchemaProblem)
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Equals(FluentCMS.Schema.RuntimeSchemaProblem?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.Equals(FluentCMS.Schema.RuntimeSchemaProblem)
+  nameWithType: RuntimeSchemaProblem.Equals(RuntimeSchemaProblem?)
+  nameWithType.vb: RuntimeSchemaProblem.Equals(RuntimeSchemaProblem)
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Equals_System_Object_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Equals(object?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.Equals(Object)
+  nameWithType: RuntimeSchemaProblem.Equals(object?)
+  nameWithType.vb: RuntimeSchemaProblem.Equals(Object)
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Equals*
+  name: Equals
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Equals_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.Equals
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Equals
+  nameWithType: RuntimeSchemaProblem.Equals
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Field
+  name: Field
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Field
+  commentId: P:FluentCMS.Schema.RuntimeSchemaProblem.Field
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Field
+  nameWithType: RuntimeSchemaProblem.Field
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Field*
+  name: Field
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Field_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.Field
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Field
+  nameWithType: RuntimeSchemaProblem.Field
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_GetHashCode
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode()
+  nameWithType: RuntimeSchemaProblem.GetHashCode()
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_GetHashCode_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode
+  nameWithType: RuntimeSchemaProblem.GetHashCode
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Message
+  name: Message
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Message
+  commentId: P:FluentCMS.Schema.RuntimeSchemaProblem.Message
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Message
+  nameWithType: RuntimeSchemaProblem.Message
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Message*
+  name: Message
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Message_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.Message
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Message
+  nameWithType: RuntimeSchemaProblem.Message
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.ToString
+  name: ToString()
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_ToString
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.ToString()
+  nameWithType: RuntimeSchemaProblem.ToString()
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.ToString*
+  name: ToString
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_ToString_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.ToString
+  nameWithType: RuntimeSchemaProblem.ToString
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Type
+  name: Type
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Type
+  commentId: P:FluentCMS.Schema.RuntimeSchemaProblem.Type
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Type
+  nameWithType: RuntimeSchemaProblem.Type
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.Type*
+  name: Type
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_Type_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.Type
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.Type
+  nameWithType: RuntimeSchemaProblem.Type
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.op_Equality(FluentCMS.Schema.RuntimeSchemaProblem,FluentCMS.Schema.RuntimeSchemaProblem)
+  name: operator ==(RuntimeSchemaProblem?, RuntimeSchemaProblem?)
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_op_Equality_FluentCMS_Schema_RuntimeSchemaProblem_FluentCMS_Schema_RuntimeSchemaProblem_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.op_Equality(FluentCMS.Schema.RuntimeSchemaProblem,FluentCMS.Schema.RuntimeSchemaProblem)
+  name.vb: =(RuntimeSchemaProblem, RuntimeSchemaProblem)
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.operator ==(FluentCMS.Schema.RuntimeSchemaProblem?, FluentCMS.Schema.RuntimeSchemaProblem?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.=(FluentCMS.Schema.RuntimeSchemaProblem, FluentCMS.Schema.RuntimeSchemaProblem)
+  nameWithType: RuntimeSchemaProblem.operator ==(RuntimeSchemaProblem?, RuntimeSchemaProblem?)
+  nameWithType.vb: RuntimeSchemaProblem.=(RuntimeSchemaProblem, RuntimeSchemaProblem)
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_op_Equality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.operator ==
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.=
+  nameWithType: RuntimeSchemaProblem.operator ==
+  nameWithType.vb: RuntimeSchemaProblem.=
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.op_Inequality(FluentCMS.Schema.RuntimeSchemaProblem,FluentCMS.Schema.RuntimeSchemaProblem)
+  name: operator !=(RuntimeSchemaProblem?, RuntimeSchemaProblem?)
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_op_Inequality_FluentCMS_Schema_RuntimeSchemaProblem_FluentCMS_Schema_RuntimeSchemaProblem_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaProblem.op_Inequality(FluentCMS.Schema.RuntimeSchemaProblem,FluentCMS.Schema.RuntimeSchemaProblem)
+  name.vb: <>(RuntimeSchemaProblem, RuntimeSchemaProblem)
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.operator !=(FluentCMS.Schema.RuntimeSchemaProblem?, FluentCMS.Schema.RuntimeSchemaProblem?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.<>(FluentCMS.Schema.RuntimeSchemaProblem, FluentCMS.Schema.RuntimeSchemaProblem)
+  nameWithType: RuntimeSchemaProblem.operator !=(RuntimeSchemaProblem?, RuntimeSchemaProblem?)
+  nameWithType.vb: RuntimeSchemaProblem.<>(RuntimeSchemaProblem, RuntimeSchemaProblem)
+- uid: FluentCMS.Schema.RuntimeSchemaProblem.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Schema.RuntimeSchemaProblem.html#FluentCMS_Schema_RuntimeSchemaProblem_op_Inequality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaProblem.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Schema.RuntimeSchemaProblem.operator !=
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaProblem.<>
+  nameWithType: RuntimeSchemaProblem.operator !=
+  nameWithType.vb: RuntimeSchemaProblem.<>
+- uid: FluentCMS.Schema.RuntimeSchemaPurge
+  name: RuntimeSchemaPurge
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaPurge
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge
+  nameWithType: RuntimeSchemaPurge
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.#ctor(System.String,System.String,System.Guid,FluentCMS.Schema.RuntimeSchemaPurgeStatus)
+  name: RuntimeSchemaPurge(string, string?, Guid, RuntimeSchemaPurgeStatus)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge__ctor_System_String_System_String_System_Guid_FluentCMS_Schema_RuntimeSchemaPurgeStatus_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.#ctor(System.String,System.String,System.Guid,FluentCMS.Schema.RuntimeSchemaPurgeStatus)
+  name.vb: New(String, String, Guid, RuntimeSchemaPurgeStatus)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.RuntimeSchemaPurge(string, string?, System.Guid, FluentCMS.Schema.RuntimeSchemaPurgeStatus)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.New(String, String, System.Guid, FluentCMS.Schema.RuntimeSchemaPurgeStatus)
+  nameWithType: RuntimeSchemaPurge.RuntimeSchemaPurge(string, string?, Guid, RuntimeSchemaPurgeStatus)
+  nameWithType.vb: RuntimeSchemaPurge.New(String, String, Guid, RuntimeSchemaPurgeStatus)
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.#ctor*
+  name: RuntimeSchemaPurge
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.RuntimeSchemaPurge
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.New
+  nameWithType: RuntimeSchemaPurge.RuntimeSchemaPurge
+  nameWithType.vb: RuntimeSchemaPurge.New
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct(System.String@,System.String@,System.Guid@,FluentCMS.Schema.RuntimeSchemaPurgeStatus@)
+  name: Deconstruct(out string, out string?, out Guid, out RuntimeSchemaPurgeStatus)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Deconstruct_System_String__System_String__System_Guid__FluentCMS_Schema_RuntimeSchemaPurgeStatus__
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct(System.String@,System.String@,System.Guid@,FluentCMS.Schema.RuntimeSchemaPurgeStatus@)
+  name.vb: Deconstruct(String, String, Guid, RuntimeSchemaPurgeStatus)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct(out string, out string?, out System.Guid, out FluentCMS.Schema.RuntimeSchemaPurgeStatus)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct(String, String, System.Guid, FluentCMS.Schema.RuntimeSchemaPurgeStatus)
+  nameWithType: RuntimeSchemaPurge.Deconstruct(out string, out string?, out Guid, out RuntimeSchemaPurgeStatus)
+  nameWithType.vb: RuntimeSchemaPurge.Deconstruct(String, String, Guid, RuntimeSchemaPurgeStatus)
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Deconstruct_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct
+  nameWithType: RuntimeSchemaPurge.Deconstruct
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Equals(FluentCMS.Schema.RuntimeSchemaPurge)
+  name: Equals(RuntimeSchemaPurge?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Equals_FluentCMS_Schema_RuntimeSchemaPurge_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.Equals(FluentCMS.Schema.RuntimeSchemaPurge)
+  name.vb: Equals(RuntimeSchemaPurge)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Equals(FluentCMS.Schema.RuntimeSchemaPurge?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.Equals(FluentCMS.Schema.RuntimeSchemaPurge)
+  nameWithType: RuntimeSchemaPurge.Equals(RuntimeSchemaPurge?)
+  nameWithType.vb: RuntimeSchemaPurge.Equals(RuntimeSchemaPurge)
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Equals_System_Object_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Equals(object?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.Equals(Object)
+  nameWithType: RuntimeSchemaPurge.Equals(object?)
+  nameWithType.vb: RuntimeSchemaPurge.Equals(Object)
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Equals*
+  name: Equals
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Equals_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.Equals
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Equals
+  nameWithType: RuntimeSchemaPurge.Equals
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Error
+  name: Error
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Error
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPurge.Error
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Error
+  nameWithType: RuntimeSchemaPurge.Error
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Error*
+  name: Error
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Error_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.Error
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Error
+  nameWithType: RuntimeSchemaPurge.Error
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.FieldId
+  name: FieldId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_FieldId
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPurge.FieldId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.FieldId
+  nameWithType: RuntimeSchemaPurge.FieldId
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.FieldId*
+  name: FieldId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_FieldId_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.FieldId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.FieldId
+  nameWithType: RuntimeSchemaPurge.FieldId
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_GetHashCode
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.GetHashCode()
+  nameWithType: RuntimeSchemaPurge.GetHashCode()
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_GetHashCode_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.GetHashCode
+  nameWithType: RuntimeSchemaPurge.GetHashCode
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.JobId
+  name: JobId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_JobId
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPurge.JobId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.JobId
+  nameWithType: RuntimeSchemaPurge.JobId
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.JobId*
+  name: JobId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_JobId_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.JobId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.JobId
+  nameWithType: RuntimeSchemaPurge.JobId
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Status
+  name: Status
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Status
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPurge.Status
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Status
+  nameWithType: RuntimeSchemaPurge.Status
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.Status*
+  name: Status
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_Status_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.Status
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.Status
+  nameWithType: RuntimeSchemaPurge.Status
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.ToString
+  name: ToString()
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_ToString
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.ToString()
+  nameWithType: RuntimeSchemaPurge.ToString()
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.ToString*
+  name: ToString
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_ToString_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.ToString
+  nameWithType: RuntimeSchemaPurge.ToString
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.TypeId
+  name: TypeId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_TypeId
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPurge.TypeId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.TypeId
+  nameWithType: RuntimeSchemaPurge.TypeId
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.TypeId*
+  name: TypeId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_TypeId_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.TypeId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.TypeId
+  nameWithType: RuntimeSchemaPurge.TypeId
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.op_Equality(FluentCMS.Schema.RuntimeSchemaPurge,FluentCMS.Schema.RuntimeSchemaPurge)
+  name: operator ==(RuntimeSchemaPurge?, RuntimeSchemaPurge?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_op_Equality_FluentCMS_Schema_RuntimeSchemaPurge_FluentCMS_Schema_RuntimeSchemaPurge_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.op_Equality(FluentCMS.Schema.RuntimeSchemaPurge,FluentCMS.Schema.RuntimeSchemaPurge)
+  name.vb: =(RuntimeSchemaPurge, RuntimeSchemaPurge)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.operator ==(FluentCMS.Schema.RuntimeSchemaPurge?, FluentCMS.Schema.RuntimeSchemaPurge?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.=(FluentCMS.Schema.RuntimeSchemaPurge, FluentCMS.Schema.RuntimeSchemaPurge)
+  nameWithType: RuntimeSchemaPurge.operator ==(RuntimeSchemaPurge?, RuntimeSchemaPurge?)
+  nameWithType.vb: RuntimeSchemaPurge.=(RuntimeSchemaPurge, RuntimeSchemaPurge)
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_op_Equality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.operator ==
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.=
+  nameWithType: RuntimeSchemaPurge.operator ==
+  nameWithType.vb: RuntimeSchemaPurge.=
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.op_Inequality(FluentCMS.Schema.RuntimeSchemaPurge,FluentCMS.Schema.RuntimeSchemaPurge)
+  name: operator !=(RuntimeSchemaPurge?, RuntimeSchemaPurge?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_op_Inequality_FluentCMS_Schema_RuntimeSchemaPurge_FluentCMS_Schema_RuntimeSchemaPurge_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurge.op_Inequality(FluentCMS.Schema.RuntimeSchemaPurge,FluentCMS.Schema.RuntimeSchemaPurge)
+  name.vb: <>(RuntimeSchemaPurge, RuntimeSchemaPurge)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.operator !=(FluentCMS.Schema.RuntimeSchemaPurge?, FluentCMS.Schema.RuntimeSchemaPurge?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.<>(FluentCMS.Schema.RuntimeSchemaPurge, FluentCMS.Schema.RuntimeSchemaPurge)
+  nameWithType: RuntimeSchemaPurge.operator !=(RuntimeSchemaPurge?, RuntimeSchemaPurge?)
+  nameWithType.vb: RuntimeSchemaPurge.<>(RuntimeSchemaPurge, RuntimeSchemaPurge)
+- uid: FluentCMS.Schema.RuntimeSchemaPurge.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Schema.RuntimeSchemaPurge.html#FluentCMS_Schema_RuntimeSchemaPurge_op_Inequality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurge.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Schema.RuntimeSchemaPurge.operator !=
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurge.<>
+  nameWithType: RuntimeSchemaPurge.operator !=
+  nameWithType.vb: RuntimeSchemaPurge.<>
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult
+  name: RuntimeSchemaPurgeResult
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaPurgeResult
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult
+  nameWithType: RuntimeSchemaPurgeResult
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.#ctor(FluentCMS.Schema.RuntimeSchemaState,System.Nullable{System.Guid})
+  name: RuntimeSchemaPurgeResult(RuntimeSchemaState, Guid?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult__ctor_FluentCMS_Schema_RuntimeSchemaState_System_Nullable_System_Guid__
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.#ctor(FluentCMS.Schema.RuntimeSchemaState,System.Nullable{System.Guid})
+  name.vb: New(RuntimeSchemaState, Guid?)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.RuntimeSchemaPurgeResult(FluentCMS.Schema.RuntimeSchemaState, System.Guid?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.New(FluentCMS.Schema.RuntimeSchemaState, System.Guid?)
+  nameWithType: RuntimeSchemaPurgeResult.RuntimeSchemaPurgeResult(RuntimeSchemaState, Guid?)
+  nameWithType.vb: RuntimeSchemaPurgeResult.New(RuntimeSchemaState, Guid?)
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.#ctor*
+  name: RuntimeSchemaPurgeResult
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.RuntimeSchemaPurgeResult
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.New
+  nameWithType: RuntimeSchemaPurgeResult.RuntimeSchemaPurgeResult
+  nameWithType.vb: RuntimeSchemaPurgeResult.New
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct(FluentCMS.Schema.RuntimeSchemaState@,System.Nullable{System.Guid}@)
+  name: Deconstruct(out RuntimeSchemaState, out Guid?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_Deconstruct_FluentCMS_Schema_RuntimeSchemaState__System_Nullable_System_Guid___
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct(FluentCMS.Schema.RuntimeSchemaState@,System.Nullable{System.Guid}@)
+  name.vb: Deconstruct(RuntimeSchemaState, Guid?)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct(out FluentCMS.Schema.RuntimeSchemaState, out System.Guid?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct(FluentCMS.Schema.RuntimeSchemaState, System.Guid?)
+  nameWithType: RuntimeSchemaPurgeResult.Deconstruct(out RuntimeSchemaState, out Guid?)
+  nameWithType.vb: RuntimeSchemaPurgeResult.Deconstruct(RuntimeSchemaState, Guid?)
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_Deconstruct_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct
+  nameWithType: RuntimeSchemaPurgeResult.Deconstruct
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  name: Equals(RuntimeSchemaPurgeResult?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_Equals_FluentCMS_Schema_RuntimeSchemaPurgeResult_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  name.vb: Equals(RuntimeSchemaPurgeResult)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(FluentCMS.Schema.RuntimeSchemaPurgeResult?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  nameWithType: RuntimeSchemaPurgeResult.Equals(RuntimeSchemaPurgeResult?)
+  nameWithType.vb: RuntimeSchemaPurgeResult.Equals(RuntimeSchemaPurgeResult)
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_Equals_System_Object_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(object?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(Object)
+  nameWithType: RuntimeSchemaPurgeResult.Equals(object?)
+  nameWithType.vb: RuntimeSchemaPurgeResult.Equals(Object)
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals*
+  name: Equals
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_Equals_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals
+  nameWithType: RuntimeSchemaPurgeResult.Equals
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_GetHashCode
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.GetHashCode()
+  nameWithType: RuntimeSchemaPurgeResult.GetHashCode()
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_GetHashCode_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.GetHashCode
+  nameWithType: RuntimeSchemaPurgeResult.GetHashCode
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId
+  name: JobId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_JobId
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId
+  nameWithType: RuntimeSchemaPurgeResult.JobId
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId*
+  name: JobId
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_JobId_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId
+  nameWithType: RuntimeSchemaPurgeResult.JobId
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.State
+  name: State
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_State
+  commentId: P:FluentCMS.Schema.RuntimeSchemaPurgeResult.State
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.State
+  nameWithType: RuntimeSchemaPurgeResult.State
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.State*
+  name: State
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_State_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.State
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.State
+  nameWithType: RuntimeSchemaPurgeResult.State
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.ToString
+  name: ToString()
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_ToString
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.ToString()
+  nameWithType: RuntimeSchemaPurgeResult.ToString()
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.ToString*
+  name: ToString
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_ToString_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.ToString
+  nameWithType: RuntimeSchemaPurgeResult.ToString
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Equality(FluentCMS.Schema.RuntimeSchemaPurgeResult,FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  name: operator ==(RuntimeSchemaPurgeResult?, RuntimeSchemaPurgeResult?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_op_Equality_FluentCMS_Schema_RuntimeSchemaPurgeResult_FluentCMS_Schema_RuntimeSchemaPurgeResult_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Equality(FluentCMS.Schema.RuntimeSchemaPurgeResult,FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  name.vb: =(RuntimeSchemaPurgeResult, RuntimeSchemaPurgeResult)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.operator ==(FluentCMS.Schema.RuntimeSchemaPurgeResult?, FluentCMS.Schema.RuntimeSchemaPurgeResult?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.=(FluentCMS.Schema.RuntimeSchemaPurgeResult, FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  nameWithType: RuntimeSchemaPurgeResult.operator ==(RuntimeSchemaPurgeResult?, RuntimeSchemaPurgeResult?)
+  nameWithType.vb: RuntimeSchemaPurgeResult.=(RuntimeSchemaPurgeResult, RuntimeSchemaPurgeResult)
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_op_Equality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.operator ==
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.=
+  nameWithType: RuntimeSchemaPurgeResult.operator ==
+  nameWithType.vb: RuntimeSchemaPurgeResult.=
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Inequality(FluentCMS.Schema.RuntimeSchemaPurgeResult,FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  name: operator !=(RuntimeSchemaPurgeResult?, RuntimeSchemaPurgeResult?)
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_op_Inequality_FluentCMS_Schema_RuntimeSchemaPurgeResult_FluentCMS_Schema_RuntimeSchemaPurgeResult_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Inequality(FluentCMS.Schema.RuntimeSchemaPurgeResult,FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  name.vb: <>(RuntimeSchemaPurgeResult, RuntimeSchemaPurgeResult)
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.operator !=(FluentCMS.Schema.RuntimeSchemaPurgeResult?, FluentCMS.Schema.RuntimeSchemaPurgeResult?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.<>(FluentCMS.Schema.RuntimeSchemaPurgeResult, FluentCMS.Schema.RuntimeSchemaPurgeResult)
+  nameWithType: RuntimeSchemaPurgeResult.operator !=(RuntimeSchemaPurgeResult?, RuntimeSchemaPurgeResult?)
+  nameWithType.vb: RuntimeSchemaPurgeResult.<>(RuntimeSchemaPurgeResult, RuntimeSchemaPurgeResult)
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeResult.html#FluentCMS_Schema_RuntimeSchemaPurgeResult_op_Inequality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaPurgeResult.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeResult.operator !=
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaPurgeResult.<>
+  nameWithType: RuntimeSchemaPurgeResult.operator !=
+  nameWithType.vb: RuntimeSchemaPurgeResult.<>
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeStatus
+  name: RuntimeSchemaPurgeStatus
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaPurgeStatus
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeStatus
+  nameWithType: RuntimeSchemaPurgeStatus
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Done
+  name: Done
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.html#FluentCMS_Schema_RuntimeSchemaPurgeStatus_Done
+  commentId: F:FluentCMS.Schema.RuntimeSchemaPurgeStatus.Done
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Done
+  nameWithType: RuntimeSchemaPurgeStatus.Done
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Failed
+  name: Failed
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.html#FluentCMS_Schema_RuntimeSchemaPurgeStatus_Failed
+  commentId: F:FluentCMS.Schema.RuntimeSchemaPurgeStatus.Failed
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Failed
+  nameWithType: RuntimeSchemaPurgeStatus.Failed
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Running
+  name: Running
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.html#FluentCMS_Schema_RuntimeSchemaPurgeStatus_Running
+  commentId: F:FluentCMS.Schema.RuntimeSchemaPurgeStatus.Running
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Running
+  nameWithType: RuntimeSchemaPurgeStatus.Running
+- uid: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Waiting
+  name: Waiting
+  href: api/FluentCMS.Schema.RuntimeSchemaPurgeStatus.html#FluentCMS_Schema_RuntimeSchemaPurgeStatus_Waiting
+  commentId: F:FluentCMS.Schema.RuntimeSchemaPurgeStatus.Waiting
+  fullName: FluentCMS.Schema.RuntimeSchemaPurgeStatus.Waiting
+  nameWithType: RuntimeSchemaPurgeStatus.Waiting
+- uid: FluentCMS.Schema.RuntimeSchemaResult
+  name: RuntimeSchemaResult
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaResult
+  fullName: FluentCMS.Schema.RuntimeSchemaResult
+  nameWithType: RuntimeSchemaResult
+- uid: FluentCMS.Schema.RuntimeSchemaResult.#ctor(FluentCMS.Schema.RuntimeSchemaState,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange})
+  name: RuntimeSchemaResult(RuntimeSchemaState, IReadOnlyList<RuntimeSchemaChange>)
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult__ctor_FluentCMS_Schema_RuntimeSchemaState_System_Collections_Generic_IReadOnlyList_FluentCMS_Schema_RuntimeSchemaChange__
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.#ctor(FluentCMS.Schema.RuntimeSchemaState,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange})
+  name.vb: New(RuntimeSchemaState, IReadOnlyList(Of RuntimeSchemaChange))
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.RuntimeSchemaResult(FluentCMS.Schema.RuntimeSchemaState, System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange>)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.New(FluentCMS.Schema.RuntimeSchemaState, System.Collections.Generic.IReadOnlyList(Of FluentCMS.Schema.RuntimeSchemaChange))
+  nameWithType: RuntimeSchemaResult.RuntimeSchemaResult(RuntimeSchemaState, IReadOnlyList<RuntimeSchemaChange>)
+  nameWithType.vb: RuntimeSchemaResult.New(RuntimeSchemaState, IReadOnlyList(Of RuntimeSchemaChange))
+- uid: FluentCMS.Schema.RuntimeSchemaResult.#ctor*
+  name: RuntimeSchemaResult
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.RuntimeSchemaResult
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.New
+  nameWithType: RuntimeSchemaResult.RuntimeSchemaResult
+  nameWithType.vb: RuntimeSchemaResult.New
+- uid: FluentCMS.Schema.RuntimeSchemaResult.Changes
+  name: Changes
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_Changes
+  commentId: P:FluentCMS.Schema.RuntimeSchemaResult.Changes
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.Changes
+  nameWithType: RuntimeSchemaResult.Changes
+- uid: FluentCMS.Schema.RuntimeSchemaResult.Changes*
+  name: Changes
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_Changes_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.Changes
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.Changes
+  nameWithType: RuntimeSchemaResult.Changes
+- uid: FluentCMS.Schema.RuntimeSchemaResult.Deconstruct(FluentCMS.Schema.RuntimeSchemaState@,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange}@)
+  name: Deconstruct(out RuntimeSchemaState, out IReadOnlyList<RuntimeSchemaChange>)
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_Deconstruct_FluentCMS_Schema_RuntimeSchemaState__System_Collections_Generic_IReadOnlyList_FluentCMS_Schema_RuntimeSchemaChange___
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.Deconstruct(FluentCMS.Schema.RuntimeSchemaState@,System.Collections.Generic.IReadOnlyList{FluentCMS.Schema.RuntimeSchemaChange}@)
+  name.vb: Deconstruct(RuntimeSchemaState, IReadOnlyList(Of RuntimeSchemaChange))
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.Deconstruct(out FluentCMS.Schema.RuntimeSchemaState, out System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange>)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.Deconstruct(FluentCMS.Schema.RuntimeSchemaState, System.Collections.Generic.IReadOnlyList(Of FluentCMS.Schema.RuntimeSchemaChange))
+  nameWithType: RuntimeSchemaResult.Deconstruct(out RuntimeSchemaState, out IReadOnlyList<RuntimeSchemaChange>)
+  nameWithType.vb: RuntimeSchemaResult.Deconstruct(RuntimeSchemaState, IReadOnlyList(Of RuntimeSchemaChange))
+- uid: FluentCMS.Schema.RuntimeSchemaResult.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_Deconstruct_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.Deconstruct
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.Deconstruct
+  nameWithType: RuntimeSchemaResult.Deconstruct
+- uid: FluentCMS.Schema.RuntimeSchemaResult.Equals(FluentCMS.Schema.RuntimeSchemaResult)
+  name: Equals(RuntimeSchemaResult?)
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_Equals_FluentCMS_Schema_RuntimeSchemaResult_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.Equals(FluentCMS.Schema.RuntimeSchemaResult)
+  name.vb: Equals(RuntimeSchemaResult)
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.Equals(FluentCMS.Schema.RuntimeSchemaResult?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.Equals(FluentCMS.Schema.RuntimeSchemaResult)
+  nameWithType: RuntimeSchemaResult.Equals(RuntimeSchemaResult?)
+  nameWithType.vb: RuntimeSchemaResult.Equals(RuntimeSchemaResult)
+- uid: FluentCMS.Schema.RuntimeSchemaResult.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_Equals_System_Object_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.Equals(object?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.Equals(Object)
+  nameWithType: RuntimeSchemaResult.Equals(object?)
+  nameWithType.vb: RuntimeSchemaResult.Equals(Object)
+- uid: FluentCMS.Schema.RuntimeSchemaResult.Equals*
+  name: Equals
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_Equals_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.Equals
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.Equals
+  nameWithType: RuntimeSchemaResult.Equals
+- uid: FluentCMS.Schema.RuntimeSchemaResult.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_GetHashCode
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.GetHashCode()
+  nameWithType: RuntimeSchemaResult.GetHashCode()
+- uid: FluentCMS.Schema.RuntimeSchemaResult.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_GetHashCode_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.GetHashCode
+  nameWithType: RuntimeSchemaResult.GetHashCode
+- uid: FluentCMS.Schema.RuntimeSchemaResult.State
+  name: State
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_State
+  commentId: P:FluentCMS.Schema.RuntimeSchemaResult.State
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.State
+  nameWithType: RuntimeSchemaResult.State
+- uid: FluentCMS.Schema.RuntimeSchemaResult.State*
+  name: State
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_State_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.State
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.State
+  nameWithType: RuntimeSchemaResult.State
+- uid: FluentCMS.Schema.RuntimeSchemaResult.ToString
+  name: ToString()
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_ToString
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.ToString()
+  nameWithType: RuntimeSchemaResult.ToString()
+- uid: FluentCMS.Schema.RuntimeSchemaResult.ToString*
+  name: ToString
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_ToString_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.ToString
+  nameWithType: RuntimeSchemaResult.ToString
+- uid: FluentCMS.Schema.RuntimeSchemaResult.op_Equality(FluentCMS.Schema.RuntimeSchemaResult,FluentCMS.Schema.RuntimeSchemaResult)
+  name: operator ==(RuntimeSchemaResult?, RuntimeSchemaResult?)
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_op_Equality_FluentCMS_Schema_RuntimeSchemaResult_FluentCMS_Schema_RuntimeSchemaResult_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.op_Equality(FluentCMS.Schema.RuntimeSchemaResult,FluentCMS.Schema.RuntimeSchemaResult)
+  name.vb: =(RuntimeSchemaResult, RuntimeSchemaResult)
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.operator ==(FluentCMS.Schema.RuntimeSchemaResult?, FluentCMS.Schema.RuntimeSchemaResult?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.=(FluentCMS.Schema.RuntimeSchemaResult, FluentCMS.Schema.RuntimeSchemaResult)
+  nameWithType: RuntimeSchemaResult.operator ==(RuntimeSchemaResult?, RuntimeSchemaResult?)
+  nameWithType.vb: RuntimeSchemaResult.=(RuntimeSchemaResult, RuntimeSchemaResult)
+- uid: FluentCMS.Schema.RuntimeSchemaResult.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_op_Equality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.operator ==
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.=
+  nameWithType: RuntimeSchemaResult.operator ==
+  nameWithType.vb: RuntimeSchemaResult.=
+- uid: FluentCMS.Schema.RuntimeSchemaResult.op_Inequality(FluentCMS.Schema.RuntimeSchemaResult,FluentCMS.Schema.RuntimeSchemaResult)
+  name: operator !=(RuntimeSchemaResult?, RuntimeSchemaResult?)
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_op_Inequality_FluentCMS_Schema_RuntimeSchemaResult_FluentCMS_Schema_RuntimeSchemaResult_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaResult.op_Inequality(FluentCMS.Schema.RuntimeSchemaResult,FluentCMS.Schema.RuntimeSchemaResult)
+  name.vb: <>(RuntimeSchemaResult, RuntimeSchemaResult)
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.operator !=(FluentCMS.Schema.RuntimeSchemaResult?, FluentCMS.Schema.RuntimeSchemaResult?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.<>(FluentCMS.Schema.RuntimeSchemaResult, FluentCMS.Schema.RuntimeSchemaResult)
+  nameWithType: RuntimeSchemaResult.operator !=(RuntimeSchemaResult?, RuntimeSchemaResult?)
+  nameWithType.vb: RuntimeSchemaResult.<>(RuntimeSchemaResult, RuntimeSchemaResult)
+- uid: FluentCMS.Schema.RuntimeSchemaResult.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Schema.RuntimeSchemaResult.html#FluentCMS_Schema_RuntimeSchemaResult_op_Inequality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaResult.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Schema.RuntimeSchemaResult.operator !=
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaResult.<>
+  nameWithType: RuntimeSchemaResult.operator !=
+  nameWithType.vb: RuntimeSchemaResult.<>
+- uid: FluentCMS.Schema.RuntimeSchemaState
+  name: RuntimeSchemaState
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html
+  commentId: T:FluentCMS.Schema.RuntimeSchemaState
+  fullName: FluentCMS.Schema.RuntimeSchemaState
+  nameWithType: RuntimeSchemaState
+- uid: FluentCMS.Schema.RuntimeSchemaState.#ctor(System.String,System.Int64,System.Nullable{System.DateTimeOffset},System.Nullable{System.Guid})
+  name: RuntimeSchemaState(string, long, DateTimeOffset?, Guid?)
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState__ctor_System_String_System_Int64_System_Nullable_System_DateTimeOffset__System_Nullable_System_Guid__
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.#ctor(System.String,System.Int64,System.Nullable{System.DateTimeOffset},System.Nullable{System.Guid})
+  name.vb: New(String, Long, DateTimeOffset?, Guid?)
+  fullName: FluentCMS.Schema.RuntimeSchemaState.RuntimeSchemaState(string, long, System.DateTimeOffset?, System.Guid?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.New(String, Long, System.DateTimeOffset?, System.Guid?)
+  nameWithType: RuntimeSchemaState.RuntimeSchemaState(string, long, DateTimeOffset?, Guid?)
+  nameWithType.vb: RuntimeSchemaState.New(String, Long, DateTimeOffset?, Guid?)
+- uid: FluentCMS.Schema.RuntimeSchemaState.#ctor*
+  name: RuntimeSchemaState
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState__ctor_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.#ctor
+  name.vb: New
+  fullName: FluentCMS.Schema.RuntimeSchemaState.RuntimeSchemaState
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.New
+  nameWithType: RuntimeSchemaState.RuntimeSchemaState
+  nameWithType.vb: RuntimeSchemaState.New
+- uid: FluentCMS.Schema.RuntimeSchemaState.Building
+  name: Building
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Building
+  commentId: P:FluentCMS.Schema.RuntimeSchemaState.Building
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Building
+  nameWithType: RuntimeSchemaState.Building
+- uid: FluentCMS.Schema.RuntimeSchemaState.Building*
+  name: Building
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Building_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.Building
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Building
+  nameWithType: RuntimeSchemaState.Building
+- uid: FluentCMS.Schema.RuntimeSchemaState.Deconstruct(System.String@,System.Int64@,System.Nullable{System.DateTimeOffset}@,System.Nullable{System.Guid}@)
+  name: Deconstruct(out string, out long, out DateTimeOffset?, out Guid?)
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Deconstruct_System_String__System_Int64__System_Nullable_System_DateTimeOffset___System_Nullable_System_Guid___
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.Deconstruct(System.String@,System.Int64@,System.Nullable{System.DateTimeOffset}@,System.Nullable{System.Guid}@)
+  name.vb: Deconstruct(String, Long, DateTimeOffset?, Guid?)
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Deconstruct(out string, out long, out System.DateTimeOffset?, out System.Guid?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.Deconstruct(String, Long, System.DateTimeOffset?, System.Guid?)
+  nameWithType: RuntimeSchemaState.Deconstruct(out string, out long, out DateTimeOffset?, out Guid?)
+  nameWithType.vb: RuntimeSchemaState.Deconstruct(String, Long, DateTimeOffset?, Guid?)
+- uid: FluentCMS.Schema.RuntimeSchemaState.Deconstruct*
+  name: Deconstruct
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Deconstruct_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.Deconstruct
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Deconstruct
+  nameWithType: RuntimeSchemaState.Deconstruct
+- uid: FluentCMS.Schema.RuntimeSchemaState.Definitions
+  name: Definitions
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Definitions
+  commentId: P:FluentCMS.Schema.RuntimeSchemaState.Definitions
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Definitions
+  nameWithType: RuntimeSchemaState.Definitions
+- uid: FluentCMS.Schema.RuntimeSchemaState.Definitions*
+  name: Definitions
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Definitions_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.Definitions
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Definitions
+  nameWithType: RuntimeSchemaState.Definitions
+- uid: FluentCMS.Schema.RuntimeSchemaState.Equals(FluentCMS.Schema.RuntimeSchemaState)
+  name: Equals(RuntimeSchemaState?)
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Equals_FluentCMS_Schema_RuntimeSchemaState_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.Equals(FluentCMS.Schema.RuntimeSchemaState)
+  name.vb: Equals(RuntimeSchemaState)
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Equals(FluentCMS.Schema.RuntimeSchemaState?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.Equals(FluentCMS.Schema.RuntimeSchemaState)
+  nameWithType: RuntimeSchemaState.Equals(RuntimeSchemaState?)
+  nameWithType.vb: RuntimeSchemaState.Equals(RuntimeSchemaState)
+- uid: FluentCMS.Schema.RuntimeSchemaState.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Equals_System_Object_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Equals(object?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.Equals(Object)
+  nameWithType: RuntimeSchemaState.Equals(object?)
+  nameWithType.vb: RuntimeSchemaState.Equals(Object)
+- uid: FluentCMS.Schema.RuntimeSchemaState.Equals*
+  name: Equals
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Equals_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.Equals
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Equals
+  nameWithType: RuntimeSchemaState.Equals
+- uid: FluentCMS.Schema.RuntimeSchemaState.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_GetHashCode
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaState.GetHashCode()
+  nameWithType: RuntimeSchemaState.GetHashCode()
+- uid: FluentCMS.Schema.RuntimeSchemaState.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_GetHashCode_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.GetHashCode
+  fullName: FluentCMS.Schema.RuntimeSchemaState.GetHashCode
+  nameWithType: RuntimeSchemaState.GetHashCode
+- uid: FluentCMS.Schema.RuntimeSchemaState.ToString
+  name: ToString()
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_ToString
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaState.ToString()
+  nameWithType: RuntimeSchemaState.ToString()
+- uid: FluentCMS.Schema.RuntimeSchemaState.ToString*
+  name: ToString
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_ToString_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.ToString
+  fullName: FluentCMS.Schema.RuntimeSchemaState.ToString
+  nameWithType: RuntimeSchemaState.ToString
+- uid: FluentCMS.Schema.RuntimeSchemaState.UpdatedAt
+  name: UpdatedAt
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_UpdatedAt
+  commentId: P:FluentCMS.Schema.RuntimeSchemaState.UpdatedAt
+  fullName: FluentCMS.Schema.RuntimeSchemaState.UpdatedAt
+  nameWithType: RuntimeSchemaState.UpdatedAt
+- uid: FluentCMS.Schema.RuntimeSchemaState.UpdatedAt*
+  name: UpdatedAt
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_UpdatedAt_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.UpdatedAt
+  fullName: FluentCMS.Schema.RuntimeSchemaState.UpdatedAt
+  nameWithType: RuntimeSchemaState.UpdatedAt
+- uid: FluentCMS.Schema.RuntimeSchemaState.UpdatedBy
+  name: UpdatedBy
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_UpdatedBy
+  commentId: P:FluentCMS.Schema.RuntimeSchemaState.UpdatedBy
+  fullName: FluentCMS.Schema.RuntimeSchemaState.UpdatedBy
+  nameWithType: RuntimeSchemaState.UpdatedBy
+- uid: FluentCMS.Schema.RuntimeSchemaState.UpdatedBy*
+  name: UpdatedBy
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_UpdatedBy_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.UpdatedBy
+  fullName: FluentCMS.Schema.RuntimeSchemaState.UpdatedBy
+  nameWithType: RuntimeSchemaState.UpdatedBy
+- uid: FluentCMS.Schema.RuntimeSchemaState.Version
+  name: Version
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Version
+  commentId: P:FluentCMS.Schema.RuntimeSchemaState.Version
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Version
+  nameWithType: RuntimeSchemaState.Version
+- uid: FluentCMS.Schema.RuntimeSchemaState.Version*
+  name: Version
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_Version_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.Version
+  fullName: FluentCMS.Schema.RuntimeSchemaState.Version
+  nameWithType: RuntimeSchemaState.Version
+- uid: FluentCMS.Schema.RuntimeSchemaState.op_Equality(FluentCMS.Schema.RuntimeSchemaState,FluentCMS.Schema.RuntimeSchemaState)
+  name: operator ==(RuntimeSchemaState?, RuntimeSchemaState?)
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_op_Equality_FluentCMS_Schema_RuntimeSchemaState_FluentCMS_Schema_RuntimeSchemaState_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.op_Equality(FluentCMS.Schema.RuntimeSchemaState,FluentCMS.Schema.RuntimeSchemaState)
+  name.vb: =(RuntimeSchemaState, RuntimeSchemaState)
+  fullName: FluentCMS.Schema.RuntimeSchemaState.operator ==(FluentCMS.Schema.RuntimeSchemaState?, FluentCMS.Schema.RuntimeSchemaState?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.=(FluentCMS.Schema.RuntimeSchemaState, FluentCMS.Schema.RuntimeSchemaState)
+  nameWithType: RuntimeSchemaState.operator ==(RuntimeSchemaState?, RuntimeSchemaState?)
+  nameWithType.vb: RuntimeSchemaState.=(RuntimeSchemaState, RuntimeSchemaState)
+- uid: FluentCMS.Schema.RuntimeSchemaState.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_op_Equality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Schema.RuntimeSchemaState.operator ==
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.=
+  nameWithType: RuntimeSchemaState.operator ==
+  nameWithType.vb: RuntimeSchemaState.=
+- uid: FluentCMS.Schema.RuntimeSchemaState.op_Inequality(FluentCMS.Schema.RuntimeSchemaState,FluentCMS.Schema.RuntimeSchemaState)
+  name: operator !=(RuntimeSchemaState?, RuntimeSchemaState?)
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_op_Inequality_FluentCMS_Schema_RuntimeSchemaState_FluentCMS_Schema_RuntimeSchemaState_
+  commentId: M:FluentCMS.Schema.RuntimeSchemaState.op_Inequality(FluentCMS.Schema.RuntimeSchemaState,FluentCMS.Schema.RuntimeSchemaState)
+  name.vb: <>(RuntimeSchemaState, RuntimeSchemaState)
+  fullName: FluentCMS.Schema.RuntimeSchemaState.operator !=(FluentCMS.Schema.RuntimeSchemaState?, FluentCMS.Schema.RuntimeSchemaState?)
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.<>(FluentCMS.Schema.RuntimeSchemaState, FluentCMS.Schema.RuntimeSchemaState)
+  nameWithType: RuntimeSchemaState.operator !=(RuntimeSchemaState?, RuntimeSchemaState?)
+  nameWithType.vb: RuntimeSchemaState.<>(RuntimeSchemaState, RuntimeSchemaState)
+- uid: FluentCMS.Schema.RuntimeSchemaState.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Schema.RuntimeSchemaState.html#FluentCMS_Schema_RuntimeSchemaState_op_Inequality_
+  commentId: Overload:FluentCMS.Schema.RuntimeSchemaState.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Schema.RuntimeSchemaState.operator !=
+  fullName.vb: FluentCMS.Schema.RuntimeSchemaState.<>
+  nameWithType: RuntimeSchemaState.operator !=
+  nameWithType.vb: RuntimeSchemaState.<>
 - uid: FluentCMS.Schema.SchemaDescription
   name: SchemaDescription
   href: api/FluentCMS.Schema.SchemaDescription.html
@@ -52940,6 +54557,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaField.Hidden
   fullName: FluentCMS.Schema.SchemaField.Hidden
   nameWithType: SchemaField.Hidden
+- uid: FluentCMS.Schema.SchemaField.Id
+  name: Id
+  href: api/FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Id
+  commentId: P:FluentCMS.Schema.SchemaField.Id
+  fullName: FluentCMS.Schema.SchemaField.Id
+  nameWithType: SchemaField.Id
+- uid: FluentCMS.Schema.SchemaField.Id*
+  name: Id
+  href: api/FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Id_
+  commentId: Overload:FluentCMS.Schema.SchemaField.Id
+  fullName: FluentCMS.Schema.SchemaField.Id
+  nameWithType: SchemaField.Id
 - uid: FluentCMS.Schema.SchemaField.Indexed
   name: Indexed
   href: api/FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Indexed
@@ -53096,6 +54725,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaField.RequiredWhen
   fullName: FluentCMS.Schema.SchemaField.RequiredWhen
   nameWithType: SchemaField.RequiredWhen
+- uid: FluentCMS.Schema.SchemaField.Retired
+  name: Retired
+  href: api/FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Retired
+  commentId: P:FluentCMS.Schema.SchemaField.Retired
+  fullName: FluentCMS.Schema.SchemaField.Retired
+  nameWithType: SchemaField.Retired
+- uid: FluentCMS.Schema.SchemaField.Retired*
+  name: Retired
+  href: api/FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Retired_
+  commentId: Overload:FluentCMS.Schema.SchemaField.Retired
+  fullName: FluentCMS.Schema.SchemaField.Retired
+  nameWithType: SchemaField.Retired
 - uid: FluentCMS.Schema.SchemaField.Searchable
   name: Searchable
   href: api/FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Searchable
@@ -53252,6 +54893,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaFieldDescription.Hidden
   fullName: FluentCMS.Schema.SchemaFieldDescription.Hidden
   nameWithType: SchemaFieldDescription.Hidden
+- uid: FluentCMS.Schema.SchemaFieldDescription.Id
+  name: Id
+  href: api/FluentCMS.Schema.SchemaFieldDescription.html#FluentCMS_Schema_SchemaFieldDescription_Id
+  commentId: P:FluentCMS.Schema.SchemaFieldDescription.Id
+  fullName: FluentCMS.Schema.SchemaFieldDescription.Id
+  nameWithType: SchemaFieldDescription.Id
+- uid: FluentCMS.Schema.SchemaFieldDescription.Id*
+  name: Id
+  href: api/FluentCMS.Schema.SchemaFieldDescription.html#FluentCMS_Schema_SchemaFieldDescription_Id_
+  commentId: Overload:FluentCMS.Schema.SchemaFieldDescription.Id
+  fullName: FluentCMS.Schema.SchemaFieldDescription.Id
+  nameWithType: SchemaFieldDescription.Id
 - uid: FluentCMS.Schema.SchemaFieldDescription.Indexed
   name: Indexed
   href: api/FluentCMS.Schema.SchemaFieldDescription.html#FluentCMS_Schema_SchemaFieldDescription_Indexed
@@ -53537,6 +55190,54 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaModel.FindContentType
   fullName: FluentCMS.Schema.SchemaModel.FindContentType
   nameWithType: SchemaModel.FindContentType
+- uid: FluentCMS.Schema.SchemaModel.RetiredTypes
+  name: RetiredTypes
+  href: api/FluentCMS.Schema.SchemaModel.html#FluentCMS_Schema_SchemaModel_RetiredTypes
+  commentId: P:FluentCMS.Schema.SchemaModel.RetiredTypes
+  fullName: FluentCMS.Schema.SchemaModel.RetiredTypes
+  nameWithType: SchemaModel.RetiredTypes
+- uid: FluentCMS.Schema.SchemaModel.RetiredTypes*
+  name: RetiredTypes
+  href: api/FluentCMS.Schema.SchemaModel.html#FluentCMS_Schema_SchemaModel_RetiredTypes_
+  commentId: Overload:FluentCMS.Schema.SchemaModel.RetiredTypes
+  fullName: FluentCMS.Schema.SchemaModel.RetiredTypes
+  nameWithType: SchemaModel.RetiredTypes
+- uid: FluentCMS.Schema.SchemaOrigin
+  name: SchemaOrigin
+  href: api/FluentCMS.Schema.SchemaOrigin.html
+  commentId: T:FluentCMS.Schema.SchemaOrigin
+  fullName: FluentCMS.Schema.SchemaOrigin
+  nameWithType: SchemaOrigin
+- uid: FluentCMS.Schema.SchemaOrigin.Host
+  name: Host
+  href: api/FluentCMS.Schema.SchemaOrigin.html#FluentCMS_Schema_SchemaOrigin_Host
+  commentId: F:FluentCMS.Schema.SchemaOrigin.Host
+  fullName: FluentCMS.Schema.SchemaOrigin.Host
+  nameWithType: SchemaOrigin.Host
+- uid: FluentCMS.Schema.SchemaOrigin.Runtime
+  name: Runtime
+  href: api/FluentCMS.Schema.SchemaOrigin.html#FluentCMS_Schema_SchemaOrigin_Runtime
+  commentId: F:FluentCMS.Schema.SchemaOrigin.Runtime
+  fullName: FluentCMS.Schema.SchemaOrigin.Runtime
+  nameWithType: SchemaOrigin.Runtime
+- uid: FluentCMS.Schema.SchemaStorage
+  name: SchemaStorage
+  href: api/FluentCMS.Schema.SchemaStorage.html
+  commentId: T:FluentCMS.Schema.SchemaStorage
+  fullName: FluentCMS.Schema.SchemaStorage
+  nameWithType: SchemaStorage
+- uid: FluentCMS.Schema.SchemaStorage.Document
+  name: Document
+  href: api/FluentCMS.Schema.SchemaStorage.html#FluentCMS_Schema_SchemaStorage_Document
+  commentId: F:FluentCMS.Schema.SchemaStorage.Document
+  fullName: FluentCMS.Schema.SchemaStorage.Document
+  nameWithType: SchemaStorage.Document
+- uid: FluentCMS.Schema.SchemaStorage.Table
+  name: Table
+  href: api/FluentCMS.Schema.SchemaStorage.html#FluentCMS_Schema_SchemaStorage_Table
+  commentId: F:FluentCMS.Schema.SchemaStorage.Table
+  fullName: FluentCMS.Schema.SchemaStorage.Table
+  nameWithType: SchemaStorage.Table
 - uid: FluentCMS.Schema.SchemaType
   name: SchemaType
   href: api/FluentCMS.Schema.SchemaType.html
@@ -53594,6 +55295,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaType.FindField
   fullName: FluentCMS.Schema.SchemaType.FindField
   nameWithType: SchemaType.FindField
+- uid: FluentCMS.Schema.SchemaType.Id
+  name: Id
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Id
+  commentId: P:FluentCMS.Schema.SchemaType.Id
+  fullName: FluentCMS.Schema.SchemaType.Id
+  nameWithType: SchemaType.Id
+- uid: FluentCMS.Schema.SchemaType.Id*
+  name: Id
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Id_
+  commentId: Overload:FluentCMS.Schema.SchemaType.Id
+  fullName: FluentCMS.Schema.SchemaType.Id
+  nameWithType: SchemaType.Id
 - uid: FluentCMS.Schema.SchemaType.Kind
   name: Kind
   href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Kind
@@ -53642,6 +55355,42 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaType.Name
   fullName: FluentCMS.Schema.SchemaType.Name
   nameWithType: SchemaType.Name
+- uid: FluentCMS.Schema.SchemaType.Origin
+  name: Origin
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Origin
+  commentId: P:FluentCMS.Schema.SchemaType.Origin
+  fullName: FluentCMS.Schema.SchemaType.Origin
+  nameWithType: SchemaType.Origin
+- uid: FluentCMS.Schema.SchemaType.Origin*
+  name: Origin
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Origin_
+  commentId: Overload:FluentCMS.Schema.SchemaType.Origin
+  fullName: FluentCMS.Schema.SchemaType.Origin
+  nameWithType: SchemaType.Origin
+- uid: FluentCMS.Schema.SchemaType.Retired
+  name: Retired
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Retired
+  commentId: P:FluentCMS.Schema.SchemaType.Retired
+  fullName: FluentCMS.Schema.SchemaType.Retired
+  nameWithType: SchemaType.Retired
+- uid: FluentCMS.Schema.SchemaType.Retired*
+  name: Retired
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Retired_
+  commentId: Overload:FluentCMS.Schema.SchemaType.Retired
+  fullName: FluentCMS.Schema.SchemaType.Retired
+  nameWithType: SchemaType.Retired
+- uid: FluentCMS.Schema.SchemaType.RetiredFields
+  name: RetiredFields
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_RetiredFields
+  commentId: P:FluentCMS.Schema.SchemaType.RetiredFields
+  fullName: FluentCMS.Schema.SchemaType.RetiredFields
+  nameWithType: SchemaType.RetiredFields
+- uid: FluentCMS.Schema.SchemaType.RetiredFields*
+  name: RetiredFields
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_RetiredFields_
+  commentId: Overload:FluentCMS.Schema.SchemaType.RetiredFields
+  fullName: FluentCMS.Schema.SchemaType.RetiredFields
+  nameWithType: SchemaType.RetiredFields
 - uid: FluentCMS.Schema.SchemaType.ReverseRelations
   name: ReverseRelations
   href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_ReverseRelations
@@ -53666,6 +55415,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaType.Scope
   fullName: FluentCMS.Schema.SchemaType.Scope
   nameWithType: SchemaType.Scope
+- uid: FluentCMS.Schema.SchemaType.Storage
+  name: Storage
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Storage
+  commentId: P:FluentCMS.Schema.SchemaType.Storage
+  fullName: FluentCMS.Schema.SchemaType.Storage
+  nameWithType: SchemaType.Storage
+- uid: FluentCMS.Schema.SchemaType.Storage*
+  name: Storage
+  href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_Storage_
+  commentId: Overload:FluentCMS.Schema.SchemaType.Storage
+  fullName: FluentCMS.Schema.SchemaType.Storage
+  nameWithType: SchemaType.Storage
 - uid: FluentCMS.Schema.SchemaType.TitleField
   name: TitleField
   href: api/FluentCMS.Schema.SchemaType.html#FluentCMS_Schema_SchemaType_TitleField
@@ -53786,6 +55547,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaTypeDescription.GetHashCode
   fullName: FluentCMS.Schema.SchemaTypeDescription.GetHashCode
   nameWithType: SchemaTypeDescription.GetHashCode
+- uid: FluentCMS.Schema.SchemaTypeDescription.Id
+  name: Id
+  href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Id
+  commentId: P:FluentCMS.Schema.SchemaTypeDescription.Id
+  fullName: FluentCMS.Schema.SchemaTypeDescription.Id
+  nameWithType: SchemaTypeDescription.Id
+- uid: FluentCMS.Schema.SchemaTypeDescription.Id*
+  name: Id
+  href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Id_
+  commentId: Overload:FluentCMS.Schema.SchemaTypeDescription.Id
+  fullName: FluentCMS.Schema.SchemaTypeDescription.Id
+  nameWithType: SchemaTypeDescription.Id
 - uid: FluentCMS.Schema.SchemaTypeDescription.Kind
   name: Kind
   href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Kind
@@ -53834,6 +55607,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaTypeDescription.Name
   fullName: FluentCMS.Schema.SchemaTypeDescription.Name
   nameWithType: SchemaTypeDescription.Name
+- uid: FluentCMS.Schema.SchemaTypeDescription.Origin
+  name: Origin
+  href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Origin
+  commentId: P:FluentCMS.Schema.SchemaTypeDescription.Origin
+  fullName: FluentCMS.Schema.SchemaTypeDescription.Origin
+  nameWithType: SchemaTypeDescription.Origin
+- uid: FluentCMS.Schema.SchemaTypeDescription.Origin*
+  name: Origin
+  href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Origin_
+  commentId: Overload:FluentCMS.Schema.SchemaTypeDescription.Origin
+  fullName: FluentCMS.Schema.SchemaTypeDescription.Origin
+  nameWithType: SchemaTypeDescription.Origin
 - uid: FluentCMS.Schema.SchemaTypeDescription.Previewable
   name: Previewable
   href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Previewable
@@ -53870,6 +55655,18 @@ references:
   commentId: Overload:FluentCMS.Schema.SchemaTypeDescription.Scope
   fullName: FluentCMS.Schema.SchemaTypeDescription.Scope
   nameWithType: SchemaTypeDescription.Scope
+- uid: FluentCMS.Schema.SchemaTypeDescription.Storage
+  name: Storage
+  href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Storage
+  commentId: P:FluentCMS.Schema.SchemaTypeDescription.Storage
+  fullName: FluentCMS.Schema.SchemaTypeDescription.Storage
+  nameWithType: SchemaTypeDescription.Storage
+- uid: FluentCMS.Schema.SchemaTypeDescription.Storage*
+  name: Storage
+  href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_Storage_
+  commentId: Overload:FluentCMS.Schema.SchemaTypeDescription.Storage
+  fullName: FluentCMS.Schema.SchemaTypeDescription.Storage
+  nameWithType: SchemaTypeDescription.Storage
 - uid: FluentCMS.Schema.SchemaTypeDescription.TitleField
   name: TitleField
   href: api/FluentCMS.Schema.SchemaTypeDescription.html#FluentCMS_Schema_SchemaTypeDescription_TitleField
@@ -54947,6 +56744,24 @@ references:
   commentId: Overload:FluentCMS.Sites.ISiteAdministration.FindAsync
   fullName: FluentCMS.Sites.ISiteAdministration.FindAsync
   nameWithType: ISiteAdministration.FindAsync
+- uid: FluentCMS.Sites.ISiteDirectory
+  name: ISiteDirectory
+  href: api/FluentCMS.Sites.ISiteDirectory.html
+  commentId: T:FluentCMS.Sites.ISiteDirectory
+  fullName: FluentCMS.Sites.ISiteDirectory
+  nameWithType: ISiteDirectory
+- uid: FluentCMS.Sites.ISiteDirectory.ListAsync(System.Threading.CancellationToken)
+  name: ListAsync(CancellationToken)
+  href: api/FluentCMS.Sites.ISiteDirectory.html#FluentCMS_Sites_ISiteDirectory_ListAsync_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Sites.ISiteDirectory.ListAsync(System.Threading.CancellationToken)
+  fullName: FluentCMS.Sites.ISiteDirectory.ListAsync(System.Threading.CancellationToken)
+  nameWithType: ISiteDirectory.ListAsync(CancellationToken)
+- uid: FluentCMS.Sites.ISiteDirectory.ListAsync*
+  name: ListAsync
+  href: api/FluentCMS.Sites.ISiteDirectory.html#FluentCMS_Sites_ISiteDirectory_ListAsync_
+  commentId: Overload:FluentCMS.Sites.ISiteDirectory.ListAsync
+  fullName: FluentCMS.Sites.ISiteDirectory.ListAsync
+  nameWithType: ISiteDirectory.ListAsync
 - uid: FluentCMS.Sites.ISiteHostResolver
   name: ISiteHostResolver
   href: api/FluentCMS.Sites.ISiteHostResolver.html

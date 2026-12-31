@@ -346,7 +346,7 @@ Content-Type: application/json
 <tr>
 <td><code>ExposedTypes</code></td>
 <td>empty</td>
-<td>The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host. It does not limit the tools of another plugin, such as <a href="#adding-tools-resources-and-prompts">the workflow tools</a>.</td>
+<td>The content types the content tools reach, by name. Empty is every type the caller may read. A name the schema does not have is left out, with a warning in the log (event 9287), until a type of that name is there. It does not limit the tools of another plugin, such as <a href="#adding-tools-resources-and-prompts">the workflow tools</a>.</td>
 </tr>
 <tr>
 <td><code>MaxExposedTypes</code></td>
