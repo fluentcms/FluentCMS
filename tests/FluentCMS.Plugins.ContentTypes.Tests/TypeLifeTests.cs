@@ -140,6 +140,8 @@ public sealed class TypeLifeTests : IAsyncDisposable
         FieldId(changed["type"]!, "places").ShouldBe(seats);
 
         (await PostAsync(admin, "types/event/fields", Field(3, """{ "name": "Title", "type": "text" }"""))).Refused(HttpStatusCode.Conflict, ContentTypesErrorCodes.NameTaken);
+        (await PostAsync(admin, "types/event/fields", Field(3, """{ "name": "name", "type": "text", "formerNames": ["title"] }"""))).Refused(HttpStatusCode.Conflict, ContentTypesErrorCodes.NameTaken);
+        (await PostAsync(admin, "types/event/fields", Field(3, $$"""{ "id": "{{seats}}", "name": "x", "type": "integer" }"""))).Refused(HttpStatusCode.BadRequest, ContentTypesErrorCodes.IdNotAccepted);
         (await PatchAsync(admin, "types/event/fields/abcdefgh", Field(3, """{ "name": "x", "type": "text" }"""))).Refused(HttpStatusCode.NotFound, ContentTypesErrorCodes.FieldNotFound);
         (await PatchAsync(admin, $"types/event/fields/{seats}", Field(3, """{ "id": "abcdefgh", "name": "x", "type": "text" }"""))).Refused(HttpStatusCode.BadRequest, ContentTypesErrorCodes.IdNotAccepted);
         (await PostAsync(admin, "types/event/fields", new JsonObject { ["version"] = 3 })).Refused(HttpStatusCode.BadRequest, ContentTypesErrorCodes.InvalidDefinitions);

@@ -127,9 +127,16 @@ internal sealed class ContentTypesService(
         var field = Definitions.ReadField(request.Field);
         var catalogue = await ReadAsync(version, cancellationToken);
         var type = FindInUse(catalogue, name, kind);
-        if (type.Fields.Any(other => !other.Retired && string.Equals(other.Name, new FieldNode(field).Name, StringComparison.OrdinalIgnoreCase)))
+        var added = new FieldNode(field);
+        if (added.Id is { } id)
         {
-            throw new PluginException(ContentTypesErrorCodes.NameTaken, $"The type '{type.Name}' has a field '{new FieldNode(field).Name}' already.");
+            throw new PluginException(ContentTypesErrorCodes.IdNotAccepted, $"The id '{id}' was sent for a new field; an id is given by the server, so leave it out.");
+        }
+
+        // A former name would make it a rename of the field that has the name.
+        if (type.Fields.FirstOrDefault(other => !other.Retired && added.FormerNames.Append(added.Name).Contains(other.Name, StringComparer.OrdinalIgnoreCase)) is { } taken)
+        {
+            throw new PluginException(ContentTypesErrorCodes.NameTaken, $"The type '{type.Name}' has a field '{taken.Name}' already.");
         }
 
         return await UpdateAsync(catalogue, type, [type.With(field)], null, version, cancellationToken);
