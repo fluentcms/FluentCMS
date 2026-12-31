@@ -666,20 +666,24 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 
 ## The builder's admin half as built
 
-[#4314](https://github.com/fluentcms/FluentCMS/issues/4314) added `FluentCMS.Plugins.ContentTypes.Admin`, the pages under `/types`. The mockups and T1 to T25 are in [`admin/design/types-decisions.md`](../../admin/design/types-decisions.md). What it settled beyond them:
+[#4314](https://github.com/fluentcms/FluentCMS/issues/4314) added `FluentCMS.Plugins.ContentTypes.Admin`, the pages under `/types`. The mockups and T1 to T25 are in [`admin/design/types-decisions.md`](https://github.com/fluentcms/FluentCMS/blob/main/admin/design/types-decisions.md). What it settled beyond them:
 
 ### Saving
 
 - **A draft over the JSON.** The page keeps the definition as the server gave it and changes only what the user changes, so a setting that the page does not know is sent back as it was.
 - **What counts as a change.** Each new or changed field, each changed setting of the type and a new order of the fields are one change each. A field that is renamed takes the settings that name it along: the source of a slug, the title field and the conditions.
 - **Every save shows its plan first**, one that needs no confirmation too, since the plan is where the refusals are listed. After a write the page goes on from the answer.
-- **A version that moved.** The page reads the type again. When it is as it was, because another type was saved, the plan is made for the new version without a word. Otherwise the plan names who saved, shows what they changed and adds the user's changes to it, by field and by setting; where both changed the same thing the user chooses. "Someone else" stands for a user whose name the server does not give.
-- **Retire, restore and delete are saved at once**, as they are requests of their own. The changes not yet saved stay and are put on the new version. Retiring a type is off while there are any.
+- **A version that moved.** The page reads the type again. When it is as it was, because another type was saved, the plan is made for the new version without a word. Otherwise the plan names who saved, shows what they changed and adds the user's changes to it, by field, by setting and by the order of the fields; where both changed the same thing the user chooses. A type that was renamed meanwhile is found by its id, and the page moves to its new address with the changes. "Someone else" stands for a user whose name the server does not give.
+- **Retire, restore and delete are saved at once**, as they are requests of their own. The changes not yet saved stay and are put on the new version. When someone else had changed or retired the same things before, the page asks what stays as a save does, and stays on the version the changes were made on until that is answered; it says "Someone else" there, since the newest version names the user. Retiring a type is off while there are any changes.
+- **An open form of a field** counts when the page is left, and stays open while a retire or a restore asks, which says what would be lost.
 
 ### Rules the server keeps
 
 - **What is fixed.** The name of a type, its kind, its scope, its versions by locale and what a field is stored as are off once there is an entry. For a component and a block the page asks how many entries hold it, and takes them as fixed when it cannot know. The type of a saved field is not changed in the builder at all: a new field takes its place.
 - **A name that was used** is a warning in the plan with a box to tick, which says what still names it (`reuseNames`). An import has the same.
+- **A block is not deleted with entries.** It is taken out of those that hold it, and the entries stay. The dialog says so and asks for its name as the server does.
+- **What refuses a retire** is listed with a link to each type or field that is in the way, and with the way out.
+- **Without `schema.read`** the list, a type and the export work. The builder says that no field can be added, since the field types come from the schema.
 - **A deletion** is shown where the retired type or field is, as waiting, running or stopped. A stopped one has its error, "Start again" and, for a caller with `jobs.manage`, a link to the job. The list of deletions needs `types.delete`, so a caller without it sees only that a type is being deleted.
 
 ### Open forms

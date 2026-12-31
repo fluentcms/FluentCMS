@@ -132,7 +132,7 @@ The options are in `FluentCms:Types`. What is over a limit that was lowered stay
 - retire, restore and delete for good, of a type and of a field, with how each deletion stands and a way to start a stopped one again;
 - the import of an export, with what it does shown first.
 
-Each action needs its [permission](#permissions) and is not shown without it. Entries of the types are edited like those of any other type.
+Each action needs its [permission](#permissions) and is not shown without it. A user with `types.manage` needs `schema.read` too, which the field types to choose from are read with; without it the builder cannot add a field. Entries of the types are edited like those of any other type.
 
 ## Activity
 
