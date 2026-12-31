@@ -26,7 +26,7 @@
                     }
                     else if (Detail.Purging)
                     {
-                        <FlBadge Tone="FlTone.Pending">@L["Types.Deleting.Badge"]</FlBadge>
+                        <DeletionBadge Of="@Data.DeletionOf(Detail.Id)" />
                     }
                     else if (Detail.Retired)
                     {
@@ -111,6 +111,10 @@
     {
         <FlProblemSummary id="type-problems" Title="@L[problems.Count == 1 ? "Types.Type.OneProblem" : "Types.Type.Problems", problems.Count]" Problems="@problems" />
     }
+    @if (Detail is { Runtime: true, Id: { } typeId })
+    {
+        <Deletions Data="@Data" TypeId="@typeId" CanSeeJobs="@CanSeeJobs" OnRestarted="OnReload" />
+    }
     @if (Detail is { Runtime: false })
     {
         <FlAlert Tone="FlTone.Info" Title="@L["Types.View.Code"]">@L["Types.View.CodeText"]</FlAlert>
@@ -122,9 +126,9 @@
                 <p class="admin-text" role="status">@(Detail.Entries is { Total: > 0 } left ? L[left.Total == 1 ? "Types.Deleting.LeftOne" : "Types.Deleting.Left", FieldTexts.Number(left.Total)] : L["Types.Deleting.Almost"])</p>
                 <div class="fl-cluster fl-cluster--gap-2">
                     <FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnReload">@L["Types.Deleting.Refresh"]</FlButton>
-                    @if (CanSeeJobs)
+                    @if (CanSeeJobs && Data.DeletionOf(Detail.Id)?.JobId is { } job)
                     {
-                        <FlButton Size="FlSize.Small" Href="jobs">@L["Types.Deleting.Jobs"]</FlButton>
+                        <FlButton Size="FlSize.Small" Href="@($"jobs/{job:D}")">@L["Types.Deleting.Job"]</FlButton>
                     }
                 </div>
             </div>
@@ -145,7 +149,7 @@
             <TypeSettings Type="@draft" Detail="@Detail" Data="@Data" Fixed="@Fixed" Holder="@Holder" ReadOnly="@(!CanEdit)" OnChanged="Changed" />
             break;
         case "retired":
-            <RetiredFields Detail="@(Detail!)" Type="@draft" Data="@Data" Rights="@Rights" Deleting="@deleting" CanSeeJobs="@CanSeeJobs"
+            <RetiredFields Detail="@(Detail!)" Type="@draft" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs"
                            OnRestore="@(field => retireDialog!.RestoreAsync(Detail!.Name, Detail.Kind, field))" OnDelete="@(field => deleteDialog!.DeleteFieldAsync(Detail!.Name, Detail.Kind, field))" />
             break;
         default:
@@ -185,13 +189,12 @@ else
 @if (Detail is not null)
 {
     <RetireDialog @ref="retireDialog" Data="@Data" OnDone="RetiredAsync" />
-    <DeleteDialog @ref="deleteDialog" Data="@Data" OnDone="DeletedAsync" />
+    <DeleteDialog @ref="deleteDialog" Data="@Data" OnDone="OnReload" />
 }
 <LeaveGuard Asks="@(() => CanEdit && !leaving && (Detail is null || Changes > 0))" Title="@L[Detail is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
             Text="@(Detail is null ? L["Types.Leave.NewText"] : L[Changes == 1 ? "Types.Leave.TextOne" : "Types.Leave.Text", Label, Changes])" />
 
 @code {
-    private readonly List<FieldDraft> deleting = [];
     private TypeDetail? read;
     private TypeDraft? saved;
     private TypeDraft draft = TypeDraft.Create(TypeKinds.Collection);
@@ -536,15 +539,5 @@ else
         {
             await Interop.FocusAfterDialogAsync(FieldsCard.NameId(draft.Fields[Math.Min(index, draft.Fields.Count - 1)]));
         }
-    }
-
-    private async Task DeletedAsync((DeletionQueued Queued, FieldDraft? Field) done)
-    {
-        if (done.Field is { } field && done.Queued.Entries > 0)
-        {
-            deleting.Add(field);
-        }
-
-        await OnReload.InvokeAsync();
     }
 }

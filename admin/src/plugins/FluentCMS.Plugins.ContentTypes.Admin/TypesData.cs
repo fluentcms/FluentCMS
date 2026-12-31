@@ -4,18 +4,22 @@ using FluentCMS.Plugins.ContentTypes.Admin.Api;
 
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
-// What every screen of the half reads first: the types, retired ones too, and the field types this host offers.
-public sealed record TypesData(TypeList List, FieldCatalogue Catalogue, TypeNames Names)
+// What every screen of the half reads first: the types, retired ones too, the field types this host offers, and for a caller
+// who may ask for one the deletions that have not ended.
+public sealed record TypesData(TypeList List, FieldCatalogue Catalogue, TypeNames Names, IReadOnlyList<Deletion> Deletions)
 {
     public IEnumerable<TypeSummary> InUse => List.Items.Where(type => !type.Retired);
 
     public bool IsFull => List.Limits.Types.Used >= List.Limits.Types.Max;
 
-    public static async Task<TypesData> ReadAsync(IManagementApi api, IAdminSchema schema, CancellationToken cancellationToken)
+    public Deletion? DeletionOf(string? typeId) => Deletions.FirstOrDefault(deletion => deletion.FieldId is null && deletion.TypeId == typeId);
+
+    public static async Task<TypesData> ReadAsync(IManagementApi api, IAdminSchema schema, bool mayDelete, CancellationToken cancellationToken)
     {
         var list = api.GetTypesAsync(retired: true, cancellationToken);
         var types = api.GetFieldTypesAsync(cancellationToken);
-        await Task.WhenAll(list, types);
+        var deletions = mayDelete ? ReadDeletionsAsync(api, cancellationToken) : Task.FromResult<IReadOnlyList<Deletion>>([]);
+        await Task.WhenAll(list, types, deletions);
         SchemaDescription? served = null;
         try
         {
@@ -27,7 +31,20 @@ public sealed record TypesData(TypeList List, FieldCatalogue Catalogue, TypeName
         }
 
         var items = await list;
-        return new TypesData(items, new FieldCatalogue(await types), new TypeNames(items.Items, served, schema));
+        return new TypesData(items, new FieldCatalogue(await types), new TypeNames(items.Items, served, schema), await deletions);
+    }
+
+    private static async Task<IReadOnlyList<Deletion>> ReadDeletionsAsync(IManagementApi api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return [.. (await api.GetDeletionsAsync(cancellationToken)).Items.Where(deletion => deletion.State != Deletion.Done)];
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception) && !cancellationToken.IsCancellationRequested)
+        {
+            // The types say themselves that they are being deleted, and the jobs say why one stopped.
+            return [];
+        }
     }
 }
 

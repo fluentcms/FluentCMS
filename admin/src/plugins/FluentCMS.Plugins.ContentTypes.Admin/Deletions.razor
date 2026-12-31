@@ -1,18 +1,27 @@
 @* The deletions that stopped (admin/design/types-retire.html): a job may fail, as when a hook refuses the delete of an entry,
    and the same delete asked for again starts it again. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IFlToastService Toasts
 @inject IStringLocalizer<ContentTypesResources> L
 
 @if (Failed.Count > 0)
 {
     <FlAlert Tone="FlTone.Danger" Title="@L[Failed.Count == 1 ? "Types.Deleting.Stopped" : "Types.Deleting.StoppedMany", Failed.Count]">
         <ChildContent>
-            <ul class="fl-stack fl-stack--gap-1">
-                @foreach (var job in Failed)
+            <ul class="fl-stack fl-stack--gap-2">
+                @foreach (var deletion in Failed)
                 {
-                    <li>@L[job.Of == "type" ? "Types.Deleting.OfType" : "Types.Deleting.OfField", job.Attempts] @job.Error @if (CanSeeJobs)
-                    {
-                        <a class="fl-link" href="@($"jobs/{job.JobId:D}")">@L["Types.Deleting.Job"]</a>
-                    }</li>
+                    <li @key="@(deletion.FieldId ?? deletion.TypeId)">
+                        <p>@L[deletion.FieldId is null ? "Types.Deleting.OfType" : "Types.Deleting.OfField", Name(deletion), deletion.Type] @(deletion.Error ?? L["Types.Deleting.NoReason"].Value)</p>
+                        <span class="fl-cluster fl-cluster--gap-2">
+                            <FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@restarting" OnClick="@(() => RestartAsync(deletion))">@L["Types.Deleting.Restart"]<span class="fl-visually-hidden">@($" {Name(deletion)}")</span></FlButton>
+                            @if (CanSeeJobs && deletion.JobId is { } job)
+                            {
+                                <a class="fl-link" href="@($"jobs/{job:D}")">@L["Types.Deleting.Job"]</a>
+                            }
+                        </span>
+                    </li>
                 }
             </ul>
         </ChildContent>
@@ -20,9 +29,62 @@
 }
 
 @code {
+    private readonly CancellationTokenSource closing = new();
+    private bool restarting;
+
     [Parameter, EditorRequired]
-    public IReadOnlyList<FailedDeletion> Failed { get; set; } = [];
+    public TypesData Data { get; set; } = null!;
+
+    // Those of one type and its fields, or null for all.
+    [Parameter]
+    public string? TypeId { get; set; }
 
     [Parameter]
     public bool CanSeeJobs { get; set; }
+
+    [Parameter]
+    public EventCallback OnRestarted { get; set; }
+
+    private IReadOnlyList<Deletion> Failed => [.. Data.Deletions.Where(deletion => deletion.State == Deletion.Failed && (TypeId is null || deletion.TypeId == TypeId))];
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private static string Name(Deletion deletion) => deletion.FieldId is null ? deletion.Type : deletion.Field ?? deletion.FieldId;
+
+    // It was confirmed when it was asked for first, so the name of the type goes with it unasked.
+    private async Task RestartAsync(Deletion deletion)
+    {
+        if (restarting)
+        {
+            return;
+        }
+
+        restarting = true;
+        try
+        {
+            var version = (await Api.GetTypesAsync(retired: true, closing.Token)).Version;
+            _ = deletion.FieldId is { } field
+                ? await Api.DeleteFieldAsync(deletion.Type, deletion.Kind, field, version, closing.Token)
+                : await Api.DeleteTypeAsync(deletion.Type, deletion.Kind, version, deletion.Type, closing.Token);
+            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.Restarted", Name(deletion)], Tone = FlTone.Success });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.RestartFailed"], Text = TypesProblems.Messages(exception).FirstOrDefault() ?? L["Types.List.NoAnswer"], Tone = FlTone.Danger });
+        }
+        finally
+        {
+            restarting = false;
+        }
+
+        await OnRestarted.InvokeAsync();
+    }
 }

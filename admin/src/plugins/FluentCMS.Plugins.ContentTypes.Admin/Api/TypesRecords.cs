@@ -151,6 +151,8 @@ public sealed record TypesImported
 {
     public long Version { get; init; }
 
+    public required JsonObject Definitions { get; init; }
+
     public IReadOnlyList<TypeChange> Changes { get; init; } = [];
 }
 
@@ -165,17 +167,36 @@ public sealed record DeletionQueued
     public string? Name { get; init; }
 
     public long Entries { get; init; }
+
+    public Guid? JobId { get; init; }
 }
 
-public sealed record DeletingType(string Id, string Name, string Kind);
+// Of a type, or with FieldId of a field. State is waiting, running, failed or done.
+public sealed record Deletion
+{
+    public const string Failed = "failed";
+    public const string Done = "done";
 
-public sealed record FailedDeletion(Guid JobId, string Of, int Attempts, string? Error, DateTimeOffset? FailedAt);
+    public required string TypeId { get; init; }
+
+    public required string Type { get; init; }
+
+    public required string Kind { get; init; }
+
+    public string? FieldId { get; init; }
+
+    public string? Field { get; init; }
+
+    public required string State { get; init; }
+
+    public Guid? JobId { get; init; }
+
+    public string? Error { get; init; }
+}
 
 public sealed record DeletionList
 {
-    public IReadOnlyList<DeletingType> Types { get; init; } = [];
-
-    public IReadOnlyList<FailedDeletion> Failed { get; init; } = [];
+    public IReadOnlyList<Deletion> Items { get; init; } = [];
 }
 
 public sealed record FieldTypeSetting(string Key, string Kind, bool Required);

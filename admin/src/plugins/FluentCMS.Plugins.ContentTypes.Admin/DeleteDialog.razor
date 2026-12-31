@@ -66,9 +66,8 @@
     [Parameter, EditorRequired]
     public TypesData Data { get; set; } = null!;
 
-    // With the job that was queued, and the field when it was one.
     [Parameter]
-    public EventCallback<(DeletionQueued Queued, FieldDraft? Field)> OnDone { get; set; }
+    public EventCallback OnDone { get; set; }
 
     private bool Named => target is { Field: null } && entries > 0;
 
@@ -136,7 +135,7 @@
                 : await Api.DeleteTypeAsync(asked.Name, asked.Kind, version, Named ? typed?.Trim() : null, closing.Token);
             (busy, target) = (false, null);
             Toasts.Show(new FlToastMessage { Title = L["Types.Delete.Started", asked.Label], Text = queued.Entries > 0 ? L["Types.Delete.StartedText"].Value : null, Tone = FlTone.Success });
-            await OnDone.InvokeAsync((queued, asked.Field));
+            await OnDone.InvokeAsync();
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

@@ -100,10 +100,11 @@ internal sealed class PlanReader(FieldCatalogue catalogue, TypeNames names, IStr
             return new(PlanTone.Free, FlIcons.Plus, L["Types.Plan.FieldAdded", label]);
         }
 
-        var what = FieldTexts.TypeName(field.Type, catalogue, L);
+        var name = FieldTexts.TypeName(field.Type, catalogue, L);
+        var what = FormParts.HasParts(type.Fields) ? $"{name}, {FieldTexts.Place(field, L)}" : name;
         var text = entries is > 0
-            ? L["Types.Plan.FieldAddedText", what, FieldTexts.Place(field, L), Number(entries.Value), field.Name].Value
-            : L["Types.Plan.FieldAddedNone", what, FieldTexts.Place(field, L), field.Name].Value;
+            ? L["Types.Plan.FieldAddedText", what, Number(entries.Value), field.Name].Value
+            : L["Types.Plan.FieldAddedNone", what, field.Name].Value;
         return change.Effect != "none" && change.Entries is > 0 and var count
             ? new(PlanTone.Warning, FlIcons.TriangleAlert, L["Types.Plan.FieldAddedRequired", label], $"{text} {L["Types.Plan.FieldAddedNeeds", Number(count)]}", field.Key)
             : new(PlanTone.Free, FlIcons.Plus, L["Types.Plan.FieldAdded", label], text, field.Key);

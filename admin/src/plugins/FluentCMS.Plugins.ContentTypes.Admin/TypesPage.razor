@@ -125,7 +125,7 @@ else
         failure = null;
         try
         {
-            data = await TypesData.ReadAsync(Api, Schema, closing.Token);
+            data = await TypesData.ReadAsync(Api, Schema, rights.Delete, closing.Token);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

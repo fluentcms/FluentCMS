@@ -8,7 +8,7 @@
     {
         @($" {L["Types.RetiredFields.CannotDelete"]}")
     }</p></div>
-    <FlTable TRow="Row" class="admin-queue" Label="@L["Types.RetiredFields.Tab"]" Rows="@Rows" RowId="@(row => row.Field.Key)" Columns="@columns" Flush>
+    <FlTable TRow="Row" class="admin-queue" Label="@L["Types.RetiredFields.Tab"]" Rows="@Rows" RowId="@(row => row.Id)" Columns="@columns" Flush>
         <Empty>
             <FlEmptyState Size="FlSize.Small" Icon="FlIcons.EyeOff" Title="@L["Types.RetiredFields.None"]" Text="@L["Types.RetiredFields.NoneText"]" />
         </Empty>
@@ -16,7 +16,7 @@
 </FlCard>
 
 @code {
-    private sealed record Row(FieldDraft Field, bool Deleting);
+    private sealed record Row(string Id, string Label, string Name, FieldDraft? Field, Deletion? Deletion);
 
     private readonly CancellationTokenSource closing = new();
     private readonly Dictionary<string, long> counts = new(StringComparer.Ordinal);
@@ -35,10 +35,6 @@
     [Parameter, EditorRequired]
     public TypeRights Rights { get; set; } = null!;
 
-    // The fields deleted from this page, whose jobs may still remove values.
-    [Parameter]
-    public IReadOnlyList<FieldDraft> Deleting { get; set; } = [];
-
     [Parameter]
     public bool CanSeeJobs { get; set; }
 
@@ -49,7 +45,10 @@
     public EventCallback<FieldDraft> OnDelete { get; set; }
 
     private IReadOnlyList<Row> Rows =>
-        [.. Type.RetiredFields.Select(one => new Row(one, false)), .. Deleting.Where(one => Type.RetiredFields.All(kept => kept.Key != one.Key)).Select(one => new Row(one, true))];
+    [
+        .. Type.RetiredFields.Select(one => new Row(one.Key, TypeNames.Field(one), one.Name, one, null)),
+        .. Data.Deletions.Where(one => one.FieldId is not null && one.TypeId == Detail.Id).Select(one => new Row(one.FieldId!, TypeNames.Readable(one.Field ?? one.FieldId!), one.Field ?? one.FieldId!, null, one)),
+    ];
 
     protected override void OnInitialized() => columns =
     [
@@ -96,24 +95,26 @@
     private RenderFragment NameCell(Row row) => __builder =>
     {
         <span class="fl-cluster fl-cluster--gap-2">
-            <FieldMark Type="@Data.Catalogue.Of(row.Field.Type)" />
-            <span><span class="fl-table__title">@TypeNames.Field(row.Field)</span><span class="fl-table__meta"><code dir="ltr">@row.Field.Name</code></span></span>
+            @if (row.Field is { } field)
+            {
+                <FieldMark Type="@Data.Catalogue.Of(field.Type)" />
+            }
+            <span><span class="fl-table__title">@row.Label</span><span class="fl-table__meta"><code dir="ltr">@row.Name</code></span></span>
         </span>
     };
 
     private RenderFragment TypeCell(Row row) => __builder =>
     {
-        @FieldTexts.TypeLine(row.Field, Type, Data.Catalogue, Data.Names, L)
+        @(row.Field is { } field ? FieldTexts.TypeLine(field, Type, Data.Catalogue, Data.Names, L) : "–")
     };
 
     private RenderFragment HoldsCell(Row row) => __builder =>
     {
-        @if (row.Deleting)
+        @if (row.Deletion is { } deletion)
         {
-            <FlBadge Tone="FlTone.Pending">@L["Types.Deleting.Badge"]</FlBadge>
-            <span class="fl-table__meta">@L["Types.Deleting.Field"]</span>
+            @L[deletion.State == Deletion.Failed ? "Types.Deleting.FieldStopped" : "Types.Deleting.Field"]
         }
-        else if (counts.TryGetValue(row.Field.Key, out var count))
+        else if (counts.TryGetValue(row.Id, out var count))
         {
             @if (count == 0)
             {
@@ -135,23 +136,24 @@
     private RenderFragment ActionsCell(Row row) => __builder =>
     {
         <span class="fl-cluster fl-cluster--gap-1">
-            @if (row.Deleting)
+            @if (row.Deletion is { } deletion)
             {
-                @if (CanSeeJobs)
+                <DeletionBadge Of="@deletion" />
+                @if (CanSeeJobs && deletion.JobId is { } job)
                 {
-                    <FlButton Size="FlSize.Small" Href="jobs">@L["Types.Deleting.Jobs"]</FlButton>
+                    <a class="fl-link" href="@($"jobs/{job:D}")">@L["Types.Deleting.Job"]<span class="fl-visually-hidden">@($" {row.Label}")</span></a>
                 }
             }
-            else
+            else if (row.Field is { } field)
             {
-                var name = TypeNames.Field(row.Field);
+                var name = row.Label;
                 @if (Rights.Manage)
                 {
-                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Undo2" OnClick="@(() => OnRestore.InvokeAsync(row.Field))">@L["Types.Restore.Confirm"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Undo2" OnClick="@(() => OnRestore.InvokeAsync(field))">@L["Types.Restore.Confirm"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
                 }
                 @if (Rights.Delete)
                 {
-                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Danger aria-haspopup="dialog" OnClick="@(() => OnDelete.InvokeAsync(row.Field))">@L["Types.Delete.Action"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Danger aria-haspopup="dialog" OnClick="@(() => OnDelete.InvokeAsync(field))">@L["Types.Delete.Action"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
                 }
             }
         </span>

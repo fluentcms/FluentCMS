@@ -2,7 +2,6 @@
    is retired. *@
 @implements IDisposable
 @inject IManagementApi Api
-@inject IFlToastService Toasts
 @inject IStringLocalizer<ContentTypesResources> L
 
 <div class="fl-stack fl-app-shell__page">
@@ -94,7 +93,7 @@
 
         @if (View == "retired")
         {
-            <Deletions Failed="@failed" CanSeeJobs="@CanSeeJobs" />
+            <Deletions Data="@Data" CanSeeJobs="@CanSeeJobs" OnRestarted="OnReload" />
             <FlCard aria-label="@L["Types.List.RetiredTypes"]" Flush>
                 <div class="admin-card-lead"><p class="fl-help">@L["Types.List.RetiredHelp"]@if (!Rights.Delete)
                 {
@@ -145,7 +144,7 @@
             </section>
         }
         <RetireDialog @ref="retire" Data="@Data" OnDone="OnReload" />
-        <DeleteDialog @ref="delete" Data="@Data" OnDone="DeletedAsync" />
+        <DeleteDialog @ref="delete" Data="@Data" OnDone="OnReload" />
     }
 </div>
 
@@ -159,13 +158,10 @@
     private readonly CancellationTokenSource closing = new();
     private IReadOnlyList<FlColumn<TypeSummary>> columns = [];
     private IReadOnlyList<FlColumn<TypeSummary>> retiredColumns = [];
-    private IReadOnlyList<FailedDeletion> failed = [];
     private string? search;
     private string? origin = Anywhere;
     private RetireDialog? retire;
     private DeleteDialog? delete;
-    private TypesData? readFor;
-    private bool restarting;
 
     // Null while it is read, or when that failed.
     [Parameter]
@@ -221,28 +217,6 @@
             new("kept", L["Types.List.Kept"], KeptCell),
             new("actions", L["Types.List.Actions"], RetiredActionsCell) { ActionsColumn = true },
         ];
-    }
-
-    // The deletions are read with each read of the types while the retired ones show.
-    protected override async Task OnParametersSetAsync()
-    {
-        if (View != "retired" || !Rights.Delete || Data is null || ReferenceEquals(readFor, Data))
-        {
-            return;
-        }
-
-        readFor = Data;
-        try
-        {
-            failed = (await Api.GetDeletionsAsync(closing.Token)).Failed;
-        }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception) when (TypesProblems.IsFailure(exception))
-        {
-            // The rows say what is being deleted, and the jobs say why one stopped.
-        }
     }
 
     public void Dispose()
@@ -331,7 +305,7 @@
     {
         @if (type.Purging)
         {
-            <FlBadge Tone="FlTone.Pending">@L["Types.Deleting.Badge"]</FlBadge>
+            <DeletionBadge Of="@Data!.DeletionOf(type.Id)" />
         }
         else if (type.Entries is { } count and > 0)
         {
@@ -349,9 +323,9 @@
         <span class="fl-cluster fl-cluster--gap-1">
             @if (type.Purging)
             {
-                @if (Rights.Delete && failed.Any(job => job.Of == "type"))
+                @if (CanSeeJobs && Data.DeletionOf(type.Id)?.JobId is { } job)
                 {
-                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@restarting" OnClick="@(() => RestartAsync(type))">@L["Types.Deleting.Restart"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                    <a class="fl-link" href="@($"jobs/{job:D}")">@L["Types.Deleting.Job"]<span class="fl-visually-hidden">@($" {name}")</span></a>
                 }
             }
             else
@@ -367,30 +341,4 @@
             }
         </span>
     };
-
-    private Task DeletedAsync() => OnReload.InvokeAsync();
-
-    private async Task RestartAsync(TypeSummary type)
-    {
-        restarting = true;
-        try
-        {
-            await Api.DeleteTypeAsync(type.Name, type.Kind, Data!.List.Version, null, closing.Token);
-            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.Restarted", Data.Names.Of(type)], Tone = FlTone.Success });
-        }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception) when (TypesProblems.IsFailure(exception))
-        {
-            Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.RestartFailed"], Text = TypesProblems.Messages(exception).FirstOrDefault() ?? L["Types.List.NoAnswer"], Tone = FlTone.Danger });
-        }
-        finally
-        {
-            restarting = false;
-        }
-
-        await OnReload.InvokeAsync();
-    }
 }

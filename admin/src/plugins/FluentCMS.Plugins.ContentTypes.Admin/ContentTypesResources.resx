@@ -1432,7 +1432,7 @@
     <value>A condition of {0} reads it</value>
   </data>
   <data name="Types.Plan.Edit" xml:space="preserve">
-    <value>Edit {0}</value>
+    <value>Edit</value>
   </data>
   <data name="Types.Plan.Refused" xml:space="preserve">
     <value>Refused</value>
@@ -1492,10 +1492,10 @@
     <value>{0} is a new field</value>
   </data>
   <data name="Types.Plan.FieldAddedText" xml:space="preserve">
-    <value>{0}, {1}. It is empty in the {2} entries, and its name is “{3}”.</value>
+    <value>{0}. It is empty in the {1} entries, and its name is “{2}”.</value>
   </data>
   <data name="Types.Plan.FieldAddedNone" xml:space="preserve">
-    <value>{0}, {1}. Its name is “{2}”.</value>
+    <value>{0}. Its name is “{1}”.</value>
   </data>
   <data name="Types.Plan.FieldAddedRequired" xml:space="preserve">
     <value>{0} is a new field, and it is required</value>
@@ -2178,6 +2178,15 @@
   <data name="Types.Deleting.Field" xml:space="preserve">
     <value>A job removes the values</value>
   </data>
+  <data name="Types.Deleting.FieldStopped" xml:space="preserve">
+    <value>Some entries still hold a value</value>
+  </data>
+  <data name="Types.Deleting.StoppedBadge" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="Types.Deleting.NoReason" xml:space="preserve">
+    <value>Its job is not there any more.</value>
+  </data>
   <data name="Types.Deleting.Title" xml:space="preserve">
     <value>This type is being deleted</value>
   </data>
@@ -2193,9 +2202,6 @@
   <data name="Types.Deleting.Refresh" xml:space="preserve">
     <value>Look again</value>
   </data>
-  <data name="Types.Deleting.Jobs" xml:space="preserve">
-    <value>Open the jobs</value>
-  </data>
   <data name="Types.Deleting.Job" xml:space="preserve">
     <value>Open the job</value>
   </data>
@@ -2206,10 +2212,10 @@
     <value>{0} deletions stopped</value>
   </data>
   <data name="Types.Deleting.OfType" xml:space="preserve">
-    <value>The deletion of a type stopped after {0} tries.</value>
+    <value>The type “{0}” was not deleted.</value>
   </data>
   <data name="Types.Deleting.OfField" xml:space="preserve">
-    <value>The deletion of a field stopped after {0} tries.</value>
+    <value>The values of the field “{0}” of “{1}” were not all removed.</value>
   </data>
   <data name="Types.Deleting.Restart" xml:space="preserve">
     <value>Start again</value>
