@@ -505,7 +505,7 @@ Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType typ
 - **A required field without a value** reads as the placeholder that a new column would have, so a field added as required breaks no read of an older entry.
 - **Decimals.** No column limits a decimal of a document type, so a field with no precision holds the same digits on the three providers, where a table on SQL Server holds two places. In a list a decimal is a JSON number, as in a table, since nothing compares it there.
 - **Singletons.** The row of `cms__entry_unique` with no field and no value is written when the entry is created and removed by its purge, so an entry in the trash holds the place, as in a table.
-- **Not there yet.** A filter or a sort on a field of a document type is refused as an error of the query, and so is a row rule that names one, until [#4307](https://github.com/fluentcms/FluentCMS/issues/4307); the system fields, the ids of relations, population and lists work. `unique` and `indexed` of a document type hold and write nothing until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309), and `cms__entry_index` is empty.
+- **Not there yet.** A filter or a sort on a field of a document type is refused as an error of the query, and so is a row rule that names one, until [#4307](https://github.com/fluentcms/FluentCMS/issues/4307); the system fields, the ids of relations, population and lists work. `unique` and `indexed` came with [#4309](https://github.com/fluentcms/FluentCMS/issues/4309), see [index and unique rows](#index-and-unique-rows-as-built).
 - **A renamed field of the host's component** that a runtime type uses leaves its values under the old name, which the content migration of the host does not reach.
 
 ## The admin shell as built
@@ -557,9 +557,9 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 
 ## Queries on document types as built
 
-[#4307](https://github.com/fluentcms/FluentCMS/issues/4307) filters and sorts a document type by its fields, with the grammar, the operators and the errors of a type with tables. It replaces the "Not there yet" of [the document tables](#document-tables-as-built) for all but `unique` and `indexed`. What it settled:
+[#4307](https://github.com/fluentcms/FluentCMS/issues/4307) filters and sorts a document type by its fields, with the grammar, the operators and the errors of a type with tables. It replaces the "Not there yet" of [the document tables](#document-tables-as-built). What it settled:
 
-- **Every field is read from `data`.** Where a query names the column of a type with tables, it names the value at the field's path of ids for a document type, in `cms__entry` or, for a localized field, in `cms__entry_i18n`. The rest of the query is the same code, so the order of missing values, the ties by id and the cursor are those of a type with tables. Row rules go the same way. Nothing reads `cms__entry_index` yet.
+- **Every field is read from `data`.** Where a query names the column of a type with tables, it names the value at the field's path of ids for a document type, in `cms__entry` or, for a localized field, in `cms__entry_i18n`. The rest of the query is the same code, so the order of missing values, the ties by id and the cursor are those of a type with tables. Row rules go the same way. The fields that [index and unique rows](#index-and-unique-rows-as-built) serve are the exception.
 - **The dialect has two new members, not one.** `Value` is the one of [the shapes](#shapes-for-the-build-issues). `Fragment` gives the object or the list at a path, which the JSON filters that types in code use take as their JSON: the membership of a multi select, a key of a `json` field, and a block of a list. They need JSON, and `Value` gives text. `IJsonSqlDialect` is public, so a data provider written outside this repository has to add both.
 - **`otherKinds`, a third option of `Value`.** [The document tables](#document-tables-as-built) let a field of a component of the host change its type and leave values of another kind under its name. PostgreSQL would fail the whole query on the cast of one, and the other two would match it. For a field without an id the query tests the JSON type first, so such a value is none, as in a read. A field with an id cannot change its type and is read without the test. `Fragment` takes the kind it expects for the same reason, an object or a list, and `HasBlock` has `otherKinds` too, since a list of texts that became a block list holds items that are no JSON. The cost falls on the components of the host: about twice a scan on PostgreSQL, and on SQL Server a read through `OPENJSON`, about ten times `JSON_VALUE`.
 - **A text of another form is not told apart.** When such a field changes between types that are both text in `data`, such as from text to date, a read gives none and a filter still sees the old text, until the next write of the entry. A `json` field takes any JSON, so what was there before is a value of it.
@@ -616,7 +616,7 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 - An entry that was trashed and brought back just before its type was retired can stay out of the search index after a restore of the type, until it is next edited or published. The index ignores a retired type, so it still holds the deletion as the newest word on the entry. Search over runtime types has to settle it.
 - The number of uses of an asset or entry counts the references of retired fields, while the list of uses leaves them out. So an asset can say that it is used once and list nothing, and it cannot be deleted, which keeps the value whole for a restore. A retired field inside a block or a repeated component loses its reference rows at the next save of the entry; an asset that only such a value names can be deleted, and a restore then shows a missing asset.
 - Role permissions, API keys and webhook subscriptions that name a deleted type stay, and hold for a new type of that name.
-- `unique` is checked when it is set, and held by nothing until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309).
+- `unique` is checked when it is set, and held from then on since [#4309](https://github.com/fluentcms/FluentCMS/issues/4309).
 
 ## The content types plugin as built
 
@@ -662,4 +662,62 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 ### What the endpoints do not answer
 
 - The split into published, unpublished and trashed is that of one site and locale.
-- Whether the index of a field is still being built is not answered until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) knows it.
+- Whether the index of a field is still being built is answered since [#4309](https://github.com/fluentcms/FluentCMS/issues/4309), as `building`.
+
+## Index and unique rows as built
+
+What [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) settled. The tables of 6 did the job, so there is no new migration.
+
+### Which fields have rows
+
+- **A field with an id that is `indexed` or `unique`** has index rows. A unique one has them because every save looks for its value among the drafts too, and a lookup by a slug is the most common filter there is.
+- **A field of a component of the host** is always read from `data`, also when the host marks it `indexed`. It changes with the code of the host, which no version of the definitions tells, and an instance of the build before would leave entries without rows. When it is `unique` its published values have unique rows, and the check reads `data`.
+- **`field`** is the path of ids. A path of runtime ids is at most 35 characters. One that ends in the names of a host's component can be longer than 64, and is then the ids in front, a dot and 16 hexadecimal digits of the SHA-256 of the path, so a deletion for good still finds it by the id.
+- **A list has no rows**, and a value of another kind than the field is no value in a row, as in a read.
+
+### What a row holds
+
+- **A cut text** has 1 in `number_value`, or 2 when it was cut a character earlier to keep a surrogate pair whole. Texts of up to 450 characters have null there. The mark is what a sort looks at first.
+- **A filter** goes by the rows unless an operand has 449 characters or more or the operator is `contains`; then it reads `data`. What negates (`ne`, `nin`, `null` on a text that is not required) is written as `NOT IN` or `IN` of the opposite rows, so an entry without a value matches as it does in `data`.
+- **A sort** goes by the rows of its first field. With a cut text in the field, `data` decides between equal rows. With one cut at a surrogate pair, the sort reads `data`, since the shorter beginning can come before texts it belongs behind. A list of every locale sorts by `data`, while its filters go by the rows of each locale. A read across sites sorts and filters by `data`.
+- **Equal values.** A sort by one field of a document type, descending, has entries with an equal value in descending order of id, with or without the index, so an index changes no page. The key in the cursor is `-id`. A sort by more fields, and one by a system field, has them ascending, as a type with tables does.
+- **A cursor** keeps the form of `data`. After a cursor in a descending order that ends with missing values, the page is read within the range of the index first, and without the range when that does not fill it.
+
+### Unique values
+
+- **The check** looks at drafts, published rows and the trash, by the index rows once they are whole and else, or for a value of 449 characters or more, by `data`. So it holds for entries written before, from the moment the change is in force.
+- **The unique rows** hold published values and decide between two publishes at once: the one that loses runs again and is refused by the check with `FCMS2111`, as for a type with tables. A value of more than 450 characters is told apart by its hash.
+- **The message** says so when only entries in the trash have the value. The refusal of a change that sets `unique` says that the count includes the trash.
+- A unique row that is left from a time when the field was unique before, and that no entry has the value of, is removed by the publish that meets it, which then looks at `data` once more, since the delete may have waited for a publish that wrote the row anew.
+
+### Building an index
+
+- **What is whole** is kept in a second row of `cms__schema_source`, `indexes`: for each type the forms its fields ask for (path, type, `required`, `localized`), those whose rows are whole, and the version of the definitions since which it asks for them. It changes with the definitions in one transaction. The end of a job changes that row alone, so it makes no version, no row of the history and no conflict for whoever is editing.
+- **A query uses the rows of a form that is whole** and reads `data` for any other. An instance puts this row in force before the model it belongs to. A query whose filter, sort or row rules, also those of a relation it filters by, go by the rows first reads the version of this row, one seek, and reads `data` when it is not the one the instance knows. The check of unique values does the same. So an instance that has not followed a change yet does not miss an entry that another one has stopped writing rows for.
+- **Always by `data`:** the row rule of a relation target or of an entry a text or block refers to, when the read decides whether to show or populate it, and the row rule by which a permission on given entries is decided, such as that of a save. Each is limited to entries known by id. The entries that a bulk write selects by a filter are found by a query as above.
+- **The job** `schema.index.fill` runs a minute after the change, holds the rows of an entry as a save does, and brings the entry's index and unique rows in line with `data`: it adds, corrects and removes. So one job covers marking a field, unmarking it, retiring it, restoring it and a change of `required`. A pass stops after twenty minutes and hands the rest on. The rows are whole when a pass changes nothing, so it takes at least two passes, a minute apart, on a type with entries.
+- **A type that is new** has its indexes at once. A job that failed for good is made again by the next change of the types, or can be retried from the list of failed jobs.
+- **Two entries that already share a value**, which an instance on the older model can store, are logged as a warning (9432) and the first keeps the unique row. The next save or publish of either is refused.
+- **`RuntimeSchemaState.Building`** has the ids of the fields whose rows are not whole. `GET /types/{name}` of the plugin gives those of the type as `building`.
+
+### The cost
+
+A type with nothing indexed runs no statement more than before. A create writes the rows with the entry; a save, a publish and an unpublish delete the rows of the entry in that state and locale and write them again, and a unique field adds the check and, on a publish, the unique row. Medians of 300 entries with ten text fields each, in milliseconds, through the whole service on one development machine:
+
+| Indexed fields | SQLite: create, update, publish | PostgreSQL | SQL Server 2025 |
+| --- | --- | --- | --- |
+| 0 | 13.0, 13.8, 14.7 | 12.1, 18.2, 33.0 | 15.7, 21.9, 36.8 |
+| 3 | 14.1, 14.9, 15.7 | 12.9, 20.2, 35.8 | 15.9, 24.8, 39.6 |
+| 10 | 15.1, 15.6, 17.1 | 14.3, 21.7, 36.9 | 16.7, 25.7, 40.3 |
+
+A query by the index costs one more seek, for the version above, as does a write of a type with a unique field, and a sort by an indexed text another, which looks for a cut text.
+
+An apply that may be made only without entries still counts them once more inside its transaction, and for a block or component it may read every row that can hold one. The index rows name fields, not blocks or components, so they do not make this cheaper.
+
+### What stays open for the index
+
+- **An instance that refuses the new definitions**, as an older build may in a rolling deploy, goes on writing by its old model. An entry it creates has no index or unique rows of a field marked since, while the other instances take the index for whole: a sort by the field leaves the entry out, `eq` misses it and `ne` finds it wrongly, until the entry is saved on a newer instance or the rows are filled again.
+- **Spaces at the end on SQL Server.** Its `=` ignores them. A short text followed by more than 440 spaces, cut in its row, can equal the short text by the index and not by `data`. The count of a plan compares in C#, so `"a"` and `"a "` pass the plan of `unique` and clash when they are saved.
+- **A cursor from a text of more than 450 characters**, used after the last cut text of the field is gone, can skip or repeat an entry whose text is exactly those 450 characters.
+- **A fill that failed for good** shows only as `building`. A retry of the failed job or any later change of the types repairs it; saving the same definitions again does not.
+- **Each entry of a fill is a write transaction of its own**, also in the pass that only checks. On SQLite a large type means many short write locks, at least twice over.

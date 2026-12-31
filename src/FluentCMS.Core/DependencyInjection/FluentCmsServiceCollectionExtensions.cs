@@ -178,6 +178,7 @@ public static class FluentCmsServiceCollectionExtensions
         services.TryAddSingleton(new RuntimeSchemaTimes());
         services.AddSingleton<PluginDeliveryNames>();
         services.AddSingleton<RuntimeModelChecks>();
+        services.AddSingleton<EntryIndexes>();
         services.AddSingleton<RuntimeSchemaKeeper>();
         services.AddHostedService<MigrationStartupService>();
         services.AddStartupReport();
@@ -297,6 +298,7 @@ public static class FluentCmsServiceCollectionExtensions
         builder.Jobs.AddJob<FieldPurgeJob, FieldPurgePayload>(FieldPurgeJob.Type, RuntimeSchemaWork.AttemptTimeout);
         builder.Jobs.AddJob<TypePurgeJob, TypePurgePayload>(TypePurgeJob.Type, RuntimeSchemaWork.AttemptTimeout);
         builder.Jobs.AddJob<RestoredValuesJob, RestoredValuesPayload>(RestoredValuesJob.Type, RuntimeSchemaWork.AttemptTimeout);
+        builder.Jobs.AddJob<IndexFillJob, IndexFillPayload>(IndexFillJob.Type, RuntimeSchemaWork.AttemptTimeout);
         builder.Jobs.AddJob<ScheduledPublishJob, ScheduledPayload>(ScheduledPublishJob.Type, ScheduledChangeTimeout);
         builder.Jobs.AddJob<ScheduledUnpublishJob, ScheduledPayload>(ScheduledUnpublishJob.Type, ScheduledChangeTimeout);
         builder.Events.AddHandler<JobDeadLetteredEvent, ScheduleDeadLetterHandler>();

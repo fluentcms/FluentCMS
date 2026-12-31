@@ -389,7 +389,6 @@ public class TrashTests : IDisposable
     [Fact]
     public async Task OnlyAPurgeFreesTheValuesTheTrashHolds()
     {
-        DocumentTypes.Skip(DocumentTypes.Unique);
         var id = await TrashedAsync("First", code: "taken");
         var again = await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "Second", ["code"] = "taken" }));
         again.Errors.ShouldNotBeEmpty();

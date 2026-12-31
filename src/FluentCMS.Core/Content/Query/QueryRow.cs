@@ -14,6 +14,9 @@ internal sealed class QueryRow
     public Dictionary<string, object> Shared { get; set; } = null!;
 
     public Dictionary<string, object> Localized { get; set; } = null!;
+
+    // The index row of the field the query sorts by first, set only where the sort goes by it.
+    public EntryIndexRow Index { get; set; } = null!;
 }
 
 internal static class QueryRows
@@ -64,6 +67,13 @@ internal static class QueryRows
             .Where(row => EF.Property<short>(row.Localized, StorageNames.State) == EF.Constant(state)
                 && EF.Property<string>(row.Localized, StorageNames.Locale) == row.Document.Locale);
     }
+
+    // Every row has one index row of a field whose rows are whole, so the join loses none.
+    public static IQueryable<QueryRow> Indexed(IQueryable<QueryRow> rows, IQueryable<EntryIndexRow> index) => rows.Join(
+        index,
+        row => row.Document.DocumentId,
+        key => key.DocumentId,
+        (row, key) => new QueryRow { Document = row.Document, Shared = row.Shared, Localized = row.Localized, Index = key });
 
     // The document types share their tables, whose index on the type leads with its name.
     private static IQueryable<Dictionary<string, object>> Table(CmsDbContext context, SchemaType type, string table)

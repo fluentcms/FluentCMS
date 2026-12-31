@@ -98,6 +98,23 @@ public sealed class TypeLifeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ATypeSaysWhichOfItsFieldsHaveAnIndexThatIsBeingBuilt()
+    {
+        using var admin = await _host.AdminAsync();
+        var type = (await CreateAsync(admin, Event))["type"]!;
+        type["building"]!.AsArray().ShouldBeEmpty();
+        await EntryAsync(admin, "event", """{ "title": "Launch" }""");
+        var title = FieldId(type, "title");
+
+        var changed = (await PatchAsync(admin, "types/event", Save(1, $$"""{ "name": "event", "fields": [{ "id": "{{title}}", "name": "title", "type": "text", "required": true, "unique": true }] }"""))).Ok();
+        changed["type"]!["building"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe(title);
+        (await GetAsync(admin, "types/event")).Ok()["building"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe(title);
+
+        await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
+        (await GetAsync(admin, "types/event")).Ok()["building"]!.AsArray().ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task OneSaveChangesTheTypeAndItsFieldsAsThePlanSaid()
     {
         using var admin = await _host.AdminAsync();
