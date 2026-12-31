@@ -66,6 +66,7 @@ internal sealed class MediaService(
     public const int CaptionMaxLength = 2000;
     public const int MaxTags = 50;
     public const int TagMaxLength = 64;
+    internal const string NulProblem = "holds the character U+0000, which no text can hold";
 
     internal static readonly string FolderNameRule = $"A folder needs a name of at most {MediaModel.FolderNameMaxLength} characters, without slashes or control characters.";
     internal static readonly string TagRule = $"A tag has from 1 to {TagMaxLength} characters, without quotes, backslashes or control characters.";
@@ -261,6 +262,11 @@ internal sealed class MediaService(
             if (string.IsNullOrWhiteSpace(search) || search.Length > MaxSearchLength)
             {
                 throw Invalid("search", $"A search is a text of 1 to {MaxSearchLength} characters.");
+            }
+
+            if (HoldsNul(search))
+            {
+                throw Invalid("search", $"A search {NulProblem}.");
             }
 
             // The tags are a JSON array in one column, so a text with a character of its syntax is not looked for there.
@@ -1321,7 +1327,14 @@ internal sealed class MediaService(
         {
             errors.Add(new ValidationError(path, MediaErrorCodes.InvalidField, $"The {path} has at most {maxLength} characters."));
         }
+        else if (HoldsNul(value))
+        {
+            errors.Add(new ValidationError(path, MediaErrorCodes.InvalidField, $"The {path} {NulProblem}."));
+        }
     }
+
+    // PostgreSQL holds no U+0000 in a text, so it is refused on every database (#4356).
+    internal static bool HoldsNul(string? value) => value?.Contains('\0', StringComparison.Ordinal) == true;
 
     private static string? Clear(string value) => value.Trim() is { Length: > 0 } trimmed ? trimmed : null;
 

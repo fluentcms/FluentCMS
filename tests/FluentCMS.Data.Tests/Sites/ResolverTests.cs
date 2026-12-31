@@ -120,6 +120,7 @@ public sealed class ResolverTests : IDisposable
         var byParameter = (await Should.ThrowAsync<ValidationException>(() => SiteAsync(new SiteRequest { Parameter = Guid.CreateVersion7().ToString() }))).Errors.Single();
         (byParameter.Code, byParameter.Path).ShouldBe(("FCMS2301", "site"));
 
+        (await Should.ThrowAsync<ValidationException>(() => SiteAsync(new SiteRequest { Parameter = "a\0b" }))).Errors.Single().Code.ShouldBe("FCMS2301");
         (await Should.ThrowAsync<ValidationException>(() => SiteAsync(new SiteRequest { ApiKeySite = new SiteId(Guid.CreateVersion7()) }))).Errors.Single().Code.ShouldBe("FCMS2301");
     }
 

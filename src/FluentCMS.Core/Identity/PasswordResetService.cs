@@ -24,7 +24,7 @@ internal sealed class PasswordResetService(CmsUserManager users, IEmailSender em
         }
 
         var trimmed = address.Trim();
-        if (trimmed.Length is > 0 and <= MaxAddressLength)
+        if (trimmed.Length is > 0 and <= MaxAddressLength && !LookupNames.Refused(trimmed))
         {
             await scheduler.EnqueueAsync<PasswordResetMailJob, PasswordResetMailRequest>(new PasswordResetMailRequest(trimmed, resetUrl.AbsoluteUri), AccountMail.Options, cancellationToken);
         }
@@ -36,7 +36,7 @@ internal sealed class PasswordResetService(CmsUserManager users, IEmailSender em
         ArgumentNullException.ThrowIfNull(address);
         ArgumentNullException.ThrowIfNull(resetUrl);
 
-        var user = await users.FindByEmailAsync(address);
+        var user = LookupNames.Refused(address) ? null : await users.FindByEmailAsync(address);
         if (user is null || user.DeactivatedAt is not null)
         {
             return;

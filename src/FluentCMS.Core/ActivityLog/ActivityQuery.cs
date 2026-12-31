@@ -1,5 +1,6 @@
 using FluentCMS.Activity;
 using FluentCMS.Content;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
@@ -30,6 +31,10 @@ internal sealed class ActivityQuery(SystemDbContext context, IOperationContextAc
 
     private static IQueryable<ActivityRow> Filtered(IQueryable<ActivityRow> rows, ActivityFilter filter, Guid site)
     {
+        NulText.Refuse("action", filter.Action);
+        NulText.Refuse("targetType", filter.TargetType);
+        NulText.Refuse("targetId", filter.TargetId);
+
         rows = filter.IncludeInstance ? rows.Where(row => row.SiteId == site || row.SiteId == null) : rows.Where(row => row.SiteId == site);
 
         if (filter.ActorId is { } actorId)

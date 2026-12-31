@@ -53,6 +53,20 @@ public sealed class SettingsTests
         JsonNode.Parse(row.Json)!["quality"]!.GetValue<string>().ShouldBe("low");
     }
 
+    // A secret is protected before it is stored, so it may be any text.
+    [Fact]
+    public async Task AValueWithTheCharacterU0000IsRefusedUnlessItIsASecret()
+    {
+        using var database = new SettingsDatabase();
+
+        var refused = await Should.ThrowAsync<ValidationException>(() => database.SetAsync(SiteA, new MediaSettings { Tags = ["a", "a\0b"] }));
+        var error = refused.Errors.ShouldHaveSingleItem();
+        (error.Path, error.Code).ShouldBe(("tags", SettingsErrorCodes.InvalidValue));
+
+        await database.SetAsync(SiteA, new MediaSettings { ApiKey = "a\0b" });
+        (await database.GetAsync(SiteA)).ApiKey.ShouldBe("a\0b");
+    }
+
     [Fact]
     public async Task ASiteOverrideWinsOverTheInstanceDefaultWhichWinsOverTheCodeDefault()
     {
