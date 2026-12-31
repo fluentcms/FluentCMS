@@ -63,7 +63,20 @@ With `{token:post}` the admin, from 1.4.0 on, posts the token to the start in a 
   builder.Services.AddHttpClient<FluentCmsClient>(http => http.DefaultRequestHeaders.Add("X-Cms-Site", "my-site"));
   ```
 
-  - A header that a handler (`AddHttpMessageHandler`) sets is not seen, since the draft is read without the app's handlers. An app that chooses the site per request does it in the callback instead, `AddHttpClient<FluentCmsClient>((services, http) => ...)`, which runs for each request and can read `IHttpContextAccessor`.
+  - A header that a handler (`AddHttpMessageHandler`) sets is not seen, since the draft is read without the app's handlers. An app that chooses the site per request does it in the callback instead, which runs each time the client is made. That is also outside a request, as when `MapFluentCmsPreview` checks the client at start, so `HttpContext` can be null there:
+
+    ```csharp
+    builder.Services.AddHttpClient<FluentCmsClient>((services, http) =>
+    {
+        http.BaseAddress = new Uri("https://cms.example.com/");
+        if (services.GetRequiredService<IHttpContextAccessor>().HttpContext is { } context)
+        {
+            http.DefaultRequestHeaders.Add("X-Cms-Site", SiteOf(context.Request));
+        }
+    });
+    ```
+
+  - The package still renders one site in an app: one `Origin`, one list of locales and one sitemap. In an app that chooses the site per request, the sitemap of the site that is asked first is served for every site until it expires or is evicted, so do not map `MapFluentCmsSitemap` there.
   - Do not name one site in the default headers and another in a handler: the draft is then read in the first, and the tokens of the other are refused.
   - An app that names its site in a handler only, or by nothing but the binding of its key or the host name it calls, is not covered: a token of another site starts a preview there when its type and locale are routed, in the frame of the editor who opened it only.
 - **Exit**, `GET {Path}/exit`, ends the cookie and goes to the published page of the entry the query or the cookie names, read with the app's key, or to the site's root below the `PathBase` when there is none.
@@ -238,7 +251,7 @@ app.MapFluentCmsRobots();
 - A singleton with no entry in a locale is left out, and logged at debug level. A type the Delivery API answers 404 for in every locale, such as a misspelled one or one the key does not read, is left out and logged as an error. Any other refusal fails the request.
 - Past 50,000 URLs `/sitemap.xml` is a sitemap index of `/sitemap-1.xml`, `/sitemap-2.xml` and on.
 - With an output cache (`AddOutputCache`), the entries are read once, 100 in a request or fewer when the host allows fewer, for the index and every numbered file, and the answers are kept for six hours. They are tagged `sitemap` and with the name of each listed type, so that the [webhook](#webhook) refreshes them. Without an output cache, every request reads them again.
-- Instances that share an output cache each read a list of their own, which can differ until the next refresh. A file that the cached index names answers on each of them, and has no URL where that instance's list has nothing for it: a `urlset` without a `url`, which the sitemap schema does not allow but which is better than a 404 for a file the index names.
+- Instances that share an output cache each read a list of their own, which can differ until the next refresh. A file that the cached index names answers on each of them, and has no URL where that instance's list has nothing for it: a `urlset` without a `url`, which the sitemap schema does not allow but which is better than a 404 for a file the index names. A file can keep answering so for up to one cache lifetime after the index no longer names it, or until an eviction.
 - `app.MapFluentCmsSitemap().CacheOutput(policy => policy.Expire(TimeSpan.FromHours(1)))` sets another duration.
 - A very large site may still meet the rate limit of its key, 600 requests a minute by default ([rate limits](https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#rate-limits)).
 
