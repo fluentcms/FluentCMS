@@ -95,17 +95,21 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
         return field is null ? owner.Id! : owner.Fields.Concat(owner.RetiredFields).Single(item => item.Name == field).Id!;
     }
 
-    public async Task<RuntimeSchemaState> PurgeFieldAsync(string id)
+    public async Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string id)
     {
         var version = (await ReadAsync()).Version;
         return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeFieldAsync(id, version, Token));
     }
 
-    public async Task<RuntimeSchemaState> PurgeTypeAsync(string id)
+    public async Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string id)
     {
         var version = (await ReadAsync()).Version;
         return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeTypeAsync(id, version, Token));
     }
+
+    public Task<IReadOnlyList<RuntimeSchemaPurge>> PurgesAsync() => AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().ListPurgesAsync(Token));
+
+    public Task<IReadOnlyDictionary<string, long>> CountsAsync() => AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().CountEntriesByTypeAsync(Token));
 
     public List<Job> Waiting() => _database.Read(context => context.Set<Job>().AsNoTracking().Where(job => job.Type.StartsWith("schema.")).ToList());
 

@@ -81,21 +81,43 @@ internal sealed class RuntimeSchema(
         return await counts.CountAsync(new CountRequest(EntryCount.WithValue, owner, field), cancellationToken);
     }
 
-    public async Task<RuntimeSchemaState> PurgeFieldAsync(string fieldId, long expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyDictionary<string, long>> CountEntriesByTypeAsync(CancellationToken cancellationToken = default)
+    {
+        await using var own = scopes.CreateAsyncScope();
+        var types = RuntimeTypesOf(ModelOf(await ReadRowAsync(own, cancellationToken)))
+            .Where(type => type.Kind is SchemaTypeKind.Collection or SchemaTypeKind.Singleton)
+            .ToDictionary(type => type.Name, type => type.Id!, StringComparer.Ordinal);
+        List<string> names = [.. types.Keys];
+        var counts = await own.ServiceProvider.GetRequiredService<CmsDbContext>().Documents.IgnoreQueryFilters()
+            .Where(document => names.Contains(document.Type))
+            .Select(document => new { document.Type, document.DocumentId })
+            .Distinct()
+            .GroupBy(entry => entry.Type)
+            .Select(entries => new { Type = entries.Key, Count = entries.LongCount() })
+            .ToDictionaryAsync(entries => entries.Type, entries => entries.Count, cancellationToken);
+        return types.ToDictionary(type => type.Value, type => counts.GetValueOrDefault(type.Key), StringComparer.Ordinal);
+    }
+
+    public async Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string fieldId, long expectedVersion, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fieldId);
 
+        Guid? jobId = null;
         var result = await ChangeAsync(
             expectedVersion,
             async (own, _, before) =>
             {
-                Func<long, IReadOnlyList<Job>> Purge(string typeId) =>
-                    version => [jobs.Create<FieldPurgeJob, FieldPurgePayload>(new FieldPurgePayload(typeId, fieldId, version), time.GetUtcNow() + times.PurgeDelay, null)];
+                Func<long, IReadOnlyList<Job>> Purge(string typeId) => version =>
+                {
+                    var job = jobs.Create<FieldPurgeJob, FieldPurgePayload>(new FieldPurgePayload(typeId, fieldId, version), time.GetUtcNow() + times.PurgeDelay, null);
+                    jobId = job.Id = Guid.CreateVersion7();
+                    return [job];
+                };
 
                 if (await DeletedFromAsync(own, before, fieldId, cancellationToken) is { } deletedFrom)
                 {
-                    await ThrowIfUnderWayAsync(own, FieldPurgeJob.Type, fieldId, $"the field '{fieldId}' of {RuntimeSchemaMerge.Describe(deletedFrom)} is being deleted for good", deletedFrom, cancellationToken);
-                    return new Change(before, [], Purge(deletedFrom.Id!));
+                    jobId = await UnderWayAsync(own, deletedFrom.Id!, fieldId, cancellationToken);
+                    return new Change(before, [], jobId is null ? Purge(deletedFrom.Id!) : _ => []);
                 }
 
                 var (owner, field) = FindField(before, fieldId);
@@ -110,25 +132,30 @@ internal sealed class RuntimeSchema(
                 return new Change(Build(before, drafts), [], Purge(owner.Id!));
             },
             cancellationToken);
-        return result.State;
+        return new RuntimeSchemaPurgeResult(result.State, jobId);
     }
 
-    public async Task<RuntimeSchemaState> PurgeTypeAsync(string typeId, long expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string typeId, long expectedVersion, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(typeId);
 
+        Guid? jobId = null;
         var result = await ChangeAsync(
             expectedVersion,
             async (own, _, before) =>
             {
-                IReadOnlyList<Job> Purge(long version) =>
-                    [jobs.Create<TypePurgeJob, TypePurgePayload>(new TypePurgePayload(typeId, version), time.GetUtcNow() + times.PurgeDelay, null)];
+                IReadOnlyList<Job> Purge(long version)
+                {
+                    var job = jobs.Create<TypePurgeJob, TypePurgePayload>(new TypePurgePayload(typeId, version), time.GetUtcNow() + times.PurgeDelay, null);
+                    jobId = job.Id = Guid.CreateVersion7();
+                    return [job];
+                }
 
                 var type = RuntimeTypesOf(before).FirstOrDefault(type => type.Id == typeId) ?? throw Unknown(typeId);
                 if (type.Purging)
                 {
-                    await ThrowIfUnderWayAsync(own, TypePurgeJob.Type, typeId, $"{RuntimeSchemaMerge.Describe(type)} is being deleted for good", type, cancellationToken);
-                    return new Change(before, [], Purge);
+                    jobId = await UnderWayAsync(own, typeId, null, cancellationToken);
+                    return new Change(before, [], jobId is null ? Purge : _ => []);
                 }
 
                 if (!type.Retired)
@@ -153,7 +180,16 @@ internal sealed class RuntimeSchema(
                 return new Change(Build(before, drafts), [], Purge);
             },
             cancellationToken);
-        return result.State;
+        return new RuntimeSchemaPurgeResult(result.State, jobId);
+    }
+
+    public async Task<IReadOnlyList<RuntimeSchemaPurge>> ListPurgesAsync(CancellationToken cancellationToken = default)
+    {
+        await using var own = scopes.CreateAsyncScope();
+        HashSet<string> types = [.. RuntimeTypesOf(ModelOf(await ReadRowAsync(own, cancellationToken))).Select(type => type.Id!)];
+
+        // A type that is gone took its entries and the values of its fields with it, whatever became of a job.
+        return [.. (await PurgesAsync(own, cancellationToken)).Select(purge => types.Contains(purge.TypeId) ? purge : purge with { Status = RuntimeSchemaPurgeStatus.Done, Error = null })];
     }
 
     // The end of the job that deletes the entries of a type: the type leaves the definitions and its name is free.
@@ -487,17 +523,40 @@ internal sealed class RuntimeSchema(
         return null;
     }
 
-    private static async Task ThrowIfUnderWayAsync(AsyncServiceScope own, string job, string id, string message, SchemaType type, CancellationToken cancellationToken)
+    private static async Task<Guid?> UnderWayAsync(AsyncServiceScope own, string typeId, string? fieldId, CancellationToken cancellationToken) =>
+        (await PurgesAsync(own, cancellationToken))
+            .Find(purge => purge.TypeId == typeId && purge.FieldId == fieldId && purge.Status is RuntimeSchemaPurgeStatus.Waiting or RuntimeSchemaPurgeStatus.Running)?.JobId;
+
+    // The jobs of one deletion follow each other. One that runs or waits is the one that counts, else the newest.
+    private static async Task<List<RuntimeSchemaPurge>> PurgesAsync(AsyncServiceScope own, CancellationToken cancellationToken)
     {
-        // The payload is no text on every provider, so it is searched here.
-        var payloads = await own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>()
-            .Where(row => row.Type == job && (row.Status == JobStatus.Pending || row.Status == JobStatus.Running))
-            .Select(row => row.Payload)
+        // The payload is no text on every provider, so it is read here.
+        var rows = await own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>().AsNoTracking()
+            .Where(row => row.Type == FieldPurgeJob.Type || row.Type == TypePurgeJob.Type)
+            .Select(row => new { row.Id, row.Type, row.Payload, row.Status, row.LastError, row.CreatedAt })
             .ToListAsync(cancellationToken);
-        if (payloads.Exists(payload => payload.Contains($"\"{id}\"", StringComparison.Ordinal)))
-        {
-            throw Refused(SchemaErrorCodes.BeingDeleted, message, type.Name);
-        }
+        return
+        [
+            .. rows
+                .Select(row =>
+                {
+                    var status = row.Status switch
+                    {
+                        JobStatus.Running => RuntimeSchemaPurgeStatus.Running,
+                        JobStatus.Pending => RuntimeSchemaPurgeStatus.Waiting,
+                        JobStatus.DeadLettered => RuntimeSchemaPurgeStatus.Failed,
+                        _ => RuntimeSchemaPurgeStatus.Done,
+                    };
+                    var payload = JobJson.Deserialize<PurgePayload>(row.Payload) as PurgePayload;
+                    return (row.CreatedAt, Purge: new RuntimeSchemaPurge(payload!.TypeId, payload.FieldId, row.Id, status) { Error = status is RuntimeSchemaPurgeStatus.Waiting or RuntimeSchemaPurgeStatus.Failed ? row.LastError : null });
+                })
+                .GroupBy(item => (item.Purge.TypeId, item.Purge.FieldId))
+                .Select(jobs => jobs
+                    .OrderByDescending(item => item.Purge.Status == RuntimeSchemaPurgeStatus.Running)
+                    .ThenByDescending(item => item.Purge.Status == RuntimeSchemaPurgeStatus.Waiting)
+                    .ThenByDescending(item => item.CreatedAt)
+                    .First().Purge),
+        ];
     }
 
     private static void AssignIds(RuntimeSchemaMerge merge)
@@ -610,6 +669,9 @@ internal sealed class RuntimeSchema(
         new([new RuntimeSchemaProblem(code, message) { Type = type, Field = field }]);
 
     private static RuntimeSchemaProblem ProblemOf(SchemaError error) => new(error.Code, error.Message);
+
+    // What the payloads of both kinds of deletion have.
+    private sealed record PurgePayload(string TypeId, string? FieldId = null);
 
     private sealed record Change(SchemaModel Model, IReadOnlyList<RuntimeSchemaChange> Changes, Func<long, IReadOnlyList<Job>> Jobs)
     {

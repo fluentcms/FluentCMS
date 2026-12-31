@@ -21,6 +21,7 @@ COPY src/FluentCMS.Data.PostgreSql/FluentCMS.Data.PostgreSql.csproj src/FluentCM
 COPY src/FluentCMS.Data.Sqlite/FluentCMS.Data.Sqlite.csproj src/FluentCMS.Data.Sqlite/
 COPY src/FluentCMS.Data.SqlServer/FluentCMS.Data.SqlServer.csproj src/FluentCMS.Data.SqlServer/
 COPY src/plugins/FluentCMS.Plugins.AiAssist/FluentCMS.Plugins.AiAssist.csproj src/plugins/FluentCMS.Plugins.AiAssist/
+COPY src/plugins/FluentCMS.Plugins.ContentTypes/FluentCMS.Plugins.ContentTypes.csproj src/plugins/FluentCMS.Plugins.ContentTypes/
 COPY src/plugins/FluentCMS.Plugins.GraphQL/FluentCMS.Plugins.GraphQL.csproj src/plugins/FluentCMS.Plugins.GraphQL/
 COPY src/plugins/FluentCMS.Plugins.Mcp/FluentCMS.Plugins.Mcp.csproj src/plugins/FluentCMS.Plugins.Mcp/
 COPY src/plugins/FluentCMS.Plugins.Media/FluentCMS.Plugins.Media.csproj src/plugins/FluentCMS.Plugins.Media/

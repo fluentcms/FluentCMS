@@ -24,6 +24,7 @@
     <ProjectReference Include="../../src/FluentCMS.Rendering/FluentCMS.Rendering.csproj" />
     <ProjectReference Include="../../src/FluentCMS.Testing/FluentCMS.Testing.csproj" />
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.AiAssist/FluentCMS.Plugins.AiAssist.csproj" />
+    <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.ContentTypes/FluentCMS.Plugins.ContentTypes.csproj" />
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.GraphQL/FluentCMS.Plugins.GraphQL.csproj" />
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Mcp/FluentCMS.Plugins.Mcp.csproj" />
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Media/FluentCMS.Plugins.Media.csproj" />

@@ -783,3 +783,17 @@ The workflows plugin (`FluentCMS.Plugins.Workflows`, which the reference host ad
 | `NotificationRetention` | `90.00:00:00` | How long a notification in the admin is kept, read or not. It must be positive. |
 
 A value that is not valid stops the host. The emails go through the sender of [Email](#email); outside Development a host without one sends none and logs event 9335. The plugin's tables are a [migration stream](plugin-migrations.md) of its own, `cms_workflows__migrations`, which the host applies with its other migrations (`FluentCms:Database:MigrateOnStartup`). It is on by default on SQLite only, so run `fluentcms migrate` on PostgreSQL and SQL Server.
+
+## Content types
+
+The content types plugin (`FluentCMS.Plugins.ContentTypes`, which the reference host adds) lets a caller define content types, components and blocks while the host runs, under `/api/management/v1/types` with `types.read`, `types.manage`, `types.delete` and `types.import`. No built-in role has these but Super Admin. Its limits are in `FluentCms:Types`:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MaxTypes` | `100` | Types, components and blocks defined at run time, the retired ones included. |
+| `MaxFieldsPerType` | `100` | Fields of a type, the retired ones included. |
+| `MaxIndexedFieldsPerType` | `20` | Fields of a type that are indexed or unique. |
+| `MaxPatternLength` | `500` | Characters of a field's pattern. |
+| `MaxEntryBytes` | `1048576` | The fields of an entry of such a type in one locale, as JSON. A body is held to `FluentCms:Limits:MaxBodySize` first. |
+
+A value that is not valid stops the host. The plugin's [README](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md) has the endpoints and the form of a definition.
