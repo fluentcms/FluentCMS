@@ -8,6 +8,7 @@ using FluentCMS.Data.Sqlite;
 using FluentCMS.Data.SqlServer;
 using FluentCMS.Diagnostics;
 using FluentCMS.Plugins.AiAssist;
+using FluentCMS.Plugins.ContentTypes;
 using FluentCMS.Plugins.GraphQL;
 using FluentCMS.Plugins.Mcp;
 using FluentCMS.Plugins.Media;
@@ -75,6 +76,7 @@ public static class ReferenceHost
                 .Transition("approve", "review", "approved")
                 .Transition("reject", "review", "draft", transition => transition.CommentRequired())
                 .AgentDraftStage("review")));
+            cms.AddPlugin<ContentTypesPlugin>();
 
             // On unless FluentCms:Admin:Enabled is false: the admin client is registered and the app served at /admin.
             cms.AddAdmin();
