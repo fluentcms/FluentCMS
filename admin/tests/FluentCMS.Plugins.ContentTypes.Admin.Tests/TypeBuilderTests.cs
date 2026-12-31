@@ -130,6 +130,24 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("Events was saved."));
     }
 
+    // The form reads a condition into lines and writes it back as it was; one it has no lines for stays as it is too.
+    [Theory]
+    [InlineData("""{"field":"title","equals":"x"}""")]
+    [InlineData("""{"or":[{"field":"title","in":["a","b"]},{"not":{"field":"title","isEmpty":true}}]}""")]
+    [InlineData("""{"and":[{"or":[{"field":"title","equals":"x"},{"field":"price","equals":2.5}]},{"field":"title","isEmpty":true}]}""")]
+    public void AConditionStaysAsItIsWhenItsFieldIsChanged(string condition)
+    {
+        Field("city")["visibleWhen"] = JsonNode.Parse(condition);
+        var cut = Open("types/event");
+        Rename(cut, "f-city", "Town");
+        Review(cut);
+
+        Button(cut, "Save 1 change").Click();
+
+        cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem());
+        Field("city")["visibleWhen"]!.ToJsonString().ShouldBe(condition);
+    }
+
     // Another type was saved meanwhile: this one is as it was, so the plan is simply made for the new version.
     [Fact]
     public void AVersionMovedByAnotherTypeIsTakenWithoutAWord()

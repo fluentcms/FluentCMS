@@ -47,7 +47,7 @@ public sealed class ConditionModel
         }
 
         var any = condition["or"] is JsonArray;
-        IEnumerable<JsonNode?> parts = (condition["and"] ?? condition["or"]) is JsonArray several ? several : [condition];
+        IEnumerable<JsonNode?> parts = (condition["and"] ?? condition["or"]) as JsonArray ?? Enumerable.Repeat<JsonNode?>(condition, 1);
         var rows = parts.Select(Row).ToList();
         return rows.Contains(null) || rows.Count == 0
             ? new ConditionModel { Nested = condition.DeepClone() }

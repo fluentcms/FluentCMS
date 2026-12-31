@@ -75,7 +75,7 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await SaveAsync(tab, "PATCH", $"/types/{Name}", Ui.Format(Text("Types.Save.SaveOne"), "1"), 200);
 
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Ui.Format(Text("Types.List.ActionsFor"), "Region"), Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = Text("Types.Retire.FieldAction"), Exact = true }).Filter(new LocatorFilterOptions { Visible = true }).ClickAsync();
+        await MenuItem(page, "Types.Retire.FieldAction").ClickAsync();
         await ConfirmAsync(page.Locator("#retire"), "Types.Retire.FieldConfirm");
         await Expect(Row(page, "Region")).ToHaveCountAsync(0);
 
@@ -90,7 +90,8 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await Expect(page.Locator("#field-region")).ToHaveCountAsync(0);
 
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
-        await Button(page, "Types.Retire.TypeAction").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Ui.Format(Text("Types.Type.More"), $"Trips {Mark}"), Exact = true }).ClickAsync();
+        await MenuItem(page, "Types.Retire.TypeAction").ClickAsync();
         await ConfirmAsync(page.Locator("#retire"), "Types.Retire.TypeConfirm");
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
         await Button(page, "Types.Delete.Action").ClickAsync();
@@ -112,8 +113,15 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
     private static ILocator Row(IPage page, string label) =>
         page.Locator("main").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { NameRegex = new Regex($"^{label} ?,") });
 
-    private static Task ConfirmAsync(ILocator dialog, string key) =>
-        dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text(key), Exact = true }).ClickAsync();
+    private static ILocator MenuItem(IPage page, string key) =>
+        page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = Text(key), Exact = true }).Filter(new LocatorFilterOptions { Visible = true });
+
+    // The dialog closes once the server has answered, so the page is left only then.
+    private static async Task ConfirmAsync(ILocator dialog, string key)
+    {
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text(key), Exact = true }).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+    }
 
     private static async Task AddAsync(IPage page, string type, string label, Func<ILocator, Task>? fill = null)
     {
