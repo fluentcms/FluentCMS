@@ -280,6 +280,26 @@ internal sealed class WatchedDirectory
     }
 }
 
+// The access of core, which counts how often a caller's access to content is described.
+internal sealed class WatchedAccess
+{
+    public int Described { get; set; }
+
+    public void Register(IServiceCollection services) =>
+        services.AddScoped<IEffectiveAccess>(provider => new Access(this, ActivatorUtilities.CreateInstance<EffectiveAccess>(provider)));
+
+    private sealed class Access(WatchedAccess watched, EffectiveAccess access) : IEffectiveAccess
+    {
+        public ValueTask<ContentAccess> ContentAsync(CancellationToken cancellationToken = default)
+        {
+            watched.Described++;
+            return access.ContentAsync(cancellationToken);
+        }
+
+        public ValueTask<IReadOnlySet<string>> HeldAsync(IEnumerable<string> permissions, CancellationToken cancellationToken = default) => access.HeldAsync(permissions, cancellationToken);
+    }
+}
+
 internal static class WorkflowTesting
 {
     public const string Api = "/api/management/v1/workflows";

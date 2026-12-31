@@ -261,6 +261,10 @@
   <data name="Workflows.Move.Client" xml:space="preserve">
     <value>Client</value>
   </data>
+  <data name="Workflows.Move.Former" xml:space="preserve">
+    <value>Former workflow</value>
+    <comment>Before the name of a workflow in the code, of a move made while the type used that one.</comment>
+  </data>
   <data name="Workflows.Move.Mcp" xml:space="preserve">
     <value>MCP</value>
   </data>
@@ -821,6 +825,10 @@
   </data>
   <data name="Workflows.Settings.Failed" xml:space="preserve">
     <value>The settings could not be loaded</value>
+  </data>
+  <data name="Workflows.Settings.NoSchema" xml:space="preserve">
+    <value>The page lists the content types, which needs the permission to read the schema ({0}). Your role does not have it.</value>
+    <comment>{0} is the permission by name.</comment>
   </data>
   <data name="Workflows.Settings.None" xml:space="preserve">
     <value>This host defines no workflow</value>

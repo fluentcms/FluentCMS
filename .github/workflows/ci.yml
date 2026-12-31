@@ -407,8 +407,8 @@ jobs:
 
   # The shards of the data tests. SQLite and PostgreSQL run in every run. SQL Server 2025 runs on pushes to main, on pull
   # requests from feature/* branches, on pull requests that change a data provider, a migration or the data tests, and on
-  # the nightly and manual runs; SQL Server 2019 runs only on the nightly and on manual runs that are not quick. The
-  # servers run in two shards.
+  # the nightly and manual runs; SQL Server 2019 runs only on the nightly and on manual runs that are not quick.
+  # PostgreSQL runs in two shards and each SQL Server in three.
   plan:
     name: Plan
     runs-on: ubuntu-latest
@@ -504,8 +504,12 @@ jobs:
           esac
           shards='{"shard":"sqlite","provider":"sqlite"}'
           for server in $servers; do
-            for part in 1 2; do
-              shards+=",{\"shard\":\"$server-$part\",\"provider\":\"$server\",\"part\":$part}"
+            parts="1 2"
+            if [[ "$server" == sqlserver-* ]]; then
+              parts="1 2 3"
+            fi
+            for part in $parts; do
+              shards+=",{\"shard\":\"$server-$part\",\"provider\":\"$server\"}"
             done
           done
           echo "matrix=[$shards]" | tee -a "$GITHUB_OUTPUT"
@@ -514,9 +518,9 @@ jobs:
     name: Data tests (${{ matrix.shard }})
     needs: plan
     runs-on: ubuntu-latest
-    # A hung run has outlived the timeout of dotnet test, so the job's own limit is what ends it: 15 minutes where a
-    # healthy shard takes 4 to 7, and 25 on SQL Server, where one takes up to 11.
-    timeout-minutes: ${{ startsWith(matrix.provider, 'sqlserver') && 25 || 15 }}
+    # A run that hangs past the timeout of dotnet test is ended by the job's own limit, 5 minutes later: the build and the
+    # start of the server take 2 to 3 of them.
+    timeout-minutes: ${{ startsWith(matrix.provider, 'sqlserver') && 25 || matrix.provider == 'sqlite' && 20 || 15 }}
     strategy:
       fail-fast: false
       # The tests start each server in a container through Testcontainers.
@@ -539,24 +543,30 @@ jobs:
             Directory.Packages.props
             **/*.csproj
 
-      # The first shard of a server runs these namespaces and the second every other, so a new namespace runs without a
-      # change here. On SQL Server the two took a median of 7.4 and 7.7 minutes over 87 runs; one run does not show the
-      # balance, since a runner may be half as fast as the one beside it. A minimum keeps a filter that matches nothing
-      # from passing. The timeout is well past the slowest healthy run of the provider, so that a hang ends with time left
-      # to name its tests.
+      # The last shard of a server runs every namespace that the others do not, and the second of SQL Server every class of
+      # Content that the first does not, so a new namespace or class runs without a change here. Compare the shards over
+      # several runs, since a runner may be half as fast as the one beside it. A minimum keeps a filter that matches
+      # nothing from passing. The timeout is well past the slowest healthy run of the provider (10 minutes on SQLite, 7.5
+      # on PostgreSQL, 13 expected on SQL Server), so that a hang ends with time left to name its tests.
       - name: Test
         if: ${{ !matrix.skip }}
         shell: bash
         run: |
-          namespaces=("FluentCMS.Data.Tests.Content*" "FluentCMS.Data.Tests.Jobs*" "FluentCMS.Data.Tests.Events*")
-          case "${{ matrix.part }}" in
-            1) filter=(--filter-namespace "${namespaces[@]}" --minimum-expected-tests 700) ;;
-            2) filter=(--filter-not-namespace "${namespaces[@]}" --minimum-expected-tests 1000) ;;
-            *) filter=() ;;
-          esac
+          tests=FluentCMS.Data.Tests
+          namespaces=("$tests.Content*" "$tests.Jobs*" "$tests.Events*")
+          classes=("$tests.Content.ContentService*" "$tests.Content.Document*" "$tests.Content.Indexed*" "$tests.Content.Transfer*")
           case "${{ matrix.provider }}" in
-            sqlserver-*) timeout=20m ;;
+            sqlserver-*) timeout=20m; namespaces+=("$tests.Identity*") ;;
+            sqlite) timeout=15m ;;
             *) timeout=10m ;;
+          esac
+          case "${{ matrix.shard }}" in
+            sqlserver-*-1) filter=(--filter-class "${classes[@]}" --minimum-expected-tests 1000) ;;
+            sqlserver-*-2) filter=(--filter-namespace "${namespaces[@]}" --filter-not-class "${classes[@]}" --minimum-expected-tests 900) ;;
+            sqlserver-*-3) filter=(--filter-not-namespace "${namespaces[@]}" --minimum-expected-tests 800) ;;
+            *-1) filter=(--filter-namespace "${namespaces[@]}" --minimum-expected-tests 700) ;;
+            *-2) filter=(--filter-not-namespace "${namespaces[@]}" --minimum-expected-tests 1000) ;;
+            *) filter=() ;;
           esac
           dotnet test --project tests/FluentCMS.Data.Tests -c Release --report-xunit-trx --results-directory artifacts/test-results "${filter[@]}" --timeout "$timeout"
 
