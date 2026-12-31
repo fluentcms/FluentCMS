@@ -35,6 +35,7 @@ internal static class StorageNames
         "ai_usage",
         "site_host",
         "document", "reference", "version",
+        "_entry", "_entry_i18n", "_entry_index", "_entry_unique", "_schema_source",
     }.Select(name => Prefix + name), StringComparer.Ordinal);
 
     public static string Table(string typeName) => Prefix + typeName.Replace('-', '_');
