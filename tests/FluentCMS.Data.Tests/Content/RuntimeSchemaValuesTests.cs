@@ -575,7 +575,7 @@ public class RuntimeSchemaValuesTests
         database.AllData(id).ShouldNotContain("First");
     }
 
-    // A deletion may have several jobs: the one that runs or waits counts, else the newest.
+    // A deletion may have several jobs: the one that runs or waits counts, else the one that ended last.
     [Fact]
     public async Task TheDeletionsOfATypeAndOfAFieldAreListedAsTheirJobsStand()
     {

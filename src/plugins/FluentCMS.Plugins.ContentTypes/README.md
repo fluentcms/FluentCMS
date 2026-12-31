@@ -83,7 +83,7 @@ Content-Type: application/json
 
 A write answers the type as it now is, with its retired fields, the new `version` and the `changes`; an import answers `definitions`, all the types as an export has them. **Replace your copy with the answer after every write**, and do not go on from what you sent: the server gives the ids, and the id of a field can change, as when its type changes while the content type has no entries. The old id is refused from then on. The entries that hold a block are counted by `GET /types/{name}` and not in the list or the answer of a write. Its `X-Cms-Schema` header has the schema it made. A change that changes nothing makes no version.
 
-**An index is built by a job.** A field that is set to `indexed` or `unique` while the type has entries is in `building`, a list of ids in the answer of a write and of `GET /types/{name}`, until the job is done, which starts about a minute later. Filters and sorts on the field give the same entries meanwhile, only slower, and a `unique` value is held from the start. When the job fails for good, the field stays in `building`: retry the job, or save the type again as it is.
+**An index is built by a job.** A field that is set to `indexed` or `unique` while the type has entries is in `building`, a list of ids in the answer of a write and of `GET /types/{name}`, until the job is done, which starts about a minute later. Filters and sorts on the field give the same entries meanwhile, only slower, and a `unique` value is held from the start. When the job fails for good, the field stays in `building`: retry the job, or send the type again as it is with a `PATCH`.
 
 ## The plan
 
