@@ -264,7 +264,7 @@ public class DocumentQueryTests : IDisposable
         ["a", "B", "b", "Zebra", "apple", "élan", "日本", "50%", "50x", "a_b", "axb", "[x]", "it's \"q\"", new string('y', 3990) + "end", new string('y', 5000) + "end", null],
         ["a", "B", "50%", "apple", "日本", "a_", "[x", "\"q", "end", new string('y', 3000)]);
 
-    // SQL Server takes no contains or startsWith with an operand this long, for a type with tables either.
+    // No provider takes contains or startsWith with an operand this long.
     [Theory]
     [InlineData("text")]
     [InlineData("part.text")]
