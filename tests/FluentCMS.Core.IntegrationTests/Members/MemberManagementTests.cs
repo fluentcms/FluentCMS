@@ -248,14 +248,17 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
         rows.Single(row => row.Action == "member.verified").ActorType.ShouldBe(PrincipalKind.Member);
     }
 
-    // Identity's normalizer refuses a search of more than 256 characters that is not all ASCII (#3952): it finds nothing.
-    [Fact]
-    public async Task ASearchTooLongToNormalizeFindsNoMember()
+    // #4351: a search has at most as many characters as an address.
+    [Theory]
+    [InlineData('é')]
+    [InlineData('y')]
+    public async Task ASearchForMembersOverTheLimitIsRefused(char character)
     {
-        var found = await fixture.ManageAsync(HttpMethod.Get, $"members?search={Uri.EscapeDataString(new string('é', 300))}");
-        found.Status.ShouldBe(HttpStatusCode.OK, found.Body?.ToJsonString());
-        found.Json["total"]!.GetValue<long>().ShouldBe(0);
-        (await fixture.ManageAsync(HttpMethod.Get, $"members?search={Uri.EscapeDataString(new string('é', 256))}")).Status.ShouldBe(HttpStatusCode.OK);
+        var refused = await fixture.ManageAsync(HttpMethod.Get, $"members?search={Uri.EscapeDataString(new string(character, 257))}");
+        refused.Status.ShouldBe(HttpStatusCode.BadRequest, refused.Body?.ToJsonString());
+        refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS2207");
+        refused.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("search");
+        (await fixture.ManageAsync(HttpMethod.Get, $"members?search={Uri.EscapeDataString(new string(character, 256))}")).Status.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

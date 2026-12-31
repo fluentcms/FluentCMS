@@ -264,6 +264,20 @@ public class DocumentQueryTests : IDisposable
         ["a", "B", "b", "Zebra", "apple", "élan", "日本", "50%", "50x", "a_b", "axb", "[x]", "it's \"q\"", new string('y', 3990) + "end", new string('y', 5000) + "end", null],
         ["a", "B", "50%", "apple", "日本", "a_", "[x", "\"q", "end", new string('y', 3000)]);
 
+    // SQL Server searches for these by their place and not with LIKE.
+    [Theory]
+    [InlineData("text")]
+    [InlineData("part.text")]
+    public Task TextIsSearchedForWithALongOperandOfWildcards(string field)
+    {
+        var wild = string.Concat(Enumerable.Repeat(@"a_[\B%", 500));
+        return ShouldAgreeWithAReaderAsync(
+            field,
+            Text,
+            [wild, $"{wild}end", $"x{wild}", wild.ToLowerInvariant(), wild.Replace('_', 'x'), wild.Replace("[", "", StringComparison.Ordinal), wild.Replace(@"\", "", StringComparison.Ordinal), "a", null],
+            [wild, wild.ToLowerInvariant(), wild[..^1], wild[3..]]);
+    }
+
     // No provider takes contains or startsWith with an operand this long.
     [Theory]
     [InlineData("text")]

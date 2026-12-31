@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.Members;
@@ -399,6 +400,24 @@ public sealed class MemberStoreTests : IDisposable
         var page = await _fixture.WithAsync(services => services.GetRequiredService<MemberAdministration>().ListAsync(new MemberFilter("example"), 3, 3, Token));
         page.Total.ShouldBe(7);
         page.Items.ShouldHaveSingleItem();
+    }
+
+    // #4351: SQL Server fails on a LIKE pattern of more than 4,000 characters, with a wildcard counted twice.
+    [Theory]
+    [InlineData('y')]
+    [InlineData('%')]
+    [InlineData('_')]
+    [InlineData('[')]
+    public async Task ASearchOfMembersLongerThanTheLimitIsRefused(char character)
+    {
+        (await SearchAsync($" {new string(character, 256)} ")).ShouldBeEmpty();
+        foreach (var length in new[] { 257, 4000 })
+        {
+            var refused = await Should.ThrowAsync<ValidationException>(() => SearchAsync(new string(character, length)));
+            var error = refused.Errors.ShouldHaveSingleItem();
+            (error.Path, error.Code).ShouldBe(("search", QueryErrorCodes.LimitExceeded));
+            error.Message.ShouldContain("at most 256");
+        }
     }
 
     [Fact]

@@ -36,9 +36,9 @@ internal sealed class MemberAdministration(
         await RequireAsync(cancellationToken);
 
         var query = context.Set<CmsMember>().AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(filter.Search))
+        if (LookupNames.SearchText(filter.Search) is { } search)
         {
-            query = query.Where(Matching(filter.Search.Trim()));
+            query = query.Where(Matching(search));
         }
 
         if (filter.GroupId is { } groupId)
@@ -224,12 +224,6 @@ internal sealed class MemberAdministration(
     // regard to case. Neither can use an index, so a search reads every member that the other filters leave.
     private Expression<Func<CmsMember, bool>> Matching(string search)
     {
-        // Longer than any address or display name, and one the normalizer refuses.
-        if (LookupNames.Refused(search))
-        {
-            return member => false;
-        }
-
         var address = members.NormalizeEmail(search);
         var name = provider.ContainsIgnoringCase(search);
         Expression<Func<CmsMember, bool>> byAddress = member => member.NormalizedEmail!.Contains(address);

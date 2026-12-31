@@ -15,5 +15,6 @@ public interface IActivityQuery
     /// <returns>The page.</returns>
     /// <exception cref="InvalidOperationException">No operation is running, so there is no site to read.</exception>
     /// <exception cref="ArgumentException">The page is not valid.</exception>
+    /// <exception cref="ValidationException">The action of the filter has more than 256 characters.</exception>
     Task<PagedResult<ActivityItem>> QueryAsync(ActivityFilter? filter, PageRequest? page, CancellationToken cancellationToken = default);
 }

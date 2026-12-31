@@ -214,6 +214,23 @@ public sealed class DeliveryApiTests(DeliveryFixture fixture) : IClassFixture<De
         body["errors"]![0]!["message"]!.GetValue<string>().ShouldContain("'articles' of author is the reverse side of article.author");
     }
 
+    [Theory]
+    [InlineData("contains")]
+    [InlineData("startsWith")]
+    public async Task ATextOverTheLimitOfAFilterIsRefused(string filterOperator)
+    {
+        var parameter = $"filter[title][{filterOperator}]";
+
+        var (found, _) = await fixture.GetAsync($"article?{parameter}={new string('y', 4000)}");
+        var (refused, body) = await fixture.GetAsync($"article?{parameter}={new string('y', 4001)}");
+
+        found.ShouldBe(HttpStatusCode.OK);
+        refused.ShouldBe(HttpStatusCode.BadRequest);
+        body["code"]!.GetValue<string>().ShouldBe("FCMS2207");
+        body["errors"]![0]!["path"]!.GetValue<string>().ShouldBe(parameter);
+        body["errors"]![0]!["message"]!.GetValue<string>().ShouldContain("at most 4000");
+    }
+
     [Fact]
     public async Task WithNoSearchIndexASearchIsRefused()
     {
