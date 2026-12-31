@@ -12,6 +12,8 @@ internal sealed class SeedCommand : HostCommand
 
     public override string Name => "seed";
 
+    public override bool ReadsContent => true;
+
     public override string Description => "Runs the host's seeders that are not applied at their version, in registration order.";
 
     public override IReadOnlyList<CommandOption> Options { get; } =

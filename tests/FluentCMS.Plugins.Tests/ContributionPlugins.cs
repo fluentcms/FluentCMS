@@ -125,6 +125,11 @@ public sealed class DigitFirstFieldType() : ImpostorFieldType("3d");
 
 public sealed class CommentFieldType() : ImpostorFieldType("geo*/");
 
+public sealed class RetiredSettingFieldType() : ImpostorFieldType("geo")
+{
+    public override IReadOnlyList<FieldSettingDescriptor> Settings { get; } = [new FieldSettingDescriptor { Key = "retired", Kind = FieldSettingKind.Boolean }];
+}
+
 public sealed class DottedFieldType() : ImpostorFieldType("acme.geo-point_2");
 
 [FluentCmsPlugin("excerpt", SdkRange = "[1.0.0,2.0.0)")]

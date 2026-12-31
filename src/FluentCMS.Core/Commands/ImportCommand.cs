@@ -23,6 +23,8 @@ internal sealed class ImportCommand : HostCommand
 
     public override string Name => "import";
 
+    public override bool ReadsContent => true;
+
     public override string Description => "Imports an export package into a site and prints the report; exits with 1 when it has a conflict or an error.";
 
     public override IReadOnlyList<string> Arguments => ["file"];

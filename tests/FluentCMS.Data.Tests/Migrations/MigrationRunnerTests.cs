@@ -34,14 +34,14 @@ public sealed class MigrationRunnerTests : IDisposable
         await host.StartAsync(Token);
 
         // EF locks a SQLite database for its migrations with a table of its own, and a server without one.
-        List<string> tables = ["cms__migrations", "cms_activity", "cms_api_key", "cms_autosave", "cms__entry", "cms__entry_i18n", "cms__entry_index", "cms__entry_unique", "cms_idempotency_key", "cms_data_protection_key", "cms_default_grant", "cms_oidc_application", "cms_oidc_authorization", "cms_oidc_scope", "cms_oidc_token", "cms_signing_key", "cms_article", "cms_content__migrations", "cms_document", "cms_invitation", "cms_job", "cms_job_attempt", "cms_lock", "cms_member", "cms_member_group", "cms_member_group_member", "cms_member_login", "cms_member_token", "cms_outbox", "cms_plugin_site", "cms_plugin_store", "cms_recurring_job", "cms_reference", "cms_role", "cms_role_permission", "cms_schedule", "cms_schema_history", "cms_setting", "cms_site", "cms_site_locale", "cms_user", "cms_user_claim", "cms_user_login", "cms_user_preference", "cms_user_role", "cms_user_token", "cms_version"];
+        List<string> tables = ["cms__migrations", "cms_activity", "cms_api_key", "cms_autosave", "cms__entry", "cms__entry_i18n", "cms__entry_index", "cms__entry_unique", "cms__schema_source", "cms_idempotency_key", "cms_data_protection_key", "cms_default_grant", "cms_oidc_application", "cms_oidc_authorization", "cms_oidc_scope", "cms_oidc_token", "cms_signing_key", "cms_article", "cms_content__migrations", "cms_document", "cms_invitation", "cms_job", "cms_job_attempt", "cms_lock", "cms_member", "cms_member_group", "cms_member_group_member", "cms_member_login", "cms_member_token", "cms_outbox", "cms_plugin_site", "cms_plugin_store", "cms_recurring_job", "cms_reference", "cms_role", "cms_role_permission", "cms_schedule", "cms_schema_history", "cms_setting", "cms_site", "cms_site_locale", "cms_user", "cms_user_claim", "cms_user_login", "cms_user_preference", "cms_user_role", "cms_user_token", "cms_version"];
         if (TestProvider.IsSqlite)
         {
             tables.Add("__EFMigrationsLock");
         }
 
         _database.Tables().ShouldBe(tables, ignoreOrder: true);
-        _database.ReadStrings("select \"MigrationId\" from cms__migrations").Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave", "AddDocumentEntries"], ignoreOrder: true);
+        _database.ReadStrings("select \"MigrationId\" from cms__migrations").Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave", "AddDocumentEntries", "AddSchemaSource"], ignoreOrder: true);
         _database.ReadStrings("select \"MigrationId\" from cms_content__migrations").ShouldHaveSingleItem().ShouldEndWith("_Initial");
         (await host.Services.GetRequiredService<MigrationRunner>().GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
     }
@@ -269,7 +269,7 @@ public sealed class MigrationRunnerTests : IDisposable
 
         var tables = context.GetService<IDesignTimeModel>().Model.GetRelationalModel().Tables;
         tables.Where(table => !table.IsExcludedFromMigrations).Select(table => table.Name).ShouldBe(["cms_article"]);
-        tables.Where(table => table.IsExcludedFromMigrations).Select(table => table.Name).ShouldBe(["cms_activity", "cms_api_key", "cms_autosave", "cms__entry", "cms__entry_i18n", "cms__entry_index", "cms__entry_unique", "cms_idempotency_key", "cms_data_protection_key", "cms_default_grant", "cms_oidc_application", "cms_oidc_authorization", "cms_oidc_scope", "cms_oidc_token", "cms_signing_key", "cms_document", "cms_invitation", "cms_job", "cms_job_attempt", "cms_lock", "cms_member", "cms_member_group", "cms_member_group_member", "cms_member_login", "cms_member_token", "cms_outbox", "cms_plugin_site", "cms_plugin_store", "cms_recurring_job", "cms_reference", "cms_role", "cms_role_permission", "cms_schedule", "cms_schema_history", "cms_setting", "cms_site", "cms_site_locale", "cms_user", "cms_user_claim", "cms_user_login", "cms_user_preference", "cms_user_role", "cms_user_token", "cms_version"], ignoreOrder: true);
+        tables.Where(table => table.IsExcludedFromMigrations).Select(table => table.Name).ShouldBe(["cms_activity", "cms_api_key", "cms_autosave", "cms__entry", "cms__entry_i18n", "cms__entry_index", "cms__entry_unique", "cms__schema_source", "cms_idempotency_key", "cms_data_protection_key", "cms_default_grant", "cms_oidc_application", "cms_oidc_authorization", "cms_oidc_scope", "cms_oidc_token", "cms_signing_key", "cms_document", "cms_invitation", "cms_job", "cms_job_attempt", "cms_lock", "cms_member", "cms_member_group", "cms_member_group_member", "cms_member_login", "cms_member_token", "cms_outbox", "cms_plugin_site", "cms_plugin_store", "cms_recurring_job", "cms_reference", "cms_role", "cms_role_permission", "cms_schedule", "cms_schema_history", "cms_setting", "cms_site", "cms_site_locale", "cms_user", "cms_user_claim", "cms_user_login", "cms_user_preference", "cms_user_role", "cms_user_token", "cms_version"], ignoreOrder: true);
     }
 
     [Fact]

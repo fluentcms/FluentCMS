@@ -3,7 +3,7 @@ namespace FluentCMS.Schema;
 /// <summary>A setting that a field type accepts in <see cref="SchemaField.Settings"/>.</summary>
 public sealed record FieldSettingDescriptor
 {
-    /// <summary>The key of the setting, in camelCase.</summary>
+    /// <summary>The key of the setting, in camelCase. Not <c>id</c> or <c>retired</c>, which are keys of a field defined at run time.</summary>
     public required string Key { get; init; }
 
     /// <summary>The kind of value the setting holds.</summary>

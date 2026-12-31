@@ -30,14 +30,19 @@ internal sealed class SchemaAccessor(SchemaModel initial, ILogger<SchemaAccessor
         return registration;
     }
 
+    // Completes the model the host starts with, before anything works on it. That is no change of the schema, so the version
+    // stays and no listener hears of it.
+    public void Begin(SchemaModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ThrowIfNotReplaceable();
+        Volatile.Write(ref _inForce, new InForce(model, _inForce.Version));
+    }
+
     public void Swap(SchemaModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-
-        if (!replaceable)
-        {
-            throw new InvalidOperationException($"The schema cannot be replaced: the host registers its {nameof(SchemaModel)} after AddFluentCms, so the container keeps giving that one. Register it before AddFluentCms.");
-        }
+        ThrowIfNotReplaceable();
 
         // The lock lets its own thread in again, and the listeners after this one would then hear of the two models in reverse.
         if (_swap.IsHeldByCurrentThread)
@@ -59,6 +64,14 @@ internal sealed class SchemaAccessor(SchemaModel initial, ILogger<SchemaAccessor
                     SchemaLog.ListenerFailed(_logger, exception);
                 }
             }
+        }
+    }
+
+    public void ThrowIfNotReplaceable()
+    {
+        if (!replaceable)
+        {
+            throw new InvalidOperationException($"The schema cannot be replaced: the host registers its {nameof(SchemaModel)} after AddFluentCms, so the container keeps giving that one. Register it before AddFluentCms.");
         }
     }
 

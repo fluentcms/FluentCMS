@@ -17,4 +17,8 @@ public sealed class SchemaHistoryRow
 
     // The FluentCMS version that applied it, without build metadata.
     public string FluentcmsVersion { get; set; } = "";
+
+    // The source whose runtime definitions the row holds (cms__schema_source), or null for the schema of the content tables.
+    // Only the rows of the content tables are compared with the code.
+    public string? Source { get; set; }
 }

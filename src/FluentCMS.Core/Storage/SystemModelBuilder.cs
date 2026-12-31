@@ -66,6 +66,7 @@ internal sealed class SystemModelBuilder(IStorageConventions conventions)
         modelBuilder.Entity<PluginSiteRow>(MapPluginSite);
         modelBuilder.Entity<PluginStoreRow>(MapPluginStore);
         modelBuilder.Entity<SchemaHistoryRow>(MapSchemaHistory);
+        modelBuilder.Entity<SchemaSourceRow>(MapSchemaSource);
         modelBuilder.Entity<Site>(MapSite);
         modelBuilder.Entity<SiteLocale>(MapSiteLocale);
         modelBuilder.Entity<Document>(MapDocument);
@@ -842,6 +843,15 @@ internal sealed class SystemModelBuilder(IStorageConventions conventions)
         MapColumnNames(entity);
         entity.Property(row => row.Hash).HasMaxLength(HashLength);
         entity.Property(row => row.FluentcmsVersion).HasMaxLength(VersionLength).HasColumnName("fluentcms_version");
+        entity.Property(row => row.Source).HasMaxLength(StorageNames.NameLength);
+    }
+
+    private static void MapSchemaSource(EntityTypeBuilder<SchemaSourceRow> entity)
+    {
+        entity.ToTable(StorageNames.SchemaSource);
+        entity.HasKey(row => row.Name);
+        MapColumnNames(entity);
+        entity.Property(row => row.Name).HasMaxLength(StorageNames.NameLength);
     }
 
     private static void MapColumnNames<T>(EntityTypeBuilder<T> entity, params string[] except)

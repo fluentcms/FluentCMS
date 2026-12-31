@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 
@@ -26,6 +27,25 @@ internal static class SchemaJsonWriter
             .Where(type => type.Origin == SchemaOrigin.Runtime)
             .OrderBy(type => type.Name, StringComparer.Ordinal),
         type => type.DeclaredFields);
+
+    // What a definition says of one type, without its fields, and of one field, by the keys of the JSON.
+    public static JsonObject Properties(SchemaType type)
+    {
+        var properties = JsonNode.Parse(Write([type], _ => []))!.AsObject().Single().Value!.AsArray()[0]!.AsObject();
+        properties.Remove("fields");
+        return properties;
+    }
+
+    public static JsonObject Properties(SchemaField field)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, Options))
+        {
+            WriteField(writer, field);
+        }
+
+        return JsonNode.Parse(stream.ToArray())!.AsObject();
+    }
 
     private static string Write(IEnumerable<SchemaType> types, Func<SchemaType, IReadOnlyList<SchemaField>> fieldsOf)
     {
@@ -59,6 +79,7 @@ internal static class SchemaJsonWriter
             writer.WriteString("name", type.Name);
             WriteText(writer, "id", type.Id);
             WriteFlag(writer, "retired", type.Retired);
+            WriteFlag(writer, "purging", type.Purging);
             if (type.Localized)
             {
                 writer.WriteBoolean("localized", true);

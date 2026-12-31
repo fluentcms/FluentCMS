@@ -57,6 +57,9 @@ internal static class StorageNames
     public const string EntryIndex = "cms__entry_index";
     public const string EntryUnique = "cms__entry_unique";
 
+    // The definitions of the types defined at run time, as applied.
+    public const string SchemaSource = "cms__schema_source";
+
     public const string Id = "id";
     public const string DocumentId = "document_id";
     public const string SiteId = "site_id";
@@ -99,7 +102,7 @@ internal static class StorageNames
         "mcp_instruction", "mcp_prompt",
         "ai_usage",
         "site_host",
-    }.Select(name => Prefix + name).Concat([Document, Reference, Version, Entry, EntryLocale, EntryIndex, EntryUnique]).ToFrozenSet(StringComparer.Ordinal);
+    }.Select(name => Prefix + name).Concat([Document, Reference, Version, Entry, EntryLocale, EntryIndex, EntryUnique, SchemaSource]).ToFrozenSet(StringComparer.Ordinal);
 
     // The tables core maps itself: every constant above that names one.
     public static readonly FrozenSet<string> CoreTables = typeof(StorageNames)

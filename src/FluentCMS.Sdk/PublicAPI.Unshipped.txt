@@ -1,8 +1,112 @@
 #nullable enable
+FluentCMS.Schema.IRuntimeSchema
+FluentCMS.Schema.IRuntimeSchema.ApplyAsync(string! definitions, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaResult!>!
+FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+FluentCMS.Schema.IRuntimeSchema.PlanAsync(string! definitions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaPlan!>!
+FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(string! fieldId, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaState!>!
+FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(string! typeId, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaState!>!
+FluentCMS.Schema.IRuntimeSchema.ReadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaState!>!
 FluentCMS.Schema.ISchemaAccessor
 FluentCMS.Schema.ISchemaAccessor.Current.get -> FluentCMS.Schema.SchemaModel!
 FluentCMS.Schema.ISchemaAccessor.OnChange(System.Action<FluentCMS.Schema.SchemaModel!>! listener) -> System.IDisposable!
 FluentCMS.Schema.ISchemaAccessor.Version.get -> long
+FluentCMS.Schema.RuntimeSchemaChange
+FluentCMS.Schema.RuntimeSchemaChange.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaChange!
+FluentCMS.Schema.RuntimeSchemaChange.Deconstruct(out FluentCMS.Schema.RuntimeSchemaChangeKind Kind, out FluentCMS.Schema.SchemaTypeKind TypeKind, out string! Type, out FluentCMS.Schema.RuntimeSchemaEffect Effect) -> void
+FluentCMS.Schema.RuntimeSchemaChange.Effect.get -> FluentCMS.Schema.RuntimeSchemaEffect
+FluentCMS.Schema.RuntimeSchemaChange.Effect.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.Entries.get -> long?
+FluentCMS.Schema.RuntimeSchemaChange.Entries.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.Equals(FluentCMS.Schema.RuntimeSchemaChange? other) -> bool
+FluentCMS.Schema.RuntimeSchemaChange.Field.get -> string?
+FluentCMS.Schema.RuntimeSchemaChange.Field.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.FieldId.get -> string?
+FluentCMS.Schema.RuntimeSchemaChange.FieldId.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.FormerName.get -> string?
+FluentCMS.Schema.RuntimeSchemaChange.FormerName.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.Kind.get -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChange.Kind.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.Property.get -> string?
+FluentCMS.Schema.RuntimeSchemaChange.Property.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.RuntimeSchemaChange(FluentCMS.Schema.RuntimeSchemaChangeKind Kind, FluentCMS.Schema.SchemaTypeKind TypeKind, string! Type, FluentCMS.Schema.RuntimeSchemaEffect Effect) -> void
+FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention.get -> long?
+FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.Type.get -> string!
+FluentCMS.Schema.RuntimeSchemaChange.Type.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.TypeId.get -> string?
+FluentCMS.Schema.RuntimeSchemaChange.TypeId.init -> void
+FluentCMS.Schema.RuntimeSchemaChange.TypeKind.get -> FluentCMS.Schema.SchemaTypeKind
+FluentCMS.Schema.RuntimeSchemaChange.TypeKind.init -> void
+FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.FieldAdded = 5 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.FieldChanged = 6 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRenamed = 7 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRestored = 9 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.FieldRetired = 8 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.FieldsReordered = 10 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.TypeAdded = 0 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.TypeChanged = 1 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRenamed = 2 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRestored = 4 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaChangeKind.TypeRetired = 3 -> FluentCMS.Schema.RuntimeSchemaChangeKind
+FluentCMS.Schema.RuntimeSchemaEffect
+FluentCMS.Schema.RuntimeSchemaEffect.AtNextSave = 1 -> FluentCMS.Schema.RuntimeSchemaEffect
+FluentCMS.Schema.RuntimeSchemaEffect.Hidden = 2 -> FluentCMS.Schema.RuntimeSchemaEffect
+FluentCMS.Schema.RuntimeSchemaEffect.KeptShorter = 4 -> FluentCMS.Schema.RuntimeSchemaEffect
+FluentCMS.Schema.RuntimeSchemaEffect.None = 0 -> FluentCMS.Schema.RuntimeSchemaEffect
+FluentCMS.Schema.RuntimeSchemaEffect.Shown = 3 -> FluentCMS.Schema.RuntimeSchemaEffect
+FluentCMS.Schema.RuntimeSchemaException
+FluentCMS.Schema.RuntimeSchemaException.Current.get -> FluentCMS.Schema.RuntimeSchemaState?
+FluentCMS.Schema.RuntimeSchemaException.Problems.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem!>!
+FluentCMS.Schema.RuntimeSchemaException.RuntimeSchemaException(System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem!>! problems, FluentCMS.Schema.RuntimeSchemaState? current = null) -> void
+FluentCMS.Schema.RuntimeSchemaPlan
+FluentCMS.Schema.RuntimeSchemaPlan.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaPlan!
+FluentCMS.Schema.RuntimeSchemaPlan.Changes.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange!>!
+FluentCMS.Schema.RuntimeSchemaPlan.Changes.init -> void
+FluentCMS.Schema.RuntimeSchemaPlan.Deconstruct(out long Version, out System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange!>! Changes, out System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem!>! Problems) -> void
+FluentCMS.Schema.RuntimeSchemaPlan.Equals(FluentCMS.Schema.RuntimeSchemaPlan? other) -> bool
+FluentCMS.Schema.RuntimeSchemaPlan.Problems.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem!>!
+FluentCMS.Schema.RuntimeSchemaPlan.Problems.init -> void
+FluentCMS.Schema.RuntimeSchemaPlan.RuntimeSchemaPlan(long Version, System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange!>! Changes, System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaProblem!>! Problems) -> void
+FluentCMS.Schema.RuntimeSchemaPlan.Version.get -> long
+FluentCMS.Schema.RuntimeSchemaPlan.Version.init -> void
+FluentCMS.Schema.RuntimeSchemaProblem
+FluentCMS.Schema.RuntimeSchemaProblem.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaProblem!
+FluentCMS.Schema.RuntimeSchemaProblem.Code.get -> string!
+FluentCMS.Schema.RuntimeSchemaProblem.Code.init -> void
+FluentCMS.Schema.RuntimeSchemaProblem.Deconstruct(out string! Code, out string! Message) -> void
+FluentCMS.Schema.RuntimeSchemaProblem.Entries.get -> long?
+FluentCMS.Schema.RuntimeSchemaProblem.Entries.init -> void
+FluentCMS.Schema.RuntimeSchemaProblem.Equals(FluentCMS.Schema.RuntimeSchemaProblem? other) -> bool
+FluentCMS.Schema.RuntimeSchemaProblem.Field.get -> string?
+FluentCMS.Schema.RuntimeSchemaProblem.Field.init -> void
+FluentCMS.Schema.RuntimeSchemaProblem.Message.get -> string!
+FluentCMS.Schema.RuntimeSchemaProblem.Message.init -> void
+FluentCMS.Schema.RuntimeSchemaProblem.RuntimeSchemaProblem(string! Code, string! Message) -> void
+FluentCMS.Schema.RuntimeSchemaProblem.Type.get -> string?
+FluentCMS.Schema.RuntimeSchemaProblem.Type.init -> void
+FluentCMS.Schema.RuntimeSchemaResult
+FluentCMS.Schema.RuntimeSchemaResult.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaResult!
+FluentCMS.Schema.RuntimeSchemaResult.Changes.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange!>!
+FluentCMS.Schema.RuntimeSchemaResult.Changes.init -> void
+FluentCMS.Schema.RuntimeSchemaResult.Deconstruct(out FluentCMS.Schema.RuntimeSchemaState! State, out System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange!>! Changes) -> void
+FluentCMS.Schema.RuntimeSchemaResult.Equals(FluentCMS.Schema.RuntimeSchemaResult? other) -> bool
+FluentCMS.Schema.RuntimeSchemaResult.RuntimeSchemaResult(FluentCMS.Schema.RuntimeSchemaState! State, System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange!>! Changes) -> void
+FluentCMS.Schema.RuntimeSchemaResult.State.get -> FluentCMS.Schema.RuntimeSchemaState!
+FluentCMS.Schema.RuntimeSchemaResult.State.init -> void
+FluentCMS.Schema.RuntimeSchemaState
+FluentCMS.Schema.RuntimeSchemaState.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaState!
+FluentCMS.Schema.RuntimeSchemaState.Deconstruct(out string! Definitions, out long Version, out System.DateTimeOffset? UpdatedAt, out System.Guid? UpdatedBy) -> void
+FluentCMS.Schema.RuntimeSchemaState.Definitions.get -> string!
+FluentCMS.Schema.RuntimeSchemaState.Definitions.init -> void
+FluentCMS.Schema.RuntimeSchemaState.Equals(FluentCMS.Schema.RuntimeSchemaState? other) -> bool
+FluentCMS.Schema.RuntimeSchemaState.RuntimeSchemaState(string! Definitions, long Version, System.DateTimeOffset? UpdatedAt, System.Guid? UpdatedBy) -> void
+FluentCMS.Schema.RuntimeSchemaState.UpdatedAt.get -> System.DateTimeOffset?
+FluentCMS.Schema.RuntimeSchemaState.UpdatedAt.init -> void
+FluentCMS.Schema.RuntimeSchemaState.UpdatedBy.get -> System.Guid?
+FluentCMS.Schema.RuntimeSchemaState.UpdatedBy.init -> void
+FluentCMS.Schema.RuntimeSchemaState.Version.get -> long
+FluentCMS.Schema.RuntimeSchemaState.Version.init -> void
 FluentCMS.Schema.SchemaField.Id.get -> string?
 FluentCMS.Schema.SchemaField.Retired.get -> bool
 FluentCMS.Schema.SchemaFieldDescription.Id.get -> string?
@@ -27,3 +131,28 @@ FluentCMS.Schema.SchemaTypeDescription.Storage.get -> FluentCMS.Schema.SchemaSto
 FluentCMS.Schema.SchemaTypeDescription.Storage.init -> void
 FluentCMS.Sites.ISiteDirectory
 FluentCMS.Sites.ISiteDirectory.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Sites.SiteId>!>!
+override FluentCMS.Schema.RuntimeSchemaChange.Equals(object? obj) -> bool
+override FluentCMS.Schema.RuntimeSchemaChange.GetHashCode() -> int
+override FluentCMS.Schema.RuntimeSchemaChange.ToString() -> string!
+override FluentCMS.Schema.RuntimeSchemaPlan.Equals(object? obj) -> bool
+override FluentCMS.Schema.RuntimeSchemaPlan.GetHashCode() -> int
+override FluentCMS.Schema.RuntimeSchemaPlan.ToString() -> string!
+override FluentCMS.Schema.RuntimeSchemaProblem.Equals(object? obj) -> bool
+override FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode() -> int
+override FluentCMS.Schema.RuntimeSchemaProblem.ToString() -> string!
+override FluentCMS.Schema.RuntimeSchemaResult.Equals(object? obj) -> bool
+override FluentCMS.Schema.RuntimeSchemaResult.GetHashCode() -> int
+override FluentCMS.Schema.RuntimeSchemaResult.ToString() -> string!
+override FluentCMS.Schema.RuntimeSchemaState.Equals(object? obj) -> bool
+override FluentCMS.Schema.RuntimeSchemaState.GetHashCode() -> int
+override FluentCMS.Schema.RuntimeSchemaState.ToString() -> string!
+static FluentCMS.Schema.RuntimeSchemaChange.operator !=(FluentCMS.Schema.RuntimeSchemaChange? left, FluentCMS.Schema.RuntimeSchemaChange? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaChange.operator ==(FluentCMS.Schema.RuntimeSchemaChange? left, FluentCMS.Schema.RuntimeSchemaChange? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaPlan.operator !=(FluentCMS.Schema.RuntimeSchemaPlan? left, FluentCMS.Schema.RuntimeSchemaPlan? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaPlan.operator ==(FluentCMS.Schema.RuntimeSchemaPlan? left, FluentCMS.Schema.RuntimeSchemaPlan? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaProblem.operator !=(FluentCMS.Schema.RuntimeSchemaProblem? left, FluentCMS.Schema.RuntimeSchemaProblem? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaProblem.operator ==(FluentCMS.Schema.RuntimeSchemaProblem? left, FluentCMS.Schema.RuntimeSchemaProblem? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaResult.operator !=(FluentCMS.Schema.RuntimeSchemaResult? left, FluentCMS.Schema.RuntimeSchemaResult? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaResult.operator ==(FluentCMS.Schema.RuntimeSchemaResult? left, FluentCMS.Schema.RuntimeSchemaResult? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaState.operator !=(FluentCMS.Schema.RuntimeSchemaState? left, FluentCMS.Schema.RuntimeSchemaState? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaState.operator ==(FluentCMS.Schema.RuntimeSchemaState? left, FluentCMS.Schema.RuntimeSchemaState? right) -> bool

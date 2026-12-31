@@ -17,6 +17,8 @@ internal sealed class ApiKeyCreateCommand : HostCommand
 
     public override string Name => "apikey create";
 
+    public override bool ReadsContent => true;
+
     public override string Description => "Creates an API key bound to a role and prints the key once.";
 
     public override IReadOnlyList<CommandOption> Options { get; } =
