@@ -1,7 +1,7 @@
 namespace FluentCMS.Admin.Api;
 
-// /schema and /plugins, read once per site per session and again after a site switch or a reload; the schema changes only
-// with a new server process (spec 2.7). The schema is read in the content locale, since the server narrows it to the types
+// /schema and /plugins, read once per site per session and again after a site switch or a reload, and the schema also when
+// the host serves another one, which SchemaFollower sees (spec 2.7). The schema is read in the content locale, since the server narrows it to the types
 // and fields the caller may read there (#3178), and again when the locale changes; the plugins are the site's. Nothing else
 // is cached. Callers share one read, and a read that failed is not kept.
 internal sealed class SiteMetadata(ManagementClient client, ICurrentSite current, IContentLocale contentLocale)

@@ -24,6 +24,7 @@ public sealed class SearchPlugin : IPlugin
         plugin.Services.AddScoped<SearchStore>();
         plugin.Services.AddScoped<SearchIndexer>();
         plugin.Services.AddScoped<SearchService>();
+        plugin.Services.AddHostedService<SearchSchemaChanges>();
         plugin.Providers.Use<ISearchIndex, SearchIndex>();
 
         plugin

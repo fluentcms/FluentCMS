@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Http;
 
 namespace FluentCMS.Admin.Api;
 
-internal sealed class ManagementApi(HttpClient http) : IManagementApi, IManagementEvents, IDisposable
+internal sealed class ManagementApi(HttpClient http, ServedSchema served) : IManagementApi, IManagementEvents, IDisposable
 {
     public const string EventStream = "text/event-stream";
 
@@ -18,7 +18,12 @@ internal sealed class ManagementApi(HttpClient http) : IManagementApi, IManageme
         using var response = await SendCoreAsync(request, events: false, cancellationToken);
         var value = await response.Content.ReadFromJsonAsync(answer, cancellationToken)
             ?? throw new JsonException($"{request.Method} {request.Path} answered {(int)response.StatusCode} with no body.");
-        return new ApiResponse<T>(response.StatusCode, EntityTag(response), value) { Location = response.Headers.Location, Date = response.Headers.Date };
+        return new ApiResponse<T>(response.StatusCode, EntityTag(response), value)
+        {
+            Location = response.Headers.Location,
+            Date = response.Headers.Date,
+            SchemaVersion = SchemaVersion(response),
+        };
     }
 
     public async Task<ApiResponse> SendAsync(ApiRequest request, CancellationToken cancellationToken)
@@ -125,6 +130,7 @@ internal sealed class ManagementApi(HttpClient http) : IManagementApi, IManageme
         }
 
         var response = await http.SendAsync(message, events ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead, cancellationToken);
+        served.Take(SchemaVersion(response), tell: request.Path is not (ManagementClient.SchemaPath or ManagementClient.AccessPath));
         if (response.IsSuccessStatusCode)
         {
             return response;
@@ -205,6 +211,9 @@ internal sealed class ManagementApi(HttpClient http) : IManagementApi, IManageme
 
     private static string? Text(JsonObject body, string name) =>
         body[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static string? SchemaVersion(HttpResponseMessage response) =>
+        response.Headers.TryGetValues(ManagementHeaders.Schema, out var values) ? values.FirstOrDefault() : null;
 
     // Tag is the opaque value with its quotes, without the W/ of a weak tag.
     private static string? EntityTag(HttpResponseMessage response) => response.Headers.ETag?.Tag;

@@ -18,7 +18,7 @@ internal static partial class McpLog
     [LoggerMessage(EventId = 9283, Level = LogLevel.Warning, Message = "The MCP provider {Provider} of the plugin {Plugin} lists {Name}, which is left out: {Reason}")]
     public static partial void Skipped(ILogger logger, string provider, string plugin, string name, string reason);
 
-    // 9284 to 9287: the MCP clients that register themselves.
+    // 9284 to 9286: the MCP clients that register themselves.
     [LoggerMessage(EventId = 9284, Level = LogLevel.Information, Message = "Removed {Count} MCP clients that registered themselves and were not approved within {Days:0} days.")]
     public static partial void UnapprovedClientsRemoved(ILogger logger, int count, double days);
 
@@ -27,6 +27,9 @@ internal static partial class McpLog
 
     [LoggerMessage(EventId = 9286, Level = LogLevel.Information, Message = "Removed {Count} MCP clients that the open policy approved and that no user consented to within {Hours} hours, or that had no token or authorization left {Days} days after they registered.")]
     public static partial void UnusedClientsRemoved(ILogger logger, int count, int hours, int days);
+
+    [LoggerMessage(EventId = 9287, Level = LogLevel.Warning, Message = "FluentCms:Mcp:ExposedTypes names {Type}, which the schema does not have, so the content tools leave it out until it does.")]
+    public static partial void ExposedTypeUnknown(ILogger logger, string type);
 
     [LoggerMessage(EventId = 9288, Level = LogLevel.Warning, Message = "The content type {Type} gets no MCP tools of its own, since more types are exposed than FluentCms:Mcp:MaxExposedTypes ({Max}) allows; it is reached through the query tool.")]
     public static partial void TypeOverCap(ILogger logger, string type, int max);

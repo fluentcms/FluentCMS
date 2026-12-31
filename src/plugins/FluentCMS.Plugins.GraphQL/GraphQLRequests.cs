@@ -213,25 +213,3 @@ internal sealed class GraphQLOptionsValidation : IValidateOptions<GraphQLOptions
         ? ValidateOptionsResult.Fail($"{GraphQLErrorCodes.InvalidOptions}: {GraphQLOptions.Section}: {problem}")
         : ValidateOptionsResult.Success;
 }
-
-// Builds the schema when the host starts, so that options that are not valid, a folder that is missing or a name the
-// content schema gives twice stop the host and not the first request.
-internal sealed class GraphQLStartup(
-    IRequestExecutorProvider executors,
-    ContentModel model,
-    PersistedQueries persisted,
-    IEnumerable<IGraphQLSchemaContributor> contributors,
-    IOptions<GraphQLOptions> options,
-    ILogger<GraphQLPlugin> logger) : IHostedService
-{
-    public async Task StartAsync(CancellationToken cancellationToken)
-    {
-        _ = options.Value;
-        await executors.GetExecutorAsync(GraphQLPlugin.SchemaName, cancellationToken);
-        var contentTypes = model.ContentTypes.Count();
-        var contributed = contributors.Count();
-        GraphQLLog.SchemaBuilt(logger, contentTypes, contributed, persisted.Count);
-    }
-
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-}

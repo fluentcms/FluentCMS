@@ -507,6 +507,53 @@ Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType typ
 - **Not there yet.** A filter or a sort on a field of a document type is refused as an error of the query, and so is a row rule that names one, until [#4307](https://github.com/fluentcms/FluentCMS/issues/4307); the system fields, the ids of relations, population and lists work. `unique` and `indexed` of a document type hold and write nothing until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309), and `cms__entry_index` is empty.
 - **A renamed field of the host's component** that a runtime type uses leaves its values under the old name, which the content migration of the host does not reach.
 
+## The admin shell as built
+
+[#4312](https://github.com/fluentcms/FluentCMS/issues/4312), build issue 9.
+
+**The header.** `X-Cms-Schema` is on every response of a Management endpoint to an authenticated caller, refusals and the routes of plugins included.
+
+- Its value is the SHA-256, in lowercase hexadecimal, of the JSON that `/schema` gives a caller who may read all of it. It is computed once per model. It is the same on every instance that serves the same schema and for every caller, and it changes with a label or a help text too. A client compares it and reads nothing from it.
+- It is neither `ISchemaAccessor.Version`, which counts the changes of one process, nor the hash of the canonical snapshot, which leaves out the origin, the storage and the reverse relations.
+- A response carries the value of the model of its own request, which its body was made from. When a change falls into the request, the next answer tells of it, so `/schema` and `/me/access` never carry the value of a newer schema than they show.
+- A 401 and a CORS preflight carry none: the admin does not need it there, and anyone could otherwise see when the schema changes and confirm a guess of it. An authenticated caller without `schema.read` still gets it. Its `/me/access` follows the schema too, and a value that depended on the permission would tell two callers of one schema apart. It learns that the schema changed, and not what changed.
+- The OpenAPI document of the Management API has it under `components.headers`, and every response refers to it. CORS exposes it to the Management origins.
+
+**The shell.** It keeps the value its `/schema` and its `/me/access` came with, and compares each later answer.
+
+- When they differ it reads `/me`, `/me/access` and `/schema` once, whatever number of answers say so. Nothing polls, and a host whose schema stays gets no extra request.
+- Two instances may answer with the old and the new schema in turn for some seconds. A version the shell has just read or just left is therefore not read again for ten seconds. Any other is read at once, but never within two seconds of the read before, so three versions in turn cause no read after read. A change that is taken back is seen after those ten seconds at the latest. A read that failed is tried again by the next answer after them.
+- A server that sends no header leaves the shell as it was: it reads the schema once.
+
+**The views.** The navigation and an open list follow. An open form does not redraw. It says whether its type has new fields, lost some, changed otherwise or was removed, and keeps what was typed. A change of a component or a block counts as one of the types that use it. A change of another type, or of what no form shows, such as the other side of a relation or an index, says nothing.
+
+The server refuses a save that names a field the type does not have, so an open form leaves out the fields that are gone, inside components and blocks too, and does not check them. The notice says that what they hold is not saved. A renamed field is one of them. A block of a type that is gone is still sent, and the user can take it out.
+
+A singleton's form and the panel of a list stay open when their type is retired.
+
+**The origin** is `SchemaTypeDescription.Origin` in `FluentCMS.Admin.Abstractions`: `runtime`, or null for a type in code.
+
+## Surfaces as built
+
+What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as settled in [#4311](https://github.com/fluentcms/FluentCMS/issues/4311).
+
+- **Permissions, API keys, preview tokens, webhooks, OpenAPI, output cache.** They already read the model of the request. A list of types is checked when it is saved, so a key or a webhook that names a type retired since keeps it, and must leave it out at its next save. The key reaches nothing of the type. An event of the type that was in the outbox before is still delivered to the webhook, since nothing checks the type at the delivery.
+- **GraphQL.** `OnChange` asks for a new schema, which is built in the background and then takes the place of the old one. Until then requests are answered by the old one, and a request that began on it ends on it.
+  - A runtime type whose names give a GraphQL name that is taken is left out, with an error in the log. Stopping the host, which two types of the host still do, would let a change in the admin keep an instance from starting.
+  - A clash with a type that a plugin contributes is not found beforehand. The rebuild then fails, is logged, and the old schema stays. When it fails at a start, the error is logged and the schema is built once more without any runtime type; the host stops only when that fails too, as it would without runtime types. The service that applies a change (build issue 5) cannot know of it.
+  - Each build has its own cache of documents. HotChocolate shares one and does not validate what it finds there, so a query of a retired type would skip the validation.
+  - A contributor is called for each build, no longer once.
+- **Search.** A change of the searchable fields of a type, its appearance and its restoration included, queues `search.rebuild` for it in each site where the plugin is enabled.
+  - Every instance queues its own when the change reaches it, since a job may run on an instance that has not heard of the change. The last to hear queues one that every instance can run.
+  - An instance that stops between the change and the queueing queues nothing. The rebuild by hand remains.
+  - A retired type keeps its rows, and events of its entries and a full rebuild leave them alone. A full rebuild also keeps every row written since it began, which may be of a type that became searchable meanwhile.
+  - A plugin could not list the sites without a caller, so the SDK has `ISiteDirectory`, which gives their ids.
+- **Workflows.** `ForTypes` with a runtime type, retired or not, stops the host with `FCMS1804`. The stages of the entries of a type that is not in the model stay, whether it is retired or this instance does not know it: rows of a type removed from the code are less harm than stages lost.
+- **MCP.** A name in `ExposedTypes` that the schema does not have no longer stops the host. It is left out, and named in the log once, until the type is there.
+- **AI assist, multi-site, media.** Nothing to change: they read the model per request or not at all.
+- **The model at start.** The applied definitions must be in the model before the hosted services of the plugins start. Otherwise each start would look like a change to search.
+- **The rule on singletons.** `SchemaLifetimeTests` also makes every singleton that core and the plugins register, keyed ones and the validators and configuration of options included, and fails when one resolves `SchemaModel` meanwhile. It does not see a singleton that resolves the model in a method later and keeps it; what it resolves there is the model in force, so only keeping it is wrong.
+
 ## Queries on document types as built
 
 [#4307](https://github.com/fluentcms/FluentCMS/issues/4307) filters and sorts a document type by its fields, with the grammar, the operators and the errors of a type with tables. It replaces the "Not there yet" of the section above for all but `unique` and `indexed`. What it settled:

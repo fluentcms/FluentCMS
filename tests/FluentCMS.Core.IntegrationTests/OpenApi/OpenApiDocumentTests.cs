@@ -330,6 +330,23 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
         routes["delete"]!["responses"]!.AsObject().Select(response => response.Key).ShouldBe(["204", "default"]);
     }
 
+    // The problem response, which the two APIs share, names it for the errors.
+    [Fact]
+    public void TheHeaderOfTheSchemaIsDescribedOnEveryManagementResponse()
+    {
+        const string reference = "#/components/headers/X-Cms-Schema";
+        Document["components"]!["headers"]!["X-Cms-Schema"]!["description"]!.GetValue<string>().ShouldContain("GET /schema");
+        Document["components"]!["responses"]!["problem"]!["headers"]!["X-Cms-Schema"]!["$ref"]!.GetValue<string>().ShouldBe(reference);
+        foreach (var (path, item) in Paths)
+        {
+            foreach (var (status, response) in item!.AsObject().Where(entry => entry.Value is JsonObject).SelectMany(operation => operation.Value!["responses"]!.AsObject()).Where(entry => entry.Key != "default"))
+            {
+                var described = response!["headers"]?["X-Cms-Schema"]?["$ref"]?.GetValue<string>();
+                described.ShouldBe(path.StartsWith(Management, StringComparison.Ordinal) ? reference : null, $"{path} {status}");
+            }
+        }
+    }
+
     [Fact]
     public void ATypeOfTheSchemaSaysWhetherItIsPreviewable()
     {
@@ -423,7 +440,7 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
         create["responses"]!["201"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>().ShouldBe("#/components/schemas/entry-article");
         create["requestBody"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>().ShouldBe("#/components/schemas/input-article");
         create["responses"]!["201"]!["headers"]!["ETag"].ShouldNotBeNull();
-        Paths["/api/management/v1/content/article/{id}/versions/{number}"]!["get"]!["responses"]!["200"]!["headers"].ShouldBeNull();
+        Paths["/api/management/v1/content/article/{id}/versions/{number}"]!["get"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldBeNull();
         create["responses"]!["default"]!["$ref"]!.GetValue<string>().ShouldBe("#/components/responses/problem");
 
         Paths["/api/management/v1/content/article/{id}"]!["put"]!["parameters"]!.ToJsonString().ShouldContain("#/components/parameters/if-match\"");

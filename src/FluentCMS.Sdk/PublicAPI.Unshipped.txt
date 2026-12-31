@@ -25,3 +25,5 @@ FluentCMS.Schema.SchemaTypeDescription.Origin.get -> FluentCMS.Schema.SchemaOrig
 FluentCMS.Schema.SchemaTypeDescription.Origin.init -> void
 FluentCMS.Schema.SchemaTypeDescription.Storage.get -> FluentCMS.Schema.SchemaStorage
 FluentCMS.Schema.SchemaTypeDescription.Storage.init -> void
+FluentCMS.Sites.ISiteDirectory
+FluentCMS.Sites.ISiteDirectory.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Sites.SiteId>!>!

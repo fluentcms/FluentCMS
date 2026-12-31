@@ -1,5 +1,6 @@
 using FluentCMS.Core.Api.Account;
 using FluentCMS.Core.Api.Common;
+using FluentCMS.Core.Api.Management;
 using FluentCMS.Core.Identity.Oidc;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,7 @@ public static class FluentCmsApplicationBuilderExtensions
 {
     // The request pipeline of FluentCMS in the order it works in: what FluentCms:ReverseProxy asks for (forwarded headers,
     // the path base, HSTS and the HTTPS redirect), the exception handler, routing, the request counter, security headers,
-    // CORS, the gate that holds FluentCMS routes to the path base, the refusal of a hosted page over plain http, a coarse
+    // the schema header, CORS, the gate that holds FluentCMS routes to the path base, the refusal of a hosted page over plain http, a coarse
     // limit per client address, the request limits, the read of the token keys when this instance's copy is 30 seconds old,
     // authentication, the rate limiter of the endpoints, authorization, the step that drops the body of a HEAD and the
     // output cache. The proxy part comes first so that everything after it sees the scheme and client address the proxy
@@ -39,6 +40,7 @@ public static class FluentCmsApplicationBuilderExtensions
         app.UseRouting();
         app.UseMiddleware<RequestMetricsMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
+        app.UseMiddleware<SchemaHeaderMiddleware>();
         app.UseCors();
         if (!string.IsNullOrEmpty(proxy.PathBase))
         {

@@ -16,18 +16,25 @@ internal static class McpTools
 {
     public static void Add(IPluginServiceBuilder plugin)
     {
-        plugin.Services.AddSingleton<McpTypeCap>();
+        plugin.Services.AddSingleton<McpNamedTypes>();
         plugin.Services.AddSingleton<McpDownloads>();
         plugin.AddMcpTools<McpContentTools>().AddMcpTools<McpMediaTools>();
     }
 }
 
-// The types over the cap that the log has named, so that each is named once and not on every tool list.
-internal sealed class McpTypeCap
+// The types that the log has named, those over the cap and those that ExposedTypes names in vain, so that each is named once
+// and not on every tool list.
+internal sealed class McpNamedTypes
 {
-    private readonly ConcurrentDictionary<string, bool> _named = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, bool> _overCap = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, bool> _unknown = new(StringComparer.Ordinal);
 
-    public bool Name(string type) => _named.TryAdd(type, true);
+    public bool OverCap(string type) => _overCap.TryAdd(type, true);
+
+    public bool Unknown(string type) => _unknown.TryAdd(type, true);
+
+    // One that is gone again is news.
+    public void Known(string type) => _unknown.TryRemove(type, out _);
 }
 
 // The content tools of spec 5.4. Each exposed type the caller may read gets {type}_list, _get, _search, _create_draft,
@@ -43,7 +50,8 @@ internal sealed class McpContentTools(
     IFieldTypeRegistry fieldTypes,
     IOptions<McpOptions> options,
     McpDryRuns dryRuns,
-    McpTypeCap cap,
+    McpNamedTypes named,
+    SchemaModel schema,
     ILogger<McpContentTools> logger) : IMcpToolProvider
 {
     public const string Publish = "publish";
@@ -76,9 +84,22 @@ internal sealed class McpContentTools(
         var described = await access.ContentAsync(cancellationToken);
         var exposed = Exposed(described).ToList();
         var max = options.Value.MaxExposedTypes;
-        foreach (var type in exposed.Skip(max).Where(type => cap.Name(type.Name)))
+        foreach (var type in exposed.Skip(max).Where(type => named.OverCap(type.Name)))
         {
             McpLog.TypeOverCap(logger, type.Name, max);
+        }
+
+        // Read from the schema itself, since what is described leaves out the types the caller may not read.
+        foreach (var type in options.Value.ExposedTypes)
+        {
+            if (schema.FindContentType(type) is not null)
+            {
+                named.Known(type);
+            }
+            else if (named.Unknown(type))
+            {
+                McpLog.ExposedTypeUnknown(logger, type);
+            }
         }
 
         List<McpToolDescriptor> tools = [];

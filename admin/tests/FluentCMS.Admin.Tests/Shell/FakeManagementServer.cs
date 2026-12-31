@@ -183,7 +183,21 @@ internal sealed class FakeManagementServer : HttpMessageHandler
         ["types"] = Access.TryGetValue(site, out var before) ? before["types"]!.DeepClone() : new JsonObject(),
     };
 
+    // The version every answer names in X-Cms-Schema; none by default, as from a server before the header.
+    public string? SchemaVersion { get; set; }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var response = await RespondAsync(request, cancellationToken);
+        if (SchemaVersion is { } version)
+        {
+            response.Headers.TryAddWithoutValidation("X-Cms-Schema", version);
+        }
+
+        return response;
+    }
+
+    private async Task<HttpResponseMessage> RespondAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.AbsolutePath["/api/management/v1/".Length..];
         var siteHeader = request.Headers.TryGetValues("X-Cms-Site", out var values) ? values.Single() : null;

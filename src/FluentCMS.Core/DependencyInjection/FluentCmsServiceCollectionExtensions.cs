@@ -217,6 +217,7 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddScoped<LocaleFallbackReader>();
         services.AddScoped<SiteManager>();
         services.TryAddScoped<ISiteAdministration, SiteAdministration>();
+        services.TryAddScoped<ISiteDirectory, SiteDirectory>();
         services.AddScoped<RequestBridge>();
         services.AddDeliveryApi(builder.DeliveryCache);
         services.AddManagementContentApi();
