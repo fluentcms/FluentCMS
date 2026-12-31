@@ -414,6 +414,12 @@
         }
 
         await OnRebased.InvokeAsync((met.Detail, merged));
+        if (step != Step.Conflict)
+        {
+            // The page keeps the version it is on until an open form is done with.
+            return;
+        }
+
         conflict = null;
         await PlanAsync();
     }
@@ -462,7 +468,7 @@
         await OnEdit.InvokeAsync(field);
     }
 
-    private void Close()
+    public void Close()
     {
         if (!busy)
         {

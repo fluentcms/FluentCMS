@@ -780,7 +780,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Button(cut, "Add my changes to the new version").Click();
 
         cut.WaitForAssertion(() => cut.Find("#open-f-city").TextContent.ShouldStartWith("Place"));
-        cut.WaitForAssertion(() => cut.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "plan").Instance.Open.ShouldBeFalse());
+        cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
         Button(cut, "Review and save").HasAttribute("disabled").ShouldBeTrue();
         Server.Plans.Count().ShouldBe(plans);
     }
@@ -803,6 +803,136 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Focused().ShouldBe("field-visible");
     }
 
+    // An input that is typed in gives its text to the field only as it is left, which Escape does not do first.
+    [Theory]
+    [InlineData("#field-help", "Where it is")]
+    [InlineData("#field-pattern", "[a-z]+")]
+    [InlineData("#field-max-length", "5")]
+    [InlineData("#field-default", "Oslo")]
+    [InlineData("#field-placeholder", "A city")]
+    [InlineData("#field-visible input[type='text'], .admin-condition input", "x")]
+    public void WhatIsTypedKeepsTheFormOpen(string input, string text)
+    {
+        Field("city")["visibleWhen"] = JsonNode.Parse("""{"field":"title","equals":"y"}""");
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+        cut.Find("#field-help").Click();
+        AsksFirst(cut).ShouldBeFalse();
+        var before = cut.Find(input).GetAttribute("value") ?? "";
+
+        cut.Find(input).Input(text);
+        AsksFirst(cut).ShouldBeTrue();
+        Leave(text);
+        AsksFirst(cut).ShouldBeTrue();
+        cut.Find(input).Input(before);
+        Leave(before);
+        AsksFirst(cut).ShouldBeFalse();
+
+        void Leave(string value)
+        {
+            cut.Find(input).Change(value);
+            cut.Find(input).FocusOut();
+        }
+    }
+
+    // The dialog that asks goes with the right to change the type, and what waits is asked once the right is back.
+    [Fact]
+    public void AVersionReadWithoutTheRightToChangeItAsksNothing()
+    {
+        _event.Building.Add("f-price");
+        var cut = Open("types/event");
+        Rename(cut, "f-city", "Town");
+        cut.InvokeAsync(() => Allow(false));
+        cut.WaitForAssertion(() => HasButton(cut, "Review and save").ShouldBeFalse());
+        Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
+        var reads = Server.Requests.Count;
+
+        Button(cut, "Look again").Click();
+        Until(() => Server.Requests.ToList().Skip(reads).Any(request => request.Path.StartsWith("types/event", StringComparison.Ordinal)));
+        cut.Settle();
+
+        cut.InvokeAsync(() => Allow(true));
+        AsksWhatStays(cut).ShouldContain("Place");
+    }
+
+    // A third version, read while the dialog asks about the second, is one more the open form is not on.
+    [Fact]
+    public void AnAnswerDoesNotReplaceWhatIsTypedInTheOpenForm()
+    {
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        Rename(cut, "f-title", "Headline");
+        OpenField(cut, "f-city");
+        cut.Find("#field-label").Input("Town");
+        Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
+        cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
+        AsksWhatStays(cut);
+        Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Place");
+
+        Button(cut, "Add my changes to the new version").Click();
+        cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldContain("Place"));
+        Button(cut, "Add my changes to the new version").Click();
+
+        cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
+        cut.Settle();
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
+        Button(cut, "Done").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        Button(cut, "Review and save").Click();
+        AsksWhatStays(cut).ShouldSatisfyAllConditions(text => text.ShouldContain("Town"), text => text.ShouldContain("Place"));
+    }
+
+    [Fact]
+    public void ADeletionOfAFieldIsLookedAtAgain()
+    {
+        Field("price")["retired"] = true;
+        var cut = Open("types/event?part=retired");
+        HasButton(cut, "Look again").ShouldBeFalse();
+        Button(cut, "Delete for good… Price").Click();
+        cut.WaitForAssertion(() => Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeFalse());
+        Button(cut, "Delete for good").Click();
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Waiting for deletion"));
+        Server.Deletions.Clear();
+
+        Button(cut, "Look again").Click();
+
+        cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Waiting for deletion"));
+        HasButton(cut, "Look again").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void TheFocusGoesOnAfterAnOptionIsRemoved()
+    {
+        _event.Definition["fields"]!.AsArray().Add(new JsonObject { ["name"] = "region", ["type"] = "select", ["id"] = "f-region", ["options"] = new JsonArray("Asia", "Europe"), ["display"] = new JsonObject { ["label"] = "Region" } });
+        var cut = Open("types/event");
+        OpenField(cut, "f-region");
+        var first = cut.FindAll("#field-options-list input")[0].Id;
+
+        Button(cut, "Remove Europe").Click();
+        cut.WaitForAssertion(() => Focused().ShouldBe(first));
+        Button(cut, "Remove Asia").Click();
+
+        // The button that adds an option has the id of the group now.
+        cut.WaitForAssertion(() => Focused().ShouldBe("field-options"));
+        cut.Find("#field-options").TextContent.ShouldContain("Add an option");
+    }
+
+    private Task Allow(bool manage)
+    {
+        _ = manage ? Context.Permissions.Add("types.manage") : Context.Permissions.Remove("types.manage");
+        return Context.ReadSitesAsync();
+    }
+
+    private static bool AsksFirst(IRenderedComponent<TypesPage> cut)
+    {
+        cut.Settle();
+        return cut.FindComponents<FlDrawer>().Single(drawer => drawer.Find("dialog").Id == "field-drawer").Instance.RequireAction;
+    }
+
+    private static FlDialog Dialog(IRenderedComponent<TypesPage> cut, string id) =>
+        cut.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == id).Instance;
+
     private string? Focused() => JSInterop.Invocations.LastOrDefault(call => call.Identifier == "focus") is { Arguments: [string id, ..] } ? id : null;
 
     private static void Retire(IRenderedComponent<TypesPage> cut, string id)
@@ -823,8 +953,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.FindAll("#plan input[type='radio']")[1].HasAttribute("checked").ShouldBeTrue());
     }
 
-    private static bool LeaveAsked(IRenderedComponent<TypesPage> cut) =>
-        cut.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "types-leave-dialog").Instance.Open;
+    private static bool LeaveAsked(IRenderedComponent<TypesPage> cut) => Dialog(cut, "types-leave-dialog").Open;
 
     private static string AsksWhatStays(IRenderedComponent<TypesPage> cut)
     {

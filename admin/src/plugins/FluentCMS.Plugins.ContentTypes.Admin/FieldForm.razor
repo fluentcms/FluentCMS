@@ -11,8 +11,9 @@
     <ChildContent>
         @if (edit is { } current)
         {
-            @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. *@
-            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="Touched" @onchange="Touched" @onclick="Touched">
+            @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. A
+               change does not bubble in Blazor, and the focus that leaves after it does. *@
+            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="@(() => typedOn = Now(current))" @onfocusout="Touched" @onclick="Touched">
                 <div class="admin-lead">
                     <FieldMark Type="@current.Info" />
                     <div>
@@ -49,7 +50,8 @@
                 <FlTabs Label="@L["Types.Field.Parts"]" @bind-Value="part">
                     <FlTab Value="@FieldEdit.General" Text="@L["Types.Field.General"]" Status="@Status(FieldEdit.General)" StatusText="@StatusText(FieldEdit.General)">
                         <div class="fl-stack fl-stack--gap-4">
-                            <div class="admin-fields">
+                            @* These two put each letter into the field at once, so nothing of them waits for the change. *@
+                            <div class="admin-fields" @oninput="Touched" @oninput:stopPropagation>
                                 <FlField class="admin-span-6" Label="@L["Types.Field.Label"]" Required Help="@L["Types.Field.LabelHelp"]" Error="@Error("label")">
                                     <FlTextInput id="field-label" autocomplete="off" autofocus UpdateOnInput @bind-Value="current.Label" />
                                 </FlField>
@@ -139,6 +141,10 @@
     private CancellationTokenSource? planning;
     private bool told;
 
+    // The field at the last letter typed. Most inputs give it their text only as they are left, and Escape does not leave them
+    // first, so while the field is still this one there is text it does not have.
+    private string? typedOn;
+
     // The type as it is edited, with the changes made before this one.
     [Parameter, EditorRequired]
     public TypeDraft Type { get; set; } = null!;
@@ -180,7 +186,7 @@
     public EventCallback OnDirtyChanged { get; set; }
 
     // Something is typed that Done has not put into the type.
-    public bool IsDirty => edit is not null && Now(edit) != started;
+    public bool IsDirty => edit is not null && Now(edit) is var now && (now != started || now == typedOn);
 
     // The field as it was opened, or null while the form is closed.
     public FieldDraft? Opened => edit?.Original;
@@ -198,7 +204,7 @@
     public void Open(FieldDraft field, bool isAdded, string? openPart = null)
     {
         edit = new FieldEdit(field, Type, Data.Catalogue.Of(field.Type));
-        (adding, part, tried, problems) = (isAdded, openPart ?? FieldEdit.General, false, []);
+        (adding, part, tried, typedOn, problems) = (isAdded, openPart ?? FieldEdit.General, false, null, []);
         (notes, refusals) = ([], []);
         started = planned = Now(edit);
         StateHasChanged();

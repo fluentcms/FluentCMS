@@ -375,7 +375,7 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (asks && save is not null)
+        if (asks && CanEdit && save is not null)
         {
             asks = false;
             await ResolveAsync();
@@ -395,8 +395,9 @@ else
         }
     }
 
-    // Says what became of the type under the changes that are not saved, and asks what stays of both.
-    public Task ResolveAsync() => save?.ResolveAsync() ?? Task.CompletedTask;
+    // Says what became of the type under the changes that are not saved, and asks what stays of both. The dialog that asks is
+    // gone with the right to change the type, though its reference is not.
+    public Task ResolveAsync() => CanEdit && save is not null ? save.ResolveAsync() : Task.CompletedTask;
 
     public async ValueTask DisposeAsync()
     {
@@ -425,7 +426,7 @@ else
         }
     }
 
-    // The open form goes on when its field is as it was opened, and else shows the field there is now.
+    // The open form goes on when its field is as it was opened or something is typed in it, and else shows the field there is now.
     private void FollowForm()
     {
         if (form?.Opened is not { } opened)
@@ -433,7 +434,7 @@ else
             return;
         }
 
-        if (opened.IsNew || draft.Field(opened.Key)?.SameAs(opened) == true)
+        if (opened.IsNew || (draft.Field(opened.Key) is { } known && (form.IsDirty || known.SameAs(opened))))
         {
             form.Follow(draft);
         }
@@ -456,10 +457,7 @@ else
         saved?.Follow(now, field);
         draft.Follow(now, field);
 
-        // What is typed in the open form is not in the draft yet. When its field became another meanwhile, the page stays on the
-        // version the form was opened on, and the user is asked once Done has put it there.
-        if (saved is not null && form is { IsDirty: true, Opened: { } typing }
-            && (detail.Retired || saved.Field(typing.Key) is { } known && now.Field(typing.Key)?.SameAs(known) != true))
+        if (saved is not null && form is { IsDirty: true, Opened: not null } && (detail.Retired || IsUnderForm(now)))
         {
             (seen, waiting) = (detail, true);
             return;
@@ -483,6 +481,11 @@ else
         draft = merge.Merged;
         FollowForm();
     }
+
+    // What is typed in the open form is not in the draft yet. When its field became another meanwhile, the page stays on the
+    // version the form was opened on, and the user is asked once Done has put it there.
+    private bool IsUnderForm(TypeDraft now) =>
+        form is { IsDirty: true, Opened: { } typing } && saved?.Field(typing.Key) is { } known && now.Field(typing.Key)?.SameAs(known) != true;
 
     private void Changed()
     {
@@ -670,15 +673,25 @@ else
     // A version someone else saved, with the changes that are kept on it, or without them when the user lets them go.
     private async Task RebasedAsync((TypeDetail Detail, TypeDraft? Draft) now)
     {
-        Adopt(now.Detail);
-        if (now.Draft is { } kept)
+        if (!now.Detail.Retired && IsUnderForm(TypeDraft.Read(now.Detail.Definitions, now.Detail.Kind)))
         {
-            // Retired fields are not saved with the rest, so they are those of the version.
-            kept.Follow(saved!, null);
-            draft = kept;
+            (seen, waiting, draft) = (now.Detail, true, now.Draft is null ? saved!.Clone() : draft);
+            form!.Follow(draft);
+            save!.Close();
+        }
+        else
+        {
+            Adopt(now.Detail);
+            if (now.Draft is { } kept)
+            {
+                // Retired fields are not saved with the rest, so they are those of the version.
+                kept.Follow(saved!, null);
+                draft = kept;
+            }
+
+            FollowForm();
         }
 
-        FollowForm();
         await OnRead.InvokeAsync(now.Detail);
     }
 

@@ -78,6 +78,22 @@ public sealed class TypesPageTests : ContentTypesTestContext
     }
 
     [Fact]
+    public void ADeletionOfATypeIsLookedAtAgain()
+    {
+        Server.Types[0].Retired = true;
+        HasButton(Open("types?show=retired"), "Look again").ShouldBeFalse();
+        Server.Types[0].Purging = true;
+        var cut = Open("types?show=retired");
+        cut.Markup.ShouldContain("Events");
+        Server.Types.RemoveAt(0);
+
+        Button(cut, "Look again").Click();
+
+        cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Events"));
+        HasButton(cut, "Look again").ShouldBeFalse();
+    }
+
+    [Fact]
     public void AReadThatFailsSaysSoAndIsTriedAgain()
     {
         Server.Refuse = _ => throw new HttpRequestException("down");

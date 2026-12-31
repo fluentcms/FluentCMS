@@ -68,12 +68,27 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
 
         // The same name in another kind is another page, which is asked before.
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
-        await Row(page, "Seats").ClickAsync();
-        await page.Locator("#field-label").FillAsync("Chairs");
 
-        // Escape closes the form of a field only while nothing is typed in it.
+        // Escape closes the form of a field only while nothing is typed in it, in whichever input.
+        await Row(page, "Seats").ClickAsync();
+        await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
         await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#field-label")).ToHaveValueAsync("Chairs");
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
+        foreach (var (part, input, typed) in ((string, string, string)[])[("Types.Field.General", "#field-help", "How many"), ("Types.Field.Rules", "#field-minimum", "5"), ("Types.Field.General", "#field-label", "Chairs")])
+        {
+            await Row(page, "Seats").ClickAsync();
+            await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text(part) }).ClickAsync();
+            await page.Locator(input).FillAsync(typed);
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator(input)).ToBeVisibleAsync();
+            await Expect(page.Locator(input)).ToHaveValueAsync(typed);
+            if (input != "#field-label")
+            {
+                await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Dialog.Cancel"), Exact = true }).ClickAsync();
+                await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
+            }
+        }
+
         await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
         await OtherKindAsync(page);
         await ConfirmAsync(page.Locator("#types-leave-dialog"), "Types.Leave.Stay");
