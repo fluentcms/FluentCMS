@@ -68,6 +68,11 @@ internal sealed class DoctorCommand : HostCommand
             refusals.Add(exception.Message);
         }
 
+        if (await TypesRefusalAsync(services, runner, cancellationToken) is { } unfit)
+        {
+            refusals.Add(unfit);
+        }
+
         var factory = services.GetRequiredService<StartupReportFactory>();
         StartupReport report;
         try
@@ -82,6 +87,29 @@ internal sealed class DoctorCommand : HostCommand
         }
 
         return await DoctorReport.WriteAsync(report, refusals, context.Arguments.Has(Json), context.Output, context.Error);
+    }
+
+    // The types defined at run time have to fit those in code. A database that cannot be read or is not migrated is for the
+    // report to say.
+    private static async Task<string?> TypesRefusalAsync(IServiceProvider services, MigrationRunner runner, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if ((await runner.GetPendingSystemAndPluginMigrationsAsync(cancellationToken)).Count == 0)
+            {
+                await services.GetRequiredService<RuntimeSchemaKeeper>().BeginAsync(cancellationToken);
+            }
+
+            return null;
+        }
+        catch (Exception exception) when (exception is SchemaValidationException or FluentCmsConfigurationException)
+        {
+            return $"the content types defined at run time do not fit this host: {exception.Message}";
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     // A check that throws stops the start as a refusal does.

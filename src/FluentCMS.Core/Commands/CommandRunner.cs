@@ -101,6 +101,14 @@ internal static class CommandRunner
     {
         try
         {
+            // A command runs before any start, so a new database has no table to load them from until it is migrated.
+            var pending = await services.GetRequiredService<MigrationRunner>().GetPendingSystemAndPluginMigrationsAsync(cancellationToken);
+            if (pending.Count > 0)
+            {
+                await error.WriteLineAsync($"{CommandErrorCodes.MigrationsPending}: {MigrateCommand.Count(pending.Count)} pending; run 'fluentcms migrate' to apply them, then {command.Name}");
+                return CommandExitCodes.Failure;
+            }
+
             await services.GetRequiredService<RuntimeSchemaKeeper>().BeginAsync(cancellationToken);
             return null;
         }
