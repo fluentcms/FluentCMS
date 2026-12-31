@@ -46,6 +46,8 @@ builder.Services.AddFluentCms(cms =>
 
 In a project of `dotnet new fluentcms`, the call to `AddPlugin` goes into `CmsSetup.Configure`, beside the plugins that are there. The templates do not add it by themselves. The plugin has no tables of its own.
 
+Removing the plugin from a host does not remove the types. Core loads the stored definitions at start with the plugin or without it, so the types and their entries go on being served. There is then no endpoint or screen of the plugin to change them, and `MaxEntryBytes` no longer limits the size of an entry.
+
 ## Permissions
 
 No built-in role has a permission of the plugin; Super Admin has every permission. The types belong to the whole instance, so a role holds these for the instance and not for one site.
@@ -83,7 +85,7 @@ There are four kinds:
 | component | `components` | a group of fields that a field of another type holds, once or repeated |
 | block | `blocks` | a group of fields that a blocks field holds in a list, mixed with other blocks |
 
-A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved.
+A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved, and the name of a Delivery route of a plugin is refused (`FCMS1230`).
 
 A collection:
 
@@ -186,6 +188,7 @@ Entries are then written and read like any other, such as `POST $CMS/content/eve
 - **What is left out stays.** A field the body does not name is neither changed nor removed.
 - **A field keeps its values when it is renamed**, if the change names its `id`. The old name is remembered in `formerNames`.
 - **Someone else's change is not overwritten.** A `version` that has moved is refused with `409` and `FCMS1225`, which says who saved and when. Read again and repeat the change.
+- **One change is applied at a time.** A write that comes while another is applied can be answered with `409` and `FCMS1229`. Nothing was changed: send it again in a moment.
 
 ### See the plan first
 
@@ -227,11 +230,11 @@ While a type has no entry, anything may change. An entry in the trash counts as 
 
 A tightened rule changes and unpublishes no entry. The plan counts the entries without a value for a newly required field, and those that hold a removed option or block; it gives no count for a new length or pattern.
 
-To change the type of a field, add a new field with another name and retire the old one.
+To change the type of a field, add a new field with another name and retire the old one. The new field needs another name because a retired field keeps its own until it is deleted for good.
 
 ## Indexed and unique fields
 
-Every field that a type in code could filter or sort by can be filtered and sorted in a runtime type, with the same query syntax. By default the value is read from the JSON document, so the query reads every entry of the type. That takes seconds at a million entries, and on SQL Server a sort can then pass the default command timeout of 30 seconds.
+Every field that a type in code could filter or sort by can be filtered and sorted in a runtime type, with the same query syntax. By default the value is read from the JSON document, so the query reads every entry of the type. Such a filter scans the rows of the type and state, which takes seconds at a million entries. A sort on a field that is not indexed takes seconds there too, and on SQL Server it can pass the default command timeout of 30 seconds.
 
 - **`indexed`** (in the admin, **Fast filters and sorting**) keeps the values of a field in a table with fixed indexes, written with the entry. Set it on the fields your lists filter and sort by. Lists such as a multi select are not indexed, and a comparison with a very long text still reads the document. A maximum length of 4,000 or less on a text field that is filtered also helps on SQL Server.
 - **`unique`** is a constraint of the database over the published values of a site and locale, as for a type in code.
@@ -244,7 +247,9 @@ Nothing is deleted in one step.
 
 **Retire** hides a field or a type and keeps what it holds. A retired field is left out of responses, forms, writes, validation and queries. A retired type is not served, and its entries stay. A type that something in use refers to cannot be retired, and the refusal names each use (`FCMS1222`).
 
-**Restore** brings it back with its values.
+A retired type or field keeps its name, and a field its former names too, until it is deleted for good; another cannot take it meanwhile (`FCMS1233`).
+
+**Restore** brings it back with its values. One thing can be lost: entries of a restored collection or singleton that have been in the trash longer than the retention of the type are deleted by the next purge of the trash. The plan of the restore counts them in `trashedPastRetention`.
 
 ```bash
 curl -X POST "$CMS/types/event/retire" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{ "version": 4 }'
@@ -260,22 +265,24 @@ DELETE /api/management/v1/types/{name}?version=<version>&confirm=<name>
 DELETE /api/management/v1/types/{name}/fields/{id}?version=<version>
 ```
 
+A type that any field still names, a retired field included, is refused with `FCMS1234`: delete that field for good first. In the example above, `speaker` can be retired once the `speakers` field of `event` is retired, and deleted only once that field is deleted for good.
+
 A type with entries needs its name in `confirm`. The answer is `202`, and a job does the work, starting about a minute later:
 
 - **A field** leaves the definition at once, and the job removes its values from the entries. Versions and autosaves keep theirs, as history.
 - **A type** stays, marked as being deleted, until the job is done, and its name is not free until then. The job deletes and purges its entries through the content service, so hooks run and events are sent. A block is taken out of the entries that hold it. A component is gone at once.
 
-`GET $CMS/types/deletions` says how each deletion stands: `waiting`, `running`, `failed` with the error, or `done`. A hook that refuses the delete of an entry makes the deletion fail. Send the same `DELETE` again, or retry the job.
+`GET $CMS/types/deletions` says how each deletion stands: `waiting`, `running`, `failed` with the error, or `done`. A hook that refuses the delete of an entry makes the deletion fail. Send the `DELETE` again with the current `version`, or retry the job.
 
 ## Names that were used before
 
-Role permissions, API keys, webhooks and workflow settings name a type. They stay when the type is renamed or deleted, and would then apply to a new type of that name. So such a name is refused with `FCMS1912`, in the plan too. Look through your roles, keys and webhooks, then repeat the request with `"reuseNames": ["event"]` beside `version`. The type that gave a name up may take it back without this.
+Role permissions, API keys, webhooks and workflow settings name a collection or a singleton. They stay when the type is renamed or deleted, and would then apply to a new type of that name. So the name of a collection or singleton that was renamed or deleted is refused with `FCMS1912`, in the plan too. Look through your roles, keys and webhooks, then repeat the request with `"reuseNames": ["event"]` beside `version`. The type that gave a name up may take it back without this. The names of components and blocks are not remembered.
 
 This is not remembered for a type that was removed from the host's code, or renamed or removed by host code through `IRuntimeSchema`. A name under which entries of another type are still stored is refused with `FCMS1235`, which `reuseNames` does not change.
 
 ## Move types between hosts
 
-`GET $CMS/types/export` answers all runtime types, the retired ones included, as one document with their ids and no entries. `POST $CMS/types/import` takes it on another host:
+`GET $CMS/types/export` answers all runtime types, the retired ones included and those being deleted for good left out, as one document with their ids and no entries. `POST $CMS/types/import` takes it on another host:
 
 ```bash
 curl "$CMS/types/export" -H "Authorization: ApiKey $KEY" -o types.json
@@ -287,7 +294,7 @@ The body of the import is the `version` of the target host and, as `definitions`
 { "version": 0, "definitions": { "collections": [ { "name": "speaker", "fields": [ { "name": "name", "type": "text" } ] } ] } }
 ```
 
-An import merges. It adds and changes types, and never retires, restores or deletes. It is taken whole or not at all, and is held to the same rules, limits and version check as a create. `POST $CMS/types/plan` with `"import": true` in the body shows first what it would do.
+An import merges. It adds and changes types, and never retires, restores or deletes a type or field that the host has. A new type or field that the file has as retired arrives retired. It is taken whole or not at all, and is held to the same rules, limits and version check as a create. `POST $CMS/types/plan` with `"import": true` in the body shows first what it would do.
 
 A type is matched by its id and then by its name. If the two hosts each made a type of the same name, their ids differ and the import is refused (`FCMS1221`); remove the ids from the file to merge by name.
 
@@ -360,6 +367,6 @@ Cases to know about:
 - **Assets.** An asset that only a retired value inside a block or a repeated component names can be deleted, and a restore then shows a missing asset. A retired field elsewhere still counts as a use, so an asset can say that it is used and list no use, and cannot be deleted.
 - **Search.** An entry that was brought back from the trash just before its type was retired can stay out of search after the type is restored, until it is edited or published.
 - **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
-- **GraphQL at start.** If the GraphQL schema cannot be built with the runtime types, the host starts with a GraphQL schema without them, logs an error, and tries again at the next change of the content types.
+- **GraphQL.** If the GraphQL schema cannot be built again after a change, an error is logged (event 9323) and the schema before it is served until the next change. If it cannot be built with the runtime types at start, the host starts with a GraphQL schema without them, logs an error, and tries again at the next change of the content types.
 - **Names.** A type of the host named `export`, `import`, `plan` or `deletions` cannot be read at `/types/{name}`. The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
 - **Activity.** A change and its activity row are not saved together. A host that fails between the two has the change without the row; the schema history (`cms_schema_history`) has every version.
