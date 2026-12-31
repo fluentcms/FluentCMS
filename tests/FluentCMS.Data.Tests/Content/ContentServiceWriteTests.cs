@@ -836,7 +836,6 @@ public class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task AWriteMayNotTakeAnEntryOutOfTheRuleThatAllowedIt()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         using var database = new ServiceDatabase(cms => cms.Authorization.AddRowRule<Regional>("region", ctx => article => article.Region == ctx.Principal.Claim("region")));
         var entry = await database.CreateAsync(Editor, new() { ["title"] = "Hello", ["region"] = "eu" });
         var role = database.Database.AddRoleForTest("Regional", ("content.article.read", new PermissionConstraints { RowRule = "region" }), ("content.article.update", new PermissionConstraints { RowRule = "region" }));

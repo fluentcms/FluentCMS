@@ -103,9 +103,6 @@ internal sealed class FilterCompiler(QueryScope query)
                 return NotAllowed(filter, scope);
             case FieldPath { Stored.Kind: FieldStorageKind.Reference } reference:
                 return ReferenceFilter(filter, reference, scope);
-            case FieldPath when scope.Type.Storage == SchemaStorage.Document:
-                query.Report(scope.ReportPath(filter), QueryErrorCodes.OperatorNotAllowed, $"'{scope.PathOf(filter)}' cannot be filtered: {scope.Type.Name} is defined at run time, and such a type is filtered by its system fields and its relations only.");
-                return Fail();
             case FieldPath { Stored.Kind: FieldStorageKind.Json } json:
                 return Json(filter, json, scope);
             case FieldPath { Rest.Length: 0 } column:
@@ -127,12 +124,12 @@ internal sealed class FilterCompiler(QueryScope query)
             return Fail();
         }
 
-        var column = ColumnOf(scope.Row, stored);
+        var column = FieldExpressions.Of(query, scope.Type, stored, scope.Row);
         return filter.Operator switch
         {
             FilterOperator.IsNull => NoValue(stored, column),
             FilterOperator.IsNotNull => Expression.Not(NoValue(stored, column)),
-            _ => Scalar(filter, column, scope, value => Coerce(value, type, stored.Field, column.Type)),
+            _ => Scalar(filter, column, scope, value => Coerce(value, type, stored, scope.Type.Storage)),
         };
     }
 
@@ -223,19 +220,33 @@ internal sealed class FilterCompiler(QueryScope query)
             : Expression.Equal(column, Expression.Constant(null, column.Type));
     }
 
+    private BinaryExpression NoJson(StoredField stored, Expression json, Scope scope)
+    {
+        if (scope.Type.Storage == SchemaStorage.Table)
+        {
+            return NoValue(stored, json);
+        }
+
+        // The placeholder of a required field stands for a missing key too, as in a read of the entry.
+        var missing = Expression.Equal(json, Expression.Constant(null, json.Type));
+        return stored.Required ? Expression.OrElse(missing, NoValue(stored, json))
+            : stored.Field.FieldType == FieldTypeNames.RichText ? missing
+            : Expression.AndAlso(missing, Expression.Not(FieldExpressions.HoldsScalar(query, stored, scope.Row)));
+    }
+
     private Expression Json(FieldFilter filter, FieldPath path, Scope scope)
     {
         var stored = path.Stored;
         var type = TypeOf(stored);
-        var json = ColumnOf(scope.Row, stored);
+        var json = FieldExpressions.Of(query, scope.Type, stored, scope.Row);
 
         if (path.Rest.Length == 0)
         {
             return filter.Operator switch
             {
                 _ when !Allowed(filter, type.FilterOperators, scope) => Fail(),
-                FilterOperator.IsNull => NoValue(stored, json),
-                FilterOperator.IsNotNull => Expression.Not(NoValue(stored, json)),
+                FilterOperator.IsNull => NoJson(stored, json, scope),
+                FilterOperator.IsNotNull => Expression.Not(NoJson(stored, json, scope)),
                 FilterOperator.HasBlock => HasBlock(filter, stored, json, scope),
                 FilterOperator.Contains when stored.Field.Multiple => ListMember(filter, json, scope),
                 FilterOperator.In when stored.Field.Multiple => AnyOf(filter, json, scope),
@@ -267,7 +278,7 @@ internal sealed class FilterCompiler(QueryScope query)
         }
 
         return SettingValues.List(stored.Field, FieldSettings.Blocks).Contains(block)
-            ? query.Dialect.HasBlock(json, Bind(block))
+            ? query.Dialect.HasBlock(json, Bind(block), otherKinds: scope.Type.Storage == SchemaStorage.Document && FieldExpressions.MayBeOfAnotherKind(stored))
             : Invalid(filter, scope, $"names '{block}', which is not a block of this field");
     }
 
@@ -343,6 +354,12 @@ internal sealed class FilterCompiler(QueryScope query)
         if (field is null || (field.Hidden && !scope.Trusted))
         {
             query.Report(scope.ReportPath(filter), QueryErrorCodes.UnknownField, $"'{scope.PathOf(filter)}' is not a field of a block of this field.");
+            return Fail();
+        }
+
+        if (scope.Type.Storage == SchemaStorage.Document)
+        {
+            query.Report(scope.ReportPath(filter), QueryErrorCodes.OperatorNotAllowed, $"'{scope.PathOf(filter)}' cannot be filtered: {scope.Type.Name} is defined at run time, and the fields inside the blocks of such a type cannot be filtered.");
             return Fail();
         }
 
@@ -597,21 +614,19 @@ internal sealed class FilterCompiler(QueryScope query)
         return values;
     }
 
-    private static (object? Value, string? Problem) Coerce(object? value, IFieldType type, SchemaField field, Type columnType)
+    private static (object? Value, string? Problem) Coerce(object? value, IFieldType type, StoredField stored, SchemaStorage storage)
     {
-        if (!type.TryCoerce(value, field, out var result, out var message))
+        if (!type.TryCoerce(value, stored.Field, out var result, out var message))
         {
             return (null, message ?? "is not a value of this field");
         }
 
-        var target = Nullable.GetUnderlyingType(columnType) ?? columnType;
-        return result?.GetType() == target ? (result, null) : (null, "cannot be compared with this field");
+        var target = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
+        return result?.GetType() != target ? (null, "cannot be compared with this field")
+            : (storage == SchemaStorage.Document ? DocumentCodec.InData(result) : result, null);
     }
 
     private IFieldType TypeOf(StoredField stored) => query.Schema.FieldTypes.Find(stored.Field.FieldType)!;
-
-    private static MethodCallExpression ColumnOf(Expression row, StoredField stored) =>
-        QueryExpressions.Column(Expression.Property(row, stored.Localized ? nameof(QueryRow.Localized) : nameof(QueryRow.Shared)), stored.Column, stored.ClrType!);
 
     private bool Allowed(FieldFilter filter, IEnumerable<FilterOperator> operators, Scope scope)
     {
