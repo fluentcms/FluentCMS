@@ -2,13 +2,15 @@ using System.Linq.Expressions;
 using FluentCMS.Content;
 using FluentCMS.Core.ProseMirror;
 using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
 using FluentCMS.Sites;
+using Microsoft.EntityFrameworkCore;
 
 namespace FluentCMS.Core.Content.Query;
 
 // What one compilation shares: the state, locale and site every joined row must have, and the errors found so far.
-internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, short state, string locale, SiteId? site, bool reachesTrash = false, bool management = false)
+internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, short state, string locale, SiteId? site, bool reachesTrash = false, bool management = false, IndexState? indexes = null)
 {
     private Tally _tally = new();
     private QueryScope? _targets;
@@ -17,7 +19,7 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     // or for a preview token one of published rows as its minter reads them, which has the errors and the count of
     // populated entries of this one, so that the caps hold for the whole read.
     public QueryScope Targets => _targets ??= access.PublishedTargets is { } published
-        ? new QueryScope(context, schema, dialect, published, options, ContentState.Published, locale, site, reachesTrash) { _tally = _tally, Links = Links, Budget = Budget }
+        ? new QueryScope(context, schema, dialect, published, options, ContentState.Published, locale, site, reachesTrash, indexes: indexes) { _tally = _tally, Links = Links, Budget = Budget }
         : this;
 
     // What the request has populated, in this read and in the other locales it reads.
@@ -54,7 +56,7 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     // The same read of another locale, as the principal reads that one, with the errors and the populate count of this one.
     // What it refuses names that locale, unless this read refused the same already.
     public QueryScope InLocale(string other, IContentQueryAccess otherAccess) =>
-        new(context, schema, dialect, otherAccess, options, state, other, site, reachesTrash, management) { _tally = _tally, Links = Links, Budget = Budget, _namesLocale = true };
+        new(context, schema, dialect, otherAccess, options, state, other, site, reachesTrash, management, indexes) { _tally = _tally, Links = Links, Budget = Budget, _namesLocale = true };
 
     private bool _namesLocale;
 
@@ -62,6 +64,26 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
 
     // The rows of a localized type in any of these locales, an entry once for each locale it has.
     public IQueryable<QueryRow> Rows(SchemaType type, IReadOnlyList<string> locales) => Rows(type, QueryRows.Of(context, type, state, locales), trashedRoot: false);
+
+    // Whether the index rows of a field answer for data here. A read across sites has none to look under.
+    public IndexedField? Indexed(SchemaType type, StoredField stored) =>
+        (site is not null || type.Scope == ContentScope.Global)
+        && IndexedFields.Find(schema, type, stored) is { } field
+        && indexes?.Holds(type, field.IndexForm) == true
+            ? field
+            : null;
+
+    // The index rows of the field in this state, locale and site. The state is inlined and the value is said to be there, or
+    // no provider serves it from the partial index of its column.
+    public IQueryable<EntryIndexRow> IndexRows(SchemaType type, IndexedField field)
+    {
+        var typeName = type.Name;
+        var key = field.Key;
+        var siteId = type.Scope == ContentScope.Global ? Guid.Empty : site!.Value.Value;
+        var fieldLocale = field.Stored.Localized ? locale : "";
+        var rows = context.Set<EntryIndexRow>().Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.State == EF.Constant(state));
+        return field.IsText ? rows.Where(row => row.TextValue != null) : rows.Where(row => row.NumberValue != null);
+    }
 
     // A site's query reads that site's entries on every level. Global entries belong to no site, and any site may read them.
     private IQueryable<QueryRow> Rows(SchemaType type, IQueryable<QueryRow> rows, bool trashedRoot)

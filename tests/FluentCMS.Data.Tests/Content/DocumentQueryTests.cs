@@ -22,7 +22,7 @@ namespace FluentCMS.Data.Tests.Content;
 
 // Filters and sorts on what data holds (decision record 0017), each compared with the same operation in memory on the values a
 // reader of the entries is given. The query tests of a type with tables run for a document type in DocumentStorageTests.
-public sealed class DocumentQueryTests : IDisposable
+public class DocumentQueryTests : IDisposable
 {
     private const string Definitions = """
         {
@@ -63,12 +63,50 @@ public sealed class DocumentQueryTests : IDisposable
         .. Equality, FilterOperator.In, FilterOperator.NotIn, FilterOperator.LessThan, FilterOperator.LessThanOrEqual, FilterOperator.GreaterThan, FilterOperator.GreaterThanOrEqual, FilterOperator.Between,
     ];
 
-    private readonly ServiceDatabase _database = new(schema: Model("json"));
+    private readonly bool _isIndexed;
+    private readonly ServiceDatabase _database;
 
-    public void Dispose() => _database.Dispose();
+    public DocumentQueryTests()
+        : this(isIndexed: false)
+    {
+    }
+
+    protected DocumentQueryTests(bool isIndexed)
+    {
+        _isIndexed = isIndexed;
+        _database = new ServiceDatabase(schema: Model("json"));
+    }
+
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    // One query by the index rows and by data gives the same page, ties and the cursor included.
+    private async Task<PagedResult<ContentDocument>> QueryAsync(ContentQuery query)
+    {
+        var byIndex = await _database.QueryAsync(Editor, query, "item");
+        var indexes = _database.Database.Services.GetRequiredService<EntryIndexes>();
+        var state = indexes.Current;
+        indexes.Use(IndexState.None);
+        try
+        {
+            var byData = await _database.QueryAsync(Editor, query, "item");
+            byIndex.Items.Select(IdOf).ShouldBe(byData.Items.Select(IdOf));
+            byIndex.NextCursor.ShouldBe(byData.NextCursor);
+            byIndex.Total.ShouldBe(byData.Total);
+        }
+        finally
+        {
+            indexes.Use(state);
+        }
+
+        return byIndex;
+    }
 
     // The type of card.value, a field of a component of the host, is the host's to change.
-    private static SchemaModel Model(string valueType, Action<IFieldBuilder>? configure = null) => SampleSchema.NewBuilder()
+    private SchemaModel Model(string valueType, Action<IFieldBuilder>? configure = null) => SampleSchema.NewBuilder()
         .AddBlock("hero", block => block.Field("heading", "text"))
         .AddComponent("card", component => component.Field("value", valueType, configure ?? (_ => { })))
         .AddCollection("owner", type => type
@@ -76,8 +114,22 @@ public sealed class DocumentQueryTests : IDisposable
             .Field("name", "text", field => field.Localizable())
             .Field("rank", "integer")
             .Field("favourite", "relation", field => field.Relation("item")))
-        .AddRuntimeDefinitions(Definitions)
+        .AddRuntimeDefinitions(_isIndexed ? IndexedDefinitions() : Definitions)
         .Build();
+
+    private static string IndexedDefinitions()
+    {
+        var definitions = JsonNode.Parse(Definitions)!.AsObject();
+        foreach (var field in definitions.SelectMany(group => group.Value!.AsArray()).SelectMany(type => type!["fields"]!.AsArray()).Select(field => field!.AsObject()))
+        {
+            if ((string)field["type"]! is not ("json" or "component" or "relation") && (bool?)field["multiple"] != true)
+            {
+                field["indexed"] = true;
+            }
+        }
+
+        return definitions.ToJsonString();
+    }
 
     private Task<PagedResult<ContentDocument>> ItemsAsync(ContentFilter? filter = null, params SortField[] sort) =>
         _database.QueryAsync(Editor, new ContentQuery { Status = QueryStatus.Draft, Filter = filter, Sort = sort, Page = new PageRequest { Size = 100 } }, "item");
@@ -187,7 +239,7 @@ public sealed class DocumentQueryTests : IDisposable
         }
 
         await AddAsync("Another null", field, null);
-        await ShouldAgreeWithAReaderAsync(query => _database.QueryAsync(Editor, query, "item"), field, operators, operands);
+        await ShouldAgreeWithAReaderAsync(QueryAsync, field, operators, operands);
     }
 
     private static string[] Labels(params string[] labels) => labels;
@@ -214,6 +266,19 @@ public sealed class DocumentQueryTests : IDisposable
         [.. Equality, FilterOperator.In, FilterOperator.NotIn],
         ["y", new string('y', 5000), new string('y', 5000) + "end", null],
         [new string('y', 5000) + "end", new string('y', 5000)]);
+
+    // A row keeps 450 characters and cuts no surrogate pair in half, so these differ in data alone or lie at that length.
+    [Theory]
+    [InlineData("text")]
+    [InlineData("part.text")]
+    public Task TextAroundTheLengthOfARow(string field) => ShouldAgreeWithAReaderAsync(
+        field,
+        Text,
+        [
+            new string('y', 448), new string('y', 449), new string('y', 450), new string('y', 451), new string('y', 450) + "b", new string('y', 450) + "a", new string('y', 450) + "b",
+            new string('y', 449) + "😀", new string('y', 449) + "😀a", new string('y', 449) + "z", "y", "z", "", null,
+        ],
+        [new string('y', 448), new string('y', 449), new string('y', 450), new string('y', 450) + "a", new string('y', 449) + "😀", "y", "z"]);
 
     [Fact]
     public Task TextWithAMaximumLength() => ShouldAgreeWithAReaderAsync("short", Text, ["a", "B", "b", "50%", "50x", "O'Hara", null], ["a", "B", "50%", "'", "b"]);
@@ -269,7 +334,8 @@ public sealed class DocumentQueryTests : IDisposable
             SetData(id, data);
         }
 
-        await ShouldAgreeWithAReaderAsync(query => _database.QueryAsync(Editor, query, "item"), "name", Text, ["Ann", "", "e"], isRequired: true);
+        await _database.AsAsync(Editor, services => services.GetRequiredService<DocumentUpkeep>().FillAsync(_database.Model.FindContentType("item")!, null, Token));
+        await ShouldAgreeWithAReaderAsync(QueryAsync, "name", Text, ["Ann", "", "e"], isRequired: true);
         (await ItemsAsync(new FieldFilter("name", FilterOperator.Equal, ""))).Items.Select(item => item["whole"]).ShouldBe([3L, 4L], ignoreOrder: true);
     }
 
@@ -535,6 +601,7 @@ public sealed class DocumentQueryTests : IDisposable
     [SqliteFact("the SQL text that SQLite is sent")]
     public void AValueIsReadAtItsPathOfIdsInData()
     {
+        Assert.SkipWhen(_isIndexed, "The value comes from the index rows.");
         string Sql(string query)
         {
             var text = _database.Database.Engine().Compile("item", BracketQueryParser.Parse(query)).Rows.ToQueryString();
@@ -549,3 +616,5 @@ public sealed class DocumentQueryTests : IDisposable
         Sql("filter[name][null]=true").ShouldContain("COALESCE(json_extract(\"c\".\"data\", '$.fname001'), '') = ''");
     }
 }
+
+public sealed class IndexedDocumentQueryTests() : DocumentQueryTests(isIndexed: true);

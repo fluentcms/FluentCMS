@@ -95,6 +95,8 @@ FluentCMS.Schema.RuntimeSchemaResult.RuntimeSchemaResult(FluentCMS.Schema.Runtim
 FluentCMS.Schema.RuntimeSchemaResult.State.get -> FluentCMS.Schema.RuntimeSchemaState!
 FluentCMS.Schema.RuntimeSchemaResult.State.init -> void
 FluentCMS.Schema.RuntimeSchemaState
+FluentCMS.Schema.RuntimeSchemaState.Building.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Schema.RuntimeSchemaState.Building.init -> void
 FluentCMS.Schema.RuntimeSchemaState.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaState!
 FluentCMS.Schema.RuntimeSchemaState.Deconstruct(out string! Definitions, out long Version, out System.DateTimeOffset? UpdatedAt, out System.Guid? UpdatedBy) -> void
 FluentCMS.Schema.RuntimeSchemaState.Definitions.get -> string!

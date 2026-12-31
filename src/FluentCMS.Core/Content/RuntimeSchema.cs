@@ -33,7 +33,8 @@ internal sealed class RuntimeSchema(
     public async Task<RuntimeSchemaState> ReadAsync(CancellationToken cancellationToken = default)
     {
         await using var own = scopes.CreateAsyncScope();
-        return StateOf(await ReadRowAsync(own, cancellationToken));
+        var row = await ReadRowAsync(own, cancellationToken);
+        return StateOf(row, IndexesOf(await ReadRowAsync(own, cancellationToken, RuntimeSchemaKeeper.IndexSource)));
     }
 
     public async Task<RuntimeSchemaPlan> PlanAsync(string definitions, CancellationToken cancellationToken = default)
@@ -167,6 +168,30 @@ internal sealed class RuntimeSchema(
         },
         cancellationToken);
 
+    // The end of the job that fills the index rows of a type. Unlike a change of the types it raises no version of theirs.
+    public async Task IndexFilledAsync(string typeId, long version, IReadOnlyList<string> forms, CancellationToken cancellationToken)
+    {
+        await using (await locks.TryAcquireAsync(MigrationRunner.SchemaSyncLock, times.LockWait, cancellationToken) ?? throw Busy())
+        {
+            await using var own = scopes.CreateAsyncScope();
+            var row = await ReadRowAsync(own, cancellationToken, RuntimeSchemaKeeper.IndexSource);
+            if (IndexesOf(row).WithFilled(typeId, version, forms) is not { } filled)
+            {
+                return;
+            }
+
+            var context = own.ServiceProvider.GetRequiredService<CmsDbContext>();
+            if (!await WriteIndexesAsync(context, row, RowOf(filled, row), cancellationToken))
+            {
+                throw Busy();
+            }
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        await keeper.RefreshAsync(cancellationToken);
+    }
+
     // One change at a time over all instances, against the definitions as they are under the lock. The definitions, the row of
     // the history, the version and the jobs commit together or not at all, and only then is the new model put in force.
     private async Task<RuntimeSchemaResult> ChangeAsync(long? expected, Func<AsyncServiceScope, SchemaSourceRow?, SchemaModel, Task<Change>> change, CancellationToken cancellationToken)
@@ -199,9 +224,11 @@ internal sealed class RuntimeSchema(
         await using var own = scopes.CreateAsyncScope();
         var row = await ReadRowAsync(own, cancellationToken);
         var version = row?.Version ?? 0;
+        var indexRow = await ReadRowAsync(own, cancellationToken, RuntimeSchemaKeeper.IndexSource);
+        var indexes = IndexesOf(indexRow);
         if (expected is { } made && made != version)
         {
-            throw Moved(made, row);
+            throw Moved(made, row, indexes);
         }
 
         var before = ModelOf(row);
@@ -217,7 +244,7 @@ internal sealed class RuntimeSchema(
                 await context.SaveChangesAsync(cancellationToken);
             }
 
-            return new RuntimeSchemaResult(StateOf(row), changed.Changes);
+            return new RuntimeSchemaResult(StateOf(row, indexes), changed.Changes);
         }
 
         var stored = new SchemaSourceRow
@@ -228,19 +255,31 @@ internal sealed class RuntimeSchema(
             UpdatedAt = StorageConventions.ToMicroseconds(time.GetUtcNow()),
             UpdatedBy = operation.Current?.AuditPrincipal.Id is { } author && author != Guid.Empty ? author : null,
         };
-        if (!await StoreAsync(own, before, stored, changed, cancellationToken))
+        var (next, unfilled) = indexes.Under(changed.Model, stored.Version, await StartingEmptyAsync(own, before, changed.Model, cancellationToken));
+        var nextRow = RowOf(next, indexRow);
+        List<Job> fills =
+        [
+            .. unfilled.Union(await WithoutJobAsync(own, next, cancellationToken))
+                .Select(typeId => jobs.Create<IndexFillJob, IndexFillPayload>(new IndexFillPayload(typeId, stored.Version), time.GetUtcNow() + times.PurgeDelay, null)),
+        ];
+        if (nextRow.Definitions == (indexRow?.Definitions ?? IndexState.None.Write()))
         {
-            throw Moved(version, await ReadRowAsync(own, cancellationToken));
+            nextRow = null;
         }
 
-        await keeper.PutInForceAsync(changed.Model, stored.Version);
+        if (!await StoreAsync(own, before, stored, changed, indexRow, nextRow, fills, cancellationToken))
+        {
+            throw Moved(version, await ReadRowAsync(own, cancellationToken), indexes);
+        }
+
+        await keeper.PutInForceAsync(changed.Model, stored.Version, nextRow);
         scope.Use(changed.Model);
-        return new RuntimeSchemaResult(StateOf(stored), changed.Changes);
+        return new RuntimeSchemaResult(StateOf(stored, next), changed.Changes);
     }
 
     // False when the version moved although the lock was held, which a lease that ran out allows. What is allowed only without
     // entries is held to that once more, since entries may have come while the change was worked out.
-    private async Task<bool> StoreAsync(AsyncServiceScope own, SchemaModel model, SchemaSourceRow stored, Change changed, CancellationToken cancellationToken)
+    private async Task<bool> StoreAsync(AsyncServiceScope own, SchemaModel model, SchemaSourceRow stored, Change changed, SchemaSourceRow? indexesBefore, SchemaSourceRow? indexes, List<Job> fills, CancellationToken cancellationToken)
     {
         var context = own.ServiceProvider.GetRequiredService<CmsDbContext>();
         await using var transaction = await provider.BeginWriteAsync(context, options.LockTimeout, cancellationToken);
@@ -267,6 +306,11 @@ internal sealed class RuntimeSchema(
             return false;
         }
 
+        if (indexes is not null && !await WriteIndexesAsync(context, indexesBefore, indexes, cancellationToken))
+        {
+            return false;
+        }
+
         var counts = CountsOf(own, model);
         foreach (var (change, owner) in changed.WithoutEntries.DistinctBy(item => item.Owner))
         {
@@ -285,6 +329,7 @@ internal sealed class RuntimeSchema(
             Source = RuntimeSchemaKeeper.Source,
         });
         context.AddRange(changed.Jobs(stored.Version));
+        context.AddRange(fills);
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -296,6 +341,65 @@ internal sealed class RuntimeSchema(
 
         await transaction.CommitAsync(CancellationToken.None);
         return true;
+    }
+
+    private static async Task<bool> WriteIndexesAsync(CmsDbContext context, SchemaSourceRow? before, SchemaSourceRow after, CancellationToken cancellationToken)
+    {
+        if (before is null)
+        {
+            context.Add(after);
+            return true;
+        }
+
+        return await context.Set<SchemaSourceRow>()
+            .Where(row => row.Name == RuntimeSchemaKeeper.IndexSource && row.Version == before.Version)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(row => row.Definitions, after.Definitions)
+                    .SetProperty(row => row.Version, after.Version)
+                    .SetProperty(row => row.UpdatedAt, after.UpdatedAt),
+                cancellationToken) == 1;
+    }
+
+    private SchemaSourceRow RowOf(IndexState state, SchemaSourceRow? before) => new()
+    {
+        Name = RuntimeSchemaKeeper.IndexSource,
+        Definitions = state.Write(),
+        Version = (before?.Version ?? 0) + 1,
+        UpdatedAt = StorageConventions.ToMicroseconds(time.GetUtcNow()),
+    };
+
+    private static IndexState IndexesOf(SchemaSourceRow? row) => IndexState.Parse(row?.Definitions);
+
+    // The new types that no entry can have been written of. One that is there already may get an entry from an instance that has
+    // not followed yet.
+    private async Task<HashSet<string>> StartingEmptyAsync(AsyncServiceScope own, SchemaModel before, SchemaModel after, CancellationToken cancellationToken)
+    {
+        HashSet<string> had = [.. RuntimeTypesOf(before).Select(type => type.Id!)];
+        HashSet<string> empty = [];
+        var counts = CountsOf(own, before);
+        foreach (var type in after.ContentTypes.Where(type => type.Storage == SchemaStorage.Document && !had.Contains(type.Id!) && IndexedFields.Of(after, type).Count > 0))
+        {
+            if (await counts.UnderNameAsync(type.Name, cancellationToken) == 0)
+            {
+                empty.Add(type.Id!);
+            }
+        }
+
+        return empty;
+    }
+
+    // A job that failed for good leaves rows that nothing fills, so the next change makes another.
+    private static async Task<List<string>> WithoutJobAsync(AsyncServiceScope own, IndexState indexes, CancellationToken cancellationToken)
+    {
+        List<string> unfilled = [.. indexes.Unfilled()];
+        if (unfilled.Count == 0)
+        {
+            return [];
+        }
+
+        var payloads = await WaitingAsync(own, IndexFillJob.Type, cancellationToken);
+        return [.. unfilled.Where(id => !payloads.Exists(payload => payload.Contains($"\"{id}\"", StringComparison.Ordinal)))];
     }
 
     private async Task<Evaluated> EvaluateAsync(AsyncServiceScope own, SchemaModel before, string definitions, bool forPlan, CancellationToken cancellationToken)
@@ -331,7 +435,7 @@ internal sealed class RuntimeSchema(
             changes.Add(change);
             if (item.RefusedWhenCounted && change.Entries > 0)
             {
-                problems.Add(new RuntimeSchemaProblem(SchemaErrorCodes.UniqueBroken, $"the field '{change.Field}' of '{change.Type}' cannot be unique: {change.Entries} entries share a value with another") { Type = change.Type, Field = change.Field, Entries = change.Entries });
+                problems.Add(new RuntimeSchemaProblem(SchemaErrorCodes.UniqueBroken, $"the field '{change.Field}' of '{change.Type}' cannot be unique: {change.Entries} entries share a value with another, those in the trash included") { Type = change.Type, Field = change.Field, Entries = change.Entries });
             }
 
             if (change is { Kind: RuntimeSchemaChangeKind.TypeAdded or RuntimeSchemaChangeKind.TypeRenamed, TypeKind: SchemaTypeKind.Collection or SchemaTypeKind.Singleton }
@@ -489,16 +593,19 @@ internal sealed class RuntimeSchema(
 
     private static async Task ThrowIfUnderWayAsync(AsyncServiceScope own, string job, string id, string message, SchemaType type, CancellationToken cancellationToken)
     {
-        // The payload is no text on every provider, so it is searched here.
-        var payloads = await own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>()
-            .Where(row => row.Type == job && (row.Status == JobStatus.Pending || row.Status == JobStatus.Running))
-            .Select(row => row.Payload)
-            .ToListAsync(cancellationToken);
+        var payloads = await WaitingAsync(own, job, cancellationToken);
         if (payloads.Exists(payload => payload.Contains($"\"{id}\"", StringComparison.Ordinal)))
         {
             throw Refused(SchemaErrorCodes.BeingDeleted, message, type.Name);
         }
     }
+
+    // The payload is no text on every provider, so it is searched by the caller.
+    private static Task<List<string>> WaitingAsync(AsyncServiceScope own, string job, CancellationToken cancellationToken) =>
+        own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>()
+            .Where(row => row.Type == job && (row.Status == JobStatus.Pending || row.Status == JobStatus.Running))
+            .Select(row => row.Payload)
+            .ToListAsync(cancellationToken);
 
     private static void AssignIds(RuntimeSchemaMerge merge)
     {
@@ -581,18 +688,18 @@ internal sealed class RuntimeSchema(
 
     private RuntimeSchemaCounts CountsOf(AsyncServiceScope own, SchemaModel model) => new(own.ServiceProvider.GetRequiredService<CmsDbContext>(), model, time);
 
-    private static Task<SchemaSourceRow?> ReadRowAsync(AsyncServiceScope own, CancellationToken cancellationToken) =>
-        own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<SchemaSourceRow>().AsNoTracking().FirstOrDefaultAsync(row => row.Name == RuntimeSchemaKeeper.Source, cancellationToken);
+    private static Task<SchemaSourceRow?> ReadRowAsync(AsyncServiceScope own, CancellationToken cancellationToken, string name = RuntimeSchemaKeeper.Source) =>
+        own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<SchemaSourceRow>().AsNoTracking().FirstOrDefaultAsync(row => row.Name == name, cancellationToken);
 
-    private RuntimeSchemaState StateOf(SchemaSourceRow? row) => row is null
+    private RuntimeSchemaState StateOf(SchemaSourceRow? row, IndexState indexes) => row is null
         ? new RuntimeSchemaState(SchemaJsonWriter.WriteDefinitions(new SchemaModel([], schemas.Current.FieldTypes)), 0, null, null)
-        : new RuntimeSchemaState(row.Definitions, row.Version, row.UpdatedAt, row.UpdatedBy);
+        : new RuntimeSchemaState(row.Definitions, row.Version, row.UpdatedAt, row.UpdatedBy) { Building = indexes.Building() };
 
-    private RuntimeSchemaException Moved(long expected, SchemaSourceRow? row) => new(
+    private RuntimeSchemaException Moved(long expected, SchemaSourceRow? row, IndexState indexes) => new(
         [new RuntimeSchemaProblem(SchemaErrorCodes.DefinitionsMoved, row is null
             ? $"the change was made against version {expected} of the types, and there is none yet"
             : $"the change was made against version {expected} of the types, and version {row.Version} was saved at {row.UpdatedAt:u}{(row.UpdatedBy is { } by ? $" by user {by}" : "")}; read the types again and repeat the change")],
-        StateOf(row));
+        StateOf(row, indexes));
 
     private static void ThrowIfPurging(SchemaType type)
     {

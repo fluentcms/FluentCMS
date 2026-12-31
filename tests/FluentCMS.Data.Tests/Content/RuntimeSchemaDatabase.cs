@@ -126,6 +126,12 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
         return ran;
     }
 
+    public async Task RunOneAsync(Job job)
+    {
+        LoseJob(job.Id);
+        await RunAsync(job);
+    }
+
     // Runs the jobs that wait through the runner, whenever they are due, until none is left, and gives those that failed for good.
     public async Task<List<Job>> RunThroughRunnerAsync()
     {
@@ -149,6 +155,7 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
         {
             FieldPurgeJob.Type => services.GetRequiredService<FieldPurgeJob>().ExecuteAsync((FieldPurgePayload)JobJson.Deserialize<FieldPurgePayload>(job.Payload)!, context),
             TypePurgeJob.Type => services.GetRequiredService<TypePurgeJob>().ExecuteAsync((TypePurgePayload)JobJson.Deserialize<TypePurgePayload>(job.Payload)!, context),
+            IndexFillJob.Type => services.GetRequiredService<IndexFillJob>().ExecuteAsync((IndexFillPayload)JobJson.Deserialize<IndexFillPayload>(job.Payload)!, context),
             _ => services.GetRequiredService<RestoredValuesJob>().ExecuteAsync((RestoredValuesPayload)JobJson.Deserialize<RestoredValuesPayload>(job.Payload)!, context),
         });
         return null;

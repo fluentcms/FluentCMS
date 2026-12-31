@@ -20,7 +20,7 @@ namespace FluentCMS.Core.Content;
 
 // The rows behind one entry: cms_document, the content tables, cms_reference and cms_version. It knows nothing of
 // permissions; ContentService decides, and calls this inside its transaction.
-internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichTextOptions richText, IDataProvider provider, ILogger<EntryStore> logger)
+internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichTextOptions richText, IDataProvider provider, IJsonSqlDialect dialect, EntryIndexes indexes, ILogger<EntryStore> logger)
 {
     private const string MediaTarget = "media";
 
@@ -519,6 +519,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         if (type.Storage == SchemaStorage.Document)
         {
             await context.Set<EntryUniqueRow>().Where(row => row.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
+            await context.Set<EntryIndexRow>().Where(row => row.DocumentId == id).ExecuteDeleteAsync(cancellationToken);
         }
 
         await PurgeSchedulesAsync(id, cancellationToken);
@@ -569,6 +570,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                     WriteRow(StorageNames.LocaleTable(type), type, row, row.Locale, stored.Where(item => item.Localized), entry, over.Localized, over.Over?.Localized, over.Sources);
                 }
 
+                await ReplaceIndexRowsAsync(type, row, ContentState.Draft, isNew: over.Shared is null && over.Localized is null, item => ToColumn(item, EntryPaths.ValueAt(entry, item, type)), cancellationToken);
                 written.AddRange(await ReplaceReferencesAsync(type, row, stored, entry, over, cancellationToken));
 
                 context.Versions.Add(NewVersion(type, row, fields, author, message));
@@ -620,10 +622,13 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         SaveOwnRowsAsync(
             async () =>
             {
-                await CopyRowAsync(StorageNames.Table(type), row.DocumentId, null, cancellationToken);
-                if (type.Localized)
+                var shared = await CopyRowAsync(StorageNames.Table(type), row.DocumentId, null, cancellationToken);
+                var localized = type.Localized ? await CopyRowAsync(StorageNames.LocaleTable(type), row.DocumentId, row.Locale, cancellationToken) : null;
+                if (IndexedFields.Of(schema, type).Count > 0)
                 {
-                    await CopyRowAsync(StorageNames.LocaleTable(type), row.DocumentId, row.Locale, cancellationToken);
+                    var valueOf = ValuesOf(shared, localized);
+                    await ReplaceIndexRowsAsync(type, row, ContentState.Published, isNew: false, valueOf, cancellationToken);
+                    await ReplaceUniqueRowsAsync(type, row, valueOf, cancellationToken);
                 }
 
                 await DeleteReferencesAsync(type, row, ContentState.Published, includingShared: true, cancellationToken);
@@ -632,6 +637,67 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             },
             null,
             cancellationToken);
+
+    private Func<StoredField, object?> ValuesOf(Dictionary<string, object>? shared, Dictionary<string, object>? localized)
+    {
+        var ofAll = DataOf(shared);
+        var ofLocale = DataOf(localized);
+        return stored => _codec.Read(stored.Localized ? ofLocale : ofAll, stored);
+
+        static JsonObject DataOf(Dictionary<string, object>? row) => row is null ? [] : DocumentCodec.Parse((string)row[StorageNames.Data]);
+    }
+
+    // The index rows of the shared values and of those of one locale, in one state.
+    private async Task ReplaceIndexRowsAsync(SchemaType type, Document row, short state, bool isNew, Func<StoredField, object?> valueOf, CancellationToken cancellationToken)
+    {
+        var fields = IndexedFields.Of(schema, type);
+        if (fields.Count == 0)
+        {
+            return;
+        }
+
+        if (!isNew)
+        {
+            await IndexRowsOf(row, state, includingShared: true).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        context.AddRange(IndexedValues.IndexRows(type, fields, row.DocumentId, row.SiteId, state, null, valueOf));
+        if (type.Localized)
+        {
+            context.AddRange(IndexedValues.IndexRows(type, fields, row.DocumentId, row.SiteId, state, row.Locale, valueOf));
+        }
+    }
+
+    private async Task ReplaceUniqueRowsAsync(SchemaType type, Document row, Func<StoredField, object?> valueOf, CancellationToken cancellationToken)
+    {
+        var fields = IndexedFields.Of(schema, type);
+        if (!fields.Any(field => field.Stored.Field.Unique))
+        {
+            return;
+        }
+
+        await UniqueRowsOf(row, includingShared: true).ExecuteDeleteAsync(cancellationToken);
+        context.AddRange(IndexedValues.UniqueRows(type, fields, row.DocumentId, row.SiteId, null, valueOf));
+        if (type.Localized)
+        {
+            context.AddRange(IndexedValues.UniqueRows(type, fields, row.DocumentId, row.SiteId, row.Locale, valueOf));
+        }
+    }
+
+    private IQueryable<EntryIndexRow> IndexRowsOf(Document row, short state, bool includingShared)
+    {
+        var id = row.DocumentId;
+        var locale = row.Locale;
+        return context.Set<EntryIndexRow>().Where(index => index.DocumentId == id && index.State == state && ((includingShared && index.Locale == "") || index.Locale == locale));
+    }
+
+    // Without the row that holds a singleton, which has no field.
+    private IQueryable<EntryUniqueRow> UniqueRowsOf(Document row, bool includingShared)
+    {
+        var id = row.DocumentId;
+        var locale = row.Locale;
+        return context.Set<EntryUniqueRow>().Where(held => held.DocumentId == id && held.Field != "" && ((includingShared && held.Locale == "") || held.Locale == locale));
+    }
 
     private static Reference CopyOf(Reference reference, short state) => new()
     {
@@ -658,7 +724,17 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             await PublishedRows(StorageNames.Table(type), row.DocumentId, null).ExecuteDeleteAsync(cancellationToken);
         }
 
-        await DeleteReferencesAsync(type, row, ContentState.Published, includingShared: !type.Localized || isLastPublished, cancellationToken);
+        var includingShared = !type.Localized || isLastPublished;
+        if (IndexedFields.Of(schema, type) is { Count: > 0 } fields)
+        {
+            await IndexRowsOf(row, ContentState.Published, includingShared).ExecuteDeleteAsync(cancellationToken);
+            if (fields.Any(field => field.Stored.Field.Unique))
+            {
+                await UniqueRowsOf(row, includingShared).ExecuteDeleteAsync(cancellationToken);
+            }
+        }
+
+        await DeleteReferencesAsync(type, row, ContentState.Published, includingShared, cancellationToken);
     }
 
     // A draft version the row must still hold: one that lost the swap has changed nothing.
@@ -890,19 +966,20 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         await context.Versions.Where(version => oldest.Contains(version.Id)).ExecuteDeleteAsync(cancellationToken);
     }
 
-    private async Task CopyRowAsync(string table, Guid id, string? locale, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, object>?> CopyRowAsync(string table, Guid id, string? locale, CancellationToken cancellationToken)
     {
         var draft = await RowAsync(table, id, ContentState.Draft, locale, tracked: false, cancellationToken);
         await PublishedRows(table, id, locale).ExecuteDeleteAsync(cancellationToken);
         if (draft is null)
         {
-            return;
+            return null;
         }
 
         Dictionary<string, object> published = new(draft);
         published.Remove(StorageNames.Id);
         published[StorageNames.State] = ContentState.Published;
         context.Rows(table).Add(published);
+        return draft;
     }
 
     private IQueryable<Dictionary<string, object>> PublishedRows(string table, Guid id, string? locale)
@@ -1249,9 +1326,9 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
     // index of that state has room for one ''.
     public async Task CheckUniqueAsync(SchemaType type, ContentDocument entry, Guid id, SiteId site, string locale, ValidationContext result, CancellationToken cancellationToken, bool publishing = false)
     {
-        // The unique values of a document type are rows of cms__entry_unique, which are not written yet.
         if (type.Storage == SchemaStorage.Document)
         {
+            await CheckUniqueInDataAsync(type, entry, id, site, locale, result, publishing, cancellationToken);
             return;
         }
 
@@ -1291,6 +1368,103 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                 result.AddError(path, ValidationErrorCodes.NotUnique, $"Another entry already has this value of {path}.");
             }
         }
+    }
+
+    // The same for a document type, by the index rows where they are whole and can tell, and else by data. cms__entry_unique
+    // holds what is published against two writes at once.
+    private async Task CheckUniqueInDataAsync(SchemaType type, ContentDocument entry, Guid id, SiteId site, string locale, ValidationContext result, bool publishing, CancellationToken cancellationToken)
+    {
+        var state = indexes.Current;
+        foreach (var field in IndexedFields.Of(schema, type).Where(field => field.Stored.Field.Unique))
+        {
+            var stored = field.Stored;
+            var value = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));
+            if (value is null || (value is "" && !publishing))
+            {
+                continue;
+            }
+
+            // Rows that no job has brought in line yet may be of a time when the field was unique before.
+            List<Guid> stale = [];
+            if (publishing && !state.Holds(type, field.UniqueForm))
+            {
+                stale = await HeldInUnique(type, field, value, id, site, locale).Select(row => row.DocumentId).ToListAsync(cancellationToken);
+            }
+
+            var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
+            var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale) : HeldInData(type, stored, value, id, site, locale);
+            if (!await held.AnyAsync(cancellationToken))
+            {
+                if (stale.Count > 0)
+                {
+                    await HeldInUnique(type, field, value, id, site, locale).Where(row => stale.Contains(row.DocumentId)).ExecuteDeleteAsync(cancellationToken);
+                }
+
+                continue;
+            }
+
+            var path = QueryPaths.ApiPath(type, stored);
+            var isLive = await context.Documents.IgnoreQueryFilters().AnyAsync(document => held.Contains(document.DocumentId) && document.DeletedAt == null, cancellationToken);
+            result.AddError(path, ValidationErrorCodes.NotUnique, isLive
+                ? $"Another entry already has this value of {path}."
+                : $"An entry in the trash already has this value of {path}. It keeps the value until it is deleted for good.");
+        }
+    }
+
+    private IQueryable<Guid> HeldInIndex(SchemaType type, IndexedField field, object value, Guid id, SiteId site, string locale)
+    {
+        var typeName = type.Name;
+        var key = field.Key;
+        var siteId = type.Scope == ContentScope.Site ? site.Value : Guid.Empty;
+        var fieldLocale = field.Stored.Localized ? locale : "";
+        var rows = context.Set<EntryIndexRow>().Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.HasValue == EF.Constant((short)1) && row.DocumentId != id);
+        rows = value is "" ? rows.Where(row => row.State == EF.Constant(ContentState.Published)) : rows.Where(row => row.State == EF.Constant(ContentState.Draft) || row.State == EF.Constant(ContentState.Published));
+        if (IndexedValues.OfStored(field, DocumentCodec.InData(value)) is string text)
+        {
+            return rows.Where(row => row.TextValue == text).Select(row => row.DocumentId);
+        }
+
+        var number = IndexedValues.Number(value);
+        return rows.Where(row => row.NumberValue == number).Select(row => row.DocumentId);
+    }
+
+    private IQueryable<EntryUniqueRow> HeldInUnique(SchemaType type, IndexedField field, object value, Guid id, SiteId site, string locale)
+    {
+        var typeName = type.Name;
+        var key = field.Key;
+        var siteId = type.Scope == ContentScope.Site ? site.Value : Guid.Empty;
+        var fieldLocale = field.Stored.Localized ? locale : "";
+        var text = IndexedValues.Unique(value);
+        return context.Set<EntryUniqueRow>()
+            .Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.Value == text && row.DocumentId != id);
+    }
+
+    private IQueryable<Guid> HeldInData(SchemaType type, StoredField stored, object value, Guid id, SiteId site, string locale)
+    {
+        var typeName = type.Name;
+        var rows = context.Rows(stored.Localized ? StorageNames.EntryLocale : StorageNames.Entry).AsNoTracking()
+            .Where(row => EF.Property<string>(row, StorageNames.Type) == typeName && EF.Property<Guid>(row, StorageNames.DocumentId) != id);
+        if (value is "")
+        {
+            rows = rows.Where(row => EF.Property<short>(row, StorageNames.State) == ContentState.Published);
+        }
+
+        if (type.Scope == ContentScope.Site)
+        {
+            var siteId = (Guid?)site.Value;
+            rows = rows.Where(row => EF.Property<Guid?>(row, StorageNames.SiteId) == siteId);
+        }
+
+        if (stored.Localized)
+        {
+            rows = rows.Where(row => EF.Property<string>(row, StorageNames.Locale) == locale);
+        }
+
+        var item = Expression.Parameter(typeof(Dictionary<string, object>), "row");
+        var held = FieldExpressions.InData(dialect, stored, QueryExpressions.Column(item, StorageNames.Data, typeof(string)));
+        return rows
+            .Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(Expression.Equal(held, QueryExpressions.Bind(DocumentCodec.InData(value), held.Type)), item))
+            .Select(row => EF.Property<Guid>(row, StorageNames.DocumentId));
     }
 }
 
