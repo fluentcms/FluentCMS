@@ -56,7 +56,8 @@ public static class SitemapEndpointRouteBuilderExtensions
             cache?.Tags.Add(tag);
         }
 
-        var snapshot = await source.GetAsync(cache?.ResponseExpirationTimeSpan ?? SitemapSource.DefaultLifetime, context.RequestAborted);
+        var lifetime = cache?.ResponseExpirationTimeSpan ?? SitemapSource.DefaultLifetime;
+        var snapshot = await source.GetAsync(lifetime, context.RequestAborted);
         var urls = snapshot.Urls;
         var limit = options.SitemapUrlLimit;
         var files = urls.Count > limit ? (urls.Count + limit - 1) / limit : 0;
@@ -88,11 +89,9 @@ public static class SitemapEndpointRouteBuilderExtensions
             if (!isOnlyInCachedIndex && remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
             {
                 cache.ResponseExpirationTimeSpan = remaining;
-
-                // A HEAD has a copy of its own, which no crawler reads the files from.
-                if (file is null && files > 0 && HttpMethods.IsGet(context.Request.Method))
+                if (file is null && cache.AllowCacheStorage)
                 {
-                    await source.KeepIndexAsync(files, options, remaining, context.RequestAborted);
+                    await source.KeepIndexAsync(files, options, lifetime, context.RequestAborted);
                 }
             }
             else

@@ -10,7 +10,8 @@ namespace FluentCMS.Rendering;
 
 // The reads of the preview. A draft is read on a client of its own that carries the token and never the app's key, at the
 // address of the app's FluentCmsClient (AddHttpClient<FluentCmsClient>): the host refuses a request with both. It names the
-// site the app's client names, so that the host refuses a token of another one.
+// site of the default headers of the app's client, so that the host refuses a token of another one. The app's own handlers
+// are left out: one may add the key, keep the draft as a published answer or log the token.
 internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider services, IOptions<RenderingOptions> options)
 {
     public const string ClientName = "FluentCMS.Rendering.Preview";

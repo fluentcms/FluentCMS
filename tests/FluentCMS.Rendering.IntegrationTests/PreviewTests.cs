@@ -144,8 +144,8 @@ public sealed class PreviewTests(RealHost host)
     {
         var (site, note) = await host.CreateSiteWithNoteAsync("another-note");
         var token = await host.MintPreviewTokenAsync("note", note, site);
-        await using var frontend = await host.StartFrontendAsync(site: DefaultSite.Slug);
-        await using var own = await host.StartFrontendAsync(site: site);
+        await using var frontend = await host.StartFrontendAsync(site: _ => DefaultSite.Slug);
+        await using var own = await host.StartFrontendAsync(site: _ => site);
         using var http = frontend.CreateClient();
         using var ownHttp = own.CreateClient();
 
@@ -156,6 +156,28 @@ public sealed class PreviewTests(RealHost host)
         refused.Headers.Contains("Set-Cookie").ShouldBeFalse();
         started.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await started.Content.ReadAsStringAsync(RealHost.Token));
         (await PageAsync(ownHttp, "/notes/another-note", CookieOf(started))).ShouldStartWith("Another draft|");
+
+        // A cookie that holds the token without a start here, as the frontend of its own site set it.
+        (await PageAsync(http, "/notes/another-note", CookieOf(started))).ShouldBe("published|");
+    }
+
+    // The callback of the app's client runs for each request, so an app that serves several sites names the one of the request.
+    [Fact]
+    public async Task ATokenIsHeldToTheSiteTheAppNamesForTheRequest()
+    {
+        var (site, note) = await host.CreateSiteWithNoteAsync("a-note-of-the-request");
+        var token = await host.MintPreviewTokenAsync("note", note, site);
+        await using var frontend = await host.StartFrontendAsync(site: context => context?.Request.Headers["X-Test-Site"]);
+        using var ownHttp = frontend.CreateClient();
+        ownHttp.DefaultRequestHeaders.Add("X-Test-Site", site);
+        using var otherHttp = frontend.CreateClient();
+        otherHttp.DefaultRequestHeaders.Add("X-Test-Site", DefaultSite.Slug);
+
+        using var started = await StartAsync(ownHttp, $"type=note&id={note}&token={token}");
+        using var refused = await StartAsync(otherHttp, $"type=note&id={note}&token={token}");
+
+        started.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await started.Content.ReadAsStringAsync(RealHost.Token));
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     // A route that reads a field the type does not have: the host answers 400 for the app's query, which is not the token.

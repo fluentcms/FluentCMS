@@ -179,6 +179,35 @@ public class SitemapTests
         (await other.StatusAsync("/sitemap-3.xml")).ShouldBe(HttpStatusCode.NotFound);
     }
 
+    // An index of fewer files, whether the output cache takes it or not, forgets no file that the cached one names: a HEAD has
+    // a copy of its own, and a request with credentials has none.
+    [Theory]
+    [InlineData("HEAD", false)]
+    [InlineData("GET", true)]
+    public async Task AShorterIndexOfAnotherInstanceForgetsNoFileOfTheCachedOne(string method, bool credentials)
+    {
+        using var store = new Recording();
+        var before = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two"), Row(Guid.NewGuid(), "three")]).List("article", "fr");
+        await using var one = await Site.StartAsync(before, limit: 1, store: store);
+        var after = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        await using var other = await Site.StartAsync(after, limit: 1, store: store);
+        await one.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+        await store.WrittenAsync("sitemapindex");
+
+        using var request = new HttpRequestMessage(new HttpMethod(method), "/sitemap.xml");
+        if (credentials)
+        {
+            request.Headers.Add("Authorization", "Basic dXNlcjpwYXNz");
+        }
+
+        using var response = await other.Http.SendAsync(request, TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        after.Requests.Count.ShouldBe(2);
+
+        (await other.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken)).ShouldContain("/sitemap-3.xml");
+        (await other.UrlsAsync("/sitemap-3.xml")).ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task ReadsOnceForRequestsThatArriveTogether()
     {

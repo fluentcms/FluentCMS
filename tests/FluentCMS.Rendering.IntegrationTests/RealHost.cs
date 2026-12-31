@@ -137,7 +137,7 @@ public sealed class RealHost : IAsyncLifetime
 
     // A frontend that reads the host through its FluentCmsClient with the delivery key. Every client of the app, the one
     // preview reads drafts with included, reaches the host's test server.
-    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, string? site = null)
+    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -151,13 +151,13 @@ public sealed class RealHost : IAsyncLifetime
         var server = (TestServer)Cms.Services.GetRequiredService<IServer>();
         builder.Services.AddSingleton<TimeProvider>(Cms.Time);
         builder.Services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(server.CreateHandler));
-        builder.Services.AddHttpClient<FluentCmsClient>(http =>
+        builder.Services.AddHttpClient<FluentCmsClient>((services, http) =>
         {
             http.BaseAddress = server.BaseAddress;
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("ApiKey", DeliveryKey);
-            if (site is not null)
+            if (site?.Invoke(services.GetRequiredService<IHttpContextAccessor>().HttpContext) is { } name)
             {
-                http.DefaultRequestHeaders.Add("X-Cms-Site", site);
+                http.DefaultRequestHeaders.Add("X-Cms-Site", name);
             }
         });
         builder.Services.AddFluentCmsRendering(rendering =>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentCMS.Client;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,9 +17,6 @@ internal sealed class SitemapSource(IServiceProvider services)
     public static readonly TimeSpan DefaultLifetime = TimeSpan.FromHours(6);
 
     public const string Tag = "sitemap";
-
-    // The same for every instance of the app, unlike the key of a list's marker.
-    private const string IndexKey = "FluentCMS.Rendering.Sitemap:Index";
 
     private readonly string key = $"FluentCMS.Rendering.Sitemap:{Guid.NewGuid():N}";
     private readonly Lock sync = new();
@@ -58,19 +56,25 @@ internal sealed class SitemapSource(IServiceProvider services)
         && marker.AsSpan().SequenceEqual(snapshot.Marker);
 
     // Instances that share an output cache each read a list of their own, so one can have fewer files than the index another
-    // of them put in the cache. The number the index names is kept beside it, under the same tags and for as long.
+    // of them put in the cache. Each file an index names is kept beside it, under the same tags, in an entry of its own and
+    // for the whole lifetime of a list: another index can only add files or time, whichever of the two the cache ends with.
     public async ValueTask KeepIndexAsync(int files, RenderingOptions options, TimeSpan lifetime, CancellationToken cancellationToken)
     {
         if (services.GetService<IOutputCacheStore>() is { } store)
         {
-            await store.SetAsync(IndexKey, BitConverter.GetBytes(files), Tags(options), lifetime, cancellationToken);
+            var tags = Tags(options);
+            for (var file = 1; file <= files; file++)
+            {
+                await store.SetAsync(FileKey(file), [1], tags, lifetime, cancellationToken);
+            }
         }
     }
 
     public async ValueTask<bool> IsInCachedIndexAsync(int file, CancellationToken cancellationToken) =>
-        services.GetService<IOutputCacheStore>() is { } store
-        && await store.GetAsync(IndexKey, cancellationToken) is { Length: sizeof(int) } files
-        && file <= BitConverter.ToInt32(files);
+        services.GetService<IOutputCacheStore>() is { } store && await store.GetAsync(FileKey(file), cancellationToken) is not null;
+
+    // The same for every instance of the app, unlike the key of a list's marker.
+    private static string FileKey(int file) => string.Create(CultureInfo.InvariantCulture, $"FluentCMS.Rendering.Sitemap:File:{file}");
 
     private async Task<Snapshot> ReadAsync(TimeSpan lifetime)
     {
