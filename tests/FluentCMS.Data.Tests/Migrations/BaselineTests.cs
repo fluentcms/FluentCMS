@@ -14,6 +14,8 @@ using FluentCMS.Plugins.Webhooks;
 using FluentCMS.Plugins.Workflows;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -345,7 +347,7 @@ public sealed partial class BaselineTests : IDisposable
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, settings: NoMigrationOnStartup, configure: cms => cms.AddPlugin<MediaPlugin>());
         var catalog = new CatalogReader(
             host.Services.GetRequiredService<IDataProvider>().SchemaReader,
-            () => creating.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token));
+            afterFirstRead: () => creating.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token));
         var runner = InterceptedProvider.Runner(host.Services, (member, value) => member == $"get_{nameof(IDataProvider.SchemaReader)}" ? catalog : value);
 
         await runner.RunAtStartupAsync(Token);
@@ -647,7 +649,7 @@ public sealed partial class BaselineTests : IDisposable
 
         _database.Execute($"drop table {TestProvider.Quote(NotesPlugin.Tags)}");
         (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
-            .ShouldBe($"FCMS1309: stream notes has applied {NotesPlugin.AddTagsId}, {NotesPlugin.UniqueTitleId} but lacks {NotesPlugin.Tags}; {labels}");
+            .ShouldBe($"FCMS1309: stream notes has applied {NotesPlugin.AddTagsId}, {NotesPlugin.UniqueTitleId} but lacks {NotesPlugin.Tags} (made by one of these migrations); {labels}");
     }
 
     // The baseline made an index of that name, but not a unique one (#4344). AddTags has no target model, so it is named too.
@@ -661,7 +663,154 @@ public sealed partial class BaselineTests : IDisposable
         DropIndex(NotesPlugin.TitleIndex, NotesPlugin.Notes);
 
         (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
-            .ShouldBe($"FCMS1309: stream notes has applied {NotesPlugin.AddTagsId}, {NotesPlugin.UniqueTitleId} but lacks index {NotesPlugin.TitleIndex}; {Restore}");
+            .ShouldBe($"FCMS1309: stream notes has applied {NotesPlugin.AddTagsId}, {NotesPlugin.UniqueTitleId} but lacks index {NotesPlugin.TitleIndex} (made by one of these migrations); {Restore}");
+    }
+
+    // A database that lacks a part of its baseline, as one of preview.2 does, and that a later version opens with migrations of
+    // its own (#4348): it is refused before they are applied, with the advice it would get without them.
+    [Fact]
+    public async Task ADatabaseThatLacksATableOfItsBaselineIsRefusedBeforeItsPendingMigrationsAreApplied()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production);
+        using var waiting = _database.CreateHost(ArticleSchemas.NoTypes, Production, settings: NoMigrationOnStartup);
+        await MigrateToAsync<SystemDbContext>(host.Services, BaselineOf<SystemDbContext>(host.Services));
+        _database.Execute($"drop table {TestProvider.Quote(TablesAddedToTheBaseline[0])}");
+        var before = DatabaseCatalog.Of(_database, historyRows: true);
+        var refusal = $"FCMS1308: stream system has applied its baseline {BaselineOf<SystemDbContext>(host.Services)} but lacks {TablesAddedToTheBaseline[0]}; {RestoreOrRecreate}";
+
+        var (exitCode, _, error) = await RunAsync(host, "migrate");
+        var (_, _, doctor) = await RunAsync(host, "doctor");
+        var start = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token));
+        var startWithoutMigrating = await Should.ThrowAsync<FluentCmsConfigurationException>(() => waiting.StartAsync(Token));
+
+        exitCode.ShouldBe(1);
+        error.ShouldBe(refusal + Environment.NewLine);
+        doctor.ShouldContain(refusal);
+        start.Message.ShouldBe(refusal);
+        startWithoutMigrating.Message.ShouldBe(refusal);
+        DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task ADatabaseThatLacksATableOfAnAppliedLaterMigrationIsRefusedBeforeItsPendingMigrationsAreApplied()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => LedgerPlugin.Add(services, _database));
+        var autosave = MigrationOf<SystemDbContext>(host.Services, "AddAutosave");
+        await MigrateToAsync<SystemDbContext>(host.Services, autosave);
+        await MigrateToAsync<LedgerDbContext>(host.Services, LedgerPlugin.AddEntriesId);
+        _database.Execute($"drop table {TestProvider.Quote("cms_autosave")}");
+        _database.Execute($"drop table {TestProvider.Quote(LedgerPlugin.Entries)}");
+        DropIndex(LedgerPlugin.CodeIndex, LedgerPlugin.Accounts);
+        var before = DatabaseCatalog.Of(_database, historyRows: true);
+
+        var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token));
+
+        exception.Message.ShouldBe($"FCMS1309: stream system has applied {autosave} but lacks cms_autosave; " +
+            $"stream ledger has applied its baseline {LedgerPlugin.InitialId} but lacks index {LedgerPlugin.CodeIndex}; " +
+            $"stream ledger has applied {LedgerPlugin.AddEntriesId} but lacks {LedgerPlugin.Entries}; {RestorePart}");
+        DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
+    }
+
+    // After each migration but the last, a stream has one or more pending, and the target model of the last applied must hold
+    // nothing that the database lacks.
+    [Fact]
+    public async Task AWholeDatabaseIsNotRefusedAfterAnyMigrationOfAFirstPartyStream()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms =>
+        {
+            Array.ForEach(Streams, stream => stream.Add(cms));
+            cms.AddPlugin<WorkflowsPlugin>();
+        });
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        using var scope = host.Services.CreateScope();
+        DbContext[] contexts = [scope.ServiceProvider.GetRequiredService<SystemDbContext>(), .. host.Services.GetServices<IPluginMigrations>().Select(plugin => plugin.ResolveContext(scope.ServiceProvider))];
+        contexts.Length.ShouldBe(Streams.Length + 1);
+
+        foreach (var database in contexts.Select(context => context.Database))
+        {
+            foreach (var id in database.GetMigrations())
+            {
+                await database.GetService<IMigrator>().MigrateAsync(id, Token);
+                await runner.RefuseEarlierBaselineAsync(Token);
+            }
+        }
+
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
+    }
+
+    // With several migrations pending, and with one that drops and renames what the target model of the last applied has.
+    [Theory]
+    [InlineData(LedgerPlugin.InitialId)]
+    [InlineData(LedgerPlugin.AddEntriesId)]
+    public async Task AWholeDatabaseWithPendingMigrationsIsUpgraded(string applied)
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => LedgerPlugin.Add(services, _database));
+        await MigrateToAsync<SystemDbContext>(host.Services, BaselineOf<SystemDbContext>(host.Services));
+        await MigrateToAsync<LedgerDbContext>(host.Services, applied);
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+
+        await runner.MigrateAsync(Token);
+        await runner.MigrateAsync(Token);
+
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
+        _database.Tables().ShouldNotContain(LedgerPlugin.Drafts);
+        _database.Tables().ShouldContain(LedgerPlugin.Audits);
+    }
+
+    // The target model of the last applied migration holds what the pending one before it makes, as when two branches are merged.
+    [Fact]
+    public async Task WhatAPendingMigrationBeforeTheLastAppliedOneMakesIsNotMissing()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => LedgerPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+        _database.Execute($"drop table {TestProvider.Quote(LedgerPlugin.Entries)}");
+        _database.Execute($"delete from {LedgerPlugin.HistoryTable} where \"MigrationId\" = '{LedgerPlugin.AddEntriesId}'");
+
+        var applied = await runner.MigrateAsync(Token);
+
+        applied.ShouldBe([new StreamMigration(LedgerPlugin.PluginName, LedgerPlugin.AddEntriesId)]);
+        _database.Tables().ShouldContain(LedgerPlugin.Entries);
+    }
+
+    // AddTags has no target model, so nothing says what the database holds after it, and the stream is checked once nothing is
+    // pending.
+    [Fact]
+    public async Task AStreamWhoseLastAppliedMigrationHasNoTargetModelIsRefusedOnlyWithNothingPending()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => NotesPlugin.Add(services, _database));
+        await MigrateToAsync<NotesDbContext>(host.Services, NotesPlugin.AddTagsId);
+        _database.Execute($"drop table {TestProvider.Quote(NotesPlugin.Tags)}");
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+
+        await runner.MigrateAsync(Token);
+
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message.ShouldStartWith("FCMS1309: stream notes has applied ");
+    }
+
+    // The other process drops a table between this host's read of the history and its read of the catalog.
+    [Fact]
+    public async Task ADatabaseThatAnotherProcessIsUpgradingIsNotRefused()
+    {
+        using var upgrading = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => LedgerPlugin.Add(services, _database));
+        await MigrateToAsync<SystemDbContext>(upgrading.Services, MigrationOf<SystemDbContext>(upgrading.Services, "AddSchemaSource"));
+        await MigrateToAsync<LedgerDbContext>(upgrading.Services, LedgerPlugin.AddEntriesId);
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, settings: NoMigrationOnStartup, services: services => LedgerPlugin.Add(services, _database));
+        var catalog = new CatalogReader(
+            host.Services.GetRequiredService<IDataProvider>().SchemaReader,
+            beforeFirstRead: () => MigrateToAsync<LedgerDbContext>(upgrading.Services, LedgerPlugin.ReshapeId));
+        var runner = InterceptedProvider.Runner(host.Services, (member, value) => member == $"get_{nameof(IDataProvider.SchemaReader)}" ? catalog : value);
+
+        await runner.RunAtStartupAsync(Token);
+
+        _database.Tables().ShouldNotContain(LedgerPlugin.Drafts);
+    }
+
+    private static async Task MigrateToAsync<TContext>(IServiceProvider services, string migration)
+        where TContext : DbContext
+    {
+        using var scope = services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<TContext>().Database.GetService<IMigrator>().MigrateAsync(migration, Token);
     }
 
     private void DropIndex(string index, string table) =>
@@ -808,17 +957,23 @@ public sealed partial class BaselineTests : IDisposable
         command.ExecuteNonQuery();
     }
 
-    // Runs what another process does once, after the first read of the catalog.
-    private sealed class CatalogReader(IDatabaseSchemaReader inner, Func<Task> afterFirstRead) : IDatabaseSchemaReader
+    // Runs what another process does once, before or after the first read of the catalog.
+    private sealed class CatalogReader(IDatabaseSchemaReader inner, Func<Task>? beforeFirstRead = null, Func<Task>? afterFirstRead = null) : IDatabaseSchemaReader
     {
         private bool _read;
 
         public async Task<DatabaseSchema> ReadAsync(System.Data.Common.DbConnection connection, CancellationToken cancellationToken = default)
         {
-            var schema = await inner.ReadAsync(connection, cancellationToken);
-            if (!_read)
+            var first = !_read;
+            _read = true;
+            if (first && beforeFirstRead is not null)
             {
-                _read = true;
+                await beforeFirstRead();
+            }
+
+            var schema = await inner.ReadAsync(connection, cancellationToken);
+            if (first && afterFirstRead is not null)
+            {
                 await afterFirstRead();
             }
 
