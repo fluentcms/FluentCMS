@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.ContentTypes
 
-Content types, components and blocks that are defined while the host runs, over the Management API. A new type has its Delivery and Management endpoints, permissions and forms at once, on every instance and with no restart. [Decision record 0017](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md) has the full design.
+Content types, components and blocks that are defined while the host runs, over the Management API. A new type has its Delivery and Management endpoints, permissions and forms at once, on every instance and with no restart. [Decision record 0017](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md) has the full design, and the [guide](../../../docs/runtime-content-types.md) takes you through using it.
 
 The plugin is named `types`. Core keeps the definitions and puts them in force; the plugin says who may change them, holds them to limits and records each change.
 

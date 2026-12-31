@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It settles [#4301](https://github.com/fluentcms/FluentCMS/issues/4301). The [spike of build issue 1](#spike-outcome) confirmed the storage on the three providers and changed sections 5 to 7.
+Accepted, 30 Dec 2026. It settles [#4301](https://github.com/fluentcms/FluentCMS/issues/4301). The [spike of build issue 1](#spike-outcome) confirmed the storage on the three providers and changed sections 5 to 7.
 
 ## Date
 

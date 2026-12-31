@@ -18,6 +18,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 - **The rendering plugin**, shipped in 1.2.0: `FluentCMS.Rendering`, Blazor components and Razor tag helpers for a frontend app on `FluentCMS.Client`, for rich text, image URLs, the SEO head, draft preview, a sitemap and robots ([ADR 0013](docs/decisions/0013-rendering-plugin.md), [locked decisions](docs/planning/specification/00-scope-tiers-locked-decisions.md#locked-decisions), and the sequencing note of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Approval workflows**, shipped in 1.3.0: stages per content type, transitions per role and a required stage before publishing (row 6.12 of the [specification](docs/planning/specification/06-publishing-workflow-versioning.md), and the [decisions log](docs/planning/specification/12-decisions-log.md)). `FluentCMS.Plugins.Workflows` is a first-party plugin on a publish gate in core ([ADR 0014](docs/decisions/0014-approval-workflows.md)).
 - **Autosave of drafts**, shipped in 1.4.0: what an editor types is kept on the server for that user, without a version, until an explicit save (rows 3.20 and 6.15) ([ADR 0015](docs/decisions/0015-autosave.md), [notes](docs/releases/1.4.0.md)).
+- **Content types defined at run time**, in 1.5.0: collections, singletons, components and blocks made in the admin, with no build or deployment (row 1.27 of the [specification](docs/planning/specification/01-content-modeling.md)). `FluentCMS.Plugins.ContentTypes` is a first-party plugin on a replaceable schema model and a document storage in core ([ADR 0017](docs/decisions/0017-runtime-content-types.md), [guide](docs/runtime-content-types.md)).
 - **Task types for workflows**, such as approval by a group, an external check or a timed wait, that plugins add (row 6.13), in 1.5.0 or later, with a decision record of its own first.
 - **Live updates over SignalR**, such as document locks and job progress, where the first release polls (decision 16 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
 - **Row rules written as JSON**, beside the C# predicates of the first release (decision 32 of the [decisions log](docs/planning/specification/12-decisions-log.md)).
@@ -31,7 +32,7 @@ Among the Won't rows of the specification, stated so that no one proposes them:
 
 - A hosted SaaS or managed cloud ([infrastructure](docs/planning/specification/10-infrastructure-operations.md)).
 - Usage telemetry sent to the project ([infrastructure](docs/planning/specification/10-infrastructure-operations.md)).
-- A document or NoSQL store; storage stays relational through EF Core ([content modeling](docs/planning/specification/01-content-modeling.md)).
+- A document or NoSQL database; storage stays relational through EF Core, and the entries of types defined at run time are JSON documents in relational tables ([content modeling](docs/planning/specification/01-content-modeling.md)).
 - Templates, themes, layouts or a page builder chosen in the admin ([content modeling](docs/planning/specification/01-content-modeling.md)).
 - Plugins loaded at run time, sandboxed or sold in a marketplace ([plugins](docs/planning/specification/08-plugin-system-extensibility.md)).
 - An admin on Blazor Server, or field editors in an iframe or JavaScript ([admin UI](docs/planning/specification/03-admin-ui.md)).

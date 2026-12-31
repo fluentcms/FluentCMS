@@ -1,0 +1,365 @@
+# Define content types in the admin
+
+The content types plugin, `FluentCMS.Plugins.ContentTypes`, lets an administrator define content types while the host runs, with no build and no deployment. Such a type is called a runtime type here; a type of the host's C# code or schema file is a type of the host. A runtime type has endpoints, permissions and forms at once, and its entries have drafts, publishing, versions, scheduling, trash, locales and relations like those of any other type.
+
+This guide is for someone who runs a FluentCMS host. The [README of the plugin](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md) is the reference for every route, code and limit, and [decision record 0017](decisions/0017-runtime-content-types.md) says why it is built so.
+
+## Code or admin
+
+Both are supported ways to define a type, and one host can have both.
+
+| Define a type in C# when | Define it in the admin when |
+| --- | --- |
+| the code works with it: `IContentService<T>`, hooks bound to the class, `IEntryValidator<T>`, row rules, the generated field builders or the analyzers | the people who run the site need it without a developer or a deployment |
+| its definition is to be reviewed and versioned with the code | it is edited where it runs, in production too |
+| it is large or queried heavily, and needs a table of its own | the entries can live as JSON documents in shared tables |
+
+A runtime type lives in the database. No table is created or altered for it: its entries are JSON documents in tables that core's system migrations make. Editing is always allowed, in production too, and there is no setting that locks an environment. Each change is live in every site as soon as it is saved, and there is no draft of a definition and no undo.
+
+The two kinds of type see each other in one direction:
+
+- A runtime type can have a relation to a type of the host, and can use a component or a block of the host.
+- A type of the host cannot name a runtime type as the target of a relation, and cannot use a runtime component or block.
+- The admin and the API show a type of the host next to the runtime types, read-only. It changes in the code only (`FCMS1906`).
+
+A runtime type cannot take the name of a type of the host. If a later deployment adds a C# type under the name of a runtime type, the host does not start (`FCMS1223`). It does not start either when the stored definitions no longer fit the types in code, such as when a type that a runtime relation targets was removed. `fluentcms doctor` names the type that does not fit.
+
+## Add the plugin
+
+The reference host and its image have the plugin already. To another host, add the package at the version of the host's FluentCMS packages:
+
+```bash
+dotnet add package FluentCMS.Plugins.ContentTypes --version <version>
+```
+
+and the plugin to the host:
+
+```csharp
+using FluentCMS.Plugins.ContentTypes;
+
+builder.Services.AddFluentCms(cms =>
+{
+    cms.UseSqlite(builder.Configuration.GetConnectionString("FluentCms"));
+    cms.AddPlugin<ContentTypesPlugin>();
+});
+```
+
+In a project of `dotnet new fluentcms`, the call to `AddPlugin` goes into `CmsSetup.Configure`, beside the plugins that are there. The templates do not add it by themselves. The plugin has no tables of its own.
+
+## Permissions
+
+No built-in role has a permission of the plugin; Super Admin has every permission. The types belong to the whole instance, so a role holds these for the instance and not for one site.
+
+| Permission | Opens |
+| --- | --- |
+| `types.read` | the list of types, one type, its counts and the export |
+| `types.manage` | create, change, plan, retire and restore |
+| `types.delete` | delete for good, and the list of deletions |
+| `types.import` | import, and the plan of an import |
+
+The last three need `types.read` beside them.
+
+These permissions are about definitions. Entries need the content permissions of each type, such as `content.event.read`, which can be granted as soon as the type exists; wildcard grants cover a new type too. Nothing of a new type is public until a role allows it.
+
+## Make a type
+
+In the admin, **Content types** under **Administration** lists the types. A new type is given a kind, a name, its locales and its scope, then its fields. **Review and save** shows what the save will do, and the type is created with that first save, fields included.
+
+Over the Management API, one request creates one type with its fields. The examples use a management API key whose role has `types.read` and `types.manage`:
+
+```bash
+export CMS=http://localhost:5080/api/management/v1
+export KEY='<the key>'
+```
+
+Every write names the `version` of the definitions it is based on. The version is one number for all runtime types; `GET $CMS/types` answers it, and it is `0` before the first type. A body is `version` and `definitions`, which has the form of a [schema file](host-configuration.md) with one type in the list of its kind. A collection or a singleton is localized with `"localized": true`, and belongs to the whole instance instead of one site with `"scope": "global"`.
+
+There are four kinds:
+
+| Kind | List in `definitions` | What it is |
+| --- | --- | --- |
+| collection | `collections` | many entries |
+| singleton | `singletons` | one entry per site |
+| component | `components` | a group of fields that a field of another type holds, once or repeated |
+| block | `blocks` | a group of fields that a blocks field holds in a list, mixed with other blocks |
+
+A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved.
+
+A collection:
+
+```bash
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 0,
+  "definitions": {
+    "collections": [
+      {
+        "name": "speaker",
+        "displayName": "Speakers",
+        "fields": [
+          { "name": "name", "type": "text", "required": true, "searchable": true }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+### Components and blocks
+
+Define a component or a block before the type that uses it:
+
+```bash
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 1,
+  "definitions": {
+    "components": [
+      {
+        "name": "venue",
+        "fields": [
+          { "name": "name", "type": "text", "required": true },
+          { "name": "city", "type": "text" }
+        ]
+      }
+    ]
+  }
+}'
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 2,
+  "definitions": {
+    "blocks": [
+      {
+        "name": "quote",
+        "fields": [
+          { "name": "text", "type": "longText", "required": true },
+          { "name": "author", "type": "text" }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+Components and blocks nest at most three levels below a content type. A content type, a component and a block may have the same name; `?kind=collection` (or `singleton`, `component`, `block`) then says which one a request means.
+
+### Fields, validations and relations
+
+A collection that uses a relation, a component and a block list:
+
+```bash
+curl -X POST "$CMS/types" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "version": 3,
+  "definitions": {
+    "collections": [
+      {
+        "name": "event",
+        "displayName": "Events",
+        "titleField": "title",
+        "fields": [
+          { "name": "title", "type": "text", "required": true, "maxLength": 200, "searchable": true },
+          { "name": "slug", "type": "slug", "source": "title", "unique": true },
+          { "name": "startsAt", "type": "dateTime", "required": true, "indexed": true },
+          { "name": "seats", "type": "integer", "minimum": 1 },
+          { "name": "level", "type": "select", "options": ["beginner", "advanced"] },
+          { "name": "speakers", "type": "relation", "target": "speaker", "multiple": true },
+          { "name": "venue", "type": "component", "component": "venue" },
+          { "name": "body", "type": "blocks", "blocks": ["quote"] }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+The answer has the type as it now is, with the `id` the server gave the type and each field, and the new `version`. Keep your copy from the answer and not from what you sent.
+
+The field types are those the host registers: `text`, `longText`, `richText`, `integer`, `decimal`, `boolean`, `date`, `dateTime`, `email`, `url`, `slug`, `select`, `json`, `relation`, `component`, `blocks`, `media` with the media plugin, and any that another plugin adds. `GET $CMS/schema/field-types` lists them with their settings.
+
+The rules of a field are those of a field in code: `required`, `unique`, `minLength` and `maxLength`, `minimum` and `maximum`, `pattern`, the `options` of a select, `defaultValue`, and the conditions `visibleWhen` and `requiredWhen`. A pattern that does not compile is refused when the type is saved. `display` holds `label`, `help`, `placeholder`, `group`, `tab` and `width`. A field of a localized type that sets `localizable` has a value per locale.
+
+Entries are then written and read like any other, such as `POST $CMS/content/event` and, once published and allowed by a role, `GET /api/delivery/v1/event`.
+
+## Change a type
+
+`PATCH $CMS/types/{name}` changes a type and its fields in one save, and `POST $CMS/types/{name}/fields` and `PATCH $CMS/types/{name}/fields/{id}` change one field.
+
+- **What is sent replaces what is in force.** A type or a field in the body has everything it says, so send all its settings.
+- **What is left out stays.** A field the body does not name is neither changed nor removed.
+- **A field keeps its values when it is renamed**, if the change names its `id`. The old name is remembered in `formerNames`.
+- **Someone else's change is not overwritten.** A `version` that has moved is refused with `409` and `FCMS1225`, which says who saved and when. Read again and repeat the change.
+
+### See the plan first
+
+`POST $CMS/types/plan` takes the same body as the save and changes nothing. It answers the `changes` with their effect, and every reason a save would be refused in `problems`. To plan a change of an existing type, name it:
+
+```bash
+curl -X POST "$CMS/types/plan" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{
+  "name": "speaker",
+  "kind": "collection",
+  "definitions": {
+    "collections": [
+      {
+        "name": "speaker",
+        "displayName": "Speakers",
+        "fields": [
+          { "name": "company", "type": "text", "required": true }
+        ]
+      }
+    ]
+  }
+}'
+```
+
+The effect of a change is `none`, `atNextSave`, `hidden`, `shown` or `keptShorter` (fewer versions are kept). Where it can be counted, a change says how many entries it touches.
+
+### What can change once a type has entries
+
+While a type has no entry, anything may change. An entry in the trash counts as an entry. A component or a block has entries when a type that uses it has.
+
+| Change | With entries |
+| --- | --- |
+| labels, help, order, group, tab, width, editor settings, conditions, default value, `searchable`, `indexed`, a new field | allowed |
+| a relaxed rule | allowed |
+| a tightened rule, such as `required`, a shorter `maxLength` or a removed option | allowed, and held against an entry at its next save or publish |
+| the name of a field | allowed |
+| the name, kind, `localized` or `scope` of a type | refused (`FCMS1226`) |
+| the type of a field, `multiple`, `localizable`, the target of a relation, the component of a component field | refused (`FCMS1226`) |
+| `unique` on values that two entries already share | refused (`FCMS1227`) |
+
+A tightened rule changes and unpublishes no entry. The plan counts the entries without a value for a newly required field, and those that hold a removed option or block; it gives no count for a new length or pattern.
+
+To change the type of a field, add a new field with another name and retire the old one.
+
+## Indexed and unique fields
+
+Every field that a type in code could filter or sort by can be filtered and sorted in a runtime type, with the same query syntax. By default the value is read from the JSON document, so the query reads every entry of the type. That takes seconds at a million entries, and on SQL Server a sort can then pass the default command timeout of 30 seconds.
+
+- **`indexed`** (in the admin, **Fast filters and sorting**) keeps the values of a field in a table with fixed indexes, written with the entry. Set it on the fields your lists filter and sort by. Lists such as a multi select are not indexed, and a comparison with a very long text still reads the document. A maximum length of 4,000 or less on a text field that is filtered also helps on SQL Server.
+- **`unique`** is a constraint of the database over the published values of a site and locale, as for a type in code.
+
+Both may be set on a field that already has entries. The rows are then filled by a job, and until it ends the field is served from the documents. Each indexed or unique field adds rows to every write, which is why a type may have only so many of them ([limits](#limits)).
+
+## Retire, restore and delete for good
+
+Nothing is deleted in one step.
+
+**Retire** hides a field or a type and keeps what it holds. A retired field is left out of responses, forms, writes, validation and queries. A retired type is not served, and its entries stay. A type that something in use refers to cannot be retired, and the refusal names each use (`FCMS1222`).
+
+**Restore** brings it back with its values.
+
+```bash
+curl -X POST "$CMS/types/event/retire" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{ "version": 4 }'
+curl -X POST "$CMS/types/event/restore" -H "Authorization: ApiKey $KEY" -H "Content-Type: application/json" -d '{ "version": 5 }'
+```
+
+A retire of `speaker` would be refused here, since `event` refers to it: retire the `speakers` field of `event` first. A field has the same two requests at `$CMS/types/{name}/fields/{id}/retire` and `.../restore`.
+
+**Delete for good** works on a retired field or type only, and needs `types.delete`. **This cannot be undone.** `GET $CMS/types/{name}/entries`, or `.../fields/{id}/entries` for a field, says first how many entries it touches.
+
+```text
+DELETE /api/management/v1/types/{name}?version=<version>&confirm=<name>
+DELETE /api/management/v1/types/{name}/fields/{id}?version=<version>
+```
+
+A type with entries needs its name in `confirm`. The answer is `202`, and a job does the work, starting about a minute later:
+
+- **A field** leaves the definition at once, and the job removes its values from the entries. Versions and autosaves keep theirs, as history.
+- **A type** stays, marked as being deleted, until the job is done, and its name is not free until then. The job deletes and purges its entries through the content service, so hooks run and events are sent. A block is taken out of the entries that hold it. A component is gone at once.
+
+`GET $CMS/types/deletions` says how each deletion stands: `waiting`, `running`, `failed` with the error, or `done`. A hook that refuses the delete of an entry makes the deletion fail. Send the same `DELETE` again, or retry the job.
+
+## Names that were used before
+
+Role permissions, API keys, webhooks and workflow settings name a type. They stay when the type is renamed or deleted, and would then apply to a new type of that name. So such a name is refused with `FCMS1912`, in the plan too. Look through your roles, keys and webhooks, then repeat the request with `"reuseNames": ["event"]` beside `version`. The type that gave a name up may take it back without this.
+
+This is not remembered for a type that was removed from the host's code, or renamed or removed by host code through `IRuntimeSchema`. A name under which entries of another type are still stored is refused with `FCMS1235`, which `reuseNames` does not change.
+
+## Move types between hosts
+
+`GET $CMS/types/export` answers all runtime types, the retired ones included, as one document with their ids and no entries. `POST $CMS/types/import` takes it on another host:
+
+```bash
+curl "$CMS/types/export" -H "Authorization: ApiKey $KEY" -o types.json
+```
+
+The body of the import is the `version` of the target host and, as `definitions`, the contents of `types.json`:
+
+```json
+{ "version": 0, "definitions": { "collections": [ { "name": "speaker", "fields": [ { "name": "name", "type": "text" } ] } ] } }
+```
+
+An import merges. It adds and changes types, and never retires, restores or deletes. It is taken whole or not at all, and is held to the same rules, limits and version check as a create. `POST $CMS/types/plan` with `"import": true` in the body shows first what it would do.
+
+A type is matched by its id and then by its name. If the two hosts each made a type of the same name, their ids differ and the import is refused (`FCMS1221`); remove the ids from the file to merge by name.
+
+The export of the types holds no entries. To move content, import the types first, and then a [content package](../src/FluentCMS.Cli/README.md), which needs the types to be there.
+
+## How the rest of FluentCMS follows
+
+The instance that applies a change uses it at once. Other instances of the same host read the version of the definitions every five seconds, and at once when a REST request names a type they do not know. The five seconds are not a setting. Until an instance has followed, it may serve the types as they were; a GraphQL query or an MCP call for a new type is answered there as for a type that does not exist.
+
+An instance that cannot take a change, because its build differs, such as during a rolling deployment, logs an error once and keeps the types it has. Plan and apply answer `FCMS1236` there.
+
+| Part | With a new or changed runtime type |
+| --- | --- |
+| Delivery and Management API | the type has its routes at once; the OpenAPI document and the Delivery output cache follow |
+| Permissions, API keys, preview tokens | the type can be named once it exists. A key or a webhook that names a type retired since must leave it out at its next save |
+| GraphQL | the schema is built again in the background; requests use the old one until it is ready. A type whose GraphQL name is taken is left out, with an error in the log |
+| MCP | tools are listed per request. A name in `ExposedTypes` that does not exist is left out and logged |
+| Search | a change of the searchable fields queues a rebuild of the type ([details](../src/plugins/FluentCMS.Plugins.Search/README.md)) |
+| Webhooks | a subscription may name the type; events carry its name |
+| Workflows | give the type a workflow in the settings; `ForTypes` in code names types of the host only (`FCMS1804`) |
+| Admin | every open session reads the schema again after its next request; an open form keeps what was typed and says what changed |
+| Clients | calls by type name work at once; `fluentcms generate` against a running instance writes typed classes |
+
+Every Management response to a caller with the management scope names the schema the host serves in the header `X-Cms-Schema`, so a client can tell that its copy of `/schema` is old.
+
+## What a runtime type does not have
+
+Some features need a C# class, and a runtime type has none:
+
+- `IContentService<T>` (use `IContentService` with the name of the type) and hooks bound to a class (hooks on `ContentDocument` apply);
+- `IEntryValidator<T>` (field validators and the declarative rules apply);
+- row rules, the generated field builders and the analyzers.
+
+Its tables are not part of content migrations: `fluentcms migrations add`, schema sync and `fluentcms schema apply` leave runtime types alone. A [backup](backups.md) of the database holds the definitions and the entries.
+
+## Limits
+
+The options are in `FluentCms:Types`, such as `FluentCms__Types__MaxTypes=200` in the environment. A value that is not valid stops the host.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MaxTypes` | `100` | Runtime types, components and blocks, the retired ones included (`FCMS1920`). |
+| `MaxFieldsPerType` | `100` | Fields of a type, the retired ones included (`FCMS1921`). |
+| `MaxIndexedFieldsPerType` | `20` | Fields of a type that are indexed or unique (`FCMS1922`). |
+| `MaxPatternLength` | `500` | Characters of a field's pattern (`FCMS1923`). |
+| `MaxEntryBytes` | `1048576` | The fields of an entry in one locale as JSON, checked when a draft is saved (`FCMS1924`). A request body is held to `FluentCms:Limits:MaxBodySize` first. |
+
+What is over a limit that was lowered stays, and may change as long as it does not grow.
+
+## The HTTP API
+
+All routes are under `/api/management/v1/types`: list and read types, create, change, plan, retire, restore, delete for good, list the deletions, export and import. The [README of the plugin](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md#endpoints) has each route and its error codes. Every change is a row of the activity log.
+
+## Known limits
+
+Not in this release:
+
+- A lock that makes the definitions read-only in an environment, a draft of a definition, undo, and a history screen.
+- Changing the type of a field by converting its values.
+- Filters on the fields of a block (`FCMS2203`); `hasBlock` works. Rules across fields, uniqueness over several fields and validation by script.
+- Row rules for runtime types.
+- A relation from a type of the host to a runtime type, fields added to a type of the host, and moving a type between code and the admin.
+- Commands of the `fluentcms` tool for export and import of types.
+
+Cases to know about:
+
+- **Old versions.** Versions keep values by the name of a field. A new field that takes the name of a field deleted for good, or lists it in `formerNames`, can receive the old value when an old version is restored. A field that was renamed and then retired inside a block or a component is not found in an old version.
+- **Components of the host.** Renaming a field of a component of the host leaves the values of runtime types under the old name. When its type changes to another that is also stored as text, a filter still sees the old text until the entry is saved again. A change to a type of another form, such as after a mistaken deployment, makes the value read as none, and the next save of the entry removes it.
+- **SQL Server.** When a maximum length of 4,000 or less is set on a text field that already holds longer texts, those read as missing in filters and sorts until the entry is saved again.
+- **Assets.** An asset that only a retired value inside a block or a repeated component names can be deleted, and a restore then shows a missing asset. A retired field elsewhere still counts as a use, so an asset can say that it is used and list no use, and cannot be deleted.
+- **Search.** An entry that was brought back from the trash just before its type was retired can stay out of search after the type is restored, until it is edited or published.
+- **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
+- **GraphQL at start.** If the GraphQL schema cannot be built with the runtime types, the host starts with a GraphQL schema without them, logs an error, and tries again at the next change of the content types.
+- **Names.** A type of the host named `export`, `import`, `plan` or `deletions` cannot be read at `/types/{name}`. The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
+- **Activity.** A change and its activity row are not saved together. A host that fails between the two has the change without the row; the schema history (`cms_schema_history`) has every version.

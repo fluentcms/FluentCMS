@@ -1,10 +1,10 @@
 # 1. Content modeling — approved
 
-The schema is C# code and the single source of truth; everything else (storage, admin, APIs, types) is generated from it. Every leading CMS converged on typed types, a block field, relations, validation and conditional fields; the Must list is that baseline plus the generation story no .NET CMS has.
+A content type is defined in C#, in a schema file, or at run time through the content types plugin, and all three give the same model; everything else (storage, admin, APIs, types) is generated from it. Every leading CMS converged on typed types, a block field, relations, validation and conditional fields; the Must list is that baseline plus the generation story no .NET CMS has.
 
 | # | Feature | Tier | What it means |
 | --- | --- | --- | --- |
-| 1 | Code-first C# schema | Must | Attributes on classes or a fluent builder. Generates EF storage, admin forms, REST/GraphQL, OpenAPI and C#/TS types. No separate schema file to keep in sync. |
+| 1 | Code-first C# schema | Must | Attributes on classes or a fluent builder. Generates EF storage, admin forms, REST/GraphQL, OpenAPI and C#/TS types. A type can also be defined in a schema file or at run time (row 27); all three give the same model. |
 | 2 | Collection types and singletons | Must | Collections hold many entries; singletons hold one (site settings, homepage). Singletons get versions, access rules and hooks like collections. |
 | 3 | Core scalar fields | Must | Text, long text, rich text, integer, decimal, boolean, date, date-time, email, URL, slug/UID (auto-generated from a source field, unique), select (single/multi), JSON. |
 | 4 | Media and relation fields | Must | Single/multi media; relations 1:1, 1:N, M:N with ordering and an optional reverse side. Relation paths are filterable in the API. |
@@ -27,9 +27,9 @@ The schema is C# code and the single source of truth; everything else (storage, 
 | 21 | Blocks as first-class entries | Could | Craft-style blocks with their own IDs, revisions and reuse across entries. |
 | 22 | Database-first mapping | Could | Expose existing tables as content types (Directus pattern). Limited by composite keys and views. |
 | 23 | Field-level encryption | Could | At-rest encryption for marked fields. |
-| 24 | UI-only runtime schema builder | Won't | Schema lives in code; any designer must round-trip to C# (see 20). |
 | 25 | Admin-chosen templates, themes, layouts, page builder | Won't | Headless-first. Rendering helpers ship in 1.2.0 as `FluentCMS.Rendering`, a package for a frontend app on `FluentCMS.Client` ([ADR 0013](../../decisions/0013-rendering-plugin.md)); slug routing stays a Could; templates, themes and page builder stay out. |
-| 26 | Document/NoSQL storage | Won't | Relational via EF Core only. |
+| 26 | Document database | Won't | Storage is relational through EF Core. Entries of runtime types are JSON documents in relational tables. |
+| 27 | Runtime content types | Should | A first-party plugin lets a user define types in the admin, with no build or deployment; their entries have drafts, publishing, versions, locales and relations like those of a type defined in code ([ADR 0017](../../decisions/0017-runtime-content-types.md)). |
 
 ## Decisions this category forces
 

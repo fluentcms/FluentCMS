@@ -4,7 +4,7 @@ Instructions for a coding agent, or any automated contributor, working in this r
 
 ## What this is
 
-FluentCMS is a headless CMS for .NET 10. It ships as NuGet packages that a host adds to an ASP.NET Core app, a reference host image, a Blazor WebAssembly admin served at `/admin`, `dotnet new` templates, the `fluentcms` tool, and a C# and a TypeScript client. Content types are C# classes; the Delivery API (`/api/delivery/v1`) reads published content and the Management API (`/api/management/v1`) does the rest.
+FluentCMS is a headless CMS for .NET 10. It ships as NuGet packages that a host adds to an ASP.NET Core app, a reference host image, a Blazor WebAssembly admin served at `/admin`, `dotnet new` templates, the `fluentcms` tool, and a C# and a TypeScript client. Content types are C# classes, or are defined at run time through the content types plugin; the Delivery API (`/api/delivery/v1`) reads published content and the Management API (`/api/management/v1`) does the rest.
 
 ## Layout
 
@@ -20,7 +20,7 @@ FluentCMS is a headless CMS for .NET 10. It ships as NuGet packages that a host 
 | `src/FluentCMS.Rendering` | the rendering package, for a frontend app that reads the Delivery API through `FluentCMS.Client` |
 | `src/FluentCMS.Generators`, `src/FluentCMS.Analyzers` | the source generator (typed field builders) and the schema analyzers |
 | `src/FluentCMS.Testing` | `FluentCmsTestHost`, the in-process test host |
-| `src/plugins/` | the first-party plugins: media (with S3 and Azure Blob), webhooks, GraphQL, MCP, AI assist, multi-site, search, workflows |
+| `src/plugins/` | the first-party plugins: media (with S3 and Azure Blob), webhooks, GraphQL, MCP, AI assist, multi-site, search, workflows, content types |
 | `admin/src/`, `admin/tests/` | the admin: the app, its libraries, the hosting package and the seven first-party admin halves |
 | `templates/` | `fluentcms`, `fluentcms-admin` and `fluentcms-plugin`, packed by `templates/FluentCMS.Templates.csproj` |
 | `samples/Blog` | the Blog sample host that the docs and tests use |

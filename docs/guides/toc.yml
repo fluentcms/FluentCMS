@@ -18,6 +18,8 @@
   items:
   - name: Approval workflows
     href: ../workflows.md
+  - name: Content types in the admin
+    href: ../runtime-content-types.md
   - name: Design decisions
     href: ../decisions/README.md
 - name: Frontend developers
@@ -108,6 +110,8 @@
   items:
   - name: Change log
     href: ../../CHANGELOG.md
+  - name: 1.5.0
+    href: ../releases/1.5.0.md
   - name: 1.4.0
     href: ../releases/1.4.0.md
   - name: 1.3.0

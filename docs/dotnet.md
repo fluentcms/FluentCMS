@@ -1,6 +1,6 @@
 # .NET developers
 
-A host is an ASP.NET Core app that adds FluentCMS with `AddFluentCms()`. Content types are C# classes, and plugins are NuGet packages on the public SDK.
+A host is an ASP.NET Core app that adds FluentCMS with `AddFluentCms()`. Content types are C# classes, or are [defined in the admin](runtime-content-types.md), and plugins are NuGet packages on the public SDK.
 
 - [Host configuration](host-configuration.md): the settings of a host and the endpoints it maps.
 - [Scaffold a content type](agents/content-type.md), [content migrations](content-migrations.md) and [analyzer rules](analyzers.md).
