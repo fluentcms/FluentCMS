@@ -1,3 +1,6 @@
+using System.Web;
+using Microsoft.AspNetCore.Components;
+
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
 // The kinds and origins as the API names them, and the key of each kind in definitions.
@@ -30,6 +33,17 @@ internal static class TypeRoutes
     public const string List = "types";
     public const string New = "types/new";
     public const string Import = "types/import";
+
+    // The type an address names, or null for another page. Its kind is null when the address does not say it.
+    public static (string Name, string? Kind)? Read(NavigationManager navigation, string address)
+    {
+        var uri = navigation.ToAbsoluteUri(address);
+        var types = navigation.ToAbsoluteUri(List + "/").AbsolutePath;
+        return uri.GetLeftPart(UriPartial.Authority) == new Uri(navigation.BaseUri).GetLeftPart(UriPartial.Authority)
+            && uri.AbsolutePath.StartsWith(types, StringComparison.OrdinalIgnoreCase)
+            ? (Uri.UnescapeDataString(uri.AbsolutePath[types.Length..]), HttpUtility.ParseQueryString(uri.Query)["kind"])
+            : null;
+    }
 
     // A component or a block may share its name with another type, so its address says which it is. TypeNames.Address knows.
     public static string Type(string name, string kind, string? part, bool shared)

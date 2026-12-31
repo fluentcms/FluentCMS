@@ -65,6 +65,18 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         var entry = await Ui.CreatedIdAsync(created, $"content/{Name}");
         await Expect(page.Locator("main h1")).ToHaveTextAsync("Fjords");
 
+        // The same name in another kind is another page, which is asked before.
+        await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
+        await Row(page, "Seats").ClickAsync();
+        await page.Locator("#field-label").FillAsync("Chairs");
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+        await OtherKindAsync(page);
+        await ConfirmAsync(page.Locator("#types-leave-dialog"), "Types.Leave.Stay");
+        await Expect(Row(page, "Chairs")).ToBeVisibleAsync();
+        await OtherKindAsync(page);
+        await page.Locator("#types-leave-dialog").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Leave.Leave"), Exact = true }).ClickAsync();
+        await Expect(page.Locator("main")).ToContainTextAsync(Ui.Format(Text("Types.Type.Missing"), Name));
+
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
         await Row(page, "Seats").ClickAsync();
         await page.Locator("#field-label").FillAsync("Places");
@@ -104,6 +116,12 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
 
     // The job of a deletion starts within a minute, so either may show.
     private static Regex DeletedOrWaiting => new($"{Regex.Escape(Text("Types.Deleting.WaitingBadge"))}|{Regex.Escape(Text("Types.Deleting.Badge"))}");
+
+    private async Task OtherKindAsync(IPage page)
+    {
+        await page.EvaluateAsync("address => Blazor.navigateTo(address)", $"types/{Name}?kind=component");
+        await Expect(page.Locator("#types-leave-dialog")).ToBeVisibleAsync();
+    }
 
     private static string Text(string key) => Repository.Text("plugins/FluentCMS.Plugins.ContentTypes.Admin/ContentTypesResources.resx", key);
 

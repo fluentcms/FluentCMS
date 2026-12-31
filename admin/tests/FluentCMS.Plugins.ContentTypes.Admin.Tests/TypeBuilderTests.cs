@@ -36,7 +36,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.Writes.ShouldBeEmpty();
         Button(cut, "Create the type").Click();
 
-        cut.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("types/case-study"));
+        Until(() => Navigation.Uri.EndsWith("types/case-study", StringComparison.Ordinal));
         var sent = Server.Writes.ShouldHaveSingleItem();
         (sent.Method, sent.Path, (long)sent.Body!["version"]!).ShouldBe((HttpMethod.Post, "types", 1));
         var type = sent.Body["definitions"]!["collections"]!.AsArray().ShouldHaveSingleItem()!;
@@ -59,7 +59,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         Button(cut, "Create the type").Click();
 
-        cut.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("types/office?kind=collection"));
+        Until(() => Navigation.Uri.EndsWith("types/office?kind=collection", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         ((string?)plan["name"], (string?)plan["kind"]).ShouldBe(("event", "collection"));
         Button(cut, "Save 2 changes").Click();
 
-        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("Events was saved."));
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         var sent = Server.Writes.ShouldHaveSingleItem();
         (sent.Method, sent.Path).ShouldBe((HttpMethod.Patch, "types/event?kind=collection"));
         var fields = sent.Body!["definitions"]!["collections"]![0]!["fields"]!.AsArray();
@@ -144,7 +144,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
         Server.Refuse = null;
         Button(cut, "Try again").Click();
-        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("Events was saved."));
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
     }
 
     // The form reads a condition into lines and writes it back as it was; one it has no lines for stays as it is too.
@@ -197,14 +197,14 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Server.Writes.ShouldBeEmpty();
         if (theirs)
         {
-            cut.FindAll("#plan input[type='radio']")[1].Change("theirs");
+            TakeTheirs(cut);
         }
 
         Button(cut, "Add my changes to the new version").Click();
         cut.WaitForAssertion(() => HasButton(cut, theirs ? "Save 1 change" : "Save 2 changes").ShouldBeTrue());
         Button(cut, theirs ? "Save 1 change" : "Save 2 changes").Click();
 
-        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("Events was saved."));
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         _event.Fields.Select(field => (string?)field["display"]!["label"]).ShouldBe(["Headline", "Cost", label]);
     }
 
@@ -238,7 +238,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         AsksWhatStays(cut).ShouldNotContain("Price is retired");
         if (theirs)
         {
-            cut.FindAll("#plan input[type='radio']")[1].Change("theirs");
+            TakeTheirs(cut);
         }
 
         Button(cut, "Add my changes to the new version").Click();
@@ -303,13 +303,83 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Review(cut).TextContent.ShouldContain("event becomes happening");
 
         Button(cut, "Add my changes to the new version").Click();
-        cut.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("types/happening"));
+        Until(() => Navigation.Uri.EndsWith("types/happening", StringComparison.Ordinal));
         cut.Render(parameters => parameters.Add(page => page.Name, "happening"));
         cut.WaitForAssertion(() => HasButton(cut, "Save 1 change").ShouldBeTrue());
         Button(cut, "Save 1 change").Click();
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/happening?kind=collection"));
         ((string?)Field("city")["display"]!["label"]).ShouldBe("Town");
+    }
+
+    // A page belongs to a name and a kind: a component may share the name of the collection that holds it.
+    [Theory]
+    [InlineData("types/event?kind=component")]
+    [InlineData("types/event")]
+    public void TheWayToATypeOfTheSameNameAsks(string way)
+    {
+        Server.Add("component", "event", "Event card", 0, FakeTypes.Field("title"));
+        var place = FakeTypes.Field("place", "component");
+        place["component"] = "event";
+        _event.Definition["fields"]!.AsArray().Add(place);
+        var cut = Open("types/event?kind=collection");
+        Rename(cut, "f-city", "Town");
+        Part(cut, "types/event?kind=collection&part=settings");
+        LeaveAsked(cut).ShouldBeFalse();
+        cut.FindAll("a.fl-link").Select(link => link.GetAttribute("href")).ShouldContain("types/event?kind=component");
+
+        Part(cut, way);
+        cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
+        Button(cut, "Stay").Click();
+        cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeFalse());
+        Navigation.Uri.ShouldEndWith("types/event?kind=collection&part=settings");
+        Part(cut, "types/event?kind=collection");
+        cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
+
+        Part(cut, way);
+        cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
+        Button(cut, "Leave").Click();
+        Until(() => Navigation.Uri.EndsWith(way, StringComparison.Ordinal));
+        // The router renders the page for its new address.
+        cut.Render(parameters => parameters.Add(page => page.Name, "event"));
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-city").ShouldBeEmpty());
+    }
+
+    // Someone adds a type of the same name in another kind, and the next read puts the kind into the addresses of the page.
+    [Fact]
+    public void AnAddressThatGetsAKindKeepsTheChanges()
+    {
+        var cut = Open("types/event");
+        Rename(cut, "f-city", "Town");
+        Server.ChangeElsewhere(() => Server.Add("component", "event", "Event card"));
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("a").Select(link => link.GetAttribute("href")).ShouldContain("types/event?kind=collection&part=settings"));
+
+        Part(cut, "types/event?kind=collection&part=settings");
+
+        Navigation.Uri.ShouldEndWith("types/event?kind=collection&part=settings");
+        Button(cut, "Review and save").HasAttribute("disabled").ShouldBeFalse();
+        Part(cut, "types/event?kind=collection");
+        cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
+    }
+
+    // The toast lies over the open form, whose text would go with the undo.
+    [Fact]
+    public void AnUndoAsksBeforeWhatIsTypedIsLost()
+    {
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        OpenField(cut, "f-city");
+        cut.Find("#field-label").Input("Town");
+
+        cut.InvokeAsync(() => Toasts.Shown[^1].OnAction.InvokeAsync());
+
+        cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("What you typed in the open field is lost."));
+        cut.Settle();
+        Server.Writes.ShouldHaveSingleItem();
+        cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click();
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
     }
 
     // Cancel leaves the form with what was typed in it, and going on says what is lost.
@@ -321,6 +391,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.Find("#field-label").Input("Town");
         cut.FindAll("#field-drawer button").First(button => button.TextContent.Contains("Retire the field…", StringComparison.Ordinal)).Click();
         cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldContain("have not saved is lost with it"));
+        cut.Settle();
         cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click();
         cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
 
@@ -340,7 +411,8 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         cut.InvokeAsync(() => Navigation.NavigateTo("content"));
 
-        cut.WaitForAssertion(() => cut.Find("#types-leave-dialog").TextContent.ShouldContain("those in the open field too"));
+        cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
+        cut.Find("#types-leave-dialog").TextContent.ShouldContain("those in the open field too");
         Navigation.Uri.ShouldEndWith("types/event");
     }
 
@@ -413,7 +485,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.Find("tbody tr").TextContent.ShouldContain("2 of 3 entries"));
         Server.PlannedChanges.Clear();
         Button(cut, "Restore Price").Click();
-        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("Price was restored."));
+        Until(() => Toasts.Titles.ToList().Contains("Price was restored."));
 
         Server.ChangeElsewhere(() => Field("price")["retired"] = true);
         cut = Open("types/event?part=retired");
@@ -486,6 +558,26 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForAssertion(() => HasButton(cut, "Retire the field").ShouldBeTrue());
         Button(cut, "Retire the field").Click();
     }
+
+    // bUnit repeats a wait only when the page renders, which an address or a toast does not make it do.
+    private static void Until(Func<bool> holds) => SpinWait.SpinUntil(holds, TimeSpan.FromSeconds(10)).ShouldBeTrue();
+
+    // A read that ends meanwhile renders the choices again, and bUnit drops an event of the ones before.
+    private static void TakeTheirs(IRenderedComponent<TypesPage> cut) => Until(() =>
+    {
+        cut.Settle();
+        var choice = cut.FindAll("#plan input[type='radio']")[1];
+        if (choice.HasAttribute("checked"))
+        {
+            return true;
+        }
+
+        choice.Change("theirs");
+        return false;
+    });
+
+    private static bool LeaveAsked(IRenderedComponent<TypesPage> cut) =>
+        cut.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "types-leave-dialog").Instance.Open;
 
     private static string AsksWhatStays(IRenderedComponent<TypesPage> cut)
     {

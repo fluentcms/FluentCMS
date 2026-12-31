@@ -142,6 +142,10 @@
     [Parameter]
     public EventCallback<(TypeChanged Changed, string? Field)> OnDone { get; set; }
 
+    // Whether the open form of a field holds something typed. A toast lies over the form, so Undo can be pressed there.
+    [Parameter]
+    public Func<bool>? Typing { get; set; }
+
     // The field that uses the one to be retired, or empty for the settings of the type.
     [Parameter]
     public EventCallback<string> OnUse { get; set; }
@@ -214,6 +218,7 @@
             return;
         }
 
+        loses |= Typing?.Invoke() == true;
         if (!asked.Retire && !unread && !Blocked && past == 0 && !loses)
         {
             await SendAsync(asked);

@@ -40,7 +40,7 @@ else if (Name is "import" or "new")
 }
 else
 {
-    <TypeView @key="view" Name="@Name" Kind="@Kind" Part="@Step" Data="@data" Rights="@rights" CanSeeJobs="@CanSeeJobs" OnChanged="ReadAsync" OnExport="@(() => export!.OpenAsync())"
+    <TypeView @key="view" @ref="shown" Name="@Name" Kind="@Kind" Part="@Step" Data="@data" Rights="@rights" CanSeeJobs="@CanSeeJobs" OnChanged="ReadAsync" OnExport="@(() => export!.OpenAsync())"
               OnRenamed="Renamed" />
 }
 @if (data is not null)
@@ -57,7 +57,7 @@ else
     private ExportDialog? export;
     private string? shownName;
     private string? shownAddress;
-    private string? renamedTo;
+    private TypeView? shown;
     private int view;
     private bool listening;
 
@@ -84,7 +84,8 @@ else
         return ReadAsync();
     }
 
-    // Each type has a page of its own, which stays when its type gets another name, with what is not saved in it.
+    // Each type has a page of its own, which stays when its type gets another name or its address a kind, with what is
+    // not saved in it.
     protected override void OnParametersSet()
     {
         var address = $"{Name}?{Kind}";
@@ -93,12 +94,12 @@ else
             return;
         }
 
-        if (Name is null || Name != renamedTo)
+        if (Name is null || shown?.Shows(Name, Kind) != true)
         {
             view++;
         }
 
-        (shownAddress, renamedTo) = (address, null);
+        shownAddress = address;
     }
 
     // The list shows what changed elsewhere since it was read, and a new type starts empty.
@@ -162,11 +163,7 @@ else
         Navigation.NavigateTo("types/new?part=fields");
     }
 
-    private void Renamed(TypeDetail type)
-    {
-        renamedTo = type.Name;
-        Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name, Step), replace: true);
-    }
+    private void Renamed(TypeDetail type) => Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name, Step), replace: true);
 
     private void CreatedAsync(TypeDetail type)
     {

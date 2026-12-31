@@ -201,10 +201,10 @@ else
 }
 @if (Current is not null)
 {
-    <RetireDialog @ref="retireDialog" Data="@Data" OnDone="RetiredAsync" OnUse="EditFromPlan" />
+    <RetireDialog @ref="retireDialog" Data="@Data" Typing="@(() => form?.IsDirty == true)" OnDone="RetiredAsync" OnUse="EditFromPlan" />
     <DeleteDialog @ref="deleteDialog" Data="@Data" OnDone="OnReload" />
 }
-<LeaveGuard Asks="@(() => CanEdit && !leaving && (Current is null || Changes > 0 || form?.IsDirty == true))" Own="@(() => PartHref(null))" Title="@L[Current is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
+<LeaveGuard Asks="@(() => CanEdit && !leaving && (Current is null || Changes > 0 || form?.IsDirty == true))" Keeps="@Keeps" Title="@L[Current is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
             Text="@(Current is null ? L["Types.Leave.NewText"] : form?.IsDirty == true ? L["Types.Leave.TextOpen", Label] : L[Changes == 1 ? "Types.Leave.TextOne" : "Types.Leave.Text", Label, Changes])" />
 
 @code {
@@ -259,6 +259,10 @@ else
 
     [Parameter, EditorRequired]
     public Func<string?, string> PartHref { get; set; } = _ => "";
+
+    // Whether the page stays for a name and a kind. A new type has none yet.
+    [Parameter]
+    public Func<string, string?, bool>? Keeps { get; set; }
 
     // With the type as the server has it now, after a save, a retire, a restore or a version someone else saved.
     [Parameter]
