@@ -313,9 +313,19 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var select = everySystemField && query.Select.Count == 0 ? SelectNode.EverythingWithSystem : Selection(scope, type, query.Select);
         var plan = new EntryPlan(scope, type, select, Population(scope, type, query), level: 0, isRoot: true, row);
 
-        // The rows of every locale have one index row for each, so those are sorted by data.
-        var index = anchors is null && longest != KeptText.Split ? SortKeys.IndexOf(scope, type, query.Sort) : null;
-        var keys = SortKeys.Build(scope, type, query.Sort, row, index, longest == KeptText.Cut);
+        var keys = SortKeys.Build(scope, type, query.Sort, row);
+        var after = query.Cursor is null ? null : SortKeys.Decode(query.Cursor, keys);
+
+        // The rows of every locale have one index row for each, so those are sorted by data. So is the page after a text that a
+        // row holds the beginning of, when no row is marked as cut: an entry that has just that beginning lies before the text.
+        var index = anchors is null && longest != KeptText.Split && !(longest == KeptText.Whole && after is [string { Length: > EntryIndexRow.TextLength }, ..])
+            ? SortKeys.IndexOf(scope, type, query.Sort)
+            : null;
+        if (index is not null && keys[0].Token.TrimStart('-') == query.Sort[0].Path)
+        {
+            keys = SortKeys.ByIndex(keys, row, index, longest == KeptText.Cut);
+        }
+
         foreach (var (locale, inLocale) in anchors?.Skip(1) ?? [])
         {
             // The anchors sort by their own rows, so a key must be one the principal may sort by in each locale.
@@ -328,14 +338,14 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var sorted = index is null ? rows : QueryRows.Indexed(rows, scope.IndexRows(type, index));
         var ordered = SortKeys.Apply(sorted, keys, row);
         IQueryable<QueryRow>? near = null;
-        if (query.Cursor is { } cursor)
+        if (query.Cursor is not null)
         {
-            if (SortKeys.Decode(cursor, keys) is { } values)
+            if (after is not null)
             {
-                var after = sorted.Where(Lambda(SortKeys.After(keys, values), row));
-                var (range, isWhole) = SortKeys.RangeAfter(keys, values);
-                var within = range is null ? after : after.Where(Lambda(range, row));
-                ordered = SortKeys.Apply(isWhole ? within : after, keys, row);
+                var following = sorted.Where(Lambda(SortKeys.After(keys, after), row));
+                var (range, isWhole) = SortKeys.RangeAfter(keys, after);
+                var within = range is null ? following : following.Where(Lambda(range, row));
+                ordered = SortKeys.Apply(isWhole ? within : following, keys, row);
                 near = isWhole ? null : SortKeys.Apply(within, keys, row);
             }
             else

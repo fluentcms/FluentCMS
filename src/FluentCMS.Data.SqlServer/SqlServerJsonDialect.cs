@@ -37,6 +37,8 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
         .Single(method => method.Name == nameof(Queryable.Any) && method.GetParameters().Length == 2)
         .MakeGenericMethod(typeof(SqlServerJsonEntry));
 
+    public bool IgnoresTrailingSpaces => true;
+
     public void ConfigureFunctions(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SqlServerJsonEntry>().HasNoKey().ToTable((string?)null);

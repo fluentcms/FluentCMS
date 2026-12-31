@@ -3,6 +3,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
+using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
@@ -387,6 +388,30 @@ public sealed class EntryIndexTests : IDisposable
     }
 
     [Fact]
+    public async Task SavingTheSameDefinitionsStartsAFillThatFailedAgain()
+    {
+        await _database.ApplyAsync(Item);
+        await AddAsync("""{ "code": "a" }""", "bare");
+        await Mark("bare", "code", "indexed");
+        var job = _database.Waiting().ShouldHaveSingleItem().Id;
+        var state = await _database.ReadAsync();
+
+        // One that waits is left as it is.
+        (await _database.ApplyAsync(state.Definitions)).State.ShouldBe(state);
+        _database.Waiting().ShouldHaveSingleItem().Id.ShouldBe(job);
+
+        _database.Database.Read(context => context.Set<Job>().Where(row => row.Id == job).ExecuteUpdate(set => set.SetProperty(row => row.Status, JobStatus.DeadLettered)));
+        (await _database.ReadAsync()).Building.ShouldNotBeEmpty();
+        (await _database.ApplyAsync(state.Definitions)).State.Version.ShouldBe(state.Version);
+        _database.Waiting().Count.ShouldBe(2);
+        _database.LoseJob(job);
+        await _database.RunJobsAsync();
+
+        GoesByIndex("code", "bare").ShouldBeTrue();
+        (await _database.ReadAsync()).Building.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task ARetiredFieldHasNoRowsAndARestoredOneHasThemAgain()
     {
         await _database.ApplyAsync(Item);
@@ -711,6 +736,76 @@ public sealed class EntryIndexTests : IDisposable
         await _database.PatchAsync("bare", added, """{ "part": { "size": 1 } }""");
         await _database.PatchAsync("bare", before, """{ "part": { "size": 1 } }""");
         (await FindAsync("sort=code&status=draft", "bare")).ShouldBe([added, before]);
+    }
+
+    // The row of the first keeps "a" and spaces alone, which SQL Server takes for "a".
+    [Fact]
+    public async Task ATextCutAfterSpacesIsNotTakenForTheShortTextBeforeThem()
+    {
+        await _database.ApplyAsync(Item);
+        var spaced = "a" + new string(' ', 600) + "b";
+        var first = await AddAsync($$"""{ "title": "{{spaced}}", "code": "{{spaced}}" }""");
+        var second = await AddAsync("""{ "title": "a", "code": "a" }""");
+        await _database.PublishAsync("item", second);
+
+        GoesByIndex("title").ShouldBeTrue();
+        foreach (var field in new[] { "title", "code" })
+        {
+            (await FindAsync($"filter[{field}][eq]=a&status=draft")).ShouldBe([second]);
+            (await FindAsync($"filter[{field}][in]=a,z&status=draft")).ShouldBe([second]);
+            (await FindAsync($"filter[{field}][ne]=a&status=draft")).ShouldBe([first]);
+            (await FindAsync($"filter[{field}][startsWith]=a&sort={field}&status=draft")).ShouldBe([second, first]);
+        }
+
+        await ShouldClashAsync(() => _database.CreateAsync("item", """{ "code": "a" }"""), "Another entry");
+    }
+
+    [Fact]
+    public async Task ThePlanOfUniqueCountsTheValuesThatASaveRefuses()
+    {
+        await _database.ApplyAsync(Item);
+        await AddAsync("""{ "code": "a" }""", "bare");
+        await AddAsync("""{ "code": "a " }""", "bare");
+        await AddAsync("""{ "code": "b" }""", "bare");
+        var counted = await _database.CountedAsync("bare", one => Field(one, "code")["unique"] = true);
+
+        counted.ShouldBe(TestProvider.IsSqlServer ? 2 : 0);
+        await AddAsync("""{ "code": "a" }""");
+        if (TestProvider.IsSqlServer)
+        {
+            await ShouldClashAsync(() => _database.CreateAsync("item", """{ "code": "a " }"""), "Another entry");
+        }
+        else
+        {
+            await AddAsync("""{ "code": "a " }""");
+        }
+    }
+
+    // The entry the cursor stands on had the only text that was cut, and has changed since the page was read.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACursorOfALongTextGoesOnFromItOnceNoTextIsCut(bool descending)
+    {
+        await _database.ApplyAsync(Item);
+        var start = new string('m', EntryIndexRow.TextLength);
+        Dictionary<string, Guid> ids = [];
+        foreach (var title in new[] { "a", start + "x", start, "z" })
+        {
+            ids[title] = await AddAsync($$"""{ "title": "{{title}}" }""");
+        }
+
+        Task<PagedResult<ContentDocument>> Page(string? cursor) => _database.ContentAsync(content => content.QueryAsync(
+            "item",
+            new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("title", descending)], Page = new PageRequest { Size = descending ? 2 : 3 }, Cursor = cursor },
+            Token));
+
+        var first = await Page(null);
+        first.Items.Select(ServiceDatabase.IdOf).Last().ShouldBe(ids[start + "x"]);
+        await _database.PatchAsync("item", ids[start + "x"], """{ "title": "b" }""");
+
+        Guid[] rest = descending ? [ids[start], ids[start + "x"]] : [ids["z"]];
+        (await Page(first.NextCursor)).Items.Select(ServiceDatabase.IdOf).ShouldBe(rest);
     }
 
     // Gives the drafts one value, which only a write past the check can leave.

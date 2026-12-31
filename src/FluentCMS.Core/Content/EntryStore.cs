@@ -1432,6 +1432,8 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         rows = value is "" ? rows.Where(row => row.State == EF.Constant(ContentState.Published)) : rows.Where(row => row.State == EF.Constant(ContentState.Draft) || row.State == EF.Constant(ContentState.Published));
         if (IndexedValues.OfStored(field, DocumentCodec.InData(value)) is string text)
         {
+            // As a filter does (FilterCompiler.Indexed).
+            rows = dialect.IgnoresTrailingSpaces && field.MayBeCut ? rows.Where(row => row.NumberValue == null) : rows;
             return rows.Where(row => row.TextValue == text).Select(row => row.DocumentId);
         }
 

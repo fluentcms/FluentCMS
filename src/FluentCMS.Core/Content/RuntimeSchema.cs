@@ -272,8 +272,9 @@ internal sealed class RuntimeSchema(
         var definitions = SchemaJsonWriter.WriteDefinitions(changed.Model);
         if (definitions == SchemaJsonWriter.WriteDefinitions(before))
         {
-            // A deletion whose job was lost gets another one.
-            if (changed.Jobs(version) is { Count: > 0 } again)
+            // A deletion whose job was lost gets another one, and so does an index whose job failed for good.
+            List<Job> again = [.. changed.Jobs(version), .. FillsOf(await WithoutJobAsync(own, indexes, cancellationToken), version)];
+            if (again.Count > 0)
             {
                 var context = own.ServiceProvider.GetRequiredService<CmsDbContext>();
                 context.AddRange(again);
@@ -293,11 +294,7 @@ internal sealed class RuntimeSchema(
         };
         var (next, unfilled) = indexes.Under(changed.Model, stored.Version, await StartingEmptyAsync(own, before, changed.Model, cancellationToken));
         var nextRow = RowOf(next, indexRow);
-        List<Job> fills =
-        [
-            .. unfilled.Union(await WithoutJobAsync(own, next, cancellationToken))
-                .Select(typeId => jobs.Create<IndexFillJob, IndexFillPayload>(new IndexFillPayload(typeId, stored.Version), time.GetUtcNow() + times.PurgeDelay, null)),
-        ];
+        var fills = FillsOf(unfilled.Union(await WithoutJobAsync(own, next, cancellationToken)), stored.Version);
         if (nextRow.Definitions == (indexRow?.Definitions ?? IndexState.None.Write()))
         {
             nextRow = null;
@@ -425,7 +422,10 @@ internal sealed class RuntimeSchema(
         return empty;
     }
 
-    // A job that failed for good leaves rows that nothing fills, so the next change makes another.
+    private List<Job> FillsOf(IEnumerable<string> typeIds, long version) =>
+        [.. typeIds.Select(typeId => jobs.Create<IndexFillJob, IndexFillPayload>(new IndexFillPayload(typeId, version), time.GetUtcNow() + times.PurgeDelay, null))];
+
+    // A job that failed for good leaves rows that nothing fills, so the next change makes another, also one that changes nothing.
     private static async Task<List<string>> WithoutJobAsync(AsyncServiceScope own, IndexState indexes, CancellationToken cancellationToken)
     {
         List<string> unfilled = [.. indexes.Unfilled()];
@@ -749,7 +749,7 @@ internal sealed class RuntimeSchema(
         }
     }
 
-    private RuntimeSchemaCounts CountsOf(AsyncServiceScope own, SchemaModel model) => new(own.ServiceProvider.GetRequiredService<CmsDbContext>(), model, time);
+    private RuntimeSchemaCounts CountsOf(AsyncServiceScope own, SchemaModel model) => new(own.ServiceProvider.GetRequiredService<CmsDbContext>(), model, own.ServiceProvider.GetRequiredService<IJsonSqlDialect>(), time);
 
     private static Task<SchemaSourceRow?> ReadRowAsync(AsyncServiceScope own, CancellationToken cancellationToken, string name = RuntimeSchemaKeeper.Source) =>
         own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<SchemaSourceRow>().AsNoTracking().FirstOrDefaultAsync(row => row.Name == name, cancellationToken);

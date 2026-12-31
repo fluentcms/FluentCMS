@@ -152,6 +152,11 @@ internal sealed class FilterCompiler(QueryScope query)
         Expression column = Expression.Property(row, field.IsText ? nameof(EntryIndexRow.TextValue) : nameof(EntryIndexRow.NumberValue));
         var hasValue = Expression.Property(row, nameof(EntryIndexRow.HasValue));
 
+        // A short text and spaces, cut in its row, would equal the short text where spaces at the end do not count.
+        Expression Whole(Expression equal) => query.Dialect.IgnoresTrailingSpaces && field.MayBeCut
+            ? Expression.AndAlso(equal, Expression.Equal(Expression.Property(row, nameof(EntryIndexRow.NumberValue)), Expression.Constant(null, typeof(long?))))
+            : equal;
+
         MethodCallExpression Rows(short present, Expression? condition)
         {
             var found = Expression.Equal(hasValue, Expression.Constant(present));
@@ -163,7 +168,7 @@ internal sealed class FilterCompiler(QueryScope query)
 
         if (filter.Operator is FilterOperator.IsNull or FilterOperator.IsNotNull)
         {
-            var missing = field.Stored.Required ? Rows(1, Expression.Equal(column, Expression.Constant(""))) : Rows(0, null);
+            var missing = field.Stored.Required ? Rows(1, Whole(Expression.Equal(column, Expression.Constant("")))) : Rows(0, null);
             return filter.Operator == FilterOperator.IsNull ? missing : Expression.Not(missing);
         }
 
@@ -180,6 +185,11 @@ internal sealed class FilterCompiler(QueryScope query)
             cut |= result is string { Length: >= IndexedValues.CutLength };
             return (result is null ? null : IndexedValues.OfStored(field, result), problem);
         });
+        if (positive is FilterOperator.Equal or FilterOperator.In)
+        {
+            condition = Whole(condition);
+        }
+
         return cut ? null : positive == filter.Operator ? Rows(1, condition) : Expression.Not(Rows(1, condition));
     }
 

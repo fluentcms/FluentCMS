@@ -34,7 +34,7 @@ internal static class SortKeys
     public static IndexedField? IndexOf(QueryScope query, SchemaType type, IReadOnlyList<SortField> sort) =>
         sort.Count > 0 && query.Paths.Resolve(type, sort[0].Path) is FieldPath { Rest.Length: 0, Stored.Kind: FieldStorageKind.Column } path ? query.Indexed(type, path.Stored) : null;
 
-    public static List<SortKey> Build(QueryScope query, SchemaType type, IReadOnlyList<SortField> sort, Expression row, IndexedField? index = null, bool mayBeCut = false)
+    public static List<SortKey> Build(QueryScope query, SchemaType type, IReadOnlyList<SortField> sort, Expression row)
     {
         List<SortKey> keys = [];
         foreach (var field in sort)
@@ -66,16 +66,18 @@ internal static class SortKeys
             keys.Add(new(descending ? "-" + Id : Id, DocumentId(row), descending, Nullable: false));
         }
 
-        if (index is not null && keys[0].Token.TrimStart('-') == sort[0].Path)
-        {
-            var key = Expression.Property(row, nameof(QueryRow.Index));
-            var value = Expression.Property(key, index.IsText ? nameof(EntryIndexRow.TextValue) : nameof(EntryIndexRow.NumberValue));
-            keys[0] = keys[0] with { Index = new SortIndex(index, Expression.Property(key, nameof(EntryIndexRow.HasValue)), value, index.IsText && mayBeCut) };
-            var id = keys.FindIndex(one => one.Token.TrimStart('-') == Id);
-            keys[id] = keys[id] with { Value = Expression.Property(key, nameof(EntryIndexRow.DocumentId)) };
-        }
-
         return keys;
+    }
+
+    // The same order with the first key by the index rows of its field.
+    public static List<SortKey> ByIndex(List<SortKey> keys, Expression row, IndexedField index, bool mayBeCut)
+    {
+        var key = Expression.Property(row, nameof(QueryRow.Index));
+        var value = Expression.Property(key, index.IsText ? nameof(EntryIndexRow.TextValue) : nameof(EntryIndexRow.NumberValue));
+        List<SortKey> byIndex = [keys[0] with { Index = new SortIndex(index, Expression.Property(key, nameof(EntryIndexRow.HasValue)), value, index.IsText && mayBeCut) }, .. keys.Skip(1)];
+        var id = byIndex.FindIndex(one => one.Token.TrimStart('-') == Id);
+        byIndex[id] = byIndex[id] with { Value = Expression.Property(key, nameof(EntryIndexRow.DocumentId)) };
+        return byIndex;
     }
 
     public static IQueryable<QueryRow> Apply(IQueryable<QueryRow> rows, IEnumerable<SortKey> keys, ParameterExpression row)

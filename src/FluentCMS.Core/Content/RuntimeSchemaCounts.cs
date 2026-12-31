@@ -16,14 +16,16 @@ internal sealed class RuntimeSchemaCounts
 {
     private readonly CmsDbContext _context;
     private readonly TimeProvider _time;
+    private readonly IJsonSqlDialect _dialect;
     private readonly SchemaModel _schema;
     private readonly DocumentWalk _walk;
     private readonly DocumentCodec _codec;
 
-    public RuntimeSchemaCounts(CmsDbContext context, SchemaModel schema, TimeProvider time)
+    public RuntimeSchemaCounts(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, TimeProvider time)
     {
         _context = context;
         _time = time;
+        _dialect = dialect;
         _schema = SchemaModelFactory.WithRetiredTypes(schema);
         _walk = new DocumentWalk(_schema);
         _codec = new DocumentCodec(_schema);
@@ -145,7 +147,7 @@ internal sealed class RuntimeSchemaCounts
     }
 
     // The entries that hold a value another entry of the site has too, in the draft or the published state, as a write is
-    // held to a unique field. An empty value is none.
+    // held to a unique field, with texts equal as the database has them. An empty value is none.
     private async Task<long> SharingAsync(SchemaType owner, SchemaField field, CancellationToken cancellationToken)
     {
         var holders = _walk.HoldersOf(owner);
@@ -158,6 +160,7 @@ internal sealed class RuntimeSchemaCounts
                 if (_codec.Read(row.Data, stored) is { } value and not "")
                 {
                     var text = value is IFormattable formattable ? formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture) : value.ToString()!;
+                    text = _dialect.IgnoresTrailingSpaces ? text.TrimEnd(' ') : text;
                     var key = (row.Type.Name, stored.ReferencePath, sites.GetValueOrDefault(row.Id), row.Locale, text);
                     if (!byValue.TryGetValue(key, out var ids))
                     {
