@@ -40,7 +40,10 @@ public sealed class EntryIndexTests : IDisposable
         }
         """;
 
-    private readonly RuntimeSchemaDatabase _database = new();
+    private readonly RoundTrips _trips = new();
+    private readonly RuntimeSchemaDatabase _database;
+
+    public EntryIndexTests() => _database = new(cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(_trips)));
 
     public void Dispose() => _database.Dispose();
 
@@ -453,6 +456,30 @@ public sealed class EntryIndexTests : IDisposable
         UniqueRows(other).ShouldBe([" code a"]);
     }
 
+    // SQL Server compares spaces alone as an empty text, but a row holds them by their hash when they are many.
+    [Fact]
+    public async Task ARowLeftOfManySpacesHoldsNothing()
+    {
+        await _database.ApplyAsync(Item);
+        var spaces = new string(' ', 500);
+        await Mark("bare", "code", "unique");
+        await _database.RunJobsAsync();
+        var held = await AddAsync($$"""{ "code": "{{spaces}}" }""", "bare");
+        await _database.PublishAsync("bare", held);
+
+        await Mark("bare", "code", "unique", value: false);
+        await _database.PatchAsync("bare", held, """{ "code": "b" }""");
+        await _database.PublishAsync("bare", held);
+        UniqueRows(held).ShouldBe([" code " + IndexedValues.Unique(spaces)]);
+        await Mark("bare", "code", "unique");
+
+        var other = await AddAsync($$"""{ "code": "{{spaces}}" }""", "bare");
+        await _database.PublishAsync("bare", other);
+        await _database.RunJobsAsync();
+        UniqueRows(held).ShouldBe([" code b"]);
+        UniqueRows(other).ShouldBe([" code " + IndexedValues.Unique(spaces)]);
+    }
+
     private static async Task ShouldClashAsync(Func<Task> write, string message)
     {
         var error = (await Should.ThrowAsync<ValidationException>(write)).Errors.ShouldHaveSingleItem();
@@ -758,6 +785,28 @@ public sealed class EntryIndexTests : IDisposable
         }
 
         await ShouldClashAsync(() => _database.CreateAsync("item", """{ "code": "a" }"""), "Another entry");
+    }
+
+    // A condition on data makes SQL Server read every entry of the type.
+    [SqlServerFact("SQL Server's comparison of texts")]
+    public async Task OnlyACutTextThatEqualsTheOperandBringsDataIntoAComparison()
+    {
+        await _database.ApplyAsync(Item);
+        await AddAsync($$"""{ "title": "a{{new string(' ', 600)}}b" }""");
+        await AddAsync("""{ "title": "z", "rank": 1 }""");
+
+        async Task<bool> ReadsData(string filter)
+        {
+            await _trips.CountAsync(() => FindAsync($"{filter}&fields=id&status=draft"));
+            _trips.Sent.ShouldContain(sent => sent.Contains("cms__entry_index", StringComparison.Ordinal), filter);
+            return _trips.Sent.Any(sent => sent.Contains("[data]", StringComparison.Ordinal));
+        }
+
+        foreach (var filter in new[] { "filter[title][eq]=z", "filter[title][in]=y,z", "filter[title][ne]=z", "filter[or][0][title][eq]=z&filter[or][1][rank][eq]=1" })
+        {
+            (await ReadsData(filter)).ShouldBeFalse(filter);
+            (await ReadsData(filter.Replace('z', 'a'))).ShouldBeTrue(filter);
+        }
     }
 
     [Fact]

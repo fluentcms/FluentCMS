@@ -86,16 +86,47 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     // Whether any part of the query so far goes by the index rows.
     public bool UsesIndex => _tally.UsesIndex;
 
+    // Whether no cut row equals what the query compares it with, so that every row that does is a match.
+    public bool HasNoCutMatch
+    {
+        get => _tally.HasNoCutMatch;
+        init => _tally.HasNoCutMatch = value;
+    }
+
+    public void AddComparison(SchemaType type, IndexedField field, Expression<Func<EntryIndexRow, bool>> equal)
+    {
+        _tally.Cut.Add(CutRows(type, field).Select(row => row.DocumentId));
+        _tally.CutMatches.Add(CutRows(type, field).Where(row => row.TextValue != null).Where(equal).Select(row => row.DocumentId));
+    }
+
+    // Asks for every comparison of the query at once, and first whether its fields have a cut row at all: that is one seek,
+    // where the other question reads every row with the value, which may be most of the type.
+    public async Task<bool> AnyCutMatchAsync(CancellationToken cancellationToken) =>
+        _tally.Cut.Count > 0 && await AnyAsync(_tally.Cut, cancellationToken) && await AnyAsync(_tally.CutMatches, cancellationToken);
+
+    private static Task<bool> AnyAsync(List<IQueryable<Guid>> rows, CancellationToken cancellationToken) =>
+        rows.Aggregate((all, one) => all.Concat(one)).AnyAsync(cancellationToken);
+
+    // The index rows of the text field here that hold the beginning of a longer text, by their number alone: asked for a text
+    // too, which the index of the numbers does not have, SQL Server may read the whole table.
+    public IQueryable<EntryIndexRow> CutRows(SchemaType type, IndexedField field) =>
+        AllIndexRows(type, field).Where(row => row.HasValue == EF.Constant((short)1) && row.NumberValue != null);
+
     // The index rows of the field in this state, locale and site. The state is inlined and the value is said to be there, or
     // no provider serves it from the partial index of its column.
     public IQueryable<EntryIndexRow> IndexRows(SchemaType type, IndexedField field)
+    {
+        var rows = AllIndexRows(type, field);
+        return field.IsText ? rows.Where(row => row.TextValue != null) : rows.Where(row => row.NumberValue != null);
+    }
+
+    private IQueryable<EntryIndexRow> AllIndexRows(SchemaType type, IndexedField field)
     {
         var typeName = type.Name;
         var key = field.Key;
         var siteId = type.Scope == ContentScope.Global ? Guid.Empty : site!.Value.Value;
         var fieldLocale = field.Stored.Localized ? locale : "";
-        var rows = context.Set<EntryIndexRow>().Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.State == EF.Constant(state));
-        return field.IsText ? rows.Where(row => row.TextValue != null) : rows.Where(row => row.NumberValue != null);
+        return context.Set<EntryIndexRow>().Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.State == EF.Constant(state));
     }
 
     // A site's query reads that site's entries on every level. Global entries belong to no site, and any site may read them.
@@ -188,6 +219,12 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     {
         public List<ValidationError> Errors { get; } = [];
 
+        public List<IQueryable<Guid>> Cut { get; } = [];
+
+        public List<IQueryable<Guid>> CutMatches { get; } = [];
+
         public bool UsesIndex { get; set; }
+
+        public bool HasNoCutMatch { get; set; }
     }
 }

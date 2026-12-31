@@ -98,7 +98,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             ? (await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken), query, null)
             : (anchors[0].Access, query with { Locale = anchors[0].Locale }, anchors);
         Compile(first, typeName, asked, anchors: anchored);
-        var compiled = await CompileAsync(indexes.Current, state => Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored, state: state), cancellationToken);
+        var compiled = await CompileAsync(indexes.Current, (state, noCutMatch) => Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored, state: state, noCutMatch: noCutMatch), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
@@ -140,7 +140,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         ArgumentNullException.ThrowIfNull(query);
 
         var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
-        var compiled = await CompileAsync(indexes.Current, state => Compile(inLocale, typeName, query with { Page = null, Cursor = null }, state: state), cancellationToken);
+        var compiled = await CompileAsync(indexes.Current, (state, noCutMatch) => Compile(inLocale, typeName, query with { Page = null, Cursor = null }, state: state, noCutMatch: noCutMatch), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
@@ -155,7 +155,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
         var state = indexes.Current;
         var longest = await LongestAsync(typeName, query, inLocale, state, cancellationToken);
-        var compiled = await CompileAsync(state, known => Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: known, longest: longest), cancellationToken);
+        var compiled = await CompileAsync(state, (known, noCutMatch) => Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: known, longest: longest, noCutMatch: noCutMatch), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
@@ -164,11 +164,21 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
     }
 
     // A query that goes by the index rows asks first whether what this instance knows of them still holds, and reads data
-    // when it does not.
-    private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, CompiledQuery> compile, CancellationToken cancellationToken)
+    // when it does not. It also asks whether a cut row equals an operand, which is rare, and lets data decide only then.
+    private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, bool, CompiledQuery> compile, CancellationToken cancellationToken)
     {
-        var compiled = compile(state);
-        return !compiled.Scope.UsesIndex || await state.IsLatestAsync(context, cancellationToken) ? compiled : compile(IndexState.None);
+        var compiled = compile(state, true);
+        if (!compiled.Scope.UsesIndex)
+        {
+            return compiled;
+        }
+
+        if (!await state.IsLatestAsync(context, cancellationToken))
+        {
+            return compile(IndexState.None, false);
+        }
+
+        return await compiled.Scope.AnyCutMatchAsync(cancellationToken) ? compile(state, false) : compiled;
     }
 
     // Whether an index row the query sorts by holds the beginning of a longer text. Without one the order is that of the index
@@ -182,7 +192,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
 
         var scope = new QueryScope(context, schema, dialect, inLocale, options, query.Status == QueryStatus.Draft ? ContentState.Draft : ContentState.Published, query.Locale ?? "", query.Site, management: shape.Applies, indexes: state);
         return SortKeys.IndexOf(scope, type, query.Sort) is { IsText: true } field
-            ? (KeptText)(await scope.IndexRows(type, field).Where(row => row.HasValue == EF.Constant((short)1) && row.NumberValue != null).MaxAsync(row => row.NumberValue, cancellationToken) ?? 0)
+            ? (KeptText)(await scope.CutRows(type, field).MaxAsync(row => row.NumberValue, cancellationToken) ?? 0)
             : KeptText.Whole;
     }
 
@@ -262,14 +272,14 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             : null;
 
     // Separate from running it, so that a test can read the SQL.
-    internal CompiledQuery Compile(string typeName, ContentQuery query, KeptText longest = KeptText.Split) => Compile(access, typeName, query, longest: longest);
+    internal CompiledQuery Compile(string typeName, ContentQuery query, KeptText longest = KeptText.Split, bool noCutMatch = false) => Compile(access, typeName, query, longest: longest, noCutMatch: noCutMatch);
 
-    private CompiledQuery Compile(IContentQueryAccess access, string typeName, ContentQuery query, bool everySystemField = false, bool trashed = false, ContentFilter? rule = null, IReadOnlyList<(string Locale, IContentQueryAccess Access)>? anchors = null, PopulateBudget? budget = null, IndexState? state = null, KeptText longest = KeptText.Split)
+    private CompiledQuery Compile(IContentQueryAccess access, string typeName, ContentQuery query, bool everySystemField = false, bool trashed = false, ContentFilter? rule = null, IReadOnlyList<(string Locale, IContentQueryAccess Access)>? anchors = null, PopulateBudget? budget = null, IndexState? state = null, KeptText longest = KeptText.Split, bool noCutMatch = false)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var contentState = query.Status == QueryStatus.Draft ? ContentState.Draft : ContentState.Published;
-        var scope = new QueryScope(context, schema, dialect, access, options, contentState, query.Locale ?? "", query.Site, trashed, shape.Applies, state ?? indexes.Current) { Links = richText.Links, Budget = budget ?? new() };
+        var scope = new QueryScope(context, schema, dialect, access, options, contentState, query.Locale ?? "", query.Site, trashed, shape.Applies, state ?? indexes.Current) { Links = richText.Links, Budget = budget ?? new(), HasNoCutMatch = noCutMatch };
 
         if (schema.FindContentType(typeName) is not { } type || !access.CanReadType(type))
         {
