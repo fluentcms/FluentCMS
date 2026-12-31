@@ -370,6 +370,31 @@ public sealed class SettingsPageTests : AdminTestContext
         Management.Count("settings/mcp").ShouldBe(0);
     }
 
+    // The heading that takes focus on a route change is the element that stays, while the area is read and once its form is.
+    [Fact]
+    public void TheHeadingOfAnAreaIsTheSameElementFromItsLoadingStateToItsForm()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Add("blog", BlogSchema(), BlogValue());
+        var areas = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var values = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Management.HoldPath = path => path.EndsWith("/settings", StringComparison.Ordinal) ? areas.Task : path.EndsWith("/settings/blog", StringComparison.Ordinal) ? values.Task : null;
+        var app = Open("");
+
+        Navigation.NavigateTo("settings/blog");
+
+        app.WaitForAssertion(() => HeadingFocuses().ShouldBe(1));
+        app.FindAll("main h1").Count.ShouldBe(1);
+        var header = app.FindComponent<FluentCMS.Admin.Administration.Settings.SettingsHeader>().Instance;
+        areas.SetResult();
+        app.WaitForAssertion(() => AreaTabs(app).Length.ShouldBe(1));
+        app.FindComponent<FluentCMS.Admin.Administration.Settings.SettingsHeader>().Instance.ShouldBeSameAs(header);
+        values.SetResult();
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        app.FindComponent<FluentCMS.Admin.Administration.Settings.SettingsHeader>().Instance.ShouldBeSameAs(header);
+        HeadingFocuses().ShouldBe(1);
+    }
+
     [Fact]
     public void AScopeOrAnAreaTheCallerMayNotManageIsNotAvailableAndIsNotRead()
     {

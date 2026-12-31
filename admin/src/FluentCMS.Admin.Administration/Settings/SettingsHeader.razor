@@ -1,6 +1,9 @@
 @* The header of an area's page, which stays in view (admin/design/settings-area.html): the way back to the areas, the
    area's name with where its values come from, who registered it, and Save with "More actions" once the form is read. The
-   tabs of the areas are the last row of the sticky band, so they stay under the header. *@
+   tabs of the areas are the last row of the sticky band, so they stay under the header. The area draws it once, over its
+   loading state too, since a route change gives the heading focus, which goes with an element that is replaced. What the
+   form adds comes through its sections. *@
+@using Microsoft.AspNetCore.Components.Sections
 @inject IStringLocalizer<SettingsResources> L
 
 <div class="fl-app-shell__band fl-app-shell__band--sticky">
@@ -9,10 +12,7 @@
         <div class="fl-page-header__main">
             <div class="fl-page-header__heading">
                 <h1 class="fl-page-header__title" tabindex="-1">@Heading</h1>
-                @if (Badge is not null)
-                {
-                    <span class="fl-page-header__state">@Badge</span>
-                }
+                <SectionOutlet SectionId="@State" />
             </div>
             @if (Meta.Any(item => !string.IsNullOrEmpty(item)))
             {
@@ -21,29 +21,26 @@
                     {
                         <li>@item</li>
                     }
+                    <SectionOutlet SectionId="@Notes" />
                 </ul>
             }
         </div>
-        @if (Actions is not null)
-        {
-            <div class="fl-page-header__actions">@Actions</div>
-        }
+        <SectionOutlet SectionId="@Actions" />
     </header>
     @Tabs
 </div>
 
 @code {
+    // The badge beside the heading, the items after those of Meta, and the buttons.
+    internal static readonly object State = new();
+    internal static readonly object Notes = new();
+    internal static readonly object Actions = new();
+
     [Parameter, EditorRequired]
     public string Heading { get; set; } = string.Empty;
 
     [Parameter]
-    public RenderFragment? Badge { get; set; }
-
-    [Parameter]
     public IReadOnlyList<string?> Meta { get; set; } = [];
-
-    [Parameter]
-    public RenderFragment? Actions { get; set; }
 
     // One row of link tabs, rendered last in the band.
     [Parameter]

@@ -491,6 +491,33 @@ public sealed class AgentTests : IAsyncDisposable
         }
     }
 
+    // Submit leaves the first stage, which needs the update, and reject needs the read alone.
+    [Fact]
+    public async Task ARefusalOfTheLocaleOfATransitionNamesThoseWhereItWorks()
+    {
+        foreach (var locale in (string[])["fr", "de"])
+        {
+            await _workflows.AddLocaleAsync(locale);
+        }
+
+        var id = await (await _workflows.UserAsync("Super Admin")).CreateAsync();
+        var reads = ("content.article.read", (PermissionConstraints?)new PermissionConstraints { Locales = ["fr", "de"] });
+        var (submit, reject) = (("workflows.editorial.submit", (PermissionConstraints?)null), ("workflows.editorial.reject", (PermissionConstraints?)null));
+        var (agent, _) = AgentOf(await _workflows.UserAsync(reads, ("content.article.update", new PermissionConstraints { Locales = ["fr"] }), submit, reject));
+        var (reader, _) = AgentOf(await _workflows.UserAsync(reads, submit, reject));
+
+        (await RefusalAsync(agent, "submit")).ShouldBe(("locale", "FCMS2202", "You may not read 'article' in this locale. Call again with 'locale' set to one you may update it in, which 'submit' needs: fr."));
+        (await RefusalAsync(agent, "reject")).ShouldBe(("locale", "FCMS2202", "You may not read 'article' in this locale. Call again with 'locale' set to one you may read it in: fr, de."));
+        // No locale would do.
+        (await RefusalAsync(reader, "submit")).Path.ShouldBe("type");
+
+        async Task<(string Path, string Code, string Message)> RefusalAsync(TestActor actor, string transition)
+        {
+            var error = (await Should.ThrowAsync<ValidationException>(() => CallAsync(actor, "workflow_transition", new { type = "article", id, transition, expectedVersion = 1 }))).Errors.ShouldHaveSingleItem();
+            return (error.Path, error.Code, error.Message);
+        }
+    }
+
     private async Task<(TestActor Agent, string Client)> AgentAsync() => AgentOf(await _workflows.UserAsync("Super Admin"));
 
     private (TestActor Agent, string Client) AgentOf(TestActor user) => AgentOf(_workflows, user);

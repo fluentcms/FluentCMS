@@ -173,7 +173,11 @@ internal sealed partial class ContentService
             await using var own = scopes.CreateAsyncScope();
             var ending = hooks.LeftRunning ? own.ServiceProvider.GetRequiredService<ScheduleStore>() : schedules;
             // A schedule moved since the rollback belongs to another job, whose time stays, and the refusal was not its (#3608).
-            var closed = await ending.FailAsync(row, jobId, time.GetUtcNow(), ErrorText(exception));
+            var error = ErrorText(exception);
+            EntryChange? refused = null;
+            var closed = await ending.FailAsync(row, jobId, time.GetUtcNow(), error, IsRefusal(exception)
+                ? async on => refused = await StageRefusalAsync(on, operation, row, error)
+                : null);
 
             if (!IsRefusal(exception))
             {
@@ -186,12 +190,40 @@ internal sealed partial class ContentService
             }
 
             ScheduleLog.Refused(logger, exception, row.Id, row.Action, row.DocumentId);
+            if (refused is not null)
+            {
+                _pending.Add(refused);
+                await PublishCommittedAsync();
+            }
+
             return ScheduleOutcome.Failed;
         }
         finally
         {
             _scheduler = null;
         }
+    }
+
+    // Nobody waits for the answer of a schedule, so its refusal goes to the activity log, in the name of whoever scheduled it.
+    // An entry that is gone has nothing to tell of.
+    private async Task<EntryChange?> StageRefusalAsync(CmsDbContext on, OperationContext operation, ScheduleRow row, string error)
+    {
+        var type = await on.Documents.IgnoreQueryFilters().AsNoTracking()
+            .Where(document => document.DocumentId == row.DocumentId && document.Locale == row.Locale)
+            .Select(document => document.Type)
+            .FirstOrDefaultAsync(CancellationToken.None);
+        if (type is null)
+        {
+            return null;
+        }
+
+        var change = new EntryChange(EntryChangeKind.ScheduleRefused, type, row.DocumentId, row.Locale, row.Version, operation) { ScheduleAction = row.Action, ScheduleError = error };
+        foreach (var stager in stagers)
+        {
+            await stager.StageAsync(on, [change], CancellationToken.None);
+        }
+
+        return change;
     }
 
     // The entry's rows are held first, in the lock order, every locale since the publish takes the published ones, and the

@@ -8,7 +8,7 @@
         {
             <FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.Bot" Category="5" />
         }
-        else if (IsStageGone)
+        else if (IsStageGone || IsUnexplained)
         {
             <FlIcon Icon="FlIcons.Undo2" />
         }
@@ -22,7 +22,7 @@
         }
     </span>
     <div class="fl-timeline__text">
-        @Sentence.Of(L[IsStageGone ? "Workflows.Move.StageGone" : Move.Transition is not null ? "Workflows.Move.Moved" : Move.IsOfAgent && Move.To != Workflow.OnEdit ? "Workflows.Move.Entered" : "Workflows.Move.WentBack"], Sentence.Strong(Who), Move.Version, StageOf(Move.To), Move.From)
+        @Sentence.Of(L[Text], Sentence.Strong(Who), Move.Version, StageOf(Move.To), Move.From)
         @if (Full && Move.Transition is { } step)
         {
             <span class="fl-timeline__detail">@L["Workflows.Move.StepFrom", WorkflowTexts.Step(step), StageOf(Move.From)]</span>
@@ -63,12 +63,21 @@
     [Parameter]
     public bool Full { get; set; }
 
-    // Made while the type used another workflow, whose stages are known by their names in the code alone.
-    private bool IsFormer => Move.Workflow is { } made && made != Workflow.Name;
+    private bool IsFormer => ReviewReading.IsFormer(Move, Workflow);
 
     private string StageOf(string name) => IsFormer ? name : WorkflowTexts.Stage(Workflow.Stages, name);
 
     private bool IsStageGone => ReviewReading.IsStageGone(Move, Workflow);
+
+    // In a former workflow, whose stages do not tell a stage that is gone from a save by the system.
+    private bool IsUnexplained => IsFormer && ReviewReading.IsBySystem(Move);
+
+    // Where an agent's save went is said as such in a former workflow, whose stage of an edit is not known.
+    private string Text => Move.Transition is not null ? "Workflows.Move.Moved"
+        : IsStageGone ? "Workflows.Move.StageGone"
+        : IsUnexplained ? "Workflows.Move.BySystem"
+        : Move.IsOfAgent && (IsFormer || Move.To != Workflow.OnEdit) ? "Workflows.Move.Entered"
+        : "Workflows.Move.WentBack";
 
     private string Who => string.IsNullOrWhiteSpace(Move.Actor.Name) ? L["Workflows.Move.System"] : Move.Actor.Name;
 }

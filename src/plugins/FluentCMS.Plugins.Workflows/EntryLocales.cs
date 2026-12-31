@@ -86,6 +86,31 @@ internal sealed class EntryLocales(ILocaleResolver locales, SchemaModel schema, 
         return readable;
     }
 
+    // Those in which a grant lets the caller update the type too. The access is described in each, which takes no lock, as
+    // asking the content service whether it would write does.
+    public async Task<IReadOnlyList<string>> UpdatableInAsync(string type, CancellationToken cancellationToken)
+    {
+        var operation = operations.Current!;
+        List<string> updatable = [];
+        try
+        {
+            foreach (var locale in await locales.ListAsync(operation.Site, cancellationToken))
+            {
+                operations.Current = operation with { Locale = locale };
+                if ((await access.ContentAsync(cancellationToken)).Types.TryGetValue(type, out var held) && held.Update)
+                {
+                    updatable.Add(locale);
+                }
+            }
+        }
+        finally
+        {
+            operations.Current = operation;
+        }
+
+        return updatable;
+    }
+
     // Whether the caller may update every entry of the type in every locale of the site.
     public async ValueTask<bool> UpdatesAllAsync(string type, CancellationToken cancellationToken) =>
         (await AccessAsync(cancellationToken)).Types.TryGetValue(type, out var held) && held.Update && !held.Conditional.Contains("update");

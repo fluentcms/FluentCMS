@@ -91,7 +91,7 @@ else if (settings is not null)
 else if (failed)
 {
     <FlCard aria-label="@L["Workflows.Settings.Title"]" role="alert">
-        <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Settings.Failed"]" Text="@(noSchema ? L["Workflows.Settings.NoSchema", WorkflowTexts.ReadSchema] : L["Workflows.Common.NoAnswer"])">
+        <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Workflows.Settings.Failed"]" Text="@(withheld is null ? L["Workflows.Common.NoAnswer"] : L[withheld == WorkflowTexts.ReadSchema ? "Workflows.Settings.NoSchema" : "Workflows.Settings.NoSettings", withheld])">
             <Actions><FlButton @ref="tryAgain" Icon="FlIcons.RefreshCw" OnClick="ReadAgainAsync">@L["Workflows.Common.TryAgain"]</FlButton></Actions>
         </FlEmptyState>
     </FlCard>
@@ -133,7 +133,9 @@ else
     private string storedEmail = "";
     private string email = "";
     private bool failed;
-    private bool noSchema;
+
+    // The permission of the call the server refused.
+    private string? withheld;
     private bool saving;
     private bool resetting;
     private bool busy;
@@ -175,8 +177,9 @@ else
 
     private async Task ReadAsync()
     {
-        (settings, failed, refused, changedByOther) = (null, false, null, false);
+        (settings, failed, withheld, refused, changedByOther) = (null, false, null, null, false);
         StateHasChanged();
+        var needed = WorkflowTexts.Manage;
         try
         {
             var schema = Schema.GetSchemaAsync(closing.Token);
@@ -184,14 +187,16 @@ else
             var read = Api.GetSettingsAsync(isDefaults, closing.Token);
             var above = !isDefaults && Context.Access.AllowsForInstance(WorkflowTexts.Manage) ? Api.GetSettingsAsync(defaults: true, closing.Token) : null;
             definitions = await hosted;
-            Show(await read, above is null ? null : await above, (await schema).Types);
+            var (own, instance) = (await read, above is null ? null : await above);
+            needed = WorkflowTexts.ReadSchema;
+            Show(own, instance, (await schema).Types);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
         }
         catch (Exception exception) when (WorkflowProblems.IsFailure(exception))
         {
-            noSchema = WorkflowProblems.IsForbidden(exception) && !Context.Access.Allows(WorkflowTexts.ReadSchema);
+            withheld = WorkflowProblems.Has(exception, WorkflowProblems.Forbidden) ? needed : null;
             failed = true;
         }
     }

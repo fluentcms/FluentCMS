@@ -75,6 +75,24 @@ public sealed class ReviewPanelTests : WorkflowsTestContext
         moves[1].QuerySelectorAll(".fl-timeline__detail").Select(detail => detail.TextContent).ShouldBe(["Clear, from intake", "Former workflow legal"]);
     }
 
+    // The stages of the present workflow say nothing of a move in the former one: intake is not gone, and draft may not have
+    // been its stage of an edit.
+    [Theory]
+    [InlineData("System", "admin", "intake", "review", "The system moved version 3 to review")]
+    [InlineData("System", "admin", "review", "draft", "The system moved version 3 to draft")]
+    [InlineData("System", "mcp", "intake", "review", "The system moved version 3 to review")]
+    [InlineData("Jonas Weber", "mcp", "intake", "draft", "Jonas Weber saved version 3, which entered draft")]
+    [InlineData("Jonas Weber", "admin", "review", "intake", "Jonas Weber saved version 3, so the entry went back to intake")]
+    public void AMoveThatNobodyTookInAFormerWorkflowIsNotReadByThePresentOne(string by, string origin, string from, string to, string sentence)
+    {
+        var panel = Show(EntryRead("draft", Submit, history: Move(null, from, to, by, origin, workflow: "legal"), entered: false));
+
+        var move = panel.Find(".fl-timeline__item").TextContent;
+        move.ShouldContain(sentence);
+        move.ShouldContain("Former workflow legal");
+        move.ShouldNotContain("no longer in the workflow");
+    }
+
     // The caller holds the permission of approve and of assign, and the server withholds both for another reason than four eyes.
     [Fact]
     public void AStepTheServerWithholdsIsNotPutDownToFourEyes()

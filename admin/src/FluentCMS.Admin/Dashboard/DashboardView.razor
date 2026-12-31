@@ -198,6 +198,9 @@
 @code {
     private const string Healthy = "Healthy";
 
+    // The error of a schedule that a publish gate refused begins with it.
+    private const string PublishGateClosed = "FCMS2413";
+
     private DashboardParts parts = null!;
 
     private DashboardReads reads = null!;
@@ -325,6 +328,10 @@
         else if (line.Row.Action == "content.published" && line.Row.Origin == "job")
         {
             pieces.Add(L["Home.Activity.AsScheduled"]);
+        }
+        else if (line.Row.Action == "content.schedule_refused" && line.Row.Details.GetValueOrDefault("error")?.StartsWith(PublishGateClosed, StringComparison.Ordinal) == true)
+        {
+            pieces.Add(L["Home.Activity.NeedsReview"]);
         }
 
         return pieces.Where(part => part.Length > 0).Aggregate((joined, next) => L["Home.Page.Subtitle", joined, next]);
