@@ -10,13 +10,26 @@ internal enum NamedObject
     Index,
 }
 
+// A table, or a column or an index of one, written as a refusal names it.
+internal sealed record SchemaPart(NamedObject Object, string Table, string Name)
+{
+    public override string ToString() => Object switch
+    {
+        NamedObject.Table => Name,
+        NamedObject.Column => $"{Table}.{Name}",
+        _ => $"index {Name}",
+    };
+}
+
 // One change of a name: with no From it is made, with no To it is dropped, and with both it is renamed. Table is the table of a
-// column, and of an index where the migration says it. Columns are those of a table or an index that is made, null when the
-// migration does not say them.
+// column, and of an index where the migration says it. Columns are those of a table or an index that is made.
 internal sealed record NameChange(NamedObject Object, string? Table, string? From, string? To, IReadOnlyCollection<string>? Columns = null, string? Filter = null)
 {
-    public static IEnumerable<NameChange> Of(MigrationOperation operation) => operation switch
+    // Null for an operation that is not listed, such as SQL written by hand: it can have changed any name.
+    public static IReadOnlyList<NameChange>? Of(MigrationOperation operation) => operation switch
     {
+        // A type derived from a listed one can do something else.
+        _ when operation.GetType().Assembly != typeof(MigrationOperation).Assembly => null,
         CreateTableOperation table =>
         [
             new(NamedObject.Table, null, null, table.Name, [.. table.Columns.Select(column => column.Name)]),
@@ -32,8 +45,13 @@ internal sealed record NameChange(NamedObject Object, string? Table, string? Fro
         DropIndexOperation index => [new(NamedObject.Index, index.Table, index.Name, null)],
         AddUniqueConstraintOperation constraint => [new(NamedObject.Index, constraint.Table, null, constraint.Name, constraint.Columns)],
         DropUniqueConstraintOperation constraint => [new(NamedObject.Index, constraint.Table, constraint.Name, null)],
-        SqlOperation sql => MigrationSql.ChangesOf(sql.Sql),
-        _ => [],
+        AlterDatabaseOperation or AlterTableOperation or AlterColumnOperation => [],
+        AddPrimaryKeyOperation or DropPrimaryKeyOperation or AddForeignKeyOperation or DropForeignKeyOperation => [],
+        AddCheckConstraintOperation or DropCheckConstraintOperation => [],
+        EnsureSchemaOperation or DropSchemaOperation => [],
+        CreateSequenceOperation or AlterSequenceOperation or RenameSequenceOperation or RestartSequenceOperation or DropSequenceOperation => [],
+        InsertDataOperation or UpdateDataOperation or DeleteDataOperation => [],
+        _ => null,
     };
 
     // PostgreSQL and SQL Server keep the included columns in an annotation of their own.
@@ -41,65 +59,54 @@ internal sealed record NameChange(NamedObject Object, string? Table, string? Fro
         index.GetAnnotations().Select(annotation => annotation.Value).OfType<string[]>().SelectMany(columns => columns);
 }
 
-// The names that a stream's applied migrations leave, by a replay of their operations in order. It holds only what is sure: a
-// name no operation is seen to make is not there, nor are the columns of a table that SQL made.
+// The names that a stream's applied migrations leave, by a replay of their listed operations in order. A name that none of them
+// is seen to make is not there.
 internal sealed class MigrationNames
 {
-    private const string IndexPrefix = "index ";
-
     private readonly Dictionary<string, HashSet<string>> _tables = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Index> _indexes = [];
 
     public MigrationNames(IEnumerable<MigrationOperation> applied)
     {
-        foreach (var change in applied.SelectMany(NameChange.Of))
+        foreach (var change in applied.SelectMany(operation => NameChange.Of(operation) ?? []))
         {
             Apply(change);
         }
     }
 
-    // A name as a refusal writes it: a table, table.column, or index and its name.
-    public bool Has(string name)
+    public bool Has(SchemaPart part) => part.Object switch
     {
-        var (kind, table, own) = Parse(name);
-        return kind switch
-        {
-            NamedObject.Table => _tables.ContainsKey(own),
-            NamedObject.Column => _tables.TryGetValue(table!, out var columns) && columns.Contains(own),
-            _ => _indexes.Any(index => Same(index.Name, own)),
-        };
-    }
+        NamedObject.Table => _tables.ContainsKey(part.Name),
+        NamedObject.Column => _tables.TryGetValue(part.Table, out var columns) && columns.Contains(part.Name),
+        _ => _indexes.Any(index => Same(index.Name, part.Name) && Same(index.Table, part.Table)),
+    };
 
-    // Whether a pending migration can make the name. An operation that drops or renames it first would fail on it; SQL can ask
-    // first whether it is there, so only what SQL makes counts.
-    public static bool CanBeMadeBy(IEnumerable<MigrationOperation> pending, string name)
+    // Whether a pending migration can make the part. One that drops or renames it first does not, since it would fail on it.
+    public static bool CanBeMadeBy(IEnumerable<MigrationOperation> pending, SchemaPart part)
     {
-        var (kind, table, own) = Parse(name);
-        foreach (var operation in pending)
+        foreach (var change in pending.SelectMany(operation => NameChange.Of(operation) ?? []))
         {
-            foreach (var change in NameChange.Of(operation))
+            var ofItsKind = change.Object == part.Object && (part.Object == NamedObject.Table || change.Table is null || Same(change.Table, part.Table));
+            if (ofItsKind && Same(change.From, part.Name))
             {
-                var ofTheTable = change.Object == kind && (kind != NamedObject.Column || Same(change.Table, table));
-                if (ofTheTable && Same(change.From, own) && operation is not SqlOperation)
-                {
-                    return false;
-                }
+                return false;
+            }
 
-                if ((ofTheTable && Same(change.To, own))
-                    || (kind == NamedObject.Column && change.Object == NamedObject.Table && Same(change.To, table) && change.Columns?.Contains(own, StringComparer.OrdinalIgnoreCase) != false))
-                {
-                    return true;
-                }
+            if (ofItsKind && Same(change.To, part.Name))
+            {
+                return true;
+            }
+
+            // A table made with the column, or one renamed to the part's, which can bring it along.
+            if (part.Object != NamedObject.Table && change.Object == NamedObject.Table && Same(change.To, part.Table)
+                && (change.Columns is null || (part.Object == NamedObject.Column && change.Columns.Contains(part.Name, StringComparer.OrdinalIgnoreCase))))
+            {
+                return true;
             }
         }
 
         return false;
     }
-
-    private static (NamedObject Object, string? Table, string Name) Parse(string name) =>
-        name.StartsWith(IndexPrefix, StringComparison.Ordinal) ? (NamedObject.Index, null, name[IndexPrefix.Length..])
-        : name.IndexOf('.', StringComparison.Ordinal) is var dot and > 0 ? (NamedObject.Column, name[..dot], name[(dot + 1)..])
-        : (NamedObject.Table, null, name);
 
     private static bool Same(string? one, string? other) => one is not null && string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 
@@ -123,19 +130,22 @@ internal sealed class MigrationNames
     {
         if (change.From is null)
         {
-            // One that is there already was made only if it was not, or the migration would have failed.
-            _tables.TryAdd(change.To!, new HashSet<string>(change.Columns ?? [], StringComparer.OrdinalIgnoreCase));
+            _tables[change.To!] = new HashSet<string>(change.Columns!, StringComparer.OrdinalIgnoreCase);
             return;
         }
 
-        _tables.Remove(change.From, out var columns);
+        var known = _tables.Remove(change.From, out var columns);
         if (change.To is null)
         {
             _indexes.RemoveAll(index => Same(index.Table, change.From));
             return;
         }
 
-        _tables[change.To] = columns ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (known)
+        {
+            _tables[change.To] = columns!;
+        }
+
         foreach (var index in _indexes.Where(index => Same(index.Table, change.From)))
         {
             index.Table = change.To;
@@ -144,48 +154,49 @@ internal sealed class MigrationNames
 
     private void ApplyToColumns(NameChange change)
     {
-        if (!_tables.TryGetValue(change.Table!, out var columns))
-        {
-            _tables[change.Table!] = columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        }
-
+        // A table that the SQL of the baseline made is not known, and neither are its columns.
+        var columns = _tables.GetValueOrDefault(change.Table!);
         if (change.From is not null)
         {
-            columns.Remove(change.From);
+            columns?.Remove(change.From);
         }
 
         if (change.To is not null)
         {
-            columns.Add(change.To);
+            columns?.Add(change.To);
+        }
+
+        if (change.From is null)
+        {
+            return;
         }
 
         // PostgreSQL drops the indexes of a column with it. A renamed column keeps them, under a name their columns do not say.
-        if (change.From is not null)
+        foreach (var index in _indexes.Where(index => Same(index.Table, change.Table) && index.CanUse(change.From)).ToList())
         {
-            foreach (var index in _indexes.Where(index => Same(index.Table, change.Table) && index.CanUse(change.From)).ToList())
+            if (change.To is null)
             {
-                if (change.To is null)
-                {
-                    _indexes.Remove(index);
-                }
-                else
-                {
-                    index.Columns = null;
-                }
+                _indexes.Remove(index);
+            }
+            else
+            {
+                index.Columns = null;
             }
         }
     }
 
     private void ApplyToIndexes(NameChange change)
     {
-        var named = _indexes.Where(index => Same(index.Name, change.From ?? change.To) && (index.Table is null || change.Table is null || Same(index.Table, change.Table))).ToList();
+        if (change.From is null)
+        {
+            _indexes.Add(new Index { Name = change.To!, Table = change.Table!, Columns = change.Columns, Filter = change.Filter });
+            return;
+        }
+
+        var named = _indexes.Where(index => Same(index.Name, change.From) && (change.Table is null || Same(index.Table, change.Table))).ToList();
         if (change.To is null)
         {
             _indexes.RemoveAll(named.Contains);
-        }
-        else if (named.Count == 0)
-        {
-            _indexes.Add(new Index { Name = change.To, Table = change.Table, Columns = change.Columns, Filter = change.Filter });
         }
         else
         {
@@ -197,11 +208,11 @@ internal sealed class MigrationNames
     {
         public required string Name { get; set; }
 
-        public string? Table { get; set; }
+        public required string Table { get; set; }
 
-        public IReadOnlyCollection<string>? Columns { get; set; }
+        public required IReadOnlyCollection<string>? Columns { get; set; }
 
-        public string? Filter { get; init; }
+        public required string? Filter { get; init; }
 
         public bool CanUse(string column) =>
             Columns is null || Columns.Contains(column, StringComparer.OrdinalIgnoreCase) || Filter?.Contains(column, StringComparison.OrdinalIgnoreCase) == true;

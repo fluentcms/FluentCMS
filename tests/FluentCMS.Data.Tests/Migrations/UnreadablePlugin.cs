@@ -36,8 +36,16 @@ internal sealed class UnreadableDbContext(DbContextOptions<UnreadableDbContext> 
 [Migration(UnreadablePlugin.InitialId)]
 internal sealed class InitialUnreadable : NotesMigration
 {
+    // Set by one test of BaselineTests, whose tests run one at a time.
+    public static bool TargetModelFails { get; set; }
+
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
+        if (TargetModelFails)
+        {
+            throw new InvalidOperationException("The target model cannot be built.");
+        }
+
         NameTheProvider(modelBuilder);
         NotesPlugin.MapIds(modelBuilder, UnreadablePlugin.Rows);
     }

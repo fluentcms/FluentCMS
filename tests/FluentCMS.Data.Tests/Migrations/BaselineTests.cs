@@ -810,36 +810,73 @@ public sealed partial class BaselineTests : IDisposable
         _database.Tables().ShouldContain(BranchesPlugin.Audits);
     }
 
+    // The same state, with one of the renames in SQL that no reader of it could follow.
     [Fact]
-    public async Task WhatAPendingMigrationMakesInSqlIsNotMissing()
+    public async Task WhatAnAppliedMigrationRemovedInSqlLeavesTheStreamUntilNothingIsPending()
     {
-        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => BranchesPlugin.Add(services, _database));
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services => SqlBranchesPlugin.Add(services, _database));
         var runner = host.Services.GetRequiredService<MigrationRunner>();
-        await MigrateToAsync<BranchesDbContext>(host.Services, BranchesPlugin.AddEntriesId);
-        _database.Execute($"drop table {TestProvider.Quote(BranchesPlugin.Entries)}");
+        await MigrateToAsync<SqlBranchesDbContext>(host.Services, BranchesPlugin.AddEntriesId);
 
         await runner.MigrateAsync(Token);
         await runner.MigrateAsync(Token);
 
-        _database.Tables().ShouldContain(BranchesPlugin.Entries);
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
+        _database.Tables().ShouldContain(BranchesPlugin.Audits);
+        logs.Messages.ShouldContain(message => message.StartsWith("The branches stream seems to lack ", StringComparison.Ordinal)
+            && message.Contains($"{BranchesPlugin.Accounts}.note", StringComparison.Ordinal)
+            && message.Contains($"its migration {BranchesPlugin.TidyId} holds an operation the check does not follow (SqlOperation)", StringComparison.Ordinal));
     }
 
-    // SQL that only writes what is missing cannot make it, nor can SQL that makes a table of a longer name.
-    [Theory]
-    [InlineData(BackfillPlugin.Roles)]
-    [InlineData($"{BackfillPlugin.Roles}.{BackfillPlugin.Kind}")]
-    public async Task WhatAPendingMigrationOnlyNamesInSqlIsMissing(string lost)
+    // The pending SQL can be a repair, as it is here for one of the two tables, so it is applied, and the next check refuses the
+    // database for the other.
+    [Fact]
+    public async Task AStreamWithPendingSqlIsRefusedOnlyWithNothingPending()
     {
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => BackfillPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
         await MigrateToAsync<BackfillDbContext>(host.Services, BackfillPlugin.InitialId);
-        _database.Execute(lost == BackfillPlugin.Roles
-            ? $"drop table {TestProvider.Quote(BackfillPlugin.Roles)}"
-            : $"alter table {TestProvider.Quote(BackfillPlugin.Roles)} drop column {TestProvider.Quote(BackfillPlugin.Kind)}");
+        _database.Execute($"drop table {TestProvider.Quote(BackfillPlugin.Kinds)}");
+        _database.Execute($"drop table {TestProvider.Quote(BackfillPlugin.Notes)}");
+
+        (await runner.MigrateAsync(Token)).ShouldContain(new StreamMigration(BackfillPlugin.PluginName, BackfillPlugin.FillKindId));
+
+        _database.Tables().ShouldContain(BackfillPlugin.Kinds);
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
+            .ShouldBe($"FCMS1308: stream backfill has applied its baseline {BackfillPlugin.InitialId} but lacks {BackfillPlugin.Notes}; {RestoreOrRecreate}");
+    }
+
+    // The baseline of the search stream has raw SQL on SQLite and PostgreSQL, and that of the system stream, which the test of
+    // the baseline above takes, has it on SQL Server.
+    [Fact]
+    public async Task RawSqlInABaselineDoesNotTurnTheCheckOff()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<SearchPlugin>());
+        var baseline = BaselineOf<PluginDbContext<SearchPlugin>>(host.Services);
+        await MigrateToAsync<PluginDbContext<SearchPlugin>>(host.Services, baseline);
+        DropIndex("ux_cms_search_entry_document", "cms_search_entry");
+        _database.Execute($"alter table {TestProvider.Quote("cms_search_entry")} drop column {TestProvider.Quote("field")}");
         var before = DatabaseCatalog.Of(_database, historyRows: true);
 
         (await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token))).Message
-            .ShouldBe($"FCMS1308: stream backfill has applied its baseline {BackfillPlugin.InitialId} but lacks {lost}; {RestoreOrRecreate}");
+            .ShouldBe($"FCMS1308: stream search has applied its baseline {baseline} but lacks cms_search_entry.field, index ux_cms_search_entry_document; {RestoreOrRecreate}");
         DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task AnOperationOfAnotherPackageLeavesItsStreamUnchecked()
+    {
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, settings: NoMigrationOnStartup, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services => CustomPlugin.Add(services, _database));
+        await MigrateToAsync<SystemDbContext>(host.Services, MigrationOf<SystemDbContext>(host.Services, "AddSchemaSource"));
+        await MigrateToAsync<CustomDbContext>(host.Services, CustomPlugin.InitialId);
+        _database.Execute($"drop table {TestProvider.Quote(CustomPlugin.Rows)}");
+
+        var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().RunAtStartupAsync(Token));
+
+        exception.Message.ShouldStartWith($"FCMS1305: stream custom has not applied {CustomPlugin.CustomId}; ");
+        logs.Messages.ShouldContain($"The custom stream seems to lack {CustomPlugin.Rows}, but its migration {CustomPlugin.CustomId} holds an operation the check does not follow (CustomOperation), which can have removed them or can still make them, so the stream is not checked until nothing is pending.");
     }
 
     // The start then ends as it did before the check read the operations, with the pending migration named.
@@ -855,7 +892,26 @@ public sealed partial class BaselineTests : IDisposable
         var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().RunAtStartupAsync(Token));
 
         exception.Message.ShouldStartWith($"FCMS1305: stream unreadable has not applied {UnreadablePlugin.FromFileId}; ");
-        logs.Messages.ShouldContain($"The operations of the migration {UnreadablePlugin.FromFileId} of the unreadable stream cannot be read (FileNotFoundException), so the stream is not checked for missing tables, columns and indexes until nothing is pending.");
+        logs.Messages.ShouldContain("The check of the unreadable stream for missing tables, columns and indexes failed (FileNotFoundException), so the stream is not checked until nothing is pending.");
+    }
+
+    [Fact]
+    public async Task ATargetModelThatCannotBeBuiltLeavesItsStreamUnchecked()
+    {
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services => UnreadablePlugin.Add(services, _database));
+        await MigrateToAsync<UnreadableDbContext>(host.Services, UnreadablePlugin.InitialId);
+        InitialUnreadable.TargetModelFails = true;
+        try
+        {
+            await host.Services.GetRequiredService<MigrationRunner>().RefuseEarlierBaselineAsync(Token);
+        }
+        finally
+        {
+            InitialUnreadable.TargetModelFails = false;
+        }
+
+        logs.Messages.ShouldContain("The check of the unreadable stream for missing tables, columns and indexes failed (InvalidOperationException), so the stream is not checked until nothing is pending.");
     }
 
     // The other process drops a table between this host's read of the history and its read of the catalog.

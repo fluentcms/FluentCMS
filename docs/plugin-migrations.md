@@ -95,6 +95,8 @@ Do not edit a migration that has shipped. The PostgreSQL and SQL Server sets are
 
 A set can add, by hand, SQL that only its provider has and that EF cannot model, as the search plugin adds an FTS5 table and its triggers on SQLite and a GIN index on PostgreSQL. Add it with `migrationBuilder.Sql` after the scaffolded steps, and drop what its table does not take with it in `Down`. The sets then differ by that SQL, so the plugin's test compares them with `MatchesTheSqliteSet(context, sqlite, exceptSql: true)` and checks the SQL of each set with `PluginMigrationSetChecks.Sql`, and a data test checks on the provider of the run that the objects exist and work.
 
+SQL in a migration after the first one, such as an `UPDATE` that fills a new column, has one more effect. FluentCMS does not read that SQL, so while the plugin's stream has pending migrations, a database that lacks a table, a column or a unique index is not refused before they are applied, but once nothing is pending ([system migrations](system-migrations.md#the-baseline)). SQL in the first migration does not have this effect.
+
 ## Applying the sets on every provider
 
 The data tests apply the stream of every first-party plugin on the provider of the run (`FLUENTCMS_TEST_PROVIDER`), so the PostgreSQL and SQL Server sets are applied to a server in CI. `PluginStreamTests` in `tests/FluentCMS.Data.Tests/Migrations` migrates a host that adds the plugins, checks that each stream wrote its history table, and reads every table of each plugin through its model, so a table or a column that the model has and the applied set lacks fails on that provider.
