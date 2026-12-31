@@ -11,6 +11,7 @@
 @using System.Diagnostics.CodeAnalysis
 @using System.Net
 @using FluentCMS.Admin.Interop
+@using Microsoft.AspNetCore.Components.Sections
 @inject IManagementApi Api
 @inject ICurrentSite CurrentSite
 @inject FieldEditorRegistry Editors
@@ -23,7 +24,6 @@
 
 @if (read is null)
 {
-    <SettingsHeader Heading="@Heading" Tabs="@AreaTabs" />
     <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
         @if (failure is null)
         {
@@ -41,8 +41,15 @@
 }
 else
 {
-    <SettingsHeader Heading="@Heading" Badge="@SourceBadge(read)" Meta="@([Registrar, Changed ? L["Settings.Form.Unsaved"].Value : null])" Tabs="@AreaTabs">
-        <Actions>
+    <SectionContent SectionId="@SettingsHeader.State"><span class="fl-page-header__state">@SourceBadge(read)</span></SectionContent>
+    <SectionContent SectionId="@SettingsHeader.Notes">
+        @if (Changed)
+        {
+            <li>@L["Settings.Form.Unsaved"]</li>
+        }
+    </SectionContent>
+    <SectionContent SectionId="@SettingsHeader.Actions">
+        <div class="fl-page-header__actions">
             <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
             @if (read.Version > 0)
             {
@@ -51,8 +58,8 @@ else
                     <FlMenuItem Icon="FlIcons.Undo2" Danger aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => resetting = true)">@(Scope.Defaults ? L["Settings.Reset.Defaults"] : L["Settings.Reset.Site"])</FlMenuItem>
                 </FlMenu>
             }
-        </Actions>
-    </SettingsHeader>
+        </div>
+    </SectionContent>
 
     <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
         <FlCard aria-label="@(Scope.Defaults ? L["Settings.Form.DefaultsLabel", Heading] : L["Settings.Form.SiteLabel", Heading])">
@@ -166,16 +173,9 @@ else
     [Parameter, EditorRequired]
     public string Heading { get; set; } = string.Empty;
 
-    // "Core" or "Plugin {0}", who registered the area.
-    [Parameter]
-    public string? Registrar { get; set; }
-
     // Whether the caller manages both the site's values and the defaults, which are then tabs of the card.
     [Parameter]
     public bool Scopes { get; set; }
-
-    [Parameter]
-    public RenderFragment? AreaTabs { get; set; }
 
     // Taken once, with the site of the session when the form first reads: every read and write of the form names it.
     private SettingsScope Scope { get; set; } = null!;

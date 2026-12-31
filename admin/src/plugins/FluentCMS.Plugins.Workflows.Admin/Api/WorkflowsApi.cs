@@ -258,6 +258,9 @@ internal static class WorkflowProblems
     public const string UnknownWorkflow = "FCMS1829";
     public const string InvalidAssignee = "FCMS1832";
 
+    // The caller lacks the permission of the call, among the reasons for a 403.
+    public const string Forbidden = "FCMS3103";
+
     // What a call may throw: a problem, or a server that did not answer or answered nonsense.
     public static bool IsFailure(Exception exception) =>
         exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException;

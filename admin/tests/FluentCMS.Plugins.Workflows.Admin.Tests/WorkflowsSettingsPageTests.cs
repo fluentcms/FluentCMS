@@ -126,21 +126,32 @@ public sealed class WorkflowsSettingsPageTests : WorkflowsTestContext
 
     // The page lists the types, and settings.workflows.manage does not let a caller read them.
     [Theory]
-    [InlineData(true, false, "(schema.read)")]
-    [InlineData(true, true, "The server did not answer.")]
-    [InlineData(false, false, "The server did not answer.")]
-    public void ACallerWhoMayNotReadTheSchemaIsToldSo(bool refused, bool holds, string text)
+    [InlineData("FCMS3103", "(schema.read)")]
+    [InlineData("FCMS3004", "The server did not answer.")]
+    [InlineData(null, "The server did not answer.")]
+    public void ACallerWhoMayNotReadTheSchemaIsToldSo(string? code, string text)
     {
-        Schema.Failure = refused ? Problem(403, "FCMS3103") : new HttpRequestException();
-        if (holds)
-        {
-            Admin.Held.Add("schema.read");
-        }
+        Schema.Failure = code is null ? new HttpRequestException() : Problem(403, code);
 
         var page = Render<WorkflowsSettingsPage>();
 
         page.WaitForAssertion(() => page.Find("[role=alert]").TextContent.ShouldContain("The settings could not be loaded"));
         page.Find("[role=alert]").TextContent.ShouldContain(text);
+    }
+
+    // Without schema.read either, since each refusal is of the call that failed.
+    [Theory]
+    [InlineData("GET workflows/definitions")]
+    [InlineData("GET " + Site)]
+    [InlineData("GET " + Defaults)]
+    public void ARefusedReadOfTheSettingsNamesTheirPermission(string call)
+    {
+        Server.Answers[call] = _ => throw Problem(403, "FCMS3103");
+
+        var page = Render<WorkflowsSettingsPage>();
+
+        page.WaitForAssertion(() => page.Find("[role=alert]").TextContent.ShouldContain("(settings.workflows.manage)"));
+        page.Find("[role=alert]").TextContent.ShouldNotContain("schema.read");
     }
 
     private IRenderedComponent<WorkflowsSettingsPage> Show()

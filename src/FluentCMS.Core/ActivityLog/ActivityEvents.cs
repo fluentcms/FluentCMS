@@ -54,6 +54,13 @@ internal static class ActivityEvents
             ["schedule"] = message.Action,
         }));
 
+        events.AddActivity<ScheduleRefusedEvent>("content.schedule_refused", message => ForEntry("content.schedule_refused", message, new Dictionary<string, string?>
+        {
+            ["version"] = Number(message.Version),
+            ["schedule"] = message.Action,
+            ["codes"] = string.Join(',', message.Codes),
+        }));
+
         events.AddActivity<SettingsChangedEvent>("settings.changed", message => new ActivityEntry("settings.changed")
         {
             TargetType = "settings",

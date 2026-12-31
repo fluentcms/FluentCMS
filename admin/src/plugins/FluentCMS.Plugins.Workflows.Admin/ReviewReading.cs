@@ -78,7 +78,12 @@ internal sealed class ReviewReading
 
     // The stage the entry was at is no longer in the workflow, so the system moved it and nobody saved it.
     public static bool IsStageGone(WorkflowHistoryItem move, WorkflowInfo workflow) =>
-        move is { Transition: null, Actor.IsSystem: true } && workflow.Stages.All(stage => stage.Name != move.From);
+        IsBySystem(move) && !IsFormer(move, workflow) && workflow.Stages.All(stage => stage.Name != move.From);
+
+    // Made while the type used another workflow, whose stages are known by their names in the code alone.
+    public static bool IsFormer(WorkflowHistoryItem move, WorkflowInfo workflow) => move.Workflow is { } made && made != workflow.Name;
+
+    public static bool IsBySystem(WorkflowHistoryItem move) => move is { Transition: null, Actor.IsSystem: true };
 
     private bool IsSentBack => Newest is { Transition: not null } move && !WorkflowTexts.IsForward(Workflow.Stages, move.From, move.To)
         && move.From != move.To && move.To == Entry.Stage.Name && IsAtStart;

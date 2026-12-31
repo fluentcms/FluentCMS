@@ -11,7 +11,7 @@ namespace FluentCMS.Plugins.Workflows;
 // The tools an agent has through the MCP server: where an entry is, and the transitions that allow agents. Both go to
 // IWorkflowService as the caller, which decides every one of them; a list shows what a grant of the caller gives. A host
 // without the MCP plugin registers this provider and never asks it.
-internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefinitions definitions, IEffectiveAccess access, EntryLocales locales) : IMcpToolProvider
+internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefinitions definitions, IEffectiveAccess access, EntryLocales locales, WorkflowAttachments attachments, IOperationContextAccessor operations) : IMcpToolProvider
 {
     public const string State = "workflow_state";
     public const string Transition = "workflow_transition";
@@ -85,13 +85,14 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         {
             case State:
                 Only(arguments, StateArguments);
-                return await AnswerAsync(arguments, (type, locale) => workflows.GetAsync(type, Id(arguments), locale, cancellationToken), cancellationToken);
+                return await AnswerAsync(arguments, (type, locale) => workflows.GetAsync(type, Id(arguments), locale, cancellationToken), transition: null, cancellationToken);
 
             case Transition:
                 Only(arguments, TransitionArguments);
                 return await AnswerAsync(
                     arguments,
                     (type, locale) => workflows.TransitionAsync(type, Id(arguments), Required(arguments, "transition"), new WorkflowTransitionRequest(Version(arguments), Text(arguments, "comment")), locale, cancellationToken),
+                    Text(arguments, "transition"),
                     cancellationToken);
 
             default:
@@ -100,8 +101,8 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
     }
 
     // The tools are listed for a type the caller may read in any locale of the site, so a refusal of the type in the one of
-    // the call names those to call with.
-    private async Task<McpToolResult> AnswerAsync(JsonElement arguments, Func<string, string?, Task<EntryWorkflow>> call, CancellationToken cancellationToken)
+    // the call names those to call with: where the caller may read it, or update it for a transition that needs that.
+    private async Task<McpToolResult> AnswerAsync(JsonElement arguments, Func<string, string?, Task<EntryWorkflow>> call, string? transition, CancellationToken cancellationToken)
     {
         var type = Required(arguments, "type");
         try
@@ -110,14 +111,28 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         }
         catch (ValidationException exception) when (exception.Errors is [{ Path: "type", Code: UnreadableType }])
         {
-            if (await locales.ReadableInAsync(type, cancellationToken) is not { Count: > 0 } readable)
+            var updates = transition is not null && await LeavesFirstAsync(type, transition, cancellationToken);
+            var readable = await locales.ReadableInAsync(type, cancellationToken);
+            var usable = updates ? await locales.UpdatableInAsync(type, cancellationToken) : readable;
+            if (readable.Count == 0)
             {
                 throw;
             }
 
-            throw Invalid("locale", UnreadableType, $"You may not read '{type}' in this locale. Call again with 'locale' set to one you may read it in: {string.Join(", ", readable)}.");
+            if (usable.Count == 0)
+            {
+                throw Invalid("type", UnreadableType, $"You may not read '{type}' in this locale, and '{transition}' works in no other: it needs the permission to update '{type}', which you have in no locale. You may read it in: {string.Join(", ", readable)}.");
+            }
+
+            var may = updates ? $"update it in, which '{transition}' needs" : "read it in";
+            throw Invalid("locale", UnreadableType, $"You may not read '{type}' in this locale. Call again with 'locale' set to one you may {may}: {string.Join(", ", usable)}.");
         }
     }
+
+    // A transition out of the first stage needs the update of the entry, and any other its read.
+    private async Task<bool> LeavesFirstAsync(string type, string transition, CancellationToken cancellationToken) =>
+        (await attachments.FindAsync(type, operations.Current!.Site, cancellationToken)).Workflow is { } workflow
+        && workflow.Transitions.Any(item => item.Name == transition && item.From == workflow.First);
 
     // As the Management API answers it, less the ids of the people. The user name of a person is an email address
     // until the user is given another, and is then not told.

@@ -249,8 +249,9 @@ public sealed class PublishGateTests : IDisposable
     [Fact]
     public async Task AGateClosedAtTheTimeFailsTheScheduleWithItsCode()
     {
+        var user = _fixture.Publisher(GateState.Bypass);
         var id = await _fixture.DraftAsync();
-        await _fixture.ScheduleAsync(_fixture.Publisher(GateState.Bypass), id, At(Start.AddHours(1)));
+        await _fixture.ScheduleAsync(user, id, At(Start.AddHours(1)));
         _gate.Close();
 
         await RunAtAsync(Start.AddHours(1));
@@ -261,6 +262,9 @@ public sealed class PublishGateTests : IDisposable
         var document = Database.Document(id);
         (document.Status, document.SchedulePublishAt).ShouldBe((EntryStatus.Draft, null));
         (await ActivityAsync("content.publish_gate_bypassed")).ShouldBeEmpty();
+        var told = (await ActivityAsync("content.schedule_refused")).ShouldHaveSingleItem();
+        (told.TargetType, told.TargetId, told.Locale, told.ActorId, told.Origin).ShouldBe(("article", id.ToString("D"), document.Locale, user.Id, Origin.Job));
+        told.Details.ShouldBeJson("""{ "version": "1", "schedule": "publish", "codes": "FCMS2413,ACME_REVIEW" }""");
     }
 
     [Fact]

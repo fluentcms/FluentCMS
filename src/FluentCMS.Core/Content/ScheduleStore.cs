@@ -28,8 +28,9 @@ internal sealed class ScheduleStore(CmsDbContext context, IDataProvider provider
 
     // Closes a schedule its job failed, and clears the mirror only when the close closed it, in one transaction that holds the
     // entry's row first, in the lock order: a reschedule that lands between the two would otherwise lose its time (#3996).
-    // False when the schedule is no longer pending or no longer the job's.
-    public async Task<bool> FailAsync(ScheduleRow row, Guid jobId, DateTimeOffset at, string error)
+    // False when the schedule is no longer pending or no longer the job's. staged is what the caller writes in that transaction
+    // for a schedule it closed.
+    public async Task<bool> FailAsync(ScheduleRow row, Guid jobId, DateTimeOffset at, string error, Func<CmsDbContext, Task>? staged = null)
     {
         for (var deadlocks = 0; ; )
         {
@@ -46,6 +47,11 @@ internal sealed class ScheduleStore(CmsDbContext context, IDataProvider provider
                 if (closed && key is not null)
                 {
                     await SetMirrorAsync(key.Value, row.Action, null, CancellationToken.None);
+                }
+
+                if (closed && staged is not null)
+                {
+                    await staged(context);
                 }
 
                 await transaction.CommitAsync(CancellationToken.None);

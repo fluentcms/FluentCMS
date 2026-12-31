@@ -13,41 +13,42 @@
 
 <PageCrumb Text="@(Defaults ? L["Settings.Area.DefaultsCrumb", Label].Value : Label)" />
 
-@if (info is null && failure is null && !missing || info is { Defaults: true } && !Defaults && SettingsCalls.IsDefaultsOnly(Area))
-{
-    <SettingsHeader Heading="@Label" />
-    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
-        <SettingsLoading Label="@L["Settings.Area.Label", Label]" />
-    </div>
-}
-else if (failure is not null)
-{
-    <SettingsHeader Heading="@Label" />
-    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
-        <FlCard aria-label="@L["Settings.Area.Label", Label]" role="alert">
-            <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@(failure is { Code.Length: > 0, Title: { Length: > 0 } title } ? title : L["Settings.Area.ReadFailed"])">
-                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Settings.Area.TryAgain"]</FlButton></Actions>
-            </FlEmptyState>
-        </FlCard>
-    </div>
-}
-else if (info is null || !Allowed(info))
+@if (!IsReading && failure is null && Shown is null)
 {
     <StateCard Icon="FlIcons.Search" Heading="@L["Settings.Area.MissingTitle"]" Text="@L["Settings.Area.Missing"]">
         <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="settings">@L["Settings.Area.Back"]</FlButton></Actions>
     </StateCard>
 }
-else if (HalfPage(info) is { } half)
-{
-    <SettingsHeader Heading="@Label" Meta="@([Registrar(info)])" Tabs="@AreaTabs" />
-    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
-        <SettingsHalfPage @key="half" Half="half.Half" Page="half.Page" />
-    </div>
-}
 else
 {
-    <SettingsForm @key="@($"{read}/{Area}/{Defaults}")" Area="@Area" Defaults="@Defaults" Heading="@Label" Registrar="@Registrar(info)"
-                  Scopes="@(info.Site && info.Defaults && !SettingsCalls.IsDefaultsOnly(Area))" AreaTabs="@AreaTabs" />
+    <SettingsHeader Heading="@Label" Meta="@(Shown is { } registered ? [Registrar(registered)] : [])" Tabs="@(Shown is null ? null : AreaTabs)" />
+    @if (IsReading)
+    {
+        <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+            <SettingsLoading Label="@L["Settings.Area.Label", Label]" />
+        </div>
+    }
+    else if (Shown is not { } shown)
+    {
+        <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+            <FlCard aria-label="@L["Settings.Area.Label", Label]" role="alert">
+                <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@(failure is { Code.Length: > 0, Title: { Length: > 0 } title } ? title : L["Settings.Area.ReadFailed"])">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Settings.Area.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+    }
+    else if (HalfPage(shown) is { } half)
+    {
+        <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+            <SettingsHalfPage @key="half" Half="half.Half" Page="half.Page" />
+        </div>
+    }
+    else
+    {
+        <SettingsForm @key="@($"{read}/{Area}/{Defaults}")" Area="@Area" Defaults="@Defaults" Heading="@Label"
+                      Scopes="@(shown.Site && shown.Defaults && !SettingsCalls.IsDefaultsOnly(Area))" />
+    }
 }
 
 @code {
@@ -68,6 +69,12 @@ else
     public bool Defaults { get; set; }
 
     private string Label => SettingsLabels.Area(Area, L);
+
+    // Also while the address of an area read from the defaults only is replaced by that of its defaults.
+    private bool IsReading => info is null ? failure is null && !missing : info.Defaults && !Defaults && SettingsCalls.IsDefaultsOnly(Area);
+
+    // The area once it is read, when the caller may manage it in this scope.
+    private SettingsAreaInfo? Shown => !IsReading && info is { } area && Allowed(area) ? area : null;
 
     private sealed record DeclaredPage(AdminPluginManifest Half, AdminManifestSettingsPage Page);
 

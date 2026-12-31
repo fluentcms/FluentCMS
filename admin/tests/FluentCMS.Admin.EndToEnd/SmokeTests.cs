@@ -543,7 +543,10 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, "settings").AbsoluteUri);
         await main.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Blog", Exact = true }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/admin/settings/blog$"));
-        await main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Description", Exact = true }).FillAsync($"{Mark} blog");
+        var description = main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Description", Exact = true });
+        await Expect(description).ToBeVisibleAsync();
+        await Expect(main.Locator("h1")).ToBeFocusedAsync();
+        await description.FillAsync($"{Mark} blog");
         await tab.AnswerAsync(
             () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Settings", "Settings.Form.Save"), Exact = true }).ClickAsync(),
             response => response.Request.Method is "PUT" or "PATCH" && response.Url.StartsWith(tab.ManagementUrl("settings/blog"), StringComparison.Ordinal));

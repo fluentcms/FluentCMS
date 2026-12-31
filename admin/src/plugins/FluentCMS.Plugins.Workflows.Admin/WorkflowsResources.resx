@@ -255,6 +255,10 @@
   <data name="Workflows.Move.Entered" xml:space="preserve">
     <value>{0} saved version {1}, which entered {2}</value>
   </data>
+  <data name="Workflows.Move.BySystem" xml:space="preserve">
+    <value>The system moved version {1} to {2}</value>
+    <comment>In a former workflow, where the reason is not known.</comment>
+  </data>
   <data name="Workflows.Move.StepFrom" xml:space="preserve">
     <value>{0}, from {1}</value>
   </data>
@@ -828,6 +832,10 @@
   </data>
   <data name="Workflows.Settings.NoSchema" xml:space="preserve">
     <value>The page lists the content types, which needs the permission to read the schema ({0}). Your role does not have it.</value>
+    <comment>{0} is the permission by name.</comment>
+  </data>
+  <data name="Workflows.Settings.NoSettings" xml:space="preserve">
+    <value>Reading these settings needs the permission to manage them ({0}). Your role does not have it.</value>
     <comment>{0} is the permission by name.</comment>
   </data>
   <data name="Workflows.Settings.None" xml:space="preserve">

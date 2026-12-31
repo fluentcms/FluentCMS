@@ -221,6 +221,20 @@ public sealed class DashboardTests : AdminTestContext
         Management.ContentQueries.ShouldContain(query => query.Contains("filter[id][in]", StringComparison.Ordinal) && query.Contains("locale=fr", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("publish", "FCMS2413,FCMS1820", "not published, since the publish gate was closed")]
+    [InlineData("publish", "FCMS2101", "not published")]
+    [InlineData("unpublish", "FCMS3103", "not unpublished")]
+    public void AScheduleThatWasRefusedIsToldWithWhatDidNotHappen(string schedule, string codes, string text)
+    {
+        AnswerOperations(action: "content.schedule_refused", details: new JsonObject { ["version"] = "1", ["schedule"] = schedule, ["codes"] = codes });
+
+        var app = Load(["schema.read", "activity.read"]);
+
+        app.WaitForAssertion(() => app.Find("#card-activity .fl-timeline__text").TextContent.ShouldContain("Jonas Weber had a schedule refused for"));
+        app.Find("#card-activity .fl-timeline__detail").TextContent.Trim().ShouldEndWith(text);
+    }
+
     [Fact]
     public void TheGreetingWrapsALongName()
     {
@@ -323,7 +337,7 @@ public sealed class DashboardTests : AdminTestContext
     private static (string Term, string Value)[] Facts(IRenderedComponent<AdminApp> app) =>
         [.. app.FindAll("#card-system .fl-description-list__item").Select(item => (item.QuerySelector("dt")!.TextContent, item.QuerySelector("dd")!.TextContent))];
 
-    private void AnswerOperations(string locale = "en") => Management.Answer = (method, path) => path switch
+    private void AnswerOperations(string locale = "en", string action = "content.draft_saved", JsonObject? details = null) => Management.Answer = (method, path) => path switch
     {
         "activity" => Json(new JsonObject
         {
@@ -334,11 +348,11 @@ public sealed class DashboardTests : AdminTestContext
                 ["actorKind"] = "adminUser",
                 ["actorName"] = "Jonas Weber",
                 ["origin"] = "admin",
-                ["action"] = "content.draft_saved",
+                ["action"] = action,
                 ["targetType"] = "article",
                 ["targetId"] = ActivityEntry,
                 ["locale"] = locale,
-                ["details"] = new JsonObject(),
+                ["details"] = details?.DeepClone() ?? new JsonObject(),
             }),
         }),
         "system/health" => Json(new JsonObject

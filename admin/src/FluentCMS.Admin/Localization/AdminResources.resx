@@ -1139,6 +1139,10 @@
   <data name="Home.Activity.Action.content.schedule_cancelled" xml:space="preserve">
     <value>cancelled the schedule of</value>
   </data>
+  <data name="Home.Activity.Action.content.schedule_refused" xml:space="preserve">
+    <value>had a schedule refused for</value>
+    <comment>Followed by the entry. The schedule came due, and nothing was published or unpublished.</comment>
+  </data>
   <data name="Home.Activity.Scheduled.publish" xml:space="preserve">
     <value>publishes {0}</value>
   </data>
@@ -1147,6 +1151,16 @@
   </data>
   <data name="Home.Activity.AsScheduled" xml:space="preserve">
     <value>as scheduled</value>
+  </data>
+  <data name="Home.Activity.Refused.publish" xml:space="preserve">
+    <value>not published</value>
+  </data>
+  <data name="Home.Activity.Refused.unpublish" xml:space="preserve">
+    <value>not unpublished</value>
+  </data>
+  <data name="Home.Activity.Refused.gate" xml:space="preserve">
+    <value>not published, since the publish gate was closed</value>
+    <comment>The gate is what a host or a plugin asks before a publish, such as an approval workflow.</comment>
   </data>
   <data name="Home.Activity.Origin.admin" xml:space="preserve">
     <value>Admin</value>
