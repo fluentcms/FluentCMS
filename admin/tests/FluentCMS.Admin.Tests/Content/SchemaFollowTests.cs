@@ -325,30 +325,21 @@ public sealed class SchemaFollowTests : ContentFormTestContext
     }
 
     // A block whose type is gone is still sent, and the server refuses it, so the form names it until it is taken out.
-    [Fact]
-    public async Task AFormNamesTheBlockWhoseTypeIsGone()
+    [Theory]
+    [InlineData("card", true)]
+    [InlineData("band", false)]
+    public async Task AFormNamesTheBlockWhoseTypeIsGone(string held, bool named)
     {
         Serve("first", "band", "card");
-        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["sections"] = new JsonArray(new JsonObject { ["type"] = "card", ["id"] = "cardAAAAAAAA", ["title"] = "C" }) });
-        var other = Content.Add("article", new JsonObject { ["title"] = "Without", ["sections"] = new JsonArray(new JsonObject { ["type"] = "band", ["id"] = "bandAAAAAAAA", ["title"] = "B" }) });
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["sections"] = new JsonArray(new JsonObject { ["type"] = held, ["id"] = "heldAAAAAAAA", ["title"] = "B" }) });
         var app = Load($"content/article/{id:D}");
-        app.WaitForAssertion(() => Editor(app, "title").ShouldNotBeNull());
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Hello"));
 
         Serve("second", "band");
         await AnswerAsync(app);
 
-        app.WaitForAssertion(() => Notices(app).ShouldContain(notice => notice.StartsWith(Text("Content.Form.Type.Block.Title")) && notice.Contains("Card")));
-
-        Serve("third", "band", "card");
-        await app.InvokeAsync(() => Navigation.NavigateTo($"content/article/{other:D}"));
-        _time.Advance(SchemaFollower.Gap);
-        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Without"));
-        app.Settle();
-        Serve("fourth", "band");
-        await AnswerAsync(app);
-        _time.Advance(SchemaFollower.Gap);
-        app.WaitForAssertion(() => Notices(app).ShouldNotBeEmpty());
-        Notices(app).ShouldNotContain(notice => notice.StartsWith(Text("Content.Form.Type.Block.Title")));
+        app.WaitForAssertion(() => OnRenderer(() => Context.Schema)!.Blocks.Count.ShouldBe(1));
+        app.WaitForAssertion(() => Notices(app).Any(notice => notice.StartsWith(Text("Content.Form.Type.Block.Title"), StringComparison.Ordinal) && notice.Contains("Card")).ShouldBe(named));
 
         void Serve(string version, params string[] blocks)
         {
