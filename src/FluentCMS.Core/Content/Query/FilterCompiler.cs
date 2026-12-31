@@ -159,7 +159,7 @@ internal sealed class FilterCompiler(QueryScope query)
 
         // Where spaces at the end do not count, the beginning that a row has of a long text can equal a short one, and data says
         // whether the rest is spaces too. A condition on data makes SQL Server read every entry of the type, so it is left out
-        // when ContentQueryEngine has found no such row.
+        // when ContentQueryEngine has found no such row (CutTexts).
         Expression Decided(Expression equal, Func<Expression, Expression> inData)
         {
             if (!query.Dialect.IgnoresTrailingSpaces || !field.MayBeCut)
@@ -169,9 +169,9 @@ internal sealed class FilterCompiler(QueryScope query)
 
             var isWhole = Expression.Equal(Expression.Property(row, nameof(EntryIndexRow.NumberValue)), Expression.Constant(null, typeof(long?)));
             query.AddComparison(scope.Type, field, Expression.Lambda<Func<EntryIndexRow, bool>>(equal, row));
-            return query.HasNoCutMatch
-                ? equal
-                : Expression.AndAlso(equal, Expression.OrElse(isWhole, inData(FieldExpressions.Of(query, scope.Type, field.Stored, scope.Row))));
+            return query.CutTexts == CutTexts.ByData
+                ? Expression.AndAlso(equal, Expression.OrElse(isWhole, inData(FieldExpressions.Of(query, scope.Type, field.Stored, scope.Row))))
+                : equal;
         }
 
         MethodCallExpression Rows(short present, Expression? condition)
