@@ -9,6 +9,7 @@ using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Schema;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 
@@ -328,6 +329,24 @@ public class SchemaIntrospectionTests
         types.Single(type => type.Name == "text").SupportsUnique.ShouldBe(true);
     }
 
+    // The introspection is made for each request, and the field types of a host are the same for all of them.
+    [Fact]
+    public async Task AFieldTypeThatFailsIsLoggedOnce()
+    {
+        var log = new LogLines();
+        var model = new SchemaBuilder(new FieldTypeRegistry([new FailingType(true)])).Build();
+
+        for (var request = 0; request < 3; request++)
+        {
+            await Introspection(model, [], TokenScopes.Management, [SchemaRead], log).FieldTypesAsync(TestContext.Current.CancellationToken);
+        }
+
+        log.Lines.ShouldHaveSingleItem().ShouldBe((LogLevel.Warning, 9310));
+        await Introspection(new SchemaBuilder(new FieldTypeRegistry([new FailingType(false)])).Build(), [], TokenScopes.Management, [SchemaRead], log)
+            .FieldTypesAsync(TestContext.Current.CancellationToken);
+        log.Lines.Count.ShouldBe(2);
+    }
+
     private static SchemaTypeDescription Type(SchemaDescription described, string name) => Part(described.Types, name);
 
     private static SchemaTypeDescription Part(IReadOnlyList<SchemaTypeDescription> types, string name) => types.Single(type => type.Name == name);
@@ -344,7 +363,10 @@ public class SchemaIntrospectionTests
     private static SchemaIntrospection Introspection(SchemaModel model, params EffectiveGrant[] grants) =>
         Introspection(model, [], TokenScopes.Management, grants);
 
-    private static SchemaIntrospection Introspection(SchemaModel model, Dictionary<string, string> templates, string scope, params EffectiveGrant[] grants)
+    private static SchemaIntrospection Introspection(SchemaModel model, Dictionary<string, string> templates, string scope, params EffectiveGrant[] grants) =>
+        Introspection(model, templates, scope, grants, null);
+
+    private static SchemaIntrospection Introspection(SchemaModel model, Dictionary<string, string> templates, string scope, EffectiveGrant[] grants, ILogger<SchemaIntrospection>? logger)
     {
         var principal = new Principal(PrincipalKind.AdminUser, Guid.CreateVersion7(), "admin", new Dictionary<string, string> { [TokenScopes.Claim] = scope });
         var origin = scope == TokenScopes.Mcp ? Origin.Mcp : Origin.Admin;
@@ -352,7 +374,19 @@ public class SchemaIntrospectionTests
         var permissions = new EffectivePermissions(operation, grants, new RowRuleRegistry(model, new ContentQueryOptions(), []));
         var evaluator = new FixedEvaluator(permissions);
         var accessor = new FixedAccessor { Current = operation };
-        return new SchemaIntrospection(model, evaluator, new ManagementAuthority(evaluator, accessor), accessor, new FixedPreviews(new PreviewSettings { Templates = templates }));
+        return new SchemaIntrospection(model, evaluator, new ManagementAuthority(evaluator, accessor), accessor, new FixedPreviews(new PreviewSettings { Templates = templates }), logger);
+    }
+
+    private sealed class LogLines : ILogger<SchemaIntrospection>
+    {
+        public List<(LogLevel Level, int Id)> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Lines.Add((logLevel, eventId.Id));
     }
 
     private sealed class FailingType(bool onStorage) : IFieldType

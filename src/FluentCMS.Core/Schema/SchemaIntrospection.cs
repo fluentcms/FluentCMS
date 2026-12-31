@@ -29,6 +29,9 @@ internal sealed partial class SchemaIntrospection(
 
     private static readonly ConditionalWeakTable<SchemaModel, HashSet<SchemaType>> UsedByModel = [];
 
+    // The field types whose failure was logged, which are the same objects for as long as the host runs.
+    private static readonly ConditionalWeakTable<IFieldType, object> NotDescribed = [];
+
     public async Task<SchemaDescription> DescribeAsync(CancellationToken cancellationToken = default)
     {
         var (visible, permissions) = await VisibleAsync(cancellationToken);
@@ -77,7 +80,11 @@ internal sealed partial class SchemaIntrospection(
         }
         catch (Exception exception)
         {
-            FieldTypeNotDescribed(_logger, exception, fieldType.Name);
+            if (NotDescribed.TryAdd(fieldType, fieldType))
+            {
+                FieldTypeNotDescribed(_logger, exception, fieldType.Name);
+            }
+
             return described;
         }
     }
