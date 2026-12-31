@@ -26,6 +26,19 @@ export function listenForSave(target) {
     return { dispose: () => document.removeEventListener("keydown", listener) };
 }
 
+// A number input tells of a text the browser cannot read, such as "5-", as if it were cleared, and then only at times. That is
+// held back, at the window since Blazor listens at the document, so that the text stays until unreadable() asks for it.
+window.addEventListener("change", event => {
+    if (event.target.validity?.badInput && event.target.closest?.("[data-types-number]")) {
+        event.stopImmediatePropagation();
+    }
+}, true);
+
+// Those of the inputs that show such a text.
+export function unreadable(ids) {
+    return ids.filter(id => document.getElementById(id)?.validity?.badInput);
+}
+
 // Waits for the next frame, as the element may be one that is just drawn. Answers whether it was there.
 export async function focus(id) {
     await new Promise(resolve => requestAnimationFrame(resolve));

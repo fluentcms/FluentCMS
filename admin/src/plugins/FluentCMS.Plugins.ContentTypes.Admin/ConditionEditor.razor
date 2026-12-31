@@ -46,7 +46,7 @@ else
                         }
                         else
                         {
-                            <FlTextInput aria-label="@L["Types.Condition.Value"]" autocomplete="off" placeholder="@(row.Comparison == Comparison.OneOf ? L["Types.Condition.Several"].Value : null)" @bind-Value="row.Value" />
+                            <FlTextInput aria-label="@L["Types.Condition.Value"]" autocomplete="off" placeholder="@(row.Comparison == Comparison.OneOf ? L["Types.Condition.Several"].Value : null)" UpdateOnInput @bind-Value="row.Value" />
                         }
                     }
                 </div>
@@ -74,6 +74,9 @@ else
     // The other fields of the type.
     [Parameter, EditorRequired]
     public IReadOnlyList<FieldDraft> Fields { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public FieldCatalogue Catalogue { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public string AddText { get; set; } = "";
@@ -145,10 +148,10 @@ else
     private IReadOnlyList<FlSelectOption>? Values(ConditionRow row)
     {
         var field = Fields.FirstOrDefault(field => field.Name == row.Field);
-        return field?.Type switch
+        return field switch
         {
-            FieldCatalogue.Boolean => [new("true", L["Types.Value.Yes"]), new("false", L["Types.Value.No"])],
-            FieldCatalogue.Select => [.. field.List("options").Append(row.Value).Where(option => option.Length > 0).Distinct().Select(option => new FlSelectOption(option, option))],
+            { Type: FieldCatalogue.Select } => [.. field.List("options").Append(row.Value).Where(option => option.Length > 0).Distinct().Select(option => new FlSelectOption(option, option))],
+            { } known when Catalogue.Of(known.Type).ValueKind == FieldCatalogue.Boolean => [new("true", L["Types.Value.Yes"]), new("false", L["Types.Value.No"])],
             _ => null,
         };
     }
