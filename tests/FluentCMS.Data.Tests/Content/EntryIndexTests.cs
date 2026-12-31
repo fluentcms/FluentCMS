@@ -249,6 +249,59 @@ public sealed class EntryIndexTests : IDisposable
         await ShouldHide("item");
     }
 
+    // An instance whose build has no such rule can retire the field all the same. This one then keeps the model it has.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATargetStaysHiddenWhenTheFieldOfItsRowRuleIsRetired(bool indexed)
+    {
+        using var database = new RuntimeSchemaDatabase(cms => cms.Authorization.AddRowRule<ItemRow>("public", ctx => item => item.Secret == false));
+        await database.ApplyAsync($$"""
+            { "collections": [
+              { "name": "item", "fields": [ { "name": "title", "type": "text" }, { "name": "secret", "type": "boolean", "indexed": {{(indexed ? "true" : "false")}} } ] },
+              { "name": "page", "fields": [ { "name": "item", "type": "relation", "target": "item" } ] }
+            ] }
+            """);
+        Dictionary<bool, Guid> pages = [];
+        foreach (var secret in new[] { true, false })
+        {
+            var item = ServiceDatabase.IdOf(await database.ContentAsync(content => content.CreateAsync("item", new() { ["title"] = "Text", ["secret"] = secret }, Token)));
+            await database.PublishAsync("item", item);
+            pages[secret] = ServiceDatabase.IdOf(await database.ContentAsync(content => content.CreateAsync("page", new() { ["item"] = item }, Token)));
+            await database.PublishAsync("page", pages[secret]);
+        }
+
+        var role = database.Database.Database.AddRoleForTest("Reader", ("content.page.read", null), ("content.item.read", new PermissionConstraints { RowRule = "public" }));
+        async Task ShouldHide()
+        {
+            foreach (var populate in new string[][] { [], ["item"] })
+            {
+                var found = (await database.Database.QueryAsync(ServiceDatabase.WithRole(role), new ContentQuery { Status = QueryStatus.Published, Populate = populate }, "page")).Items.ToDictionary(ServiceDatabase.IdOf, page => page["item"]);
+                found[pages[true]].ShouldBeNull();
+                found[pages[false]].ShouldNotBeNull();
+            }
+        }
+
+        await RefusedAsync(() => database.RetireFieldAsync("item", "secret"), AuthorizationErrorCodes.InvalidRowRule);
+        await ShouldHide();
+
+        var retired = await database.ChangedAsync("item", one => Field(one, "secret")["retired"] = true);
+        await using (var other = database.Database.Database.NewInstance(ServiceDatabase.Schema))
+        {
+            await other.GetRequiredService<RuntimeSchemaKeeper>().BeginAsync(Token);
+            await ServiceDatabase.AsAsync<object?>(other.CreateScope(), Principal.System, async services =>
+            {
+                var schema = services.GetRequiredService<IRuntimeSchema>();
+                await schema.ApplyAsync(retired, (await schema.ReadAsync(Token)).Version, Token);
+                return null;
+            }, "en", null, Origin.Job);
+        }
+
+        await database.Database.Database.Services.GetRequiredService<RuntimeSchemaKeeper>().RefreshAsync(Token);
+        database.InForce.FindContentType("item")!.FindField("secret").ShouldNotBeNull();
+        await ShouldHide();
+    }
+
     [FluentCMS.Schema.Collection("item")]
     private sealed class ItemRow : ContentItem
     {
@@ -473,6 +526,191 @@ public sealed class EntryIndexTests : IDisposable
         await publishing;
 
         database.Database.Read(context => context.Set<EntryUniqueRow>().AsNoTracking().Single(row => row.Value == "same").DocumentId).ShouldBe(first);
+    }
+
+    private const string Localized = """
+        {
+          "collections": [ { "name": "leaf", "localized": true, "fields": [
+            { "name": "label", "type": "text", "localizable": true, "unique": true },
+            { "name": "part", "type": "component", "component": "tag" }
+          ] } ],
+          "components": [ { "name": "tag", "fields": [ { "name": "serial", "type": "text", "unique": true }, { "name": "note", "type": "text" } ] } ]
+        }
+        """;
+
+    // By the index rows, and by data as while they are filled.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AUniqueValueOfALocalizedFieldIsHeldInItsLocaleAndSite(bool byIndex)
+    {
+        await _database.ApplyAsync(Localized);
+        if (!byIndex)
+        {
+            Indexes.Use(IndexState.None);
+        }
+
+        Task<ContentDocument> Label(Guid id, string locale, string label) => _database.PatchAsync("leaf", id, $$"""{ "label": "{{label}}" }""", locale);
+        async Task<Guid> New(string label, string locale = "en") => ServiceDatabase.IdOf(await _database.CreateAsync("leaf", $$"""{ "label": "{{label}}" }""", locale));
+
+        var first = await New("one");
+        await _database.PublishAsync("leaf", first);
+        await _database.ContentAsync(content => content.PatchAsync("leaf", first, new() { ["label"] = "un" }, 0, Token), "fr");
+        await _database.PublishAsync("leaf", first, "fr");
+        UniqueRows(first).ShouldBe(["en label one", "fr label un"]);
+
+        // The value of one locale is free in another, and in another site.
+        var second = await New("un");
+        await _database.PublishAsync("leaf", second);
+        await _database.Database.CreateAsync(ServiceDatabase.Editor, new() { ["label"] = "one" }, "leaf", site: ServiceDatabase.SiteB);
+        await ShouldClashAsync(() => New("one"), "Another entry");
+        await ShouldClashAsync(() => New("un", "fr"), "Another entry");
+        await ShouldClashAsync(() => Label(second, "en", "one"), "Another entry");
+
+        // Published in French alone, the entry still holds what its English draft had.
+        await Label(first, "en", "two");
+        await ShouldClashAsync(() => New("one"), "Another entry");
+        await _database.PublishAsync("leaf", first);
+        UniqueRows(first).ShouldBe(["en label two", "fr label un"]);
+        await Label(second, "en", "one");
+        await _database.PublishAsync("leaf", second);
+        UniqueRows(second).ShouldBe(["en label one"]);
+        await ShouldClashAsync(() => New("two"), "Another entry");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AUniqueValueInsideAComponentIsHeldForTheField(bool byIndex)
+    {
+        await _database.ApplyAsync(Localized);
+        if (!byIndex)
+        {
+            Indexes.Use(IndexState.None);
+        }
+
+        static string Serial(string serial, string note = "") => $$"""{ "part": { "serial": "{{serial}}", "note": "{{note}}" } }""";
+        var first = await AddAsync(Serial("s1"), "leaf");
+        await _database.PublishAsync("leaf", first);
+        UniqueRows(first).ShouldBe([" part.serial s1"]);
+        await ShouldClashAsync(() => _database.CreateAsync("leaf", Serial("s1")), "Another entry");
+
+        // A shared value is held in every locale, and an entry does not clash with itself.
+        await ShouldClashAsync(() => _database.CreateAsync("leaf", Serial("s1"), "fr"), "Another entry");
+        await _database.PatchAsync("leaf", first, Serial("s1", "again"));
+        await _database.PublishAsync("leaf", first);
+
+        var second = await AddAsync(Serial("s2"), "leaf");
+        (await Should.ThrowAsync<ValidationException>(() => _database.PatchAsync("leaf", second, Serial("s1")))).Errors.ShouldHaveSingleItem().Path.ShouldBe("part.serial");
+        await _database.PatchAsync("leaf", first, """{ "part": null }""");
+        await _database.PublishAsync("leaf", first);
+        UniqueRows(first).ShouldBeEmpty();
+        await _database.PatchAsync("leaf", second, Serial("s1"));
+        await _database.PublishAsync("leaf", second);
+        UniqueRows(second).ShouldBe([" part.serial s1"]);
+    }
+
+    // Holds the first write after it is on open for two seconds, with its rows written.
+    private sealed class SlowWrite : IEntryChangeStager
+    {
+        public bool IsOn { get; set; }
+
+        public TaskCompletionSource Written { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async ValueTask StageAsync(DbContext context, IReadOnlyList<EntryChange> changes, CancellationToken cancellationToken)
+        {
+            if (IsOn && Written.TrySetResult())
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+            }
+        }
+    }
+
+    // One by an instance that has not followed the change yet writes no row of the field, so the job has to see what it wrote.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASaveThatIsNotOverWhenItsEntryIsFilledIsInTheIndex(bool hasFollowed)
+    {
+        var slow = new SlowWrite();
+        using var database = new RuntimeSchemaDatabase(cms => cms.Services.AddSingleton<IEntryChangeStager>(slow));
+        await database.ApplyAsync(Item);
+        var id = ServiceDatabase.IdOf(await database.CreateAsync("bare", """{ "code": "before" }"""));
+        var model = database.InForce;
+        await database.ChangeAsync("bare", one => Field(one, "code")["indexed"] = true);
+
+        slow.IsOn = true;
+        var saving = Task.Run(
+            () => database.AsSystemAsync(services =>
+            {
+                services.GetRequiredService<ScopeSchema>().Use(hasFollowed ? database.InForce : model);
+                return services.GetRequiredService<IContentService>().PatchAsync("bare", id, new() { ["code"] = "after" }, 1, Token);
+            }),
+            Token);
+        await Task.WhenAny(slow.Written.Task, saving);
+        slow.Written.Task.IsCompleted.ShouldBeTrue();
+        await database.RunOneAsync(database.Waiting().ShouldHaveSingleItem());
+        await saving;
+
+        database.Database.Read(context => context.Set<EntryIndexRow>().AsNoTracking().Single(row => row.DocumentId == id)).TextValue.ShouldBe("after");
+        await database.RunJobsAsync();
+        (await database.ReadAsync()).Building.ShouldBeEmpty();
+        (await database.ContentAsync(content => content.QueryAsync("bare", BracketQueryParser.Parse("filter[code][eq]=after&status=draft"), Token))).Total.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task SavesAndFillsOfOneEntryAtOnceLeaveItsLastValueInTheIndex()
+    {
+        await _database.ApplyAsync(Item);
+        var id = await AddAsync("""{ "code": "c0" }""", "bare");
+        await Mark("bare", "code", "indexed");
+        await Mark("bare", "code", "unique");
+        var job = _database.Waiting().OrderBy(one => one.Id).Last();
+
+        var saving = Task.Run(async () =>
+        {
+            for (var i = 1; i <= 20; i++)
+            {
+                await _database.PatchAsync("bare", id, $$"""{ "code": "c{{i}}" }""");
+                await _database.PublishAsync("bare", id);
+            }
+        }, Token);
+        while (!saving.IsCompleted)
+        {
+            await _database.RunOneAsync(job);
+        }
+
+        await saving;
+        IndexRows(id).ShouldBe(["draft  code 1 c20", "published  code 1 c20"]);
+        UniqueRows(id).ShouldBe([" code c20"]);
+    }
+
+    // A known limit: an instance that cannot take the new definitions writes on by its old model, and the others hold the index
+    // for whole. A save on one of them brings the entry in line.
+    [Fact]
+    public async Task AnEntryOfAnInstanceThatRefusesTheChangeIsInTheIndexOnceItIsSavedOnAnother()
+    {
+        await _database.ApplyAsync(Item);
+        var before = await AddAsync("""{ "code": "a" }""", "bare");
+        var model = _database.InForce;
+        await Mark("bare", "code", "indexed");
+        await _database.RunJobsAsync();
+        GoesByIndex("code", "bare").ShouldBeTrue();
+
+        Task<ContentDocument> Old(Func<IContentService, Task<ContentDocument>> write) => _database.AsSystemAsync(services =>
+        {
+            services.GetRequiredService<ScopeSchema>().Use(model);
+            return write(services.GetRequiredService<IContentService>());
+        });
+        var added = ServiceDatabase.IdOf(await Old(content => content.CreateAsync("bare", new() { ["code"] = "b" }, Token)));
+        await Old(content => content.PatchAsync("bare", before, new() { ["code"] = "c" }, 1, Token));
+        IndexRows(added).ShouldBeEmpty();
+        IndexRows(before).ShouldBe(["draft  code 1 a"]);
+        (await FindAsync("sort=code&status=draft", "bare")).ShouldBe([before]);
+
+        await _database.PatchAsync("bare", added, """{ "part": { "size": 1 } }""");
+        await _database.PatchAsync("bare", before, """{ "part": { "size": 1 } }""");
+        (await FindAsync("sort=code&status=draft", "bare")).ShouldBe([added, before]);
     }
 
     // Gives the drafts one value, which only a write past the check can leave.

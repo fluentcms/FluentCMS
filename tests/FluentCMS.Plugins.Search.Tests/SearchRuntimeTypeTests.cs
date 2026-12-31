@@ -41,4 +41,36 @@ public sealed class SearchRuntimeTypeTests
         (await FindAsync(editor, "event", "harbour", status: QueryStatus.Draft)).ShouldBe([entry]);
         (await FindAsync(editor, "article", "launch", status: QueryStatus.Draft)).ShouldBe([article.Id]);
     }
+
+    // Entries of a runtime type with one value go the way of the sort, by id (decision record 0017), and so does the cursor.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HitsWithOneValueGoTheWayOfTheSort(bool descending)
+    {
+        await using var search = new SearchHost();
+        var editor = await search.EditorAsync();
+        var schema = search.Services.GetRequiredService<SchemaAccessor>();
+        schema.Swap(SchemaComposition.Compose(schema.Current, Event));
+        List<Guid> ids = [];
+        for (var i = 0; i < 5; i++)
+        {
+            ids.Add((Guid)(await editor.Content().CreateAsync("event", new ContentDocument { ["title"] = "Launch party", ["place"] = $"Harbour {i}" }, Token))["id"]!);
+        }
+
+        await search.PumpAsync();
+
+        List<Guid> found = [];
+        string? cursor = null;
+        do
+        {
+            var query = new ContentQuery { Search = "launch", Locale = "en", Status = QueryStatus.Draft, Sort = [new SortField("title", descending)], Page = new PageRequest { Size = 2 }, Cursor = cursor };
+            var page = await editor.Content().QueryAsync("event", query, Token);
+            found.AddRange(page.Items.Select(item => (Guid)item["id"]!));
+            cursor = page.NextCursor;
+        }
+        while (cursor is not null);
+
+        found.ShouldBe(descending ? ids.OrderDescending() : ids.Order());
+    }
 }
