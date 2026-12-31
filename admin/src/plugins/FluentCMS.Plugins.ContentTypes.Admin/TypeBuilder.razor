@@ -209,11 +209,11 @@ else
 }
 @if (Current is not null)
 {
-    <RetireDialog @ref="retireDialog" Data="@Data" Typing="@(field => form?.IsDirty == true && (field is null || form.IsOf(field)))" OnDone="RetiredAsync" OnUse="EditFromPlan" />
+    <RetireDialog @ref="retireDialog" Data="@Data" Typing="@(field => OpenForm is { IsDirty: true } open && (field is null || open.IsOf(field)))" OnDone="RetiredAsync" OnUse="EditFromPlan" />
     <DeleteDialog @ref="deleteDialog" Data="@Data" OnDone="DeletedAsync" />
 }
-<LeaveGuard Asks="@(() => CanEdit && !leaving && (Current is null || Changes > 0 || form?.IsDirty == true))" Keeps="@Keeps" Title="@L[Current is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
-            Text="@(Current is null ? L["Types.Leave.NewText"] : form?.IsDirty == true ? L["Types.Leave.TextOpen", Label] : L[Changes == 1 ? "Types.Leave.TextOne" : "Types.Leave.Text", Label, Changes])" />
+<LeaveGuard Asks="@(() => CanEdit && !leaving && (Current is null || Changes > 0 || OpenForm?.IsDirty == true))" Keeps="@Keeps" Title="@L[Current is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
+            Text="@(Current is null ? L["Types.Leave.NewText"] : OpenForm?.IsDirty == true ? L["Types.Leave.TextOpen", Label] : L[Changes == 1 ? "Types.Leave.TextOne" : "Types.Leave.Text", Label, Changes])" />
 
 @code {
     private const string HeadingId = "type-heading";
@@ -313,6 +313,9 @@ else
 
     private bool CanEdit => Rights.Manage && (Current is null or { Runtime: true, Retired: false });
 
+    // The form is gone with the right to change the type, though its reference is not.
+    private FieldForm? OpenForm => CanEdit ? form : null;
+
     private bool Actions => Current is null or { Runtime: true, Purging: false } || (!Rights.Manage && Current is { Purging: false });
 
     private string Shown => Part switch
@@ -371,6 +374,12 @@ else
         {
             Rebase(Detail);
         }
+
+        // The version waited for a form that is gone, and nobody is left to say that it is done.
+        if (waiting && !asks && !Rights.Manage)
+        {
+            Rebase(seen!);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -419,7 +428,7 @@ else
     // Takes the version that waits for an answer once nothing of the user's is left to ask about.
     private void Settle()
     {
-        if (waiting && !asks && Changes == 0 && form?.IsDirty != true)
+        if (waiting && !asks && Changes == 0 && OpenForm?.IsDirty != true)
         {
             Adopt(seen!);
             FollowForm();
@@ -427,24 +436,26 @@ else
     }
 
     // The open form goes on when its field is as it was opened or something is typed in it, and else shows the field there is now.
+    // A new field is in no version yet, so it stays while it is being added or typed in.
     private void FollowForm()
     {
-        if (form?.Opened is not { } opened)
+        if (OpenForm is not { Opened: { } opened } open)
         {
             return;
         }
 
-        if (opened.IsNew || (draft.Field(opened.Key) is { } known && (form.IsDirty || known.SameAs(opened))))
+        var now = draft.Field(opened.Key);
+        if (now is null ? opened.IsNew && (open.IsAdding || open.IsDirty) : open.IsDirty || now.SameAs(opened))
         {
-            form.Follow(draft);
+            open.Follow(draft);
         }
-        else if (draft.Field(opened.Key) is { } now)
+        else if (now is not null)
         {
-            form.Reopen(now);
+            open.Reopen(now);
         }
         else
         {
-            form.Close();
+            open.Close();
         }
     }
 
@@ -457,7 +468,7 @@ else
         saved?.Follow(now, field);
         draft.Follow(now, field);
 
-        if (saved is not null && form is { IsDirty: true, Opened: not null } && (detail.Retired || IsUnderForm(now)))
+        if (saved is not null && OpenForm is { IsDirty: true } && (detail.Retired || IsUnderForm(now)))
         {
             (seen, waiting) = (detail, true);
             return;
@@ -485,7 +496,7 @@ else
     // What is typed in the open form is not in the draft yet. When its field became another meanwhile, the page stays on the
     // version the form was opened on, and the user is asked once Done has put it there.
     private bool IsUnderForm(TypeDraft now) =>
-        form is { IsDirty: true, Opened: { } typing } && saved?.Field(typing.Key) is { } known && now.Field(typing.Key)?.SameAs(known) != true;
+        OpenForm is { IsDirty: true, Opened: { } typing } && saved?.Field(typing.Key) is { } known && now.Field(typing.Key)?.SameAs(known) != true;
 
     private void Changed()
     {
@@ -508,7 +519,7 @@ else
 
         foreach (var field in draft.Fields.Where(field => saved?.Field(field.Key)?.SameAs(field) != true))
         {
-            var edit = new FieldEdit(field, draft, Data.Catalogue.Of(field.Type));
+            var edit = new FieldEdit(field, draft, Data.Catalogue);
             found.AddRange(edit.Problems(L).Select(problem => new FlProblem(L["Types.Type.FieldProblem", TypeNames.Field(field), problem.Text]) { For = Shown == "fields" ? FieldsCard.NameId(field) : null }));
         }
 
@@ -555,11 +566,11 @@ else
     {
         if (draft.Field(key) is { } field)
         {
-            form!.Open(field, isAdded: false);
+            EditField(field);
         }
         else
         {
-            form!.Close();
+            OpenForm?.Close();
             Navigation.NavigateTo(PartHref(key.Length == 0 ? "settings" : null));
         }
     }
@@ -627,7 +638,7 @@ else
     private Task RetireFieldAsync(FieldDraft field)
     {
         var was = saved!.Field(field.Key) ?? field;
-        var typed = form?.IsDirty == true;
+        var typed = OpenForm?.IsDirty == true;
         var uses = FieldUses.Of(field, draft, Data.Catalogue, L);
         return retireDialog!.RetireFieldAsync(Current!.Name, Current.Kind, was, typed ? [.. uses.Select(use => use with { Key = null })] : uses, typed || !was.SameAs(field));
     }
@@ -698,9 +709,9 @@ else
     private async Task RetiredAsync((TypeChanged Changed, string? Field) done)
     {
         var index = IndexOf(done.Field);
-        if (done.Field is { } key && (draft.Field(key) ?? draft.RetiredFields.FirstOrDefault(field => field.Key == key)) is { } moved && form?.IsOf(moved) == true)
+        if (done.Field is { } key && (draft.Field(key) ?? draft.RetiredFields.FirstOrDefault(field => field.Key == key)) is { } moved && OpenForm is { } open && open.IsOf(moved))
         {
-            form.Close();
+            open.Close();
         }
 
         Rebase(done.Changed.Type, done.Field);
@@ -724,7 +735,7 @@ else
     // heading after the type itself.
     private async Task FocusRowAsync(string? key, int index)
     {
-        if (disposed || waiting || form?.Opened is not null || (key is not null && Shown == "settings"))
+        if (disposed || waiting || OpenForm?.Opened is not null || (key is not null && Shown == "settings"))
         {
             return;
         }

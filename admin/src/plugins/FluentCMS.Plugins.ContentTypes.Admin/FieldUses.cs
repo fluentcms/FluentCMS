@@ -61,7 +61,7 @@ internal static class FieldUses
         }
     }
 
-    private static IEnumerable<string> References(FieldDraft field, FieldCatalogue catalogue) => field.Type == FieldCatalogue.Slug
+    public static IEnumerable<string> References(FieldDraft field, FieldCatalogue catalogue) => field.Type == FieldCatalogue.Slug
         ? ["source"]
         : catalogue.Of(field.Type).Settings.Where(setting => string.Equals(setting.Kind, "fieldReference", StringComparison.OrdinalIgnoreCase)).Select(setting => setting.Key);
 }

@@ -77,6 +77,7 @@ public abstract class ContentTypesTestContext : BunitContext
         cut.Settle();
         cut.Find($"#open-{id}").Click();
         cut.WaitForElement("#field-label");
+        cut.Settle();
     }
 
     protected static void Rename<T>(IRenderedComponent<T> cut, string id, string label, string? name = null)
@@ -86,6 +87,7 @@ public abstract class ContentTypesTestContext : BunitContext
         cut.Find("#field-label").Input(label);
         if (name is not null)
         {
+            cut.Settle();
             cut.Find("#field-name").Input(name);
         }
 
@@ -152,7 +154,21 @@ internal sealed class FakeContext : IAdminContext, IAdminAccess
 
 internal sealed class FakeToasts : IFlToastService
 {
-    public List<FlToastMessage> Shown { get; } = [];
+    private readonly Lock _lock = new();
+
+    private readonly List<FlToastMessage> _shown = [];
+
+    // A copy, since the page shows a toast while a test reads them.
+    public List<FlToastMessage> Shown
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _shown];
+            }
+        }
+    }
 
     public List<long> Dismissed { get; } = [];
 
@@ -160,8 +176,11 @@ internal sealed class FakeToasts : IFlToastService
 
     public long Show(FlToastMessage message)
     {
-        Shown.Add(message);
-        return Shown.Count;
+        lock (_lock)
+        {
+            _shown.Add(message);
+            return _shown.Count;
+        }
     }
 
     public bool Dismiss(long id)
@@ -201,6 +220,9 @@ internal sealed class FakeTypes : IManagementApi
     public List<StoredType> Types { get; } = [];
 
     public List<ApiRequest> Requests { get; } = [];
+
+    // What a plugin's field types say of themselves, besides those of the host.
+    public List<JsonObject> PluginFieldTypes { get; } = [];
 
     public JsonArray Deletions { get; } = [];
 
@@ -271,7 +293,7 @@ internal sealed class FakeTypes : IManagementApi
                     ["items"] = new JsonArray([.. Types.Select(Summary)]),
                 };
             case ("GET", ["schema", "field-types"]):
-                return new JsonObject { ["items"] = new JsonArray([.. FieldTypes.Select(name => new JsonObject { ["name"] = name, ["supportsMultiple"] = name is "select" or "media" or "component", ["acceptsAnySetting"] = false, ["settings"] = new JsonArray() })]) };
+                return new JsonObject { ["items"] = new JsonArray([.. FieldTypes.Select(name => new JsonObject { ["name"] = name, ["supportsMultiple"] = name is "select" or "media" or "component", ["acceptsAnySetting"] = false, ["settings"] = new JsonArray() }), .. PluginFieldTypes.Select(type => type.DeepClone())]) };
             case ("GET", ["types", "deletions"]):
                 return new JsonObject { ["items"] = Deletions.DeepClone() };
             case ("GET", ["types", "export"]):

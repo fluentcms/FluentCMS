@@ -2,8 +2,8 @@ using Microsoft.JSInterop;
 
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
-// The allow-listed user of IJSRuntime of the half (spec 3.1): the file of an export, the shortcut that opens the plan, and the
-// focus of an element by its id, which may be gone.
+// The allow-listed user of IJSRuntime of the half (spec 3.1): the file of an export, the shortcut that opens the plan, the
+// number inputs the browser cannot read, and the focus of an element by its id, which may be gone.
 internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
 {
     public const string ModulePath = "./_content/FluentCMS.Plugins.ContentTypes.Admin/types.js";
@@ -57,6 +57,19 @@ internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
         }
         catch (JSException)
         {
+        }
+    }
+
+    // The number inputs of these ids whose text the browser cannot read. None when the module does not load.
+    public async Task<IReadOnlyList<string>> UnreadableAsync(string[] ids)
+    {
+        try
+        {
+            return await (await ModuleAsync()).InvokeAsync<string[]?>("unreadable", [ids]) ?? [];
+        }
+        catch (JSException)
+        {
+            return [];
         }
     }
 

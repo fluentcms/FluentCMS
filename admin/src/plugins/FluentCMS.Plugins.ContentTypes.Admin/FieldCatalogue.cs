@@ -4,8 +4,8 @@ using FluentCMS.Plugins.ContentTypes.Admin.Api;
 
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
-// What a field type offers in the builder. The host lists the types and their settings (schema/field-types), and what follows
-// from the kind of the value is known here for the types of FluentCMS alone; a type of a plugin gets the rules any value has.
+// What a field type offers in the builder. The host lists the types with their settings and what a value of each is
+// (schema/field-types). The rest is known here for the types of FluentCMS alone; a type of a plugin gets what the host says of it.
 public sealed record FieldTypeInfo(string Name)
 {
     public FlIconDefinition? Icon { get; init; }
@@ -36,6 +36,9 @@ public sealed record FieldTypeInfo(string Name)
     public bool LengthOfSeveral { get; init; }
 
     public bool Tall { get; init; }
+
+    // Boolean, integer or decimal where a value is one, string for a type of a plugin that says so, or null where it is not known.
+    public string? ValueKind { get; init; }
 
     public bool SupportsMultiple { get; init; }
 
@@ -77,9 +80,9 @@ public sealed class FieldCatalogue
         new(Slug) { Icon = FlIcons.Link, Unique = true, Indexed = true, Length = Characters, Pattern = true, Default = true },
         new(Email) { Icon = FlIcons.Mail, Unique = true, Indexed = true, Length = Characters, Pattern = true, Default = true, Placeholder = true },
         new(Url) { Icon = FlIcons.ExternalLink, Unique = true, Indexed = true, Length = Characters, Pattern = true, Default = true, Placeholder = true },
-        new(Integer) { Mark = "12", Unique = true, Indexed = true, Range = true, Default = true, Placeholder = true },
-        new(Decimal) { Mark = "1.5", Unique = true, Indexed = true, Range = true, Default = true, Placeholder = true },
-        new(Boolean) { Icon = FlIcons.CircleCheck, Indexed = true, Default = true },
+        new(Integer) { Mark = "12", Unique = true, Indexed = true, Range = true, Default = true, Placeholder = true, ValueKind = Integer },
+        new(Decimal) { Mark = "1.5", Unique = true, Indexed = true, Range = true, Default = true, Placeholder = true, ValueKind = Decimal },
+        new(Boolean) { Icon = FlIcons.CircleCheck, Indexed = true, Default = true, ValueKind = Boolean },
         new(Date) { Icon = FlIcons.Calendar, Unique = true, Indexed = true, Default = true },
         new(DateTime) { Icon = FlIcons.Clock, Unique = true, Indexed = true, Default = true },
         new(Select) { Icon = FlIcons.List, Unique = true, Indexed = true, Searchable = true, Default = true },
@@ -103,12 +106,7 @@ public sealed class FieldCatalogue
     public FieldCatalogue(IReadOnlyList<FieldTypeItem>? items)
     {
         IsRefused = items is null;
-        offered = [.. (items ?? []).Select(item => Info(item.Name) with
-        {
-            SupportsMultiple = item.SupportsMultiple,
-            AcceptsAnySetting = item.AcceptsAnySetting,
-            Settings = item.Settings,
-        })];
+        offered = [.. (items ?? []).Select(Offered)];
     }
 
     // The caller may not read which types the host has.
@@ -125,6 +123,25 @@ public sealed class FieldCatalogue
 
     // Also of a type the host does not have any more, whose fields still show.
     public FieldTypeInfo Of(string type) => offered.FirstOrDefault(known => known.Name == type) ?? Info(type);
+
+    private static FieldTypeInfo Offered(FieldTypeItem item)
+    {
+        var info = Info(item.Name) with
+        {
+            SupportsMultiple = item.SupportsMultiple,
+            AcceptsAnySetting = item.AcceptsAnySetting,
+            Settings = item.Settings,
+        };
+
+        // An index of a type made here holds the values of a column only.
+        return info.BuiltIn ? info : info with
+        {
+            Unique = item.SupportsUnique == true,
+            Indexed = item.SupportsIndexed == true && item.Storage == "column",
+            Length = item.SupportsLength == true ? Characters : null,
+            ValueKind = item.ValueKind,
+        };
+    }
 
     private static FieldTypeInfo Info(string name) => Known.FirstOrDefault(type => type.Name == name) ?? new FieldTypeInfo(name) { BuiltIn = false };
 }

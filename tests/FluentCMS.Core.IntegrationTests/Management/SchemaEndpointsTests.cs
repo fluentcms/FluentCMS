@@ -247,7 +247,8 @@ public sealed class SchemaEndpointsTests(SchemaFixture fixture) : IClassFixture<
         var registry = fixture.Host.Services.GetRequiredService<IFieldTypeRegistry>();
         Names(items).ShouldBe(registry.All.Select(type => type.Name));
         JsonNode Named(string name) => items.AsArray().Single(item => item!["name"]!.GetValue<string>() == name)!;
-        JsonNode.DeepEquals(Named("text"), JsonNode.Parse("""{ "name": "text", "supportsMultiple": false, "acceptsAnySetting": false, "settings": [] }""")).ShouldBeTrue(Named("text").ToJsonString());
+        JsonNode.DeepEquals(Named("text"), JsonNode.Parse("""{ "name": "text", "supportsMultiple": false, "acceptsAnySetting": false, "settings": [], "storage": "column", "valueKind": "string", "supportsUnique": true, "supportsIndexed": true, "supportsLength": true }""")).ShouldBeTrue(Named("text").ToJsonString());
+        JsonNode.DeepEquals(Named("relation"), JsonNode.Parse("""{ "name": "relation", "supportsMultiple": true, "acceptsAnySetting": false, "settings": [], "storage": "reference", "valueKind": null, "supportsUnique": false, "supportsIndexed": false, "supportsLength": false }""")).ShouldBeTrue(Named("relation").ToJsonString());
         Named("select")["supportsMultiple"]!.GetValue<bool>().ShouldBeTrue();
         JsonNode.DeepEquals(Named("select")["settings"], JsonNode.Parse("""[ { "key": "options", "kind": "stringList", "required": true } ]""")).ShouldBeTrue(Named("select").ToJsonString());
     }
