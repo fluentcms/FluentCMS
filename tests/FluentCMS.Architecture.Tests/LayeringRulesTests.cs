@@ -34,6 +34,7 @@ public class LayeringRulesTests
     private const string AiAssistPlugin = "FluentCMS.Plugins.AiAssist";
     private const string SearchPlugin = "FluentCMS.Plugins.Search";
     private const string WorkflowsPlugin = "FluentCMS.Plugins.Workflows";
+    private const string ContentTypesPlugin = "FluentCMS.Plugins.ContentTypes";
 
     private static readonly string[] McpSiteData = ["McpModel", "McpInstructions", "McpStoredPrompts", "McpInstructionService", "McpPromptService"];
 
@@ -323,6 +324,25 @@ public class LayeringRulesTests
             .Check(everything.Value);
         ServiceCalls.In(SearchPlugin).ShouldBe(
             ["FluentCMS.Content.IContentService.GetAsync", "FluentCMS.Content.IContentService.QueryAsync"],
+            ignoreOrder: true);
+    }
+
+    // Decision record 0017: the content types plugin holds no definitions and reaches no table. It asks core for a change through
+    // the contract of the SDK, and of the entries it only counts those the caller may read.
+    [Fact]
+    public void TheContentTypesPluginReferencesTheSdkAndThePluginAbstractionsOnly()
+    {
+        var types = ProjectFile.SourceProjects.Single(project => project.Name == ContentTypesPlugin);
+
+        types.ProjectReferences.ShouldBe([Sdk, PluginAbstractions], ignoreOrder: true);
+        types.PackageReferences.Where(package => !package.DevelopmentOnly).ShouldBeEmpty();
+        Types().That().ResideInNamespaceOrBelow(ContentTypesPlugin)
+            .Should().NotDependOnAnyTypesThat().ResideInNamespaceOrBelow("FluentCMS.Core")
+            .AndShould().NotDependOnAnyTypesThat().HaveName("CmsDbContext")
+            .AndShould().NotDependOnAnyTypesThat().HaveNameStartingWith("PluginDbContext")
+            .Check(everything.Value);
+        ServiceCalls.In(ContentTypesPlugin).ShouldBe(
+            ["FluentCMS.Content.IContentService.CountAsync", "FluentCMS.Content.IContentService.QueryTrashAsync"],
             ignoreOrder: true);
     }
 

@@ -2,9 +2,11 @@
 FluentCMS.Schema.IRuntimeSchema
 FluentCMS.Schema.IRuntimeSchema.ApplyAsync(string! definitions, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaResult!>!
 FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+FluentCMS.Schema.IRuntimeSchema.CountEntriesByTypeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, long>!>!
+FluentCMS.Schema.IRuntimeSchema.ListPurgesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaPurge!>!>!
 FluentCMS.Schema.IRuntimeSchema.PlanAsync(string! definitions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaPlan!>!
-FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(string! fieldId, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaState!>!
-FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(string! typeId, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaState!>!
+FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(string! fieldId, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaPurgeResult!>!
+FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(string! typeId, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaPurgeResult!>!
 FluentCMS.Schema.IRuntimeSchema.ReadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaState!>!
 FluentCMS.Schema.ISchemaAccessor
 FluentCMS.Schema.ISchemaAccessor.Current.get -> FluentCMS.Schema.SchemaModel!
@@ -85,6 +87,35 @@ FluentCMS.Schema.RuntimeSchemaProblem.Message.init -> void
 FluentCMS.Schema.RuntimeSchemaProblem.RuntimeSchemaProblem(string! Code, string! Message) -> void
 FluentCMS.Schema.RuntimeSchemaProblem.Type.get -> string?
 FluentCMS.Schema.RuntimeSchemaProblem.Type.init -> void
+FluentCMS.Schema.RuntimeSchemaPurge
+FluentCMS.Schema.RuntimeSchemaPurge.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaPurge!
+FluentCMS.Schema.RuntimeSchemaPurge.Deconstruct(out string! TypeId, out string? FieldId, out System.Guid JobId, out FluentCMS.Schema.RuntimeSchemaPurgeStatus Status) -> void
+FluentCMS.Schema.RuntimeSchemaPurge.Equals(FluentCMS.Schema.RuntimeSchemaPurge? other) -> bool
+FluentCMS.Schema.RuntimeSchemaPurge.Error.get -> string?
+FluentCMS.Schema.RuntimeSchemaPurge.Error.init -> void
+FluentCMS.Schema.RuntimeSchemaPurge.FieldId.get -> string?
+FluentCMS.Schema.RuntimeSchemaPurge.FieldId.init -> void
+FluentCMS.Schema.RuntimeSchemaPurge.JobId.get -> System.Guid
+FluentCMS.Schema.RuntimeSchemaPurge.JobId.init -> void
+FluentCMS.Schema.RuntimeSchemaPurge.RuntimeSchemaPurge(string! TypeId, string? FieldId, System.Guid JobId, FluentCMS.Schema.RuntimeSchemaPurgeStatus Status) -> void
+FluentCMS.Schema.RuntimeSchemaPurge.Status.get -> FluentCMS.Schema.RuntimeSchemaPurgeStatus
+FluentCMS.Schema.RuntimeSchemaPurge.Status.init -> void
+FluentCMS.Schema.RuntimeSchemaPurge.TypeId.get -> string!
+FluentCMS.Schema.RuntimeSchemaPurge.TypeId.init -> void
+FluentCMS.Schema.RuntimeSchemaPurgeResult
+FluentCMS.Schema.RuntimeSchemaPurgeResult.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaPurgeResult!
+FluentCMS.Schema.RuntimeSchemaPurgeResult.Deconstruct(out FluentCMS.Schema.RuntimeSchemaState! State, out System.Guid? JobId) -> void
+FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(FluentCMS.Schema.RuntimeSchemaPurgeResult? other) -> bool
+FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId.get -> System.Guid?
+FluentCMS.Schema.RuntimeSchemaPurgeResult.JobId.init -> void
+FluentCMS.Schema.RuntimeSchemaPurgeResult.RuntimeSchemaPurgeResult(FluentCMS.Schema.RuntimeSchemaState! State, System.Guid? JobId) -> void
+FluentCMS.Schema.RuntimeSchemaPurgeResult.State.get -> FluentCMS.Schema.RuntimeSchemaState!
+FluentCMS.Schema.RuntimeSchemaPurgeResult.State.init -> void
+FluentCMS.Schema.RuntimeSchemaPurgeStatus
+FluentCMS.Schema.RuntimeSchemaPurgeStatus.Done = 3 -> FluentCMS.Schema.RuntimeSchemaPurgeStatus
+FluentCMS.Schema.RuntimeSchemaPurgeStatus.Failed = 2 -> FluentCMS.Schema.RuntimeSchemaPurgeStatus
+FluentCMS.Schema.RuntimeSchemaPurgeStatus.Running = 1 -> FluentCMS.Schema.RuntimeSchemaPurgeStatus
+FluentCMS.Schema.RuntimeSchemaPurgeStatus.Waiting = 0 -> FluentCMS.Schema.RuntimeSchemaPurgeStatus
 FluentCMS.Schema.RuntimeSchemaResult
 FluentCMS.Schema.RuntimeSchemaResult.<Clone>$() -> FluentCMS.Schema.RuntimeSchemaResult!
 FluentCMS.Schema.RuntimeSchemaResult.Changes.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Schema.RuntimeSchemaChange!>!
@@ -142,6 +173,12 @@ override FluentCMS.Schema.RuntimeSchemaPlan.ToString() -> string!
 override FluentCMS.Schema.RuntimeSchemaProblem.Equals(object? obj) -> bool
 override FluentCMS.Schema.RuntimeSchemaProblem.GetHashCode() -> int
 override FluentCMS.Schema.RuntimeSchemaProblem.ToString() -> string!
+override FluentCMS.Schema.RuntimeSchemaPurge.Equals(object? obj) -> bool
+override FluentCMS.Schema.RuntimeSchemaPurge.GetHashCode() -> int
+override FluentCMS.Schema.RuntimeSchemaPurge.ToString() -> string!
+override FluentCMS.Schema.RuntimeSchemaPurgeResult.Equals(object? obj) -> bool
+override FluentCMS.Schema.RuntimeSchemaPurgeResult.GetHashCode() -> int
+override FluentCMS.Schema.RuntimeSchemaPurgeResult.ToString() -> string!
 override FluentCMS.Schema.RuntimeSchemaResult.Equals(object? obj) -> bool
 override FluentCMS.Schema.RuntimeSchemaResult.GetHashCode() -> int
 override FluentCMS.Schema.RuntimeSchemaResult.ToString() -> string!
@@ -154,6 +191,10 @@ static FluentCMS.Schema.RuntimeSchemaPlan.operator !=(FluentCMS.Schema.RuntimeSc
 static FluentCMS.Schema.RuntimeSchemaPlan.operator ==(FluentCMS.Schema.RuntimeSchemaPlan? left, FluentCMS.Schema.RuntimeSchemaPlan? right) -> bool
 static FluentCMS.Schema.RuntimeSchemaProblem.operator !=(FluentCMS.Schema.RuntimeSchemaProblem? left, FluentCMS.Schema.RuntimeSchemaProblem? right) -> bool
 static FluentCMS.Schema.RuntimeSchemaProblem.operator ==(FluentCMS.Schema.RuntimeSchemaProblem? left, FluentCMS.Schema.RuntimeSchemaProblem? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaPurge.operator !=(FluentCMS.Schema.RuntimeSchemaPurge? left, FluentCMS.Schema.RuntimeSchemaPurge? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaPurge.operator ==(FluentCMS.Schema.RuntimeSchemaPurge? left, FluentCMS.Schema.RuntimeSchemaPurge? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaPurgeResult.operator !=(FluentCMS.Schema.RuntimeSchemaPurgeResult? left, FluentCMS.Schema.RuntimeSchemaPurgeResult? right) -> bool
+static FluentCMS.Schema.RuntimeSchemaPurgeResult.operator ==(FluentCMS.Schema.RuntimeSchemaPurgeResult? left, FluentCMS.Schema.RuntimeSchemaPurgeResult? right) -> bool
 static FluentCMS.Schema.RuntimeSchemaResult.operator !=(FluentCMS.Schema.RuntimeSchemaResult? left, FluentCMS.Schema.RuntimeSchemaResult? right) -> bool
 static FluentCMS.Schema.RuntimeSchemaResult.operator ==(FluentCMS.Schema.RuntimeSchemaResult? left, FluentCMS.Schema.RuntimeSchemaResult? right) -> bool
 static FluentCMS.Schema.RuntimeSchemaState.operator !=(FluentCMS.Schema.RuntimeSchemaState? left, FluentCMS.Schema.RuntimeSchemaState? right) -> bool

@@ -512,7 +512,7 @@ Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType typ
 
 [#4312](https://github.com/fluentcms/FluentCMS/issues/4312), build issue 9.
 
-**The header.** `X-Cms-Schema` is on every response of a Management endpoint to an authenticated caller, refusals and the routes of plugins included.
+**The header.** `X-Cms-Schema` is on every response of a Management endpoint to a caller with the management scope, refusals and the routes of plugins included.
 
 - Its value is the SHA-256, in lowercase hexadecimal, of the JSON that `/schema` gives a caller who may read all of it. It is computed once per model. It is the same on every instance that serves the same schema and for every caller, and it changes with a label or a help text too. A client compares it and reads nothing from it.
 - It is neither `ISchemaAccessor.Version`, which counts the changes of one process, nor the hash of the canonical snapshot, which leaves out the origin, the storage and the reverse relations.
@@ -609,7 +609,7 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 - **A field** leaves the definitions at once. A minute later, twelve times the timer, a job removes its values from the draft and the published rows, shared and per locale, inside components, blocks and the inline blocks of rich text, with its references, index rows and unique rows. Versions and autosaves keep theirs. The job holds the rows of an entry before it reads them, as a save does, and runs again until a pass finds nothing. A pass that takes longer than twenty minutes hands the rest to a new job, as the job of a restore does.
 - **A type** stays in the definitions, retired and marked `purging`, until its job is done, so its name is not free while entries have it (`FCMS1231`). The entries are deleted and purged through the content service, with its hooks and events; a block is taken out of the entries that hold it; a component goes at once, since no field can name it any more. What a field names, a retired field included, is not deleted (`FCMS1234`).
 - An entry that a hook does not let go is logged and passed over, and the job fails at the end while any is left. A deletion that takes several jobs goes over all entries again as long as it deletes some, and then fails too. It can be retried from the list of failed jobs, and starts at the first entry again.
-- **A deletion whose job is lost** is started by asking for it again, for a type and for a field, whose id the history knows. While a job of it waits or runs the answer is `FCMS1231`. Until the job is done, a type is in the definitions as `purging`, and any change to it, or a new type of its name, is refused with `FCMS1231`; a field is gone from the definitions, and its name is free.
+- **A deletion whose job is lost** is started by asking for it again, for a type and for a field, whose id the history knows. While a job of it waits or runs, asking again answers the id of that job and queues nothing. Until the job is done, a type is in the definitions as `purging`, and any change to it, or a new type of its name, is refused with `FCMS1231`; a field is gone from the definitions, and its name is free.
 
 ### What stays open
 
@@ -617,3 +617,90 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 - The number of uses of an asset or entry counts the references of retired fields, while the list of uses leaves them out. So an asset can say that it is used once and list nothing, and it cannot be deleted, which keeps the value whole for a restore. A retired field inside a block or a repeated component loses its reference rows at the next save of the entry; an asset that only such a value names can be deleted, and a restore then shows a missing asset.
 - Role permissions, API keys and webhook subscriptions that name a deleted type stay, and hold for a new type of that name.
 - `unique` is checked when it is set, and held by nothing until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309).
+
+## The content types plugin as built
+
+[#4310](https://github.com/fluentcms/FluentCMS/issues/4310) added `FluentCMS.Plugins.ContentTypes`, plugin `types`. It keeps no definitions and has no tables. What it settled beyond section 10:
+
+### Requests
+
+- **One save, one version.** `POST /types` and `PATCH /types/{name}` take `version` and `definitions`, the JSON of section 4 with one type in the list of its kind, and `POST /types/plan` takes the same body. `POST /types/{name}/fields` and `PATCH /types/{name}/fields/{id}` change one field through the same path. A plan also answers for a retire and a restore, with the counts. The answer of a write has none, because core counts there only what can refuse the change; a write does not plan first either.
+- **What a write answers** is what is in force: the type, or for an import all the definitions. An id can change, so a client goes on from the answer.
+- **Version.** It is the version of all definitions, in the body, or in the query of a `DELETE`. A missing one is refused and never read as "any". A moved one is refused before anything else about the change. The status is 409, as section 4 says, and not the 412 of `If-Match`. The refusal says who saved, as a read does.
+- **`kind`.** A content type, a component and a block may share a name, so a name that stands for several needs `?kind=`. The last segments of the plugin's own routes and `new`, a route of the admin, are not names of types.
+- **Ids.** A create takes none, and a change only those of the type it is for. Only an import may bring ids, since it matches by them; core refuses one that was deleted for good.
+- **Requests of their own.** A create or a change that would retire or restore is refused. An import drops `retired` for what is in force, and keeps it for what is new. An export leaves out a type that is being deleted.
+- **What a read adds** to the definition: the entries over all sites with the trash, and for the site and locale of the request the published, the unpublished and the trashed ones, if the caller may read the type; what refers to the type; the limits with how much is used. `updatedBy` has the id of a user, and a name unless it is an email address. A type of the host is given in the same form. The list counts the entries of all content types in one query. What holds a block is found by reading entries, so only the read of the block says how many there are.
+
+### Permissions
+
+- They are asked for in the instance, not in the site of the request, before anything is read. `types.manage`, `types.delete` and `types.import` each need `types.read` too, since their answers and refusals name types.
+
+### Limits
+
+- The defaults are 100 types, 100 fields and 20 indexed or unique fields in a type, 500 characters of a pattern and 1 MB of an entry. What is retired counts. A limit that was lowered refuses only what grows.
+- The size of an entry is that of its fields in one locale, checked when a draft is saved, by a field validator, since a hook is not told the type of the entry. A hook gives the validator the draft as it was, so that an entry over the limit may be saved while it does not grow. A publish is not refused for it.
+- A plan that breaks a limit of the types is answered with that alone, before core works on it.
+
+### Deleting
+
+- **Names that were used.** Permissions, API keys, webhook subscriptions and workflow settings that name a type stay when it is deleted or renamed. The plugin does not touch them, because they belong to other parts and may be meant to stay. It keeps the names of such content types in its plugin store and refuses a later type of that name (`FCMS1912`) until the request lists it in `reuseNames`. A name that another type gives up in the same import counts as used, two types that swap names included. The type that had the name last may take it back. A change made by host code through `IRuntimeSchema` is not seen by this.
+- **The jobs.** `PurgeTypeAsync` and `PurgeFieldAsync` now return the id of the job. Asked for again while a job of the deletion waits or runs, they return that one and queue nothing, where the service first refused with `FCMS1231`. `ListPurgesAsync` says how each deletion stands, since a deletion may take several jobs one after another and the list of failed jobs does not say what a job was to delete.
+- **How a deletion stands.** The plugin keeps in its store who asked for which deletion and when, with the names, and `GET /types/deletions` joins that with the state core gives: `waiting`, `running`, `failed` with the error, or `done`. A deletion that has ended stays in the list for a day after it was first seen there as done, so that a read can be repeated. The retention of jobs removes the job of a deletion in the end. A type that is still in the definitions then is `failed`. A field has left the definitions whether its job ended or not, so the plugin keeps, through the outbox, that a job of it failed for good: that one is `failed` and any other is `done`. What is `failed` can be asked for again, which does no harm.
+- **The same `DELETE` again** starts a stopped deletion, answers the job of one under way without a second row in the activity log, and finds no field once its deletion has ended.
+
+### Activity
+
+- A change and its row are not one transaction. When the host fails between them, the change is in force without an activity row. The schema history has the definitions and the time, and a read says who saved last.
+- A rename has the former name in its row, and a name taken with `reuseNames` is there too. The log keeps 256 characters of a detail, so a longer list is a count with the version. The schema history has a row for each version, in order, with the rest.
+
+### The header
+
+- The answer of a change already names the new schema in `X-Cms-Schema`, since the scope of the request moves to the new model. The client that made the change therefore reads `/schema` again like every other.
+- The header goes to a caller with the management scope alone, since anyone may be a member where registration is open. It holds a hash, which tells that the schema changed and not how.
+
+### What the endpoints do not answer
+
+- The split into published, unpublished and trashed is that of one site and locale.
+- Whether the index of a field is still being built is not answered until [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) knows it.
+
+## Index and unique rows as built
+
+What [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) settled. The tables of 6 did the job, so there is no new migration. From here on `unique` is held, and the last point of "What stays open" above is closed.
+
+### Which fields have rows
+
+- **A field with an id that is `indexed` or `unique`** has index rows. A unique one has them because every save looks for its value among the drafts too, and a lookup by a slug is the most common filter there is.
+- **A field of a component of the host** is always read from `data`, also when the host marks it `indexed`. It changes with the code of the host, which no version of the definitions tells, and an instance of the build before would leave entries without rows. When it is `unique` its published values have unique rows, and the check reads `data`.
+- **`field`** is the path of ids. A path of runtime ids is at most 35 characters. One that ends in the names of a host's component can be longer than 64, and is then the ids in front, a dot and 16 hexadecimal digits of the SHA-256 of the path, so a deletion for good still finds it by the id.
+- **A list has no rows**, and a value of another kind than the field is no value in a row, as in a read.
+
+### What a row holds
+
+- **A cut text** has 1 in `number_value`, or 2 when it was cut a character earlier to keep a surrogate pair whole. Texts of up to 450 characters have null there. The mark is what a sort looks at first.
+- **A filter** goes by the rows unless an operand has 449 characters or more or the operator is `contains`; then it reads `data`. What negates (`ne`, `nin`, `null` on a text that is not required) is written as `NOT IN` or `IN` of the opposite rows, so an entry without a value matches as it does in `data`.
+- **A sort** goes by the rows of its first field. With a cut text in the field, `data` decides between equal rows. With one cut at a surrogate pair, the sort reads `data`, since the shorter beginning can come before texts it belongs behind. A list of every locale and a read across sites sort and filter by `data`.
+- **Equal values.** A sort by one field of a document type, descending, has entries with an equal value in descending order of id, with or without the index, so an index changes no page. The key in the cursor is `-id`. A sort by more fields, and one by a system field, has them ascending, as a type with tables does.
+- **A cursor** keeps the form of `data`. After a cursor in a descending order that ends with missing values, the page is read within the range of the index first, and without the range when that does not fill it.
+
+### Unique values
+
+- **The check** looks at drafts, published rows and the trash, by the index rows once they are whole and else, or for a value of 449 characters or more, by `data`. So it holds for entries written before, from the moment the change is in force.
+- **The unique rows** hold published values and decide between two publishes at once: the one that loses runs again and is refused by the check with `FCMS2111`, as for a type with tables. A value of more than 450 characters is told apart by its hash.
+- **The message** says so when only entries in the trash have the value. The refusal of a change that sets `unique` says that the count includes the trash.
+- A unique row that is left from a time when the field was unique before, and that no entry has the value of, is removed by the publish that meets it.
+
+### Building an index
+
+- **What is whole** is kept in a second row of `cms__schema_source`, `indexes`: for each type the forms its fields ask for (path, type, `required`, `localized`), those whose rows are whole, and the version of the definitions since which it asks for them. It changes with the definitions in one transaction. The end of a job changes that row alone, so it makes no version, no row of the history and no conflict for whoever is editing.
+- **A query uses the rows of a form that is whole** and reads `data` for any other. An instance puts this row in force before the model it belongs to.
+- **The job** `schema.index.fill` runs a minute after the change, holds the rows of an entry as a save does, and brings the entry's index and unique rows in line with `data`: it adds, corrects and removes. So one job covers marking a field, unmarking it, retiring it, restoring it and a change of `required`. A pass stops after twenty minutes and hands the rest on. The rows are whole when a pass changes nothing, so it takes at least two passes, a minute apart, on a type with entries.
+- **A type that is new** has its indexes at once. A job that failed for good is made again by the next change of the types, or can be retried from the list of failed jobs.
+- **Two entries that already share a value**, which an instance on the older model can store, are logged as a warning (9432) and the first keeps the unique row. The next save or publish of either is refused.
+- **`RuntimeSchemaState.Building`** has the ids of the fields whose rows are not whole. `GET /types/{name}` of the plugin gives those of the type as `building`.
+
+### The cost
+
+COSTS
+
+An apply that may be made only without entries still counts them once more inside its transaction, and for a block or component it may read every row that can hold one. The index rows name fields, not blocks or components, so they do not make this cheaper.
