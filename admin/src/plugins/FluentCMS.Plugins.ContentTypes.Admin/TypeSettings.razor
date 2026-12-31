@@ -81,7 +81,7 @@ else
                         <ul class="fl-stack fl-stack--gap-1">
                             @foreach (var use in Detail.UsedBy)
                             {
-                                <li><a class="fl-link" href="@Data.Names.Address(use.Kind, use.Type)">@Data.Names.Of(use.Kind, use.Type)</a>@L["Types.About.InField", TypeNames.Words(use.Field)]</li>
+                                <li><UseLink Use="@use" Data="@Data" /></li>
                             }
                         </ul>
                     }
@@ -142,7 +142,7 @@ else
 
     private bool HoldsEntries => TypeKinds.HoldsEntries(Type.Kind);
 
-    private string? NameError => !NameRules.IsTypeName(Type.Name) ? L["Types.New.NameShape"].Value : null;
+    private string? NameError => NameRules.TypeNameError(Type.Name, Detail?.Name, L);
 
     private string NameHelp => HoldsEntries
         ? L[Fixed ? "Types.Settings.NameFixed" : "Types.New.NameServed", $"/api/delivery/v1/{Type.Name}"]

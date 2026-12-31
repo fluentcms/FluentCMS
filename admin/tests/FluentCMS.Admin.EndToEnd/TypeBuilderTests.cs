@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Shouldly;
@@ -69,6 +70,10 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
         await Row(page, "Seats").ClickAsync();
         await page.Locator("#field-label").FillAsync("Chairs");
+
+        // Escape closes the form of a field only while nothing is typed in it.
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-label")).ToHaveValueAsync("Chairs");
         await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
         await OtherKindAsync(page);
         await ConfirmAsync(page.Locator("#types-leave-dialog"), "Types.Leave.Stay");
@@ -101,6 +106,19 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, $"content/{Name}/{entry:D}").AbsoluteUri);
         await Expect(page.Locator("#field-places")).ToHaveValueAsync("12");
         await Expect(page.Locator("#field-region")).ToHaveCountAsync(0);
+
+        // A file with one more field adds it, and what the file leaves out stays.
+        await page.GotoAsync(new Uri(Host.Admin, "types/import").AbsoluteUri);
+        var file = $$"""{ "collections": [{ "name": "{{Name}}", "displayName": "Trips {{Mark}}", "fields": [{ "name": "notes", "type": "text", "display": { "label": "Notes" } }] }] }""";
+        await page.Locator("main input[type=file]").SetInputFilesAsync(new FilePayload { Name = "types.json", MimeType = "application/json", Buffer = Encoding.UTF8.GetBytes(file) });
+        var imported = await tab.AnswerAsync(
+            () => page.Locator("main").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Ui.Format(Text("Types.Import.ImportOne"), "1"), Exact = true }).ClickAsync(),
+            response => response.Request.Method == "POST" && Path(response).EndsWith("/types/import", StringComparison.Ordinal));
+        imported.Status.ShouldBe(200);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Text("Types.Import.Finished"));
+        await page.Locator("main").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = $"Trips {Mark}", Exact = true }).ClickAsync();
+        await Expect(Row(page, "Notes")).ToBeVisibleAsync();
+        await Expect(Row(page, "Places")).ToBeVisibleAsync();
 
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Ui.Format(Text("Types.Type.More"), $"Trips {Mark}"), Exact = true }).ClickAsync();

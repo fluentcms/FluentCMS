@@ -2,13 +2,14 @@
    is retired. *@
 @implements IDisposable
 @inject IManagementApi Api
+@inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
 <div class="fl-stack fl-app-shell__page">
     <header class="fl-page-header">
         <div class="fl-page-header__main">
             <div class="fl-page-header__heading">
-                <h1 class="fl-page-header__title" tabindex="-1">@L["Types.Page.Heading"]</h1>
+                <h1 id="@HeadingId" class="fl-page-header__title" tabindex="-1">@L["Types.Page.Heading"]</h1>
                 @if (Data is { } counted)
                 {
                     var inUse = counted.InUse.Count();
@@ -95,10 +96,13 @@
         {
             <Deletions Data="@Data" CanSeeJobs="@CanSeeJobs" OnRestarted="OnReload" />
             <FlCard aria-label="@L["Types.List.RetiredTypes"]" Flush>
-                <div class="admin-card-lead"><p class="fl-help">@L["Types.List.RetiredHelp"]@if (!Rights.Delete)
+                <div class="admin-card-lead fl-stack fl-stack--gap-2"><p class="fl-help">@L["Types.List.RetiredHelp"]@if (!Rights.Delete)
                 {
                     @($" {L["Types.List.CannotDelete"]}")
-                }</p></div>
+                }</p>@if (Retired.Any(type => type.Purging))
+                {
+                    <div><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnReload">@L["Types.Deleting.Refresh"]</FlButton></div>
+                }</div>
                 <FlTable TRow="TypeSummary" class="admin-queue" Label="@L["Types.List.RetiredTypes"]" Rows="@Retired" RowId="@Key" Columns="@retiredColumns" Flush>
                     <Empty>
                         <FlEmptyState Size="FlSize.Small" Icon="FlIcons.EyeOff" Title="@L["Types.List.NoneRetired"]" />
@@ -128,7 +132,13 @@
                     </div>
                     <FlTable TRow="TypeSummary" class="admin-queue" Label="@L["Types.Page.Heading"]" Rows="@Found" RowId="@Key" Columns="@columns" Flush>
                         <Empty>
-                            @if (string.IsNullOrWhiteSpace(search))
+                            @if (string.IsNullOrWhiteSpace(search) && origin != Anywhere)
+                            {
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Layers" Title="@L[$"Types.List.NoneOfOrigin.{origin}"]">
+                                    <Actions><FlButton OnClick="@(() => origin = Anywhere)">@L["Types.List.AnyOrigin"]</FlButton></Actions>
+                                </FlEmptyState>
+                            }
+                            else if (string.IsNullOrWhiteSpace(search))
                             {
                                 <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Layers" Title="@L["Types.List.NoneOfKind"]" />
                             }
@@ -143,12 +153,13 @@
                 </div>
             </section>
         }
-        <RetireDialog @ref="retire" Data="@Data" OnDone="OnReload" />
-        <DeleteDialog @ref="delete" Data="@Data" OnDone="OnReload" />
+        <RetireDialog @ref="retire" Data="@Data" OnDone="@(done => ReadAgainAsync(done.Changed.Type.Kind, done.Changed.Type.Name))" />
+        <DeleteDialog @ref="delete" Data="@Data" OnDone="DeletedAsync" />
     }
 </div>
 
 @code {
+    private const string HeadingId = "types-heading";
     private const string Anywhere = "any";
     private const string Here = "runtime";
     private const string InCode = "host";
@@ -225,13 +236,40 @@
         closing.Dispose();
     }
 
-    private static string Key(TypeSummary type) => $"{type.Kind}-{type.Name}";
+    private static string Key(TypeSummary type) => Key(type.Kind, type.Name);
+
+    private static string Key(string kind, string name) => $"{kind}-{name}";
+
+    private static string RowId(string key) => $"type-{key}";
+
+    private Task DeletedAsync((string Name, string Kind, string? FieldId) gone)
+    {
+        retire?.Forget(gone.Name, gone.Kind);
+        return ReadAgainAsync(gone.Kind, gone.Name);
+    }
+
+    // The button that was pressed goes with its row or changes, so the focus goes to the row, or to the one in its place.
+    private async Task ReadAgainAsync(string kind, string name)
+    {
+        IReadOnlyList<TypeSummary> Rows() => View == "retired" ? Retired : Found;
+        var key = Key(kind, name);
+        var index = Rows().Select(Key).ToList().IndexOf(key);
+        await OnReload.InvokeAsync();
+        if (closing.IsCancellationRequested || Data is null)
+        {
+            return;
+        }
+
+        var keys = Rows().Select(Key).ToList();
+        var next = keys.Contains(key) ? key : index >= 0 && keys.Count > 0 ? keys[Math.Min(index, keys.Count - 1)] : null;
+        await Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>().FocusAfterDialogAsync(next is null ? HeadingId : RowId(next));
+    }
 
     private string Address(TypeSummary type) => Data!.Names.Address(type.Kind, type.Name);
 
     private RenderFragment NameCell(TypeSummary type) => __builder =>
     {
-        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@Address(type)">@Data!.Names.Of(type)</a></span>
+        <span class="fl-table__title"><a id="@RowId(Key(type))" class="fl-link fl-link--quiet" href="@Address(type)">@Data!.Names.Of(type)</a></span>
         <span class="fl-table__meta"><code dir="ltr">@type.Name</code></span>
     };
 

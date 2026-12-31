@@ -68,6 +68,19 @@ internal static class FieldTexts
         _ => value.ToJsonString(),
     };
 
+    // The value of a setting of the type in the words its input has, and what counts where the type says nothing.
+    public static string SettingText(TypeDraft type, string key, IStringLocalizer<ContentTypesResources> L) => key switch
+    {
+        "displayName" => TypeNames.Of(type),
+        "titleField" => type.TitleField is { } name ? type.Fields.FirstOrDefault(field => field.Name == name) is { } field ? TypeNames.Field(field) : name : L["Types.Settings.FirstText"],
+        "localized" => L[type.Localized ? "Types.Value.Yes" : "Types.Value.No"],
+        "scope" => L[type.Global ? "Types.New.ScopeGlobal" : "Types.New.ScopeSite"],
+        "unpublishedReferences" => L[type.BlocksUnpublishedReferences ? "Types.Settings.Refuse" : "Types.Settings.Warn"],
+        "maxVersions" => Number(type.MaxVersions ?? TypeDefaults.Versions),
+        "trashRetentionDays" => Number(type.TrashRetentionDays ?? TypeDefaults.TrashDays),
+        _ => ValueText(type.Settings[key], L),
+    };
+
     public static string Capital(string text) => text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
 
     private static string? Detail(FieldDraft field, TypeDraft type, FieldCatalogue catalogue, TypeNames names, IStringLocalizer<ContentTypesResources> L)

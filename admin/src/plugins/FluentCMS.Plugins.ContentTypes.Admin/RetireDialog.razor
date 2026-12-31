@@ -10,7 +10,7 @@
         <div class="fl-stack fl-stack--gap-4" id="retire-text">
             @if (error.Count > 0)
             {
-                <FlAlert Tone="FlTone.Danger" Title="@L[unread ? "Types.Save.PlanFailed" : target?.Retire == false ? "Types.Restore.Failed" : "Types.Retire.Failed"]" Assertive>
+                <FlAlert Tone="FlTone.Danger" Title="@L[unread && !gone ? "Types.Save.PlanFailed" : target?.Retire == false ? "Types.Restore.Failed" : "Types.Retire.Failed"]" Assertive>
                     @foreach (var line in error)
                     {
                         <p>@line</p>
@@ -97,7 +97,7 @@
         </div>
     </ChildContent>
     <Footer>
-        @if (uses.Count > 0 || Blocked)
+        @if (uses.Count > 0 || Blocked || gone)
         {
             <FlButton autofocus OnClick="Close">@L["Types.Dialog.Close"]</FlButton>
         }
@@ -118,11 +118,17 @@
     private sealed record Target(string Name, string Kind, string Label, FieldDraft? Field, bool Retire);
 
     private readonly CancellationTokenSource closing = new();
+
+    // The toasts whose Undo would restore what this dialog retired.
+    private readonly List<(Target Of, long Toast)> undoable = [];
     private Target? target;
     private bool planning;
     private bool busy;
     private bool loses;
     private bool unread;
+
+    // The answer was that there is nothing to retire or restore any more.
+    private bool gone;
     private IReadOnlyList<FieldUse> uses = [];
 
     // How many things are in the way, and what the server says of those that usedBy does not show.
@@ -142,9 +148,10 @@
     [Parameter]
     public EventCallback<(TypeChanged Changed, string? Field)> OnDone { get; set; }
 
-    // Whether the open form of a field holds something typed. A toast lies over the form, so Undo can be pressed there.
+    // Whether something typed in the open form of a field goes when the field, or the type for null, is restored. A toast lies over
+    // the form, so Undo can be pressed there.
     [Parameter]
-    public Func<bool>? Typing { get; set; }
+    public Func<FieldDraft?, bool>? Typing { get; set; }
 
     // The field that uses the one to be retired, or empty for the settings of the type.
     [Parameter]
@@ -157,7 +164,7 @@
         <ul class="fl-stack fl-stack--gap-1">
             @foreach (var use in usedBy)
             {
-                <li><a class="fl-link" href="@Data.Names.Address(use.Kind, use.Type)">@Data.Names.Of(use.Kind, use.Type)</a>@L["Types.About.InField", TypeNames.Words(use.Field)]</li>
+                <li><UseLink Use="@use" Data="@Data" /></li>
             }
         </ul>
     };
@@ -187,13 +194,28 @@
 
     // Restoring asks only when something is in the way, entries would go with the next cleaning of the trash, or what is typed in
     // the open form of a field would go with it.
-    public Task RestoreAsync(string name, string kind, FieldDraft? field, bool loses = false) =>
-        OpenAsync(new Target(name, kind, field is null ? Data.Names.Of(kind, name) : TypeNames.Field(field), field, false), [], loses);
+    public Task RestoreAsync(string name, string kind, FieldDraft? field) =>
+        OpenAsync(new Target(name, kind, field is null ? Data.Names.Of(kind, name) : TypeNames.Field(field), field, false), [], false);
+
+    // Closes the toasts that offer to undo a retire of the type, or of one field of it, which cannot be undone any more.
+    public void Forget(string name, string kind, string? fieldId = null) =>
+        Dismiss(asked => asked.Name == name && asked.Kind == kind && (fieldId is null || asked.Field?.Id == fieldId));
 
     public void Dispose()
     {
+        Dismiss(_ => true);
         closing.Cancel();
         closing.Dispose();
+    }
+
+    private void Dismiss(Predicate<Target> which)
+    {
+        foreach (var (_, toast) in undoable.Where(one => which(one.Of)))
+        {
+            Toasts.Dismiss(toast);
+        }
+
+        undoable.RemoveAll(one => which(one.Of));
     }
 
     private async Task OpenAsync(Target asked, IReadOnlyList<FieldUse> neededBy, bool losesChanges)
@@ -203,7 +225,7 @@
             return;
         }
 
-        (uses, loses, error, unread, problems, refused, usedBy) = (neededBy, losesChanges, [], false, 0, [], []);
+        (uses, loses, error, unread, gone, problems, refused, usedBy) = (neededBy, losesChanges, [], false, false, 0, [], []);
         if (neededBy.Count > 0)
         {
             target = asked;
@@ -218,7 +240,7 @@
             return;
         }
 
-        loses |= Typing?.Invoke() == true;
+        loses |= Typing?.Invoke(asked.Field) == true;
         if (!asked.Retire && !unread && !Blocked && past == 0 && !loses)
         {
             await SendAsync(asked);
@@ -240,7 +262,7 @@
     // The entries it touches and what is in the way; said stays above them.
     private async Task ReadAsync(Target asked, IReadOnlyList<string>? said = null)
     {
-        (planning, unread, error, problems, refused, usedBy, entries, published, past) = (true, false, said ?? [], 0, [], [], null, null, 0);
+        (planning, unread, gone, error, problems, refused, usedBy, entries, published, past) = (true, false, false, said ?? [], 0, [], [], null, null, 0);
         StateHasChanged();
         try
         {
@@ -261,7 +283,7 @@
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
-            (unread, error) = (true, Said(exception));
+            (unread, gone, error) = (true, TypesProblems.IsGone(exception), Said(exception));
         }
         finally
         {
@@ -290,6 +312,11 @@
         {
             var changed = await Api.SetRetiredAsync(asked.Name, asked.Kind, asked.Field?.Id, asked.Retire, version, closing.Token);
             (busy, target) = (false, null);
+            if (!asked.Retire)
+            {
+                Dismiss(known => known.Name == asked.Name && known.Kind == asked.Kind && known.Field?.Id == asked.Field?.Id);
+            }
+
             Say(asked, changed);
             await OnDone.InvokeAsync((changed, asked.Field?.Key));
         }
@@ -304,7 +331,8 @@
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
-            (target, error) = (asked, Said(exception));
+            (target, gone, error) = (asked, TypesProblems.IsGone(exception), Said(exception));
+            unread |= gone;
         }
         finally
         {
@@ -321,7 +349,7 @@
         var text = asked.Retire
             ? L[type ? "Types.Retire.TypeKept" : "Types.Retire.FieldKept"].Value
             : count is > 0 ? L[type ? "Types.Restore.TypeDone" : "Types.Restore.FieldDone", FieldTexts.Number(count.Value)].Value : null;
-        Toasts.Show(new FlToastMessage
+        var toast = Toasts.Show(new FlToastMessage
         {
             Title = L[asked.Retire ? "Types.Retire.Done" : "Types.Restore.Done", asked.Label],
             Text = text,
@@ -330,7 +358,11 @@
             OnAction = asked.Retire ? EventCallback.Factory.Create(this, UndoAsync) : default,
         });
 
-        // The page may be gone by the time the toast is pressed, and its dialogs with it.
+        if (asked.Retire)
+        {
+            undoable.Add((asked, toast));
+        }
+
         Task UndoAsync() => closing.IsCancellationRequested ? Task.CompletedTask : InvokeAsync(() => RestoreAsync(asked.Name, asked.Kind, asked.Field));
     }
 

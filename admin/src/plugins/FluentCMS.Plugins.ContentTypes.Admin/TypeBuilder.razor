@@ -7,6 +7,7 @@
 @inject IAnnouncer Announcer
 @inject NavigationManager Navigation
 @inject IAdminPluginServices Plugins
+@inject IAdminContext Context
 @inject IStringLocalizer<ContentTypesResources> L
 
 <div class="fl-app-shell__band fl-app-shell__band--sticky">
@@ -14,7 +15,7 @@
         <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Types.Page.Back"]" Href="@TypeRoutes.List" />
         <div class="fl-page-header__main">
             <div class="fl-page-header__heading">
-                <h1 class="fl-page-header__title" tabindex="-1">@Label</h1>
+                <h1 id="@HeadingId" class="fl-page-header__title" tabindex="-1">@Label</h1>
                 <span class="fl-page-header__state">
                     @if (Current is null)
                     {
@@ -151,6 +152,13 @@
     {
         <FlAlert Tone="FlTone.Warning" Title="@L["Types.Newer.Title"]">@L["Types.Newer.Text"]</FlAlert>
     }
+    @if (Building.Count > 0)
+    {
+        <FlAlert Tone="FlTone.Info" Title="@L["Types.Building.Title"]">
+            <ChildContent>@L[Building.Count == 1 ? "Types.Building.TextOne" : "Types.Building.Text", string.Join(", ", Building)]</ChildContent>
+            <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnReload">@L["Types.Deleting.Refresh"]</FlButton></Actions>
+        </FlAlert>
+    }
     @if (CanEdit && Data.Catalogue.IsRefused)
     {
         <FlAlert Tone="FlTone.Warning" Title="@L["Types.View.NoFieldTypes"]">@L["Types.View.NoFieldTypesText"]</FlAlert>
@@ -162,7 +170,7 @@
             <TypeSettings Type="@draft" Detail="@Current" Data="@Data" Fixed="@Fixed" Holder="@Holder" ReadOnly="@(!CanEdit)" OnChanged="Changed" />
             break;
         case "retired":
-            <RetiredFields Detail="@(Current!)" Type="@draft" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs"
+            <RetiredFields Detail="@(Current!)" Type="@draft" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs" OnReload="OnReload"
                            OnRestore="RestoreFieldAsync" OnDelete="@(field => deleteDialog!.DeleteFieldAsync(Current!.Name, Current.Kind, field))" />
             break;
         default:
@@ -183,7 +191,7 @@
 @if (CanEdit)
 {
     <FieldForm @ref="form" Type="@draft" Detail="@Current" Saved="@saved" Data="@Data" Rights="@Rights" Fixed="@Fixed" OnDone="PutFieldAsync" OnRetire="RetireFieldAsync"
-               OnRestore="RestoreFieldAsync" OnOtherType="@(() => palette!.Open(place.Tab, place.Group))" OnDirtyChanged="StateHasChanged" />
+               OnRestore="RestoreFieldAsync" OnOtherType="@(() => palette!.Open(place.Tab, place.Group))" OnSettings="@(() => EditFromPlan(""))" OnDirtyChanged="Settle" />
     <PaletteDialog @ref="palette" Data="@Data" OnChoose="AddField" />
     <MoveDialog @ref="move" Type="@draft" OnMoved="MovedAsync" />
     <RenamePartDialog @ref="rename" Type="@draft" OnRenamed="Changed" />
@@ -201,13 +209,18 @@ else
 }
 @if (Current is not null)
 {
-    <RetireDialog @ref="retireDialog" Data="@Data" Typing="@(() => form?.IsDirty == true)" OnDone="RetiredAsync" OnUse="EditFromPlan" />
-    <DeleteDialog @ref="deleteDialog" Data="@Data" OnDone="OnReload" />
+    <RetireDialog @ref="retireDialog" Data="@Data" Typing="@(field => form?.IsDirty == true && (field is null || form.IsOf(field)))" OnDone="RetiredAsync" OnUse="EditFromPlan" />
+    <DeleteDialog @ref="deleteDialog" Data="@Data" OnDone="DeletedAsync" />
 }
 <LeaveGuard Asks="@(() => CanEdit && !leaving && (Current is null || Changes > 0 || form?.IsDirty == true))" Keeps="@Keeps" Title="@L[Current is null ? "Types.Leave.NewTitle" : "Types.Leave.Title"]"
             Text="@(Current is null ? L["Types.Leave.NewText"] : form?.IsDirty == true ? L["Types.Leave.TextOpen", Label] : L[Changes == 1 ? "Types.Leave.TextOne" : "Types.Leave.Text", Label, Changes])" />
 
 @code {
+    private const string HeadingId = "type-heading";
+
+    // A toast with an action stays until it is closed unless it is given a time.
+    private static readonly TimeSpan CreatedToast = TimeSpan.FromSeconds(20);
+
     private TypeDetail? based;
     private TypeDetail? seen;
     private bool waiting;
@@ -315,7 +328,14 @@ else
 
     private string Unsaved => L[Changes == 1 ? "Types.Type.Unsaved" : "Types.Type.UnsavedMany", Changes];
 
-    private bool NameWrong => CanEdit && (!NameRules.IsTypeName(draft.Name) || draft.DisplayName is { } typed && string.IsNullOrWhiteSpace(typed));
+    // What the type has already is not questioned here: the server took it, and it would stand in the way of every other change.
+    private string? NameError => NameRules.TypeNameError(draft.Name, saved?.Name, L);
+
+    private bool LabelMissing => draft.DisplayName is { } typed && string.IsNullOrWhiteSpace(typed) && typed != saved?.DisplayName;
+
+    private bool NameWrong => CanEdit && (NameError is not null || LabelMissing);
+
+    private IReadOnlyList<string> Building => Current is { Runtime: true, Purging: false, Building: { } building } ? [.. draft.Fields.Where(item => building.Contains(item.Key)).Select(TypeNames.Field)] : [];
 
     private TypeSummary Summary => Data.Names.Find(Current!.Kind, Current.Name)
         ?? new TypeSummary { Name = Current.Name, Kind = Current.Kind, Origin = Current.Origin, Fields = draft.Fields.Count, RetiredFields = draft.RetiredFields.Count };
@@ -355,7 +375,7 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (asks)
+        if (asks && save is not null)
         {
             asks = false;
             await ResolveAsync();
@@ -376,7 +396,7 @@ else
     }
 
     // Says what became of the type under the changes that are not saved, and asks what stays of both.
-    public Task ResolveAsync() => save!.ResolveAsync();
+    public Task ResolveAsync() => save?.ResolveAsync() ?? Task.CompletedTask;
 
     public async ValueTask DisposeAsync()
     {
@@ -395,6 +415,38 @@ else
         problems = [];
     }
 
+    // Takes the version that waits for an answer once nothing of the user's is left to ask about.
+    private void Settle()
+    {
+        if (waiting && !asks && Changes == 0 && form?.IsDirty != true)
+        {
+            Adopt(seen!);
+            FollowForm();
+        }
+    }
+
+    // The open form goes on when its field is as it was opened, and else shows the field there is now.
+    private void FollowForm()
+    {
+        if (form?.Opened is not { } opened)
+        {
+            return;
+        }
+
+        if (opened.IsNew || draft.Field(opened.Key)?.SameAs(opened) == true)
+        {
+            form.Follow(draft);
+        }
+        else if (draft.Field(opened.Key) is { } now)
+        {
+            form.Reopen(now);
+        }
+        else
+        {
+            form.Close();
+        }
+    }
+
     // The version of the server under the changes that are not saved. Field is what the user retired or restored to get it. When
     // someone else changed the same things, the user says what stays, as after a save that met another version, and until then
     // the page stays on the version the changes were made on.
@@ -403,9 +455,20 @@ else
         var now = TypeDraft.Read(detail.Definitions, detail.Kind);
         saved?.Follow(now, field);
         draft.Follow(now, field);
+
+        // What is typed in the open form is not in the draft yet. When its field became another meanwhile, the page stays on the
+        // version the form was opened on, and the user is asked once Done has put it there.
+        if (saved is not null && form is { IsDirty: true, Opened: { } typing }
+            && (detail.Retired || saved.Field(typing.Key) is { } known && now.Field(typing.Key)?.SameAs(known) != true))
+        {
+            (seen, waiting) = (detail, true);
+            return;
+        }
+
         if (saved is null || DraftChanges.Count(saved, draft) == 0)
         {
             Adopt(detail);
+            FollowForm();
             return;
         }
 
@@ -418,24 +481,29 @@ else
 
         Adopt(detail);
         draft = merge.Merged;
+        FollowForm();
     }
 
-    private void Changed() => problems = problems.Count > 0 ? Problems() : problems;
+    private void Changed()
+    {
+        Settle();
+        problems = problems.Count > 0 ? Problems() : problems;
+    }
 
     private IReadOnlyList<FlProblem> Problems()
     {
         List<FlProblem> found = [];
-        if (!NameRules.IsTypeName(draft.Name))
+        if (NameError is { } wrong)
         {
-            found.Add(new FlProblem(L["Types.New.NameShape"]) { For = Shown == "settings" ? "type-name" : null });
+            found.Add(new FlProblem(wrong) { For = Shown == "settings" ? "type-name" : null });
         }
 
-        if (draft.DisplayName is { } typed && string.IsNullOrWhiteSpace(typed))
+        if (LabelMissing)
         {
             found.Add(new FlProblem(L["Types.New.NeedsDisplayName"]) { For = Shown == "settings" ? "type-display-name" : null });
         }
 
-        foreach (var field in draft.Fields)
+        foreach (var field in draft.Fields.Where(field => saved?.Field(field.Key)?.SameAs(field) != true))
         {
             var edit = new FieldEdit(field, draft, Data.Catalogue.Of(field.Type));
             found.AddRange(edit.Problems(L).Select(problem => new FlProblem(L["Types.Type.FieldProblem", TypeNames.Field(field), problem.Text]) { For = Shown == "fields" ? FieldsCard.NameId(field) : null }));
@@ -561,7 +629,7 @@ else
         return retireDialog!.RetireFieldAsync(Current!.Name, Current.Kind, was, typed ? [.. uses.Select(use => use with { Key = null })] : uses, typed || !was.SameAs(field));
     }
 
-    private Task RestoreFieldAsync(FieldDraft field) => retireDialog!.RestoreAsync(Current!.Name, Current.Kind, field, form?.IsDirty == true);
+    private Task RestoreFieldAsync(FieldDraft field) => retireDialog!.RestoreAsync(Current!.Name, Current.Kind, field);
 
     private void Discard()
     {
@@ -579,13 +647,15 @@ else
         leaving = Current is null;
         if (Current is null)
         {
+            var withRoles = TypeKinds.HoldsEntries(changed.Type.Kind) && Context.Access.Allows(TypesPermissions.Roles);
             Toasts.Show(new FlToastMessage
             {
                 Title = L["Types.Save.CreatedToast", name],
                 Text = TypeKinds.HoldsEntries(changed.Type.Kind) ? L[$"Types.Save.InMenu.{changed.Type.Kind}"].Value : null,
                 Tone = FlTone.Success,
-                ActionLabel = TypeKinds.HoldsEntries(changed.Type.Kind) ? L["Types.Save.SetRoles"].Value : null,
-                OnAction = TypeKinds.HoldsEntries(changed.Type.Kind) ? EventCallback.Factory.Create(this, () => Navigation.NavigateTo("roles")) : default,
+                Duration = CreatedToast,
+                ActionLabel = withRoles ? L["Types.Save.SetRoles"].Value : null,
+                OnAction = withRoles ? EventCallback.Factory.Create(this, () => Navigation.NavigateTo("roles")) : default,
             });
         }
         else
@@ -603,27 +673,57 @@ else
         Adopt(now.Detail);
         if (now.Draft is { } kept)
         {
+            // Retired fields are not saved with the rest, so they are those of the version.
+            kept.Follow(saved!, null);
             draft = kept;
         }
 
+        FollowForm();
         await OnRead.InvokeAsync(now.Detail);
     }
 
     private async Task RetiredAsync((TypeChanged Changed, string? Field) done)
     {
-        var index = done.Field is null ? -1 : draft.Fields.FindIndex(field => field.Key == done.Field);
-        form?.Close();
+        var index = IndexOf(done.Field);
+        if (done.Field is { } key && (draft.Field(key) ?? draft.RetiredFields.FirstOrDefault(field => field.Key == key)) is { } moved && form?.IsOf(moved) == true)
+        {
+            form.Close();
+        }
+
         Rebase(done.Changed.Type, done.Field);
         await OnRead.InvokeAsync(done.Changed.Type);
-        if (waiting)
+        await FocusRowAsync(done.Field, index);
+    }
+
+    private async Task DeletedAsync((string Name, string Kind, string? FieldId) gone)
+    {
+        retireDialog?.Forget(gone.Name, gone.Kind, gone.FieldId);
+        var index = IndexOf(gone.FieldId);
+        await OnReload.InvokeAsync();
+        await FocusRowAsync(gone.FieldId, index);
+    }
+
+    private IReadOnlyList<FieldDraft> Rows => Shown switch { "fields" => draft.Fields, "retired" => draft.RetiredFields, _ => [] };
+
+    private int IndexOf(string? key) => Rows.Select(field => field.Key).ToList().IndexOf(key ?? "");
+
+    // The row that had the focus is gone, or its buttons are, so the row of the field or the one in its place takes it, and the
+    // heading after the type itself.
+    private async Task FocusRowAsync(string? key, int index)
+    {
+        if (disposed || waiting || form?.Opened is not null || (key is not null && Shown == "settings"))
         {
             return;
         }
 
-        // The row that had the focus is gone, so the next one takes it.
-        if (index >= 0 && Shown == "fields" && draft.Fields.Count > 0)
+        // A field that is being deleted keeps its row with the state of the deletion.
+        if (Shown == "retired" && Data.Deletions.Any(deletion => deletion.FieldId is { } id && id == key))
         {
-            await Interop.FocusAfterDialogAsync(FieldsCard.NameId(draft.Fields[Math.Min(index, draft.Fields.Count - 1)]));
+            await Interop.FocusAfterDialogAsync(RetiredFields.RowId(key!));
+            return;
         }
+
+        var row = Rows.FirstOrDefault(field => field.Key == key) ?? (index >= 0 && Rows.Count > 0 ? Rows[Math.Min(index, Rows.Count - 1)] : null);
+        await Interop.FocusAfterDialogAsync(row is null ? HeadingId : Shown == "retired" ? RetiredFields.RowId(row.Key) : FieldsCard.NameId(row));
     }
 }

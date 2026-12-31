@@ -146,42 +146,70 @@ internal static class SchemaChanges
 
     // The blocks the values hold, by the names of their types, that the schema had and has no longer. The server refuses a save
     // with one until it is taken out.
-    public static IReadOnlyList<SchemaTypeDescription> GoneBlocks(JsonObject values, SchemaDescription before, SchemaDescription after)
+    public static IReadOnlyList<SchemaTypeDescription> GoneBlocks(string type, JsonObject values, SchemaDescription before, SchemaDescription after)
     {
         var gone = before.Blocks.Where(block => after.Blocks.All(now => now.Name != block.Name)).ToList();
-        if (gone.Count == 0)
+        if (gone.Count == 0 || before.Types.FirstOrDefault(item => item.Name == type) is not { } drawn)
         {
-            return gone;
+            return [];
         }
 
         HashSet<string> held = new(StringComparer.Ordinal);
-        Collect(values);
+        Collect(drawn, values);
         return [.. gone.Where(block => held.Contains(block.Name))];
 
-        void Collect(JsonNode node)
+        // By the fields that hold blocks alone, since a json field may hold what only looks like one.
+        void Collect(SchemaTypeDescription part, JsonObject item)
         {
-            if (node is JsonArray items)
+            foreach (var field in part.Fields)
             {
-                foreach (var item in items.OfType<JsonNode>())
+                switch (field.Type, item[field.Name])
                 {
-                    Collect(item);
+                    case ("blocks", JsonArray blocks):
+                        foreach (var block in blocks.OfType<JsonObject>())
+                        {
+                            Hold(NestedValues.TypeOf(block), block);
+                        }
+
+                        break;
+                    case ("component", JsonNode component) when NestedValues.ComponentOf(before, field) is { } inner:
+                        foreach (var one in component is JsonArray items ? items.OfType<JsonObject>() : component is JsonObject single ? [single] : [])
+                        {
+                            Collect(inner, one);
+                        }
+
+                        break;
+                    case ("richText", JsonObject document):
+                        CollectInline(document);
+                        break;
                 }
             }
-            else if (node is JsonObject one)
-            {
-                // A node of rich text has a type too, and no id.
-                if ((NestedValues.IdOf(one) is null ? NestedValues.Text(one, "blockType") : NestedValues.TypeOf(one) ?? NestedValues.Text(one, "blockType")) is { } name)
-                {
-                    held.Add(name);
-                }
+        }
 
-                foreach (var (_, member) in one)
-                {
-                    if (member is not null)
-                    {
-                        Collect(member);
-                    }
-                }
+        void Hold(string? name, JsonObject? block)
+        {
+            if (name is null)
+            {
+                return;
+            }
+
+            held.Add(name);
+            if (block is not null && before.Blocks.FirstOrDefault(candidate => candidate.Name == name) is { } part)
+            {
+                Collect(part, block);
+            }
+        }
+
+        void CollectInline(JsonObject node)
+        {
+            if (NestedValues.TypeOf(node) == "inlineBlock" && node["attrs"] is JsonObject attributes)
+            {
+                Hold(NestedValues.Text(attributes, "blockType"), attributes["data"] as JsonObject);
+            }
+
+            foreach (var child in node["content"] is JsonArray content ? content.OfType<JsonObject>() : [])
+            {
+                CollectInline(child);
             }
         }
     }

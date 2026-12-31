@@ -7,13 +7,13 @@
 </Told>
 @if ((Info.Unique && !Field.Multiple) || Field.Unique)
 {
-    <Told Note="@Notes.GetValueOrDefault("unique")?.Text" Tone="@(Notes.GetValueOrDefault("unique")?.Tone ?? PlanTone.Free)">
-        <FlSwitch id="field-unique" Label="@L["Types.Property.unique"]" Description="@L["Types.Field.UniqueHelp"]" @bind-Value="Field.Unique" />
+    <Told Note="@(Notes.GetValueOrDefault("unique")?.Text ?? IndexesText)" Tone="@(Notes.GetValueOrDefault("unique")?.Tone ?? PlanTone.Free)">
+        <FlSwitch id="field-unique" Label="@L["Types.Property.unique"]" Description="@L["Types.Field.UniqueHelp"]" Disabled="@IndexesUsed" @bind-Value="Field.Unique" />
     </Told>
 }
 @if (HoldsEntries && ((Info.Indexed && !Field.Multiple) || Field.Indexed))
 {
-    <Told Note="@(IndexesUsed ? L["Types.Field.IndexesUsed", IndexLimit!.Used, IndexLimit.Max].Value : null)">
+    <Told Note="@IndexesText">
         <FlSwitch id="field-indexed" Label="@L["Types.Property.indexed"]" Description="@L["Types.Field.IndexedHelp"]" Disabled="@IndexesUsed" @bind-Value="Field.Indexed" />
     </Told>
 }
@@ -100,7 +100,7 @@
     [Parameter]
     public IReadOnlyDictionary<string, FieldNote> Notes { get; set; } = new Dictionary<string, FieldNote>();
 
-    // The indexed fields of the type with this one, and how many it may have.
+    // The other fields of the type that have an index, which a unique one has too and a retired one keeps, and how many it may have.
     [Parameter]
     public Api.TypeLimit? IndexLimit { get; set; }
 
@@ -113,7 +113,10 @@
 
     private bool HoldsEntries => TypeKinds.HoldsEntries(Edit.Type.Kind);
 
-    private bool IndexesUsed => !Field.Indexed && IndexLimit is { } limit && limit.Used >= limit.Max;
+    // A field counts once, so one that has either may take the other.
+    private bool IndexesUsed => IndexesText is not null;
+
+    private string? IndexesText => !Field.Indexed && !Field.Unique && IndexLimit is { } limit && limit.Used >= limit.Max ? L["Types.Field.IndexesUsed", limit.Used, limit.Max].Value : null;
 
     private string? Length => Info.Length is { } unit && (!Info.LengthOfSeveral || Field.Multiple) ? unit
         : Field.MinLength is not null || Field.MaxLength is not null ? Info.Length ?? "Characters" : null;

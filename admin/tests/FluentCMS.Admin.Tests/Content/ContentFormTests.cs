@@ -244,6 +244,19 @@ public sealed class ContentFormTests : ContentFormTestContext
     }
 
     [Fact]
+    public void ARefusalThatNamesNoProblemIsShownToo()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Content.NextWrite = _ => FakeContent.Invalid(("", ""));
+
+        Save(app);
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.NotSavedErrors")));
+        app.WaitForAssertion(() => Focused().ShouldBe(OnRenderer(() => Reference(app.FindComponent<FlProblemSummary>().Instance, "_element"))));
+    }
+
+    [Fact]
     public void ARefusedSaveListsEveryProblemAsALinkToItsFieldAndMarksItsTab()
     {
         var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });

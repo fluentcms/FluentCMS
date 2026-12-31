@@ -1,5 +1,6 @@
 @* One condition of a field as lines, all of which hold or one of which does (admin/design/types-field.html). A condition that
    an import brought with conditions inside conditions shows in words, and stays as it is until the user replaces it. *@
+@inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
 @if (Model.Nested is { } nested)
@@ -7,12 +8,12 @@
     <div class="fl-stack fl-stack--gap-2">
         <p class="admin-text">@Conditions.Words(nested, Fields, L)</p>
         <p class="fl-help">@L["Types.Condition.Nested"]</p>
-        <div><FlButton Size="FlSize.Small" OnClick="Replace">@L["Types.Condition.Replace"]</FlButton></div>
+        <div><FlButton Size="FlSize.Small" OnClick="ReplaceAsync">@L["Types.Condition.Replace"]</FlButton></div>
     </div>
 }
 else if (Model.Rows.Count == 0)
 {
-    <div><FlButton id="@Id" Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(Fields.Count == 0)" OnClick="Add">@AddText</FlButton></div>
+    <div><FlButton id="@Id" Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(Fields.Count == 0)" OnClick="AddAsync">@AddText</FlButton></div>
 }
 else
 {
@@ -33,7 +34,7 @@ else
         {
             <div @key="row.Id" class="admin-condition" role="group" aria-label="@L["Types.Condition.Line", index + 1]">
                 <div class="admin-condition__parts">
-                    <FlSelect id="@(index == 0 ? Id : $"{Id}-{index}")" aria-label="@L["Types.Condition.Field"]" Options="@FieldOptions(row)" Placeholder="@L["Types.Condition.Choose"]"
+                    <FlSelect id="@RowId(index)" aria-label="@L["Types.Condition.Field"]" Options="@FieldOptions(row)" Placeholder="@L["Types.Condition.Choose"]"
                               Value="@row.Field" ValueExpression="@(() => row.Field)" ValueChanged="@((string? value) => (row.Field, row.Value) = (value ?? "", ""))" />
                     <FlSelect aria-label="@L["Types.Condition.Comparison"]" Options="@comparisons" Value="@row.Comparison.ToString()" ValueExpression="@(() => row.Field)"
                               ValueChanged="@((string? value) => Compare(row, value))" />
@@ -49,12 +50,12 @@ else
                         }
                     }
                 </div>
-                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Types.Condition.Remove", index + 1]" OnClick="@(() => Model.Rows.Remove(row))" />
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Types.Condition.Remove", index + 1]" OnClick="@(() => RemoveAsync(index))" />
             </div>
         }
         <div class="fl-cluster fl-cluster--gap-2">
-            <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" OnClick="Add">@L["Types.Condition.Add"]</FlButton>
-            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" OnClick="@(() => Model.Rows.Clear())">@L["Types.Condition.RemoveAll"]</FlButton>
+            <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" OnClick="AddAsync">@L["Types.Condition.Add"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" OnClick="ClearAsync">@L["Types.Condition.RemoveAll"]</FlButton>
         </div>
     </div>
 }
@@ -83,13 +84,40 @@ else
         comparisons = [.. Enum.GetNames<Comparison>().Select(name => new FlSelectOption(name, L[$"Types.Condition.{name}"]))];
     }
 
-    private void Add() => Model.Rows.Add(new ConditionRow());
+    private TypesInterop Interop => Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>();
 
-    private void Replace()
+    private string RowId(int index) => index == 0 ? Id : $"{Id}-{index}";
+
+    private Task AddAsync()
+    {
+        Model.Rows.Add(new ConditionRow());
+        return FocusAsync(Model.Rows.Count - 1);
+    }
+
+    private Task ReplaceAsync()
     {
         Model.Nested = null;
         Model.Rows.Clear();
-        Add();
+        return AddAsync();
+    }
+
+    private Task RemoveAsync(int index)
+    {
+        Model.Rows.RemoveAt(index);
+        return FocusAsync(Math.Min(index, Math.Max(0, Model.Rows.Count - 1)));
+    }
+
+    private Task ClearAsync()
+    {
+        Model.Rows.Clear();
+        return FocusAsync(0);
+    }
+
+    // The control that was pressed may be gone, and the focus with it. Without a line the button that adds one has the id of the first.
+    private Task FocusAsync(int index)
+    {
+        StateHasChanged();
+        return Interop.FocusAsync(RowId(index));
     }
 
     private static void Compare(ConditionRow row, string? value)
