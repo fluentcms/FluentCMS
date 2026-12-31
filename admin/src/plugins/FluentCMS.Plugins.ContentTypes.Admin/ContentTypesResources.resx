@@ -162,6 +162,15 @@
   <data name="Types.List.NoneOfKind" xml:space="preserve">
     <value>There is no type of this kind</value>
   </data>
+  <data name="Types.List.NoneOfOrigin.runtime" xml:space="preserve">
+    <value>None of these types is defined here</value>
+  </data>
+  <data name="Types.List.NoneOfOrigin.host" xml:space="preserve">
+    <value>None of these types is defined in code</value>
+  </data>
+  <data name="Types.List.AnyOrigin" xml:space="preserve">
+    <value>Show those from anywhere</value>
+  </data>
   <data name="Types.List.NoMatch" xml:space="preserve">
     <value>No type matches “{0}”</value>
   </data>
@@ -233,6 +242,9 @@
   </data>
   <data name="Types.New.NameShape" xml:space="preserve">
     <value>Use lower case letters, digits and single hyphens, and start with a letter.</value>
+  </data>
+  <data name="Types.New.NameReserved" xml:space="preserve">
+    <value>The API and the admin use “{0}” for themselves. Take another name.</value>
   </data>
   <data name="Types.New.NameOfCode" xml:space="preserve">
     <value>A type of the host’s code has this name. Take another one.</value>
@@ -384,6 +396,15 @@
   <data name="Types.Newer.Text" xml:space="preserve">
     <value>Some of your changes do not fit theirs. “Review and save” asks you what stays.</value>
   </data>
+  <data name="Types.Building.Title" xml:space="preserve">
+    <value>An index is being built</value>
+  </data>
+  <data name="Types.Building.TextOne" xml:space="preserve">
+    <value>Filters and sorting on {0} give the same entries, only slower, until its job is done.</value>
+  </data>
+  <data name="Types.Building.Text" xml:space="preserve">
+    <value>Filters and sorting on these fields give the same entries, only slower, until the job of each is done: {0}.</value>
+  </data>
   <data name="Types.Fields.Title" xml:space="preserve">
     <value>Fields</value>
   </data>
@@ -409,7 +430,10 @@
     <value>Add a field</value>
   </data>
   <data name="Types.Fields.AddTo" xml:space="preserve">
-    <value>to {0}</value>
+    <value>Add a field to {0}</value>
+  </data>
+  <data name="Types.Fields.AddAbove" xml:space="preserve">
+    <value>Add a field above the tabs</value>
   </data>
   <data name="Types.Fields.Help" xml:space="preserve">
     <value>The order here is the order in the entry form and in the API. Drag a field, or use its two buttons.</value>
@@ -985,7 +1009,7 @@
     <value>Without it, one value stands in every locale.</value>
   </data>
   <data name="Types.Field.IsTitle" xml:space="preserve">
-    <value>This field names an entry in lists and relations. Another field can do so under Settings.</value>
+    <value>This field names an entry in lists and relations. Another field can do so under {0}.</value>
   </data>
   <data name="Types.Field.Fixed" xml:space="preserve">
     <value>Fixed since the first entry.</value>
@@ -1027,7 +1051,7 @@
     <value>Blocks editors can add</value>
   </data>
   <data name="Types.Field.BlocksHelp" xml:space="preserve">
-    <value>A block that is missing here is a type of its own: make one.</value>
+    <value>A block that is missing here is a type of its own: {0}.</value>
   </data>
   <data name="Types.Field.BlocksInText" xml:space="preserve">
     <value>Blocks in the text</value>
@@ -1037,6 +1061,12 @@
   </data>
   <data name="Types.Field.NoBlocks" xml:space="preserve">
     <value>There is no block yet. Make a type of the kind block first.</value>
+  </data>
+  <data name="Types.Field.NoBlocksYet" xml:space="preserve">
+    <value>There is no block yet.</value>
+  </data>
+  <data name="Types.Field.MakeBlock" xml:space="preserve">
+    <value>make one</value>
   </data>
   <data name="Types.Field.ComponentFixed" xml:space="preserve">
     <value>Fixed since the first entry. It holds {0} fields.</value>
@@ -1049,6 +1079,9 @@
   </data>
   <data name="Types.Field.ComponentHoldsOne" xml:space="preserve">
     <value>It holds {0} field.</value>
+  </data>
+  <data name="Types.Field.OpenComponent" xml:space="preserve">
+    <value>Open {0}</value>
   </data>
   <data name="Types.Field.AcceptHelp" xml:space="preserve">
     <value>With none chosen, any file of the media library.</value>
@@ -1086,6 +1119,15 @@
   <data name="Types.Field.SettingNone" xml:space="preserve">
     <value>No field</value>
   </data>
+  <data name="Types.Field.SettingUnset" xml:space="preserve">
+    <value>Not set, so the plugin decides. Turn it on and off again to set it to off.</value>
+  </data>
+  <data name="Types.Field.Unknown" xml:space="preserve">
+    <value>Other settings</value>
+  </data>
+  <data name="Types.Field.UnknownHelp" xml:space="preserve">
+    <value>There is no input for these. They stay as they are.</value>
+  </data>
   <data name="Types.Field.ListHelp" xml:space="preserve">
     <value>Several, with commas between them.</value>
   </data>
@@ -1117,7 +1159,7 @@
     <value>Every field can be filtered. With an index the answer stays fast in a type with many entries.</value>
   </data>
   <data name="Types.Field.IndexesUsed" xml:space="preserve">
-    <value>{0} of the {1} indexed fields of this type are used. Turn it off on another field first.</value>
+    <value>{0} of the {1} indexed fields of this type are used, unique and retired ones included. Turn it off on another field first.</value>
   </data>
   <data name="Types.Field.SearchableHelp" xml:space="preserve">
     <value>The full-text search finds an entry by this field.</value>
@@ -1450,7 +1492,7 @@
     <value>Held by</value>
   </data>
   <data name="Types.About.InField" xml:space="preserve">
-    <value>, in its field {0}</value>
+    <value>{0}, in its field {1}</value>
   </data>
   <data name="Types.About.Nothing" xml:space="preserve">
     <value>Nothing</value>
@@ -2232,6 +2274,9 @@
   <data name="Types.Delete.NotCounted" xml:space="preserve">
     <value>The entries could not be counted</value>
   </data>
+  <data name="Types.Delete.Counted" xml:space="preserve">
+    <value>Entries came in meanwhile, so they are counted anew. Look at it once more.</value>
+  </data>
   <data name="Types.Delete.TypeText" xml:space="preserve">
     <value>The type is deleted with its {0} entries, those in the trash too, in every site and locale. This cannot be undone.</value>
   </data>
@@ -2267,6 +2312,9 @@
   </data>
   <data name="Types.Delete.FieldHistory" xml:space="preserve">
     <value>Older versions of an entry keep their value as history. It does not come back when a version is restored. The name is free again afterwards.</value>
+  </data>
+  <data name="Types.Delete.StillNamed" xml:space="preserve">
+    <value>A retired field still names it, or a field of a retired type. Delete that field or that type for good first.</value>
   </data>
   <data name="Types.Delete.Versions" xml:space="preserve">
     <value>Deleted with the entries</value>

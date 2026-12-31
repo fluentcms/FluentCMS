@@ -1,17 +1,19 @@
 @* The form of one field in a drawer (admin/design/types-field.html): General, Rules and Form. It edits a copy that Done puts into
    the type, so nothing is saved here and Cancel loses only this. It stays open while a retire or a restore asks. The plan of
-   the type with the copy is asked for once the user pauses, and what it says of a rule stands under that rule (T3). *@
+   the type with the copy is asked for once the user pauses, and what it says of a rule stands under that rule (T3). The drawer
+   has no closedby of its own: with one, the attribute was gone as RequireAction came, and Escape dropped what was typed. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminPluginServices Plugins
 @inject IStringLocalizer<ContentTypesResources> L
 
-<FlDrawer id="@DrawerId" class="admin-type-drawer" Size="FlSize.Large" Title="@Title" closedby="closerequest" RequireAction="@IsDirty" Open="@(edit is not null)" OpenChanged="@(open => { if (!open) Close(); })">
+<FlDrawer id="@DrawerId" class="admin-type-drawer" Size="FlSize.Large" Title="@Title" RequireAction="@IsDirty" Open="@(edit is not null)" OpenChanged="@(open => { if (!open) Close(); })">
     <ChildContent>
         @if (edit is { } current)
         {
-            @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. *@
-            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="Touched" @onchange="Touched" @onclick="Touched">
+            @* An input of a part renders that part alone, so what bubbles up here renders the form, which then plans again. A
+               change does not bubble in Blazor, and the focus that leaves after it does. *@
+            <div class="fl-stack fl-stack--gap-4" @key="current" @oninput="@(() => typedOn = Now(current))" @onfocusout="Touched" @onclick="Touched">
                 <div class="admin-lead">
                     <FieldMark Type="@current.Info" />
                     <div>
@@ -48,7 +50,8 @@
                 <FlTabs Label="@L["Types.Field.Parts"]" @bind-Value="part">
                     <FlTab Value="@FieldEdit.General" Text="@L["Types.Field.General"]" Status="@Status(FieldEdit.General)" StatusText="@StatusText(FieldEdit.General)">
                         <div class="fl-stack fl-stack--gap-4">
-                            <div class="admin-fields">
+                            @* These two put each letter into the field at once, so nothing of them waits for the change. *@
+                            <div class="admin-fields" @oninput="Touched" @oninput:stopPropagation>
                                 <FlField class="admin-span-6" Label="@L["Types.Field.Label"]" Required Help="@L["Types.Field.LabelHelp"]" Error="@Error("label")">
                                     <FlTextInput id="field-label" autocomplete="off" autofocus UpdateOnInput @bind-Value="current.Label" />
                                 </FlField>
@@ -83,7 +86,16 @@
                             }
                             @if (!current.Field.IsNew && Type.TitleField == current.Original.Name)
                             {
-                                <FlAlert Tone="FlTone.Info">@L["Types.Field.IsTitle"]</FlAlert>
+                                var note = new FieldUse(L["Types.Field.IsTitle", FieldUse.Gap], L["Types.Settings.Tab"], null);
+                                @* The way there closes the form, so it is offered only while nothing is typed. *@
+                                <FlAlert Tone="FlTone.Info">@note.Before@if (IsDirty || !OnSettings.HasDelegate)
+                                {
+                                    @note.Label
+                                }
+                                else
+                                {
+                                    <button type="button" class="fl-link" @onclick="OnSettings">@note.Label</button>
+                                }@note.After</FlAlert>
                             }
                         </div>
                     </FlTab>
@@ -129,6 +141,10 @@
     private CancellationTokenSource? planning;
     private bool told;
 
+    // The field at the last letter typed. Most inputs give it their text only as they are left, and Escape does not leave them
+    // first, so while the field is still this one there is text it does not have.
+    private string? typedOn;
+
     // The type as it is edited, with the changes made before this one.
     [Parameter, EditorRequired]
     public TypeDraft Type { get; set; } = null!;
@@ -162,31 +178,51 @@
     [Parameter]
     public EventCallback OnOtherType { get; set; }
 
+    [Parameter]
+    public EventCallback OnSettings { get; set; }
+
     // The first change in the open form, and the last one gone with it.
     [Parameter]
     public EventCallback OnDirtyChanged { get; set; }
 
     // Something is typed that Done has not put into the type.
-    public bool IsDirty => edit is not null && Now(edit) != started;
+    public bool IsDirty => edit is not null && Now(edit) is var now && (now != started || now == typedOn);
+
+    // The field as it was opened, or null while the form is closed.
+    public FieldDraft? Opened => edit?.Original;
 
     private bool IsFixed => Fixed && edit is { Field.IsNew: false };
 
     private string Title => !string.IsNullOrWhiteSpace(edit?.Label) ? edit.Label : edit is { Field.IsNew: false } named ? TypeNames.Field(named.Original) : L["Types.Field.New"];
 
-    private TypeLimit? IndexLimit => Detail is { } detail && edit is not null
-        ? detail.Limits.IndexedFields with { Used = Type.Fields.Count(other => other.Key != edit.Field.Key && (other.Indexed || other.Unique)) }
-        : null;
+    private TypeLimit IndexLimit => new(
+        Type.Fields.Concat(Type.RetiredFields).Count(other => other.Key != edit?.Field.Key && (other.Indexed || other.Unique)),
+        Detail?.Limits.IndexedFields.Max ?? Data.List.Limits.MaxIndexedFieldsPerType);
 
     private TypesInterop Interop => Plugins.ProviderOf(GetType()).GetRequiredService<TypesInterop>();
 
     public void Open(FieldDraft field, bool isAdded, string? openPart = null)
     {
         edit = new FieldEdit(field, Type, Data.Catalogue.Of(field.Type));
-        (adding, part, tried, problems) = (isAdded, openPart ?? FieldEdit.General, false, []);
+        (adding, part, tried, typedOn, problems) = (isAdded, openPart ?? FieldEdit.General, false, null, []);
         (notes, refusals) = ([], []);
         started = planned = Now(edit);
         StateHasChanged();
     }
+
+    // Whether the form is of the field, or of a new one that took its name.
+    public bool IsOf(FieldDraft field) => edit is { } open && (open.Field.Key == field.Key || string.Equals(open.Field.Name, field.Name, StringComparison.OrdinalIgnoreCase));
+
+    // Goes on with what is typed, over another version of the type that has the field as it was opened.
+    public void Follow(TypeDraft type)
+    {
+        if (edit is { } open)
+        {
+            open.Type = type;
+        }
+    }
+
+    public void Reopen(FieldDraft field) => Open(field, isAdded: false, part);
 
     public void Dispose() => Stop();
 
@@ -337,6 +373,9 @@
         var done = current.Finished();
         (done.Tab, done.Group) = (current.Tab?.Trim(), current.Group?.Trim());
         var before = current.Original;
+
+        // What was typed is on its way to the page and not gone, so nobody is told that nothing is left.
+        told = false;
         Close();
         await OnDone.InvokeAsync((before, done));
     }

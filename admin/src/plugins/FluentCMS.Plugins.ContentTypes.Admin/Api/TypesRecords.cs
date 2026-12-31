@@ -87,6 +87,9 @@ public sealed record TypeDetail
 
     public required TypeLimits Limits { get; init; }
 
+    // The ids of the fields whose index a job still fills.
+    public IReadOnlyList<string>? Building { get; init; }
+
     [JsonIgnore]
     public bool Runtime => Origin == TypeKinds.Runtime;
 }

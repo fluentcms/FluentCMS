@@ -60,7 +60,7 @@
                                 @if (!ReadOnly)
                                 {
                                     <div class="admin-part__actions">
-                                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Plus" aria-haspopup="dialog" Disabled="@IsFull" OnClick="@(() => OnAdd.InvokeAsync((part.Tab, null)))">@L["Types.Fields.Add"]<span class="fl-visually-hidden">@($" {L["Types.Fields.AddTo", part.Tab ?? L["Types.Place.Above"].Value]}")</span></FlButton>
+                                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Plus" aria-haspopup="dialog" Disabled="@IsFull" aria-label="@(part.Tab is { } to ? L["Types.Fields.AddTo", to] : L["Types.Fields.AddAbove"])" OnClick="@(() => OnAdd.InvokeAsync((part.Tab, null)))">@L["Types.Fields.Add"]</FlButton>
                                         @if (part.Tab is { } tab)
                                         {
                                             var last = FormParts.Of(Type.Fields).Count - 1;

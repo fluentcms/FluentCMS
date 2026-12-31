@@ -36,6 +36,24 @@ public sealed class NewTypeValues
 
     public bool IsEmpty => string.IsNullOrWhiteSpace(DisplayName) && string.IsNullOrWhiteSpace(Name) && Draft is null;
 
+    // What the settings of the draft became in the second step, so that the first shows it and gives it back.
+    public void Follow()
+    {
+        if (Draft is not { } draft)
+        {
+            return;
+        }
+
+        Kind = draft.Kind;
+        NameTouched |= draft.Name != (name ?? "");
+        if (TypeKinds.HoldsEntries(draft.Kind))
+        {
+            (DisplayName, Localized, Scope) = (draft.DisplayName, draft.Localized, draft.Global ? "global" : "site");
+        }
+
+        name = draft.Name;
+    }
+
     // The fields made before a step back stay, unless the kind became another.
     public void Start()
     {

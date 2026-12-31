@@ -4,10 +4,13 @@
 @inject IStringLocalizer<ContentTypesResources> L
 
 <FlCard aria-label="@L["Types.RetiredFields.Tab"]" Flush>
-    <div class="admin-card-lead"><p class="fl-help">@L["Types.RetiredFields.Help"]@if (!Rights.Delete)
+    <div class="admin-card-lead fl-stack fl-stack--gap-2"><p class="fl-help">@L["Types.RetiredFields.Help"]@if (!Rights.Delete)
     {
         @($" {L["Types.RetiredFields.CannotDelete"]}")
-    }</p></div>
+    }</p>@if (Rows.Any(row => row.Deletion is not null))
+    {
+        <div><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnReload">@L["Types.Deleting.Refresh"]</FlButton></div>
+    }</div>
     <FlTable TRow="Row" class="admin-queue" Label="@L["Types.RetiredFields.Tab"]" Rows="@Rows" RowId="@(row => row.Id)" Columns="@columns" Flush>
         <Empty>
             <FlEmptyState Size="FlSize.Small" Icon="FlIcons.EyeOff" Title="@L["Types.RetiredFields.None"]" Text="@L["Types.RetiredFields.NoneText"]" />
@@ -44,11 +47,17 @@
     [Parameter]
     public EventCallback<FieldDraft> OnDelete { get; set; }
 
+    [Parameter]
+    public EventCallback OnReload { get; set; }
+
     private IReadOnlyList<Row> Rows =>
     [
         .. Type.RetiredFields.Select(one => new Row(one.Key, TypeNames.Field(one), one.Name, one, null)),
         .. Data.Deletions.Where(one => one.FieldId is not null && one.TypeId == Detail.Id).Select(one => new Row(one.FieldId!, TypeNames.Readable(one.Field ?? one.FieldId!), one.Field ?? one.FieldId!, null, one)),
     ];
+
+    // The id of the name in a row, which takes the focus when the buttons of the row before it are gone.
+    public static string RowId(string key) => $"retired-{key}";
 
     protected override void OnInitialized() => columns =
     [
@@ -99,7 +108,7 @@
             {
                 <FieldMark Type="@Data.Catalogue.Of(field.Type)" />
             }
-            <span><span class="fl-table__title">@row.Label</span><span class="fl-table__meta"><code dir="ltr">@row.Name</code></span></span>
+            <span><span class="fl-table__title" id="@RowId(row.Id)" tabindex="-1">@row.Label</span><span class="fl-table__meta"><code dir="ltr">@row.Name</code></span></span>
         </span>
     };
 

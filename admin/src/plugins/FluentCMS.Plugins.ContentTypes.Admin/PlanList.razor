@@ -14,7 +14,10 @@
                         <strong>@line.Title</strong>
                         @if (line.Text is { Length: > 0 } text)
                         {
-                            <p>@text</p>
+                            <p>@text@if (line.Code is { } refusal)
+                            {
+                                @(" ")<code dir="ltr">@refusal</code>
+                            }</p>
                         }
                     </div>
                     @if (OnEdit.HasDelegate && line.Field is { } field)

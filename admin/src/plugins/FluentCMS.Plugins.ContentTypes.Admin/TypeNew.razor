@@ -83,7 +83,7 @@
     private string? LabelError => HoldsEntries && string.IsNullOrWhiteSpace(Values.DisplayName) ? L["Types.New.NeedsDisplayName"].Value : null;
 
     // Collections and singletons share one set of names, and components and blocks have one each.
-    private string? NameError => !NameRules.IsTypeName(Values.Name ?? "") ? L["Types.New.NameShape"].Value
+    private string? NameError => NameRules.TypeNameError(Values.Name ?? "", null, L) is { } wrong ? wrong
         : Data.List.Items.FirstOrDefault(type => type.Name == Values.Name && (type.Kind == Values.Kind || HoldsEntries && TypeKinds.HoldsEntries(type.Kind))) is not { } taken ? null
         : L[taken.Runtime ? taken.Retired ? "Types.New.NameRetired" : "Types.New.NameTaken" : "Types.New.NameOfCode"].Value;
 
@@ -94,6 +94,7 @@
 
     protected override void OnInitialized()
     {
+        Values.Follow();
         kinds = [.. TypeKinds.All.Select(kind => new FlRadioOption(kind, L[$"Types.Kind.{kind}"]) { Description = L[$"Types.New.Kind.{kind}"] })];
         scopes = [new("site", L["Types.New.ScopeSite"]) { Description = L["Types.New.ScopeSiteHelp"] }, new("global", L["Types.New.ScopeGlobal"]) { Description = L["Types.New.ScopeGlobalHelp"] }];
     }

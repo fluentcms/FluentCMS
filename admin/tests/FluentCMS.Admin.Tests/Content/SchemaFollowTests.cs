@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Testing;
@@ -347,6 +348,28 @@ public sealed class SchemaFollowTests : ContentFormTestContext
             Management.Schemas[MainSite]["blocks"] = new JsonArray([.. blocks.Select(block => Type(block, "block", fields: Field("title")))]);
             Management.SchemaVersion = version;
         }
+    }
+
+    // The schema says what holds blocks, since a json field may hold what only looks like one.
+    [Theory]
+    [InlineData("""{"sections":[{"type":"band","cards":[{"type":"card"}]}]}""", "card")]
+    [InlineData("""{"seo":{"sections":[{"type":"card"}]}}""", "card")]
+    [InlineData("""{"seo":[{"sections":[{"type":"card"}]}]}""", "card")]
+    [InlineData("""{"story":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"inlineBlock","attrs":{"blockType":"card","data":{}}}]}]}}""", "card")]
+    [InlineData("""{"data":[{"type":"card"}],"story":{"type":"doc","content":[{"type":"card"}]}}""", null)]
+    public void ABlockIsFoundWhereTheSchemaPutsOne(string values, string? gone)
+    {
+        SchemaTypeDescription Part(string name, params (string Name, string Type)[] fields) => new()
+        {
+            Name = name,
+            Kind = "collection",
+            Fields = [.. fields.Select(field => new SchemaFieldDescription { Name = field.Name, Type = field.Type, Validation = new(), Settings = new JsonObject { ["component"] = "seo" } })],
+        };
+        var article = Part("article", ("sections", "blocks"), ("seo", "component"), ("story", "richText"), ("data", "json"));
+        var before = new SchemaDescription { Types = [article], Components = [Part("seo", ("sections", "blocks"))], Blocks = [Part("band", ("cards", "blocks")), Part("card")] };
+        var after = new SchemaDescription { Types = [article], Components = before.Components, Blocks = [Part("band")] };
+
+        SchemaChanges.GoneBlocks("article", JsonNode.Parse(values)!.AsObject(), before, after).Select(block => block.Name).ShouldBe(gone is null ? [] : [gone]);
     }
 
     // A new type that points to the article adds the other side of its relation to it, and no form shows the rest.

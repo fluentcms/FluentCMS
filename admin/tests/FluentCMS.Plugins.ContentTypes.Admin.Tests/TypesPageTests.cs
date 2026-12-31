@@ -78,6 +78,22 @@ public sealed class TypesPageTests : ContentTypesTestContext
     }
 
     [Fact]
+    public void ADeletionOfATypeIsLookedAtAgain()
+    {
+        Server.Types[0].Retired = true;
+        HasButton(Open("types?show=retired"), "Look again").ShouldBeFalse();
+        Server.Types[0].Purging = true;
+        var cut = Open("types?show=retired");
+        cut.Markup.ShouldContain("Events");
+        Server.Types.RemoveAt(0);
+
+        Button(cut, "Look again").Click();
+
+        cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Events"));
+        HasButton(cut, "Look again").ShouldBeFalse();
+    }
+
+    [Fact]
     public void AReadThatFailsSaysSoAndIsTriedAgain()
     {
         Server.Refuse = _ => throw new HttpRequestException("down");
@@ -175,6 +191,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
     public void ABlockIsTakenOutOfTheEntriesThatHoldIt(int holders, string text)
     {
         (Server.Types[1].Retired, Server.Types[1].Entries) = (true, holders);
+        Server.Types[1].UsedBy.Clear();
         var cut = Open("types?show=retired");
         Rows(cut).ShouldHaveSingleItem().ShouldSatisfyAllConditions(row => row.ShouldContain("Not counted"), row => row.ShouldNotContain("No entry"));
 
@@ -185,6 +202,37 @@ public sealed class TypesPageTests : ContentTypesTestContext
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Path.ShouldBe("types/quote?kind=block&version=1&confirm=quote"));
         Open("types/quote").Markup.ShouldContain(holders == 1 ? "In 1 entry" : "In 4 entries");
+    }
+
+    // Entries made after the count move no version, so the server asks for a name the dialog had no field for.
+    [Fact]
+    public void ANameThatIsMissingIsAskedForAfterAnotherCount()
+    {
+        (Server.Types[0].Retired, Server.Types[0].Entries) = (true, 0);
+        var cut = Open("types?show=retired");
+        Button(cut, "Delete for good… Events").Click();
+        cut.WaitForAssertion(() => Button(cut, "Delete for good").HasAttribute("disabled").ShouldBeFalse());
+        Server.Types[0].Entries = 2;
+
+        Button(cut, "Delete for good").Click();
+
+        cut.WaitForElement("#delete-type-name");
+        cut.Find("#delete-type").TextContent.ShouldContain("Entries came in meanwhile");
+    }
+
+    // The server refuses it as long as a field names the type, a retired one too.
+    [Fact]
+    public void ATypeARetiredFieldNamesIsNotDeletedYet()
+    {
+        Server.Types[1].Retired = true;
+        var cut = Open("types?show=retired");
+
+        Button(cut, "Delete for good… Quote").Click();
+
+        cut.WaitForAssertion(() => cut.Find("#delete-type").TextContent.ShouldContain("Events, in its field Sections"));
+        cut.Settle();
+        cut.Find("#delete-type a").GetAttribute("href").ShouldBe("types/event");
+        HasButton(cut, "Delete for good").ShouldBeFalse();
     }
 
     [Fact]
@@ -254,6 +302,17 @@ public sealed class TypesPageTests : ContentTypesTestContext
 
         cut.Markup.ShouldContain("Several types have the name “event”");
         cut.FindAll(".fl-empty-state a").Select(link => link.GetAttribute("href")).ShouldBe(["types/event?kind=collection", "types/event?kind=component"]);
+    }
+
+    // The names of the two pages can only be those of types in code, whose address then says the kind.
+    [Fact]
+    public void ATypeInCodeWithTheNameOfAPageOpens()
+    {
+        Server.Types.Add(new StoredType("collection", new JsonObject { ["name"] = "new", ["displayName"] = "New", ["fields"] = new JsonArray(FakeTypes.Field("title")) }) { Runtime = false });
+
+        Open("types").FindAll(".fl-table__title a").Select(link => link.GetAttribute("href")).ShouldContain("types/new?kind=collection");
+        Open("types/new?kind=collection").Find("h1").TextContent.ShouldBe("New");
+        Open("types/new").Find("h1").TextContent.ShouldBe("New type");
     }
 
     [Fact]
