@@ -265,12 +265,16 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
         }
     }
 
-    // The rows in the site, and the global ones, of the types that are not searched any more.
-    public async Task<int> RemoveOtherTypesAsync(IReadOnlyCollection<string> types, Guid site, CancellationToken cancellationToken)
+    public async Task<int> RemoveTypeAsync(string type, Guid? site, CancellationToken cancellationToken) =>
+        await database.Set<SearchEntry>().Where(entry => entry.Type == type && entry.SiteId == site).ExecuteDeleteAsync(cancellationToken);
+
+    // The rows in the site, and the global ones, of the types that are not searched any more. One written since the
+    // rebuild began is of a type that became searchable meanwhile.
+    public async Task<int> RemoveOtherTypesAsync(IReadOnlyCollection<string> types, Guid site, DateTimeOffset started, CancellationToken cancellationToken)
     {
         var kept = types.ToList();
         return await database.Set<SearchEntry>()
-            .Where(entry => (entry.SiteId == site || entry.SiteId == null) && !kept.Contains(entry.Type))
+            .Where(entry => (entry.SiteId == site || entry.SiteId == null) && !kept.Contains(entry.Type) && entry.UpdatedAt < started)
             .ExecuteDeleteAsync(cancellationToken);
     }
 

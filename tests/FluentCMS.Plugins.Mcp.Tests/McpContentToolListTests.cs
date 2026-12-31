@@ -9,7 +9,6 @@ using FluentCMS.Providers;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using Shouldly;
 using Xunit;
@@ -21,6 +20,10 @@ namespace FluentCMS.Plugins.Mcp.Tests;
 // The tool list of spec 5.4: the tools of each exposed type and the shared ones, filtered by what the caller may do.
 public sealed class McpContentToolListTests(McpToolsFixture fixture) : IClassFixture<McpToolsFixture>
 {
+    private const string Event = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""";
+
+    private const string RetiredEvent = """{ "collections": [{ "name": "event", "id": "tevent01", "retired": true, "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }] }] }""";
+
     private static readonly string[] SevenTools = ["post_create_draft", "post_delete", "post_discard_draft", "post_get", "post_list", "post_search", "post_update_draft"];
 
     [Fact]
@@ -293,11 +296,50 @@ public sealed class McpContentToolListTests(McpToolsFixture fixture) : IClassFix
     }
 
     [Fact]
-    public async Task AnExposedTypeTheSchemaDoesNotHaveStopsTheHost()
+    public async Task ATypeThatAppearsHasToolsAndOneThatIsRetiredHasNone()
     {
-        await using var host = Host(Path.GetTempPath(), new FakeDownloads()).WithServices(services => services.Configure<McpOptions>(options => options.ExposedTypes = ["pots"]));
+        await using var host = Host(Path.GetTempPath(), new FakeDownloads());
+        using var http = await KeyAsync(host);
+        await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
+        Of(await ToolsAsync(client), "event_").ShouldBeEmpty();
 
-        Should.Throw<OptionsValidationException>(() => host.Services).Message.ShouldContain("ExposedTypes");
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+
+        var tools = await ToolsAsync(client);
+        Types(tools[McpContentTools.Query].InputSchema).ShouldContain("event");
+        await OkAsync(client, "event_create_draft", new { fields = new { title = "Launch" } });
+        (await OkAsync(client, "event_list")).GetProperty("items").GetArrayLength().ShouldBe(1);
+
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RetiredEvent), Token);
+
+        tools = await ToolsAsync(client);
+        Of(tools, "event_").ShouldBeEmpty();
+        Types(tools[McpContentTools.Query].InputSchema).ShouldNotContain("event");
+        Code(await CallAsync(client, McpContentTools.Query, new { type = "event" })).ShouldBe("FCMS1612");
+    }
+
+    [Fact]
+    public async Task AnExposedTypeTheSchemaDoesNotHaveIsNamedInTheLogOnceAndHasToolsWhenItAppears()
+    {
+        var logs = new LogCapture();
+        await using var host = Host(Path.GetTempPath(), new FakeDownloads()).WithServices(services =>
+        {
+            services.AddSingleton<ILoggerProvider>(logs);
+            services.Configure<McpOptions>(options => options.ExposedTypes = ["writer", "event"]);
+        });
+        using var http = await KeyAsync(host);
+        await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
+
+        await ToolsAsync(client);
+        var tools = await ToolsAsync(client);
+
+        Of(tools, "writer_").ShouldNotBeEmpty();
+        logs.Lines.Where(line => line.Id == 9287).ShouldHaveSingleItem().Message.ShouldContain("event");
+
+        await host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), Token);
+        tools = await ToolsAsync(client);
+        Of(tools, "event_").ShouldNotBeEmpty();
+        Of(tools, "post_").ShouldBeEmpty();
     }
 
     [Fact]

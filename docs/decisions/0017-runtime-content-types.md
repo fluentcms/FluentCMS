@@ -532,3 +532,24 @@ The server refuses a save that names a field the type does not have, so an open 
 A singleton's form and the panel of a list stay open when their type is retired.
 
 **The origin** is `SchemaTypeDescription.Origin` in `FluentCMS.Admin.Abstractions`: `runtime`, or null for a type in code.
+
+## Surfaces as built
+
+What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as settled in [#4311](https://github.com/fluentcms/FluentCMS/issues/4311).
+
+- **Permissions, API keys, preview tokens, webhooks, OpenAPI, output cache.** They already read the model of the request. A list of types is checked when it is saved, so a key or a webhook that names a type retired since keeps it, and must leave it out at its next save. The key reaches nothing of the type. An event of the type that was in the outbox before is still delivered to the webhook, since nothing checks the type at the delivery.
+- **GraphQL.** `OnChange` asks for a new schema, which is built in the background and then takes the place of the old one. Until then requests are answered by the old one, and a request that began on it ends on it.
+  - A runtime type whose names give a GraphQL name that is taken is left out, with an error in the log. Stopping the host, which two types of the host still do, would let a change in the admin keep an instance from starting.
+  - A clash with a type that a plugin contributes is not found beforehand. The rebuild then fails, is logged, and the old schema stays. When it fails at a start, the error is logged and the schema is built once more without any runtime type; the host stops only when that fails too, as it would without runtime types. The service that applies a change (build issue 5) cannot know of it.
+  - Each build has its own cache of documents. HotChocolate shares one and does not validate what it finds there, so a query of a retired type would skip the validation.
+  - A contributor is called for each build, no longer once.
+- **Search.** A change of the searchable fields of a type, its appearance and its restoration included, queues `search.rebuild` for it in each site where the plugin is enabled.
+  - Every instance queues its own when the change reaches it, since a job may run on an instance that has not heard of the change. The last to hear queues one that every instance can run.
+  - An instance that stops between the change and the queueing queues nothing. The rebuild by hand remains.
+  - A retired type keeps its rows, and events of its entries and a full rebuild leave them alone. A full rebuild also keeps every row written since it began, which may be of a type that became searchable meanwhile.
+  - A plugin could not list the sites without a caller, so the SDK has `ISiteDirectory`, which gives their ids.
+- **Workflows.** `ForTypes` with a runtime type, retired or not, stops the host with `FCMS1804`. The stages of the entries of a type that is not in the model stay, whether it is retired or this instance does not know it: rows of a type removed from the code are less harm than stages lost.
+- **MCP.** A name in `ExposedTypes` that the schema does not have no longer stops the host. It is left out, and named in the log once, until the type is there.
+- **AI assist, multi-site, media.** Nothing to change: they read the model per request or not at all.
+- **The model at start.** The applied definitions must be in the model before the hosted services of the plugins start. Otherwise each start would look like a change to search.
+- **The rule on singletons.** `SchemaLifetimeTests` also makes every singleton that core and the plugins register, keyed ones and the validators and configuration of options included, and fails when one resolves `SchemaModel` meanwhile. It does not see a singleton that resolves the model in a method later and keeps it; what it resolves there is the model in force, so only keeping it is wrong.

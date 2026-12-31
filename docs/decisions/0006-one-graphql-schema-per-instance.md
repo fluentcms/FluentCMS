@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. [Record 0017](0017-runtime-content-types.md) has the schema built again when the content schema changes, where this record builds it when the host starts.
 
 ## Date
 

@@ -29,6 +29,13 @@ internal sealed class SearchIndexer(
     {
         if (schema.FindContentType(typeName) is not { } type)
         {
+            // A removal would leave heads at this version, and the rebuild that follows a restore of the type would be held
+            // to be older than them.
+            if (RetiredContentTypes().Contains(typeName))
+            {
+                return;
+            }
+
             await store.RemoveDocumentAsync(id, null, null, cancellationToken);
             return;
         }
@@ -118,13 +125,23 @@ internal sealed class SearchIndexer(
             removed += await store.SweepAsync(type.Name, SiteOf(type, site.Value), swept, seen, started, cancellationToken);
         }
 
+        // A type whose last searched field is not searched any more. One this instance does not know is left alone.
+        if (typeName is not null && types.Count == 0 && schema.FindContentType(typeName) is { } unsearched)
+        {
+            removed += await store.RemoveTypeAsync(typeName, SiteOf(unsearched, site.Value), cancellationToken);
+        }
+
         if (typeName is null)
         {
-            removed += await store.RemoveOtherTypesAsync([.. searchable.Select(type => type.Name)], site.Value, cancellationToken);
+            removed += await store.RemoveOtherTypesAsync([.. searchable.Select(type => type.Name), .. RetiredContentTypes()], site.Value, started, cancellationToken);
         }
 
         return (written, removed);
     }
+
+    // A retired component or block may have the name of a content type that is there.
+    private IEnumerable<string> RetiredContentTypes() =>
+        schema.RetiredTypes.Where(type => type.Kind is SchemaTypeKind.Collection or SchemaTypeKind.Singleton).Select(type => type.Name);
 
     private static Guid? SiteOf(SchemaType type, Guid site) => type.Scope == ContentScope.Global ? null : site;
 
