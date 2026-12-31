@@ -9,7 +9,7 @@ namespace FluentCMS.Plugins.Workflows;
 // The locales a request may name to reach an entry by its row: that of the row, or for a type that is not localized, whose
 // row has none, each locale of the site. Core checks the locale of the request there too, so a caller whose grants are
 // limited to one locale reads and moves such an entry in that one alone.
-internal sealed class EntryLocales(ILocaleResolver locales, SchemaModel schema, IEffectiveAccess access, IOperationContextAccessor operations)
+internal sealed class EntryLocales(ILocaleResolver locales, SchemaModel schema, IEffectiveAccess access, IContentSurface surface, IOperationContextAccessor operations)
 {
     private (OperationContext Operation, ContentAccess Access)? _access;
 
@@ -45,8 +45,9 @@ internal sealed class EntryLocales(ILocaleResolver locales, SchemaModel schema, 
     }
 
     // Those of the types that the caller of the current operation may read in some locale of the site. What core describes
-    // is of the locale of the operation, and a grant may be limited to another.
-    public async Task<IReadOnlyCollection<string>> ReadByCallerAsync(IReadOnlyCollection<string> types, SiteId site, CancellationToken cancellationToken)
+    // is of the locale of the operation, and a grant may be limited to another. The access is described once, and of another
+    // locale only the types it leaves out are asked, since a description is of the whole schema.
+    public async Task<IReadOnlyCollection<string>> ReadByCallerAsync(IReadOnlyCollection<string> types, CancellationToken cancellationToken)
     {
         var readable = (await AccessAsync(cancellationToken)).Types;
         HashSet<string> read = [.. types.Where(readable.ContainsKey)];
@@ -56,25 +57,33 @@ internal sealed class EntryLocales(ILocaleResolver locales, SchemaModel schema, 
         }
 
         var operation = operations.Current!;
-        try
+        foreach (var locale in (await locales.ListAsync(operation.Site, cancellationToken)).Where(locale => locale != operation.Locale))
         {
-            foreach (var locale in (await locales.ListAsync(site, cancellationToken)).Where(locale => locale != operation.Locale))
+            foreach (var type in types.Where(type => !read.Contains(type)).ToList())
             {
-                operations.Current = operation with { Locale = locale };
-                readable = (await access.ContentAsync(cancellationToken)).Types;
-                read.UnionWith(types.Where(readable.ContainsKey));
-                if (read.Count == types.Count)
+                if (await surface.ReadableFieldsAsync(type, locale, cancellationToken) is not null)
                 {
-                    break;
+                    read.Add(type);
                 }
             }
         }
-        finally
-        {
-            operations.Current = operation;
-        }
 
         return read;
+    }
+
+    // The locales of the site of the current operation in which its caller may read the type.
+    public async Task<IReadOnlyList<string>> ReadableInAsync(string type, CancellationToken cancellationToken)
+    {
+        List<string> readable = [];
+        foreach (var locale in await locales.ListAsync(operations.Current!.Site, cancellationToken))
+        {
+            if (await surface.ReadableFieldsAsync(type, locale, cancellationToken) is not null)
+            {
+                readable.Add(locale);
+            }
+        }
+
+        return readable;
     }
 
     // Whether the caller may update every entry of the type in every locale of the site.

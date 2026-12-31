@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentCMS.Agents;
 using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
 using FluentCMS.Events;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -453,6 +454,41 @@ public sealed class AgentTests : IAsyncDisposable
         (await InvalidAsync(() => CallAsync(agent, "workflow_state", new { type = "article", id = "one" }))).ShouldBe(ValidationErrorCodes.InvalidValue);
         (await InvalidAsync(() => CallAsync(agent, "workflow_state", new { id }))).ShouldBe(ValidationErrorCodes.Required);
         (await _workflows.StateAsync(id))!.Stage.ShouldBe("review");
+    }
+
+    // The tools are listed for a type that is read in another locale than that of the connection.
+    [Fact]
+    public async Task ARefusalOfTheLocaleNamesThoseTheAgentMayUse()
+    {
+        foreach (var locale in (string[])["fr", "de", "it"])
+        {
+            await _workflows.AddLocaleAsync(locale);
+        }
+
+        var admin = await _workflows.UserAsync("Super Admin");
+        var id = await admin.CreateAsync();
+        await admin.AddFrenchAsync(id);
+        var limited = new PermissionConstraints { Locales = ["fr", "de"] };
+        var (agent, _) = AgentOf(await _workflows.UserAsync(("content.article.read", limited), ("content.article.update", limited), ("workflows.editorial.submit", null)));
+        (await ListAsync(agent)).Select(tool => tool.Name).ShouldBe(["workflow_state", "workflow_transition"]);
+
+        foreach (var locale in (string?[])[null, "en", "it"])
+        {
+            (await RefusalAsync("workflow_state", new { type = "article", id, locale })).ShouldBe(("locale", "FCMS2202", true));
+            (await RefusalAsync("workflow_transition", new { type = "article", id, locale, transition = "submit", expectedVersion = 1 })).ShouldBe(("locale", "FCMS2202", true));
+        }
+
+        // One it may read nowhere is refused as before.
+        (await RefusalAsync("workflow_state", new { type = "term", id })).ShouldBe(("type", "FCMS2202", false));
+        var taken = (await CallAsync(agent, "workflow_transition", new { type = "article", id, locale = "fr", transition = "submit", expectedVersion = 1 }))!.Value;
+        taken.GetProperty("stage").GetProperty("name").GetString().ShouldBe("review");
+        taken.GetProperty("history")[0].GetProperty("workflow").GetString().ShouldBe("editorial");
+
+        async Task<(string Path, string Code, bool NamesThem)> RefusalAsync(string tool, object arguments)
+        {
+            var error = (await Should.ThrowAsync<ValidationException>(() => CallAsync(agent, tool, arguments))).Errors.ShouldHaveSingleItem();
+            return (error.Path, error.Code, error.Message.EndsWith(": fr, de.", StringComparison.Ordinal));
+        }
     }
 
     private async Task<(TestActor Agent, string Client)> AgentAsync() => AgentOf(await _workflows.UserAsync("Super Admin"));

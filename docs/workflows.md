@@ -264,7 +264,7 @@ The clock of the test host stands still. Move it with `cms.Time.Advance` between
 
 A developer writes the workflows of a host. The reference host has one, "Editorial review", which no type uses until you turn it on. An author or an agent submits a draft, and an editor approves it or sends it back with a comment. A draft that an agent saves goes to In review by itself.
 
-1. Open Settings, then Workflows. It needs the permissions `settings.workflows.manage` and `schema.read`.
+1. Open Settings, then Workflows. It needs the permissions `settings.workflows.manage` and `schema.read`; the page says so when the second is missing.
 2. Choose "This site", or "Instance defaults" for every site that says nothing itself.
 3. Give a type its workflow under "Workflow of each type", and save.
 
@@ -297,7 +297,7 @@ A user who approves also needs to read the entries of the type, and a user who p
 An email goes to a user when an entry is assigned to them, and when an entry that is assigned to them, or that they submitted, is moved or sent back. An entry that waits with nobody assigned is told in the admin only.
 
 - The host needs an email sender, such as SMTP ([host configuration](host-configuration.md#email)). Without one nothing is sent, and the log has event 9335. In Development the log has each email instead.
-- The link in an email comes from `FluentCms:PublicOrigin`, or from `FluentCms:Workflows:AdminUrl` where the admin has another address. Without either an email has no link.
+- The link in an email comes from `FluentCms:PublicOrigin`, or from `FluentCms:Workflows:AdminUrl` where the admin has another address. Without either an email has no link. For a type that is not localized the link names a locale the user may read, and for an assignment one they may update, when there is one.
 - "Email about reviews" on the settings page turns email off for a site or the instance. A user turns their own off on the review queue.
 
 The options of the host are under [`FluentCms:Workflows`](host-configuration.md#workflows). Notifications are kept for 90 days unless `NotificationRetention` says otherwise. The history of an entry is kept as long as the entry.
@@ -395,7 +395,7 @@ An agent on the [MCP plugin](../src/plugins/FluentCMS.Plugins.Mcp/README.md) dra
 - `workflow_state` reads where an entry is, what may be done next, and the comments of the reviewers.
 - `workflow_transition` takes a step that the workflow opens with `AllowAgents()`, for the user or key the agent signed in as, and only one. No step into the required stage can be opened to agents, so an agent never approves over MCP.
 
-Both work with `expectedVersion`, as the endpoint does. On `FCMS1822`, `FCMS1823` or `FCMS1824` an agent calls `workflow_state` again.
+Both take a `locale`, and use that of the connection when it is left out. An agent that may not read the type in that locale is refused with `FCMS2202`, and the message names the locales it may use. Both work with `expectedVersion`, as the endpoint does. On `FCMS1822`, `FCMS1823` or `FCMS1824` an agent calls `workflow_state` again.
 
 With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage by itself, and those who may take it further are notified. The history shows the client the agent used. It does not show the prompt, which the host never receives. An agent that submits a draft itself, such as one a person saved, tells the reviewers something with the `comment` of `workflow_transition`; the move into this stage by itself has no comment. The person whose agent wrote the draft cannot approve it, since the agent counts as that person.
 
@@ -409,5 +409,5 @@ With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage
 - **Stages are not in transfer packages.** An imported entry keeps the states of its package and starts at the first stage. One exception: an entry that was purged while the plugin was disabled leaves its rows behind, and an import that creates it again under the same id finds them. It has its old stage back if the version of the draft is the same too.
 - **A crash right after a move can lose its event.** The move, its history and its notifications are written together. The event follows the commit, so a host that stops in between can leave no row in the activity log, no webhook and no email for that move.
 - **SQLite takes one writer at a time.** Reading the stage of an entry at the first stage asks for the write lock for a moment, to find out whether the caller may update the entry, unless their role may update every entry of the type. On a busy SQLite database such a read can be told to try again (`FCMS2411`, 503).
-- **Former workflows.** A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as `review`.
+- **Former workflows.** A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as `review`. In the review history such a move also names the workflow.
 - **What it does not have.** Approval by a group, an external check, a stage that waits for a time, due dates and roles as assignees are not in this version. Other kinds of tasks come later (row 6.13 of the [specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/06-publishing-workflow-versioning.md)).
