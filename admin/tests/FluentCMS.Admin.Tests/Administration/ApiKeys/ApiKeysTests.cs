@@ -155,7 +155,7 @@ public sealed class ApiKeysTests : AdminTestContext
             Navigation.NavigateTo("api-keys");
             app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
             app.Settle();
-            Button(app, "Leave").Click();
+            Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
             app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
         }
         else
