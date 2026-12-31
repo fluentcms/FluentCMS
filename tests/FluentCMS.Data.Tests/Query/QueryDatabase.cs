@@ -101,6 +101,7 @@ internal sealed class QueryDatabase : IDisposable
             // Creating the tables of CmsDbContext would skip the system tables, because they are excluded from its migrations.
             _database.CreateSystemTables(Services.GetRequiredService<SystemDbContext>());
             Context.GetService<IRelationalDatabaseCreator>().CreateTables();
+            Services.GetRequiredService<EntryIndexes>().Use(DocumentTypes.Whole(_schema));
         }
         catch
         {
@@ -134,7 +135,8 @@ internal sealed class QueryDatabase : IDisposable
         Services.GetRequiredService<ReferenceResolvers>(),
         Services.GetRequiredService<ManagementShape>(),
         Services.GetRequiredService<TargetTypes>(),
-        Services.GetRequiredService<FluentCMS.Core.ProseMirror.RichTextOptions>());
+        Services.GetRequiredService<FluentCMS.Core.ProseMirror.RichTextOptions>(),
+        Services.GetRequiredService<EntryIndexes>());
 
     public Guid AddArticle(string title, Dictionary<string, object?>? values = null, string locale = "en", short state = ContentState.Published, Guid? id = null, Guid? site = null, Guid? createdBy = null)
     {
@@ -319,6 +321,15 @@ internal sealed class QueryDatabase : IDisposable
             row = row.Where(pair => fields.TrueForAll(stored => stored.Column != pair.Key)).ToDictionary();
             row[StorageNames.Type] = typeName;
             row[StorageNames.Data] = data;
+            var stored = DocumentCodec.Parse(data);
+            Context.AddRange(IndexedValues.IndexRows(
+                type,
+                IndexedFields.Of(_schema, type),
+                (Guid)row["document_id"],
+                (Guid?)row.GetValueOrDefault("site_id"),
+                (short)row["state"],
+                (string?)row.GetValueOrDefault("locale"),
+                field => new DocumentCodec(_schema).Read(stored, field)));
         }
 
         Context.Rows(isLocalized ? StorageNames.LocaleTable(type) : StorageNames.Table(type)).Add(row);

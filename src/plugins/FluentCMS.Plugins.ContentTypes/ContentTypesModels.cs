@@ -56,7 +56,7 @@ public sealed record TypeUse(string Type, [property: JsonConverter(typeof(CamelC
 
 public sealed record TypeLimits(TypeLimit Types, TypeLimit Fields, TypeLimit IndexedFields, int MaxPatternLength, int MaxEntryBytes);
 
-// Entries is null for a component, for a type of the host's code and, in the answer of a write, for a block. Definitions is the type in the form that a change takes it in, with this type alone.
+// Building has the ids of the fields whose index is being built. Entries is null for a component, for a type of the host's code and, in the answer of a write, for a block. Definitions is the type in the form that a change takes it in, with this type alone.
 public sealed record TypeDetail(
     long Version,
     DateTimeOffset? UpdatedAt,
@@ -70,7 +70,8 @@ public sealed record TypeDetail(
     JsonObject Definitions,
     TypeEntries? Entries,
     IReadOnlyList<TypeUse> UsedBy,
-    TypeLimits Limits);
+    TypeLimits Limits,
+    IReadOnlyList<string> Building);
 
 public sealed record TypeChanged(long Version, TypeDetail Type, IReadOnlyList<TypeChange> Changes);
 

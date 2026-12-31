@@ -573,7 +573,6 @@ public class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task UniquenessHoldsAgainstADraftAndAPublishedEntry()
     {
-        DocumentTypes.Skip(DocumentTypes.Unique);
         await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" });
         (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c2" })))
             .Errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
@@ -583,15 +582,9 @@ public class ContentServiceWriteTests : IDisposable
             .Errors.ShouldHaveSingleItem().Path.ShouldBe("code");
 
         var published = await _database.CreateAsync(Editor, new() { ["title"] = "Live", ["code"] = "c3" });
-        _database.Read(context =>
-        {
-            var localized = context.Rows("cms_article_i18n").AsNoTracking().Single(row => EF.Property<Guid>(row, "document_id") == IdOf(published));
-            localized.Remove("id");
-            localized["state"] = ContentState.Published;
-            localized["slug"] = "published-only";
-            context.Rows("cms_article_i18n").Add(localized);
-            return context.SaveChanges();
-        });
+        await _database.PatchAsync(Editor, IdOf(published), new() { ["slug"] = "published-only" }, 1);
+        await _database.PublishAsync(Editor, IdOf(published));
+        await _database.PatchAsync(Editor, IdOf(published), new() { ["slug"] = "draft-only" }, 2);
 
         (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "Published Only" })))
             .Errors.ShouldHaveSingleItem().Path.ShouldBe("slug");
@@ -600,7 +593,6 @@ public class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task UniquenessIsPerSiteAndPerLocale()
     {
-        DocumentTypes.Skip(DocumentTypes.Unique);
         var first = await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" });
 
         await Should.NotThrowAsync(() => _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" }, site: SiteB));
@@ -614,7 +606,6 @@ public class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task AnEntryIsNotItsOwnClashAndATrashedOneStillHoldsItsValue()
     {
-        DocumentTypes.Skip(DocumentTypes.Unique);
         var entry = await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["code"] = "c1" });
         await Should.NotThrowAsync(() => _database.UpdateAsync(Editor, IdOf(entry), new() { ["title"] = "Hello", ["code"] = "c1" }, 1));
 
@@ -627,7 +618,6 @@ public class ContentServiceWriteTests : IDisposable
     [Fact]
     public async Task AGlobalTypeIsUniqueAcrossSites()
     {
-        DocumentTypes.Skip(DocumentTypes.Unique);
         var tag = await _database.CreateAsync(Editor, new() { ["name"] = "Net", ["code"] = "net" }, "tag");
 
         _database.Read(context => context.Documents.AsNoTracking().Single(document => document.DocumentId == IdOf(tag)).SiteId).ShouldBeNull();

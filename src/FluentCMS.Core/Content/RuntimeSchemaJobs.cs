@@ -20,6 +20,8 @@ internal sealed record TypePurgePayload(string TypeId, long Version, UpkeepPosit
 
 internal sealed record RestoredValuesPayload(IReadOnlyList<string> TypeIds, long Version, UpkeepPosition? From = null);
 
+internal sealed record IndexFillPayload(string TypeId, long Version, UpkeepPosition? From = null, bool Found = false);
+
 // A scope for the entries of types that may be retired, on the definitions in force.
 internal sealed class RuntimeSchemaWork(IServiceScopeFactory scopes, RuntimeSchemaKeeper keeper, SchemaAccessor schemas)
 {
@@ -233,6 +235,45 @@ internal sealed class RestoredValuesJob(RuntimeSchemaWork work, IJobScheduler sc
     }
 }
 
+// Fills the index and unique rows of a type after a change of what its fields ask for, and removes those of a field that asks
+// for none any more. Queries read data until a pass finds every row as it should be, since a save that began on the model
+// before the change may still leave an entry without its rows behind the job.
+internal sealed class IndexFillJob(RuntimeSchemaWork work, EntryIndexes indexes, IJobScheduler scheduler, RuntimeSchemaTimes times, TimeProvider time, ILogger<IndexFillJob> logger) : IJob<IndexFillPayload>
+{
+    public const string Type = "schema.index.fill";
+
+    public async Task ExecuteAsync(IndexFillPayload payload, JobContext context)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        ArgumentNullException.ThrowIfNull(context);
+
+        await using var scope = await work.BeginAsync(payload.Version, context.CancellationToken);
+        var schema = scope.ServiceProvider.GetRequiredService<SchemaModel>();
+
+        // A later change of the fields has a job of its own, which does all of this one.
+        if (new DocumentWalk(schema).FindById(payload.TypeId) is not { Purging: false } type || indexes.Current.SinceOf(payload.TypeId) > payload.Version)
+        {
+            return;
+        }
+
+        var (found, stopped) = await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>().FillAsync(type, payload.From, context.CancellationToken);
+        RuntimeSchemaJobLog.IndexFilled(logger, type.Name, found);
+        var any = payload.Found || found > 0;
+        if (stopped is not null)
+        {
+            await scheduler.ScheduleAsync<IndexFillJob, IndexFillPayload>(payload with { From = stopped, Found = any }, time.GetUtcNow(), cancellationToken: context.CancellationToken);
+        }
+        else if (any)
+        {
+            await scheduler.ScheduleAsync<IndexFillJob, IndexFillPayload>(payload with { From = null, Found = false }, time.GetUtcNow() + times.PurgeDelay, cancellationToken: context.CancellationToken);
+        }
+        else
+        {
+            await scope.ServiceProvider.GetRequiredService<RuntimeSchema>().IndexFilledAsync(payload.TypeId, payload.Version, IndexedFields.FormsOf(schema, type), context.CancellationToken);
+        }
+    }
+}
+
 internal static partial class RuntimeSchemaJobLog
 {
     [LoggerMessage(EventId = 9428, Level = LogLevel.Information, Message = "Removed the values of the deleted field {Field} of {Type} from {Entries} entries.")]
@@ -243,4 +284,10 @@ internal static partial class RuntimeSchemaJobLog
 
     [LoggerMessage(EventId = 9430, Level = LogLevel.Warning, Message = "Could not delete {Type} {Id} for good with its type; the others go on.")]
     public static partial void EntryNotPurged(ILogger logger, Exception exception, string type, Guid id);
+
+    [LoggerMessage(EventId = 9431, Level = LogLevel.Information, Message = "Brought the index of {Type} in line with its entries: {Entries} entries changed in this pass.")]
+    public static partial void IndexFilled(ILogger logger, string type, int entries);
+
+    [LoggerMessage(EventId = 9432, Level = LogLevel.Warning, Message = "{Type} {Id} has a value of the unique field {Field} that another entry has too; change one of them.")]
+    public static partial void ValueShared(ILogger logger, string type, Guid id, string field);
 }

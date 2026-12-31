@@ -1,4 +1,5 @@
 using FluentCMS.Core.Api.Common;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
@@ -29,13 +30,17 @@ internal sealed record RuntimeSchemaTimes
 // Keeps the model in force in step with the definitions of cms__schema_source: loads them when the host starts, follows a
 // change that another instance applied, and puts one of this instance in force. Every read of the version is made under one
 // gate, so that an older version never follows a newer one.
-internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAccessor schemas, RuntimeModelChecks checks, TimeProvider time, ILogger<RuntimeSchemaKeeper> logger) : IDisposable
+internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAccessor schemas, RuntimeModelChecks checks, EntryIndexes indexes, TimeProvider time, ILogger<RuntimeSchemaKeeper> logger) : IDisposable
 {
-    // The one row of cms__schema_source. The table has a name so that a later source can have its own.
+    // The row of cms__schema_source that has the definitions.
     public const string Source = "types";
+
+    // The row that says which index rows of the entries are whole. Its version is its own.
+    public const string IndexSource = "indexes";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private long _version;
+    private long _indexVersion;
     private long _refused;
     private long _readAt = long.MinValue;
 
@@ -53,7 +58,9 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
                 return;
             }
 
-            schemas.Begin(Compose(row));
+            var model = Compose(row);
+            await FollowIndexesAsync(cancellationToken);
+            schemas.Begin(model);
             _version = row.Version;
         }
         finally
@@ -76,9 +83,18 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
             }
 
             var began = time.GetTimestamp();
-            var version = await VersionAsync(cancellationToken);
+            var (version, indexVersion) = await VersionsAsync(cancellationToken);
             _readAt = began;
-            if (version is null || version == _version || version == _refused || await ReadAsync(cancellationToken) is not { } row)
+            var row = version is null || version == _version || version == _refused ? null : await ReadAsync(cancellationToken);
+
+            // After the definitions, so that it is never older than they are, and in force before them: a field that was
+            // indexed again is not taken for whole by what was known of it before.
+            if (row is not null || (indexVersion ?? 0) != _indexVersion)
+            {
+                await FollowIndexesAsync(cancellationToken);
+            }
+
+            if (row is null)
             {
                 return;
             }
@@ -103,11 +119,16 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
     }
 
     // Puts a model this instance has stored in force, unless a later one is already.
-    public async Task PutInForceAsync(SchemaModel model, long version)
+    public async Task PutInForceAsync(SchemaModel model, long version, SchemaSourceRow? index)
     {
         await _gate.WaitAsync(CancellationToken.None);
         try
         {
+            if (index is not null && index.Version > _indexVersion)
+            {
+                Use(index);
+            }
+
             if (version > _version)
             {
                 schemas.Swap(model);
@@ -129,20 +150,35 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
         return model;
     }
 
-    private async Task<SchemaSourceRow?> ReadAsync(CancellationToken cancellationToken)
+    private async Task FollowIndexesAsync(CancellationToken cancellationToken)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        return await RowsOf(scope).FirstOrDefaultAsync(cancellationToken);
+        if (await ReadAsync(cancellationToken, IndexSource) is { } row && row.Version != _indexVersion)
+        {
+            Use(row);
+        }
     }
 
-    private async Task<long?> VersionAsync(CancellationToken cancellationToken)
+    private void Use(SchemaSourceRow index)
+    {
+        indexes.Use(IndexState.Parse(index.Definitions, index.Version));
+        _indexVersion = index.Version;
+    }
+
+    private async Task<SchemaSourceRow?> ReadAsync(CancellationToken cancellationToken, string name = Source)
     {
         await using var scope = scopes.CreateAsyncScope();
-        return await RowsOf(scope).Select(row => (long?)row.Version).FirstOrDefaultAsync(cancellationToken);
+        return await RowsOf(scope).FirstOrDefaultAsync(row => row.Name == name, cancellationToken);
+    }
+
+    private async Task<(long? Types, long? Indexes)> VersionsAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var versions = await RowsOf(scope).Where(row => row.Name == Source || row.Name == IndexSource).ToDictionaryAsync(row => row.Name, row => (long?)row.Version, cancellationToken);
+        return (versions.GetValueOrDefault(Source), versions.GetValueOrDefault(IndexSource));
     }
 
     private static IQueryable<SchemaSourceRow> RowsOf(AsyncServiceScope scope) =>
-        scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SchemaSourceRow>().AsNoTracking().Where(row => row.Name == Source);
+        scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SchemaSourceRow>().AsNoTracking();
 }
 
 internal sealed class RuntimeSchemaRefreshService(RuntimeSchemaKeeper keeper, RuntimeSchemaTimes times, TimeProvider time, ILogger<RuntimeSchemaRefreshService> logger) : BackgroundService

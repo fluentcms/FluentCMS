@@ -15,7 +15,7 @@ namespace FluentCMS.Core.Content.Query;
 // Runs a ContentQuery. IContentService (#2693) is its caller, and resolves the locale and site first. Bad input is a
 // ValidationException, before anything runs. RichTextFormat and Fallback are carried, not applied: this returns the
 // stored rich text and the requested locale's values. LocaleFallbackReader fills the fields that fall back.
-internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, ISearchIndex search, ReferenceResolvers resolvers, ManagementShape shape, TargetTypes targetTypes, RichTextOptions richText)
+internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, ISearchIndex search, ReferenceResolvers resolvers, ManagementShape shape, TargetTypes targetTypes, RichTextOptions richText, EntryIndexes indexes)
 {
     private const string All = "*";
     private const string EveryLocale = "all";
@@ -32,7 +32,11 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         int PageSize,
         int? PageNumber,
         bool WithTotal,
-        SearchHits? Hits);
+        SearchHits? Hits)
+    {
+        // The page within a range of the index, which is the page when it is full.
+        public IQueryable<object?[]>? Near { get; init; }
+    }
 
     // The ids the index found, which the compiled query reads as a parameter when it runs.
     internal sealed class SearchHits(SearchRequest request)
@@ -94,7 +98,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             ? (await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken), query, null)
             : (anchors[0].Access, query with { Locale = anchors[0].Locale }, anchors);
         Compile(first, typeName, asked, anchors: anchored);
-        var compiled = Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored);
+        var compiled = await CompileAsync(indexes.Current, state => Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored, state: state), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
@@ -135,7 +139,8 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var compiled = Compile(await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken), typeName, query with { Page = null, Cursor = null });
+        var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
+        var compiled = await CompileAsync(indexes.Current, state => Compile(inLocale, typeName, query with { Page = null, Cursor = null }, state: state), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
@@ -147,12 +152,38 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var compiled = Compile(await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken), typeName, query, everySystemField, trashed, rule, budget: budget);
+        var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
+        var state = indexes.Current;
+        var longest = await LongestAsync(typeName, query, inLocale, state, cancellationToken);
+        var compiled = await CompileAsync(state, known => Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: known, longest: longest), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
             return await RunAsync(compiled, cancellationToken, known);
         });
+    }
+
+    // A query that goes by the index rows asks first whether what this instance knows of them still holds, and reads data
+    // when it does not.
+    private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, CompiledQuery> compile, CancellationToken cancellationToken)
+    {
+        var compiled = compile(state);
+        return !compiled.Scope.UsesIndex || await state.IsLatestAsync(context, cancellationToken) ? compiled : compile(IndexState.None);
+    }
+
+    // Whether an index row the query sorts by holds the beginning of a longer text. Without one the order is that of the index
+    // as it stands, where the values of data would make a provider sort every entry.
+    private async Task<KeptText> LongestAsync(string typeName, ContentQuery query, IContentQueryAccess inLocale, IndexState state, CancellationToken cancellationToken)
+    {
+        if (query.Sort.Count == 0 || schema.FindContentType(typeName) is not { Storage: SchemaStorage.Document } type)
+        {
+            return KeptText.Whole;
+        }
+
+        var scope = new QueryScope(context, schema, dialect, inLocale, options, query.Status == QueryStatus.Draft ? ContentState.Draft : ContentState.Published, query.Locale ?? "", query.Site, management: shape.Applies, indexes: state);
+        return SortKeys.IndexOf(scope, type, query.Sort) is { IsText: true } field
+            ? (KeptText)(await scope.IndexRows(type, field).Where(row => row.HasValue == EF.Constant((short)1) && row.NumberValue != null).MaxAsync(row => row.NumberValue, cancellationToken) ?? 0)
+            : KeptText.Whole;
     }
 
     // Asked once the query is known to be valid, so that a refused query costs no search.
@@ -189,7 +220,11 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
     private async Task<ContentQueryResult> RunAsync(CompiledQuery compiled, CancellationToken cancellationToken, KnownEntry? known = null, bool idsOnly = false)
     {
         long? total = compiled.WithTotal ? await compiled.Filtered.LongCountAsync(cancellationToken) : null;
-        var rows = KnownRow(compiled, known) is { } row ? [row] : await compiled.Rows.ToListAsync(cancellationToken);
+        var rows = KnownRow(compiled, known) is { } row ? [row] : compiled.Near is { } near ? await near.ToListAsync(cancellationToken) : null;
+        if (rows is null || (compiled.Near is not null && rows.Count <= compiled.PageSize))
+        {
+            rows = await compiled.Rows.ToListAsync(cancellationToken);
+        }
 
         var hasMore = rows.Count > compiled.PageSize;
         if (hasMore)
@@ -227,14 +262,14 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             : null;
 
     // Separate from running it, so that a test can read the SQL.
-    internal CompiledQuery Compile(string typeName, ContentQuery query) => Compile(access, typeName, query);
+    internal CompiledQuery Compile(string typeName, ContentQuery query, KeptText longest = KeptText.Split) => Compile(access, typeName, query, longest: longest);
 
-    private CompiledQuery Compile(IContentQueryAccess access, string typeName, ContentQuery query, bool everySystemField = false, bool trashed = false, ContentFilter? rule = null, IReadOnlyList<(string Locale, IContentQueryAccess Access)>? anchors = null, PopulateBudget? budget = null)
+    private CompiledQuery Compile(IContentQueryAccess access, string typeName, ContentQuery query, bool everySystemField = false, bool trashed = false, ContentFilter? rule = null, IReadOnlyList<(string Locale, IContentQueryAccess Access)>? anchors = null, PopulateBudget? budget = null, IndexState? state = null, KeptText longest = KeptText.Split)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var state = query.Status == QueryStatus.Draft ? ContentState.Draft : ContentState.Published;
-        var scope = new QueryScope(context, schema, dialect, access, options, state, query.Locale ?? "", query.Site, trashed, shape.Applies) { Links = richText.Links, Budget = budget ?? new() };
+        var contentState = query.Status == QueryStatus.Draft ? ContentState.Draft : ContentState.Published;
+        var scope = new QueryScope(context, schema, dialect, access, options, contentState, query.Locale ?? "", query.Site, trashed, shape.Applies, state ?? indexes.Current) { Links = richText.Links, Budget = budget ?? new() };
 
         if (schema.FindContentType(typeName) is not { } type || !access.CanReadType(type))
         {
@@ -246,7 +281,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             scope.Report("locale", QueryErrorCodes.InvalidParameter, $"A list of {typeName} needs one locale.");
         }
 
-        if (state == ContentState.Draft && !access.CanReadDraft(type))
+        if (contentState == ContentState.Draft && !access.CanReadDraft(type))
         {
             scope.Report("status", QueryErrorCodes.DraftNotAllowed, $"Reading drafts of {typeName} is not allowed.");
         }
@@ -277,7 +312,10 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
 
         var select = everySystemField && query.Select.Count == 0 ? SelectNode.EverythingWithSystem : Selection(scope, type, query.Select);
         var plan = new EntryPlan(scope, type, select, Population(scope, type, query), level: 0, isRoot: true, row);
-        var keys = SortKeys.Build(scope, type, query.Sort, row);
+
+        // The rows of every locale have one index row for each, so those are sorted by data.
+        var index = anchors is null && longest != KeptText.Split ? SortKeys.IndexOf(scope, type, query.Sort) : null;
+        var keys = SortKeys.Build(scope, type, query.Sort, row, index, longest == KeptText.Cut);
         foreach (var (locale, inLocale) in anchors?.Skip(1) ?? [])
         {
             // The anchors sort by their own rows, so a key must be one the principal may sort by in each locale.
@@ -287,12 +325,18 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var keyColumns = keys.Select(key => plan.AddColumn(key.Value)).ToArray();
         var (skip, size, number, withTotal) = Page(scope, query);
 
-        var ordered = SortKeys.Apply(rows, keys, row);
+        var sorted = index is null ? rows : QueryRows.Indexed(rows, scope.IndexRows(type, index));
+        var ordered = SortKeys.Apply(sorted, keys, row);
+        IQueryable<QueryRow>? near = null;
         if (query.Cursor is { } cursor)
         {
             if (SortKeys.Decode(cursor, keys) is { } values)
             {
-                ordered = SortKeys.Apply(rows.Where(Lambda(SortKeys.After(keys, values), row)), keys, row);
+                var after = sorted.Where(Lambda(SortKeys.After(keys, values), row));
+                var (range, isWhole) = SortKeys.RangeAfter(keys, values);
+                var within = range is null ? after : after.Where(Lambda(range, row));
+                ordered = SortKeys.Apply(isWhole ? within : after, keys, row);
+                near = isWhole ? null : SortKeys.Apply(within, keys, row);
             }
             else
             {
@@ -304,7 +348,10 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
 
         // One row more than the page tells whether another page follows, without a count.
         var page = skip > 0 ? ordered.Skip(skip).Take(size + 1) : ordered.Take(size + 1);
-        return new(scope, type, rows, page.Select(plan.Projection()), plan, keys, keyColumns, size, number, withTotal, hits);
+        return new(scope, type, rows, page.Select(plan.Projection()), plan, keys, keyColumns, size, number, withTotal, hits)
+        {
+            Near = near?.Take(size + 1).Select(plan.Projection()),
+        };
     }
 
     // A row is an entry's anchor in its locale when no earlier locale has a row of the entry that its row rule lets the
@@ -801,7 +848,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         }
 
         var row = Expression.Parameter(typeof(QueryRow), "row");
-        var rule = new FilterCompiler(query).Where(target, null, row)!;
+        var rule = new FilterCompiler(query.ByData).Where(target, null, row)!;
         query.ThrowIfInvalid();
 
         var readable = await query.Rows(target)
@@ -820,7 +867,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var ids = wanted.Select(item => item.Target).Distinct().ToList();
         var row = plan.Row;
         var rows = query.Rows(plan.Type).Where(item => ids.Contains(item.Document.DocumentId));
-        if (new FilterCompiler(query).Where(plan.Type, null, row) is { } rule)
+        if (new FilterCompiler(query.ByData).Where(plan.Type, null, row) is { } rule)
         {
             query.ThrowIfInvalid();
             rows = rows.Where(Lambda(rule, row));

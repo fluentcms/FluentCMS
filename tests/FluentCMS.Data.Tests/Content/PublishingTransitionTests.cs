@@ -530,7 +530,6 @@ public class PublishingTransitionTests : IDisposable
     [Fact]
     public async Task TwoEntriesWithAnEmptySlugClashOnPublishAsAnErrorAndNotAtTheIndex()
     {
-        DocumentTypes.Skip(DocumentTypes.Unique);
         var schema = SampleSchema.NewBuilder().AddCollection("page", type => type.Field("slug", "slug", field => field.Unique())).Build();
         using var database = new ServiceDatabase(schema: schema);
         var first = IdOf(await database.CreateAsync(Editor, [], "page"));
