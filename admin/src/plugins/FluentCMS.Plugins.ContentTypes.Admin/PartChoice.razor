@@ -1,0 +1,87 @@
+@* The tab and the group of a field: one there is, none, or a new one by its name. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlField class="@Class" Label="@L["Types.Part.Tab"]">
+    <FlSelect id="@($"{IdPrefix}-tab")" Options="@TabOptions" Value="@(newTab ? New : Tab is null ? None : Key(Tab))" ValueExpression="@(() => Tab)" ValueChanged="ChooseTabAsync" />
+</FlField>
+@if (newTab)
+{
+    <FlField class="@Class" Label="@L["Types.Part.NewTabName"]" Required Help="@L["Types.Part.NewTabHelp"]">
+        <FlTextInput id="@($"{IdPrefix}-new-tab")" autocomplete="off" UpdateOnInput Value="@Tab" ValueExpression="@(() => Tab)" ValueChanged="@((string? value) => TabChanged.InvokeAsync(Name(value)))" />
+    </FlField>
+}
+<FlField class="@Class" Label="@L["Types.Part.Group"]" Help="@Help">
+    <FlSelect id="@($"{IdPrefix}-group")" Options="@GroupOptions" Value="@(newGroup ? New : Group is null ? None : Key(Group))" ValueExpression="@(() => Group)" ValueChanged="ChooseGroupAsync" />
+</FlField>
+@if (newGroup)
+{
+    <FlField class="@Class" Label="@L["Types.Part.NewGroupName"]" Required>
+        <FlTextInput id="@($"{IdPrefix}-new-group")" autocomplete="off" UpdateOnInput Value="@Group" ValueExpression="@(() => Group)" ValueChanged="@((string? value) => GroupChanged.InvokeAsync(Name(value)))" />
+    </FlField>
+}
+
+@code {
+    // Names of the options that are no name of a part: a name has the prefix of Key.
+    private const string None = "none";
+    private const string New = "new";
+
+    private bool newTab;
+    private bool newGroup;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<FieldDraft> Fields { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string IdPrefix { get; set; } = "";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    [Parameter]
+    public string? Help { get; set; }
+
+    [Parameter]
+    public string? Tab { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> TabChanged { get; set; }
+
+    [Parameter]
+    public string? Group { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> GroupChanged { get; set; }
+
+    private string? Class => Attributes?.GetValueOrDefault("class") as string;
+
+    private IReadOnlyList<string> Tabs => [.. Fields.Select(FormParts.Tab).OfType<string>().Distinct()];
+
+    private IReadOnlyList<string> Groups => [.. Fields.Where(one => FormParts.Tab(one) == Tab).Select(FormParts.Group).OfType<string>().Distinct()];
+
+    private IReadOnlyList<FlSelectOption> TabOptions =>
+        [new(None, L["Types.Place.Above"]), .. Named(Tabs, newTab ? null : Tab), new(New, L["Types.Part.NewTab"])];
+
+    private IReadOnlyList<FlSelectOption> GroupOptions =>
+        [new(None, L["Types.Part.NoGroup"]), .. Named(Groups, newGroup ? null : Group), new(New, L["Types.Part.NewGroup"])];
+
+    private static string Key(string name) => $"={name}";
+
+    private static string? Name(string? typed) => string.IsNullOrWhiteSpace(typed) ? null : typed;
+
+    private static IEnumerable<FlSelectOption> Named(IEnumerable<string> names, string? chosen) =>
+        names.Concat(chosen is null ? [] : [chosen]).Distinct().Select(name => new FlSelectOption(Key(name), name));
+
+    private async Task ChooseTabAsync(string? value)
+    {
+        newTab = value == New;
+        await TabChanged.InvokeAsync(value is null or None or New ? null : value[1..]);
+        newGroup = false;
+        await GroupChanged.InvokeAsync(null);
+    }
+
+    private async Task ChooseGroupAsync(string? value)
+    {
+        newGroup = value == New;
+        await GroupChanged.InvokeAsync(value is null or None or New ? null : value[1..]);
+    }
+}

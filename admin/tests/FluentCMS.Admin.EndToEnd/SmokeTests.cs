@@ -611,8 +611,8 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
     // The plugin pages of slice S5 once through, as a Super Admin of the case's own: the dashboard with the file the case
     // uploaded among the latest uploads; a webhook made, its signing secret shown once in its card and put away, and the list
     // with it; a site made, and a host name added to it; the rebuild of one type's index started; the guidelines of the site
-    // written under the tabs of MCP, and its clients; the tiles of the AI usage, which no provider has been called for; and the
-    // review queue, with the workflow of the host in the settings.
+    // written under the tabs of MCP, and its clients; the tiles of the AI usage, which no provider has been called for; the
+    // review queue, with the workflow of the host in the settings; and the content types, with one the host's code defines.
     [Fact]
     public async Task AnAdministratorGoesThroughThePluginPages()
     {
@@ -639,6 +639,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await McpAsync(tab);
         await AiUsageAsync(tab);
         await WorkflowsAsync(tab);
+        await ContentTypesAsync(tab);
 
         browser.PolicyViolations.ShouldBeEmpty();
     }
@@ -778,6 +779,17 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, "settings/workflows").AbsoluteUri);
         await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Workflows("Workflows.Settings.Title"), Exact = true })).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Editorial review", Exact = true })).ToBeVisibleAsync();
+    }
+
+    private async Task ContentTypesAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        static string Types(string key) => Repository.Text("plugins/FluentCMS.Plugins.ContentTypes.Admin/ContentTypesResources.resx", key);
+        await page.GotoAsync(new Uri(Host.Admin, "types").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Types("Types.Page.Heading"));
+        await page.Locator("main table").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Article", Exact = true }).ClickAsync();
+        await Expect(page.Locator("main h1")).ToHaveTextAsync("Article");
+        await Expect(page.Locator("main")).ToContainTextAsync(Types("Types.View.Code"));
     }
 
     // A PNG of one pixel.

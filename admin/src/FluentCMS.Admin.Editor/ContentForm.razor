@@ -1335,6 +1335,10 @@
         {
             <FlAlert Tone="FlTone.Warning" Title="@L[$"Content.Form.Type.{change}.Title"]">@L[$"Content.Form.Type.{change}"]</FlAlert>
         }
+        @if (Newer is { } now && SchemaChanges.GoneBlocks(fields, drawnFrom!, now) is { Count: > 0 } gone)
+        {
+            <FlAlert Tone="FlTone.Warning" Title="@L[gone.Count == 1 ? "Content.Form.Type.Block.Title" : "Content.Form.Type.Blocks.Title"]">@L[gone.Count == 1 ? "Content.Form.Type.Block" : "Content.Form.Type.Blocks", string.Join(", ", gone.Select(block => AdminLabels.Type(block, Admin)))]</FlAlert>
+        }
     };
 
     // What the user has to know of the changes the server keeps (admin/design/entry-autosave.html).

@@ -324,6 +324,31 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         }
     }
 
+    // A block whose type is gone is still sent, and the server refuses it, so the form names it until it is taken out.
+    [Theory]
+    [InlineData("card", true)]
+    [InlineData("band", false)]
+    public async Task AFormNamesTheBlockWhoseTypeIsGone(string held, bool named)
+    {
+        Serve("first", "band", "card");
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["sections"] = new JsonArray(new JsonObject { ["type"] = held, ["id"] = "heldAAAAAAAA", ["title"] = "B" }) });
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Hello"));
+
+        Serve("second", "band");
+        await AnswerAsync(app);
+
+        app.WaitForAssertion(() => OnRenderer(() => Context.Schema)!.Blocks.Count.ShouldBe(1));
+        app.WaitForAssertion(() => Notices(app).Any(notice => notice.StartsWith(Text("Content.Form.Type.Block.Title"), StringComparison.Ordinal) && notice.Contains("Card")).ShouldBe(named));
+
+        void Serve(string version, params string[] blocks)
+        {
+            Management.SetTypes(MainSite, Type("article", fields: [Field("title"), Field("sections", "blocks", settings: new JsonObject { ["blocks"] = new JsonArray([.. blocks.Select(block => JsonValue.Create(block))]) })]));
+            Management.Schemas[MainSite]["blocks"] = new JsonArray([.. blocks.Select(block => Type(block, "block", fields: Field("title")))]);
+            Management.SchemaVersion = version;
+        }
+    }
+
     // A new type that points to the article adds the other side of its relation to it, and no form shows the rest.
     [Fact]
     public async Task AFormSaysNothingOfWhatItDoesNotShow()

@@ -1,0 +1,68 @@
+@* Puts a field into another place of the form without dragging it (admin/design/types-form.html, "Move to…"). *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDialog id="move-field" Size="FlSize.Small" Title="@L["Types.Move.Title", field is null ? "" : TypeNames.Field(field)]" Open="@(field is not null)" OpenChanged="@(shown => { if (!shown) field = null; })">
+    <ChildContent>
+        @if (field is { } moved)
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                <PartChoice @key="moved" Fields="@Others" IdPrefix="move" Help="@L["Types.Move.Help"]" Tab="@tab" TabChanged="@(value => Choose(value, null))" Group="@group" GroupChanged="@(value => Choose(tab, value))" />
+                <FlField Label="@L["Types.Move.Place"]">
+                    <FlSelect id="move-place" Options="@Places" @bind-Value="after" />
+                </FlField>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => field = null)">@L["Types.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="MoveAsync">@L["Types.Move.Move"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private const string First = "first";
+
+    private FieldDraft? field;
+    private string? tab;
+    private string? group;
+    private string? after = First;
+
+    [Parameter, EditorRequired]
+    public TypeDraft Type { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnMoved { get; set; }
+
+    private IReadOnlyList<FieldDraft> Others => [.. Type.Fields.Where(other => other.Key != @field?.Key)];
+
+    private IEnumerable<FieldDraft> Section => Others.Where(other => FormParts.Tab(other) == tab?.Trim() && FormParts.Group(other) == group?.Trim());
+
+    private IReadOnlyList<FlSelectOption> Places =>
+        [new(First, L["Types.Move.First"]), .. Section.Select(other => new FlSelectOption($"={other.Key}", L["Types.Move.After", TypeNames.Field(other)]))];
+
+    public void Open(FieldDraft moved)
+    {
+        (field, tab, group) = (moved, FormParts.Tab(moved), FormParts.Group(moved));
+        var before = Type.Fields.Where(other => FormParts.Tab(other) == tab && FormParts.Group(other) == group).TakeWhile(other => other.Key != moved.Key).LastOrDefault();
+        after = before is null ? First : $"={before.Key}";
+        StateHasChanged();
+    }
+
+    private void Choose(string? newTab, string? newGroup)
+    {
+        (tab, group) = (newTab, newGroup);
+        after = Section.LastOrDefault() is { } last ? $"={last.Key}" : First;
+    }
+
+    private async Task MoveAsync()
+    {
+        if (field is not { } moved)
+        {
+            return;
+        }
+
+        FormParts.Move(Type.Fields, moved, tab, group, after is null or First ? null : after[1..]);
+        field = null;
+        await OnMoved.InvokeAsync(moved);
+    }
+}

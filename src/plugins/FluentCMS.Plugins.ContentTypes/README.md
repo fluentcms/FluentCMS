@@ -125,6 +125,17 @@ The options are in `FluentCms:Types`. What is over a limit that was lowered stay
 
 `MaxEntryBytes` holds for every write of a draft: a create, a change, an import of entries, the restore of a version and a discard. An entry that is over it already may be saved as long as it does not grow, compared with its draft before the write. A publish is not held to it, since it writes what the draft holds, and neither are the types of the host's code.
 
+## In the admin
+
+`FluentCMS.Plugins.ContentTypes.Admin` is the admin half of the plugin, which the admin of the reference host and of the templates has. For a user who holds `types.read` in the instance it adds the page "Content types" (`/admin/types`):
+
+- the list of the types, components and blocks, those of the code and the retired ones too, with the export;
+- a type with its fields and settings. The changes are made in the page and saved together, after their plan was shown; when somebody else saved the type meanwhile, the changes of both are put together, and where both changed the same thing the user chooses;
+- retire, restore and delete for good, of a type and of a field, with how each deletion stands and a way to start a stopped one again;
+- the import of an export, with what it does shown first.
+
+Each action needs its [permission](#permissions) and is not shown without it. A user with `types.manage` needs `schema.read` too, which the field types to choose from are read with; without it the builder cannot add a field. Entries of the types are edited like those of any other type.
+
 ## Activity
 
 Every change is a row of the activity log with who made it, the type and the version of the definitions: `type.created`, `type.changed`, `type.retired`, `type.restored`, `type.deleted`, `type.field_retired`, `type.field_restored`, `type.field_deleted` and `type.imported`. A rename has the former name, and `reusedNames` the names that the request took with `reuseNames`. A detail that is too long for the log is a count with the version. The schema history (`cms_schema_history`) has the definitions of every version, a row for each, in order.

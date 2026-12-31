@@ -1,0 +1,166 @@
+@* The rules of a field (admin/design/types-field.html), those its type can have. A rule an import gave a type that this form
+   does not offer it for shows too, so that it can be taken out. What the plan says of a rule stands under it (T3). *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+<Told Note="@Notes.GetValueOrDefault("required")?.Text" Tone="@(Notes.GetValueOrDefault("required")?.Tone ?? PlanTone.Free)">
+    <FlSwitch id="field-required" Label="@L["Types.Property.required"]" Description="@L["Types.Field.RequiredHelp"]" @bind-Value="Field.Required" />
+</Told>
+@if ((Info.Unique && !Field.Multiple) || Field.Unique)
+{
+    <Told Note="@Notes.GetValueOrDefault("unique")?.Text" Tone="@(Notes.GetValueOrDefault("unique")?.Tone ?? PlanTone.Free)">
+        <FlSwitch id="field-unique" Label="@L["Types.Property.unique"]" Description="@L["Types.Field.UniqueHelp"]" @bind-Value="Field.Unique" />
+    </Told>
+}
+@if (HoldsEntries && ((Info.Indexed && !Field.Multiple) || Field.Indexed))
+{
+    <Told Note="@(IndexesUsed ? L["Types.Field.IndexesUsed", IndexLimit!.Used, IndexLimit.Max].Value : null)">
+        <FlSwitch id="field-indexed" Label="@L["Types.Property.indexed"]" Description="@L["Types.Field.IndexedHelp"]" Disabled="@IndexesUsed" @bind-Value="Field.Indexed" />
+    </Told>
+}
+@if (Info.Searchable || Field.Searchable)
+{
+    <FlSwitch id="field-searchable" Label="@L["Types.Property.searchable"]" Description="@L["Types.Field.SearchableHelp"]" @bind-Value="Field.Searchable" />
+}
+@if (Length is { } unit)
+{
+    <div class="admin-fields">
+        <FlField class="admin-span-6" Label="@L[$"Types.Field.Least{unit}"]">
+            <FlNumberInput TValue="int?" id="field-min-length" Min="0" @bind-Value="Field.MinLength" />
+        </FlField>
+        <FlField class="admin-span-6" Label="@L[$"Types.Field.Most{unit}"]" Error="@Error("max-length")" Help="@MostHelp">
+            <FlNumberInput TValue="int?" id="field-max-length" Min="1" @bind-Value="Field.MaxLength" />
+        </FlField>
+    </div>
+}
+@if (Info.Range || Field.Minimum is not null || Field.Maximum is not null)
+{
+    <div class="admin-fields">
+        <FlField class="admin-span-6" Label="@L["Types.Property.minimum"]">
+            <FlNumberInput TValue="decimal?" id="field-minimum" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" @bind-Value="Field.Minimum" />
+        </FlField>
+        <FlField class="admin-span-6" Label="@L["Types.Property.maximum"]" Error="@Error("maximum")" Help="@(Notes.ContainsKey("maximum") || Notes.ContainsKey("minimum") ? L["Types.Plan.LimitText"].Value : null)">
+            <FlNumberInput TValue="decimal?" id="field-maximum" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" @bind-Value="Field.Maximum" />
+        </FlField>
+    </div>
+}
+@if (Info.Pattern || Field.Pattern is not null)
+{
+    <FlField Label="@L["Types.Property.pattern"]" Help="@L["Types.Field.PatternHelp"]" Error="@Error("pattern")">
+        <FlTextInput id="field-pattern" Mono autocomplete="off" spellcheck="false" MaxLength="@PatternLimit" @bind-Value="Field.Pattern" />
+    </FlField>
+}
+@if (Info.Default && !Field.Multiple)
+{
+    @switch (Field.Type)
+    {
+        case FieldCatalogue.Boolean:
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
+                <FlRadioGroup id="field-default" Horizontal Options="@booleans" @bind-Value="DefaultFlag" />
+            </FlField>
+            break;
+        case FieldCatalogue.Select:
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
+                <FlSelect id="field-default" Options="@OptionsWithDefault" Placeholder="@L["Types.Value.None"]" @bind-Value="DefaultText" />
+            </FlField>
+            break;
+        case FieldCatalogue.Integer or FieldCatalogue.Decimal:
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
+                <FlNumberInput TValue="decimal?" id="field-default" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" @bind-Value="DefaultNumber" />
+            </FlField>
+            break;
+        case FieldCatalogue.Date:
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
+                <FlDateInput TValue="DateOnly?" id="field-default" @bind-Value="DefaultDate" />
+            </FlField>
+            break;
+        case FieldCatalogue.DateTime:
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultUtcHelp"]">
+                <FlDateInput TValue="DateTime?" id="field-default" WithTime @bind-Value="DefaultMoment" />
+            </FlField>
+            break;
+        default:
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
+                <FlTextInput id="field-default" autocomplete="off" @bind-Value="DefaultText" />
+            </FlField>
+            break;
+    }
+}
+
+@code {
+    private const string DefaultKey = "defaultValue";
+
+    private IReadOnlyList<FlRadioOption> booleans = [];
+
+    [Parameter, EditorRequired]
+    public FieldEdit Edit { get; set; } = null!;
+
+    [Parameter]
+    public IReadOnlyList<FieldProblem> Problems { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyDictionary<string, FieldNote> Notes { get; set; } = new Dictionary<string, FieldNote>();
+
+    // The indexed fields of the type with this one, and how many it may have.
+    [Parameter]
+    public Api.TypeLimit? IndexLimit { get; set; }
+
+    [Parameter]
+    public int? PatternLimit { get; set; }
+
+    private FieldDraft Field => Edit.Field;
+
+    private FieldTypeInfo Info => Edit.Info;
+
+    private bool HoldsEntries => TypeKinds.HoldsEntries(Edit.Type.Kind);
+
+    private bool IndexesUsed => !Field.Indexed && IndexLimit is { } limit && limit.Used >= limit.Max;
+
+    private string? Length => Info.Length is { } unit && (!Info.LengthOfSeveral || Field.Multiple) ? unit
+        : Field.MinLength is not null || Field.MaxLength is not null ? Info.Length ?? "Characters" : null;
+
+    private string? MostHelp => Notes.ContainsKey("maxLength") ? L["Types.Field.MostTightened"].Value
+        : Field.Type switch
+        {
+            FieldCatalogue.Slug => L["Types.Field.MostDefault", FieldTexts.Number(200)].Value,
+            FieldCatalogue.Url => L["Types.Field.MostDefault", FieldTexts.Number(2048)],
+            _ => null,
+        };
+
+    private string? DefaultText
+    {
+        get => Field.Text(DefaultKey);
+        set => Field.SetText(DefaultKey, value);
+    }
+
+    private string? DefaultFlag
+    {
+        get => Field.Json[DefaultKey] is JsonValue value && value.TryGetValue(out bool on) ? on ? "yes" : "no" : "none";
+        set => Field.Set(DefaultKey, value switch { "yes" => JsonValue.Create(true), "no" => JsonValue.Create(false), _ => null });
+    }
+
+    private decimal? DefaultNumber
+    {
+        get => Field.Number(DefaultKey);
+        set => Field.SetNumber(DefaultKey, value);
+    }
+
+    private DateOnly? DefaultDate
+    {
+        get => DateOnly.TryParseExact(Field.Text(DefaultKey), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+        set => Field.SetText(DefaultKey, value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private DateTime? DefaultMoment
+    {
+        get => DateTimeOffset.TryParse(Field.Text(DefaultKey), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var moment) ? moment.UtcDateTime : null;
+        set => Field.SetText(DefaultKey, value?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private IReadOnlyList<FlSelectOption> OptionsWithDefault =>
+        [.. Edit.Options.Select(option => option.Text.Trim()).Append(DefaultText ?? "").Where(text => text.Length > 0).Distinct().Select(text => new FlSelectOption(text, text))];
+
+    protected override void OnInitialized() =>
+        booleans = [new("none", L["Types.Value.None"]), new("yes", L["Types.Value.Yes"]), new("no", L["Types.Value.No"])];
+
+    private string? Error(string input) => Problems.FirstOrDefault(problem => problem.Input == input)?.Text;
+}

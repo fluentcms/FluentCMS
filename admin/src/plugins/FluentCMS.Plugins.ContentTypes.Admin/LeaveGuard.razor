@@ -1,0 +1,87 @@
+@* The question before the page is left while the type has changes that are not saved (admin/design/types-type.html, "Leave").
+   Registered from the first moment it asks, not as the page starts: while a handler is registered, Blazor takes each Back
+   back, asks and goes again. Another part of the same type keeps the changes, so it does not ask; a type of the same name
+   in another kind is another page. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDialog id="types-leave-dialog" Alert Size="FlSize.Small" Title="@Title" Description="@Text" Open="@(answer is not null)" OpenChanged="@(open => { if (!open) Answer(false); })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => Answer(false))">@L["Types.Leave.Stay"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger OnClick="@(() => Answer(true))">@L["Types.Leave.Leave"]</FlButton>
+    </Footer>
+</FlDialog>
+<NavigationLock ConfirmExternalNavigation="@Asks()" />
+
+@code {
+    private IDisposable? handler;
+    private TaskCompletionSource<bool>? answer;
+
+    // Read when a navigation starts, so that a change the page makes just before it navigates counts.
+    [Parameter, EditorRequired]
+    public Func<bool> Asks { get; set; } = () => false;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    // Whether the page stays for a name and a kind, which may differ from those in its address after a rename.
+    [Parameter]
+    public Func<string, string?, bool>? Keeps { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Asks())
+        {
+            handler ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        }
+        else if (answer is null)
+        {
+            handler?.Dispose();
+            handler = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        answer?.TrySetResult(false);
+        handler?.Dispose();
+    }
+
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (!Asks() || SamePage(context.TargetLocation))
+        {
+            return;
+        }
+
+        answer?.TrySetResult(false);
+        var asked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        answer = asked;
+        await InvokeAsync(StateHasChanged);
+        bool leave;
+        using (context.CancellationToken.Register(() => asked.TrySetResult(false)))
+        {
+            leave = await asked.Task;
+        }
+
+        if (answer == asked)
+        {
+            answer = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        if (!leave && !context.CancellationToken.IsCancellationRequested)
+        {
+            context.PreventNavigation();
+        }
+    }
+
+    private void Answer(bool leave) => answer?.TrySetResult(leave);
+
+    private bool SamePage(string target) => TypeRoutes.Read(Navigation, target) is { } to
+        && (to == TypeRoutes.Read(Navigation, Navigation.Uri) || Keeps?.Invoke(to.Name, to.Kind) == true);
+}

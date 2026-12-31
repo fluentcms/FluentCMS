@@ -1,0 +1,70 @@
+@* Gives a tab or a group another name, which every field of it takes (admin/design/types-form.html). *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDialog id="rename-part" Size="FlSize.Small" Title="@Title" Open="@(section is not null)" OpenChanged="@(shown => { if (!shown) section = null; })">
+    <ChildContent>
+        @if (section is { } renamed)
+        {
+            <FlField Label="@L["Types.Part.Name"]" Required Help="@L["Types.Part.RenameHelp", Fields(renamed).Count()]" Error="@error">
+                <FlTextInput id="rename-part-name" autofocus autocomplete="off" UpdateOnInput @bind-Value="name" />
+            </FlField>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => section = null)">@L["Types.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="RenameAsync">@L["Types.Part.RenameConfirm"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private (string? Tab, string? Group)? section;
+    private string? name;
+    private string? error;
+
+    [Parameter, EditorRequired]
+    public TypeDraft Type { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnRenamed { get; set; }
+
+    private string Title => section is not { } part ? L["Types.Part.RenameConfirm"] : part.Group is { } group ? L["Types.Part.RenameGroup", group] : L["Types.Part.RenameTab", part.Tab ?? ""];
+
+    // Without a group it renames the tab.
+    public void Open(string? tab, string? group)
+    {
+        (section, name, error) = ((tab, group), group ?? tab, null);
+        StateHasChanged();
+    }
+
+    private IEnumerable<FieldDraft> Fields((string? Tab, string? Group) part) =>
+        Type.Fields.Where(field => FormParts.Tab(field) == part.Tab && (part.Group is null || FormParts.Group(field) == part.Group));
+
+    private async Task RenameAsync()
+    {
+        if (section is not { } part)
+        {
+            return;
+        }
+
+        if (name?.Trim() is not { Length: > 0 } given)
+        {
+            error = L["Types.Part.NeedsName"];
+            return;
+        }
+
+        foreach (var field in Fields(part).ToList())
+        {
+            if (part.Group is null)
+            {
+                field.Tab = given;
+            }
+            else
+            {
+                field.Group = given;
+            }
+        }
+
+        section = null;
+        await OnRenamed.InvokeAsync();
+    }
+}

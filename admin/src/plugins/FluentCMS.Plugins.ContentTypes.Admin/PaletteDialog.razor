@@ -1,0 +1,70 @@
+@* The field types of this host to choose one from, by what they are for (admin/design/types-field.html, "Add a field"). *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlDialog id="add-field" Size="FlSize.Large" Title="@L["Types.Fields.Add"]" @bind-Open="open">
+    <div class="fl-stack fl-stack--gap-4">
+        @if (open)
+        {
+            <FlTextInput id="add-field-search" autofocus Type="FlTextInputType.Search" UpdateOnInput Clearable aria-label="@L["Types.Palette.Search"]" placeholder="@L["Types.Palette.Search"]" autocomplete="off" @bind-Value="search" />
+            @if (Shown is { Count: > 0 } groups)
+            {
+                @foreach (var (group, types) in groups)
+                {
+                    <section @key="group" class="fl-stack fl-stack--gap-2" aria-labelledby="@($"palette-{group}")">
+                        <h3 class="admin-plan-title" id="@($"palette-{group}")">@L[$"Types.Palette.Group.{group}"]</h3>
+                        <ul class="admin-palette">
+                            @foreach (var type in types)
+                            {
+                                <li @key="type.Name">
+                                    <button type="button" @onclick="@(() => ChooseAsync(type))">
+                                        <FieldMark Type="@type" />
+                                        <span><strong>@FieldTexts.TypeName(type.Name, Data.Catalogue, L)</strong><small>@Text(type)</small></span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            }
+            else
+            {
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Types.Palette.None", search ?? ""]" Text="@L["Types.Palette.NoneText"]" />
+            }
+        }
+    </div>
+</FlDialog>
+
+@code {
+    private bool open;
+    private string? search;
+    private (string? Tab, string? Group) place;
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    // The type that was chosen, for the part of the form the dialog was opened from.
+    [Parameter]
+    public EventCallback<(FieldTypeInfo Type, string? Tab, string? Group)> OnChoose { get; set; }
+
+    private List<(string Group, List<FieldTypeInfo> Types)> Shown =>
+    [
+        .. Data.Catalogue.Groups.Select(group => (group.Group, Types: group.Types.Where(Matches).ToList())).Where(group => group.Types.Count > 0),
+    ];
+
+    public void Open(string? tab, string? group)
+    {
+        (open, search, place) = (true, null, (tab, group));
+        StateHasChanged();
+    }
+
+    private bool Matches(FieldTypeInfo type) => string.IsNullOrWhiteSpace(search)
+        || $"{FieldTexts.TypeName(type.Name, Data.Catalogue, L)} {Text(type)}".Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    private string Text(FieldTypeInfo type) => type.BuiltIn ? L[$"Types.Palette.{type.Name}"] : L["Types.Field.OfPlugin"];
+
+    private async Task ChooseAsync(FieldTypeInfo type)
+    {
+        open = false;
+        await OnChoose.InvokeAsync((type, place.Tab, place.Group));
+    }
+}

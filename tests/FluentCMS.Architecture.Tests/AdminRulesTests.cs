@@ -27,7 +27,7 @@ public class AdminRulesTests
     private const string AdminEditor = "FluentCMS.Admin.Editor";
 
     // The repository's own halves, which every list of halves holds.
-    private static readonly string[] RepositoryHalves = ["AiAssist", "Mcp", "Media", "MultiSite", "Search", "Webhooks", "Workflows"];
+    private static readonly string[] RepositoryHalves = ["AiAssist", "ContentTypes", "Mcp", "Media", "MultiSite", "Search", "Webhooks", "Workflows"];
     private const string AdminHosting = "FluentCMS.Admin.Hosting";
     private const string Core = "FluentCMS.Core";
     private const string Client = "FluentCMS.Client";
@@ -63,7 +63,8 @@ public class AdminRulesTests
 
     // Spec 3.1: the types that may use JavaScript interop, the document module, the tab's sessionStorage of the sign-in,
     // localStorage for the theme's one key, the copy of the interface culture (A-41), the column names of the lists, the
-    // messages of the preview frame (A-29), and the return to the window that reads the review queue again (#4219). The
+    // messages of the preview frame (A-29), the return to the window that reads the review queue again (#4219), and the download, the
+    // key and the focus of the type builder (#4314). The
     // component library's script is the library's own, and no type of the admin calls it. Each type with the one assembly it is in, so that a type moved to another assembly fails the rule below.
     private static readonly (string Type, string Assembly)[] InteropTypesByAssembly =
     [
@@ -75,6 +76,7 @@ public class AdminRulesTests
         ("FluentCMS.Admin.Interop.TabChannelInterop", Admin),
         ("FluentCMS.Admin.Interop.ThemeStorageInterop", Admin),
         ("FluentCMS.Admin.RichText.RichTextFieldEditor", AdminRichText),
+        ("FluentCMS.Plugins.ContentTypes.Admin.TypesInterop", HalfName("ContentTypes")),
         ("FluentCMS.Plugins.Workflows.Admin.WindowInterop", HalfName("Workflows")),
     ];
 
@@ -392,8 +394,8 @@ public class AdminRulesTests
             type.Assembly.Name.Split(',')[0].ShouldBe(assembly, $"{name} is listed in {assembly}.");
         }
 
-        // The shell, the rich text editor and the workflows half.
-        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, AdminRichText, HalfName("Workflows")], ignoreOrder: true);
+        // The shell, the rich text editor, the content types half and the workflows half.
+        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, AdminRichText, HalfName("ContentTypes"), HalfName("Workflows")], ignoreOrder: true);
     }
 
     // Spec 2.6: the administration pages and the entry form are parts of the shell that load lazily, so the shell does not

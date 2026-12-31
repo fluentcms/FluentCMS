@@ -1,0 +1,170 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Shouldly;
+using Xunit;
+using static Microsoft.Playwright.Assertions;
+
+namespace FluentCMS.Admin.EndToEnd;
+
+// The main path of the content type builder (ADR 0017): a type is made with a field of each type the host has, an entry of it
+// is written in the form every type has, a field is renamed, one is retired and deleted for good, and then the type goes with
+// its entry, so that no other case finds it. The rest is in the component tests of the admin half.
+public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
+{
+    private string Name => $"trip-{Mark}";
+
+    [Fact]
+    public async Task ATypeIsBuiltHoldsAnEntryAndIsChangedAndDeleted()
+    {
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, "types/new", await Host.CreateEditorAsync("Super Admin"));
+        var page = tab.Page;
+        await page.Locator("#new-display-name").FillAsync($"Trips {Mark}");
+        await page.Locator("#new-name").FillAsync(Name);
+        await Button(page, "Types.New.Next").ClickAsync();
+        await Button(page, "Types.Fields.Start").ClickAsync();
+        await AddAsync(page, "longText", "Summary");
+        await AddAsync(page, "richText", "Story");
+        await AddAsync(page, "email", "Contact");
+        await AddAsync(page, "url", "Website");
+        await AddAsync(page, "integer", "Seats");
+        await AddAsync(page, "decimal", "Price");
+        await AddAsync(page, "boolean", "Guided");
+        await AddAsync(page, "date", "Starts");
+        await AddAsync(page, "dateTime", "Closes");
+        await AddAsync(page, "select", "Region", async drawer =>
+        {
+            foreach (var option in (string[])["Europe", "Asia"])
+            {
+                await drawer.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.OptionAdd"), Exact = true }).ClickAsync();
+                var added = drawer.Locator("#field-options-list input").Last;
+                await Expect(added).ToHaveValueAsync("");
+                await added.FillAsync(option);
+            }
+        });
+        await AddAsync(page, "relation", "Tag", drawer => drawer.Locator("#field-target").SelectOptionAsync("tag"));
+        await AddAsync(page, "media", "Cover");
+        await AddAsync(page, "component", "Search result", drawer => drawer.Locator("#field-component").SelectOptionAsync("seo"));
+        await AddAsync(page, "blocks", "Sections", drawer => drawer.Locator("#field-blocks").GetByRole(AriaRole.Checkbox).First.CheckAsync());
+        await AddAsync(page, "json", "Data");
+
+        await Button(page, "Types.Type.ReviewCreate").ClickAsync();
+        await SaveAsync(tab, "POST", "/types", Text("Types.Save.Create"), 201);
+        await Expect(page).ToHaveURLAsync(new Regex($"/admin/types/{Name}$"));
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"Trips {Mark}");
+
+        // The menu has the type at once, and core's own form edits an entry of it.
+        await page.Locator("#admin-nav").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = $"Trips {Mark}", Exact = true }).ClickAsync();
+        await page.Locator("main").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.List.New"), Exact = true }).First.ClickAsync();
+        await page.Locator("#field-title").FillAsync("Fjords");
+        await page.Locator("#field-seats").FillAsync("12");
+        await page.Locator("#field-region").SelectOptionAsync("Asia");
+        var created = await tab.AnswerAsync(
+            () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.EditorText("Content.Form.Save"), Exact = true }).ClickAsync(),
+            response => response.Request.Method == "POST" && Path(response).EndsWith($"/content/{Name}", StringComparison.Ordinal));
+        var entry = await Ui.CreatedIdAsync(created, $"content/{Name}");
+        await Expect(page.Locator("main h1")).ToHaveTextAsync("Fjords");
+
+        // The same name in another kind is another page, which is asked before.
+        await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
+        await Row(page, "Seats").ClickAsync();
+        await page.Locator("#field-label").FillAsync("Chairs");
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+        await OtherKindAsync(page);
+        await ConfirmAsync(page.Locator("#types-leave-dialog"), "Types.Leave.Stay");
+        await Expect(Row(page, "Chairs")).ToBeVisibleAsync();
+        await OtherKindAsync(page);
+        await page.Locator("#types-leave-dialog").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Leave.Leave"), Exact = true }).ClickAsync();
+        await Expect(page.Locator("main")).ToContainTextAsync(Ui.Format(Text("Types.Type.Missing"), Name));
+
+        await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
+        await Row(page, "Seats").ClickAsync();
+        await page.Locator("#field-label").FillAsync("Places");
+        await page.Locator("#field-name").FillAsync("places");
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+        await Button(page, "Types.Type.Review").ClickAsync();
+        await Expect(page.Locator("#plan")).ToContainTextAsync("places");
+        await SaveAsync(tab, "PATCH", $"/types/{Name}", Ui.Format(Text("Types.Save.SaveOne"), "1"), 200);
+
+        // The form of the field stays under the question, which is answered over it.
+        await Row(page, "Region").ClickAsync();
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Retire.FieldAction"), Exact = true }).ClickAsync();
+        await ConfirmAsync(page.Locator("#retire"), "Types.Retire.FieldConfirm");
+        await Expect(Row(page, "Region")).ToHaveCountAsync(0);
+
+        await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}?part=retired").AbsoluteUri);
+        await page.Locator("main table").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Delete.Action") }).ClickAsync();
+        await ConfirmAsync(page.Locator("#delete-type"), "Types.Delete.Confirm");
+        await Expect(page.Locator("main table")).ToContainTextAsync(DeletedOrWaiting);
+
+        // The value is under the new name, and the retired field is out of the form.
+        await page.GotoAsync(new Uri(Host.Admin, $"content/{Name}/{entry:D}").AbsoluteUri);
+        await Expect(page.Locator("#field-places")).ToHaveValueAsync("12");
+        await Expect(page.Locator("#field-region")).ToHaveCountAsync(0);
+
+        await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Ui.Format(Text("Types.Type.More"), $"Trips {Mark}"), Exact = true }).ClickAsync();
+        await MenuItem(page, "Types.Retire.TypeAction").ClickAsync();
+        await ConfirmAsync(page.Locator("#retire"), "Types.Retire.TypeConfirm");
+        await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
+        await Button(page, "Types.Delete.Action").ClickAsync();
+        await page.Locator("#delete-type-name").FillAsync(Name);
+        await ConfirmAsync(page.Locator("#delete-type"), "Types.Delete.Confirm");
+        await Expect(page.Locator("main")).ToContainTextAsync(DeletedOrWaiting);
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    // The job of a deletion starts within a minute, so either may show.
+    private static Regex DeletedOrWaiting => new($"{Regex.Escape(Text("Types.Deleting.WaitingBadge"))}|{Regex.Escape(Text("Types.Deleting.Badge"))}");
+
+    private async Task OtherKindAsync(IPage page)
+    {
+        await page.EvaluateAsync("address => Blazor.navigateTo(address)", $"types/{Name}?kind=component");
+        await Expect(page.Locator("#types-leave-dialog")).ToBeVisibleAsync();
+    }
+
+    private static string Text(string key) => Repository.Text("plugins/FluentCMS.Plugins.ContentTypes.Admin/ContentTypesResources.resx", key);
+
+    private static string Path(IResponse response) => new Uri(response.Url).AbsolutePath;
+
+    private static ILocator Button(IPage page, string key) =>
+        page.Locator(".fl-app-shell__main").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text(key), Exact = true }).First;
+
+    private static ILocator Drawer(IPage page) => page.Locator("#field-drawer");
+
+    private static ILocator Row(IPage page, string label) =>
+        page.Locator("main").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { NameRegex = new Regex($"^{label} ?,") });
+
+    private static ILocator MenuItem(IPage page, string key) =>
+        page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = Text(key), Exact = true }).Filter(new LocatorFilterOptions { Visible = true });
+
+    // The dialog closes once the server has answered, so the page is left only then.
+    private static async Task ConfirmAsync(ILocator dialog, string key)
+    {
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text(key), Exact = true }).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+    }
+
+    private static async Task AddAsync(IPage page, string type, string label, Func<ILocator, Task>? fill = null)
+    {
+        await Button(page, "Types.Fields.Add").ClickAsync();
+        await page.Locator("#add-field").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = $"{Text($"Types.FieldType.{type}")} {Text($"Types.Palette.{type}")}" }).ClickAsync();
+        await page.Locator("#field-label").FillAsync(label);
+        if (fill is not null)
+        {
+            await fill(Drawer(page));
+        }
+
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Add"), Exact = true }).ClickAsync();
+        await Expect(Row(page, label)).ToBeVisibleAsync();
+    }
+
+    private static async Task SaveAsync(AdminTab tab, string method, string path, string button, int status)
+    {
+        var answer = await tab.AnswerAsync(
+            () => tab.Page.Locator("#plan").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = button, Exact = true }).ClickAsync(),
+            response => response.Request.Method == method && Path(response).EndsWith(path, StringComparison.Ordinal));
+        answer.Status.ShouldBe(status);
+        await Expect(tab.Page.Locator("#plan")).ToBeHiddenAsync();
+    }
+}
