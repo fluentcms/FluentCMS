@@ -9,7 +9,7 @@ namespace FluentCMS.Plugins.ContentTypes;
 public sealed class CamelCaseNames<TEnum>() : JsonStringEnumConverter<TEnum>(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
     where TEnum : struct, Enum;
 
-// A RuntimeSchemaChange of core. Only a plan has the counts.
+// A RuntimeSchemaChange of core. Only a plan has the counts, since a save counts no more than what can refuse it.
 public sealed record TypeChange(
     [property: JsonConverter(typeof(CamelCaseNames<RuntimeSchemaChangeKind>))] RuntimeSchemaChangeKind Kind,
     [property: JsonConverter(typeof(CamelCaseNames<SchemaTypeKind>))] SchemaTypeKind TypeKind,
@@ -97,5 +97,6 @@ public sealed record FieldRequest(long? Version, JsonElement Field);
 public sealed record VersionRequest(long? Version);
 
 // Name and Kind say which type an update is of; without them the plan is that of a create, or with Import that of an import.
+// Retired, with a name, plans a retire or a restore of the type, or of the field with FieldId, and takes no definitions.
 // Version may be sent, as the body of the save has it, and is not checked: the answer has the version the plan is for.
-public sealed record PlanRequest(JsonElement Definitions, string? Name = null, [property: JsonConverter(typeof(CamelCaseNames<SchemaTypeKind>))] SchemaTypeKind? Kind = null, bool Import = false, IReadOnlyList<string>? ReuseNames = null, long? Version = null);
+public sealed record PlanRequest(JsonElement? Definitions = null, string? Name = null, [property: JsonConverter(typeof(CamelCaseNames<SchemaTypeKind>))] SchemaTypeKind? Kind = null, bool Import = false, IReadOnlyList<string>? ReuseNames = null, bool? Retired = null, string? FieldId = null, long? Version = null);

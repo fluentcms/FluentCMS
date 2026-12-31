@@ -87,7 +87,19 @@ internal sealed class ContentTypesService(
     public async Task<TypePlan> PlanAsync(PlanRequest request, CancellationToken cancellationToken)
     {
         await RequireAsync(request.Import ? ContentTypesPermissions.Import : ContentTypesPermissions.Manage, cancellationToken);
-        var sent = Definitions.Read(request.Definitions);
+        if (request.Retired is { } retired)
+        {
+            if (request.Name is null || request.Import)
+            {
+                throw Definitions.Invalid("plan of a retire or a restore needs the name of a type and is not one of an import");
+            }
+
+            var (_, change) = RetiredChange(await ReadAsync(cancellationToken), request.Name, request.Kind, request.FieldId, retired);
+            var planned = await PlanAsync(change, cancellationToken);
+            return new TypePlan(planned.Version, Shown(planned.Changes), planned.Problems);
+        }
+
+        var sent = Definitions.Read(request.Definitions ?? default);
         var catalogue = await ReadAsync(cancellationToken);
         var use = request.Import ? ChangeUse.Import : request.Name is null ? ChangeUse.Create : ChangeUse.Update;
         var current = use == ChangeUse.Update ? FindInUse(catalogue, request.Name!, request.Kind) : null;
@@ -164,28 +176,30 @@ internal sealed class ContentTypesService(
         await RequireAsync(ContentTypesPermissions.Manage, cancellationToken);
         var version = VersionOf(expected);
         var catalogue = await ReadAsync(version, cancellationToken);
-        var type = fieldId is null ? FindDefinedHere(catalogue, name, kind) : FindInUse(catalogue, name, kind);
-        ThrowIfPurging(type);
-        TypeNode change;
-        if (fieldId is null)
-        {
-            change = type.With();
-            change.Json["retired"] = retired;
-        }
-        else
-        {
-            var field = FindField(type, fieldId).Json.DeepClone().AsObject();
-            field["retired"] = retired;
-            change = type.With(field);
-        }
-
-        var result = await runtime.ApplyAsync(Definitions.Of([change]).ToJsonString(), version, cancellationToken);
+        var (type, change) = RetiredChange(catalogue, name, kind, fieldId, retired);
+        var result = await runtime.ApplyAsync(change.ToJsonString(), version, cancellationToken);
         foreach (var done in result.Changes)
         {
             await PublishAsync(done, result.State.Version);
         }
 
         return await ChangedAsync(result, type.Id!, cancellationToken);
+    }
+
+    private static (TypeNode Type, JsonObject Change) RetiredChange(Catalogue catalogue, string name, SchemaTypeKind? kind, string? fieldId, bool retired)
+    {
+        var type = fieldId is null ? FindDefinedHere(catalogue, name, kind) : FindInUse(catalogue, name, kind);
+        ThrowIfPurging(type);
+        if (fieldId is null)
+        {
+            var whole = type.With();
+            whole.Json["retired"] = retired;
+            return (type, Definitions.Of([whole]));
+        }
+
+        var field = FindField(type, fieldId).Json.DeepClone().AsObject();
+        field["retired"] = retired;
+        return (type, Definitions.Of([type.With(field)]));
     }
 
     // The entries go with the type, so its name has to be sent when it has any. A type that is being deleted already has its
@@ -276,7 +290,7 @@ internal sealed class ContentTypesService(
             await events.PublishAsync(new ContentTypesImportedEvent(result.State.Version, types, result.Changes.Count), CancellationToken.None);
         }
 
-        return new TypesImported(result.State.Version, Shown(result.Changes));
+        return new TypesImported(result.State.Version, Shown([.. result.Changes.Select(change => change with { Entries = null, TrashedPastRetention = null })]));
     }
 
     private async Task<TypeChanged> UpdateAsync(Catalogue catalogue, TypeNode current, List<TypeNode> sent, IReadOnlyList<string>? reuse, long version, CancellationToken cancellationToken)
@@ -483,7 +497,7 @@ internal sealed class ContentTypesService(
     {
         var catalogue = new Catalogue(result.State, Definitions.Types(Definitions.Parse(result.State.Definitions)), [.. HostTypes.Of(schemas.Current)]);
         var type = catalogue.Runtime.Single(type => type.Id == typeId);
-        return new TypeChanged(result.State.Version, await DetailAsync(catalogue, type, retired: true, withSite: false, cancellationToken), Shown(result.Changes));
+        return new TypeChanged(result.State.Version, await DetailAsync(catalogue, type, retired: true, withSite: false, cancellationToken), Shown([.. result.Changes.Select(change => change with { Entries = null, TrashedPastRetention = null })]));
     }
 
     private async Task<TypeDetail> DetailAsync(Catalogue catalogue, TypeNode type, bool retired, bool withSite, CancellationToken cancellationToken)

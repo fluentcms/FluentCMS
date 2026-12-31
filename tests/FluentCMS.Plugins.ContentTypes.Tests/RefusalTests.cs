@@ -30,6 +30,7 @@ public sealed class RefusalTests
             (HttpMethod.Get, "types/{0}/fields/{1}/entries", null, null),
             (HttpMethod.Post, "types", Save(99, Event), "types.manage"),
             (HttpMethod.Post, "types/plan", Save(99, Event), "types.manage"),
+            (HttpMethod.Post, "types/plan", new JsonObject { ["name"] = "event", ["retired"] = true }, "types.manage"),
             (HttpMethod.Patch, "types/{0}", Save(99, Event), "types.manage"),
             (HttpMethod.Post, "types/{0}/retire", Version(99), "types.manage"),
             (HttpMethod.Post, "types/{0}/restore", Version(99), "types.manage"),

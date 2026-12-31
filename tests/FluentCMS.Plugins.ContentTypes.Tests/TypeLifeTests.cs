@@ -155,6 +155,8 @@ public sealed class TypeLifeTests : IAsyncDisposable
         var entry = await EntryAsync(admin, "event", """{ "title": "Launch", "place": "Lisbon" }""");
 
         (await DeleteAsync(admin, $"types/event/fields/{place}?version=1")).Refused(HttpStatusCode.Conflict, SchemaErrorCodes.NotRetired);
+        var plan = (await PostAsync(admin, "types/plan", new JsonObject { ["name"] = "event", ["fieldId"] = place, ["retired"] = true })).Ok();
+        plan["changes"]!.AsArray().ShouldHaveSingleItem()!["entries"]!.GetValue<long>().ShouldBe(1);
         var retired = (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
         retired["changes"]!.AsArray().ShouldHaveSingleItem()!["kind"]!.GetValue<string>().ShouldBe("fieldRetired");
         (await GetAsync(admin, $"content/event/{entry}")).Ok().AsObject().ContainsKey("place").ShouldBeFalse();
@@ -189,6 +191,8 @@ public sealed class TypeLifeTests : IAsyncDisposable
         (await GetAsync(admin, "types/event?retired=true")).Ok()["entries"]!["total"]!.GetValue<long>().ShouldBe(1);
         (await PatchAsync(admin, "types/event", Save(2, """{ "name": "event", "displayName": "x", "fields": [] }"""))).Refused(HttpStatusCode.Conflict, ContentTypesErrorCodes.TypeRetired);
 
+        var plan = (await PostAsync(admin, "types/plan", new JsonObject { ["name"] = "event", ["retired"] = false })).Ok()["changes"]!.AsArray().ShouldHaveSingleItem()!;
+        (plan["kind"]!.GetValue<string>(), plan["entries"]!.GetValue<long>()).ShouldBe(("typeRestored", 1));
         (await PostAsync(admin, "types/event/restore", Version(2))).Ok();
         (await GetAsync(admin, "content/event")).Ok()["items"]!.AsArray().Count.ShouldBe(1);
         (await DeleteAsync(admin, "types/event?version=3&confirm=event")).Refused(HttpStatusCode.Conflict, SchemaErrorCodes.NotRetired);
@@ -255,6 +259,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
         await CreateAsync(admin, Event);
         await CreateAsync(admin, """{ "name": "talk", "fields": [{ "name": "at", "type": "relation", "target": "event" }, { "name": "after", "type": "relation", "target": "event" }] }""");
 
+        (await PostAsync(admin, "types/plan", new JsonObject { ["name"] = "event", ["retired"] = true })).Ok()["problems"]!.AsArray().Count.ShouldBe(2);
         var refused = await PostAsync(admin, "types/event/retire", Version(2));
 
         refused.Code.ShouldBe(SchemaErrorCodes.RetiredInUse, refused.Body?.ToJsonString());

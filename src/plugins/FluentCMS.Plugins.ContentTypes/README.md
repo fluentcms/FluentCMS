@@ -84,7 +84,7 @@ A write answers the type as it now is, with its retired fields, the new `version
 
 ## The plan
 
-`POST /types/plan` takes the body of the save and answers `version`, `changes` and `problems`. With `"name"` (and `"kind"`) it plans a change of that type, with `"import": true` an import, and otherwise a create. Each change has its effect (`none`, `atNextSave`, `hidden`, `shown`, `keptShorter`) and, where it can be counted, how many entries it touches; the `changes` of a save have no counts. The problems are the codes a save would be refused with, all at once.
+`POST /types/plan` takes the body of the save and answers `version`, `changes` and `problems`. With `"name"` (and `"kind"`) it plans a change of that type, with `"import": true` an import, and otherwise a create. With `"name"` and `"retired": true` or `false`, and no definitions, it plans a retire or a restore of the type, or of the field in `"fieldId"`; the plan of a restore also counts in `trashedPastRetention` the trashed entries that the next purge of the trash deletes. Each change has its effect (`none`, `atNextSave`, `hidden`, `shown`, `keptShorter`) and, where it can be counted, how many entries it touches; the `changes` of a save have no counts. The problems are the codes a save would be refused with, all at once.
 
 What is fixed once a type has an entry, such as the type of a field, is in the [decision record](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md).
 
