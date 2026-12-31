@@ -19,8 +19,8 @@ internal static partial class MigrationLog
     [LoggerMessage(EventId = 9305, Level = LogLevel.Warning, Message = "The {Stream} stream waits for {Lock}; this is logged once, and the wait fails after {Minutes} minutes; {Fix}.")]
     public static partial void WaitingForMigrationsLock(ILogger logger, string stream, string @lock, double minutes, string fix);
 
-    [LoggerMessage(EventId = 9306, Level = LogLevel.Warning, Message = "The {Stream} stream has applied its baseline {Baseline} but lacks the indexes {Indexes}, which a later build added to it. The host starts, and what they serve reads more rows; a preview does not upgrade a database, so recreate it (on SQLite, delete its file) and apply the migrations again to get them.")]
-    public static partial void BaselineIndexesMissing(ILogger logger, string stream, string baseline, string indexes);
+    [LoggerMessage(EventId = 9306, Level = LogLevel.Warning, Message = "The {Stream} stream has applied {Migrations} but lacks the indexes {Indexes}. The host starts and its content is whole, but what they serve reads more rows. An applied migration does not run again, so run their CREATE INDEX statements on the database to get them back; 'fluentcms migrations script --stream {Stream}' writes them.")]
+    public static partial void IndexesMissing(ILogger logger, string stream, string migrations, string indexes);
 
     [LoggerMessage(EventId = 9307, Level = LogLevel.Warning, Message = "The release of a migrations lock failed ({ExceptionType}); the outcome of the migration stands, and the lock ends with its database session.")]
     public static partial void MigrationsLockNotReleased(ILogger logger, string exceptionType, Exception exception);
