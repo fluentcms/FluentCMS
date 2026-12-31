@@ -1,4 +1,5 @@
 using System.Net;
+using FluentCMS.Core.Sites;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -134,6 +135,27 @@ public sealed class PreviewTests(RealHost host)
 
         start.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         start.Headers.Contains("Set-Cookie").ShouldBeFalse();
+    }
+
+    // The app names its site on its client, and the host refuses a token of another site there; the frontend of the token's
+    // own site takes it.
+    [Fact]
+    public async Task ATokenOfAnotherSiteIsRefusedWhereTheAppNamesItsSite()
+    {
+        var (site, note) = await host.CreateSiteWithNoteAsync("another-note");
+        var token = await host.MintPreviewTokenAsync("note", note, site);
+        await using var frontend = await host.StartFrontendAsync(site: DefaultSite.Slug);
+        await using var own = await host.StartFrontendAsync(site: site);
+        using var http = frontend.CreateClient();
+        using var ownHttp = own.CreateClient();
+
+        using var refused = await StartAsync(http, $"type=note&id={note}&token={token}");
+        using var started = await StartAsync(ownHttp, $"type=note&id={note}&token={token}");
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        refused.Headers.Contains("Set-Cookie").ShouldBeFalse();
+        started.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await started.Content.ReadAsStringAsync(RealHost.Token));
+        (await PageAsync(ownHttp, "/notes/another-note", CookieOf(started))).ShouldStartWith("Another draft|");
     }
 
     // A route that reads a field the type does not have: the host answers 400 for the app's query, which is not the token.

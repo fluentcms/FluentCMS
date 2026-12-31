@@ -17,6 +17,9 @@ internal sealed class SitemapSource(IServiceProvider services)
 
     public const string Tag = "sitemap";
 
+    // The same for every instance of the app, unlike the key of a list's marker.
+    private const string IndexKey = "FluentCMS.Rendering.Sitemap:Index";
+
     private readonly string key = $"FluentCMS.Rendering.Sitemap:{Guid.NewGuid():N}";
     private readonly Lock sync = new();
     private Task<Snapshot>? latest;
@@ -53,6 +56,21 @@ internal sealed class SitemapSource(IServiceProvider services)
         services.GetService<IOutputCacheStore>() is { } store
         && await store.GetAsync(key, cancellationToken) is { } marker
         && marker.AsSpan().SequenceEqual(snapshot.Marker);
+
+    // Instances that share an output cache each read a list of their own, so one can have fewer files than the index another
+    // of them put in the cache. The number the index names is kept beside it, under the same tags and for as long.
+    public async ValueTask KeepIndexAsync(int files, RenderingOptions options, TimeSpan lifetime, CancellationToken cancellationToken)
+    {
+        if (services.GetService<IOutputCacheStore>() is { } store)
+        {
+            await store.SetAsync(IndexKey, BitConverter.GetBytes(files), Tags(options), lifetime, cancellationToken);
+        }
+    }
+
+    public async ValueTask<bool> IsInCachedIndexAsync(int file, CancellationToken cancellationToken) =>
+        services.GetService<IOutputCacheStore>() is { } store
+        && await store.GetAsync(IndexKey, cancellationToken) is { Length: sizeof(int) } files
+        && file <= BitConverter.ToInt32(files);
 
     private async Task<Snapshot> ReadAsync(TimeSpan lifetime)
     {

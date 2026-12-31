@@ -151,6 +151,34 @@ public class SitemapTests
         cms.Requests.Count.ShouldBe(2);
     }
 
+    // Two instances of an app on one output cache, each with a list of its own: the second read it after entries were gone,
+    // and answers a file that the index of the first names.
+    [Fact]
+    public async Task AFileTheCachedIndexNamesIsThereOnAnInstanceWithFewerFiles()
+    {
+        using var store = new Recording();
+        var before = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two"), Row(Guid.NewGuid(), "three")]).List("article", "fr");
+        await using var one = await Site.StartAsync(before, limit: 1, store: store);
+        var after = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        await using var other = await Site.StartAsync(after, limit: 1, store: store);
+
+        // The output cache stores the index after it has sent it.
+        var index = await one.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+        await store.WrittenAsync("sitemapindex");
+
+        (await other.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken)).ShouldBe(index);
+        index.ShouldContain("/sitemap-3.xml");
+        (await other.UrlsAsync("/sitemap-1.xml")).ShouldHaveSingleItem().Element(Ns + "loc")!.Value.ShouldEndWith("/one");
+        (await other.UrlsAsync("/sitemap-3.xml")).ShouldBeEmpty();
+        (await other.StatusAsync("/sitemap-4.xml")).ShouldBe(HttpStatusCode.NotFound);
+
+        // What the other instance answered is not kept, so the first still answers its own file.
+        (await one.UrlsAsync("/sitemap-3.xml")).ShouldHaveSingleItem().Element(Ns + "loc")!.Value.ShouldEndWith("/three");
+
+        await other.EvictAsync("article");
+        (await other.StatusAsync("/sitemap-3.xml")).ShouldBe(HttpStatusCode.NotFound);
+    }
+
     [Fact]
     public async Task ReadsOnceForRequestsThatArriveTogether()
     {
@@ -452,6 +480,7 @@ public class SitemapTests
         private readonly ServiceProvider services = new ServiceCollection().AddOptions().AddOutputCache().BuildServiceProvider();
         private readonly SemaphoreSlim written = new(0);
         private readonly IOutputCacheStore inner;
+        private readonly List<byte[]> values = [];
 
         public Recording() => inner = services.GetRequiredService<IOutputCacheStore>();
 
@@ -466,6 +495,23 @@ public class SitemapTests
             }
         }
 
+        // Waits for the write of an answer that holds the text.
+        public async Task WrittenAsync(string text)
+        {
+            var bytes = Encoding.UTF8.GetBytes(text);
+            while (true)
+            {
+                await WrittenAsync(1);
+                lock (Durations)
+                {
+                    if (values.Exists(value => value.AsSpan().IndexOf(bytes) >= 0))
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
         public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken) => inner.GetAsync(key, cancellationToken);
 
         public async ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken)
@@ -474,6 +520,7 @@ public class SitemapTests
             lock (Durations)
             {
                 Durations.Add(validFor);
+                values.Add(value);
             }
 
             written.Release();

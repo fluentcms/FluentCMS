@@ -61,6 +61,8 @@ public static class SitemapEndpointRouteBuilderExtensions
         var limit = options.SitemapUrlLimit;
         var files = urls.Count > limit ? (urls.Count + limit - 1) / limit : 0;
 
+        // A file the cached index names is there, with what this list has for it, which may be nothing.
+        var isOnlyInCachedIndex = false;
         byte[] body;
         if (file is not { } number)
         {
@@ -68,7 +70,7 @@ public static class SitemapEndpointRouteBuilderExtensions
                 ? Sitemap.WriteUrls(urls)
                 : Sitemap.WriteIndex(Enumerable.Range(1, files).Select(index => string.Create(CultureInfo.InvariantCulture, $"{options.Origin}/sitemap-{index}.xml")));
         }
-        else if (number >= 1 && number <= files)
+        else if (number >= 1 && (number <= files || (isOnlyInCachedIndex = await source.IsInCachedIndexAsync(number, context.RequestAborted))))
         {
             body = Sitemap.WriteUrls(urls.Skip((number - 1) * limit).Take(limit));
         }
@@ -78,13 +80,20 @@ public static class SitemapEndpointRouteBuilderExtensions
             return;
         }
 
-        // A copy lasts no longer than the list it is made from, and none is kept of a list evicted while it was read.
+        // A copy lasts no longer than the list it is made from, and none is kept of a list evicted while it was read, nor of a
+        // file that the next index may fill.
         if (cache is not null)
         {
             var remaining = snapshot.Expires - DateTimeOffset.UtcNow;
-            if (remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
+            if (!isOnlyInCachedIndex && remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
             {
                 cache.ResponseExpirationTimeSpan = remaining;
+
+                // A HEAD has a copy of its own, which no crawler reads the files from.
+                if (file is null && files > 0 && HttpMethods.IsGet(context.Request.Method))
+                {
+                    await source.KeepIndexAsync(files, options, remaining, context.RequestAborted);
+                }
             }
             else
             {
