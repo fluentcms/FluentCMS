@@ -6,8 +6,19 @@ using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace FluentCMS.Core.Content.Query;
+
+// What a comparison with an indexed text makes of the rows that hold only the beginning of a longer one, where that can equal
+// a short text (SQL Server). Data always tells, but then every entry is read; the other two leave it out, and the query finds
+// nothing while such a row is there.
+internal enum CutTexts
+{
+    ByData,
+    NoneThere,
+    NoneEqual,
+}
 
 // What one compilation shares: the state, locale and site every joined row must have, and the errors found so far.
 internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, short state, string locale, SiteId? site, bool reachesTrash = false, bool management = false, IndexState? indexes = null)
@@ -86,16 +97,53 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     // Whether any part of the query so far goes by the index rows.
     public bool UsesIndex => _tally.UsesIndex;
 
+    public CutTexts CutTexts
+    {
+        get => _tally.CutTexts;
+        init => _tally.CutTexts = value;
+    }
+
+    // One of the comparisons that a cut row can meet without its text being equal. Those of one field are kept as one, since a
+    // filter may have many.
+    public void AddComparison(SchemaType type, IndexedField field, Expression<Func<EntryIndexRow, bool>> equal)
+    {
+        var key = (type.Name, field.Key, state, field.Stored.Localized ? locale : "");
+        if (_tally.Comparisons.TryGetValue(key, out var known))
+        {
+            var row = known.Equal.Parameters[0];
+            equal = Expression.Lambda<Func<EntryIndexRow, bool>>(Expression.OrElse(known.Equal.Body, ReplacingExpressionVisitor.Replace(equal.Parameters[0], row, equal.Body)), row);
+        }
+
+        _tally.Comparisons[key] = (CutRows(type, field), equal);
+    }
+
+    // The cut rows whose presence makes the query wrong as it is compiled, or null when none can.
+    public IQueryable<Guid>? CutRowsInTheWay() => _tally.CutTexts == CutTexts.ByData || _tally.Comparisons.Count == 0
+        ? null
+        : _tally.Comparisons.Values
+            .Select(item => (_tally.CutTexts == CutTexts.NoneThere ? item.Rows : item.Rows.Where(row => row.TextValue != null).Where(item.Equal)).Select(row => row.DocumentId))
+            .Aggregate((all, one) => all.Concat(one));
+
+    // The index rows of the text field here that hold the beginning of a longer text, by their number alone: asked for a text
+    // too, which the index of the numbers does not have, SQL Server may read the whole table.
+    public IQueryable<EntryIndexRow> CutRows(SchemaType type, IndexedField field) =>
+        AllIndexRows(type, field).Where(row => row.HasValue == EF.Constant((short)1) && row.NumberValue != null);
+
     // The index rows of the field in this state, locale and site. The state is inlined and the value is said to be there, or
     // no provider serves it from the partial index of its column.
     public IQueryable<EntryIndexRow> IndexRows(SchemaType type, IndexedField field)
+    {
+        var rows = AllIndexRows(type, field);
+        return field.IsText ? rows.Where(row => row.TextValue != null) : rows.Where(row => row.NumberValue != null);
+    }
+
+    private IQueryable<EntryIndexRow> AllIndexRows(SchemaType type, IndexedField field)
     {
         var typeName = type.Name;
         var key = field.Key;
         var siteId = type.Scope == ContentScope.Global ? Guid.Empty : site!.Value.Value;
         var fieldLocale = field.Stored.Localized ? locale : "";
-        var rows = context.Set<EntryIndexRow>().Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.State == EF.Constant(state));
-        return field.IsText ? rows.Where(row => row.TextValue != null) : rows.Where(row => row.NumberValue != null);
+        return context.Set<EntryIndexRow>().Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.State == EF.Constant(state));
     }
 
     // A site's query reads that site's entries on every level. Global entries belong to no site, and any site may read them.
@@ -188,6 +236,10 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     {
         public List<ValidationError> Errors { get; } = [];
 
+        public Dictionary<(string Type, string Field, short State, string Locale), (IQueryable<EntryIndexRow> Rows, Expression<Func<EntryIndexRow, bool>> Equal)> Comparisons { get; } = [];
+
         public bool UsesIndex { get; set; }
+
+        public CutTexts CutTexts { get; set; }
     }
 }

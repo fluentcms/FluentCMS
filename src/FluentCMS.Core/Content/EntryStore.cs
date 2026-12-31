@@ -1385,13 +1385,10 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         foreach (var field in fields)
         {
             var stored = field.Stored;
-            var value = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));
-            if (dialect.IgnoresTrailingSpaces && value is string spaces && spaces.TrimEnd(' ').Length == 0)
-            {
-                value = "";
-            }
+            var written = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));
+            var value = dialect.IgnoresTrailingSpaces && written is string spaces && spaces.TrimEnd(' ').Length == 0 ? "" : written;
 
-            if (value is null || (value is "" && !publishing))
+            if (written is null || value is null || (value is "" && !publishing))
             {
                 continue;
             }
@@ -1400,7 +1397,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             List<Guid> stale = [];
             if (publishing && !state.Holds(type, field.UniqueForm))
             {
-                stale = await HeldInUnique(type, field, value, id, site, locale).Select(row => row.DocumentId).ToListAsync(cancellationToken);
+                stale = await HeldInUnique(type, field, written, id, site, locale).Select(row => row.DocumentId).ToListAsync(cancellationToken);
             }
 
             var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
@@ -1415,7 +1412,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
             if (!isHeld && stale.Count > 0)
             {
-                await HeldInUnique(type, field, value, id, site, locale).Where(row => stale.Contains(row.DocumentId)).ExecuteDeleteAsync(cancellationToken);
+                await HeldInUnique(type, field, written, id, site, locale).Where(row => stale.Contains(row.DocumentId)).ExecuteDeleteAsync(cancellationToken);
 
                 // The delete may have waited for a publish of the same entry and taken the row it wrote. The refusal brings it back.
                 isHeld = await held.AnyAsync(cancellationToken);
