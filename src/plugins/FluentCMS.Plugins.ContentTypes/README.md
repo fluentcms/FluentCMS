@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.ContentTypes
 
-Content types, components and blocks that are defined while the host runs, over the Management API. A new type has its Delivery and Management endpoints, permissions and forms at once, on every instance and with no restart. [Decision record 0017](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md) has the full design.
+Content types, components and blocks that are defined while the host runs, over the Management API. A new type has its Delivery and Management endpoints, permissions and forms at once, on every instance and with no restart. [Decision record 0017](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0017-runtime-content-types.md) has the full design, and the [guide](../../../docs/runtime-content-types.md) takes you through using it.
 
 The plugin is named `types`. Core keeps the definitions and puts them in force; the plugin says who may change them, holds them to limits and records each change.
 
@@ -99,7 +99,7 @@ Only what is retired can be deleted for good. A delete of a type with entries ne
 
 `GET /types/deletions` lists the deletions with the type, the field if it is one, who asked and when, the job and the `state`: `waiting`, `running`, `failed` with the `error`, or `done`. One that is done stays in the list for a day after it was first listed as done, so a deletion that is not listed any more has ended. A deletion may take several jobs, one after another, and `jobId` is then that of the newest.
 
-A hook that refuses the delete of an entry stops the job after its attempts, and the deletion is `failed`. Send the same delete again to start it again, or retry the job. While a job waits or runs, the same delete answers that job and queues none. A field whose deletion has ended is not there any more (`FCMS1905`).
+A hook that refuses the delete of an entry stops the job after its attempts, and the deletion is `failed`. Send the delete again with the current `version` to start it again, or retry the job. While a job waits or runs, such a delete answers that job and queues none. A field whose deletion has ended is not there any more (`FCMS1905`).
 
 **The name of a type that was deleted or renamed** is not free at once. Role permissions, API keys, webhooks and workflow settings name a type and stay when it goes, so they would hold for a new type of that name. Such a name is refused with `FCMS1912`, in the plan too, until the request lists it in `"reuseNames": ["event"]`. Look through the roles, keys and webhooks first. The type that gave a name up may take it back without this. This holds inside one import too, for a type that takes the name another one gives up there, and for two types that swap names.
 
@@ -107,7 +107,7 @@ A name under which entries of another type are still stored is refused by core (
 
 ## Export and import
 
-The export holds every type defined at run time, the retired ones included, with their ids, and no entries. An import merges: it adds and changes types, and never retires, restores or deletes. What the file marks as retired stays as it is here, and is retired only when it is new. The import is taken whole or not at all, and is held to the same rules, limits and version as a create.
+The export holds every type defined at run time, the retired ones included and those being deleted for good left out, with their ids, and no entries. An import merges: it adds and changes types, and never retires, restores or deletes. What the file marks as retired stays as it is here, and is retired only when it is new. The import is taken whole or not at all, and is held to the same rules, limits and version as a create.
 
 A type is matched by its id and then by its name. A file from an instance where a type of the same name was made separately has another id, and is refused (`FCMS1221`); take the ids out of the file to merge by name.
 
@@ -134,7 +134,7 @@ The options are in `FluentCms:Types`. What is over a limit that was lowered stay
 - retire, restore and delete for good, of a type and of a field, with how each deletion stands and a way to start a stopped one again;
 - the import of an export, with what it does shown first.
 
-Each action needs its [permission](#permissions) and is not shown without it. A user with `types.manage` needs `schema.read` too, which the field types to choose from are read with; without it the builder cannot add a field. Entries of the types are edited like those of any other type.
+An action that needs a [permission](#permissions) of the plugin that the user does not have is not shown. A user with `types.manage` needs `schema.read` too, which the field types to choose from are read with; without it the builder says that no field can be added. Entries of the types are edited like those of any other type.
 
 ## Activity
 

@@ -370,7 +370,7 @@ The SDK has no dependency on EF Core or ASP.NET Core beyond `Microsoft.Extension
 
 Rows 1.1 to 1.13, 1.19 (snapshot), 1.14 to 1.18 as Should.
 
-**Definition.** Attributes on plain classes are the primary form; the fluent builder is the second form and is what the attribute reader produces internally, so both yield the same `SchemaModel`. The builder also lets a host define types without a class, which the reference host uses to load a schema file (Q2).
+**Definition.** Attributes on plain classes are the primary form; the fluent builder is the second form and is what the attribute reader produces internally, so both yield the same `SchemaModel`. The builder also lets a host define types without a class, which the reference host uses to load a schema file (Q2). The content types plugin adds types while the host runs, which core keeps and puts in force; they are in the same model ([ADR 0017](../decisions/0017-runtime-content-types.md)).
 
 ```csharp
 [Collection("article", Localized = true)]
@@ -493,6 +493,8 @@ Related decisions: Q2 (schema file for the reference host), Q6b (component stora
 Rows 1.12, 8.13, 10.1, 10.4, 10.10; decisions 8, 19, 39, 43, 48, 54, 55, 60.
 
 **Model building.** The EF Core model is generated from `SchemaModel` using shared-type (property bag) entity types, so there is no CLR entity class per content type. This supports attribute-defined and builder-defined types alike, lets one typed `Article` project out of two tables (shared row plus locale row), and keeps the user's class a plain projection. Source-generated row classes were the alternative (Q5); the M1 storage spike (issue B-10) validated the choice on SQLite only (Q19), and [#2711](https://github.com/fluentcms/FluentCMS/issues/2711) validated it on PostgreSQL 15 and SQL Server 2019 and 2025.
+
+**Types defined at run time** have no table of their own. Their entries are JSON documents in `cms__entry` and `cms__entry_i18n`, which system migrations make, so nothing creates or alters a table at run time, content migrations and schema sync leave them alone, and the EF model does not depend on them ([ADR 0017](../decisions/0017-runtime-content-types.md#5-storage-documents-in-shared-tables)).
 
 **Tables per content type.** For `article` (localized, prefix `cms_`):
 
@@ -2341,7 +2343,7 @@ All eighteen questions were decided on 1 Nov 2026, and Q19 was added the same da
 | Id | Question | Decision (1 Nov 2026) |
 | --- | --- | --- |
 | Q1 | Package granularity: one `FluentCMS.Core` holding engine, REST and identity, or split `FluentCMS.Core`, `FluentCMS.Api`, `FluentCMS.Identity`? | One `FluentCMS.Core` plus data providers. The existing `FluentCMS.Identity` 0.0.5 ID is unlisted and deprecated per decision 61. |
-| Q2 | How does a Docker-only user define content types? The image cannot load a DLL (decision 11) and types are code-first. | The fluent builder loads a `schema.json` mounted into the image. Schema in a file under version control is not a UI builder (1.24). Code-first stays primary; the sample pack stays for evaluation. |
+| Q2 | How does a Docker-only user define content types? The image cannot load a DLL (decision 11) and types are code-first. | The fluent builder loads a `schema.json` mounted into the image. Schema in a file under version control is not a UI builder. The sample pack stays for evaluation. Amended on 30 Dec 2026: types can also be defined at run time in the admin, with the content types plugin, and neither way is primary ([ADR 0017](../decisions/0017-runtime-content-types.md)). |
 | Q3 | Argon2id (4.2) versus Identity's PBKDF2 default; 4.32 says Identity primitives only. | PBKDF2 behind the replaceable hasher. Argon2id as an optional package later if asked. Row 4.2 is amended. |
 | Q4 | Member login: OAuth 2.1 has no password grant. Hosted pages only, or also a first-party direct login? | Both: hosted pages by default, and an opt-in `member_password` custom grant for first-party apps, documented as the less secure option. |
 | Q5 | EF model from property bags (runtime) or from source-generated row classes (compile time)? | Property bags; spike B-10 validates them on all three providers before the content tables are built. The spike confirmed property bags on SQLite, the only provider verified so far, and [ADR 0001](../decisions/0001-storage-spike-outcome.md) records the outcome and the resulting changes to this document. |

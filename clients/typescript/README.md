@@ -25,4 +25,12 @@ if (draft.publishGate?.open === false && draft.publishGate.canBypass) {
 
 A content type with a field of its own called `publishGate` has that field there instead.
 
+A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is reached by its name, without generated code; run `generate` again to get its types:
+
+```ts
+import { FluentCmsClient, type Entry } from "@fluentcms/client";
+
+const talks = new FluentCmsClient({ baseUrl: "https://cms.example.com/" }).collection<Entry & { title?: string }>("talk");
+```
+
 `FluentCMS.Client` on nuget.org is the same client for .NET.

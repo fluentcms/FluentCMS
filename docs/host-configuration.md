@@ -796,4 +796,4 @@ The content types plugin (`FluentCMS.Plugins.ContentTypes`, which the reference 
 | `MaxPatternLength` | `500` | Characters of a field's pattern. |
 | `MaxEntryBytes` | `1048576` | The fields of an entry of such a type in one locale, as JSON. A body is held to `FluentCms:Limits:MaxBodySize` first. |
 
-A value that is not valid stops the host. The plugin's [README](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md) has the endpoints and the form of a definition.
+A value that is not valid stops the host. The [guide](runtime-content-types.md) says how to use it, and the plugin's [README](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md) has the endpoints and the form of a definition.

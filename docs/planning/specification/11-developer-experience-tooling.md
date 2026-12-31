@@ -28,7 +28,6 @@ A developer should go from `dotnet new` to a running admin with a typed client i
 | 22 | Browser devtools extension | Could | Inspect Delivery API calls and preview state from a frontend. |
 | 23 | More SDK languages | Could | Python and Go clients generated from OpenAPI. |
 | 24 | Interactive tutorial in the admin | Could | Guided first-run that creates a type, an entry and a key. |
-| 25 | Low-code or no-code builder as the primary path | Won't | Code-first is the primary path. |
 | 26 | GUI installer | Won't | Templates, CLI and container only. |
 | 27 | Support for .NET versions out of Microsoft support | Won't | Current LTS and STS only. |
 
