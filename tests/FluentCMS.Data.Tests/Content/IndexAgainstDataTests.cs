@@ -47,7 +47,10 @@ public sealed class IndexAgainstDataTests : IDisposable
     // Cut after 450 characters, so that the first two have one text in the index.
     private static readonly string Long = new('m', 450);
 
-    private static readonly string?[] Titles = ["a", "A", "ab", "b", "", $"{Long}b", $"{Long}a", Long, "élan", null];
+    // SQL Server takes no notice of these at the end of a text.
+    private static readonly string Spaces = new(' ', 500);
+
+    private static readonly string?[] Titles = ["a", "A", "ab", "b", "", $"{Long}b", $"{Long}a", Long, "élan", "a ", $"a{Spaces}", $"a{Spaces}b", " ", Spaces, null];
 
     private static readonly string[] Indexed = ["title", "code", "kind", "rank", "price", "flag", "day", "part.size"];
 
@@ -212,7 +215,7 @@ public sealed class IndexAgainstDataTests : IDisposable
 
     private object Operand(string field) => field switch
     {
-        "title" or "code" => OneOf("a", "A", "b", "", "m", Long, $"{Long}a"),
+        "title" or "code" => OneOf("a", "A", "b", "", "m", Long, $"{Long}a", "a ", $"a{Spaces}", " "),
         "kind" => OneOf("a", "b", "c"),
         "price" => OneOf(1m, 1.50m, -2m, 0m),
         "flag" => OneOf(true, false),

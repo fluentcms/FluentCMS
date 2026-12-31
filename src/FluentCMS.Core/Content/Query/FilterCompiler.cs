@@ -152,9 +152,12 @@ internal sealed class FilterCompiler(QueryScope query)
         Expression column = Expression.Property(row, field.IsText ? nameof(EntryIndexRow.TextValue) : nameof(EntryIndexRow.NumberValue));
         var hasValue = Expression.Property(row, nameof(EntryIndexRow.HasValue));
 
-        // A short text and spaces, cut in its row, would equal the short text where spaces at the end do not count.
-        Expression Whole(Expression equal) => query.Dialect.IgnoresTrailingSpaces && field.MayBeCut
-            ? Expression.AndAlso(equal, Expression.Equal(Expression.Property(row, nameof(EntryIndexRow.NumberValue)), Expression.Constant(null, typeof(long?))))
+        // Where spaces at the end do not count, the beginning that a row has of a long text can equal a short one, and data says
+        // whether the rest is spaces too.
+        Expression Decided(Expression equal, Func<Expression, Expression> inData) => query.Dialect.IgnoresTrailingSpaces && field.MayBeCut
+            ? Expression.AndAlso(equal, Expression.OrElse(
+                Expression.Equal(Expression.Property(row, nameof(EntryIndexRow.NumberValue)), Expression.Constant(null, typeof(long?))),
+                inData(FieldExpressions.Of(query, scope.Type, field.Stored, scope.Row))))
             : equal;
 
         MethodCallExpression Rows(short present, Expression? condition)
@@ -168,7 +171,7 @@ internal sealed class FilterCompiler(QueryScope query)
 
         if (filter.Operator is FilterOperator.IsNull or FilterOperator.IsNotNull)
         {
-            var missing = field.Stored.Required ? Rows(1, Whole(Expression.Equal(column, Expression.Constant("")))) : Rows(0, null);
+            var missing = field.Stored.Required ? Rows(1, Decided(Expression.Equal(column, Expression.Constant("")), data => NoValue(field.Stored, data))) : Rows(0, null);
             return filter.Operator == FilterOperator.IsNull ? missing : Expression.Not(missing);
         }
 
@@ -179,15 +182,16 @@ internal sealed class FilterCompiler(QueryScope query)
             _ => filter.Operator,
         };
         var cut = false;
-        var condition = Scalar(filter with { Operator = positive }, column, scope with { Asked = scope.Asked ?? filter.Operator }, value =>
+        var asked = filter with { Operator = positive };
+        var condition = Scalar(asked, column, scope with { Asked = scope.Asked ?? filter.Operator }, value =>
         {
             var (result, problem) = Coerce(value, type, field.Stored, SchemaStorage.Document);
             cut |= result is string { Length: >= IndexedValues.CutLength };
             return (result is null ? null : IndexedValues.OfStored(field, result), problem);
         });
-        if (positive is FilterOperator.Equal or FilterOperator.In)
+        if (positive is FilterOperator.Equal or FilterOperator.In && condition is not ConstantExpression)
         {
-            condition = Whole(condition);
+            condition = Decided(condition, data => Scalar(asked, data, scope, value => Coerce(value, type, field.Stored, SchemaStorage.Document)));
         }
 
         return cut ? null : positive == filter.Operator ? Rows(1, condition) : Expression.Not(Rows(1, condition));

@@ -31,6 +31,8 @@ internal sealed class ContentTypesService(
 
     private const string JobGone = "The job of the deletion is not known any more; delete it again to start another.";
 
+    private const string ValuesLeft = "The job of the deletion has ended and entries still hold values of the field; delete it again to start another.";
+
     // The permission that core asks for on the list of jobs. The error of a job can name internals of the host.
     private const string JobsPermission = "jobs.manage";
 
@@ -308,9 +310,9 @@ internal sealed class ContentTypesService(
         return await deletions.KeepAsync(asked with { JobId = job, By = by, At = time.GetUtcNow(), Replaces = replaces }, CancellationToken.None);
     }
 
-    // A type leaves the definitions when its deletion ends, and a field when it is asked for. So what became of a field whose job
-    // is gone, by the retention or by hand, is told by what is left of its values. A failed job outlives a succeeded one that
-    // followed it.
+    // A type leaves the definitions when its deletion ends, and a field when it is asked for. So a field was deleted when none of
+    // its values is left, whatever the jobs say: a deletion takes several, one after another, and the retention or somebody may
+    // have removed the last. A failed job outlives a succeeded one that followed it.
     private async Task<(RuntimeSchemaPurgeStatus State, string? Error)> StateOfAsync(KeptDeletion deletion, RuntimeSchemaPurge? purge, TypeNode? type, CancellationToken cancellationToken)
     {
         if (deletion.Ended is not null || type is null)
@@ -318,14 +320,15 @@ internal sealed class ContentTypesService(
             return (RuntimeSchemaPurgeStatus.Done, null);
         }
 
-        if (purge is not null && !(purge.Status == RuntimeSchemaPurgeStatus.Failed && purge.JobId == deletion.Replaces))
+        var hasEnded = purge?.Status == RuntimeSchemaPurgeStatus.Done;
+        if (purge is not null && !(hasEnded && deletion.FieldId is not null) && !(purge.Status == RuntimeSchemaPurgeStatus.Failed && purge.JobId == deletion.Replaces))
         {
             return (purge.Status, purge.Error);
         }
 
         return deletion.FieldId is { } field && (type.Purging || await runtime.CountEntriesAsync(field, cancellationToken) == 0)
             ? (RuntimeSchemaPurgeStatus.Done, null)
-            : (RuntimeSchemaPurgeStatus.Failed, deletion.Failed ?? JobGone);
+            : (RuntimeSchemaPurgeStatus.Failed, deletion.Failed ?? (hasEnded ? ValuesLeft : JobGone));
     }
 
     // The deletions that were asked for here, and those that host code asked core for. One that has ended stays for a day after
@@ -341,7 +344,7 @@ internal sealed class ContentTypesService(
         var authors = await AuthorsAsync([.. kept.Select(deletion => deletion.By).OfType<Guid>()], cancellationToken);
         var now = time.GetUtcNow();
         var seesErrors = await permissions.AllowsAsync(JobsPermission, null, cancellationToken);
-        string? Shown(string? error) => error is null or JobGone || seesErrors ? error : AttemptFailed;
+        string? Shown(string? error) => error is null or JobGone or ValuesLeft || seesErrors ? error : AttemptFailed;
         List<Deletion> items = [];
         List<string> forgotten = [];
         foreach (var deletion in kept.OrderBy(deletion => deletion.At))

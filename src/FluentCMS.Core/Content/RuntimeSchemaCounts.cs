@@ -177,6 +177,11 @@ internal sealed class RuntimeSchemaCounts
                 {
                     var text = value is IFormattable formattable ? formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture) : value.ToString()!;
                     text = _dialect.IgnoresTrailingSpaces ? text.TrimEnd(' ') : text;
+                    if (text.Length == 0)
+                    {
+                        continue;
+                    }
+
                     var key = (row.Type.Name, stored.ReferencePath, sites.GetValueOrDefault(row.Id), row.Locale, text);
                     if (!byValue.TryGetValue(key, out var ids))
                     {

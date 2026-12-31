@@ -781,6 +781,111 @@ public sealed class EntryIndexTests : IDisposable
         }
     }
 
+    // SQL Server takes a text and the same text with spaces behind it for equal, also when the longer one is cut in its row.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATextWithSpacesBehindItIsTheSameByTheIndexAsByData(bool shortFirst)
+    {
+        await _database.ApplyAsync(Item);
+        string[] values = ["a" + new string(' ', 500), "a", "a" + new string(' ', 500) + "b"];
+        List<Guid> ids = [];
+        foreach (var value in values)
+        {
+            ids.Add(await AddAsync($$"""{ "title": "{{value}}" }"""));
+        }
+
+        GoesByIndex("title").ShouldBeTrue();
+        foreach (var filter in new[] { "[eq]=a", "[in]=a,z", "[ne]=a", "[nin]=a,z", "[startsWith]=a", $"[eq]={values[0]}" })
+        {
+            var byIndex = await FindAsync($"filter[title]{filter}&sort=title&status=draft");
+            byIndex.ShouldBe(await ByDataAsync(() => FindAsync($"filter[title]{filter}&sort=title&status=draft")), filter);
+        }
+
+        (await FindAsync("filter[title][eq]=a&status=draft")).Order().ShouldBe(TestProvider.IsSqlServer ? [ids[0], ids[1]] : [ids[1]]);
+
+        var (first, second) = shortFirst ? (values[1], values[0]) : (values[0], values[1]);
+        await AddAsync($$"""{ "code": "{{first}}" }""");
+        await AddAsync($$"""{ "code": "{{values[2]}}" }""");
+        if (TestProvider.IsSqlServer)
+        {
+            await ShouldClashAsync(() => _database.CreateAsync("item", $$"""{ "code": "{{second}}" }"""), "Another entry");
+        }
+        else
+        {
+            await AddAsync($$"""{ "code": "{{second}}" }""");
+        }
+
+        await AddAsync($$"""{ "code": "{{values[0]}}" }""", "bare");
+        await AddAsync("""{ "code": "a" }""", "bare");
+        await AddAsync($$"""{ "code": "{{values[2]}}" }""", "bare");
+        (await _database.CountedAsync("bare", one => Field(one, "code")["unique"] = true)).ShouldBe(TestProvider.IsSqlServer ? 2 : 0);
+    }
+
+    // An empty text is no value for a draft, and SQL Server takes spaces alone for one.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(500)]
+    public async Task SpacesAloneAreHeldAsThePlanCountsThem(int length)
+    {
+        await _database.ApplyAsync(Item);
+        var spaces = new string(' ', length);
+        foreach (var value in new[] { "", spaces, spaces })
+        {
+            await AddAsync($$"""{ "code": "{{value}}" }""", "bare");
+        }
+
+        var counted = await _database.CountedAsync("bare", one => Field(one, "code")["unique"] = true);
+        await AddAsync("""{ "code": "" }""");
+        var first = await AddAsync($$"""{ "code": "{{spaces}}" }""");
+
+        if (TestProvider.IsSqlServer)
+        {
+            counted.ShouldBe(0);
+            var second = await AddAsync($$"""{ "code": "{{spaces}}" }""");
+            await _database.PublishAsync("item", first);
+            await ShouldClashAsync(() => _database.PublishAsync("item", second), "Another entry");
+        }
+        else
+        {
+            counted.ShouldBe(2);
+            await ShouldClashAsync(() => _database.CreateAsync("item", $$"""{ "code": "{{spaces}}" }"""), "Another entry");
+        }
+    }
+
+    [Fact]
+    public async Task ARequiredTextOfSpacesIsMissingByTheIndexAsByData()
+    {
+        await _database.ApplyAsync("""{ "collections": [{ "name": "need", "fields": [{ "name": "code", "type": "text", "required": true, "indexed": true }] }] }""");
+        foreach (var value in new[] { "", new string(' ', 3), new string(' ', 500), new string(' ', 500) + "b", "b" })
+        {
+            await AddAsync($$"""{ "code": "{{value}}" }""", "need");
+        }
+
+        GoesByIndex("code", "need").ShouldBeTrue();
+        foreach (var isNull in new[] { "null", "notNull" })
+        {
+            var byIndex = await FindAsync($"filter[code][{isNull}]=true&status=draft", "need");
+            byIndex.ShouldBe(await ByDataAsync(() => FindAsync($"filter[code][{isNull}]=true&status=draft", "need")), isNull);
+            var missing = TestProvider.IsSqlServer ? 3 : 1;
+            byIndex.Count.ShouldBe(isNull == "null" ? missing : 5 - missing, isNull);
+        }
+    }
+
+    private async Task<T> ByDataAsync<T>(Func<Task<T>> read)
+    {
+        var state = Indexes.Current;
+        Indexes.Use(IndexState.None);
+        try
+        {
+            return await read();
+        }
+        finally
+        {
+            Indexes.Use(state);
+        }
+    }
+
     // The entry the cursor stands on had the only text that was cut, and has changed since the page was read.
     [Theory]
     [InlineData(true)]

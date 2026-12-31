@@ -396,6 +396,37 @@ public sealed class TypeLifeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ADeletionOfAFieldWithNothingLeftIsDoneThoughItsFailedJobIsGone()
+    {
+        using var admin = await _host.AdminAsync();
+        await DeletedPlaceAsync(admin, held: false);
+        await CancelJobAsync(admin);
+        await _host.RemoveJobsAsync(JobStatus.DeadLettered);
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
+    }
+
+    // A job that stops after its time hands the rest to another, and that one is lost.
+    [Fact]
+    public async Task ADeletionOfAFieldHasNotEndedWithItsFirstJobWhileValuesAreLeft()
+    {
+        await using var host = new TypesHost(pass: TimeSpan.Zero);
+        using var admin = await host.AdminAsync();
+        var place = await DeletedPlaceAsync(admin, entries: 2);
+        await host.RunJobAsync("schema.field.purge", TimeSpan.FromMinutes(2));
+        await host.RemoveJobsAsync(JobStatus.Pending);
+
+        var item = (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!;
+        Shown(item).ShouldBe(("event", "place", "failed"));
+        item["error"]!.GetValue<string>().ShouldContain("still hold values");
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Ok();
+        await host.RunJobsAsync(TimeSpan.FromMinutes(2));
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Refused(HttpStatusCode.NotFound, ContentTypesErrorCodes.FieldNotFound);
+    }
+
+    [Fact]
     public async Task TwoRequestsThatStartAStoppedDeletionAgainAtOnceAreOneInTheActivity()
     {
         using var admin = await _host.AdminAsync();
@@ -529,10 +560,14 @@ public sealed class TypeLifeTests : IAsyncDisposable
     }
 
     // Version 3 of the types: the field is deleted for good, and an entry still holds a value of it if held.
-    private static async Task<string> DeletedPlaceAsync(HttpClient admin, bool held = true)
+    private static async Task<string> DeletedPlaceAsync(HttpClient admin, bool held = true, int entries = 1)
     {
         var place = FieldId((await CreateAsync(admin, Event))["type"]!, "place");
-        await EntryAsync(admin, "event", held ? """{ "title": "Launch", "place": "Lisbon" }""" : """{ "title": "Launch" }""");
+        for (var i = 0; i < entries; i++)
+        {
+            await EntryAsync(admin, "event", held ? """{ "title": "Launch", "place": "Lisbon" }""" : """{ "title": "Launch" }""");
+        }
+
         (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
         (await DeleteAsync(admin, $"types/event/fields/{place}?version=2")).Ok();
         return place;

@@ -153,7 +153,7 @@ public sealed class TypesHost : IAsyncDisposable
 {
     public const string Root = "/api/management/v1/";
 
-    public TypesHost(Action<ContentTypesOptions>? limits = null, FluentCmsTestHost? host = null)
+    public TypesHost(Action<ContentTypesOptions>? limits = null, FluentCmsTestHost? host = null, TimeSpan? pass = null)
     {
         Host = (host ?? new FluentCmsTestHost().WithContentTypes<Article>())
             .Configure(cms =>
@@ -169,7 +169,7 @@ public sealed class TypesHost : IAsyncDisposable
                 services.AddSingleton(Nested);
                 services.AddScoped<IBeforeUpdateHook<ContentDocument>, NestedSave>();
                 services.AddScoped(provider => MeetingSchema.Of(provider.GetRequiredService<RuntimeSchema>(), Meeting));
-                services.AddSingleton(new RuntimeSchemaTimes { Refresh = TimeSpan.FromHours(1) });
+                services.AddSingleton(new RuntimeSchemaTimes { Refresh = TimeSpan.FromHours(1), Pass = pass ?? TimeSpan.FromMinutes(20) });
                 services.PostConfigure<ContentTypesOptions>(options => limits?.Invoke(options));
             });
     }
@@ -255,6 +255,19 @@ public sealed class TypesHost : IAsyncDisposable
     public static string FieldId(JsonNode type, string field) => Fields(type).Single(item => item["name"]!.GetValue<string>() == field)["id"]!.GetValue<string>();
 
     public static List<JsonNode> Fields(JsonNode type) => [.. type["definitions"]!.AsObject().Single().Value![0]!["fields"]!.AsArray().Select(field => field!)];
+
+    // Runs the jobs that are due after a time, up to the first of a type.
+    public async Task RunJobAsync(string type, TimeSpan after)
+    {
+        Host.Time.Advance(after);
+        ClaimedJob job;
+        do
+        {
+            job = (await Host.Services.GetRequiredService<JobStore>().ClaimAsync(JobRunnerOptions.DefaultQueue, "test", Token)).ShouldNotBeNull();
+            await Host.Services.GetRequiredService<JobExecutor>().RunAsync(job);
+        }
+        while (job.Type != type);
+    }
 
     // Runs the jobs that are due after a time, until none is.
     public async Task RunJobsAsync(TimeSpan after)
