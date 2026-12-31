@@ -98,7 +98,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             ? (await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken), query, null)
             : (anchors[0].Access, query with { Locale = anchors[0].Locale }, anchors);
         Compile(first, typeName, asked, anchors: anchored);
-        var compiled = Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored);
+        var compiled = await CompileAsync(indexes.Current, state => Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored, state: state), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
@@ -139,7 +139,8 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var compiled = Compile(await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken), typeName, query with { Page = null, Cursor = null });
+        var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
+        var compiled = await CompileAsync(indexes.Current, state => Compile(inLocale, typeName, query with { Page = null, Cursor = null }, state: state), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
@@ -153,12 +154,27 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
 
         var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
         var state = indexes.Current;
-        var compiled = Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: state, longest: await LongestAsync(typeName, query, inLocale, state, cancellationToken));
+        var longest = await LongestAsync(typeName, query, inLocale, state, cancellationToken);
+        var compiled = await CompileAsync(state, known => Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: known, longest: longest), cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
             return await RunAsync(compiled, cancellationToken, known);
         });
+    }
+
+    // Another instance stops writing the rows of a field as soon as it has a change that takes the mark away, and this one may
+    // not have followed yet. So a query that goes by the rows asks first whether what this instance knows of them still
+    // holds, and reads data when it does not.
+    private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, CompiledQuery> compile, CancellationToken cancellationToken)
+    {
+        var compiled = compile(state);
+        var version = state.Version;
+        return !compiled.Scope.UsesIndex
+            || version == 0
+            || await context.Set<SchemaSourceRow>().AnyAsync(row => row.Name == RuntimeSchemaKeeper.IndexSource && row.Version == version, cancellationToken)
+                ? compiled
+                : compile(IndexState.None);
     }
 
     // Whether an index row the query sorts by holds the beginning of a longer text. Without one the order is that of the index

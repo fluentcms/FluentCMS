@@ -7,6 +7,7 @@ using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Data.Tests.Storage;
+using FluentCMS.Hooks;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
@@ -162,6 +163,36 @@ public sealed class EntryIndexTests : IDisposable
         IndexRows(third).ShouldBeEmpty();
     }
 
+    // As another instance does until its timer fires, which knows neither the new model nor that the rows are kept no more.
+    [Theory]
+    [InlineData("indexed", false)]
+    [InlineData("retired", true)]
+    public async Task AnInstanceThatHasNotFollowedYetFindsWhatIsWrittenWithoutTheIndex(string property, bool value)
+    {
+        await _database.ApplyAsync(Item);
+        var first = await AddAsync("""{ "rank": 1 }""");
+        var (model, state) = (_database.InForce, Indexes.Current);
+        await Mark("item", "rank", property, value);
+        var second = await AddAsync("""{ "title": "Two" }""");
+        IndexRows(second).ShouldNotContain(row => row.Contains(" rank ", StringComparison.Ordinal));
+
+        Indexes.Use(state);
+        async Task<List<Guid>> Find(string query) => [.. (await _database.AsSystemAsync(services =>
+        {
+            services.GetRequiredService<ScopeSchema>().Use(model);
+            return services.GetRequiredService<IContentService>().QueryAsync("item", BracketQueryParser.Parse(query + "&status=draft"), Token);
+        })).Items.Select(ServiceDatabase.IdOf)];
+
+        (await Find("sort=rank")).ShouldBe([second, first]);
+        (await Find("filter[rank][null]=true")).ShouldBe([second]);
+        (await Find("filter[rank][ne]=5")).ShouldBe([first, second], ignoreOrder: true);
+        (await _database.AsSystemAsync(services =>
+        {
+            services.GetRequiredService<ScopeSchema>().Use(model);
+            return services.GetRequiredService<IContentService>().CountAsync("item", new CountOptions { Status = QueryStatus.Draft, Filter = new FieldFilter("rank", FilterOperator.IsNull, null) }, Token);
+        })).ShouldBe(1);
+    }
+
     [Fact]
     public async Task AFieldOfANewTypeIsIndexedFromTheStart()
     {
@@ -310,16 +341,76 @@ public sealed class EntryIndexTests : IDisposable
             ids.Add(await AddAsync($$"""{ "code": "c{{i}}" }"""));
         }
 
-        // Both drafts have the value, which only a write past the check can leave.
+        SetDrafts(ids, "same");
+
+        await ShouldPublishOneAsync(ids);
+        ids.SelectMany(UniqueRows).ShouldBe([" code same"]);
+    }
+
+    // Gives an entry its value in the transaction that publishes it, so that no other publish sees it in a draft, and holds the
+    // first transaction open after its writes.
+    private sealed class SlowSameCode : IBeforePublishHook<ContentDocument>, IEntryChangeStager
+    {
+        public bool IsOn { get; set; }
+
+        public TaskCompletionSource Written { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ValueTask BeforePublishAsync(HookContext<ContentDocument> context, CancellationToken cancellationToken)
+        {
+            context.Entry["code"] = "same";
+            return ValueTask.CompletedTask;
+        }
+
+        public async ValueTask StageAsync(DbContext context, IReadOnlyList<EntryChange> changes, CancellationToken cancellationToken)
+        {
+            if (IsOn && Written.TrySetResult())
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+            }
+        }
+    }
+
+    // The row that is left names an entry that publishes the value again at that moment, so the row it writes is no stale one.
+    [Fact]
+    public async Task ARowThatIsLeftFromBeforeIsNotTakenForTheOneThatAPublishHasJustWritten()
+    {
+        var slow = new SlowSameCode();
+        using var database = new RuntimeSchemaDatabase(cms => cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>>(slow).AddSingleton<IEntryChangeStager>(slow));
+        await database.ApplyAsync(Item);
+        var first = ServiceDatabase.IdOf(await database.CreateAsync("bare", """{ "code": "a" }"""));
+        var second = ServiceDatabase.IdOf(await database.CreateAsync("bare", """{ "code": "b" }"""));
+        await database.ChangeAsync("bare", one => Field(one, "code")["unique"] = true);
+        database.Database.Read(context =>
+        {
+            context.Add(new EntryUniqueRow { DocumentId = first, Locale = "", Field = database.IdOf("bare", "code"), Type = "bare", SiteId = ServiceDatabase.SiteA.Value, Value = "same" });
+            return context.SaveChanges();
+        });
+
+        slow.IsOn = true;
+        var publishing = Task.Run(() => database.PublishAsync("bare", first), Token);
+        await Task.WhenAny(slow.Written.Task, publishing);
+        slow.Written.Task.IsCompleted.ShouldBeTrue();
+        await ShouldClashAsync(() => database.PublishAsync("bare", second), "Another entry");
+        await publishing;
+
+        database.Database.Read(context => context.Set<EntryUniqueRow>().AsNoTracking().Single(row => row.Value == "same").DocumentId).ShouldBe(first);
+    }
+
+    // Gives the drafts one value, which only a write past the check can leave.
+    private void SetDrafts(List<Guid> ids, string value)
+    {
         var code = _database.IdOf("item", "code");
         foreach (var id in ids)
         {
             _database.Database.Read(context => context.Rows(StorageNames.Entry)
                 .Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id)
-                .ExecuteUpdate(set => set.SetProperty(row => EF.Property<string>(row, StorageNames.Data), new JsonObject { [code] = "same" }.ToJsonString())));
+                .ExecuteUpdate(set => set.SetProperty(row => EF.Property<string>(row, StorageNames.Data), new JsonObject { [code] = value }.ToJsonString())));
             _database.Database.Read(context => context.Set<EntryIndexRow>().Where(row => row.DocumentId == id && row.Field == code).ExecuteDelete());
         }
+    }
 
+    private async Task ShouldPublishOneAsync(List<Guid> ids)
+    {
         var outcomes = await Task.WhenAll(ids.Select(id => Task.Run(async () =>
         {
             try
@@ -335,7 +426,6 @@ public sealed class EntryIndexTests : IDisposable
 
         outcomes.Count(outcome => outcome is null).ShouldBe(1);
         outcomes.OfType<Exception>().ShouldAllBe(exception => exception is ValidationException);
-        ids.SelectMany(UniqueRows).ShouldBe([" code same"]);
     }
 
     [Fact]

@@ -86,9 +86,16 @@ public class DocumentQueryTests : IDisposable
     // One query by the index rows and by data gives the same page, ties and the cursor included.
     private async Task<PagedResult<ContentDocument>> QueryAsync(ContentQuery query)
     {
-        var byIndex = await _database.QueryAsync(Editor, query, "item");
         var indexes = _database.Database.Services.GetRequiredService<EntryIndexes>();
         var state = indexes.Current;
+        var type = _database.Model.FindContentType("item")!;
+        foreach (var path in query.Sort.Select(sort => sort.Path).Concat(query.Filter is FieldFilter filter ? [filter.Path] : []))
+        {
+            var form = IndexedFields.Find(_database.Model, type, FieldStorage.ByPath(_database.Model, type)[path])?.IndexForm;
+            state.Holds(type, form).ShouldBe(_isIndexed, path);
+        }
+
+        var byIndex = await _database.QueryAsync(Editor, query, "item");
         indexes.Use(IndexState.None);
         try
         {

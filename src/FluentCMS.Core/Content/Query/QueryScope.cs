@@ -66,12 +66,19 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     public IQueryable<QueryRow> Rows(SchemaType type, IReadOnlyList<string> locales) => Rows(type, QueryRows.Of(context, type, state, locales), trashedRoot: false);
 
     // Whether the index rows of a field answer for data here. A read across sites has none to look under.
-    public IndexedField? Indexed(SchemaType type, StoredField stored) =>
-        (site is not null || type.Scope == ContentScope.Global)
-        && IndexedFields.Find(schema, type, stored) is { } field
-        && indexes?.Holds(type, field.IndexForm) == true
-            ? field
-            : null;
+    public IndexedField? Indexed(SchemaType type, StoredField stored)
+    {
+        if ((site is null && type.Scope != ContentScope.Global) || IndexedFields.Find(schema, type, stored) is not { } field || indexes?.Holds(type, field.IndexForm) != true)
+        {
+            return null;
+        }
+
+        _tally.UsesIndex = true;
+        return field;
+    }
+
+    // Whether any part of the query so far goes by the index rows.
+    public bool UsesIndex => _tally.UsesIndex;
 
     // The index rows of the field in this state, locale and site. The state is inlined and the value is said to be there, or
     // no provider serves it from the partial index of its column.
@@ -174,5 +181,7 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     private sealed class Tally
     {
         public List<ValidationError> Errors { get; } = [];
+
+        public bool UsesIndex { get; set; }
     }
 }

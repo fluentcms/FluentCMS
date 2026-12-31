@@ -178,11 +178,14 @@ internal sealed record TypeIndexes(string Name, IReadOnlyList<string> Wanted, IR
 
 // By the id of the type. It is the text of a second row of cms__schema_source, so that it changes with the definitions in one
 // transaction, and without a new version of them when a job is done.
-internal sealed class IndexState(IReadOnlyDictionary<string, TypeIndexes> types)
+internal sealed class IndexState(IReadOnlyDictionary<string, TypeIndexes> types, long version = 0)
 {
     public static readonly IndexState None = new(new Dictionary<string, TypeIndexes>());
 
-    public static IndexState Parse(string? json) => json is null ? None : new(JsonSerializer.Deserialize<Dictionary<string, TypeIndexes>>(json)!);
+    public static IndexState Parse(string? json, long version = 0) => json is null ? None : new(JsonSerializer.Deserialize<Dictionary<string, TypeIndexes>>(json)!, version);
+
+    // That of the row it was read from, or 0.
+    public long Version => version;
 
     public string Write() => JsonSerializer.Serialize(new SortedDictionary<string, TypeIndexes>(types.ToDictionary(), StringComparer.Ordinal));
 

@@ -1393,13 +1393,17 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
             var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
             var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale) : HeldInData(type, stored, value, id, site, locale);
-            if (!await held.AnyAsync(cancellationToken))
+            var isHeld = await held.AnyAsync(cancellationToken);
+            if (!isHeld && stale.Count > 0)
             {
-                if (stale.Count > 0)
-                {
-                    await HeldInUnique(type, field, value, id, site, locale).Where(row => stale.Contains(row.DocumentId)).ExecuteDeleteAsync(cancellationToken);
-                }
+                await HeldInUnique(type, field, value, id, site, locale).Where(row => stale.Contains(row.DocumentId)).ExecuteDeleteAsync(cancellationToken);
 
+                // The delete may have waited for a publish of the same entry and taken the row it wrote. The refusal brings it back.
+                isHeld = await held.AnyAsync(cancellationToken);
+            }
+
+            if (!isHeld)
+            {
                 continue;
             }
 

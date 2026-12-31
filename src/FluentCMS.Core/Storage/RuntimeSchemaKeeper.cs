@@ -32,7 +32,7 @@ internal sealed record RuntimeSchemaTimes
 // gate, so that an older version never follows a newer one.
 internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAccessor schemas, RuntimeModelChecks checks, EntryIndexes indexes, TimeProvider time, ILogger<RuntimeSchemaKeeper> logger) : IDisposable
 {
-    // The one row of cms__schema_source. The table has a name so that a later source can have its own.
+    // The row of cms__schema_source that has the definitions.
     public const string Source = "types";
 
     // The row that says which index rows of the entries are whole. Its version is its own.
@@ -160,7 +160,7 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
 
     private void Use(SchemaSourceRow index)
     {
-        indexes.Use(IndexState.Parse(index.Definitions));
+        indexes.Use(IndexState.Parse(index.Definitions, index.Version));
         _indexVersion = index.Version;
     }
 
