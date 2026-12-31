@@ -72,11 +72,11 @@ These permissions are about definitions. Entries need the content permissions of
 - **Someone else's change** made meanwhile is put together with yours, field by field and setting by setting. Where both changed the same thing, you choose. The same happens when you retire, restore or delete something while you have changes not saved.
 - **The kind of a saved type and the type of a saved field** cannot be changed here. The API allows both while the type has no entries.
 - **Retire and restore** are saved at once. **Retire the type** is off while there are changes not saved. Retired fields have a tab of their own on the page of the type.
-- **Delete for good** asks you to type the name of a type that has entries. A block is taken out of the entries that hold it, and the entries stay. The deletion starts about a minute later and shows as waiting, running or stopped. **Start again** starts a stopped one again.
+- **Delete for good** asks you to type the name of a type that has entries. A block is taken out of the entries that hold it, and the entries stay. A type that a field still names, a retired one too, is not deleted: the question names those fields, to be deleted first. The deletion starts about a minute later and shows as waiting, running or stopped. **Look again** reads how far it is, and **Start again** starts a stopped one again.
 - **A name that was used before** is a warning in the plan, with the box **Use the name again, with what still names it** ([names](#names-that-were-used-before)).
 - **Export** downloads the types as a file, and **Import** shows what a file would do before anything changes ([move types](#move-types-between-hosts)).
 
-A content type, a component and a block may share a name, and the address of the page then carries `?kind=`. The builder does not show whether an index is still being built ([indexed fields](#indexed-and-unique-fields)).
+A content type, a component and a block may share a name, and the address of the page then carries `?kind=`. While the index of a field is being built, the page of the type names the field, and **Look again** reads whether it is done ([indexed fields](#indexed-and-unique-fields)).
 
 ## Kinds and names
 

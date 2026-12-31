@@ -180,11 +180,11 @@ builder.Services.AddFluentCms(cms =&gt;
 <li><strong>Someone else's change</strong> made meanwhile is put together with yours, field by field and setting by setting. Where both changed the same thing, you choose. The same happens when you retire, restore or delete something while you have changes not saved.</li>
 <li><strong>The kind of a saved type and the type of a saved field</strong> cannot be changed here. The API allows both while the type has no entries.</li>
 <li><strong>Retire and restore</strong> are saved at once. <strong>Retire the type</strong> is off while there are changes not saved. Retired fields have a tab of their own on the page of the type.</li>
-<li><strong>Delete for good</strong> asks you to type the name of a type that has entries. A block is taken out of the entries that hold it, and the entries stay. The deletion starts about a minute later and shows as waiting, running or stopped. <strong>Start again</strong> starts a stopped one again.</li>
+<li><strong>Delete for good</strong> asks you to type the name of a type that has entries. A block is taken out of the entries that hold it, and the entries stay. A type that a field still names, a retired one too, is not deleted: the question names those fields, to be deleted first. The deletion starts about a minute later and shows as waiting, running or stopped. <strong>Look again</strong> reads how far it is, and <strong>Start again</strong> starts a stopped one again.</li>
 <li><strong>A name that was used before</strong> is a warning in the plan, with the box <strong>Use the name again, with what still names it</strong> (<a href="#names-that-were-used-before">names</a>).</li>
 <li><strong>Export</strong> downloads the types as a file, and <strong>Import</strong> shows what a file would do before anything changes (<a href="#move-types-between-hosts">move types</a>).</li>
 </ul>
-<p>A content type, a component and a block may share a name, and the address of the page then carries <code>?kind=</code>. The builder does not show whether an index is still being built (<a href="#indexed-and-unique-fields">indexed fields</a>).</p>
+<p>A content type, a component and a block may share a name, and the address of the page then carries <code>?kind=</code>. While the index of a field is being built, the page of the type names the field, and <strong>Look again</strong> reads whether it is done (<a href="#indexed-and-unique-fields">indexed fields</a>).</p>
 <h2 id="kinds-and-names">Kinds and names</h2>
 <p>There are four kinds:</p>
 <table>
