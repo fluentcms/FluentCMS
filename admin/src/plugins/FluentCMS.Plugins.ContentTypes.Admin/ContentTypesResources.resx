@@ -1333,7 +1333,7 @@
     <value>This type is defined in the host’s code</value>
   </data>
   <data name="Types.View.CodeText" xml:space="preserve">
-    <value>A developer changes it there, and the change comes with the next deployment. A type made here can refer to it, and it can refer to a type made here.</value>
+    <value>A developer changes it there, and the change comes with the next deployment. A type made here can refer to it.</value>
   </data>
   <data name="Types.View.Reader" xml:space="preserve">
     <value>You can look at the types. Changing them needs the permission to manage content types.</value>

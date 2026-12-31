@@ -65,18 +65,18 @@ These permissions are about definitions. Entries need the content permissions of
 
 ## In the admin
 
-**Content types**, under **Administration** in the menu, lists the types, components and blocks of the instance (`/admin/types`). Types of the host are listed too and are shown read-only. The page opens with `types.read`; adding a field also needs `schema.read`, which the list of field types is read with. A button that needs a permission the user does not have is not shown.
+**Content types**, under **Administration** in the menu, lists the types, components and blocks of the instance (`/admin/types`). Types of the host are listed too and are shown read-only. The page opens with `types.read`; adding a field also needs `schema.read`, which the list of field types is read with. An action that needs a `types.*` permission the user does not have is not shown; without `schema.read` the page says that no field can be added.
 
 - **A new type** takes two steps. Under **New type**, choose the kind, the names, the locales and who shares the entries, and go on with **Add the fields**. **Review and create** then shows what will be created, and **Create the type** creates it, fields included. Nothing is saved before that.
 - **A change** to the fields and settings of a type is kept in the page until **Review and save**. It shows the plan, with anything that would be refused, and saves all the changes together. Every save shows its plan first.
 - **Someone else's change** made meanwhile is put together with yours, field by field and setting by setting. Where both changed the same thing, you choose. The same happens when you retire, restore or delete something while you have changes not saved.
-- **The type of a saved field** cannot be changed here. The API allows it while the type has no entries.
+- **The kind of a saved type and the type of a saved field** cannot be changed here. The API allows both while the type has no entries.
 - **Retire and restore** are saved at once. **Retire the type** is off while there are changes not saved. Retired fields have a tab of their own on the page of the type.
 - **Delete for good** asks you to type the name of a type that has entries. A block is taken out of the entries that hold it, and the entries stay. The deletion starts about a minute later and shows as waiting, running or stopped. **Start again** starts a stopped one again.
 - **A name that was used before** is a warning in the plan, with the box **Use the name again, with what still names it** ([names](#names-that-were-used-before)).
 - **Export** downloads the types as a file, and **Import** shows what a file would do before anything changes ([move types](#move-types-between-hosts)).
 
-Two types of different kinds may share a name, and the address of the page then carries `?kind=`. The builder does not show whether an index is still being built ([indexed fields](#indexed-and-unique-fields)).
+A content type, a component and a block may share a name, and the address of the page then carries `?kind=`. The builder does not show whether an index is still being built ([indexed fields](#indexed-and-unique-fields)).
 
 ## Kinds and names
 
@@ -233,7 +233,7 @@ The effect of a change is `none`, `atNextSave`, `hidden`, `shown` or `keptShorte
 
 ### What can change once a type has entries
 
-The rules are the same in the admin and over the API.
+The server applies the same rules to the admin and the API. The admin is stricter in one thing: it never changes the kind of a saved type or the type of a saved field.
 
 While a type has no entry, anything may change. An entry in the trash counts as an entry. A component or a block has entries when a type that uses it has.
 
@@ -258,7 +258,7 @@ Every field that a type in code could filter or sort by can be filtered and sort
 - **`indexed`** (in the admin, **Fast filters and sorting**) keeps the values of a field in a table with fixed indexes, written with the entry. Set it on the fields your lists filter and sort by. Filters use it, and so does the first field of a sort. The query still reads the documents for `contains`, for a comparison with a text of 449 characters or more, for a sort of a list of every locale, and for a read across sites. A list, such as a multi select, has no index, and a field inside a component of the host is always read from the document. A maximum length of 4,000 or less on a text field that is filtered also helps on SQL Server.
 - **`unique`** allows a value once per site and locale, as for a type in code. A save or a publish is refused with `FCMS2111` when another entry has the value, in its draft, its published state or the trash, and the message says so when only the trash holds it. A unique field is indexed too.
 
-Both may be set on a field that already has entries. A job (`schema.index.fill`) then fills the index, starting about a minute later. Until it ends, queries read the documents, so they give the same entries, only slower, and `unique` is held from the start. `GET $CMS/types/{name}` lists the ids of the fields being built in `building`.
+Both may be set on a field that already has entries. A job (`schema.index.fill`) then fills the index, starting about a minute later. Until it ends, queries read the documents, so they give the same entries, only slower, and `unique` is held from the start by every instance that has the change. `GET $CMS/types/{name}` lists the ids of the fields being built in `building`.
 
 Each indexed or unique field adds work to every write, which is why a type may have only so many of them ([limits](#limits)). [Record 0017](decisions/0017-runtime-content-types.md#the-cost) measured a create, save or publish with ten indexed text fields at 1 to 4 ms more than with none, on one development machine.
 
@@ -381,7 +381,7 @@ Cases to know about:
 - **Old versions.** Versions keep values by the name of a field. A new field that takes the name of a field deleted for good, or lists it in `formerNames`, can receive the old value when an old version is restored. A field that was renamed and then retired inside a block or a component is not found in an old version.
 - **Components of the host.** Renaming a field of a component of the host leaves the values of runtime types under the old name. When its type changes to another that is also stored as text, a filter still sees the old text until the entry is saved again. A change to a type of another form, such as after a mistaken deployment, makes the value read as none, and the next save of the entry removes it.
 - **SQL Server.** When a maximum length of 4,000 or less is set on a text field that already holds longer texts, those read as missing in filters and sorts until the entry is saved again.
-- **Indexes during a rolling deployment.** An instance that cannot take a change of the types goes on writing as before. An entry that it creates is not in the index of a field marked `indexed` or `unique` since, so on the other instances a filter or a sort on the field can miss it or match it wrongly, until the entry is saved on an instance that has the change.
+- **Indexes during a rolling deployment.** An instance that cannot take a change of the types goes on writing as before. An entry that it creates is not in the index of a field marked `indexed` or `unique` since, so on the other instances a filter or a sort on the field can miss it or match it wrongly, until the entry is saved on an instance that has the change. For a `unique` field, two entries can then have the same value.
 - **A failed index job** shows only as a field that stays in `building`. Retry the failed job, or make any later change to the types; saving the same definitions again does not repair it.
 - **Filling an index on SQLite.** The job writes each entry in a transaction of its own, at least twice over, so a large type means many short write locks.
 - **Spaces at the end on SQL Server.** SQL Server ignores them in a comparison. The plan of `unique` does not, so two values that differ only by a space at the end pass the plan and are refused when saved. A short text followed by more than 440 spaces can also match the short text through an index.
