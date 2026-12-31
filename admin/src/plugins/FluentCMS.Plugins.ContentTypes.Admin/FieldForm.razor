@@ -220,14 +220,12 @@
             return;
         }
 
-        if (type.Field(open.Original.Key) is not { } now || now.SameAs(open.Original))
+        edit = open.Follow(type);
+        if (edit != open)
         {
-            open.Type = type;
-            return;
+            (notes, refusals, planned) = ([], [], null);
         }
 
-        edit = open.Over(now, type);
-        (notes, refusals, planned) = ([], [], null);
         problems = tried ? edit.Problems(L) : [];
         StateHasChanged();
     }

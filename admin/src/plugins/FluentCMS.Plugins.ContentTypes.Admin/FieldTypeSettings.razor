@@ -6,7 +6,7 @@
 @switch (Field.Type)
 {
     case FieldCatalogue.Slug:
-        <FlField Label="@L["Types.Property.source"]" Help="@L["Types.Field.SourceHelp"]">
+        <FlField Label="@L["Types.Property.source"]" Help="@L["Types.Field.SourceHelp"]" Error="@Error("source")">
             <FlSelect id="field-source" Options="@FieldOptions(Sources, Field.Source)" Placeholder="@L["Types.Field.SourceNone"]" @bind-Value="Field.Source" />
         </FlField>
         break;
@@ -94,10 +94,10 @@
     case FieldCatalogue.Decimal:
         <div class="admin-fields">
             <FlField class="admin-span-6" Label="@L["Types.Property.scale"]" Help="@L["Types.Field.ScaleHelp"]" Error="@Error("scale")">
-                <FlNumberInput TValue="int?" id="field-scale" Min="0" Max="28" UpdateOnInput @bind-Value="Field.Scale" />
+                <NumberInput Entry="@Edit.Numbers["scale"]" Min="0" Max="28" />
             </FlField>
-            <FlField class="admin-span-6" Label="@L["Types.Property.precision"]" Help="@L["Types.Field.PrecisionHelp"]">
-                <FlNumberInput TValue="int?" id="field-precision" Min="1" Max="28" UpdateOnInput @bind-Value="Field.Precision" />
+            <FlField class="admin-span-6" Label="@L["Types.Property.precision"]" Help="@L["Types.Field.PrecisionHelp"]" Error="@Error("precision")">
+                <NumberInput Entry="@Edit.Numbers["precision"]" Min="1" Max="28" />
             </FlField>
         </div>
         break;
@@ -122,11 +122,8 @@
             <FlField @key="setting.Key" Label="@TypeNames.Words(setting.Key)" Required="@setting.Required" Error="@wrong" Help="@(setting.Kind == "stringlist" ? L["Types.Field.ListHelp"].Value : null)">
                 @switch (setting.Kind)
                 {
-                    case "integer":
-                        <FlNumberInput TValue="long?" id="@id" UpdateOnInput @bind-Value="setting.Whole" />
-                        break;
-                    case "decimal":
-                        <FlNumberInput TValue="decimal?" id="@id" UpdateOnInput @bind-Value="setting.Number" />
+                    case "integer" or "decimal":
+                        <NumberInput Entry="@Edit.Numbers[setting.Key]" />
                         break;
                     case "stringlist":
                         <FlTextInput id="@id" autocomplete="off" UpdateOnInput @bind-Value="setting.List" />

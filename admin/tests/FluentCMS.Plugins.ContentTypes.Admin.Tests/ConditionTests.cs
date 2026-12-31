@@ -110,7 +110,7 @@ public sealed class ConditionTests
         edit.VisibleWhen.Rows.Add(new ConditionRow { Field = "town", Value = "Oslo" });
         edit.RequiredWhen.Rows.Add(new ConditionRow { Field = "town" });
 
-        var over = edit.Over(now.Field("f-city")!, now);
+        var over = edit.Follow(now);
 
         JsonNode.DeepEquals(over.Finished().Json, JsonNode.Parse("""
             { "name": "city", "type": "text", "id": "f-city", "pattern": "x", "maxLength": 40, "visibleWhen": { "field": "title", "equals": "Oslo" },

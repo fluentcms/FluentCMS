@@ -84,6 +84,24 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
             await EscapeClosesAsync(page, "Seats");
         }
 
+        // The digits of a number stay under the cursor, and a text that is no number for the input is not taken as one.
+        await Row(page, "Price").ClickAsync();
+        await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Rules") }).ClickAsync();
+        var minimum = page.Locator("#field-minimum");
+        await minimum.PressSequentiallyAsync("1.05");
+        foreach (var (key, shown) in ((string, string)[])[("Backspace", "1.0"), ("7", "1.07"), ("Backspace", "1.0"), ("0", "1.00"), ("3", "1.003"), ("Home", "1.003"), ("2", "21.003")])
+        {
+            await page.Keyboard.PressAsync(key);
+            await Expect(minimum).ToHaveValueAsync(shown);
+        }
+
+        await minimum.ClearAsync();
+        await minimum.PressSequentiallyAsync("1e3");
+        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+        await Expect(minimum).ToHaveValueAsync("1e3");
+        await Expect(Drawer(page)).ToContainTextAsync(Ui.Format(Text("Types.Field.NotNumber"), "1e3"));
+        await CancelAsync(page);
+
         // A choice counts as soon as it is made, without a move of the focus or a wait.
         await Row(page, "Seats").ClickAsync();
         await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Form") }).ClickAsync();

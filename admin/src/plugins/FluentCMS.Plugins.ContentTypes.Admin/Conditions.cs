@@ -68,21 +68,17 @@ public sealed class ConditionModel
             : new ConditionModel { Any = any, Rows = [.. rows.OfType<ConditionRow>()] };
     }
 
-    // The same lines in a type that may call the fields they read by another name.
-    public ConditionModel Over(Func<string, string> renamed)
-    {
-        var nested = Nested?.DeepClone();
-        foreach (var name in Conditions.Fields(nested).Distinct().ToList())
-        {
-            Conditions.Rename(nested, name, renamed(name));
-        }
+    // The fields it reads, as far as they are chosen.
+    public IEnumerable<string> Fields => Nested is null ? Rows.Select(row => row.Field).Where(name => name.Length > 0) : Conditions.Fields(Nested);
 
-        return new ConditionModel
+    // The same fields under other names, whose values are still of the kind they came in.
+    public void Rename(Func<string, string> renamed)
+    {
+        Conditions.Rename(Nested, renamed);
+        foreach (var row in Rows)
         {
-            Any = Any,
-            Nested = nested,
-            Rows = [.. Rows.Select(row => new ConditionRow { Field = renamed(row.Field), Came = row.Came, Comparison = row.Comparison, Value = row.Value })],
-        };
+            (row.Field, row.Came) = (renamed(row.Field), row.Came);
+        }
     }
 
     // Null when there is no condition. Every line is complete.
@@ -217,25 +213,27 @@ internal static class Conditions
         _ => [],
     };
 
-    public static void Rename(JsonNode? node, string from, string to)
+    public static void Rename(JsonNode? node, string from, string to) => Rename(node, name => name == from ? to : name);
+
+    public static void Rename(JsonNode? node, Func<string, string> renamed)
     {
         if (node is JsonArray several)
         {
             foreach (var part in several)
             {
-                Rename(part, from, to);
+                Rename(part, renamed);
             }
         }
         else if (node is JsonObject condition)
         {
-            if (condition["field"] is JsonValue value && value.ToString() == from)
+            if (condition["field"] is JsonValue value)
             {
-                condition["field"] = to;
+                condition["field"] = renamed(value.ToString());
             }
 
             foreach (var part in condition.Select(pair => pair.Value).ToList())
             {
-                Rename(part, from, to);
+                Rename(part, renamed);
             }
         }
     }

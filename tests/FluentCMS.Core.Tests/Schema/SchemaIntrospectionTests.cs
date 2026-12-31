@@ -1,9 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Identity.PreviewTokens;
 using FluentCMS.Core.Schema;
+using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Schema;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
@@ -309,6 +311,23 @@ public class SchemaIntrospectionTests
         unfit.Types.ShouldAllBe(type => !type.Previewable);
     }
 
+    // Such as a type that reads a setting it requires, which the field it is asked about does not have.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFieldTypeThatFailsIsListedWithoutWhatItCouldNotSay(bool failsOnStorage)
+    {
+        var model = new SchemaBuilder(new FieldTypeRegistry([new FailingType(failsOnStorage)])).Build();
+
+        var types = await Introspection(model, SchemaRead).FieldTypesAsync(TestContext.Current.CancellationToken);
+
+        types.Count.ShouldBe(FieldTypeRegistry.Core.All.Count + 1);
+        var failed = types.Single(type => type.Name == "acme.failing");
+        failed.Settings.ShouldHaveSingleItem().Key.ShouldBe("unit");
+        (failed.Storage, failed.ValueKind, failed.SupportsUnique, failed.SupportsIndexed, failed.SupportsLength).ShouldBe((null, null, null, null, null));
+        types.Single(type => type.Name == "text").SupportsUnique.ShouldBe(true);
+    }
+
     private static SchemaTypeDescription Type(SchemaDescription described, string name) => Part(described.Types, name);
 
     private static SchemaTypeDescription Part(IReadOnlyList<SchemaTypeDescription> types, string name) => types.Single(type => type.Name == name);
@@ -334,6 +353,31 @@ public class SchemaIntrospectionTests
         var evaluator = new FixedEvaluator(permissions);
         var accessor = new FixedAccessor { Current = operation };
         return new SchemaIntrospection(model, evaluator, new ManagementAuthority(evaluator, accessor), accessor, new FixedPreviews(new PreviewSettings { Templates = templates }));
+    }
+
+    private sealed class FailingType(bool onStorage) : IFieldType
+    {
+        public string Name => "acme.failing";
+
+        public IReadOnlyList<Type> ClrTypes { get; } = [typeof(string)];
+
+        public IReadOnlySet<FilterOperator> FilterOperators { get; } = new HashSet<FilterOperator>();
+
+        public IReadOnlyList<FieldSettingDescriptor> Settings { get; } = [new() { Key = "unit", Kind = FieldSettingKind.String, Required = true }];
+
+        public bool Sortable(SchemaField field) => false;
+
+        public bool Indexable(SchemaField field) => throw new KeyNotFoundException("unit");
+
+        public FieldStorageKind StorageKind(SchemaField field) => onStorage ? throw new KeyNotFoundException("unit") : FieldStorageKind.Column;
+
+        public bool TryCoerce(object? value, SchemaField field, out object? result, out string? message)
+        {
+            (result, message) = (value, null);
+            return true;
+        }
+
+        public JsonObject OpenApiSchema(SchemaField field) => [];
     }
 
     private sealed class FixedPreviews(PreviewSettings settings) : ISettings<PreviewSettings>

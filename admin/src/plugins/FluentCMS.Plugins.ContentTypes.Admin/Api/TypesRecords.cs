@@ -219,11 +219,12 @@ public sealed record FieldTypeItem
 
     public string? ValueKind { get; init; }
 
-    public bool SupportsUnique { get; init; }
+    // Null for a type that could not say it, as the two below.
+    public bool? SupportsUnique { get; init; }
 
-    public bool SupportsIndexed { get; init; }
+    public bool? SupportsIndexed { get; init; }
 
-    public bool SupportsLength { get; init; }
+    public bool? SupportsLength { get; init; }
 }
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

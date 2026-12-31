@@ -38,9 +38,9 @@ public class FieldTypeDescriptionTests
     public void ATypeOfAPluginSaysItByItsStorageAndClrTypes(Type clrType, FieldStorageKind storage, string? kind, bool unique, bool length) =>
         Said(new PluginType(clrType, storage)).ShouldBe((storage, kind, unique, true, length));
 
-    private static (FieldStorageKind Storage, string? Kind, bool Unique, bool Indexed, bool Length) Said(IFieldType type)
+    private static (FieldStorageKind? Storage, string? Kind, bool? Unique, bool? Indexed, bool? Length) Said(IFieldType type)
     {
-        var said = FieldTypeDescription.Of(type);
+        var said = FieldTypeDescription.Of(type).WithValueOf(type);
         return (said.Storage, said.ValueKind?.ToString(), said.SupportsUnique, said.SupportsIndexed, said.SupportsLength);
     }
 

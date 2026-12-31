@@ -24,22 +24,22 @@
 @if (Length is { } unit)
 {
     <div class="admin-fields">
-        <FlField class="admin-span-6" Label="@L[$"Types.Field.Least{unit}"]">
-            <FlNumberInput TValue="int?" id="field-min-length" Min="0" UpdateOnInput @bind-Value="Field.MinLength" />
+        <FlField class="admin-span-6" Label="@L[$"Types.Field.Least{unit}"]" Error="@Error("min-length")">
+            <NumberInput Entry="@Edit.Numbers["minLength"]" Min="0" />
         </FlField>
         <FlField class="admin-span-6" Label="@L[$"Types.Field.Most{unit}"]" Error="@Error("max-length")" Help="@MostHelp">
-            <FlNumberInput TValue="int?" id="field-max-length" Min="1" UpdateOnInput @bind-Value="Field.MaxLength" />
+            <NumberInput Entry="@Edit.Numbers["maxLength"]" Min="1" />
         </FlField>
     </div>
 }
 @if (Info.Range || Field.Minimum is not null || Field.Maximum is not null)
 {
     <div class="admin-fields">
-        <FlField class="admin-span-6" Label="@L["Types.Property.minimum"]">
-            <FlNumberInput TValue="decimal?" id="field-minimum" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" UpdateOnInput @bind-Value="Field.Minimum" />
+        <FlField class="admin-span-6" Label="@L["Types.Property.minimum"]" Error="@Error("minimum")">
+            <NumberInput Entry="@Edit.Numbers["minimum"]" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" />
         </FlField>
         <FlField class="admin-span-6" Label="@L["Types.Property.maximum"]" Error="@Error("maximum")" Help="@(Notes.ContainsKey("maximum") || Notes.ContainsKey("minimum") ? L["Types.Plan.LimitText"].Value : null)">
-            <FlNumberInput TValue="decimal?" id="field-maximum" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" UpdateOnInput @bind-Value="Field.Maximum" />
+            <NumberInput Entry="@Edit.Numbers["maximum"]" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" />
         </FlField>
     </div>
 }
@@ -64,8 +64,8 @@
             </FlField>
             break;
         case FieldCatalogue.Integer or FieldCatalogue.Decimal:
-            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
-                <FlNumberInput TValue="decimal?" id="field-default" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" UpdateOnInput @bind-Value="DefaultNumber" />
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]" Error="@Error("default")">
+                <NumberInput Entry="@Edit.Numbers[DefaultKey]" Step="@(Field.Type == FieldCatalogue.Integer ? 1 : null)" />
             </FlField>
             break;
         case FieldCatalogue.Date:
@@ -140,12 +140,6 @@
     {
         get => Field.Json[DefaultKey] is JsonValue value && value.TryGetValue(out bool on) ? on ? "yes" : "no" : "none";
         set => Field.Set(DefaultKey, value switch { "yes" => JsonValue.Create(true), "no" => JsonValue.Create(false), _ => null });
-    }
-
-    private decimal? DefaultNumber
-    {
-        get => Field.Number(DefaultKey);
-        set => Field.SetNumber(DefaultKey, value);
     }
 
     private DateOnly? DefaultDate

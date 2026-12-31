@@ -1044,6 +1044,161 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         }
     }
 
+    // The box is never written anew under the user, whose next digit would then stand in another number.
+    [Theory]
+    [InlineData("1.05", "1.0", "1.07", 1.07)]
+    [InlineData("0.05", "0.0", "0.07", 0.07)]
+    [InlineData("1.5", "01.5", "01.50", 1.5)]
+    [InlineData("10", "1.00", "1.001", 1.001)]
+    public void ANumberStaysAsItIsTyped(string was, string typed, string then, double saved)
+    {
+        Field("price")["minimum"] = JsonNode.Parse(was);
+        var cut = Open("types/event");
+        OpenField(cut, "f-price");
+
+        foreach (var text in (string[])[typed, then])
+        {
+            cut.Find("#field-minimum").Input(text);
+            cut.Settle();
+            cut.Find("#field-minimum").GetAttribute("value").ShouldBe(text);
+        }
+
+        if (was != "1.5")
+        {
+            Button(cut, "Done").Click();
+            cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+            Review(cut);
+            Button(cut, "Save 1 change").Click();
+            Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
+            Field("price")["minimum"]!.GetValue<decimal>().ShouldBe((decimal)saved);
+        }
+    }
+
+    // The number a text started with is not what the box shows, so Done names the box and takes nothing.
+    [Theory]
+    [InlineData("#field-scale", "5", "5.5")]
+    [InlineData("#field-scale", "999999999", "99999999999")]
+    [InlineData("#field-minimum", "1", "1e3")]
+    [InlineData("#field-minimum", "7", "70000000000000000000000000000000")]
+    public void ATextThatIsNoNumberForItsInputIsNamed(string input, string start, string typed)
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-price");
+        cut.Find(input).Input(start);
+        cut.Settle();
+        cut.Find(input).Input(typed);
+        AsksFirst(cut).ShouldBeTrue();
+        cut.Find(input).Change(typed);
+        cut.Settle();
+
+        Button(cut, "Done").Click();
+        cut.Settle();
+        cut.Find(input).GetAttribute("value").ShouldBe(typed);
+        cut.Find(input).GetAttribute("aria-invalid").ShouldBe("true");
+        cut.Markup.ShouldContain($"“{typed}” does not fit here.");
+
+        cut.Find(input).Input("2");
+        cut.Settle();
+        Button(cut, "Done").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        Review(cut);
+        Button(cut, "Save 1 change").Click();
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
+        Field("price")[input["#field-".Length..]]!.ToJsonString().ShouldBe("2");
+    }
+
+    // The field of the form has no earlier change, or is new, and what is typed in it names one that a discard renames back.
+    [Theory]
+    [InlineData("title")]
+    [InlineData("new")]
+    [InlineData("added")]
+    public void WhatIsTypedFollowsANameThatIsLetGo(string open)
+    {
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        Rename(cut, "f-city", "Town", "town");
+        if (open == "new")
+        {
+            AddField(cut, "Integer", "Seats");
+            cut.Settle();
+            OpenField(cut, cut.FindAll("[id^='open-new-']").ShouldHaveSingleItem().Id!["open-".Length..]);
+        }
+        else if (open == "added")
+        {
+            StartField(cut, "Integer", "Seats");
+        }
+        else
+        {
+            OpenField(cut, "f-title");
+        }
+
+        AddCondition(cut, "town", "Oslo");
+        Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Theirs");
+        cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
+        AsksWhatStays(cut);
+        Button(cut, "Discard my changes").Click();
+        cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
+        cut.Settle();
+
+        cut.Find("select#field-visible option[selected]").GetAttribute("value").ShouldBe("city");
+        cut.Find(".admin-condition input").GetAttribute("value").ShouldBe("Oslo");
+    }
+
+    // A field that was made and let go has no name to follow, so the line stays for the user to change, and Done says it.
+    [Fact]
+    public void AConditionOnAFieldThatIsGoneIsNamed()
+    {
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        AddField(cut, "Integer", "Seats");
+        Rename(cut, "f-city", "Town");
+        OpenField(cut, "f-title");
+        AddCondition(cut, "seats", "4");
+        Server.ChangeElsewhere(() => Field("city")["display"]!["label"] = "Theirs");
+        cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
+        AsksWhatStays(cut);
+        Button(cut, "Discard my changes").Click();
+        cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
+
+        Button(cut, "Done").Click();
+        cut.Settle();
+        cut.Find("#field-drawer").TextContent.ShouldContain("“seats” is not another field of this type.");
+        Button(cut, "Remove condition 1").Click();
+        Button(cut, "Done").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
+    // The label shown for a field without one is made of its name, and typing it out is no label of its own.
+    [Fact]
+    public void ALabelThatIsTypedBackToTheNameIsNoChange()
+    {
+        Field("city").Remove("display");
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+
+        cut.Find("#field-label").Input("Citys");
+        AsksFirst(cut).ShouldBeTrue();
+        cut.Find("#field-label").Input("City");
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void KindsOfFilesInAnotherOrderAreNoChange()
+    {
+        var cover = FakeTypes.Field("cover", "media");
+        cover["accept"] = new JsonArray("text/csv", "video/*", "image/*");
+        _event.Definition["fields"]!.AsArray().Add(cover);
+        var cut = Open("types/event");
+        OpenField(cut, "f-cover");
+
+        cut.Find("#field-accept-other").Input("text/csv, text/x");
+        AsksFirst(cut).ShouldBeTrue();
+        cut.Find("#field-accept-other").Input("text/csv");
+        AsksFirst(cut).ShouldBeFalse();
+    }
+
     // The host says what a type of a plugin stores and which rules it can have.
     [Fact]
     public void AFieldOfAPluginOffersWhatTheHostSaysOfItsType()
@@ -1227,13 +1382,29 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         return cut;
     }
 
+    private static void AddCondition(IRenderedComponent<TypesPage> cut, string field, string value)
+    {
+        cut.Settle();
+        cut.Find("#field-visible").Click();
+        cut.Settle();
+        cut.Find("select#field-visible").Change(field);
+        cut.Settle();
+        cut.Find(".admin-condition input").Input(value);
+        cut.Settle();
+    }
+
     private static void AddField(IRenderedComponent<TypesPage> cut, string type, string label)
+    {
+        StartField(cut, type, label);
+        Button(cut, "Add the field").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
+    private static void StartField(IRenderedComponent<TypesPage> cut, string type, string label)
     {
         Button(cut, "Add a field").Click();
         cut.WaitForElement("#add-field button.admin-palette__item, #add-field button");
         cut.FindAll("#add-field button").First(button => button.TextContent.Contains(type, StringComparison.Ordinal)).Click();
         cut.WaitForElement("#field-label").Input(label);
-        Button(cut, "Add the field").Click();
-        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
     }
 }

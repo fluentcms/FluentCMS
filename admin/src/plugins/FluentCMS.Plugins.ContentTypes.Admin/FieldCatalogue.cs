@@ -136,9 +136,9 @@ public sealed class FieldCatalogue
         // An index of a type made here holds the values of a column only.
         return info.BuiltIn ? info : info with
         {
-            Unique = item.SupportsUnique,
-            Indexed = item.SupportsIndexed && item.Storage == "column",
-            Length = item.SupportsLength ? Characters : null,
+            Unique = item.SupportsUnique == true,
+            Indexed = item.SupportsIndexed == true && item.Storage == "column",
+            Length = item.SupportsLength == true ? Characters : null,
             ValueKind = item.ValueKind,
         };
     }

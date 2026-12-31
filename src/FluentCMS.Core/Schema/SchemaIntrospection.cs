@@ -6,6 +6,8 @@ using FluentCMS.Core.Identity.PreviewTokens;
 using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Schema;
 using FluentCMS.Settings;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FluentCMS.Core.Schema;
 
@@ -15,13 +17,16 @@ namespace FluentCMS.Core.Schema;
 // what went, so that no name of such a type shows, and a condition, a slug source, a field reference or a title field that
 // reads a field that went. A component or block that only what went used goes too; one that nothing uses stays. Outside an operation
 // the caller is the host's own code, which sees the whole schema.
-internal sealed class SchemaIntrospection(
+internal sealed partial class SchemaIntrospection(
     SchemaModel schema,
     IAuthorizationEvaluator evaluator,
     ManagementAuthority authority,
     IOperationContextAccessor accessor,
-    ISettings<PreviewSettings> previews) : ISchemaIntrospection
+    ISettings<PreviewSettings> previews,
+    ILogger<SchemaIntrospection>? logger = null) : ISchemaIntrospection
 {
+    private readonly ILogger _logger = logger ?? NullLogger<SchemaIntrospection>.Instance;
+
     private static readonly ConditionalWeakTable<SchemaModel, HashSet<SchemaType>> UsedByModel = [];
 
     public async Task<SchemaDescription> DescribeAsync(CancellationToken cancellationToken = default)
@@ -59,8 +64,26 @@ internal sealed class SchemaIntrospection(
             await authority.RequireAsync(CorePermissions.SchemaRead, operation.Site.Value, cancellationToken);
         }
 
-        return [.. schema.FieldTypes.All.Select(FieldTypeDescription.Of)];
+        return [.. schema.FieldTypes.All.Select(Describe)];
     }
+
+    // A type of a plugin that fails costs what it could not say, and not the list, which a schema builder cannot do without.
+    private FieldTypeDescription Describe(IFieldType fieldType)
+    {
+        var described = FieldTypeDescription.Of(fieldType);
+        try
+        {
+            return described.WithValueOf(fieldType);
+        }
+        catch (Exception exception)
+        {
+            FieldTypeNotDescribed(_logger, exception, fieldType.Name);
+            return described;
+        }
+    }
+
+    [LoggerMessage(EventId = 9310, Level = LogLevel.Warning, Message = "The field type '{FieldType}' could not say how a value of a field without settings is stored and what the field supports; it is listed without that.")]
+    private static partial void FieldTypeNotDescribed(ILogger logger, Exception exception, string fieldType);
 
     private async Task<(SchemaModel Visible, EffectivePermissions? Permissions)> VisibleAsync(CancellationToken cancellationToken)
     {
