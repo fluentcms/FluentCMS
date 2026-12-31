@@ -318,6 +318,35 @@ public sealed class McpContentToolListTests(McpToolsFixture fixture) : IClassFix
         Code(await CallAsync(client, McpContentTools.Query, new { type = "event" })).ShouldBe("FCMS1612");
     }
 
+    // Entries of a runtime type with one value go the way of the sort, by id (decision record 0017), and so does the cursor.
+    [Theory]
+    [InlineData("title")]
+    [InlineData("-title")]
+    public async Task EntriesOfARuntimeTypeWithOneValueGoTheWayOfTheSort(string sort)
+    {
+        await using var host = Host(Path.GetTempPath(), new FakeDownloads());
+        using var http = await KeyAsync(host);
+        await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
+        await host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RetiredEvent.Replace("\"retired\": true, ", "", StringComparison.Ordinal)), Token);
+        List<string> ids = [];
+        for (var i = 0; i < 5; i++)
+        {
+            ids.Add((await OkAsync(client, "event_create_draft", new { fields = new { title = "Same" } })).GetProperty("id").GetString()!);
+        }
+
+        List<string> found = [];
+        string? cursor = null;
+        do
+        {
+            var page = await OkAsync(client, "event_list", cursor is null ? new { sort = new[] { sort }, pageSize = 2 } : new { sort = new[] { sort }, pageSize = 2, cursor });
+            found.AddRange(page.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetString()!));
+            cursor = page.TryGetProperty("nextCursor", out var next) ? next.GetString() : null;
+        }
+        while (cursor is not null);
+
+        found.ShouldBe(sort == "-title" ? ids.OrderDescending(StringComparer.Ordinal) : ids.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task AnExposedTypeTheSchemaDoesNotHaveIsNamedInTheLogOnceAndHasToolsWhenItAppears()
     {

@@ -24,7 +24,7 @@ public sealed record RuntimeSchemaPurgeResult(RuntimeSchemaState State, Guid? Jo
 /// <summary>A deletion of a type or a field for good.</summary>
 /// <param name="TypeId">The id of the type, which for a field is the type that had it.</param>
 /// <param name="FieldId">The id of the field, or <see langword="null"/> when the type itself is deleted.</param>
-/// <param name="JobId">The id of its newest job.</param>
+/// <param name="JobId">The id of its job that runs or waits, else of the one that ended last.</param>
 /// <param name="Status">How it stands.</param>
 public sealed record RuntimeSchemaPurge(string TypeId, string? FieldId, Guid JobId, RuntimeSchemaPurgeStatus Status)
 {

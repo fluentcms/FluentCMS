@@ -212,6 +212,32 @@ public sealed class RefusalTests
         }
     }
 
+    [Theory]
+    [InlineData(500, 300)]
+    [InlineData(300, 500)]
+    public async Task AnEntryIsMeasuredAgainstItselfWhenAHookSavesAnother(int stored, int other)
+    {
+        await using var host = new TypesHost();
+        using var admin = await host.AdminAsync();
+        await CreateAsync(admin, """{ "name": "event", "fields": [{ "name": "title", "type": "text" }, { "name": "note", "type": "longText" }] }""");
+        var id = await EntryAsync(admin, "event", Entry(stored));
+        host.Nested.Other = await EntryAsync(admin, "event", Entry(other));
+        host.Host.Services.GetRequiredService<IOptions<ContentTypesOptions>>().Value.MaxEntryBytes = 200;
+
+        (await SaveAsync(stored)).Ok();
+        (await SaveAsync(stored + 1)).Refused(HttpStatusCode.UnprocessableEntity, ContentTypesErrorCodes.EntryTooLarge);
+
+        async Task<Answer> SaveAsync(int note)
+        {
+            host.Nested.Of = id;
+            using var request = new HttpRequestMessage(HttpMethod.Patch, new Uri($"{Root}content/event/{id}", UriKind.Relative)) { Content = new StringContent($$"""{ "note": "{{new string('x', note)}}" }""", Encoding.UTF8, "application/json") };
+            request.Headers.TryAddWithoutValidation("If-Match", $"\"{(await GetAsync(admin, $"content/event/{id}")).Ok()["version"]}\"");
+            return await ReadAsync(await admin.SendAsync(request, Token));
+        }
+
+        static string Entry(int note) => $$"""{ "title": "Old", "note": "{{new string('x', note)}}" }""";
+    }
+
     [Fact]
     public async Task EveryWriteNeedsTheVersionInForce()
     {

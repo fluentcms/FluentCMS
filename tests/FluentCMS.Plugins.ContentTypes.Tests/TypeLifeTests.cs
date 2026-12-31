@@ -338,9 +338,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
     public async Task ADeletionOfAFieldThatFailedStaysFailedOnceItsJobIsRemoved()
     {
         using var admin = await _host.AdminAsync();
-        var place = FieldId((await CreateAsync(admin, Event))["type"]!, "place");
-        (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
-        (await DeleteAsync(admin, $"types/event/fields/{place}?version=2")).Ok();
+        var place = await DeletedPlaceAsync(admin);
         await CancelJobAsync(admin);
         await _host.RemoveJobsAsync(JobStatus.DeadLettered);
 
@@ -349,6 +347,117 @@ public sealed class TypeLifeTests : IAsyncDisposable
         Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "waiting"));
         await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
         Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADeletionOfAFieldIsDoneOnceItsFailedJobIsRetriedFromTheListOfJobs(bool askedAgain)
+    {
+        using var admin = await _host.AdminAsync();
+
+        // Without a value left, the retried job is the last one of the deletion, though a later request made a newer one.
+        var place = await DeletedPlaceAsync(admin, held: !askedAgain);
+        var first = (await GetAsync(admin, "types/deletions")).Ok()["items"]![0]!["jobId"];
+        await CancelJobAsync(admin);
+        if (askedAgain)
+        {
+            (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Ok();
+            await CancelJobAsync(admin);
+        }
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "failed"));
+        (await PostAsync(admin, $"jobs/{first}/retry")).Ok();
+        await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
+        if (!askedAgain)
+        {
+            await _host.RemoveJobsAsync(JobStatus.Succeeded);
+        }
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
+        await ShouldLeaveTheListAsync(admin);
+    }
+
+    [Fact]
+    public async Task ADeletionOfAFieldWhoseJobWasRemovedByHandHasFailedWhileValuesAreLeft()
+    {
+        using var admin = await _host.AdminAsync();
+        var place = await DeletedPlaceAsync(admin);
+        await _host.RemoveJobsAsync(JobStatus.Pending);
+
+        var item = (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!;
+        Shown(item).ShouldBe(("event", "place", "failed"));
+        item["error"]!.GetValue<string>().ShouldContain("not known any more");
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Ok();
+        await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
+        await _host.RemoveJobsAsync(JobStatus.Succeeded);
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
+    }
+
+    [Fact]
+    public async Task ADeletionOfAFieldWithNothingLeftIsDoneThoughItsFailedJobIsGone()
+    {
+        using var admin = await _host.AdminAsync();
+        await DeletedPlaceAsync(admin, held: false);
+        await CancelJobAsync(admin);
+        await _host.RemoveJobsAsync(JobStatus.DeadLettered);
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
+    }
+
+    // A job that stops after its time hands the rest to another, and that one is lost.
+    [Fact]
+    public async Task ADeletionOfAFieldHasNotEndedWithItsFirstJobWhileValuesAreLeft()
+    {
+        await using var host = new TypesHost(pass: TimeSpan.Zero);
+        using var admin = await host.AdminAsync();
+        var place = await DeletedPlaceAsync(admin, entries: 2);
+        await host.RunJobAsync("schema.field.purge", TimeSpan.FromMinutes(2));
+        await host.RemoveJobsAsync(JobStatus.Pending);
+
+        var item = (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!;
+        Shown(item).ShouldBe(("event", "place", "failed"));
+        item["error"]!.GetValue<string>().ShouldContain("still hold values");
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Ok();
+        await host.RunJobsAsync(TimeSpan.FromMinutes(2));
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Refused(HttpStatusCode.NotFound, ContentTypesErrorCodes.FieldNotFound);
+    }
+
+    [Fact]
+    public async Task TwoRequestsThatStartAStoppedDeletionAgainAtOnceAreOneInTheActivity()
+    {
+        using var admin = await _host.AdminAsync();
+        var place = await DeletedPlaceAsync(admin);
+        await CancelJobAsync(admin);
+
+        _host.Meeting.On = true;
+        var answers = await Task.WhenAll(
+            DeleteAsync(admin, $"types/event/fields/{place}?version=3"),
+            DeleteAsync(admin, $"types/event/fields/{place}?version=3"));
+        _host.Meeting.On = false;
+
+        answers.Select(answer => answer.Ok()["jobId"]!.GetValue<Guid>()).Distinct().ShouldHaveSingleItem();
+        (await _host.ActivityAsync(admin)).Count(item => item["action"]!.GetValue<string>() == "type.field_deleted").ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task TheErrorOfAJobIsShownToThoseWhoMayReadTheJobs()
+    {
+        using var admin = await _host.AdminAsync();
+        await DeletedPlaceAsync(admin);
+        var job = (await GetAsync(admin, "types/deletions")).Ok()["items"]![0]!["jobId"]!.GetValue<Guid>();
+        await _host.StopJobAsync(job, "Login failed for 'cms' on db-7.");
+        using var deletes = await _host.WithAsync("types.read", "types.delete");
+        using var operates = await _host.WithAsync("types.read", "types.delete", "jobs.manage");
+
+        var hidden = (await GetAsync(deletes, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!;
+        Shown(hidden).ShouldBe(("event", "place", "failed"));
+        hidden["error"]!.GetValue<string>().ShouldContain("jobs.manage");
+        hidden.ToJsonString().ShouldNotContain("db-7");
+        (await GetAsync(operates, "types/deletions")).Ok()["items"]![0]!["error"]!.GetValue<string>().ShouldBe("Login failed for 'cms' on db-7.");
     }
 
     [Fact]
@@ -448,6 +557,20 @@ public sealed class TypeLifeTests : IAsyncDisposable
         _host.Host.Time.Advance(TimeSpan.FromHours(2));
         (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
         (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
+    }
+
+    // Version 3 of the types: the field is deleted for good, and an entry still holds a value of it if held.
+    private static async Task<string> DeletedPlaceAsync(HttpClient admin, bool held = true, int entries = 1)
+    {
+        var place = FieldId((await CreateAsync(admin, Event))["type"]!, "place");
+        for (var i = 0; i < entries; i++)
+        {
+            await EntryAsync(admin, "event", held ? """{ "title": "Launch", "place": "Lisbon" }""" : """{ "title": "Launch" }""");
+        }
+
+        (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=2")).Ok();
+        return place;
     }
 
     private async Task CancelJobAsync(HttpClient admin)

@@ -3,8 +3,8 @@ using FluentCMS.Schema;
 
 namespace FluentCMS.Plugins.ContentTypes;
 
-// Keeps that the job of a deletion failed for good. The retention of jobs removes failed and succeeded ones alike, and a field
-// has left the definitions either way, so nothing else would tell a deletion that failed from one that ended.
+// Keeps the error of a job of a deletion that failed for good, since the retention removes the job. Whether the deletion has
+// ended is told by what is left of its values (ContentTypesService.StateOfAsync).
 internal sealed class FailedDeletions(IRuntimeSchema runtime, Deletions deletions) : IOutboxEventHandler<JobDeadLetteredEvent>
 {
     public const string Name = "types.failed-deletions";

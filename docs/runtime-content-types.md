@@ -293,7 +293,7 @@ A type with entries needs its name in `confirm`. The answer is `202`, and a job 
 - **A field** leaves the definition at once, and the job removes its values from the entries. Versions and autosaves keep theirs, as history.
 - **A type** stays, marked as being deleted, until the job is done, and its name is not free until then. The job deletes and purges its entries through the content service, so hooks run and events are sent. A block is taken out of the entries that hold it. A component is gone at once.
 
-`GET $CMS/types/deletions` says how each deletion stands: `waiting`, `running`, `failed` with the error, or `done`. A hook that refuses the delete of an entry makes the deletion fail. Send the `DELETE` again with the current `version`, or retry the job.
+`GET $CMS/types/deletions` says how each deletion stands: `waiting`, `running`, `failed` with an `error`, or `done`. The error of the job itself is shown to a caller with `jobs.manage`. A hook that refuses the delete of an entry makes the deletion fail. Send the `DELETE` again with the current `version`, or retry the job.
 
 ## Names that were used before
 
@@ -382,9 +382,9 @@ Cases to know about:
 - **Components of the host.** Renaming a field of a component of the host leaves the values of runtime types under the old name. When its type changes to another that is also stored as text, a filter still sees the old text until the entry is saved again. A change to a type of another form, such as after a mistaken deployment, makes the value read as none, and the next save of the entry removes it.
 - **SQL Server.** When a maximum length of 4,000 or less is set on a text field that already holds longer texts, those read as missing in filters and sorts until the entry is saved again.
 - **Indexes during a rolling deployment.** An instance that cannot take a change of the types goes on writing as before. An entry that it creates is not in the index of a field marked `indexed` or `unique` since, so on the other instances a filter or a sort on the field can miss it or match it wrongly, until the entry is saved on an instance that has the change. For a `unique` field, two entries can then have the same value.
-- **A failed index job** shows only as a field that stays in `building`. Retry the failed job, or make any later change to the types; saving the same definitions again does not repair it.
+- **A failed index job** shows only as a field that stays in `building`. Retry the failed job, or send the type again as it is with a `PATCH`, which starts another.
 - **Filling an index on SQLite.** The job writes each entry in a transaction of its own, at least twice over, so a large type means many short write locks.
-- **Spaces at the end on SQL Server.** SQL Server ignores them in a comparison. The plan of `unique` does not, so two values that differ only by a space at the end pass the plan and are refused when saved. A short text followed by more than 440 spaces can also match the short text through an index.
+- **Spaces at the end on SQL Server.** SQL Server ignores them in a comparison, so two values of a `unique` field that differ only by spaces at the end are the same value there, and spaces alone are an empty value. The plan counts them as such. Two publishes at the same moment can both get through when one of the values, with its spaces, is longer than 450 characters.
 - **Assets.** An asset that only a retired value inside a block or a repeated component names can be deleted, and a restore then shows a missing asset. A retired field elsewhere still counts as a use, so an asset can say that it is used and list no use, and cannot be deleted.
 - **Search.** An entry that was brought back from the trash just before its type was retired can stay out of search after the type is restored, until it is edited or published.
 - **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
