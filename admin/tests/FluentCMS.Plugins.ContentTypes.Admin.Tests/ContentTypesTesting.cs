@@ -32,6 +32,7 @@ public abstract class ContentTypesTestContext : BunitContext
         Services.AddSingleton<IAnnouncer>(new FakeAnnouncer());
         Services.AddSingleton<IFlToastService>(Toasts);
         Services.AddSingleton<IAdminFormats>(new UtcFormats());
+        Services.AddSingleton<NavigationManager>(new FakeNavigation(this));
         Services.AddScoped<IAdminPluginServices, OwnServices>();
         Services.AddScoped<TypesInterop>();
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
@@ -70,12 +71,19 @@ public abstract class ContentTypesTestContext : BunitContext
         return Buttons(cut).Any(button => Said(button) == text || button.GetAttribute("aria-label") == text);
     }
 
+    // Finds an element and raises its event as one piece of the renderer's work, as a browser does. The answers of the server
+    // render on another thread, such as the plan the field form asks for half a second after an input, and an element found
+    // on this one during such a render keeps the handler the render replaces.
+    protected static void Act<T>(IRenderedComponent<T> cut, Action act)
+        where T : IComponent =>
+        cut.InvokeAsync(act).GetAwaiter().GetResult();
+
     // The field drawer opens by the name of the field in its row.
     protected static void OpenField<T>(IRenderedComponent<T> cut, string id)
         where T : IComponent
     {
         cut.Settle();
-        cut.Find($"#open-{id}").Click();
+        Act(cut, () => cut.Find($"#open-{id}").Click());
         cut.WaitForElement("#field-label");
         cut.Settle();
     }
@@ -84,14 +92,14 @@ public abstract class ContentTypesTestContext : BunitContext
         where T : IComponent
     {
         OpenField(cut, id);
-        cut.Find("#field-label").Input(label);
+        Act(cut, () => cut.Find("#field-label").Input(label));
         if (name is not null)
         {
             cut.Settle();
-            cut.Find("#field-name").Input(name);
+            Act(cut, () => cut.Find("#field-name").Input(name));
         }
 
-        Button(cut, "Done").Click();
+        Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
     }
 
@@ -99,7 +107,7 @@ public abstract class ContentTypesTestContext : BunitContext
     protected static IElement Review<T>(IRenderedComponent<T> cut, string button = "Review and save")
         where T : IComponent
     {
-        Button(cut, button).Click();
+        Act(cut, () => Button(cut, button).Click());
         cut.WaitForAssertion(() => cut.Find("#plan").TextContent.ShouldNotContain("Counting the entries"));
         cut.Settle();
         return cut.Find("#plan");
@@ -192,6 +200,33 @@ internal sealed class FakeToasts : IFlToastService
     public bool Announce(string message, bool assertive = false) => false;
 }
 
+// That of bUnit leaves the renderer's work once a page has answered whether it is left, and changes the address and tells the
+// page of it on another thread, in the middle of a render of the test. Here all of it is the renderer's work, as in a browser.
+internal sealed class FakeNavigation : NavigationManager
+{
+    private readonly BunitContext _context;
+
+    public FakeNavigation(BunitContext context)
+    {
+        _context = context;
+        Initialize("http://localhost/", "http://localhost/");
+    }
+
+    protected override void NavigateToCore(string uri, NavigationOptions options) => _ = _context.Renderer.Dispatcher.InvokeAsync(async () =>
+    {
+        var target = ToAbsoluteUri(uri).ToString();
+        if (await NotifyLocationChangingAsync(target, options.HistoryEntryState, isNavigationIntercepted: false))
+        {
+            Uri = target;
+            NotifyLocationChanged(isInterceptedLink: false);
+        }
+    });
+
+    protected override void SetNavigationLockState(bool value)
+    {
+    }
+}
+
 internal sealed class FakeAnnouncer : IAnnouncer
 {
     public void Announce(string message, AnnouncementPoliteness politeness = AnnouncementPoliteness.Polite)
@@ -213,13 +248,27 @@ internal sealed class FakeTypes : IManagementApi
 {
     private static readonly string[] FieldTypes = ["text", "longText", "richText", "slug", "email", "url", "integer", "decimal", "boolean", "date", "dateTime", "select", "relation", "media", "component", "blocks", "json"];
 
+    private readonly Lock _lock = new();
+
+    private readonly List<ApiRequest> _requests = [];
+
     private int ids;
 
     public long Version { get; private set; } = 1;
 
     public List<StoredType> Types { get; } = [];
 
-    public List<ApiRequest> Requests { get; } = [];
+    // A copy, since the page sends requests while a test reads them.
+    public List<ApiRequest> Requests
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _requests];
+            }
+        }
+    }
 
     // What a plugin's field types say of themselves, besides those of the host.
     public List<JsonObject> PluginFieldTypes { get; } = [];
@@ -252,8 +301,11 @@ internal sealed class FakeTypes : IManagementApi
     // A change made elsewhere meanwhile.
     public void ChangeElsewhere(Action change)
     {
-        change();
-        Version++;
+        lock (_lock)
+        {
+            change();
+            Version++;
+        }
     }
 
     public static ApiProblemException Problem(int status, string code, string message) =>
@@ -262,10 +314,13 @@ internal sealed class FakeTypes : IManagementApi
     public async Task<ApiResponse<T>> SendAsync<T>(ApiRequest request, JsonTypeInfo<T> answer, CancellationToken cancellationToken)
     {
         await Task.Yield();
-        Requests.Add(request);
-        return Refuse?.Invoke(request) is { } refused
-            ? throw refused
-            : new ApiResponse<T>(HttpStatusCode.OK, null, Answer(request).Deserialize(answer)!);
+        lock (_lock)
+        {
+            _requests.Add(request);
+            return Refuse?.Invoke(request) is { } refused
+                ? throw refused
+                : new ApiResponse<T>(HttpStatusCode.OK, null, Answer(request).Deserialize(answer)!);
+        }
     }
 
     public Task<ApiResponse> SendAsync(ApiRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();

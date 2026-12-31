@@ -25,7 +25,7 @@ public sealed class TypeImportTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Events is a new collection"));
         Server.Plans.ShouldHaveSingleItem()["import"]!.GetValue<bool>().ShouldBeTrue();
         Server.Writes.ShouldBeEmpty();
-        Button(cut, "Import 1 type").Click();
+        Act(cut, () => Button(cut, "Import 1 type").Click());
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 type was imported"));
         var sent = Server.Writes.ShouldHaveSingleItem();
@@ -41,8 +41,8 @@ public sealed class TypeImportTests : ContentTypesTestContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("The name was used before: event"));
 
         Button(cut, "Import 1 type").HasAttribute("disabled").ShouldBeTrue();
-        cut.Find("#reuse-name").Change(true);
-        Button(cut, "Import 1 type").Click();
+        Act(cut, () => cut.Find("#reuse-name").Change(true));
+        Act(cut, () => Button(cut, "Import 1 type").Click());
 
         cut.WaitForAssertion(() => Server.Writes.ShouldHaveSingleItem().Body!["reuseNames"]!.AsArray().Select(name => (string?)name).ShouldBe(["event"]));
     }
@@ -79,10 +79,10 @@ public sealed class TypeImportTests : ContentTypesTestContext
         cut.WaitForAssertion(() => HasButton(cut, "Import 1 type").ShouldBeTrue());
         Server.ChangeElsewhere(() => { });
 
-        Button(cut, "Import 1 type").Click();
+        Act(cut, () => Button(cut, "Import 1 type").Click());
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("The types changed meanwhile"));
         Server.Types.ShouldBeEmpty();
-        Button(cut, "Import 1 type").Click();
+        Act(cut, () => Button(cut, "Import 1 type").Click());
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 type was imported"));
     }

@@ -69,13 +69,17 @@
             </FlField>
             break;
         case FieldCatalogue.Date:
-            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]">
-                <FlDateInput TValue="DateOnly?" id="field-default" @bind-Value="DefaultDate" />
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultHelp"]" Error="@Error("default")">
+                <BoxFrame Entry="@(Edit.DateBox!)">
+                    <FlDateInput TValue="DateOnly?" id="field-default" @bind-Value="DefaultDate" />
+                </BoxFrame>
             </FlField>
             break;
         case FieldCatalogue.DateTime:
-            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultUtcHelp"]">
-                <FlDateInput TValue="DateTime?" id="field-default" WithTime @bind-Value="DefaultMoment" />
+            <FlField Label="@L["Types.Property.defaultValue"]" Help="@L["Types.Field.DefaultUtcHelp"]" Error="@Error("default")">
+                <BoxFrame Entry="@(Edit.DateBox!)">
+                    <FlDateInput TValue="DateTime?" id="field-default" WithTime @bind-Value="DefaultMoment" />
+                </BoxFrame>
             </FlField>
             break;
         default:

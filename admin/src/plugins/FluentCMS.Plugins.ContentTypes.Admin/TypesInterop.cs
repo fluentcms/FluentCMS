@@ -3,13 +3,15 @@ using Microsoft.JSInterop;
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
 // The allow-listed user of IJSRuntime of the half (spec 3.1): the file of an export, the shortcut that opens the plan, the
-// number inputs the browser cannot read, and the focus of an element by its id, which may be gone.
+// inputs the browser cannot read, and the focus of an element by its id, which may be gone.
 internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
 {
     public const string ModulePath = "./_content/FluentCMS.Plugins.ContentTypes.Admin/types.js";
 
     // The library gives the focus back to the button of a dialog 25 ms after it closed; what runs after this comes later.
     public const int AfterDialog = 100;
+
+    private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(2);
 
     private Task<IJSObjectReference>? module;
 
@@ -60,17 +62,19 @@ internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
         }
     }
 
-    // The number inputs of these ids whose text the browser cannot read. None when the module does not load.
-    public async Task<IReadOnlyList<string>> UnreadableAsync(string[] ids)
+    // The inputs of these ids whose text the browser cannot read. Null when the module does not load, or not in time.
+    public async Task<IReadOnlyList<string>?> UnreadableAsync(string[] ids)
     {
         try
         {
-            return await (await ModuleAsync()).InvokeAsync<string[]?>("unreadable", [ids]) ?? [];
+            return await AskAsync().WaitAsync(AnswerTime);
         }
-        catch (JSException)
+        catch (Exception exception) when (exception is JSException or TimeoutException)
         {
-            return [];
+            return null;
         }
+
+        async Task<string[]> AskAsync() => await (await ModuleAsync()).InvokeAsync<string[]?>("unreadable", [ids]) ?? [];
     }
 
     public async ValueTask DisposeAsync()

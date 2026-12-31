@@ -1,0 +1,16 @@
+@* Around a number or date input of the field form: types.js tells here when the input starts or stops to show a text the browser
+   cannot read. *@
+
+<div data-types-box="@Kind" @ontypesunreadable="Told" @onfocusin="@(() => Entry.Entered = true)">@ChildContent</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public BoxEntry Entry { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    private string Kind => Entry is NumberEntry ? "number" : "date";
+
+    private void Told(ChangeEventArgs args) => Entry.State = args.Value?.ToString() == "true" ? BoxState.Unreadable : BoxState.Read;
+}
