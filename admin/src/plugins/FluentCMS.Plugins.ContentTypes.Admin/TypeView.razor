@@ -1,0 +1,192 @@
+@* Reads one type for its page: it says when there is none or when it cannot be read, and how far its values are fixed. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IStringLocalizer<ContentTypesResources> L
+
+@if (detail is { } read)
+{
+    <TypeBuilder @key="number" @ref="builder" Detail="@read" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs" Fixed="@held.Any" Holder="@held.Holder" Part="@Part" PartHref="@Address" Keeps="Shows"
+                 OnRead="AdoptedAsync" OnReload="ReloadAsync" OnExport="OnExport" />
+}
+else
+{
+    <div class="fl-stack fl-app-shell__page">
+        <header class="fl-page-header">
+            <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Types.Page.Back"]" Href="@TypeRoutes.List" />
+            <div class="fl-page-header__main"><div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@Heading</h1></div></div>
+        </header>
+        @if (failure is null)
+        {
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Types.Type.Loading"]</p>
+        }
+        else
+        {
+            <FlCard aria-label="@Heading" role="alert">
+                @if (missing)
+                {
+                    <FlEmptyState Icon="FlIcons.Search" Title="@L["Types.Type.Missing", Name]" Text="@L["Types.Type.MissingText"]">
+                        <Actions><FlButton Href="@TypeRoutes.List">@L["Types.Page.Back"]</FlButton></Actions>
+                    </FlEmptyState>
+                }
+                else if (ambiguous)
+                {
+                    <FlEmptyState Icon="FlIcons.Layers" Title="@L["Types.Type.Ambiguous", Name]" Text="@L["Types.Type.AmbiguousText"]">
+                        <Actions>
+                            @foreach (var type in Data.List.Items.Where(type => type.Name == Name))
+                            {
+                                <FlButton @key="type.Kind" Href="@Data.Names.Address(type.Kind, type.Name, Part)">@L[$"Types.Kind.{type.Kind}"]</FlButton>
+                            }
+                        </Actions>
+                    </FlEmptyState>
+                }
+                else
+                {
+                    <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Types.Type.Failed"]" Text="@failure">
+                        <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Types.List.TryAgain"]</FlButton></Actions>
+                    </FlEmptyState>
+                }
+            </FlCard>
+        }
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource closing = new();
+    private TypeDetail? detail;
+    private (bool Any, string? Holder) held;
+    private string? failure;
+    private bool missing;
+    private bool ambiguous;
+    private TypeBuilder? builder;
+    private int number;
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    [Parameter]
+    public string? Kind { get; set; }
+
+    [Parameter]
+    public string? Part { get; set; }
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypeRights Rights { get; set; } = null!;
+
+    [Parameter]
+    public bool CanSeeJobs { get; set; }
+
+    // Reads the types again, which the names and the choices of the page come from.
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnExport { get; set; }
+
+    // The name a type has now, after its page renamed it.
+    [Parameter]
+    public EventCallback<TypeDetail> OnRenamed { get; set; }
+
+    private string Heading => Data.List.Items.FirstOrDefault(type => type.Name == Name && (Kind is null || type.Kind == Kind)) is { } known ? Data.Names.Of(known) : TypeNames.Readable(Name);
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    // Whether an address leads to the type that is open, whatever it was opened by. One without a kind leads to the choice of a
+    // kind when the name is shared.
+    public bool Shows(string name, string? kind) => detail is { } type && name == type.Name
+        && (kind == type.Kind || kind is null && !Data.Names.IsShared(type.Kind, name));
+
+    private string Address(string? part) => Data.Names.Address(detail!.Kind, detail.Name, part);
+
+    private async Task ReadAsync()
+    {
+        (failure, missing, ambiguous) = (null, false, false);
+        try
+        {
+            var read = await Api.GetTypeAsync(Name, Kind, closing.Token);
+            await HoldAsync(read);
+            (detail, number) = (read, number + 1);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            missing = TypesProblems.Has(exception, TypesProblems.TypeNotFound);
+            ambiguous = TypesProblems.Has(exception, TypesProblems.AmbiguousName);
+            failure = TypesProblems.Messages(exception).FirstOrDefault() ?? L["Types.List.NoAnswer"];
+        }
+    }
+
+    // What cannot be counted counts as held: the server refuses what is fixed either way, and says so.
+    private async Task HoldAsync(TypeDetail read)
+    {
+        try
+        {
+            var (any, holder) = await HeldEntries.FindAsync(Api, read, Data, closing.Token);
+            held = (any, holder is null ? null : Data.Names.Of(holder.Kind, holder.Type));
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception) && !closing.IsCancellationRequested)
+        {
+            held = (true, null);
+        }
+    }
+
+    private async Task AdoptedAsync(TypeDetail now)
+    {
+        detail = now;
+        await OnChanged.InvokeAsync();
+        await HoldAsync(now);
+        if (now.Name != Name)
+        {
+            await OnRenamed.InvokeAsync(now);
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            if (await Api.FindTypeAsync(detail!, closing.Token) is { } now)
+            {
+                await AdoptedAsync(now);
+            }
+            else
+            {
+                await GoneAsync();
+            }
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.Has(exception, TypesProblems.TypeNotFound))
+        {
+            await GoneAsync();
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    // The job is done, and the type with it. What the user has not saved stays on the page, which says that it cannot be.
+    private async Task GoneAsync()
+    {
+        if (builder is { HasChanges: true })
+        {
+            await builder.ResolveAsync();
+            return;
+        }
+
+        (detail, missing, failure) = (null, true, L["Types.Type.MissingText"]);
+        await OnChanged.InvokeAsync();
+    }
+}

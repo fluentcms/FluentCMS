@@ -1,0 +1,14 @@
+@* The mark of a field type: an icon, or up to three characters where no icon says it. The name always stands beside it. *@
+<span class="admin-mark" aria-hidden="true">@if (Type.Icon is { } icon)
+{
+    <FlIcon Icon="icon" />
+}
+else
+{
+    @Type.Shown
+}</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public FieldTypeInfo Type { get; set; } = null!;
+}

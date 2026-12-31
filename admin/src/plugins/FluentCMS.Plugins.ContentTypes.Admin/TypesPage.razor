@@ -1,0 +1,173 @@
+@* The content types of the instance and one of them (decision record 0017; admin/design/types*.html), for a caller who holds
+   types.read for the instance. One page for all routes: a new type is made in two steps whose values are held here in memory
+   only, and the types and field types every screen needs are read once. "new" and "import" are names no type can have. *@
+@page "/types"
+@page "/types/{Name}"
+@attribute [AdminPage("/types", Permission = "types.read", InstanceOnly = true)]
+@attribute [AdminPage("/types/{Name}", Permission = "types.read", InstanceOnly = true)]
+@attribute [AdminMenuItem("Types.Menu", Section = AdminSection.Administration, Icon = "layers", Order = 5, Route = "/types")]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminSchema Schema
+@inject IAdminContext Context
+@inject NavigationManager Navigation
+@inject IStringLocalizer<ContentTypesResources> L
+
+@if (Name is null || data is null)
+{
+    <TypeListView Data="@(Name is null ? data : null)" Failure="@failure" Rights="@rights" CanSeeJobs="@CanSeeJobs" Show="@Show" OnReload="ReadAsync" OnExport="@(() => export!.OpenAsync())" />
+}
+else if (Name == "import" && rights.Import)
+{
+    <TypeImport Data="@data" OnImported="ReadAsync" />
+}
+else if (Name == "new" && rights.Manage)
+{
+    @if (Step is not null && creating.Draft is { } draft)
+    {
+        <TypeBuilder Start="@draft" Data="@data" Rights="@rights" Part="@(Step == "settings" ? "settings" : null)" PartHref="@(part => $"types/new?part={part ?? "fields"}")" OnRead="CreatedAsync" />
+    }
+    else
+    {
+        <TypeNew Values="@creating" Data="@data" OnNext="FieldsNext" />
+    }
+}
+else if (Name is "import" or "new")
+{
+    <div class="fl-stack fl-app-shell__page">
+        <FlCard aria-label="@L["Types.Page.Heading"]"><FlEmptyState Icon="FlIcons.Lock" Title="@L["Types.Page.NotAllowed"]" Text="@L["Types.View.Reader"]"><Actions><FlButton Href="@TypeRoutes.List">@L["Types.Page.Back"]</FlButton></Actions></FlEmptyState></FlCard>
+    </div>
+}
+else
+{
+    <TypeView @key="view" @ref="shown" Name="@Name" Kind="@Kind" Part="@Step" Data="@data" Rights="@rights" CanSeeJobs="@CanSeeJobs" OnChanged="ReadAsync" OnExport="@(() => export!.OpenAsync())"
+              OnRenamed="Renamed" />
+}
+@if (data is not null)
+{
+    <ExportDialog @ref="export" Data="@data" />
+}
+
+@code {
+    private readonly CancellationTokenSource closing = new();
+    private TypesData? data;
+    private TypeRights rights = new(false, false, false);
+    private string? failure;
+    private NewTypeValues creating = new();
+    private ExportDialog? export;
+    private string? shownName;
+    private string? shownAddress;
+    private TypeView? shown;
+    private int view;
+    private bool listening;
+
+    // Null for the list.
+    [Parameter]
+    public string? Name { get; set; }
+
+    [SupplyParameterFromQuery(Name = "kind")]
+    private string? Kind { get; set; }
+
+    [SupplyParameterFromQuery(Name = "part")]
+    private string? Step { get; set; }
+
+    [SupplyParameterFromQuery(Name = "show")]
+    private string? Show { get; set; }
+
+    private bool CanSeeJobs => Context.Access.AllowsForInstance("jobs.manage");
+
+    protected override Task OnInitializedAsync()
+    {
+        rights = TypeRights.Of(Context.Access);
+        Context.Changed += AccessChanged;
+        listening = true;
+        return ReadAsync();
+    }
+
+    // Each type has a page of its own, which stays when its type gets another name or its address a kind, with what is
+    // not saved in it.
+    protected override void OnParametersSet()
+    {
+        var address = $"{Name}?{Kind}";
+        if (address == shownAddress)
+        {
+            return;
+        }
+
+        if (Name is null || shown?.Shows(Name, Kind) != true)
+        {
+            view++;
+        }
+
+        shownAddress = address;
+    }
+
+    // The list shows what changed elsewhere since it was read, and a new type starts empty.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (shownName == Name)
+        {
+            return;
+        }
+
+        var left = shownName;
+        shownName = Name;
+        if (left == "new")
+        {
+            creating = new NewTypeValues();
+        }
+
+        if (data is not null)
+        {
+            await ReadAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (listening)
+        {
+            Context.Changed -= AccessChanged;
+        }
+
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private void AccessChanged() => InvokeAsync(() =>
+    {
+        rights = TypeRights.Of(Context.Access);
+        StateHasChanged();
+    });
+
+    // What was read before stays when a later read fails: the page goes on with it, and a save meets the version there is.
+    private async Task ReadAsync()
+    {
+        failure = null;
+        try
+        {
+            data = await TypesData.ReadAsync(Api, Schema, rights.Delete, closing.Token);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            failure = TypesProblems.Messages(exception).FirstOrDefault() ?? L["Types.List.NoAnswer"];
+        }
+    }
+
+    private void FieldsNext()
+    {
+        creating.Start();
+        Navigation.NavigateTo("types/new?part=fields");
+    }
+
+    private void Renamed(TypeDetail type) => Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name, Step), replace: true);
+
+    private void CreatedAsync(TypeDetail type)
+    {
+        creating = new NewTypeValues();
+        Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name));
+    }
+}

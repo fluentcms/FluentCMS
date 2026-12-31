@@ -439,6 +439,18 @@
   <data name="Content.Form.Type.Changed" xml:space="preserve">
     <value>The form still shows its fields as they were when it was opened, and what you typed is kept. Save, then reload the page to see them as they are now.</value>
   </data>
+  <data name="Content.Form.Type.Block.Title" xml:space="preserve">
+    <value>A block of this entry is no longer available</value>
+  </data>
+  <data name="Content.Form.Type.Block" xml:space="preserve">
+    <value>The entry cannot be saved while it holds this block: {0}. Copy what you need from it and remove it.</value>
+  </data>
+  <data name="Content.Form.Type.Blocks.Title" xml:space="preserve">
+    <value>Blocks of this entry are no longer available</value>
+  </data>
+  <data name="Content.Form.Type.Blocks" xml:space="preserve">
+    <value>The entry cannot be saved while it holds these blocks: {0}. Copy what you need from them and remove them.</value>
+  </data>
   <data name="Content.Form.Type.Gone.Title" xml:space="preserve">
     <value>This content type is no longer available</value>
   </data>

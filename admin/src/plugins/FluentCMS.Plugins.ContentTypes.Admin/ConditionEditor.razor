@@ -1,0 +1,127 @@
+@* One condition of a field as lines, all of which hold or one of which does (admin/design/types-field.html). A condition that
+   an import brought with conditions inside conditions shows in words, and stays as it is until the user replaces it. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+@if (Model.Nested is { } nested)
+{
+    <div class="fl-stack fl-stack--gap-2">
+        <p class="admin-text">@Conditions.Words(nested, Fields, L)</p>
+        <p class="fl-help">@L["Types.Condition.Nested"]</p>
+        <div><FlButton Size="FlSize.Small" OnClick="Replace">@L["Types.Condition.Replace"]</FlButton></div>
+    </div>
+}
+else if (Model.Rows.Count == 0)
+{
+    <div><FlButton id="@Id" Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(Fields.Count == 0)" OnClick="Add">@AddText</FlButton></div>
+}
+else
+{
+    <div class="fl-stack fl-stack--gap-2">
+        @if (Model.Rows.Count == 1)
+        {
+            <span class="admin-text">@L["Types.Condition.When"]</span>
+        }
+        else
+        {
+            <div class="fl-cluster fl-cluster--gap-2 admin-condition-join">
+                <span class="admin-text">@L["Types.Condition.When"]</span>
+                <FlSelect aria-label="@L["Types.Condition.Join"]" Options="@joins" Value="@(Model.Any ? "any" : "all")" ValueExpression="@(() => Id)" ValueChanged="@((string? value) => Model.Any = value == "any")" />
+                <span class="admin-text">@L["Types.Condition.Hold"]</span>
+            </div>
+        }
+        @foreach (var (row, index) in Model.Rows.Select((row, index) => (row, index)))
+        {
+            <div @key="row.Id" class="admin-condition" role="group" aria-label="@L["Types.Condition.Line", index + 1]">
+                <div class="admin-condition__parts">
+                    <FlSelect id="@(index == 0 ? Id : $"{Id}-{index}")" aria-label="@L["Types.Condition.Field"]" Options="@FieldOptions(row)" Placeholder="@L["Types.Condition.Choose"]"
+                              Value="@row.Field" ValueExpression="@(() => row.Field)" ValueChanged="@((string? value) => (row.Field, row.Value) = (value ?? "", ""))" />
+                    <FlSelect aria-label="@L["Types.Condition.Comparison"]" Options="@comparisons" Value="@row.Comparison.ToString()" ValueExpression="@(() => row.Field)"
+                              ValueChanged="@((string? value) => Compare(row, value))" />
+                    @if (row.NeedsValue)
+                    {
+                        @if (row.Comparison != Comparison.OneOf && Values(row) is { } values)
+                        {
+                            <FlSelect aria-label="@L["Types.Condition.Value"]" Options="@values" Placeholder="@L["Types.Condition.Choose"]" @bind-Value="row.Value" />
+                        }
+                        else
+                        {
+                            <FlTextInput aria-label="@L["Types.Condition.Value"]" autocomplete="off" placeholder="@(row.Comparison == Comparison.OneOf ? L["Types.Condition.Several"].Value : null)" @bind-Value="row.Value" />
+                        }
+                    }
+                </div>
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Types.Condition.Remove", index + 1]" OnClick="@(() => Model.Rows.Remove(row))" />
+            </div>
+        }
+        <div class="fl-cluster fl-cluster--gap-2">
+            <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" OnClick="Add">@L["Types.Condition.Add"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" OnClick="@(() => Model.Rows.Clear())">@L["Types.Condition.RemoveAll"]</FlButton>
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<FlSelectOption> joins = [];
+    private IReadOnlyList<FlSelectOption> comparisons = [];
+
+    // The id of the first control, which a problem of the condition leads to.
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public ConditionModel Model { get; set; } = null!;
+
+    // The other fields of the type.
+    [Parameter, EditorRequired]
+    public IReadOnlyList<FieldDraft> Fields { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string AddText { get; set; } = "";
+
+    protected override void OnInitialized()
+    {
+        joins = [new("all", L["Types.Condition.All"]), new("any", L["Types.Condition.Any"])];
+        comparisons = [.. Enum.GetNames<Comparison>().Select(name => new FlSelectOption(name, L[$"Types.Condition.{name}"]))];
+    }
+
+    private void Add() => Model.Rows.Add(new ConditionRow());
+
+    private void Replace()
+    {
+        Model.Nested = null;
+        Model.Rows.Clear();
+        Add();
+    }
+
+    private static void Compare(ConditionRow row, string? value)
+    {
+        var several = row.Comparison == Comparison.OneOf;
+        row.Comparison = Enum.TryParse<Comparison>(value, out var comparison) ? comparison : Comparison.Is;
+        if (several != (row.Comparison == Comparison.OneOf))
+        {
+            row.Value = "";
+        }
+    }
+
+    // A field that was renamed or retired meanwhile stays shown by its name, for the user to replace.
+    private IReadOnlyList<FlSelectOption> FieldOptions(ConditionRow row)
+    {
+        List<FlSelectOption> options = [.. Fields.Where(field => field.Name.Length > 0).DistinctBy(field => field.Name).Select(field => new FlSelectOption(field.Name, TypeNames.Field(field)))];
+        if (row.Field.Length > 0 && options.All(option => option.Value != row.Field))
+        {
+            options.Add(new FlSelectOption(row.Field, row.Field));
+        }
+
+        return options;
+    }
+
+    private IReadOnlyList<FlSelectOption>? Values(ConditionRow row)
+    {
+        var field = Fields.FirstOrDefault(field => field.Name == row.Field);
+        return field?.Type switch
+        {
+            FieldCatalogue.Boolean => [new("true", L["Types.Value.Yes"]), new("false", L["Types.Value.No"])],
+            FieldCatalogue.Select => [.. field.List("options").Append(row.Value).Where(option => option.Length > 0).Distinct().Select(option => new FlSelectOption(option, option))],
+            _ => null,
+        };
+    }
+}

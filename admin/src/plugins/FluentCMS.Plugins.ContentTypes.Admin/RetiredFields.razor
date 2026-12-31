@@ -1,0 +1,161 @@
+@* The retired fields of a type, which wait here with their values (admin/design/types-retire.html). *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IStringLocalizer<ContentTypesResources> L
+
+<FlCard aria-label="@L["Types.RetiredFields.Tab"]" Flush>
+    <div class="admin-card-lead"><p class="fl-help">@L["Types.RetiredFields.Help"]@if (!Rights.Delete)
+    {
+        @($" {L["Types.RetiredFields.CannotDelete"]}")
+    }</p></div>
+    <FlTable TRow="Row" class="admin-queue" Label="@L["Types.RetiredFields.Tab"]" Rows="@Rows" RowId="@(row => row.Id)" Columns="@columns" Flush>
+        <Empty>
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.EyeOff" Title="@L["Types.RetiredFields.None"]" Text="@L["Types.RetiredFields.NoneText"]" />
+        </Empty>
+    </FlTable>
+</FlCard>
+
+@code {
+    private sealed record Row(string Id, string Label, string Name, FieldDraft? Field, Deletion? Deletion);
+
+    private readonly CancellationTokenSource closing = new();
+    private readonly Dictionary<string, long> counts = new(StringComparer.Ordinal);
+    private IReadOnlyList<FlColumn<Row>> columns = [];
+    private string? counted;
+
+    [Parameter, EditorRequired]
+    public TypeDetail Detail { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypeDraft Type { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public TypeRights Rights { get; set; } = null!;
+
+    [Parameter]
+    public bool CanSeeJobs { get; set; }
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnRestore { get; set; }
+
+    [Parameter]
+    public EventCallback<FieldDraft> OnDelete { get; set; }
+
+    private IReadOnlyList<Row> Rows =>
+    [
+        .. Type.RetiredFields.Select(one => new Row(one.Key, TypeNames.Field(one), one.Name, one, null)),
+        .. Data.Deletions.Where(one => one.FieldId is not null && one.TypeId == Detail.Id).Select(one => new Row(one.FieldId!, TypeNames.Readable(one.Field ?? one.FieldId!), one.Field ?? one.FieldId!, null, one)),
+    ];
+
+    protected override void OnInitialized() => columns =
+    [
+        new("field", L["Types.RetiredFields.Field"], NameCell) { RowHeader = true },
+        new("type", L["Types.RetiredFields.Type"], TypeCell),
+        new("value", L["Types.RetiredFields.Holds"], HoldsCell),
+        new("actions", L["Types.List.Actions"], ActionsCell) { ActionsColumn = true },
+    ];
+
+    // The counts are asked for once for each state of the type; a row shows without its count until it is there.
+    protected override async Task OnParametersSetAsync()
+    {
+        var state = $"{Detail.Id}:{Detail.Version}";
+        if (counted == state)
+        {
+            return;
+        }
+
+        counted = state;
+        foreach (var field in Type.RetiredFields.Where(field => field.Id is not null).ToList())
+        {
+            try
+            {
+                counts[field.Key] = await Api.CountEntriesAsync(Detail.Name, Detail.Kind, field.Id, closing.Token);
+                StateHasChanged();
+            }
+            catch (OperationCanceledException) when (closing.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception) when (TypesProblems.IsFailure(exception))
+            {
+                // The dialog of a delete counts again, and says when it cannot.
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private RenderFragment NameCell(Row row) => __builder =>
+    {
+        <span class="fl-cluster fl-cluster--gap-2">
+            @if (row.Field is { } field)
+            {
+                <FieldMark Type="@Data.Catalogue.Of(field.Type)" />
+            }
+            <span><span class="fl-table__title">@row.Label</span><span class="fl-table__meta"><code dir="ltr">@row.Name</code></span></span>
+        </span>
+    };
+
+    private RenderFragment TypeCell(Row row) => __builder =>
+    {
+        @(row.Field is { } field ? FieldTexts.TypeLine(field, Type, Data.Catalogue, Data.Names, L) : "–")
+    };
+
+    private RenderFragment HoldsCell(Row row) => __builder =>
+    {
+        @if (row.Deletion is { } deletion)
+        {
+            @L[deletion.State switch { Deletion.Failed => "Types.Deleting.FieldStopped", Deletion.Waiting => "Types.Deleting.FieldWaits", _ => "Types.Deleting.Field" }]
+        }
+        else if (counts.TryGetValue(row.Id, out var count))
+        {
+            @if (count == 0)
+            {
+                <span class="admin-media__quiet">@L["Types.RetiredFields.NoEntry"]</span>
+            }
+            else
+            {
+                @(Detail.Entries is { } entries
+                    ? L[entries.Total == 1 ? "Types.RetiredFields.OfOne" : "Types.RetiredFields.Of", FieldTexts.Number(count), FieldTexts.Number(entries.Total)]
+                    : L[count == 1 ? "Types.List.Entry" : "Types.List.Entries", FieldTexts.Number(count)])
+            }
+        }
+        else
+        {
+            <span class="admin-media__quiet">…</span>
+        }
+    };
+
+    private RenderFragment ActionsCell(Row row) => __builder =>
+    {
+        <span class="fl-cluster fl-cluster--gap-1">
+            @if (row.Deletion is { } deletion)
+            {
+                <DeletionBadge Of="@deletion" />
+                @if (CanSeeJobs && deletion.JobId is { } job)
+                {
+                    <a class="fl-link" href="@($"jobs/{job:D}")">@L["Types.Deleting.Job"]<span class="fl-visually-hidden">@($" {row.Label}")</span></a>
+                }
+            }
+            else if (row.Field is { } field)
+            {
+                var name = row.Label;
+                @if (Rights.Manage)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Undo2" OnClick="@(() => OnRestore.InvokeAsync(field))">@L["Types.Restore.Confirm"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                }
+                @if (Rights.Delete)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Danger aria-haspopup="dialog" OnClick="@(() => OnDelete.InvokeAsync(field))">@L["Types.Delete.Action"]<span class="fl-visually-hidden">@($" {name}")</span></FlButton>
+                }
+            }
+        </span>
+    };
+}
