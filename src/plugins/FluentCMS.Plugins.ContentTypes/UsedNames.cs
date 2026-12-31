@@ -14,9 +14,30 @@ internal sealed class UsedNames(IPluginStore<ContentTypesPlugin> store)
     public async Task<bool> WasUsedAsync(string name, string? typeId, CancellationToken cancellationToken) =>
         await store.GetAsync(Key(name), cancellationToken) is { } used && JsonSerializer.Deserialize<UsedName>(used.Value)?.TypeId != typeId;
 
-    // False when the name was kept already.
-    public async Task<bool> KeepAsync(string name, string typeId, CancellationToken cancellationToken) =>
-        await store.TryAddAsync(Key(name), JsonSerializer.Serialize(new UsedName(typeId)), cancellationToken) is not null;
+    // The last type that had the name is the one that may take it back. False when it was kept for that type already.
+    public async Task<bool> KeepAsync(string name, string typeId, CancellationToken cancellationToken)
+    {
+        var value = JsonSerializer.Serialize(new UsedName(typeId));
+        while (await store.TryAddAsync(Key(name), value, cancellationToken) is null)
+        {
+            if (await store.GetAsync(Key(name), cancellationToken) is not { } kept)
+            {
+                continue;
+            }
+
+            if (kept.Value == value)
+            {
+                return false;
+            }
+
+            if (await store.TrySetAsync(Key(name), value, kept.Version, cancellationToken) is not null)
+            {
+                break;
+            }
+        }
+
+        return true;
+    }
 
     public Task ForgetAsync(string name, CancellationToken cancellationToken) => store.DeleteAsync(Key(name), cancellationToken: cancellationToken);
 

@@ -8,10 +8,12 @@ using FluentCMS.Core.Content;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Hooks;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using FluentCMS.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -79,10 +81,9 @@ public sealed class TypesHost : IAsyncDisposable
 {
     public const string Root = "/api/management/v1/";
 
-    public TypesHost(Action<ContentTypesOptions>? limits = null)
+    public TypesHost(Action<ContentTypesOptions>? limits = null, FluentCmsTestHost? host = null)
     {
-        Host = new FluentCmsTestHost()
-            .WithContentTypes<Article>()
+        Host = (host ?? new FluentCmsTestHost().WithContentTypes<Article>())
             .Configure(cms =>
             {
                 cms.Jobs.Options.MaintenanceInterval = TimeSpan.FromDays(1);
@@ -187,6 +188,16 @@ public sealed class TypesHost : IAsyncDisposable
                 await Host.Services.GetRequiredService<JobExecutor>().RunAsync(job);
             }
         }
+    }
+
+    // As the runner leaves a job that ran out of attempts.
+    public async Task StopJobAsync(Guid id, string error)
+    {
+        await using var scope = Host.Services.CreateAsyncScope();
+        var stopped = await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<Job>().Where(job => job.Id == id)
+            .ExecuteUpdateAsync(job => job.SetProperty(row => row.Status, JobStatus.DeadLettered).SetProperty(row => row.LastError, error).SetProperty(row => row.CompletedAt, Host.Time.GetUtcNow()), Token);
+        stopped.ShouldBe(1);
+        Host.Time.Advance(TimeSpan.FromSeconds(1));
     }
 
     public async Task<List<JsonNode>> ActivityAsync(HttpClient client)

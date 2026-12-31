@@ -1,6 +1,7 @@
 using System.Globalization;
 using FluentCMS.Activity;
 using FluentCMS.Content;
+using FluentCMS.Hooks;
 using FluentCMS.Plugins;
 using FluentCMS.Plugins.ContentTypes;
 using Microsoft.AspNetCore.Http;
@@ -30,6 +31,9 @@ public sealed class ContentTypesPlugin : IPlugin
         plugin.Services.AddScoped<ContentTypesService>();
         plugin.Services.AddScoped<ChangeReader>();
         plugin.Services.AddScoped<UsedNames>();
+        plugin.Services.AddScoped<Deletions>();
+        plugin.Services.AddScoped<StoredEntry>();
+        plugin.Services.AddScoped<IBeforeValidateHook<ContentDocument>, StoredEntryHook>();
         plugin.Services.AddScoped<IFieldValidator<object>, EntrySizeValidator>();
 
         plugin
@@ -54,8 +58,8 @@ public sealed class ContentTypesPlugin : IPlugin
             .AddErrorCode(ContentTypesErrorCodes.TooManyIndexedFields, StatusCodes.Status422UnprocessableEntity, "Too many indexed fields")
             .AddErrorCode(ContentTypesErrorCodes.PatternTooLong, StatusCodes.Status422UnprocessableEntity, "Pattern too long")
             .AddErrorCode(ContentTypesErrorCodes.EntryTooLarge, StatusCodes.Status422UnprocessableEntity, "Entry too large")
-            .AddActivity<ContentTypeCreatedEvent>("type.created", created => Activity("type.created", created))
-            .AddActivity<ContentTypeChangedEvent>("type.changed", changed => Activity("type.changed", changed, new() { ["changes"] = changed.Changes }))
+            .AddActivity<ContentTypeCreatedEvent>("type.created", created => Activity("type.created", created, new() { ["reusedNames"] = created.ReusedNames }))
+            .AddActivity<ContentTypeChangedEvent>("type.changed", changed => Activity("type.changed", changed, new() { ["changes"] = changed.Changes, ["reusedNames"] = changed.ReusedNames }))
             .AddActivity<ContentTypeRetiredEvent>("type.retired", retired => Activity("type.retired", retired))
             .AddActivity<ContentTypeRestoredEvent>("type.restored", restored => Activity("type.restored", restored))
             .AddActivity<ContentTypeDeletedEvent>("type.deleted", deleted => Activity("type.deleted", deleted, new() { ["entries"] = Number(deleted.Entries) }))
@@ -65,7 +69,7 @@ public sealed class ContentTypesPlugin : IPlugin
             .AddActivity<ContentTypesImportedEvent>("type.imported", imported => new ActivityEntry("type.imported")
             {
                 TargetType = TargetType,
-                Details = new Dictionary<string, string?> { ["version"] = Number(imported.Version), ["types"] = imported.Types, ["changes"] = Number(imported.Changes) },
+                Details = new Dictionary<string, string?> { ["version"] = Number(imported.Version), ["types"] = imported.Types, ["changes"] = Number(imported.Changes), ["reusedNames"] = imported.ReusedNames },
             });
     }
 
