@@ -1374,8 +1374,15 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
     // holds what is published against two writes at once.
     private async Task CheckUniqueInDataAsync(SchemaType type, ContentDocument entry, Guid id, SiteId site, string locale, ValidationContext result, bool publishing, CancellationToken cancellationToken)
     {
+        var fields = IndexedFields.Of(schema, type).Where(field => field.Stored.Field.Unique).ToList();
+        if (fields.Count == 0)
+        {
+            return;
+        }
+
         var state = indexes.Current;
-        foreach (var field in IndexedFields.Of(schema, type).Where(field => field.Stored.Field.Unique))
+        state = await state.IsLatestAsync(context, cancellationToken) ? state : IndexState.None;
+        foreach (var field in fields)
         {
             var stored = field.Stored;
             var value = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));

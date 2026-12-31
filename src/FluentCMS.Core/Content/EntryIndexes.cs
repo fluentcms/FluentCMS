@@ -8,6 +8,7 @@ using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace FluentCMS.Core.Content;
 
@@ -190,6 +191,11 @@ internal sealed class IndexState(IReadOnlyDictionary<string, TypeIndexes> types,
     public string Write() => JsonSerializer.Serialize(new SortedDictionary<string, TypeIndexes>(types.ToDictionary(), StringComparer.Ordinal));
 
     public bool Holds(SchemaType type, string? form) => form is not null && type.Id is { } id && types.TryGetValue(id, out var one) && one.Filled.Contains(form);
+
+    // Another instance stops writing the rows of a field as soon as it has a change that takes the mark away, and this one may
+    // not have followed yet. Then its state says nothing of the rows any more.
+    public async Task<bool> IsLatestAsync(CmsDbContext context, CancellationToken cancellationToken) =>
+        version == 0 || await context.Set<SchemaSourceRow>().AnyAsync(row => row.Name == RuntimeSchemaKeeper.IndexSource && row.Version == version, cancellationToken);
 
     public long SinceOf(string typeId) => types.GetValueOrDefault(typeId)?.Since ?? 0;
 

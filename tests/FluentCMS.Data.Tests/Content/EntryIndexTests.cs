@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Schema;
@@ -191,6 +192,84 @@ public sealed class EntryIndexTests : IDisposable
             services.GetRequiredService<ScopeSchema>().Use(model);
             return services.GetRequiredService<IContentService>().CountAsync("item", new CountOptions { Status = QueryStatus.Draft, Filter = new FieldFilter("rank", FilterOperator.IsNull, null) }, Token);
         })).ShouldBe(1);
+    }
+
+    // The rule of a target is compiled while the page is read, whose own query goes by no index row.
+    [Theory]
+    [InlineData("not secret")]
+    [InlineData("public")]
+    public async Task AnInstanceThatHasNotFollowedYetHidesATargetByItsRowRule(string rule)
+    {
+        using var database = new RuntimeSchemaDatabase(cms => cms.Authorization
+            .AddRowRule<ItemRow>("not secret", ctx => item => item.Secret != true)
+            .AddRowRule<ItemRow>("public", ctx => item => item.Secret == false));
+        await database.ApplyAsync("""
+            { "collections": [
+              { "name": "item", "fields": [ { "name": "title", "type": "text" }, { "name": "secret", "type": "boolean", "indexed": true } ] },
+              { "name": "page", "fields": [ { "name": "item", "type": "relation", "target": "item" } ] }
+            ] }
+            """);
+
+        async Task<(Guid Page, Guid Item)> Pair(bool secret)
+        {
+            var item = ServiceDatabase.IdOf(await database.CreateAsync("item", $$"""{ "title": "Text", "secret": {{(secret ? "true" : "false")}} }"""));
+            await database.PublishAsync("item", item);
+            var page = ServiceDatabase.IdOf(await database.ContentAsync(content => content.CreateAsync("page", new() { ["item"] = item }, Token)));
+            await database.PublishAsync("page", page);
+            return (page, item);
+        }
+
+        var shown = await Pair(secret: false);
+        var changed = await Pair(secret: false);
+        var indexes = database.Database.Database.Services.GetRequiredService<EntryIndexes>();
+        var (model, state) = (database.InForce, indexes.Current);
+        await database.ChangeAsync("item", one => Field(one, "secret")["indexed"] = false);
+        var added = await Pair(secret: true);
+        await database.PatchAsync("item", changed.Item, """{ "secret": true }""");
+        await database.PublishAsync("item", changed.Item);
+        indexes.Use(state);
+
+        var role = database.Database.Database.AddRoleForTest("Reader", ("content.page.read", null), ("content.item.read", new PermissionConstraints { RowRule = rule }));
+        async Task ShouldHide(params string[] populate)
+        {
+            var query = new ContentQuery { Status = QueryStatus.Published, Populate = populate };
+            var pages = (await database.Database.AsAsync(ServiceDatabase.WithRole(role), services =>
+            {
+                services.GetRequiredService<ScopeSchema>().Use(model);
+                return services.GetRequiredService<IContentService>().QueryAsync("page", query, Token);
+            })).Items.ToDictionary(ServiceDatabase.IdOf, page => page["item"] as ContentDocument);
+
+            pages.Count.ShouldBe(3);
+            pages[shown.Page].ShouldNotBeNull().ContainsKey("title").ShouldBe(populate.Length > 0);
+            pages[added.Page].ShouldBeNull();
+            pages[changed.Page].ShouldBeNull();
+        }
+
+        await ShouldHide();
+        await ShouldHide("item");
+    }
+
+    [FluentCMS.Schema.Collection("item")]
+    private sealed class ItemRow : ContentItem
+    {
+        public bool? Secret { get; set; }
+    }
+
+    [Fact]
+    public async Task AnInstanceThatHasNotFollowedYetRefusesAValueWrittenWithoutTheIndex()
+    {
+        await _database.ApplyAsync(Item);
+        var (model, state) = (_database.InForce, Indexes.Current);
+        await Mark("item", "code", "unique", false);
+        IndexRows(await AddAsync("""{ "code": "same" }""")).ShouldNotContain(row => row.Contains(" code ", StringComparison.Ordinal));
+        await Mark("item", "code", "unique");
+
+        Indexes.Use(state);
+        (await Should.ThrowAsync<ValidationException>(() => _database.AsSystemAsync(services =>
+        {
+            services.GetRequiredService<ScopeSchema>().Use(model);
+            return services.GetRequiredService<IContentService>().CreateAsync("item", new() { ["code"] = "same" }, Token);
+        }))).Errors.ShouldHaveSingleItem().Code.ShouldBe(ValidationErrorCodes.NotUnique);
     }
 
     [Fact]

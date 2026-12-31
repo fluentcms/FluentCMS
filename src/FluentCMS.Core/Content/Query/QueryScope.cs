@@ -22,6 +22,12 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
         ? new QueryScope(context, schema, dialect, published, options, ContentState.Published, locale, site, reachesTrash, indexes: indexes) { _tally = _tally, Links = Links, Budget = Budget }
         : this;
 
+    // The same read by data alone, for a rule compiled while the query runs, when it is too late for ContentQueryEngine to ask
+    // whether the index rows still hold.
+    public QueryScope ByData => indexes is null
+        ? this
+        : new(context, schema, dialect, access, options, state, locale, site, reachesTrash, management) { _tally = _tally, Links = Links, Budget = Budget, _namesLocale = _namesLocale };
+
     // What the request has populated, in this read and in the other locales it reads.
     public PopulateBudget Budget { get; init; } = new();
 

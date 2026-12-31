@@ -693,7 +693,8 @@ What [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) settled. The ta
 ### Building an index
 
 - **What is whole** is kept in a second row of `cms__schema_source`, `indexes`: for each type the forms its fields ask for (path, type, `required`, `localized`), those whose rows are whole, and the version of the definitions since which it asks for them. It changes with the definitions in one transaction. The end of a job changes that row alone, so it makes no version, no row of the history and no conflict for whoever is editing.
-- **A query uses the rows of a form that is whole** and reads `data` for any other. An instance puts this row in force before the model it belongs to. A query that goes by the rows first reads the version of this row, one seek, and reads `data` when it is not the one the instance knows. So an instance that has not followed a change yet does not miss an entry that another one has stopped writing rows for.
+- **A query uses the rows of a form that is whole** and reads `data` for any other. An instance puts this row in force before the model it belongs to. A query whose filter, sort or row rules, also those of a relation it filters by, go by the rows first reads the version of this row, one seek, and reads `data` when it is not the one the instance knows. The check of unique values does the same. So an instance that has not followed a change yet does not miss an entry that another one has stopped writing rows for.
+- **Always by `data`:** the row rule of a relation target or of an entry a text or block refers to, when the read decides whether to show or populate it, and the row rule by which a permission on given entries is decided, such as that of a save. Each is limited to entries known by id. The entries that a bulk write selects by a filter are found by a query as above.
 - **The job** `schema.index.fill` runs a minute after the change, holds the rows of an entry as a save does, and brings the entry's index and unique rows in line with `data`: it adds, corrects and removes. So one job covers marking a field, unmarking it, retiring it, restoring it and a change of `required`. A pass stops after twenty minutes and hands the rest on. The rows are whole when a pass changes nothing, so it takes at least two passes, a minute apart, on a type with entries.
 - **A type that is new** has its indexes at once. A job that failed for good is made again by the next change of the types, or can be retried from the list of failed jobs.
 - **Two entries that already share a value**, which an instance on the older model can store, are logged as a warning (9432) and the first keeps the unique row. The next save or publish of either is refused.
@@ -709,7 +710,7 @@ A type with nothing indexed runs no statement more than before. A create writes 
 | 3 | 14.1, 14.9, 15.7 | 12.9, 20.2, 35.8 | 15.9, 24.8, 39.6 |
 | 10 | 15.1, 15.6, 17.1 | 14.3, 21.7, 36.9 | 16.7, 25.7, 40.3 |
 
-A query by the index costs one more seek, for the version above, and a sort by an indexed text another, which looks for a cut text.
+A query by the index costs one more seek, for the version above, as does a write of a type with a unique field, and a sort by an indexed text another, which looks for a cut text.
 
 An apply that may be made only without entries still counts them once more inside its transaction, and for a block or component it may read every row that can hold one. The index rows name fields, not blocks or components, so they do not make this cheaper.
 

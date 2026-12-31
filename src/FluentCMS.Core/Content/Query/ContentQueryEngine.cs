@@ -163,18 +163,12 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         });
     }
 
-    // Another instance stops writing the rows of a field as soon as it has a change that takes the mark away, and this one may
-    // not have followed yet. So a query that goes by the rows asks first whether what this instance knows of them still
-    // holds, and reads data when it does not.
+    // A query that goes by the index rows asks first whether what this instance knows of them still holds, and reads data
+    // when it does not.
     private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, CompiledQuery> compile, CancellationToken cancellationToken)
     {
         var compiled = compile(state);
-        var version = state.Version;
-        return !compiled.Scope.UsesIndex
-            || version == 0
-            || await context.Set<SchemaSourceRow>().AnyAsync(row => row.Name == RuntimeSchemaKeeper.IndexSource && row.Version == version, cancellationToken)
-                ? compiled
-                : compile(IndexState.None);
+        return !compiled.Scope.UsesIndex || await state.IsLatestAsync(context, cancellationToken) ? compiled : compile(IndexState.None);
     }
 
     // Whether an index row the query sorts by holds the beginning of a longer text. Without one the order is that of the index
@@ -854,7 +848,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         }
 
         var row = Expression.Parameter(typeof(QueryRow), "row");
-        var rule = new FilterCompiler(query).Where(target, null, row)!;
+        var rule = new FilterCompiler(query.ByData).Where(target, null, row)!;
         query.ThrowIfInvalid();
 
         var readable = await query.Rows(target)
@@ -873,7 +867,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var ids = wanted.Select(item => item.Target).Distinct().ToList();
         var row = plan.Row;
         var rows = query.Rows(plan.Type).Where(item => ids.Contains(item.Document.DocumentId));
-        if (new FilterCompiler(query).Where(plan.Type, null, row) is { } rule)
+        if (new FilterCompiler(query.ByData).Where(plan.Type, null, row) is { } rule)
         {
             query.ThrowIfInvalid();
             rows = rows.Where(Lambda(rule, row));
