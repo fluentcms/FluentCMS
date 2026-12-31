@@ -14,6 +14,10 @@ public interface IJsonSqlDialect
     // The provider's = takes two texts that differ only by spaces at the end for equal.
     bool IgnoresTrailingSpaces => false;
 
+    // The place of a fragment of at most 4,000 characters in a text, as string.IndexOf gives it by code units: an int, 0 for an
+    // empty fragment and -1 for one that is not there.
+    Expression IndexOf(Expression text, Expression fragment) => Expression.Call(text, nameof(string.IndexOf), null, fragment);
+
     // Declares the functions the expressions below call. CmsDbContext applies this to its model.
     void ConfigureFunctions(ModelBuilder modelBuilder);
 

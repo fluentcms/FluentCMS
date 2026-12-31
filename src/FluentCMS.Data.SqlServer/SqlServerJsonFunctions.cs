@@ -39,6 +39,8 @@ public static class SqlServerJsonFunctions
 
     public static string? JsonQuery(string? json, string path) => throw new NotSupportedException();
 
+    public static int CharIndex(string fragment, string? text) => throw new NotSupportedException();
+
     public static long? TryBigint(string? value) => throw new NotSupportedException();
 
     public static bool? TryBit(string? value) => throw new NotSupportedException();
