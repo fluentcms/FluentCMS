@@ -84,6 +84,41 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
             await EscapeClosesAsync(page, "Seats");
         }
 
+        // A text the browser cannot read as a number has no value, and counts as typed all the same.
+        await Row(page, "Price").ClickAsync();
+        await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Rules") }).ClickAsync();
+        await page.Locator("#field-minimum").PressSequentiallyAsync("-");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-minimum")).ToBeVisibleAsync();
+        (await page.Locator("#field-minimum").EvaluateAsync<bool>("input => input.validity.badInput")).ShouldBeTrue();
+        await page.Keyboard.PressAsync("Backspace");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
+
+        // The day alone is no date, which Done says at the input until the rest is there.
+        foreach (var (label, message, whole) in ((string, string, string)[])[("Starts", "Types.Field.DateUnreadable", "2026-05-17"), ("Closes", "Types.Field.DateTimeUnreadable", "2026-05-17T10:30")])
+        {
+            await Row(page, label).ClickAsync();
+            await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Rules") }).ClickAsync();
+            var date = page.Locator("#field-default");
+
+            // WebKit on Windows has no date input and makes it one for text, where a part of a date is a text like any other.
+            if (await date.EvaluateAsync<bool>("input => input.type !== 'text'"))
+            {
+                await date.PressSequentiallyAsync("12");
+                await page.Keyboard.PressAsync("Escape");
+                await Expect(date).ToBeVisibleAsync();
+                await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+                await Expect(Drawer(page)).ToContainTextAsync(Text(message));
+                await Expect(date).ToHaveAttributeAsync("aria-invalid", "true");
+                (await date.EvaluateAsync<bool>("input => input.validity.badInput")).ShouldBeTrue();
+                await date.FillAsync(whole);
+                await Expect(Drawer(page)).Not.ToContainTextAsync(Text(message));
+            }
+
+            await CancelAsync(page);
+        }
+
         // The digits of a number stay under the cursor, and a text that is no number for the input is not taken as one.
         await Row(page, "Price").ClickAsync();
         await Drawer(page).GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = Text("Types.Field.Rules") }).ClickAsync();
@@ -96,7 +131,8 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         }
 
         // What the browser cannot read has no value to ask the input for, so the message is the sign that Done took nothing.
-        foreach (var typed in (string[])["5e", "5-"])
+        // WebKit leaves a sign after a digit out of the input.
+        foreach (var typed in Host.Engine == BrowserEngine.WebKit ? ["5e"] : (string[])["5e", "5-"])
         {
             await minimum.ClearAsync();
             await minimum.PressSequentiallyAsync(typed);
@@ -108,11 +144,15 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
             await Expect(Drawer(page)).Not.ToContainTextAsync(Text("Types.Field.Unreadable"));
         }
 
-        await minimum.ClearAsync();
-        await minimum.PressSequentiallyAsync("1e3");
-        await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
-        await Expect(minimum).ToHaveValueAsync("1e3");
-        await Expect(Drawer(page)).ToContainTextAsync(Ui.Format(Text("Types.Field.NotNumber"), "1e3"));
+        foreach (var typed in (string[])["1e3", "0.12345678901234567890123456789012"])
+        {
+            await minimum.ClearAsync();
+            await minimum.PressSequentiallyAsync(typed);
+            await Drawer(page).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Text("Types.Field.Done"), Exact = true }).ClickAsync();
+            await Expect(Drawer(page)).ToContainTextAsync(Ui.Format(Text("Types.Field.NotNumber"), typed));
+            await Expect(minimum).ToHaveValueAsync(typed);
+        }
+
         await CancelAsync(page);
 
         // A choice counts as soon as it is made, without a move of the focus or a wait.

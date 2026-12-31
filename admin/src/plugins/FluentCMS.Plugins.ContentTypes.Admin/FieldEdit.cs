@@ -48,6 +48,8 @@ public sealed class SettingInput(FieldDraft edited, Api.FieldTypeSetting setting
         }
     }
 
+    internal void Follow(SettingInput typed) => typedList = typed.typedList is { } text && Split(text).SequenceEqual(edited.List(setting.Key)) ? text : typedList;
+
     public static IReadOnlyList<string> Split(string? text) => [.. (text ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct()];
 }
 
@@ -111,6 +113,11 @@ public sealed class FieldEdit
     // By the key each stands under in the field.
     public IReadOnlyDictionary<string, NumberEntry> Numbers { get; private set; } = new Dictionary<string, NumberEntry>();
 
+    // The input of a default that is a date, or null for a field of another type.
+    public BoxEntry? DateBox { get; private set; }
+
+    public IEnumerable<BoxEntry> Boxes => DateBox is { } date ? Numbers.Values.Append(date) : Numbers.Values;
+
     // What the field has that no input here stands for. It is kept as it is.
     public IReadOnlyList<KeyValuePair<string, JsonNode?>> Unknown =>
         [.. Field.Json.Where(pair => !Known.Contains(pair.Key) && Settings.All(setting => setting.Key != pair.Key))];
@@ -154,12 +161,14 @@ public sealed class FieldEdit
 
     // Something is typed that a Cancel would lose. A line of a condition that is not complete counts too, though Done does not
     // take it; an option, a tab or a group without a text does not.
-    public bool IsChanged => !Finished().SameAs(start) || (VisibleWhen.OpenRows, RequiredWhen.OpenRows) != startRows || Numbers.Values.Any(number => number.IsWrong);
+    public bool IsChanged => !Finished().SameAs(start) || (VisibleWhen.OpenRows, RequiredWhen.OpenRows) != startRows || Boxes.Any(box => box.IsWrong);
 
     public bool IsRenamed => !Field.IsNew && Original.Name != Field.Name && Field.Name.Length > 0;
 
     // The retired field of the type that keeps the name until it is deleted for good.
     public FieldDraft? RetiredWithName => Type.RetiredFields.FirstOrDefault(other => string.Equals(other.Name, Field.Name, StringComparison.OrdinalIgnoreCase));
+
+    private List<string> OptionTexts => [.. Options.Select(option => option.Text.Trim()).Where(text => text.Length > 0)];
 
     public bool Accepts(string mediaType) => Field.List("accept").Contains(mediaType);
 
@@ -171,7 +180,7 @@ public sealed class FieldEdit
         var done = Field.Clone();
         if (Field.Type == FieldCatalogue.Select)
         {
-            done.SetList("options", [.. Options.Select(option => option.Text.Trim()).Where(text => text.Length > 0)]);
+            done.SetList("options", OptionTexts);
         }
 
         foreach (var setting in Settings.Where(setting => setting is { Required: true, Kind: "boolean", IsSet: false }))
@@ -265,12 +274,26 @@ public sealed class FieldEdit
             over.Field.Name = typed.Name;
         }
 
+        // The inputs are the same ones, so a text that says what the field has now is not written anew under the user's cursor.
         over.ReadParts();
         foreach (var (key, number) in Numbers)
         {
             over.Numbers[key].Follow(number);
         }
 
+        if (DateBox is { } date)
+        {
+            over.DateBox!.Follow(date);
+        }
+
+        foreach (var (setting, one) in over.Settings.Zip(Settings))
+        {
+            setting.Follow(one);
+        }
+
+        over.Options = OptionTexts.SequenceEqual(over.OptionTexts) ? Options : over.Options;
+        over.otherMedia = SettingInput.Split(otherMedia).SequenceEqual(SettingInput.Split(over.otherMedia)) ? otherMedia : over.otherMedia;
+        (over.Tab, over.Group) = (Tab?.Trim() == over.Tab ? Tab : over.Tab, Group?.Trim() == over.Group ? Group : over.Group);
         return over;
     }
 
@@ -280,9 +303,16 @@ public sealed class FieldEdit
         List<FieldProblem> problems = [];
         void Say(string part, string input, string text) => problems.Add(new(part, input, text));
 
-        foreach (var number in Numbers.Values.Where(number => number.IsWrong))
+        foreach (var box in Boxes.Where(box => box.IsWrong))
         {
-            Say(number.Part, number.Input, number.IsUnreadable ? L["Types.Field.Unreadable"] : number.Most is { } most ? L["Types.Field.NotWhole", number.Wrong!, FieldTexts.Number(most)] : L["Types.Field.NotNumber", number.Wrong!]);
+            Say(box.Part, box.Input, box switch
+            {
+                { State: BoxState.Unchecked } => L["Types.Field.Unchecked"],
+                { State: BoxState.Unreadable } => L[box is NumberEntry ? "Types.Field.Unreadable" : Field.Type == FieldCatalogue.Date ? "Types.Field.DateUnreadable" : "Types.Field.DateTimeUnreadable"],
+                NumberEntry { Most: { } most, Wrong: var wrong } => L["Types.Field.NotWhole", wrong!, FieldTexts.Number(most)],
+                NumberEntry { Wrong: var wrong } => L["Types.Field.NotNumber", wrong!],
+                _ => "",
+            });
         }
 
         if (string.IsNullOrWhiteSpace(Label))
@@ -307,7 +337,7 @@ public sealed class FieldEdit
             Say(General, "name", L["Types.Field.NameRetired", TypeNames.Field(retired)]);
         }
 
-        var options = Options.Select(option => option.Text.Trim()).Where(text => text.Length > 0).ToList();
+        var options = OptionTexts;
         switch (Field.Type)
         {
             case FieldCatalogue.Select when options.Count == 0:
@@ -406,16 +436,21 @@ public sealed class FieldEdit
             ["maxLength"] = new(Field, "maxLength", Rules, "max-length", int.MaxValue),
             ["minimum"] = new(Field, "minimum", Rules, "minimum"),
             ["maximum"] = new(Field, "maximum", Rules, "maximum"),
-            ["defaultValue"] = new(Field, "defaultValue", Rules, "default"),
             ["scale"] = new(Field, "scale", General, "scale", int.MaxValue),
             ["precision"] = new(Field, "precision", General, "precision", int.MaxValue),
         };
+        if (Field.Type is FieldCatalogue.Integer or FieldCatalogue.Decimal)
+        {
+            numbers["defaultValue"] = new(Field, "defaultValue", Rules, "default");
+        }
+
         foreach (var setting in Settings.Where(setting => setting.Kind is "integer" or "decimal"))
         {
             numbers[setting.Key] = new(Field, setting.Key, General, $"setting-{setting.Key}", setting.Kind == "integer" ? long.MaxValue : null);
         }
 
         Numbers = numbers;
+        DateBox = Field.Type is FieldCatalogue.Date or FieldCatalogue.DateTime ? new BoxEntry(Rules, "default") : null;
     }
 
     private static ConditionModel Complete(ConditionModel model)

@@ -5,9 +5,11 @@ using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
+using FluentCMS.Admin.Tests.Shell;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -19,6 +21,8 @@ namespace FluentCMS.Admin.Tests.Content;
 // they were served under, and the shell reads it again when that is another one.
 public sealed class SchemaFollowTests : ContentFormTestContext
 {
+    private const string SignedInUser = "0193a1b2-0000-7000-8000-000000000001";
+
     private readonly MovableTime _time = new();
 
     public SchemaFollowTests()
@@ -350,6 +354,50 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         }
     }
 
+    // The changes a session left in the browser may hold a block whose type went before the form was opened again.
+    [Fact]
+    public async Task AFormOpenedLaterNamesTheBlockItsRestoredChangesHold()
+    {
+        Serve("first", "card");
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Hello"));
+        app.Settle();
+        app.FindAll("main button").First(button => button.TextContent.Trim() == "Add Card").Click();
+        app.Settle();
+        await Services.GetRequiredService<FormDrafts>().SaveTrackedAsync(SignedInUser);
+
+        Serve("second", "band");
+        await using var tab = new Tab(Storage, Management);
+        var again = tab.Load($"content/article/{id:D}");
+
+        again.WaitForAssertion(() => Notices(again).ShouldContain(notice => notice.StartsWith(Text("Content.Form.Type.Block.Title"), StringComparison.Ordinal) && notice.Contains("Card")));
+
+        void Serve(string version, string block)
+        {
+            Management.SetTypes(MainSite, Type("article", fields: [Field("title"), Field("sections", "blocks", settings: new JsonObject { ["blocks"] = new JsonArray(block) })]));
+            Management.Schemas[MainSite]["blocks"] = new JsonArray(Type(block, "block", fields: Field("title")));
+            Management.SchemaVersion = version;
+        }
+    }
+
+    // The node of a retired block that the entry was read with is taken back by the server, and one of the same type beside it is not.
+    [Theory]
+    [InlineData("one", null)]
+    [InlineData("two", "card")]
+    public void ABlockTheEntryWasReadWithIsNoneOfTheChangesPutBack(string id, string? gone)
+    {
+        var story = new SchemaTypeDescription { Name = "article", Kind = "collection", Fields = [new SchemaFieldDescription { Name = "story", Type = "richText", Validation = new(), Settings = [] }] };
+        var schema = new SchemaDescription { Types = [story], Components = [], Blocks = [] };
+
+        SchemaChanges.GoneBlocks("article", Values(id), Values("one"), schema, schema).Select(block => block.Name).ShouldBe(gone is null ? [] : [gone]);
+
+        static JsonObject Values(string id) => new()
+        {
+            ["story"] = JsonNode.Parse($$$"""{"type":"doc","content":[{"type":"inlineBlock","attrs":{"blockType":"card","id":"{{{id}}}"}}]}"""),
+        };
+    }
+
     // The schema says what holds blocks, since a json field may hold what only looks like one.
     [Theory]
     [InlineData("""{"sections":[{"type":"band","cards":[{"type":"card"}]}]}""", "card")]
@@ -369,7 +417,7 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         var before = new SchemaDescription { Types = [article], Components = [Part("seo", ("sections", "blocks"))], Blocks = [Part("band", ("cards", "blocks")), Part("card")] };
         var after = new SchemaDescription { Types = [article], Components = before.Components, Blocks = [Part("band")] };
 
-        SchemaChanges.GoneBlocks("article", JsonNode.Parse(values)!.AsObject(), before, after).Select(block => block.Name).ShouldBe(gone is null ? [] : [gone]);
+        SchemaChanges.GoneBlocks("article", JsonNode.Parse(values)!.AsObject(), [], before, after).Select(block => block.Name).ShouldBe(gone is null ? [] : [gone]);
     }
 
     // A new type that points to the article adds the other side of its relation to it, and no form shows the rest.
@@ -463,4 +511,12 @@ public sealed class SchemaFollowTests : ContentFormTestContext
 
     private static string[] Notices(IRenderedComponent<AdminApp> app) =>
         [.. app.FindAll(".fl-alert--warning").Select(alert => alert.TextContent.Trim())];
+
+    // A new page load of the same tab after a new sign-in: its sessionStorage and server, its own services and renderer.
+    private sealed class Tab : ContentFormTestContext
+    {
+        public Tab(MemorySessionStorage storage, FakeManagementServer management) => (Storage, Management) = (storage, management);
+
+        public new IRenderedComponent<AdminApp> Load(string route) => base.Load(route);
+    }
 }
