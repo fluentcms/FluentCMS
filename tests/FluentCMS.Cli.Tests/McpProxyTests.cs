@@ -202,19 +202,30 @@ public sealed class McpProxyTests(InstanceFixture instance) : IClassFixture<Inst
         Messages(run.Output.ToString()).Count.ShouldBe(McpProxy.MaxForwards * 2);
     }
 
-    // Requests whose bytes together pass the bound wait, though fewer than the bound of calls are in flight.
+    // Requests whose bytes together pass the bound wait, though fewer than the bound of calls are in flight. The input and the
+    // server never make the proxy wait, so RunAsync returns at its first wait: the one for room, with the third line read.
     [Fact]
     public async Task TheBytesInFlightAreBounded()
     {
-        var server = new SlowlyAnswering();
-        var run = new InstanceRun(server);
+        var server = new HeldUntilReleased();
         var padding = new string('x', (McpProxy.MaxInFlightBytes / 3) + 1024);
         var calls = Enumerable.Range(1, 3).Select(id => $$$"""{"jsonrpc":"2.0","id":{{{id}}},"method":"tools/list","params":{"padding":"{{{padding}}}"}}""");
+        using var input = new StringReader(string.Join('\n', calls) + "\n");
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        using var client = new ManagementClient(new Instance(new Uri(InstanceFixture.Url), "fcms_mk_bytes"), new HttpClient(server));
+        using var proxy = new McpProxy(client, BoundedLineReader.Of(input, McpProxy.MaxMessageBytes), output, error);
 
-        (await run.RunAsync(new StringReader(string.Join('\n', calls) + "\n"), "mcp", "--url", InstanceFixture.Url, "--token", "fcms_mk_bytes")).ShouldBe(0, run.Error.ToString());
+        var running = proxy.RunAsync(TestContext.Current.CancellationToken);
+        var inFlight = server.InFlight;
+        var unread = input.Peek();
+        server.Release();
 
+        (await running).ShouldBe(0, error.ToString());
+        inFlight.ShouldBe(2);
+        unread.ShouldBe(-1);
         server.MostInFlight.ShouldBe(2);
-        Messages(run.Output.ToString()).Count.ShouldBe(3);
+        Messages(output.ToString()).Count.ShouldBe(3);
     }
 
     // Ctrl+C cancels the command, and the proxy ends the session the instance gave before it exits.
@@ -469,20 +480,25 @@ public sealed class McpProxyTests(InstanceFixture instance) : IClassFixture<Inst
         }
     }
 
-    // Answers each request after a while, and counts the requests it holds at once.
-    private sealed class SlowlyAnswering : HttpMessageHandler
+    // Holds every request until it is released, and counts the requests it holds at once.
+    private sealed class HeldUntilReleased : HttpMessageHandler
     {
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _inFlight;
         private int _most;
 
+        public int InFlight => Volatile.Read(ref _inFlight);
+
         public int MostInFlight => Volatile.Read(ref _most);
+
+        public void Release() => _released.TrySetResult();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var inFlight = Interlocked.Increment(ref _inFlight);
             InterlockedMax(ref _most, inFlight);
             var body = await request.Content!.ReadAsStringAsync(cancellationToken);
-            await Task.Delay(300, cancellationToken);
+            await _released.Task.WaitAsync(cancellationToken);
             Interlocked.Decrement(ref _inFlight);
             using var json = JsonDocument.Parse(body);
             var id = json.RootElement.GetProperty("id").GetInt32();
