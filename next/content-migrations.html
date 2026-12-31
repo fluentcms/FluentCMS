@@ -297,7 +297,7 @@ WHERE l.locktype = 'advisory'
 <p>A release of the lock that fails is logged as a warning (event id 9307) and leaves the outcome of the run as it was. The connection is then closed rather than pooled, which ends the lock with its session.</p>
 <p>A run that waited applies only what the other left pending. After the error, run again once the other process has finished; the lock needs no clearing. A migration that runs longer than 15 minutes makes the processes that wait for it fail, so apply such a migration from one <code>fluentcms migrate</code> before the hosts start.</p>
 <h2 id="startup-validation">Startup validation</h2>
-<p>With <code>MigrateOnStartup</code> set to <code>false</code>, startup first stops with <code>FCMS1305</code> if the system or a plugin stream has a pending migration, which is what an upgrade to a new FluentCMS version can bring:</p>
+<p>With <code>MigrateOnStartup</code> set to <code>false</code>, startup stops with <code>FCMS1305</code> if the system or a plugin stream has a pending migration, which is what an upgrade to a new FluentCMS version can bring. A database that lacks a part of what it has applied stops it before that, with <code>FCMS1308</code> or <code>FCMS1309</code> (<a href="system-migrations.html#the-baseline">system migrations</a>):</p>
 <pre><code class="lang-text">FCMS1305: stream system has not applied 20270101000000_AddSites; run 'fluentcms migrate' to apply the pending migrations, or set FluentCms:Database:MigrateOnStartup to true
 </code></pre>
 <p>Unless schema sync ran, startup then compares the content model with the database and stops with <code>FCMS1301</code> if a table or column is missing:</p>
