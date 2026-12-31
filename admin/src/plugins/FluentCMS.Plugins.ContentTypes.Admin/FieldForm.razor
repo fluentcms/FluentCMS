@@ -22,7 +22,11 @@
                         }
                         @if (current.Field.IsNew)
                         {
-                            <button type="button" class="fl-link" @onclick="OtherTypeAsync">@L["Types.Field.OtherType"]</button>@(" ")@L["Types.Field.TypeFixedLater"]
+                            @if (adding)
+                            {
+                                <button type="button" class="fl-link" @onclick="OtherTypeAsync">@L["Types.Field.OtherType"]</button>@(" ")
+                            }
+                            @L["Types.Field.TypeFixedLater"]
                         }
                         else
                         {

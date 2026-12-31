@@ -144,6 +144,48 @@ internal static class SchemaChanges
         }
     }
 
+    // The blocks the values hold, by the names of their types, that the schema had and has no longer. The server refuses a save
+    // with one until it is taken out.
+    public static IReadOnlyList<SchemaTypeDescription> GoneBlocks(JsonObject values, SchemaDescription before, SchemaDescription after)
+    {
+        var gone = before.Blocks.Where(block => after.Blocks.All(now => now.Name != block.Name)).ToList();
+        if (gone.Count == 0)
+        {
+            return gone;
+        }
+
+        HashSet<string> held = new(StringComparer.Ordinal);
+        Collect(values);
+        return [.. gone.Where(block => held.Contains(block.Name))];
+
+        void Collect(JsonNode node)
+        {
+            if (node is JsonArray items)
+            {
+                foreach (var item in items.OfType<JsonNode>())
+                {
+                    Collect(item);
+                }
+            }
+            else if (node is JsonObject one)
+            {
+                // A node of rich text has a type too, and no id.
+                if ((NestedValues.IdOf(one) is null ? NestedValues.Text(one, "blockType") : NestedValues.TypeOf(one) ?? NestedValues.Text(one, "blockType")) is { } name)
+                {
+                    held.Add(name);
+                }
+
+                foreach (var (_, member) in one)
+                {
+                    if (member is not null)
+                    {
+                        Collect(member);
+                    }
+                }
+            }
+        }
+    }
+
     private static HashSet<string> Names(SchemaTypeDescription part) =>
         part.Fields.Where(field => !field.Hidden).Select(field => field.Name).ToHashSet(StringComparer.Ordinal);
 

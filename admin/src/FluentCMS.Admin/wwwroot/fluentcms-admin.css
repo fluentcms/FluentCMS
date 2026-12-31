@@ -1202,6 +1202,10 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
 
 /* A line of text above a flush table in a card (types.html, types-retire.html)
    keeps a distance to the table, as the toolbar of a table does. */
+.admin-card-lead {
+  padding: var(--fl-inset-m) var(--fl-inset-m) 0;
+}
+
 .admin-card-lead:has(> .fl-help) {
   padding-block-end: var(--fl-space-3);
 }

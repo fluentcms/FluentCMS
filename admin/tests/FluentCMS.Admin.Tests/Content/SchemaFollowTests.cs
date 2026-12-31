@@ -324,6 +324,40 @@ public sealed class SchemaFollowTests : ContentFormTestContext
         }
     }
 
+    // A block whose type is gone is still sent, and the server refuses it, so the form names it until it is taken out.
+    [Fact]
+    public async Task AFormNamesTheBlockWhoseTypeIsGone()
+    {
+        Serve("first", "band", "card");
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["sections"] = new JsonArray(new JsonObject { ["type"] = "card", ["id"] = "cardAAAAAAAA", ["title"] = "C" }) });
+        var other = Content.Add("article", new JsonObject { ["title"] = "Without", ["sections"] = new JsonArray(new JsonObject { ["type"] = "band", ["id"] = "bandAAAAAAAA", ["title"] = "B" }) });
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => Editor(app, "title").ShouldNotBeNull());
+
+        Serve("second", "band");
+        await AnswerAsync(app);
+
+        app.WaitForAssertion(() => Notices(app).ShouldContain(notice => notice.StartsWith(Text("Content.Form.Type.Block.Title")) && notice.Contains("Card")));
+
+        Serve("third", "band", "card");
+        await app.InvokeAsync(() => Navigation.NavigateTo($"content/article/{other:D}"));
+        _time.Advance(SchemaFollower.Gap);
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Without"));
+        app.Settle();
+        Serve("fourth", "band");
+        await AnswerAsync(app);
+        _time.Advance(SchemaFollower.Gap);
+        app.WaitForAssertion(() => Notices(app).ShouldNotBeEmpty());
+        Notices(app).ShouldNotContain(notice => notice.StartsWith(Text("Content.Form.Type.Block.Title")));
+
+        void Serve(string version, params string[] blocks)
+        {
+            Management.SetTypes(MainSite, Type("article", fields: [Field("title"), Field("sections", "blocks", settings: new JsonObject { ["blocks"] = new JsonArray([.. blocks.Select(block => JsonValue.Create(block))]) })]));
+            Management.Schemas[MainSite]["blocks"] = new JsonArray([.. blocks.Select(block => Type(block, "block", fields: Field("title")))]);
+            Management.SchemaVersion = version;
+        }
+    }
+
     // A new type that points to the article adds the other side of its relation to it, and no form shows the rest.
     [Fact]
     public async Task AFormSaysNothingOfWhatItDoesNotShow()

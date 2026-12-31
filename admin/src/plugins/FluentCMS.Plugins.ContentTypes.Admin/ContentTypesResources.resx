@@ -1863,6 +1863,9 @@
   <data name="Types.Conflict.Someone" xml:space="preserve">
     <value>Someone else</value>
   </data>
+  <data name="Types.Conflict.SomeoneWithin" xml:space="preserve">
+    <value>someone else</value>
+  </data>
   <data name="Types.Conflict.When" xml:space="preserve">
     <value>The change was saved at {0}, after you opened the type.</value>
   </data>
@@ -2167,7 +2170,7 @@
     <value>The name is “{0}”.</value>
   </data>
   <data name="Types.Delete.Started" xml:space="preserve">
-    <value>{0} is deleted.</value>
+    <value>{0} is being deleted.</value>
   </data>
   <data name="Types.Delete.StartedText" xml:space="preserve">
     <value>A job removes the content. You can go on meanwhile.</value>

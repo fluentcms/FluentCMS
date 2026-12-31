@@ -82,7 +82,7 @@
                     {
                         <FlAlert Tone="FlTone.Warning" Title="@L["Types.Conflict.Lost"]">@L["Types.Conflict.LostText", string.Join(", ", met.Merge.Lost.Select(TypeNames.Field))]</FlAlert>
                     }
-                    <PlanList Id="conflict-theirs" Lines="@met.Theirs" FreeTitle="@L["Types.Conflict.Theirs", Who(met.Detail)]" />
+                    <PlanList Id="conflict-theirs" Lines="@met.Theirs" FreeTitle="@L["Types.Conflict.Theirs", Who(met.Detail, within: true)]" />
                     <PlanList Id="conflict-mine" Lines="@met.Mine" FreeTitle="@L["Types.Conflict.Mine"]" />
                     <p class="fl-help">@L[met.Merge.Clashes.Count == 0 ? "Types.Conflict.Fits" : "Types.Conflict.Again"]</p>
                     break;
@@ -440,7 +440,7 @@
 
     private IReadOnlyList<string> Said(Exception exception) => TypesProblems.Messages(exception) is { Count: > 0 } messages ? messages : [L[Detail is null ? "Types.Save.NoAnswerCreate" : "Types.Save.NoAnswer", Count]];
 
-    private string Who(TypeDetail now) => now.UpdatedBy?.Name is { Length: > 0 } name ? name : L["Types.Conflict.Someone"];
+    private string Who(TypeDetail now, bool within = false) => now.UpdatedBy?.Name is { Length: > 0 } name ? name : L[within ? "Types.Conflict.SomeoneWithin" : "Types.Conflict.Someone"];
 
     private string When(TypeDetail now) => now.UpdatedAt is { } at ? L["Types.Conflict.When", Formats.FormatDateTime(at)] : L["Types.Conflict.Meanwhile"];
 
@@ -450,7 +450,7 @@
     private IReadOnlyList<FlRadioOption> Choices(MergeClash clash, TypeDetail now) =>
     [
         new("mine", L["Types.Conflict.Yours"]) { Description = clash.Mine is { } mine ? Describe(mine, Draft) : FieldTexts.ValueText(Draft.Settings[clash.Setting!], L) },
-        new("theirs", L["Types.Conflict.TheOne", Who(now)]) { Description = clash.Theirs is { } other ? Describe(other, conflict!.Saved) : FieldTexts.ValueText(conflict!.Saved.Settings[clash.Setting!], L) },
+        new("theirs", L["Types.Conflict.TheOne", Who(now, within: true)]) { Description = clash.Theirs is { } other ? Describe(other, conflict!.Saved) : FieldTexts.ValueText(conflict!.Saved.Settings[clash.Setting!], L) },
     ];
 
     // What differs between the two is among the lines of its changes against the version both started from.

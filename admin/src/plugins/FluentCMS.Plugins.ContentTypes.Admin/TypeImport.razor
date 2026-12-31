@@ -58,7 +58,7 @@
             {
                 <FlAlert Tone="FlTone.Info" Title="@L["Types.Import.Nothing"]" Announce>@L["Types.Import.NothingText", types.Count]</FlAlert>
             }
-            @if (usedBefore.Count > 0)
+            @if (usedBefore.Count > 0 && plan.Refused.Count == 0)
             {
                 <FlAlert Tone="FlTone.Warning" Title="@L["Types.Reuse.Title", string.Join(", ", usedBefore)]">
                     <div class="fl-stack fl-stack--gap-2">
@@ -185,7 +185,7 @@
             version = plan.Version;
             usedBefore = [.. plan.Problems.Where(problem => problem.Code == TypesProblems.NameUsedBefore).Select(problem => problem.Type ?? "").Where(name => name.Length > 0).Distinct()];
             changed = [.. plan.Changes.Select(change => (change.TypeKind, change.Type)).Distinct()];
-            same = [.. types.Where(type => !changed.Contains((type.Kind, type.Name)) && !usedBefore.Contains(type.Name)).Select(TypeNames.Of)];
+            same = [.. types.Where(type => !changed.Contains((type.Kind, type.Name)) && plan.Problems.All(problem => problem.Type != type.Name)).Select(TypeNames.Of)];
             onlyHere = [.. here.Where(type => types.All(other => other.Kind != type.Kind || other.Name != type.Name)).Select(TypeNames.Of)];
             var rest = plan with { Problems = [.. plan.Problems.Where(problem => problem.Code != TypesProblems.NameUsedBefore)] };
             lines = new PlanReader(Data.Catalogue, Data.Names, L).Read(rest, here, types, null, named: true);
