@@ -788,8 +788,8 @@ public sealed partial class BaselineTests : IDisposable
         (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message.ShouldStartWith("FCMS1309: stream notes has applied ");
     }
 
-    // The target model of AddEntries has what the applied Tidy, of another branch, dropped and renamed. What Tidy left is still
-    // checked.
+    // The target model of AddEntries has what the applied Tidy, of another branch, dropped, renamed and made again without a
+    // column, also in a table that AddEntries renamed. What Tidy left is still checked.
     [Fact]
     public async Task WhatAnAppliedMigrationOfAnotherBranchDroppedOrRenamedIsNotMissing()
     {
@@ -822,6 +822,24 @@ public sealed partial class BaselineTests : IDisposable
         await runner.MigrateAsync(Token);
 
         _database.Tables().ShouldContain(BranchesPlugin.Entries);
+    }
+
+    // SQL that only writes what is missing cannot make it, nor can SQL that makes a table of a longer name.
+    [Theory]
+    [InlineData(BackfillPlugin.Roles)]
+    [InlineData($"{BackfillPlugin.Roles}.{BackfillPlugin.Kind}")]
+    public async Task WhatAPendingMigrationOnlyNamesInSqlIsMissing(string lost)
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => BackfillPlugin.Add(services, _database));
+        await MigrateToAsync<BackfillDbContext>(host.Services, BackfillPlugin.InitialId);
+        _database.Execute(lost == BackfillPlugin.Roles
+            ? $"drop table {TestProvider.Quote(BackfillPlugin.Roles)}"
+            : $"alter table {TestProvider.Quote(BackfillPlugin.Roles)} drop column {TestProvider.Quote(BackfillPlugin.Kind)}");
+        var before = DatabaseCatalog.Of(_database, historyRows: true);
+
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token))).Message
+            .ShouldBe($"FCMS1308: stream backfill has applied its baseline {BackfillPlugin.InitialId} but lacks {lost}; {RestoreOrRecreate}");
+        DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
     }
 
     // The start then ends as it did before the check read the operations, with the pending migration named.
