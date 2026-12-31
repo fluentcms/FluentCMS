@@ -1,6 +1,7 @@
 using System.Globalization;
 using FluentCMS.Activity;
 using FluentCMS.Content;
+using FluentCMS.Events;
 using FluentCMS.Hooks;
 using FluentCMS.Plugins;
 using FluentCMS.Plugins.ContentTypes;
@@ -37,6 +38,7 @@ public sealed class ContentTypesPlugin : IPlugin
         plugin.Services.AddScoped<IFieldValidator<object>, EntrySizeValidator>();
 
         plugin
+            .AddOutboxHandler<JobDeadLetteredEvent, FailedDeletions>(FailedDeletions.Name)
             .AddPermissions<ContentTypesPermissions>()
             .AddErrorCode(ContentTypesErrorCodes.InvalidDefinitions, StatusCodes.Status400BadRequest, "Invalid definitions")
             .AddErrorCode(ContentTypesErrorCodes.VersionMissing, StatusCodes.Status400BadRequest, "Version missing")

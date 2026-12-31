@@ -31,6 +31,9 @@ internal sealed class ContentTypesService(
 
     private const string JobGone = "The job of the deletion is not known any more; delete it again to start another.";
 
+    // How long a deletion that has ended stays in the list, from when it was first seen there.
+    private static readonly TimeSpan EndedShown = TimeSpan.FromDays(1);
+
     public async Task<TypeList> ListAsync(bool retired, CancellationToken cancellationToken)
     {
         await RequireAsync(null, cancellationToken);
@@ -265,7 +268,7 @@ internal sealed class ContentTypesService(
         {
             kept = Definitions.IsId(fieldId) && await deletions.FindAsync(fieldId, cancellationToken) is { } asked && asked.FieldId == fieldId && asked.TypeId == type.Id ? asked : null;
             var purge = known.FirstOrDefault(purge => purge.FieldId == fieldId && purge.TypeId == type.Id);
-            if (purge is null ? kept is null : purge.Status == RuntimeSchemaPurgeStatus.Done)
+            if ((kept is null ? purge?.Status ?? RuntimeSchemaPurgeStatus.Done : StateOf(kept, purge, typeIsThere: true).State) == RuntimeSchemaPurgeStatus.Done)
             {
                 throw NoField(type, fieldId);
             }
@@ -296,12 +299,32 @@ internal sealed class ContentTypesService(
         }
 
         var by = operation.Current?.AuditPrincipal.Id is { } id && id != Guid.Empty ? id : (Guid?)null;
-        await deletions.KeepAsync(asked with { JobId = job, By = by, At = time.GetUtcNow() }, CancellationToken.None);
+        var replaces = known.FirstOrDefault(purge => purge.TypeId == asked.TypeId && purge.FieldId == asked.FieldId)?.JobId;
+        await deletions.KeepAsync(asked with { JobId = job, By = by, At = time.GetUtcNow(), Replaces = replaces }, CancellationToken.None);
         return true;
     }
 
-    // The deletions that were asked for here, and those that host code asked core for. One that has ended is answered once as
-    // done and then forgotten.
+    // A type leaves the definitions when its deletion ends, and a field when it is asked for. So a field whose job the retention
+    // has removed was deleted, unless a job of it is known to have failed. A failed job outlives a succeeded one that followed it.
+    private static (RuntimeSchemaPurgeStatus State, string? Error) StateOf(KeptDeletion deletion, RuntimeSchemaPurge? purge, bool typeIsThere)
+    {
+        if (deletion.Ended is not null || !typeIsThere)
+        {
+            return (RuntimeSchemaPurgeStatus.Done, null);
+        }
+
+        if (purge is not null && !(purge.Status == RuntimeSchemaPurgeStatus.Failed && purge.JobId == deletion.Replaces))
+        {
+            return (purge.Status, purge.Error);
+        }
+
+        return deletion.FieldId is not null && deletion.Failed is null
+            ? (RuntimeSchemaPurgeStatus.Done, null)
+            : (RuntimeSchemaPurgeStatus.Failed, deletion.Failed ?? JobGone);
+    }
+
+    // The deletions that were asked for here, and those that host code asked core for. One that has ended stays for a day after
+    // it was first seen here, so that every reader learns of it.
     public async Task<DeletionList> DeletionsAsync(CancellationToken cancellationToken)
     {
         await RequireAsync(ContentTypesPermissions.Delete, cancellationToken);
@@ -311,13 +334,29 @@ internal sealed class ContentTypesService(
         var types = (await ReadAsync(cancellationToken)).Runtime.ToDictionary(type => type.Id!, StringComparer.Ordinal);
         var purges = (await runtime.ListPurgesAsync(cancellationToken)).ToDictionary(purge => purge.FieldId ?? purge.TypeId, StringComparer.Ordinal);
         var authors = await AuthorsAsync([.. kept.Select(deletion => deletion.By).OfType<Guid>()], cancellationToken);
+        var now = time.GetUtcNow();
         List<Deletion> items = [];
+        List<string> forgotten = [];
         foreach (var deletion in kept.OrderBy(deletion => deletion.At))
         {
             var purge = purges.GetValueOrDefault(deletion.Id);
-            var (state, error) = !types.ContainsKey(deletion.TypeId) ? (RuntimeSchemaPurgeStatus.Done, null)
-                : purge is null ? (RuntimeSchemaPurgeStatus.Failed, JobGone)
-                : (purge.Status, purge.Error);
+            if (deletion.Ended < now - EndedShown)
+            {
+                // While a job of it is left, only what is kept tells that the deletion ended.
+                if (purge is null)
+                {
+                    forgotten.Add(deletion.Id);
+                }
+
+                continue;
+            }
+
+            var (state, error) = StateOf(deletion, purge, types.ContainsKey(deletion.TypeId));
+            if (state == RuntimeSchemaPurgeStatus.Done && deletion.Ended is null)
+            {
+                await deletions.NoteAsync(deletion.Id, deletion.JobId, one => one with { Ended = now }, cancellationToken);
+            }
+
             items.Add(new Deletion(deletion.TypeId, deletion.Type, deletion.Kind, deletion.FieldId, deletion.Field, state, purge?.JobId ?? deletion.JobId, error, deletion.Entries, deletion.By is { } by ? authors[by] : null, deletion.At));
         }
 
@@ -329,9 +368,9 @@ internal sealed class ContentTypesService(
             .Where(type => type.Purging && !asked.Contains(type.Id!) && !purges.ContainsKey(type.Id!))
             .Select(type => new Deletion(type.Id!, type.Name, type.Kind, null, null, RuntimeSchemaPurgeStatus.Failed, null, JobGone, null, null, null)));
 
-        if (items.Where(item => item.State == RuntimeSchemaPurgeStatus.Done).Select(item => item.FieldId ?? item.TypeId).ToList() is { Count: > 0 } ended)
+        if (forgotten.Count > 0)
         {
-            await deletions.ForgetAsync(ended, cancellationToken);
+            await deletions.ForgetAsync(forgotten, cancellationToken);
         }
 
         return new DeletionList(items);

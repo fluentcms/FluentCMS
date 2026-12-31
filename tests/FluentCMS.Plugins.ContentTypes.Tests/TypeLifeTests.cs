@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Schema;
 using FluentCMS.Testing;
 using Shouldly;
@@ -181,10 +182,10 @@ public sealed class TypeLifeTests : IAsyncDisposable
         waiting["by"].ShouldNotBeNull();
         await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
 
-        // One that has ended is not queued again, and is told as done once.
+        // One that has ended is not queued again, and stays in the list as done for a day.
         (await DeleteAsync(admin, $"types/event/fields/{place}?version=5")).Refused(HttpStatusCode.NotFound, ContentTypesErrorCodes.FieldNotFound);
         Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
-        (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
+        await ShouldLeaveTheListAsync(admin);
         (await DeleteAsync(admin, $"types/event/fields/{place}?version=5")).Refused(HttpStatusCode.NotFound, ContentTypesErrorCodes.FieldNotFound);
 
         Fields((await GetAsync(admin, "types/event?retired=true")).Ok()).Count.ShouldBe(1);
@@ -227,7 +228,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
 
         (await GetAsync(admin, "types/event?retired=true")).Status.ShouldBe(HttpStatusCode.NotFound);
         Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", null, "done"));
-        (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
+        await ShouldLeaveTheListAsync(admin);
         var row = (await _host.ActivityAsync(admin)).Single(item => item["action"]!.GetValue<string>() == "type.deleted");
         row["details"]!["entries"]!.GetValue<string>().ShouldBe("1");
         row["details"]!["version"]!.GetValue<string>().ShouldBe("5");
@@ -258,7 +259,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
         await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
 
         (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().Select(item => Shown(item!)).ShouldBe([("event", null, "done"), ("talk", null, "done")]);
-        (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
+        await ShouldLeaveTheListAsync(admin);
     }
 
     [Fact]
@@ -285,8 +286,52 @@ public sealed class TypeLifeTests : IAsyncDisposable
 
         // Its first job is still on the list of failed ones, and says nothing of the deletion any more.
         Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
-        (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
+        await ShouldLeaveTheListAsync(admin);
         (await _host.ActivityAsync(admin)).Count(item => item["action"]!.GetValue<string>() == "type.field_deleted").ShouldBe(2);
+    }
+
+    // The retention removes the job of a deletion that nobody looked at, and a failed job later than a succeeded one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADeletedFieldIsDoneOnceItsSucceededJobIsRemoved(bool askedAgain)
+    {
+        using var admin = await _host.AdminAsync();
+        var place = FieldId((await CreateAsync(admin, Event))["type"]!, "place");
+        await EntryAsync(admin, "event", """{ "title": "Launch", "place": "Lisbon" }""");
+        (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=2")).Ok();
+        if (askedAgain)
+        {
+            await CancelJobAsync(admin);
+            (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Ok();
+        }
+
+        await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
+        await _host.RemoveJobsAsync(JobStatus.Succeeded);
+
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Refused(HttpStatusCode.NotFound, ContentTypesErrorCodes.FieldNotFound);
+        var item = (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!;
+        Shown(item).ShouldBe(("event", "place", "done"));
+        item["error"].ShouldBeNull();
+        await ShouldLeaveTheListAsync(admin);
+    }
+
+    [Fact]
+    public async Task ADeletionOfAFieldThatFailedStaysFailedOnceItsJobIsRemoved()
+    {
+        using var admin = await _host.AdminAsync();
+        var place = FieldId((await CreateAsync(admin, Event))["type"]!, "place");
+        (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=2")).Ok();
+        await CancelJobAsync(admin);
+        await _host.RemoveJobsAsync(JobStatus.DeadLettered);
+
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "failed"));
+        (await DeleteAsync(admin, $"types/event/fields/{place}?version=3")).Ok();
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "waiting"));
+        await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
+        Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
     }
 
     [Fact]
@@ -375,6 +420,26 @@ public sealed class TypeLifeTests : IAsyncDisposable
 
     private static (string? Type, string? Field, string? State) Shown(JsonNode deletion) =>
         (deletion["type"]?.GetValue<string>(), deletion["field"]?.GetValue<string>(), deletion["state"]?.GetValue<string>());
+
+    // Every reader sees the same for a day, and then nothing.
+    private async Task ShouldLeaveTheListAsync(HttpClient admin)
+    {
+        var first = (await GetAsync(admin, "types/deletions")).Ok();
+        first["items"]!.AsArray().ShouldNotBeEmpty();
+        _host.Host.Time.Advance(TimeSpan.FromHours(23));
+        JsonNode.DeepEquals((await GetAsync(admin, "types/deletions")).Ok(), first).ShouldBeTrue();
+        _host.Host.Time.Advance(TimeSpan.FromHours(2));
+        (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
+        (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
+    }
+
+    private async Task CancelJobAsync(HttpClient admin)
+    {
+        var job = (await GetAsync(admin, "types/deletions")).Ok()["items"]![0]!["jobId"];
+        (await PostAsync(admin, $"jobs/{job}/cancel")).Ok();
+        await _host.ActivityAsync(admin);
+        _host.Host.Time.Advance(TimeSpan.FromSeconds(1));
+    }
 
     private async Task RunUntilStoppedAsync()
     {

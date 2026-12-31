@@ -95,7 +95,7 @@ Nothing is deleted in one step. A retired field or type is hidden everywhere and
 
 Only what is retired can be deleted for good. A delete of a type with entries needs its name in `confirm` (`FCMS1913`). It answers `202` with the `jobId`, and a job then deletes the entries or removes the values, which starts about a minute later. **This cannot be undone.** Versions of an entry keep the values of a deleted field.
 
-`GET /types/deletions` lists the deletions with the type, the field if it is one, who asked and when, the job and the `state`: `waiting`, `running`, `failed` with the `error`, or `done`. One that is done is listed once more and then forgotten, so a deletion that is not listed any more has ended. A deletion may take several jobs, one after another, and `jobId` is then that of the newest.
+`GET /types/deletions` lists the deletions with the type, the field if it is one, who asked and when, the job and the `state`: `waiting`, `running`, `failed` with the `error`, or `done`. One that is done stays in the list for a day after it was first listed as done, so a deletion that is not listed any more has ended. A deletion may take several jobs, one after another, and `jobId` is then that of the newest.
 
 A hook that refuses the delete of an entry stops the job after its attempts, and the deletion is `failed`. Send the same delete again to start it again, or retry the job. While a job waits or runs, the same delete answers that job and queues none. A field whose deletion has ended is not there any more (`FCMS1905`).
 

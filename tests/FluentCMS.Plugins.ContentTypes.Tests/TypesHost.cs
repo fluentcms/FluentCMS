@@ -200,6 +200,13 @@ public sealed class TypesHost : IAsyncDisposable
         Host.Time.Advance(TimeSpan.FromSeconds(1));
     }
 
+    // As the retention of jobs leaves them.
+    public async Task RemoveJobsAsync(string status)
+    {
+        await using var scope = Host.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<Job>().Where(job => job.Status == status && job.Type.StartsWith("schema.")).ExecuteDeleteAsync(Token)).ShouldBeGreaterThan(0);
+    }
+
     public async Task<List<JsonNode>> ActivityAsync(HttpClient client)
     {
         while (await Host.Services.GetRequiredService<OutboxDrainer>().DrainAsync(Token) > 0)

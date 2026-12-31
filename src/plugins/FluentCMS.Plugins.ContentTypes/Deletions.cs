@@ -3,13 +3,26 @@ using FluentCMS.Schema;
 
 namespace FluentCMS.Plugins.ContentTypes;
 
-// A deletion for good as it was asked for. Names are kept, since what they name leaves the definitions.
-internal sealed record KeptDeletion(string TypeId, string Type, SchemaTypeKind Kind, string? FieldId, string? Field, Guid JobId, Guid? By, DateTimeOffset At, long Entries)
+// A deletion for good as it was asked for. Names are kept, since what they name leaves the definitions. Replaces is the failed
+// job that it was asked for again after, Failed the error of the job that failed since, and Ended when it was first seen done.
+internal sealed record KeptDeletion(
+    string TypeId,
+    string Type,
+    SchemaTypeKind Kind,
+    string? FieldId,
+    string? Field,
+    Guid JobId,
+    Guid? By,
+    DateTimeOffset At,
+    long Entries,
+    Guid? Replaces = null,
+    string? Failed = null,
+    DateTimeOffset? Ended = null)
 {
     public string Id => FieldId ?? TypeId;
 }
 
-// The deletions that were asked for and are not known to have ended, in the plugin store: a value for each, and a list of
+// The deletions that were asked for and have not ended long ago, in the plugin store: a value for each, and a list of
 // their ids, since the store lists no keys.
 internal sealed class Deletions(IPluginStore<ContentTypesPlugin> store)
 {
@@ -47,6 +60,15 @@ internal sealed class Deletions(IPluginStore<ContentTypesPlugin> store)
         }
 
         await ChangeListAsync(ids => [.. ids.Where(id => id != deletion.Id).Append(deletion.Id).TakeLast(MaxListed)], cancellationToken);
+    }
+
+    // Nothing is written when the deletion was asked for again or forgotten meanwhile.
+    public async Task NoteAsync(string id, Guid jobId, Func<KeptDeletion, KeptDeletion> note, CancellationToken cancellationToken)
+    {
+        if (await store.GetAsync(Key(id), cancellationToken) is { } kept && JsonSerializer.Deserialize<KeptDeletion>(kept.Value) is { } deletion && deletion.JobId == jobId)
+        {
+            await store.TrySetAsync(Key(id), JsonSerializer.Serialize(note(deletion)), kept.Version, cancellationToken);
+        }
     }
 
     public async Task ForgetAsync(IReadOnlyCollection<string> ended, CancellationToken cancellationToken)
