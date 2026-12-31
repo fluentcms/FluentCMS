@@ -35,8 +35,15 @@ public sealed class SqliteJsonDialect : IJsonSqlDialect
         modelBuilder.HasDbFunction(TypeAt).HasName("json_type").IsBuiltIn();
     }
 
-    public Expression HasBlock(Expression json, Expression blockType) =>
-        Any<SqliteJsonEntry>(Expression.Call(Each, json), entry => BlockTypeIs(EntryValue(entry), blockType));
+    // json_extract fails on a bare string, which is no JSON, and only a CASE promises that it is not reached.
+    public Expression HasBlock(Expression json, Expression blockType, bool otherKinds = false) => otherKinds
+        ? Any<SqliteJsonPathEntry>(Expression.Call(EachAt, json, Expression.Constant("$")), entry => BlockTypeIs(
+            Expression.Condition(
+                Expression.Equal(Expression.Property(entry, nameof(SqliteJsonPathEntry.Type)), Expression.Constant("object")),
+                Expression.Property(entry, nameof(SqliteJsonPathEntry.Value)),
+                Expression.Constant(null, typeof(string))),
+            blockType))
+        : Any<SqliteJsonEntry>(Expression.Call(Each, json), entry => BlockTypeIs(EntryValue(entry), blockType));
 
     public Expression AnyBlock(Expression json, Expression blockType, Func<Expression, Expression> predicate) =>
         Any<SqliteJsonEntry>(Expression.Call(Each, json), entry => Expression.AndAlso(BlockTypeIs(EntryValue(entry), blockType), predicate(EntryValue(entry))));
@@ -112,11 +119,16 @@ public sealed class SqliteJsonDialect : IJsonSqlDialect
     }
 
     // json_extract gives a bare string without its quotes, which is no JSON, so only an object or a list is taken.
-    public Expression Fragment(Expression json, IReadOnlyList<string> path)
+    public Expression Fragment(Expression json, IReadOnlyList<string> path, JsonFragmentKind kind = JsonFragmentKind.Any)
     {
         var at = Path(path);
         return Expression.Condition(
-            Expression.OrElse(IsOfType(json, at, "object"), IsOfType(json, at, "array")),
+            kind switch
+            {
+                JsonFragmentKind.Document => IsOfType(json, at, "object"),
+                JsonFragmentKind.List => IsOfType(json, at, "array"),
+                _ => Expression.OrElse(IsOfType(json, at, "object"), IsOfType(json, at, "array")),
+            },
             Expression.Call(ExtractText, json, at),
             Expression.Constant(null, typeof(string)));
     }

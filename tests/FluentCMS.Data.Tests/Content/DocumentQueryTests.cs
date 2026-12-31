@@ -1,5 +1,8 @@
+using System.Buffers.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Schema;
@@ -8,6 +11,7 @@ using FluentCMS.Core.Tests.Schema;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Data.Tests.Query;
 using FluentCMS.Schema;
+using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -64,8 +68,9 @@ public sealed class DocumentQueryTests : IDisposable
     public void Dispose() => _database.Dispose();
 
     // The type of card.value, a field of a component of the host, is the host's to change.
-    private static SchemaModel Model(string valueType) => SampleSchema.NewBuilder()
-        .AddComponent("card", component => component.Field("value", valueType))
+    private static SchemaModel Model(string valueType, Action<IFieldBuilder>? configure = null) => SampleSchema.NewBuilder()
+        .AddBlock("hero", block => block.Field("heading", "text"))
+        .AddComponent("card", component => component.Field("value", valueType, configure ?? (_ => { })))
         .AddCollection("owner", type => type
             .Localized()
             .Field("name", "text", field => field.Localizable())
@@ -206,7 +211,7 @@ public sealed class DocumentQueryTests : IDisposable
     [InlineData("part.text")]
     public Task TextIsComparedWithALongOperand(string field) => ShouldAgreeWithAReaderAsync(
         field,
-        Equality,
+        [.. Equality, FilterOperator.In, FilterOperator.NotIn],
         ["y", new string('y', 5000), new string('y', 5000) + "end", null],
         [new string('y', 5000) + "end", new string('y', 5000)]);
 
@@ -278,22 +283,105 @@ public sealed class DocumentQueryTests : IDisposable
     [InlineData("integer")]
     [InlineData("text")]
     [InlineData("boolean")]
+    [InlineData("decimal")]
+    [InlineData("date")]
     public async Task AValueOfAnotherKindIsNoValue(string type)
     {
-        foreach (var json in new[] { "12", "-3", "12.5", "\"12\"", "\"\"", "\"x\"", "true", "false", "99999999999999999999", "9223372036854775807", "[1]", """{"a":1}""" })
+        // Two types that are both text in data are not told apart.
+        var isText = type is "decimal" or "date";
+        foreach (var json in Labels("12", "-3", "12.0", "12.5", "\"12\"", "\"\"", "\"x\"", "true", "false", "99999999999999999999", "9223372036854775807", "[1]", """{"a":1}""").Where(json => !isText || json[0] != '"'))
         {
             await AddAsync($"Item {json}", "card.value", JsonNode.Parse(json));
         }
 
         await AddAsync("None", "whole", 1);
         using var changed = _database.Database.NewInstance(Model(type));
-        object[] operands = type switch { "integer" => [12L, 0L, 1L], "text" => ["12", "x", "", "tr"], _ => [true, false] };
+        object[] operands = type switch { "integer" => [12L, 0L, 1L], "text" => ["12", "x", "", "tr"], "decimal" => [12m, 0m], "date" => [new DateOnly(2026, 1, 1)], _ => [true, false] };
 
         await ShouldAgreeWithAReaderAsync(
             query => AsAsync(changed, Editor, services => services.GetRequiredService<IContentService>().QueryAsync("item", query, Token)),
             "card.value",
-            type switch { "integer" => Ordered, "text" => Text, _ => Equality },
+            type switch { "integer" or "decimal" or "date" => Ordered, "text" => Text, _ => Equality },
             operands);
+    }
+
+    private static async Task<List<string>> NamesAsync(IServiceProvider instance, FilterOperator filterOperator, object? value) =>
+        [.. (await AsAsync(instance, Editor, services => services.GetRequiredService<IContentService>().QueryAsync(
+            "item",
+            new ContentQuery { Status = QueryStatus.Draft, Filter = new FieldFilter("card.value", filterOperator, value), Page = new PageRequest { Size = 100 } },
+            Token))).Items.Select(item => (string)item["name"]!)];
+
+    [Fact]
+    public async Task AListOrAnObjectOfAnotherKindIsNoValue()
+    {
+        const string Texts = """["a","b"]""";
+        const string Blocks = """[{"type":"hero","id":"b1"}]""";
+        const string Mixed = """["a",1,{"type":"hero","id":"b1"}]""";
+        const string Object = """{"kind":"a","type":"hero"}""";
+        foreach (var json in new[] { Texts, Blocks, Mixed, Object, "\"a\"", "5" })
+        {
+            await AddAsync(json, "card.value", JsonNode.Parse(json));
+        }
+
+        await AddAsync("none", "whole", 1);
+        using var select = _database.Database.NewInstance(Model("select", field => field.Multiple().Setting(FieldSettings.Options, Labels("a", "b"))));
+        using var blocks = _database.Database.NewInstance(Model("blocks", field => field.Setting(FieldSettings.Blocks, Labels("hero"))));
+        using var richText = _database.Database.NewInstance(Model("richText"));
+
+        (await NamesAsync(select, FilterOperator.Contains, "a")).ShouldBe([Texts, Mixed], ignoreOrder: true);
+        (await NamesAsync(select, FilterOperator.In, Labels("b", "kind"))).ShouldBe([Texts]);
+        (await NamesAsync(blocks, FilterOperator.HasBlock, "hero")).ShouldBe([Blocks, Mixed], ignoreOrder: true);
+        foreach (var list in new[] { select, blocks })
+        {
+            (await NamesAsync(list, FilterOperator.IsNull, null)).ShouldBe([Object, "\"a\"", "5", "none"], ignoreOrder: true);
+            (await NamesAsync(list, FilterOperator.IsNotNull, null)).ShouldBe([Texts, Blocks, Mixed], ignoreOrder: true);
+        }
+
+        (await NamesAsync(richText, FilterOperator.IsNotNull, null)).ShouldBe([Object]);
+    }
+
+    private static string Cursor(string field, string value) =>
+        Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string> { [field] = value, ["id"] = Guid.Empty.ToString() }));
+
+    [Theory]
+    [InlineData("amount", "252125", "zzz", "12.5", "2521250", "252125\0")]
+    [InlineData("part.amount", "1", "0", "")]
+    [InlineData("day", "2026-01-01", "zzz", "2026-1-1", "01/01/2026", "2026-01-01\0")]
+    [InlineData("moment", "2026-01-01T00:00:00.0000010Z", "zzz", "2026-01-01", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00.0000001Z")]
+    public async Task ACursorHoldsTheStoredFormOfAValue(string field, string stored, params string[] others)
+    {
+        Task<PagedResult<ContentDocument>> After(string value) =>
+            _database.QueryAsync(Editor, new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField(field)], Cursor = Cursor(field, value) }, "item");
+
+        await After(stored);
+        foreach (var value in others)
+        {
+            (await Should.ThrowAsync<ValidationException>(() => After(value))).Errors.ShouldHaveSingleItem().Code.ShouldBe(QueryErrorCodes.InvalidCursor, value);
+        }
+    }
+
+    // What the field held as a text is in the order until the entry is written again, so a page may end with it.
+    [Fact]
+    public async Task APageThatEndsWithTheTextOfAnotherTypeIsContinued()
+    {
+        foreach (var text in new[] { "x", "2026-01-01", "a" })
+        {
+            await AddAsync(text, "card.value", JsonValue.Create(text));
+        }
+
+        using var changed = _database.Database.NewInstance(Model("date"));
+        List<string> names = [];
+        string? cursor = null;
+        do
+        {
+            var query = new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("card.value")], Page = new PageRequest { Size = 1 }, Cursor = cursor };
+            var page = await AsAsync(changed, Editor, services => services.GetRequiredService<IContentService>().QueryAsync("item", query, Token));
+            names.AddRange(page.Items.Select(item => (string)item["name"]!));
+            cursor = page.NextCursor;
+        }
+        while (cursor is not null);
+
+        names.ShouldBe(["2026-01-01", "a", "x"]);
     }
 
     [Theory]
@@ -370,6 +458,78 @@ public sealed class DocumentQueryTests : IDisposable
         // Through both: the items of an owner whose favourite is the lamp.
         (await Find("item", "name", "owner.favourite.name", FilterOperator.Equal, "Lamp", "owner")).Items.ShouldHaveSingleItem()["id"].ShouldBe(desk);
         (await Find("item", "name", "owner.favourite.name", FilterOperator.NotEqual, "Lamp", "owner")).Items.ShouldHaveSingleItem()["id"].ShouldBe(lamp);
+    }
+
+    [FluentCMS.Schema.Collection("owner")]
+    private sealed class OwnerRow : ContentItem
+    {
+        public long? Rank { get; set; }
+    }
+
+    [FluentCMS.Schema.Collection("item")]
+    private sealed class ItemRow : ContentItem
+    {
+        public decimal? Amount { get; set; }
+    }
+
+    // Drafts differ from what is published, a rule hides one target of each type, and site B has a pair of its own.
+    [Fact]
+    public async Task ARelationBetweenTheStoragesKeepsToTheStateTheRowRuleAndTheSite()
+    {
+        using var database = new ServiceDatabase(
+            cms => cms.Authorization
+                .AddRowRule<OwnerRow>("ranked", ctx => owner => owner.Rank >= 2)
+                .AddRowRule<ItemRow>("priced", ctx => item => item.Amount >= 20m),
+            Model("json"));
+
+        async Task<(Guid Owner, Guid Item)> Pair(string name, int rank, decimal amount, SiteId site)
+        {
+            Task<T> At<T>(Func<IContentService, Task<T>> work) => database.AsAsync(Editor, services => work(services.GetRequiredService<IContentService>()), site: site);
+
+            var owner = IdOf(await At(content => content.CreateAsync("owner", new() { ["name"] = name, ["rank"] = rank }, Token)));
+            var item = IdOf(await At(content => content.CreateAsync("item", new() { ["name"] = name, ["amount"] = amount, ["owner"] = owner }, Token)));
+            await At(content => content.PatchAsync("owner", owner, new() { ["favourite"] = item }, 1, Token));
+            await At(content => content.PublishAsync("owner", owner, new LocaleWriteOptions(), Token));
+            await At(content => content.PublishAsync("item", item, new LocaleWriteOptions(), Token));
+            return (owner, item);
+        }
+
+        var low = await Pair("Low", 1, 10m, SiteA);
+        var high = await Pair("High", 2, 100m, SiteA);
+        var other = await Pair("Other", 3, 100m, SiteB);
+        await database.PatchAsync(Editor, high.Owner, new() { ["rank"] = 9 }, 2, "owner");
+        await database.PatchAsync(Editor, high.Item, new() { ["amount"] = 900m }, 1, "item");
+
+        async Task ShouldFind(Principal principal, QueryStatus status, string type, string path, object value, SiteId site, params Guid[] ids)
+        {
+            var query = new ContentQuery { Status = status, Filter = new FieldFilter(path, FilterOperator.GreaterThanOrEqual, value) };
+            (await database.QueryAsync(principal, query, type, site: site)).Items.Select(IdOf).ShouldBe(ids, ignoreOrder: true, $"{type} {status} {path} {value}");
+        }
+
+        await ShouldFind(Editor, QueryStatus.Published, "item", "owner.rank", 1L, SiteA, low.Item, high.Item);
+        await ShouldFind(Editor, QueryStatus.Published, "owner", "favourite.amount", 10m, SiteA, low.Owner, high.Owner);
+        await ShouldFind(Editor, QueryStatus.Published, "item", "owner.rank", 9L, SiteA);
+        await ShouldFind(Editor, QueryStatus.Published, "owner", "favourite.amount", 900m, SiteA);
+        await ShouldFind(Editor, QueryStatus.Draft, "item", "owner.rank", 9L, SiteA, high.Item);
+        await ShouldFind(Editor, QueryStatus.Draft, "owner", "favourite.amount", 900m, SiteA, high.Owner);
+        await ShouldFind(Editor, QueryStatus.Published, "item", "owner.rank", 1L, SiteB, other.Item);
+        await ShouldFind(Editor, QueryStatus.Published, "owner", "favourite.amount", 10m, SiteB, other.Owner);
+
+        async Task ShouldKeepToTheRule(string type, string path, object value, string relation, string target, string rule, Guid shown, Guid hidden)
+        {
+            var role = database.Database.AddRoleForTest($"Of {rule}", ($"content.{type}.read", null), ($"content.{target}.read", new PermissionConstraints { RowRule = rule }));
+            var reader = WithRole(role);
+            await ShouldFind(reader, QueryStatus.Published, type, path, value, SiteA, shown);
+
+            var items = (await database.QueryAsync(reader, new ContentQuery { Status = QueryStatus.Published, Populate = [relation] }, type)).Items.ToDictionary(IdOf);
+            items.Keys.ShouldBe([shown, hidden], ignoreOrder: true);
+            (items[shown][relation] as ContentDocument).ShouldNotBeNull()["name"].ShouldBe("High");
+            (items[hidden][relation] as ContentDocument)?.ContainsKey("name").ShouldBeFalse();
+            (await database.QueryAsync(reader, new ContentQuery { Status = QueryStatus.Published }, target)).Items.ShouldHaveSingleItem()["name"].ShouldBe("High");
+        }
+
+        await ShouldKeepToTheRule("item", "owner.rank", 1L, "owner", "owner", "ranked", high.Item, low.Item);
+        await ShouldKeepToTheRule("owner", "favourite.amount", 10m, "favourite", "item", "priced", high.Owner, low.Owner);
     }
 
     [SqliteFact("the SQL text that SQLite is sent")]

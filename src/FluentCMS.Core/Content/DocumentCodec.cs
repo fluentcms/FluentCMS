@@ -85,11 +85,12 @@ internal sealed class DocumentCodec(SchemaModel schema)
             return value.TryGetValue<bool>(out var flag) ? flag : null;
         }
 
-        if (!value.TryGetValue<string>(out var text))
-        {
-            return null;
-        }
+        return value.TryGetValue<string>(out var text) ? OfText(text, target) : null;
+    }
 
+    // What InData wrote as text, null when it is not of the type.
+    public static object? OfText(string text, Type target)
+    {
         if (target == typeof(decimal))
         {
             return DecimalKey.Read(text);

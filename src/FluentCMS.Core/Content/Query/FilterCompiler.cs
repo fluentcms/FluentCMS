@@ -278,7 +278,7 @@ internal sealed class FilterCompiler(QueryScope query)
         }
 
         return SettingValues.List(stored.Field, FieldSettings.Blocks).Contains(block)
-            ? query.Dialect.HasBlock(json, Bind(block))
+            ? query.Dialect.HasBlock(json, Bind(block), otherKinds: scope.Type.Storage == SchemaStorage.Document && FieldExpressions.MayBeOfAnotherKind(stored))
             : Invalid(filter, scope, $"names '{block}', which is not a block of this field");
     }
 

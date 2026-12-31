@@ -11,7 +11,8 @@ using static FluentCMS.Core.Content.Query.QueryExpressions;
 namespace FluentCMS.Core.Content.Query;
 
 // One key of the order of a query. Token is the key as the grammar writes it, so a cursor names the order it belongs to.
-internal sealed record SortKey(string Token, Expression Value, bool Descending, bool Nullable);
+// IsText tells which text a key of text can have, when not all.
+internal sealed record SortKey(string Token, Expression Value, bool Descending, bool Nullable, Func<string, bool>? IsText = null);
 
 // The order of a query and the keyset predicate that continues it. A missing value sorts lowest on every provider:
 // SQLite and SQL Server already do, but PostgreSQL does not, so a nullable key is ranked explicitly.
@@ -31,7 +32,7 @@ internal static class SortKeys
             }
             else if (Value(query, type, field.Path, row) is { } value)
             {
-                keys.Add(new(token, value.Expression, field.Descending, value.Nullable));
+                keys.Add(new(token, value.Expression, field.Descending, value.Nullable, value.IsText));
             }
             else if (query.Paths.Reverse(type, field.Path) is { } reverse)
             {
@@ -136,15 +137,15 @@ internal static class SortKeys
         }
     }
 
-    private static (Expression Expression, bool Nullable)? Value(QueryScope query, SchemaType type, string path, Expression row)
+    private static (Expression Expression, bool Nullable, Func<string, bool>? IsText)? Value(QueryScope query, SchemaType type, string path, Expression row)
     {
         switch (query.Paths.Resolve(type, path))
         {
             case SystemPath { Field.Sortable: true } system:
                 var read = system.Field.ReadFrom(row, query.State);
-                return (read, Nullable.GetUnderlyingType(read.Type) is not null);
+                return (read, Nullable.GetUnderlyingType(read.Type) is not null, null);
             case FieldPath { Rest.Length: 0, Stored.Kind: FieldStorageKind.Column } column when query.Schema.FieldTypes.Find(column.Stored.Field.FieldType)!.Sortable(column.Stored.Field):
-                return (FieldExpressions.Of(query, type, column.Stored, row), IsNullable(column.Stored));
+                return (FieldExpressions.Of(query, type, column.Stored, row), IsNullable(column.Stored), type.Storage == SchemaStorage.Document ? text => FieldExpressions.IsText(column.Stored, text) : null);
             default:
                 return null;
         }
@@ -227,7 +228,7 @@ internal static class SortKeys
                 return true;
             case JsonValueKind.String:
                 var text = element.GetString()!;
-                return TryReadText(text, type, out value);
+                return TryReadText(text, type, out value) && (type != typeof(string) || key.IsText?.Invoke(text) != false);
             default:
                 return false;
         }

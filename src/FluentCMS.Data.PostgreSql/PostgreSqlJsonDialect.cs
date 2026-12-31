@@ -15,9 +15,9 @@ public sealed class PostgreSqlJsonDialect : IJsonSqlDialect
     private const string BlockTypeField = "type";
     private const string Jsonb = "jsonb";
 
-    // What a number must be to read as a bigint, as a JSON path predicate, where a comparison with JSON of another type is
+    // The range of a bigint, as a JSON path predicate, where a comparison with JSON of another type is
     // false and not an error.
-    private const string IsBigint = "@ >= -9223372036854775808 && @ <= 9223372036854775807 && @ % 1 == 0";
+    private const string InBigintRange = "@ >= -9223372036854775808 && @ <= 9223372036854775807";
 
     private static readonly MethodInfo Elements = Function(nameof(PostgreSqlJsonFunctions.Elements));
     private static readonly MethodInfo Extract = Function(nameof(PostgreSqlJsonFunctions.Extract));
@@ -76,7 +76,8 @@ public sealed class PostgreSqlJsonDialect : IJsonSqlDialect
         Declare(modelBuilder, ArrayOfJson, "jsonb_build_array", Jsonb).HasParameter("value").HasStoreType(Jsonb);
     }
 
-    public Expression HasBlock(Expression json, Expression blockType) =>
+    // A containment is false for an item that is no object, so otherKinds changes nothing.
+    public Expression HasBlock(Expression json, Expression blockType, bool otherKinds = false) =>
         Contains(json, Expression.Call(ArrayOfJson, BlockOfType(blockType)));
 
     // The outer containment lets a GIN index narrow the rows before the elements are expanded.
@@ -140,8 +141,9 @@ public sealed class PostgreSqlJsonDialect : IJsonSqlDialect
         return type switch
         {
             JsonScalarType.Text => When(IsOfType("string"), Expression.Call(Collate, Expression.Property(null, typeof(EF), nameof(EF.Functions)), text, Expression.Constant("C"))),
+            // jsonb keeps the scale of a number, and 12.0 is no whole number to a reader of the entry.
             JsonScalarType.WholeNumber when otherKinds => When(
-                Expression.Call(PathExists, json, Expression.Constant($"strict $.{string.Join('.', path.Select(key => $"\"{key}\""))} ? ({IsBigint})"), Expression.Constant("{}"), Expression.Constant(true)),
+                Expression.AndAlso(Expression.Not(Expression.Call(text, StringContains, Expression.Constant("."))), Expression.Call(PathExists, json, Expression.Constant($"strict $.{string.Join('.', path.Select(key => $"\"{key}\""))} ? ({InBigintRange})"), Expression.Constant("{}"), Expression.Constant(true))),
                 Expression.Call(AsBigint, node)),
             JsonScalarType.WholeNumber => Expression.Call(AsBigint, text),
             JsonScalarType.Boolean => When(IsOfType("boolean"), Expression.Call(AsBoolean, text)),
@@ -153,12 +155,19 @@ public sealed class PostgreSqlJsonDialect : IJsonSqlDialect
         Expression When(Expression test, Expression value) => otherKinds ? Expression.Condition(test, value, Expression.Constant(null, value.Type)) : value;
     }
 
-    public Expression Fragment(Expression json, IReadOnlyList<string> path)
+    public Expression Fragment(Expression json, IReadOnlyList<string> path, JsonFragmentKind kind = JsonFragmentKind.Any)
     {
         var node = Expression.Call(ExtractAt, json, Expression.Constant(JsonScalar.CheckPath(path)));
         var type = Expression.Call(TypeOf, node);
+        var isObject = Expression.Equal(type, Expression.Constant("object"));
+        var isList = Expression.Equal(type, Expression.Constant("array"));
         return Expression.Condition(
-            Expression.OrElse(Expression.Equal(type, Expression.Constant("object")), Expression.Equal(type, Expression.Constant("array"))),
+            kind switch
+            {
+                JsonFragmentKind.Document => isObject,
+                JsonFragmentKind.List => isList,
+                _ => Expression.OrElse(isObject, isList),
+            },
             node,
             Expression.Constant(null, typeof(string)));
     }

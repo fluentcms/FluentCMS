@@ -19,6 +19,7 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     private const int JsonNumber = 2;
     private const int JsonBoolean = 3;
     private const int JsonArray = 4;
+    private const int JsonObject = 5;
 
     private const string DecimalStoreType = "decimal(38,18)";
 
@@ -30,6 +31,7 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     private static readonly MethodInfo TryBit = Function(nameof(SqlServerJsonFunctions.TryBit));
     private static readonly MethodInfo TryDecimal = Function(nameof(SqlServerJsonFunctions.TryDecimal));
     private static readonly MethodInfo Collate = typeof(RelationalDbFunctionsExtensions).GetMethod(nameof(RelationalDbFunctionsExtensions.Collate))!.MakeGenericMethod(typeof(string));
+    private static readonly MethodInfo Substring = typeof(string).GetMethod(nameof(string.Substring), [typeof(int), typeof(int)])!;
     private static readonly MethodInfo StringContains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
     private static readonly MethodInfo AnyEntry = typeof(Queryable).GetMethods()
         .Single(method => method.Name == nameof(Queryable.Any) && method.GetParameters().Length == 2)
@@ -53,8 +55,17 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
             .HasTranslation(arguments => TryConvert("bit", arguments[0], typeof(bool), new BoolTypeMapping("bit", System.Data.DbType.Boolean)));
     }
 
-    public Expression HasBlock(Expression json, Expression blockType) =>
-        Any(Expression.Call(OpenJson, json), block => BlockTypeIs(Expression.Property(block, nameof(SqlServerJsonEntry.Value)), blockType));
+    // OPENJSON fails on a bare string, which is no JSON, and gives no rows for null.
+    public Expression HasBlock(Expression json, Expression blockType, bool otherKinds = false) =>
+        Any(Expression.Call(OpenJson, json), entry =>
+        {
+            Expression block = Expression.Property(entry, nameof(SqlServerJsonEntry.Value));
+            return BlockTypeIs(
+                otherKinds
+                    ? Expression.Condition(Expression.Equal(Expression.Property(entry, nameof(SqlServerJsonEntry.Type)), Expression.Constant(JsonObject)), block, Expression.Constant(null, typeof(string)))
+                    : block,
+                blockType);
+        });
 
     public Expression AnyBlock(Expression json, Expression blockType, Func<Expression, Expression> predicate) =>
         Any(Expression.Call(OpenJson, json), entry =>
@@ -131,8 +142,15 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
         };
     }
 
-    public Expression Fragment(Expression json, IReadOnlyList<string> path) =>
-        Expression.Call(JsonQuery, json, Expression.Constant($"$.{JsonScalar.CheckPath(path)}"));
+    // JSON_QUERY gives an object or a list as it is stored, from its first bracket.
+    public Expression Fragment(Expression json, IReadOnlyList<string> path, JsonFragmentKind kind = JsonFragmentKind.Any)
+    {
+        var fragment = Expression.Call(JsonQuery, json, Expression.Constant($"$.{JsonScalar.CheckPath(path)}"));
+        return kind == JsonFragmentKind.Any ? fragment : Expression.Condition(
+            Expression.Equal(Expression.Call(fragment, Substring, Expression.Constant(0), Expression.Constant(1)), Expression.Constant(kind == JsonFragmentKind.List ? "[" : "{")),
+            fragment,
+            Expression.Constant(null, typeof(string)));
+    }
 
     private static MethodCallExpression EntryAt(Expression json, IReadOnlyList<string> path, int? jsonType)
     {
