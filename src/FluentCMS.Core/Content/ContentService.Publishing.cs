@@ -262,10 +262,12 @@ internal sealed partial class ContentService
                 var writable = await evaluator.WritableFieldsAsync(write.Operation, write.Type, ContentOperation.Update, id, target, cancellationToken);
                 ThrowIfWritesBlind(write, writable);
 
-                var (stored, rows) = await store.ReadDraftAsync(write.Type, document, cancellationToken);
-                var published = await store.ReadAsync(write.Type, document, ContentState.Published, cancellationToken);
+                var draft = await store.ReadDraftAsync(write.Type, document, cancellationToken);
+                var live = await store.ReadPublishedAsync(write.Type, document, cancellationToken);
+                var (stored, rows) = draft;
+                var (published, publishedRows) = live;
                 var publishedFields = EntryJson.Fields(write.Type, published);
-                if (JsonNode.DeepEquals(EntryJson.Fields(write.Type, stored), publishedFields))
+                if (JsonNode.DeepEquals(EntryJson.Fields(write.Type, stored), publishedFields) && store.HoldTheSame(write.Type, draft, live))
                 {
                     if (document.Status != EntryStatus.Published)
                     {
@@ -275,16 +277,16 @@ internal sealed partial class ContentService
                     return document;
                 }
 
-                var working = Prepare(write, EntryComposer.Replace(write.Type, stored, DiscardedValues(write, published, writable), static _ => true), document, stored);
+                var working = Prepare(write, EntryComposer.Replace(write.Type, stored, DiscardedValues(write, published, writable), static _ => true), document, stored, published);
                 if (writable.Fields is not null)
                 {
                     composer.CarryProtected(write.Type, stored, working, includingGroups: true);
                 }
 
                 var movedBefore = _moved.Count;
-                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, [], writable, document), cancellationToken);
+                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, [], writable, document, published), cancellationToken);
 
-                var advanced = await WriteOverDraftAsync(write, id, documents, document, rows, stored, working, fields, JsonNode.DeepEquals(fields, publishedFields) ? EntryStatus.Published : EntryStatus.Modified, "Discarded the draft.", cancellationToken, new HeldRows([], LostAsync), movedBefore);
+                var advanced = await WriteOverDraftAsync(write, id, documents, document, EntryStore.DiscardedTo(write.Type, rows, publishedRows), stored, working, fields, JsonNode.DeepEquals(fields, publishedFields) ? EntryStatus.Published : EntryStatus.Modified, "Discarded the draft.", cancellationToken, new HeldRows([], LostAsync), movedBefore);
                 await RecomputeOtherLocalesAsync(write, document, cancellationToken, advanced);
                 var skipped = await SkipStalePublishesAsync(write, documents, document, cancellationToken);
                 await ThrowIfOutOfReachAsync(write, ContentOperation.Update, id, cancellationToken);
@@ -405,7 +407,7 @@ internal sealed partial class ContentService
 
                 var isSystem = write.Permissions.IsSystem;
                 var composed = EntryComposer.Replace(write.Type, stored, restored, field => !isSystem && Keeps(write, field, writable, addsLocale: false));
-                var working = Prepare(write, composed, document, stored);
+                var working = Prepare(write, composed, document, stored, restored);
                 if (!isSystem)
                 {
                     var shown = await ReadShownAsync(write, id, documents, addsLocale: false, known: null, cancellationToken);
@@ -414,17 +416,23 @@ internal sealed partial class ContentService
                 }
 
                 var movedBefore = _moved.Count;
-                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, Client(restored), writable, document), cancellationToken);
+                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, Client(restored), writable, document, restored), cancellationToken);
 
                 var status = document.Status;
+                StoredDraft? published = null;
                 if (document.PublishedVersion is not null)
                 {
-                    var published = await store.ReadAsync(write.Type, document, ContentState.Published, cancellationToken);
-                    status = JsonNode.DeepEquals(fields, EntryJson.Fields(write.Type, published)) ? EntryStatus.Published : EntryStatus.Modified;
+                    published = await store.ReadPublishedAsync(write.Type, document, cancellationToken);
+                    status = JsonNode.DeepEquals(fields, EntryJson.Fields(write.Type, published.Entry)) ? EntryStatus.Published : EntryStatus.Modified;
+                }
+                else if (write.Type.Storage == SchemaStorage.Document && documents.Exists(other => other.PublishedVersion is not null))
+                {
+                    // The published shared row is there while any locale is published, and a block of a shared field may come back from it.
+                    published = await store.ReadPublishedAsync(write.Type, document, cancellationToken);
                 }
 
                 var message = string.Create(CultureInfo.InvariantCulture, $"Restored version {number}.");
-                var advanced = await WriteOverDraftAsync(write, id, documents, document, rows, stored, working, fields, status, message, cancellationToken, movedBefore: movedBefore);
+                var advanced = await WriteOverDraftAsync(write, id, documents, document, store.ComingBackFrom(write.Type, rows, published?.Rows, version), stored, working, fields, status, message, cancellationToken, movedBefore: movedBefore);
 
                 // Without a shared change neither the shared row nor another locale's draft moved, so no other status did, and
                 // the rows of the other locales, which it does not hold, are left alone.

@@ -34,7 +34,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 namespace FluentCMS.Data.Tests.Content;
 
 // Export and import (spec 4.14) between two databases of the provider of the run, through the services the endpoints call.
-public sealed class TransferTests : IDisposable
+public class TransferTests : IDisposable
 {
     private const string Body = """{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello"}]}]}""";
 
@@ -51,6 +51,8 @@ public sealed class TransferTests : IDisposable
         {
             target.Dispose();
         }
+
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -102,7 +104,7 @@ public sealed class TransferTests : IDisposable
             }
 
             await trips.CountAsync(() => ExportAsync(source, request));
-            return trips.Sent.Count(sql => sql.Contains("cms_document", StringComparison.Ordinal) || sql.Contains("cms_author", StringComparison.Ordinal) || sql.Contains("cms_reference", StringComparison.Ordinal));
+            return trips.Sent.Count(sql => sql.Contains("cms_document", StringComparison.Ordinal) || sql.Contains("cms_author", StringComparison.Ordinal) || sql.Contains("cms_reference", StringComparison.Ordinal) || sql.Contains("cms__entry", StringComparison.Ordinal));
         }
 
         var few = await ReadsAsync(3);

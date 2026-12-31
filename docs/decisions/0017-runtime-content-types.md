@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It settles [#4301](https://github.com/fluentcms/FluentCMS/issues/4301).
+Accepted, 30 Dec 2026. It settles [#4301](https://github.com/fluentcms/FluentCMS/issues/4301). The [spike of build issue 1](#spike-outcome) confirmed the storage on the three providers and changed sections 5 to 7.
 
 ## Date
 
@@ -66,7 +66,7 @@ We will let a first-party plugin, **`FluentCMS.Plugins.ContentTypes`**, define c
 `SchemaModel` stays immutable. A change makes a new model, and a holder swaps it.
 
 - **`ISchemaAccessor`** (SDK, `FluentCMS.Schema`): `Current`, the model now; `Version`, a number that rises with every swap; and `OnChange`, which registers a listener called on each instance after its swap. Core implements it.
-- **Resolving `SchemaModel`** from the container keeps working and gives the current model. A service made per request or per operation therefore needs no change. A singleton keeps the model it was built with, so every singleton of core and of the first-party plugins that reads the schema takes `ISchemaAccessor` instead, and an architecture test refuses a singleton that takes `SchemaModel`. The exact lifetime of the registration is the first build issue's to confirm on the container.
+- **Resolving `SchemaModel`** from the container keeps working and gives the current model. A service made per request or per operation therefore needs no change. A singleton keeps the model it was built with, so every singleton of core and of the first-party plugins that reads the schema takes `ISchemaAccessor` instead, and an architecture test refuses a singleton that takes `SchemaModel`. Confirmed on the container in [#4304](https://github.com/fluentcms/FluentCMS/issues/4304): the registration is transient, since a scoped one would refuse the root container, which commands and singletons resolve from. From the root it gives the model in force; in a scope, such as a request or a job, it gives the model in force when the scope first asked, and so does everything built from a model, so a request that a swap falls into ends on the model it began with. The model that a host registers before `AddFluentCms` is the one it starts with, and one registered after it stays in force and cannot be replaced.
 - **What is built from a model** is kept per model, not once: `PermissionCatalogue`, the leaves of `FieldStorage`, the snapshot hash. Several of these already hang off the model instance in a `ConditionalWeakTable`; the rest follow.
 - **An operation uses one model.** It resolves its type once, at its start, and passes the `SchemaType` on, as the endpoints do today through `TypeAccess`.
 - **The EF model does not depend on runtime types**, since their tables are fixed (5). `CmsModelCacheKeyFactory` keys the EF model on the types that have tables of their own, so a change of a runtime type builds no new EF model.
@@ -102,7 +102,8 @@ We will let a first-party plugin, **`FluentCMS.Plugins.ContentTypes`**, define c
   - `cms__entry (id, document_id, site_id, type, state, data)`: the fields that are not localized, one row per entry and state, as `cms_{type}` holds them;
   - `cms__entry_i18n (id, document_id, site_id, type, locale, state, data)`: the localized fields, as `cms_{type}_i18n` does;
   - `cms__entry_index` and `cms__entry_unique` (6).
-- **`data`** is a JSON object keyed by field id (7). A scalar is a JSON scalar, a date or date and time is text in one fixed UTC form that sorts as text, a single component is an object keyed by its fields' ids, a repeatable component and blocks are arrays, rich text is its document. Relations and media stay in `cms_reference`, under the field's id path.
+- **`data`** is a JSON object keyed by field id (7). Text, a whole number and a boolean are JSON scalars. A date is `yyyy-MM-dd` and a date and time `yyyy-MM-ddTHH:mm:ss.fffffffZ` in UTC, always with seven places, so that both sort as text. A decimal is text too, a [sort key](#shapes-for-the-build-issues) whose order as text is the order of the numbers, because no plain form of a decimal compares right on all three providers. A single component is an object keyed by its fields' ids, a repeatable component and blocks are arrays, rich text is its document. Relations and media stay in `cms_reference`, under the field's id path.
+- **The columns, keys and indexes** of the four tables are in [the shapes for the build issues](#shapes-for-the-build-issues).
 - **Everything else is unchanged**: `cms_document`, `cms_reference`, `cms_version`, `cms_schedule`, the draft row and the published row, the copy on publish. `EntryStore` reads and writes a document type through a second row codec, and nothing above it knows the difference.
 - **Not covered by the content migration streams.** `fluentcms migrations add`, schema sync and `fluentcms schema apply` keep working on the types that have tables, and leave document types alone.
 
@@ -110,9 +111,9 @@ We will let a first-party plugin, **`FluentCMS.Plugins.ContentTypes`**, define c
 
 Every field that a type in code could filter or sort by can be filtered and sorted in a document type, with the same query grammar and operators (the maintainer's choice). How it is served depends on the field:
 
-- **A field that is not indexed** is read from `data` through the dialect. `IJsonSqlDialect` gains one member that gives the typed value at a path of keys, on which the compiler builds every comparison and the sort key, where it builds them on a column today (`QueryExpressions.Column`). Such a filter scans the rows of the type and state.
-- **A field marked `indexed`** has a row per entry, locale and state in `cms__entry_index (type, field, site_id, locale, state, document_id, text_value, number_value)`, written in the transaction that writes the entry. Text is kept up to a fixed length, numbers, booleans and dates as a number. A filter or sort on the field compiles to a seek of that table's two fixed indexes. No index is created at run time.
-- **A field marked `unique`** has a row per published value in `cms__entry_unique`, whose fixed unique key over type, field, site, locale and value makes uniqueness a constraint of the database, as it is for a type in code. A singleton is held to one entry per site by the same table.
+- **A field that is not indexed** is read from `data` through the dialect. `IJsonSqlDialect` gains one member that gives the typed value at a path of keys, on which the compiler builds every comparison and the sort key, where it builds them on a column today (`QueryExpressions.Column`). Such a filter scans the rows of the type and state, which takes seconds at a million entries.
+- **A field marked `indexed`** has a row per entry, locale and state in `cms__entry_index (document_id, state, locale, field, type, site_id, has_value, text_value, number_value)`, written in the transaction that writes the entry. An entry with no value has its row too, with `has_value` 0, so that a sort finds every entry. `text_value` holds the first 450 characters of a text, or the sort key of a decimal; `number_value` holds a whole number, a boolean as 0 or 1, and a date or date and time as UTC ticks. A filter or sort on the field compiles to a seek of that table's two fixed indexes, one per value column. A comparison with a longer text, and a contains on a field that may hold one, reads `data`. A list, such as a multi select, has no index rows. No index is created at run time.
+- **A field marked `unique`** has a row per published value in `cms__entry_unique`, whose fixed unique key over type, field, site, locale and value makes uniqueness a constraint of the database, as it is for a type in code. A text over 450 characters is held there by its beginning and its hash. A singleton is held to one entry per site by the same table, with a row written when its entry is created.
 - **Marking a field that has entries** starts a job that fills the rows. Until it ends, the field is served from `data`, and a `unique` that the entries already break is refused by the plan, with the count.
 - **Inside JSON**, a document type keeps today's limits: membership of a multi select, and one level into a `json` field. Filters on a block's fields are left out of the first release.
 
@@ -121,15 +122,15 @@ Every field that a type in code could filter or sort by can be filtered and sort
 | A. An expression index per field, created when the field is marked | One query path | DDL at run time; three dialects of index; SQL Server needs a computed column per field in a shared table, and refuses a write whose indexed value is over its key length |
 | B. Index rows in a fixed table, kept by core | No DDL; plain SQL on every provider; the same shape as `cms_reference` | A second query path; more rows per write; a backfill job |
 
-**We take B**, subject to the spike of build issue 1, which measures both paths on the three providers.
+**We take B.** The [spike](#index-rows-against-expression-indexes) measured both on the three providers: B is as fast as A, while A takes up to 45 seconds of DDL per field at a million entries and refuses an entry with a long text on PostgreSQL and SQL Server. B costs more space and a little more per write.
 
 ### 7. Identity, and what may change
 
-- **Ids.** Every runtime type and field has an `id` that core assigns when it is created, short, random and unique in its type, kept for good and never reused. Stored values are keyed by it. Export carries it, and import matches by it.
+- **Ids.** Every runtime type and field has an `id` that core assigns when it is created, short, random, unique in the instance, kept for good and never reused. It is lower-case letters and digits and starts with a letter, eight characters in all, so that it can stand in a JSON path on every provider. It is unique in the instance and not only in its type because the entries of all types share a table: a query on PostgreSQL may read a value of another type's row before it tests the type, and fails if the same id holds text there. Stored values are keyed by it. Export carries it, and import matches by it.
 - **Names.** A field's API name may change: the old name goes to `FormerNames`, as a rename in code does, so version snapshots read on. Nothing stored is rewritten. A type's name does not change once it has an entry, since `cms_document`, permissions, API keys, webhook subscriptions and workflow settings name it.
 - **Free at any time**: labels, help, order, group, tab, width, editor settings, conditions, default value, a relaxed rule, `searchable`, `indexed`, a new field, a new type.
 - **A tightened rule** (required, a shorter length, a pattern) applies to an entry at its next save or publish. Entries are not rewritten or unpublished. The plan counts what it can count cheaply: entries with no value for a newly required field, and duplicates for a new `unique`.
-- **Refused once the type has an entry**, trash included: a change of a field's type, `multiple` or `localizable`, of a type's kind, `localized` or scope, and of an id. The way to change a field's type is a new field. While a type has no entry, anything may change.
+- **Refused once the type has an entry**, trash included: a change of a field's type, `multiple` or `localizable`, of a type's kind, `localized` or scope, and of an id. The way to change a field's type is a new field. While a type has no entry, anything may change. A component or a block counts as having entries when a type that uses it has.
 - **A partial update never deletes.** A change that leaves a field or type out does not remove it; removal is its own request (8).
 
 ### 8. Deleting a field or a type
@@ -143,9 +144,10 @@ Two steps, as the maintainer chose.
 ### 9. One registry
 
 - Runtime types and the host's types are in one model, with `SchemaType.Origin` (SDK) saying which. `/schema` answers it, and the admin shows a type of the host as read-only in the builder.
-- **Relations cross both ways.** A runtime type may target a type in code. A type in code may name a runtime type as a target; the composed model is what is validated.
+- **Relations cross one way.** A runtime type may target a type in code. A type in code cannot name a runtime type as a target in the first release: it is `FCMS1204`, as any target that does not exist, since the types in code are validated without the runtime types.
 - **A name taken twice stops the host**, with a code that names both. A deployment that adds a C# type under the name of a runtime type is a developer's change, and it should fail where the developer sees it.
 - **A runtime definition cannot add a field to a type in code**, and the builder cannot change or delete one.
+- **Settled in [#4305](https://github.com/fluentcms/FluentCMS/issues/4305).** What is retired is left out of the snapshot and the schema hash too. Its name stays taken, it keeps its id, and nothing in use may refer to it. A type of the host cannot use a runtime component or block, since its own tables hold their values. No field type needs a class, so a runtime type may have a field of any. The registered field types are answered by the Management API only, as `/schema` is.
 - **What a runtime type does not have**, because it needs a class: `IContentService<T>`, hooks bound to a class, `IEntryValidator<T>`, row rules (C# expressions until the JSON rules of decision 32), the generated field builders and the analyzers. Hooks on `ContentDocument`, field validators and every declarative rule apply.
 
 ### 10. The plugin
@@ -209,6 +211,7 @@ The instance that applies a change swaps at once. Every other instance reads the
 - Shared field sets, taxonomies, tree and manually ordered collections, relations to one of several types (row 1.14), the extra field types of row 1.17.
 - Filters on the fields of a block, cross-field rules, composite uniqueness, validation by script.
 - Row rules for runtime types, until the JSON rules of decision 32.
+- A relation of a type in code to a runtime type (9).
 - Adding fields to a type in code, and moving a type between `Table` and `Document` storage, export to a C# class included.
 - Commands of the `fluentcms` tool for export and import; the endpoints serve until then.
 
@@ -227,7 +230,8 @@ The instance that applies a change swaps at once. Every other instance reads the
 - New public members of `FluentCMS.Sdk`, in `PublicAPI.Unshipped.txt`: `ISchemaAccessor`, `IRuntimeSchema` and its records, `SchemaType.Origin`, `Storage` and `Id`, `SchemaField.Id` and `Retired`, and the matching members of the introspection records. All additive.
 - Core has two storage paths under one content service. Every test of content behaviour should run for both; the document path is new code in `EntryStore`, the query compiler and the three dialects.
 - A singleton that takes `SchemaModel` keeps the model of its construction. Core and the first-party plugins are moved; a host's or a third party's singleton keeps working and sees the types the host started with, which the release notes say.
-- A filter on a field that is not indexed costs a scan of the type's rows, and an indexed field costs rows on every write. The limits of 10 bound both.
+- A filter on a field that is not indexed costs a scan of the type's rows, and an indexed field costs rows on every write, and space. The limits of 10 bound both.
+- A decimal in `data` is a sort key and not readable by eye; whoever reads the table directly decodes it.
 - The database is a second place where types are defined. A team that wants its types reviewed and versioned exports them, or keeps defining them in code; the two live side by side.
 - The specification rows of 1, decision 19, question Q2 and sections 4.2 to 4.4 of the backend specification, the admin specification's schema caching, decision 47's plugin list and the roadmap change in the build issues that make them true. [ADR 0006](0006-one-graphql-schema-per-instance.md) gets a status line that points here for when the GraphQL schema is built.
 
@@ -248,7 +252,7 @@ Made by the maintainer on 2026-12-30:
 Proposed here, for the review of this record:
 
 1. **The applied definitions** are kept and applied by core, in one transaction (option B of 4); the plugin submits changes.
-2. **Indexed and unique** are rows in fixed tables that core keeps, not indexes created at run time (option B of 6), subject to the spike.
+2. **Indexed and unique** are rows in fixed tables that core keeps, not indexes created at run time (option B of 6), which the [spike](#spike-outcome) confirmed.
 3. **Other instances** follow by a timer and on an unknown type, not by a read per request (option B of 12).
 4. **A name taken by both** a type in code and a runtime type stops the host.
 5. **A type's name** is fixed once it has an entry; a field's name may change.
@@ -261,7 +265,7 @@ Proposed here, for the review of this record:
 
 In order; each is one pull request with its documentation and tests.
 
-1. **Spike the document storage on the three providers.** The dialect member for a typed value at a path, with every comparison and sort; index rows against expression indexes, at a million entries; the unique table under races; decimals and dates; the size of `data`. The result goes into this record, as [ADR 0001](0001-storage-spike-outcome.md) holds its spike's. Depends on nothing.
+1. **Spike the document storage on the three providers.** The dialect member for a typed value at a path, with every comparison and sort; index rows against expression indexes, at a million entries; the unique table under races; decimals and dates; the size of `data`. The result is in this record, under [Spike outcome](#spike-outcome). Depends on nothing.
 2. **Make the schema model replaceable.** `ISchemaAccessor`, the registration, every singleton of core and the plugins moved to it, what is built from a model kept per model, the architecture test, and the EF model keyed on table types only. No change of behaviour. Depends on nothing.
 3. **Add origin, storage, ids and retired to the model.** The SDK members, the schema JSON reader and writer, the validator's rules for them, introspection, `GET /schema/field-types`. Depends on 2.
 4. **Add the document tables and the row codec.** The system migrations for the three providers, `EntryStore`'s second codec, and the content tests run for a document type: create, update, draft and publish, versions, restore, trash, localization, relations, references. Depends on 1 and 3.
@@ -273,3 +277,480 @@ In order; each is one pull request with its documentation and tests.
 10. **Design the builder screens.** Mockups of the list, the type editor, the field form and the delete steps. Depends on nothing.
 11. **Write the builder's admin half.** Depends on 7, 9 and 10.
 12. **Write the guide.** `docs/runtime-content-types.md` and its place in the table of contents, the plugin's README, the specification rows and sections of 1 and of Consequences, the reference host, the clients' notes on types by name, and the release notes. Depends on 1 to 11.
+
+## Spike outcome
+
+Added for [#4303](https://github.com/fluentcms/FluentCMS/issues/4303), build issue 1, on 2026-12-30. Documents in shared tables work on SQLite, PostgreSQL and SQL Server, and so do both options for indexed fields. **We keep option B, index rows.** The result changed sections 5, 6 and 7, which already read as the spike leaves them; [what changed](#what-the-spike-changed) lists it.
+
+The prototype is `spikes/DocumentStorage` on the branch [`4303-spike-prototype`](https://github.com/fluentcms/FluentCMS/tree/4303-spike-prototype), which is not merged. It ran EF Core 10.0.16 and Npgsql's provider 10.0.3 on SQLite 3.53.3, PostgreSQL 15.19, SQL Server 2025 CU10 and SQL Server 2019 CU32, the servers in containers on a development machine, SQL Server limited to 4 GB of memory. Times are medians, in milliseconds. A time over 8,000 is one run, and it may include reading from a cold cache. Read them as orders of magnitude.
+
+### A typed value at a path
+
+The prototype's dialect member translates inside a LINQ query on the three providers. Each operator (`=`, `<>`, `in`, `not in`, the four comparisons, contains, starts with, null and not null, sort in both directions) was run through EF Core and compared with the same operation in memory, over values that include a JSON null and a missing key, for a key of the entry and for a key inside a component (`c1.f2`). Both paths gave the same results.
+
+What each provider emits, with `value` for the expression of the first line and `@p` for the operand as an escaped pattern:
+
+| | SQLite | PostgreSQL | SQL Server |
+| --- | --- | --- | --- |
+| Text | `json_extract("c"."data", '$.c1.f2')` | `jsonb_extract_path_text(c.data, 'c1', 'f2') COLLATE "C"` | `JSON_VALUE([c].[data], N'$.c1.f2') COLLATE Latin1_General_100_BIN2` |
+| `=`, and `<`, `<=`, `>`, `>=` | `value = @Value` | `value = @Value` | `value = @Value` |
+| `<>` | `value <> @Value OR value IS NULL` | the same | the same |
+| `in` | `value IN (@Value1, @Value2)` | `value = ANY (@Value)` | `value IN (@Value1, @Value2)` |
+| Contains | `instr(value, @Value) > 0` | `value LIKE @p` | `value LIKE @p ESCAPE '\'` |
+| Starts with | `value LIKE @p ESCAPE '\' AND instr(value, @Value) - 1 = 0` | `value LIKE @p AND strpos(value, @Value) - 1 = 0` | `value LIKE @p ESCAPE '\' AND CHARINDEX(@Value, value) - CASE WHEN @Value = '' THEN 0 ELSE 1 END = 0` |
+| Null or missing | `value IS NULL` | `value IS NULL` | `value IS NULL` |
+| Whole number | `json_extract(...)` | `jsonb_extract_path_text(...)::bigint` | `TRY_CONVERT(bigint, JSON_VALUE(...))` |
+| Boolean | `json_extract(...)` | `jsonb_extract_path_text(...)::boolean` | `TRY_CONVERT(bit, JSON_VALUE(...))` |
+
+A sort is `ORDER BY CASE WHEN value IS NULL THEN 0 ELSE 1 END, value, document_id` on all three. On SQL Server, text that may be longer than 4,000 characters is read by a scalar subquery instead, `(SELECT TOP(1) [value] FROM OPENJSON([c].[data], N'$.c1') WHERE [key] = N'f2')`, collated the same way, because `JSON_VALUE` gives null for it.
+
+Operations that gave the right rows in the right order, of those run:
+
+| Value and its form in `data` | SQLite | PostgreSQL | SQL Server |
+| --- | --- | --- | --- |
+| Text | 84 of 84 | 84 of 84 | 78 of 84 |
+| Text of 5,000 characters | 34 of 34 | 34 of 34 | `JSON_VALUE` 17 of 34, `OPENJSON` 32 of 34 |
+| Whole number, as a JSON number, to both ends of a 64-bit integer | 44 of 44 | 44 of 44 | 44 of 44 |
+| Decimal, as a JSON number | **23 of 52** | 52 of 52 | 52 of 52 |
+| Decimal, as text (`"12.5"`) | **37 of 52** | 52 of 52 | 52 of 52 |
+| Decimal, as text with at least one place (`"12.0"`) | 52 of 52 | 52 of 52 | 52 of 52 |
+| Decimal, as text, 10^20 and over or smaller than 10^-18 | **29 of 36** | 36 of 36 | **3 of 36** |
+| **Decimal, as a sort key** | 64 of 64 | 64 of 64 | 64 of 64 |
+| Boolean | 12 of 12 | 12 of 12 | 12 of 12 |
+| Date, `yyyy-MM-dd` | 12 of 12 | 12 of 12 | 12 of 12 |
+| **Date and time, UTC, seven places** | 28 of 28 | 28 of 28 | 28 of 28 |
+| Date and time, UTC, trailing zeros cut | **10 of 20** | **10 of 20** | **10 of 20** |
+
+SQL Server 2019 and 2025 gave the same counts, except that the decimal with at least one place was not run on 2019.
+
+- **Decimals as JSON numbers fail on SQLite**, which reads them as floating point. As text they need `ef_compare` and one written form for each value, since SQLite's `=` compares the text. On SQL Server `TRY_CONVERT(decimal(38,18), ...)` gives null for 10^20 and over, so a filter silently misses the row. The sort key is right on all three for every .NET decimal.
+- **Dates and times need a fixed number of places.** With trailing zeros cut, `00:00:00Z` sorts after `00:00:00.5Z`, because `Z` sorts after `.`. The form that filters use on a `json` field today (`FFFFFFF` in `FilterCompiler`) has this fault, so it must not be taken over.
+- **SQL Server's six misses on text** are one case: it pads the shorter text with spaces, so `a` followed by a line feed sorts before `a`. Its text columns do the same for types in code. The two misses of `OPENJSON` are a contains and a starts with whose operand is over 4,000 characters, which SQL Server refuses.
+- **A cast sees rows of other types.** PostgreSQL's `::bigint` raises an error on text, and PostgreSQL does not promise to test `type` first. The prototype put text under the same key in another type and never saw the error, in either order of the predicates. A guard with `jsonb_typeof` is safe and doubles the cost of a scan (range 51 to 104 ms) or more (sort 3 to 9.5 s). Ids unique in the instance need no guard.
+- **A path is a literal in the SQL**, and SQL Server refuses `$.1ab`, so an id starts with a letter.
+
+Two traps for the dialect: the function expressions must say that null does not propagate from their arguments, or EF Core rewrites `value IS NULL` to `data IS NULL` and `<>` loses the entries with no value; and `has_value` must be a number compared with a constant, since EF Core writes a boolean column on SQLite as a bare `"has_value"`, which stops the index seek there.
+
+### Index rows against expression indexes
+
+1,000,000 entries of one type beside 100,000 of 50 other types, in one state, about 800 bytes of `data` each, five indexed fields (5,500,000 index rows). A page is 21 rows. "Scan" reads `data` with no index. "Rows" is option B, with the queries as [the compiler should write them](#shapes-for-the-build-issues). "Expression" is option A: an index on the expression of the dialect, through a computed column on SQL Server.
+
+| Query, ms | SQLite scan | rows | expression | PostgreSQL scan | rows | expression | SQL Server 2025 scan | rows | expression |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| Equal, 1 entry matches | 4,594 | 1.0 | 0.7 | 698 | 3.2 | 4.0 | 815 | 3.5 | 4.0 |
+| Equal, 1% match | 4,760 | 328 | 327 | 3.6 | 3.4 | 10.6 | 11,507 | 4.4 | 17.8 |
+| Range, 450 entries match | 4,692 | 25 | 29 | 51 | 7.3 | 10.6 | 458 | 4.8 | 7.4 |
+| Range, 45% match | 5,862 | 12,822 | 28,200 | 2.3 | 3.5 | 2.9 | 4.1 | 4.2 | 6.2 |
+| Count of 1% | 4,725 | 317 | 318 | 279 | 91 | 130 | 10,394 | 76 | 119 |
+| Contains, no match | 4,663 | 2,261 to 13,956 | – | 715 | 175 | – | 12,542 | 81 | – |
+| Sort by number, page 1 | 6,244 | 1.0 | 1,658 | 2,992 | 2.9 | 3.6 | 53,249 | 3.3 | 38,518 |
+| Sort by date, newest first, page 1 | 6,263 | 0.8 | 0.6 | 8,798 | 2.7 | 3.3 | 36,700 to 50,800 | 4.0 | 41,211 |
+| The same, at offset 10,000 | 12,500 | 873 | 618 | 16,412 | 126 | 393 | – | 1,073 | – |
+| The same, by a cursor in the middle | 6,053 | 1.2 | 0.6 | 858 | 2.9 | 3.7 | 31,620 | 3.8 | – |
+| Filter 1%, sort by decimal | 4,799 | 226 | 348 | 283 | 30 | 155 | 12,991 | 12.6 | 109 |
+
+A dash was not measured. SQL Server's expression index served the sort by number in 4.0 ms once `document_id` was a last column of it. Its scans of 10 seconds and over read the table from disk: "Equal, 1 entry" took 12,877 ms cold. SQL Server 2019 was run at 100,000 entries, on index rows only: the filters and sorts of a page took 2.9 to 5.2 ms, and the offset 581.
+
+A scan is quick where many entries match, since it stops at the 21st. The index row queries under 10 ms are a seek of one of the two fixed indexes and then a seek of the entry for each row. PostgreSQL shows an index only scan of `ix_cms__entry_index_number` under a nested loop, SQL Server an index seek under nested loops, SQLite `SEARCH ... USING COVERING INDEX`.
+
+How the query is written decides whether that plan is found:
+
+| Written so | SQLite | PostgreSQL | SQL Server 2025 |
+| --- | --: | --: | --: |
+| Filter as `document_id IN (SELECT ...)` | 1.0 to 328 | 3.2 to 7.3 | 3.5 to 4.8 |
+| Filter as `EXISTS (...)` | 15,000 to 65,000 | 2.8 to 7.0 | 4.2 to 5.5 |
+| Sort by `has_value`, then the value | 1.0 | 2.9 | 3.3 |
+| Sort by `CASE WHEN value IS NULL ...`, as today | 78,620 | 202 | 133 |
+| Descending sort with `document_id` descending, 10,000 equal values | 0.9 | 2.7 | 3.4 |
+| The same with `document_id` ascending, as today | 483 | 117 | 195 |
+| Cursor with a plain bound beside its `OR` | 1.2 | 2.9 | 3.8 |
+| Cursor with its `OR` alone, as today | 7,719 | 145 | 80 |
+
+The filter lines cover the three filters that match one entry, 1% and 450 entries.
+
+The cost of a write, create and then update of one entry in its own transaction:
+
+| ms, create / update | No indexed field | 3, rows | 10, rows | 3, expression | 10, expression |
+| --- | --: | --: | --: | --: | --: |
+| SQLite | 0.95 / 0.68 | 2.3 / 1.6 | 3.6 / 2.5 | 1.5 / 0.9 | 2.5 / 2.3 |
+| PostgreSQL | 4.3 / 3.3 | 5.6 / 5.0 | 6.8 / 6.0 | 4.3 / 3.4 | 5.2 / 4.8 |
+| SQL Server 2025 | 10 to 12 / 4.5 | 17 to 20 / 11 to 12 | 19 to 22 / 15 to 16 | 15 / 9 | 23 to 28 / 17 to 19 |
+| SQL Server 2019, 100,000 entries | 8.9 / 4.7 | 9.6 / 7.5 | 10.3 / 8.0 | – | – |
+
+Space, with five indexed fields: on PostgreSQL the entries take 1,075 MB, the index rows 1,319 MB with their keys and indexes, and expression indexes 8 to 82 MB per field. On SQL Server the entries take 2,254 MB, the index rows 1,253 MB, and expression indexes 88 to 148 MB per field.
+
+**Why option B:**
+
+- It is as fast as option A, and both turn seconds into milliseconds.
+- It needs no DDL at run time. An expression index took 8 to 13 s to build on SQLite, 4 to 20 s on PostgreSQL and 8 to 45 s on SQL Server, for each field and at this size.
+- Option A refuses writes. PostgreSQL refused an entry whose indexed text gave an index row over 2,704 bytes, SQL Server one over 1,700 bytes. Index rows hold a prefix.
+- What it costs: more space, and about 0.3 ms per field and write on SQLite and PostgreSQL and up to 2 ms on SQL Server.
+
+What stays slow with either: SQLite sorts every match when a filter is wide and the order is not the field's (45% of a million entries, 13 s), and a deep offset reads all it skips. A sort on a field that is not indexed takes seconds at a million entries, and on SQL Server it can pass the default command timeout of 30 s. Reading the ids first and then the page brought that sort from 37 and 53 s down to 9 to 13 s there.
+
+### The unique table
+
+Eight writers claimed one value at once, 150 times. On all four servers exactly one won every round, and the others got `DbUpdateException` around the violation of `uq_cms__entry_unique_value`: SQLite 19 with extended code 2067, PostgreSQL 23505, SQL Server 2601. When the holder rolled back, the writer that waited won. These are the errors that `IsUniqueViolation` of the providers looks for.
+
+When two entries swap their values, each in its own transaction, neither succeeds: each meets the unique key or is chosen as the victim of a deadlock (PostgreSQL 40P01, 43 of 300 writes; SQL Server 2019 1205, 78 of 300). EF Core wraps the deadlock in an `InvalidOperationException`, and `IsDeadlock` walks the inner exceptions, so the retry the content service has covers it.
+
+### The size of `data`
+
+| ms, create / update / read of one entry / scan per entry | 10 KB | 100 KB | 1 MB |
+| --- | --: | --: | --: |
+| SQLite | 0.7 / 0.6 / 0.4 / 0.02 | 1.3 / 2.1 / 1.0 / 0.28 | 10 / 14 / 3.0 / 3.5 |
+| PostgreSQL | 11 / 3.9 / 1.9 / 0.08 | 18 / 20 / 2.1 / 0.21 | 103 / 109 / 10 / 1.7 |
+| SQL Server 2025 | 8.7 / 6.9 / 2.4 / 0.18 | 36 / 10 / 4.1 / 0.90 | 50 / 56 / 22 / 7.3 |
+| SQL Server 2019 | 28 / 7.1 / 2.9 / 0.19 | 31 / 11 / 4.3 / 1.2 | 48 / 62 / 22 / 11 |
+
+"Scan per entry" is what a filter on a field that is not indexed costs for each entry it reads.
+
+| Limit | SQLite | PostgreSQL | SQL Server |
+| --- | --- | --- | --- |
+| Size | 1,000,000,000 bytes | 268,435,455 bytes for one text and for the values of one object together | 2 GB, as documented; not tried |
+| Nesting | 1,000 levels | 7,000 levels were accepted | 129 levels were accepted |
+| Refused text | – | the character `\u0000` | – |
+
+The size limits are far above any entry. The limit of section 10 on `data` is there for the cost, and 1 MB is a fair default. SQLite's two limits were tried on SQLite 3.50.4.
+
+### Shapes for the build issues
+
+The tables, for #4306 and #4307. `id`, `document_id` and `site_id` are the provider's GUID type, `state` and `has_value` a small integer, and `data` the JSON column that types in code use, with its check on SQLite and SQL Server. The text of `text_value` and `value` has the binary collation of content text columns.
+
+| Table | Columns | Keys and indexes |
+| --- | --- | --- |
+| `cms__entry` | `id`, `document_id`, `site_id` (null for a global type), `type` (64), `state`, `data` | primary key `id`; unique `(document_id, state)`; index `(type, site_id, state, document_id)` |
+| `cms__entry_i18n` | the same and `locale` (16) | primary key `id`; unique `(document_id, locale, state)`; index `(type, site_id, locale, state, document_id)` |
+| `cms__entry_index` | `document_id`, `state`, `locale` (16), `field` (64), `type` (64), `site_id`, `has_value`, `text_value` (450, null), `number_value` (64-bit integer, null) | primary key `(document_id, state, locale, field)`; index `(type, field, site_id, locale, state, has_value, text_value, document_id)` where `text_value IS NOT NULL`; the same with `number_value` where `number_value IS NOT NULL` |
+| `cms__entry_unique` | `document_id`, `locale` (16), `field` (64), `type` (64), `site_id`, `value` (450) | primary key `(document_id, locale, field)`; unique `(type, field, site_id, locale, value)` |
+
+- `site_id` is never null in the last two: a global type has the empty GUID there, since a null defeats a unique key on SQLite and PostgreSQL. `locale` is `''` for a field that is not localized.
+- `field` is the path of ids, such as `c1a2b3c4.f5d6e7f8` for a field of a single component. 64 is the length `cms_reference` has. The prototype measured with 16; the widest index row of SQL Server is 1,224 bytes with 64, under its 1,700, and that of PostgreSQL is under its 2,704.
+- `cms__entry_i18n` was not in the prototype. It follows `cms__entry`.
+
+A value becomes a row so:
+
+| Field type | In `data` | In `cms__entry_index` |
+| --- | --- | --- |
+| Text, long text, slug, email, URL, single select | JSON text | `text_value`: the first 450 UTF-16 units, 449 where the cut would split a surrogate pair |
+| Integer | JSON number | `number_value`: as it is |
+| Boolean | JSON `true` or `false` | `number_value`: 0 or 1 |
+| Decimal | JSON text: its sort key | `text_value`: the same sort key |
+| Date | JSON text, `yyyy-MM-dd` | `number_value`: UTC ticks of its midnight |
+| Date and time | JSON text, `yyyy-MM-ddTHH:mm:ss.fffffffZ` in UTC, cut to the microsecond as every stored time is | `number_value`: UTC ticks |
+| No value | JSON null or no key | `has_value` 0, and `''` or 0 in the column of the field's type |
+
+**The sort key of a decimal** is ASCII text whose byte order is the order of the numbers:
+
+- Zero is `1`.
+- A positive number is `2`, then its exponent plus 50 in two digits, then its significant digits with no zeros at either end. The exponent is the power of ten that puts the point before the first of those digits: 12.5 is 0.125 × 10², so `252125`.
+- A negative number is `0`, then 99 less those two digits, then each digit taken from 9, then `~`. -12.5 is `047874~`.
+
+It is at most 33 characters, holds every .NET decimal exactly, and reads back without loss except for trailing zeros, which columns do not keep as sent either. `DecimalKey` of the prototype is the code to start from. The cost is that a decimal in `data` is not readable by eye. A decimal inside a block or a repeatable component, which nothing compares, stays a JSON number.
+
+**The dialect member**, for #4307:
+
+```csharp
+// The value at the path of keys as string?, long? or bool?, null for a JSON null and for a missing key.
+// longText says that the text may be over 4,000 characters.
+Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false);
+```
+
+`JsonScalarType.DecimalNumber` is not one of its types: the compiler turns the operand into a sort key and compares text, as it turns a date into its stored form. `longText` is false when the field has a maximum length of 4,000 or less, and only SQL Server reads it. There a filter through `OPENJSON` took 8,940 ms where `JSON_VALUE` took 815, so a maximum length on a text field that is filtered is worth setting.
+
+**The compiler**, for a field with index rows:
+
+- A filter is `document_id IN (SELECT document_id FROM cms__entry_index WHERE ...)`, with type, field, site, locale, state, `has_value`, the condition, and `text_value IS NOT NULL` or `number_value IS NOT NULL`, which lets the filtered index serve it.
+- A sort joins the index rows of its first field and orders by `has_value`, the value and the `document_id` of the index row, all in one direction. A missing value sorts lowest, as today. Entries with an equal value then come in descending id order in a descending sort, where a type in code gives them in ascending order; the cursor carries it.
+- A cursor keeps its `OR` and adds the bound on the first key alone, such as `has_value = 1 AND number_value <= @value`.
+- Some conditions are read from `data` even for an indexed field: a text operand of 449 characters or more, and a contains on a field that may hold over 450. Order beyond the kept text falls to `document_id`.
+
+**The rows:**
+
+- Every field row of an entry has an index row per indexed field, with or without a value, so a sort through the index loses no entry. The rows are written in the transaction of the entry, for the draft and for the published state.
+- `cms__entry_unique` has the published values only, and no row for a missing one. A text over 450 characters is kept as its first 385 (384 where the cut would split a surrogate pair), a `:` and the 64 hexadecimal digits of its SHA-256.
+- A singleton has a row there with field `''` and value `''`, written when its entry is created and kept until the entry is purged, as the singleton index of a type in code holds it.
+- An indexed multi select or other list has no index rows and is read from `data`.
+
+### What the spike changed
+
+| Section | Before | Now | Why |
+| --- | --- | --- | --- |
+| 5 | A scalar is a JSON scalar | A decimal is a sort key, as text | No plain form of a decimal compares right on all three |
+| 5 | A date or date and time in one fixed UTC form | The form is named, with seven places | The form in use elsewhere cuts zeros and sorts wrong |
+| 6 | Index row without a mark for a missing value | `has_value`, and a row for a missing value | A sort through the index must keep entries with no value |
+| 6 | Numbers, booleans and dates as a number | Decimals go to `text_value`, the others to a 64-bit integer | No common number type holds every decimal, on SQLite above all |
+| 6 | A filter on an indexed field is a seek | Except for long text, and lists | The kept text is a prefix |
+| 6 | Option B "subject to the spike" | Option B | Measured above |
+| 7 | An id is unique in its type | Unique in the instance, starting with a letter | A cast on PostgreSQL may see rows of another type; the path syntax of SQL Server |
+| 7 | What is refused once a type has an entry | The same for a component that such a type uses | Its values are in the entries of the type |
+
+### Not verified
+
+- `cms__entry_i18n`, and a page that sorts by a localized field and filters by one that is not.
+- Draft and published rows together, which double the index rows.
+- The backfill job at a million entries, and writes while it runs.
+- Managed servers. The times are of containers on one machine.
+
+## Document tables as built
+
+[#4306](https://github.com/fluentcms/FluentCMS/issues/4306) added the four tables and the second row codec. What it settled beyond the sections above:
+
+- **One storage path.** `cms__entry` and `cms__entry_i18n` have the system columns of a content table, so the reads, the writes, the copy on publish, the holds and the purge are the same code for both storages. `DocumentCodec` turns the `data` of a row into the values the columns of a table would hold, and back. A query on them always names the type, and a type with tables never reaches them.
+- **Keys.** A field without an id, which is one of a component or a block of the host, is keyed by its name, inside components, blocks and the inline blocks of rich text too. A reference is kept in `cms_reference` under the same path. `type` and `id` of a block stay as they are. The usage of an asset answers names, and leaves out a retired field.
+- **What a write keeps.** The keys of `data` that no field has, at every depth, and the references of a retired field of the type or of a single component. Inside a list, a block is matched to what it was by its type and id, wherever it moved to within its top-level field, and an inline block of rich text too, also when it is sent without data. An item of a repeated component has no id, so it is matched by equal content, where a null is the same as no value. An item that changed keeps nothing of its retired fields, since a value kept with the wrong item is worse than one that is gone. Nor is a value kept for items that differ only in what the retired field holds, when one of them was removed or added. The values of an inline block without data are under its attribute `$data`, which only the store writes and reads: one that a client sends is dropped, and a field that is restored has its value from there.
+- **What comes back.** A discard of the draft also looks in the published row, and the restore of a version in its snapshot and then in the published row, so a block or an item that the draft no longer has returns with the values of its retired fields. Any other write looks in the draft only: a block that was removed in one save and is sent again in a later one returns without them. So does one that only the published state or only the draft has when an import writes over the entry, since it writes the one and then the other.
+- **What is not kept.** References of a retired relation inside a block or a repeated component, though the ids in `data` are. An export carries the visible fields only, so a package holds no value of a retired field.
+- **A value of another kind.** A field of a component of the host may change its type, and its values, which are under its name, then have the wrong kind. Such a value reads as none, and the next write of the entry removes it. Kinds with the same form in JSON cannot be told apart, so a decimal that became a text reads as its sort key.
+- **A required field without a value** reads as the placeholder that a new column would have, so a field added as required breaks no read of an older entry.
+- **Decimals.** No column limits a decimal of a document type, so a field with no precision holds the same digits on the three providers, where a table on SQL Server holds two places. In a list a decimal is a JSON number, as in a table, since nothing compares it there.
+- **Singletons.** The row of `cms__entry_unique` with no field and no value is written when the entry is created and removed by its purge, so an entry in the trash holds the place, as in a table.
+- **Not there yet.** A filter or a sort on a field of a document type is refused as an error of the query, and so is a row rule that names one, until [#4307](https://github.com/fluentcms/FluentCMS/issues/4307); the system fields, the ids of relations, population and lists work. `unique` and `indexed` came with [#4309](https://github.com/fluentcms/FluentCMS/issues/4309), see [index and unique rows](#index-and-unique-rows-as-built).
+- **A renamed field of the host's component** that a runtime type uses leaves its values under the old name, which the content migration of the host does not reach.
+
+## The admin shell as built
+
+[#4312](https://github.com/fluentcms/FluentCMS/issues/4312), build issue 9.
+
+**The header.** `X-Cms-Schema` is on every response of a Management endpoint to a caller with the management scope, refusals and the routes of plugins included.
+
+- Its value is the SHA-256, in lowercase hexadecimal, of the JSON that `/schema` gives a caller who may read all of it. It is computed once per model. It is the same on every instance that serves the same schema and for every caller, and it changes with a label or a help text too. A client compares it and reads nothing from it.
+- It is neither `ISchemaAccessor.Version`, which counts the changes of one process, nor the hash of the canonical snapshot, which leaves out the origin, the storage and the reverse relations.
+- A response carries the value of the model of its own request, which its body was made from. When a change falls into the request, the next answer tells of it, so `/schema` and `/me/access` never carry the value of a newer schema than they show.
+- A 401 and a CORS preflight carry none: the admin does not need it there, and anyone could otherwise see when the schema changes and confirm a guess of it. An authenticated caller without `schema.read` still gets it. Its `/me/access` follows the schema too, and a value that depended on the permission would tell two callers of one schema apart. It learns that the schema changed, and not what changed.
+- The OpenAPI document of the Management API has it under `components.headers`, and every response refers to it. CORS exposes it to the Management origins.
+
+**The shell.** It keeps the value its `/schema` and its `/me/access` came with, and compares each later answer.
+
+- When they differ it reads `/me`, `/me/access` and `/schema` once, whatever number of answers say so. Nothing polls, and a host whose schema stays gets no extra request.
+- Two instances may answer with the old and the new schema in turn for some seconds. A version the shell has just read or just left is therefore not read again for ten seconds. Any other is read at once, but never within two seconds of the read before, so three versions in turn cause no read after read. A change that is taken back is seen after those ten seconds at the latest. A read that failed is tried again by the next answer after them.
+- A server that sends no header leaves the shell as it was: it reads the schema once.
+
+**The views.** The navigation and an open list follow. An open form does not redraw. It says whether its type has new fields, lost some, changed otherwise or was removed, and keeps what was typed. A change of a component or a block counts as one of the types that use it. A change of another type, or of what no form shows, such as the other side of a relation or an index, says nothing.
+
+The server refuses a save that names a field the type does not have, so an open form leaves out the fields that are gone, inside components and blocks too, and does not check them. The notice says that what they hold is not saved. A renamed field is one of them. A block of a type that is gone is still sent, and the user can take it out.
+
+A singleton's form and the panel of a list stay open when their type is retired.
+
+**The origin** is `SchemaTypeDescription.Origin` in `FluentCMS.Admin.Abstractions`: `runtime`, or null for a type in code.
+
+## Surfaces as built
+
+What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as settled in [#4311](https://github.com/fluentcms/FluentCMS/issues/4311).
+
+- **Permissions, API keys, preview tokens, webhooks, OpenAPI, output cache.** They already read the model of the request. A list of types is checked when it is saved, so a key or a webhook that names a type retired since keeps it, and must leave it out at its next save. The key reaches nothing of the type. An event of the type that was in the outbox before is still delivered to the webhook, since nothing checks the type at the delivery.
+- **GraphQL.** `OnChange` asks for a new schema, which is built in the background and then takes the place of the old one. Until then requests are answered by the old one, and a request that began on it ends on it.
+  - A runtime type whose names give a GraphQL name that is taken is left out, with an error in the log. Stopping the host, which two types of the host still do, would let a change in the admin keep an instance from starting.
+  - A clash with a type that a plugin contributes is not found beforehand. The rebuild then fails, is logged, and the old schema stays. When it fails at a start, the error is logged and the schema is built once more without any runtime type; the host stops only when that fails too, as it would without runtime types. The service that applies a change (build issue 5) cannot know of it.
+  - Each build has its own cache of documents. HotChocolate shares one and does not validate what it finds there, so a query of a retired type would skip the validation.
+  - A contributor is called for each build, no longer once.
+- **Search.** A change of the searchable fields of a type, its appearance and its restoration included, queues `search.rebuild` for it in each site where the plugin is enabled.
+  - Every instance queues its own when the change reaches it, since a job may run on an instance that has not heard of the change. The last to hear queues one that every instance can run.
+  - An instance that stops between the change and the queueing queues nothing. The rebuild by hand remains.
+  - A retired type keeps its rows, and events of its entries and a full rebuild leave them alone. A full rebuild also keeps every row written since it began, which may be of a type that became searchable meanwhile.
+  - A plugin could not list the sites without a caller, so the SDK has `ISiteDirectory`, which gives their ids.
+- **Workflows.** `ForTypes` with a runtime type, retired or not, stops the host with `FCMS1804`. The stages of the entries of a type that is not in the model stay, whether it is retired or this instance does not know it: rows of a type removed from the code are less harm than stages lost.
+- **MCP.** A name in `ExposedTypes` that the schema does not have no longer stops the host. It is left out, and named in the log once, until the type is there.
+- **AI assist, multi-site, media.** Nothing to change: they read the model per request or not at all.
+- **The model at start.** The applied definitions must be in the model before the hosted services of the plugins start. Otherwise each start would look like a change to search.
+- **The rule on singletons.** `SchemaLifetimeTests` also makes every singleton that core and the plugins register, keyed ones and the validators and configuration of options included, and fails when one resolves `SchemaModel` meanwhile. It does not see a singleton that resolves the model in a method later and keeps it; what it resolves there is the model in force, so only keeping it is wrong.
+
+## Queries on document types as built
+
+[#4307](https://github.com/fluentcms/FluentCMS/issues/4307) filters and sorts a document type by its fields, with the grammar, the operators and the errors of a type with tables. It replaces the "Not there yet" of [the document tables](#document-tables-as-built). What it settled:
+
+- **Every field is read from `data`.** Where a query names the column of a type with tables, it names the value at the field's path of ids for a document type, in `cms__entry` or, for a localized field, in `cms__entry_i18n`. The rest of the query is the same code, so the order of missing values, the ties by id and the cursor are those of a type with tables. Row rules go the same way. The fields that [index and unique rows](#index-and-unique-rows-as-built) serve are the exception.
+- **The dialect has two new members, not one.** `Value` is the one of [the shapes](#shapes-for-the-build-issues). `Fragment` gives the object or the list at a path, which the JSON filters that types in code use take as their JSON: the membership of a multi select, a key of a `json` field, and a block of a list. They need JSON, and `Value` gives text. `IJsonSqlDialect` is public, so a data provider written outside this repository has to add both.
+- **`otherKinds`, a third option of `Value`.** [The document tables](#document-tables-as-built) let a field of a component of the host change its type and leave values of another kind under its name. PostgreSQL would fail the whole query on the cast of one, and the other two would match it. For a field without an id the query tests the JSON type first, so such a value is none, as in a read. A field with an id cannot change its type and is read without the test. `Fragment` takes the kind it expects for the same reason, an object or a list, and `HasBlock` has `otherKinds` too, since a list of texts that became a block list holds items that are no JSON. The cost falls on the components of the host: about twice a scan on PostgreSQL, and on SQL Server a read through `OPENJSON`, about ten times `JSON_VALUE`.
+- **A text of another form is not told apart.** When such a field changes between types that are both text in `data`, such as from text to date, a read gives none and a filter still sees the old text, until the next write of the entry. A `json` field takes any JSON, so what was there before is a value of it.
+- **A required text without a value** is `''` in a filter and a sort, as a read gives it: `COALESCE(value, '')`. So `eq` with an empty text and `null` find it, `ne` with another text too, and it sorts first. The same holds for the empty list of a multi select or a block list and the empty document of rich text.
+- **Operands** take the stored form: a decimal its sort key, a date its ten characters, a date and time UTC with seven places, cut to the microsecond as the stored one is. A cursor holds the stored form as well, and one with another text for a decimal, a date or a date and time is refused with `FCMS2206`. For a field without an id any text without a null character is taken, because the text that another type left is in the order and a page may end with it.
+- **Inside a block**, a filter is refused with `FCMS2203`. `hasBlock` works, since it asks for the type of a block and not for a field.
+- **Long text on SQL Server.** A text field without a maximum length, or with one over 4,000, is read through `OPENJSON`. When a maximum of 4,000 or less is set on a field that already holds longer texts, those read as missing in a filter or a sort there until the entry is saved again.
+
+## The runtime schema service as built
+
+[#4308](https://github.com/fluentcms/FluentCMS/issues/4308) added `cms__schema_source` and `IRuntimeSchema`, which the plugin will call. What it settled beyond the sections above:
+
+### A change
+
+- **Matching.** A type or field of a change is the one in force with its id, else with its name, else, for a field, with a name among its `formerNames`. What has no id and matches nothing is new. A type or field of the same name and another id is refused (`FCMS1221`), and so is an id that is not in use any more, because it was deleted for good or its field got a new one: the history knows it.
+- **What is left out stays**: a type, a field, and `retired`, which changes only when the change says `true` or `false`. A field that is left out keeps its place behind the one it stood behind.
+- **A name that is taken.** What is retired keeps its name, and a field its former names too, until it is deleted for good (`FCMS1233`). A rename that changes only the case of a field's name leaves no former name; an older version is then read without regard to case.
+- **Fixed once there are entries** (`FCMS1226`), those in the trash included: the name, kind, `localized` and scope of a type, and the type, `multiple`, `localizable`, relation target and component of a field. A component or block has the entries of the types that use it, through other components and blocks too. A block that no field names any more has the entries that still hold one.
+- **An entry that comes while such a change is applied.** The entries are counted again in the transaction that stores the change. Another instance, or a request under way, can still save on the older model for some seconds after it. So a field that changes its type, `multiple`, `localizable`, target or component gets a new id: a value saved under the old id is an unknown key, which is kept and never read as the new field, and deleting the old id for good removes it. An entry saved under the old name of a type that was renamed stays there unread; another type cannot take that name (`FCMS1235`), and naming the type so again shows the entry. After a change of the kind, `localized` or scope such an entry keeps its values and may not be shown. A block saved under the old name of its type is not guarded.
+- **A type that something retired names** is not renamed (`FCMS1234`): a restore would miss its target.
+- **Tightened rules** are applied. The plan counts the entries without a value for a newly required field, inside components and blocks too, and those that hold an option or a block that was removed. It gives no count for a length or a pattern. A restored type says how many of its trashed entries are past their retention, which the next purge of the trash deletes. An apply counts only what can refuse the change, since it holds the lock, so its changes carry no count.
+- **A `unique`** that two entries of one site and locale already break, in the draft, the published state or the trash, is refused with the count (`FCMS1227`).
+- **The answer.** A change has its kind, type, field, property, effect and count. The effects are: none, applied at the next save, hidden, shown, and fewer versions kept. The problems come all at once, each with its code. A refused change over HTTP is 409 when what is stored stands in the way, 404 for an unknown id, and else 400 with the code of the rule, also for a code that stops a host with 500. When the stored definitions do not fit this build, as in a rolling deployment, plan and apply answer `FCMS1236` (409).
+- **A moved version** (`FCMS1225`) carries the definitions in force with who saved them and when.
+- **A change that changes nothing** makes no version and no row of the history.
+- **The name of a plugin's Delivery route** is refused as the name of a runtime type (`FCMS1230`), since the routes are mapped once.
+- **The keys `id` and `retired`** of a field stand beside its settings, so a plugin's field type with a setting of that name stops the host (`FCMS1530`).
+
+### What is in force
+
+- **The order.** Under the lock, the new model is built with everything core keeps per model, so what the permission catalogue or the row rules refuse is refused as a whole. Then the definitions, the history row, the version and the jobs commit in one transaction, conditional on the version, and then the model is swapped. The lock is waited for ten seconds (`FCMS1229`). A listener of `OnChange` cannot apply a change.
+- **The history.** A row for runtime definitions has `source` set, and what looks for the newest schema of the content tables skips it. The hash of a backup covers the types with tables only, so a restore into an empty database reports no difference.
+- **The start.** The definitions are loaded after the migrations and before any other hosted service starts. This completes the first model: `ISchemaAccessor.Version` stays and no listener is called. If the definitions cannot be read, or no longer fit the types in code, the host does not start: on a model without the runtime types, plugins would take their entries for gone. The commands that work on entries or take the name of a type (`export`, `import`, `seed`, `jobs run`, `apikey create`) load them too, and ask for the migrations first when some are pending (`FCMS3303`). `doctor` tries to load them and names a type that does not fit as a reason why the host would not start.
+- **The scope that applies a change** goes on with the new model for whatever it resolves afterwards. A service it had resolved before keeps the old one, as every other request that is under way does.
+- **Other instances** read the version every five seconds. A request whose route names a type the instance does not know reads it before anything in the request takes the model, so all of that request sees the new one. A type named only in a GraphQL document or an MCP call waits for the timer. An instance that cannot take a version, because its build differs, logs an error once and keeps the model it has.
+
+### Retire and restore
+
+- **A type** that a type in use refers to cannot be retired (`FCMS1222`). The rule about a type in code falls away with the relation of 9.
+- **A block of a retired type** is left out of the lists that hold it when they are read, and goes back behind the block it stood behind when they are written. In rich text its node is shown without its data, and a write that sends the node back keeps the data; a write that leaves the node out removes it, as for any node. A node of a retired block that the stored value of the field does not have is refused, also when it is a copy from another entry or locale.
+- **Versions.** A version names the fields inside components and blocks that were retired when it was made. When a version or the published state is brought back, a block or item takes the values of its retired fields from the first place that has it: the draft, the version, the published row. A value that place lacks was removed, and an older place does not bring it back, unless the version says that it could not tell. A renamed field inside a runtime component or block is read under its former names.
+- **A discard** gives the draft the data and the references of the published state, those of retired fields included, also when the visible values are already the same. The restore of a version leaves the draft's own values of the entry's retired fields, and a publish takes them along.
+- **A restored field** has its references inside blocks and repeated components collected again and the status of its entries worked out again, by a job that runs at once and once more after a minute, for what an instance on the older model wrote in between.
+
+### Delete for good
+
+- **A field** leaves the definitions at once. A minute later, twelve times the timer, a job removes its values from the draft and the published rows, shared and per locale, inside components, blocks and the inline blocks of rich text, with its references, index rows and unique rows. Versions and autosaves keep theirs. The job holds the rows of an entry before it reads them, as a save does, and runs again until a pass finds nothing. A pass that takes longer than twenty minutes hands the rest to a new job, as the job of a restore does.
+- **A type** stays in the definitions, retired and marked `purging`, until its job is done, so its name is not free while entries have it (`FCMS1231`). The entries are deleted and purged through the content service, with its hooks and events; a block is taken out of the entries that hold it; a component goes at once, since no field can name it any more. What a field names, a retired field included, is not deleted (`FCMS1234`).
+- An entry that a hook does not let go is logged and passed over, and the job fails at the end while any is left. A deletion that takes several jobs goes over all entries again as long as it deletes some, and then fails too. It can be retried from the list of failed jobs, and starts at the first entry again.
+- **A deletion whose job is lost** is started by asking for it again, for a type and for a field, whose id the history knows. While a job of it waits or runs, asking again answers the id of that job and queues nothing. Until the job is done, a type is in the definitions as `purging`, and any change to it, or a new type of its name, is refused with `FCMS1231`; a field is gone from the definitions, and its name is free.
+
+### What stays open
+
+- An entry that was trashed and brought back just before its type was retired can stay out of the search index after a restore of the type, until it is next edited or published. The index ignores a retired type, so it still holds the deletion as the newest word on the entry. Search over runtime types has to settle it.
+- The number of uses of an asset or entry counts the references of retired fields, while the list of uses leaves them out. So an asset can say that it is used once and list nothing, and it cannot be deleted, which keeps the value whole for a restore. A retired field inside a block or a repeated component loses its reference rows at the next save of the entry; an asset that only such a value names can be deleted, and a restore then shows a missing asset.
+- Role permissions, API keys and webhook subscriptions that name a deleted type stay, and hold for a new type of that name.
+- `unique` is checked when it is set, and held from then on since [#4309](https://github.com/fluentcms/FluentCMS/issues/4309).
+
+## The content types plugin as built
+
+[#4310](https://github.com/fluentcms/FluentCMS/issues/4310) added `FluentCMS.Plugins.ContentTypes`, plugin `types`. It keeps no definitions and has no tables. What it settled beyond section 10:
+
+### Requests
+
+- **One save, one version.** `POST /types` and `PATCH /types/{name}` take `version` and `definitions`, the JSON of section 4 with one type in the list of its kind, and `POST /types/plan` takes the same body. `POST /types/{name}/fields` and `PATCH /types/{name}/fields/{id}` change one field through the same path. A plan also answers for a retire and a restore, with the counts. The answer of a write has none, because core counts there only what can refuse the change; a write does not plan first either.
+- **What a write answers** is what is in force: the type, or for an import all the definitions. An id can change, so a client goes on from the answer.
+- **Version.** It is the version of all definitions, in the body, or in the query of a `DELETE`. A missing one is refused and never read as "any". A moved one is refused before anything else about the change. The status is 409, as section 4 says, and not the 412 of `If-Match`. The refusal says who saved, as a read does.
+- **`kind`.** A content type, a component and a block may share a name, so a name that stands for several needs `?kind=`. The last segments of the plugin's own routes and `new`, a route of the admin, are not names of types.
+- **Ids.** A create takes none, and a change only those of the type it is for. Only an import may bring ids, since it matches by them; core refuses one that was deleted for good.
+- **Requests of their own.** A create or a change that would retire or restore is refused. An import drops `retired` for what is in force, and keeps it for what is new. An export leaves out a type that is being deleted.
+- **What a read adds** to the definition: the entries over all sites with the trash, and for the site and locale of the request the published, the unpublished and the trashed ones, if the caller may read the type; what refers to the type; the limits with how much is used. `updatedBy` has the id of a user, and a name unless it is an email address. A type of the host is given in the same form. The list counts the entries of all content types in one query. What holds a block is found by reading entries, so only the read of the block says how many there are.
+
+### Permissions
+
+- They are asked for in the instance, not in the site of the request, before anything is read. `types.manage`, `types.delete` and `types.import` each need `types.read` too, since their answers and refusals name types.
+
+### Limits
+
+- The defaults are 100 types, 100 fields and 20 indexed or unique fields in a type, 500 characters of a pattern and 1 MB of an entry. What is retired counts. A limit that was lowered refuses only what grows.
+- The size of an entry is that of its fields in one locale, checked when a draft is saved, by a field validator, since a hook is not told the type of the entry. A hook gives the validator the draft as it was, so that an entry over the limit may be saved while it does not grow. A publish is not refused for it.
+- A plan that breaks a limit of the types is answered with that alone, before core works on it.
+
+### Deleting
+
+- **Names that were used.** Permissions, API keys, webhook subscriptions and workflow settings that name a type stay when it is deleted or renamed. The plugin does not touch them, because they belong to other parts and may be meant to stay. It keeps the names of such content types in its plugin store and refuses a later type of that name (`FCMS1912`) until the request lists it in `reuseNames`. A name that another type gives up in the same import counts as used, two types that swap names included. The type that had the name last may take it back. A change made by host code through `IRuntimeSchema` is not seen by this.
+- **The jobs.** `PurgeTypeAsync` and `PurgeFieldAsync` now return the id of the job. Asked for again while a job of the deletion waits or runs, they return that one and queue nothing, where the service first refused with `FCMS1231`. `ListPurgesAsync` says how each deletion stands, since a deletion may take several jobs one after another and the list of failed jobs does not say what a job was to delete.
+- **How a deletion stands.** The plugin keeps in its store who asked for which deletion and when, with the names, and `GET /types/deletions` joins that with the state core gives: `waiting`, `running`, `failed` with the error, or `done`. A deletion that has ended stays in the list for a day after it was first seen there as done, so that a read can be repeated. The retention of jobs removes the job of a deletion in the end. A type that is still in the definitions then is `failed`. A field has left the definitions whether its job ended or not, so the plugin keeps, through the outbox, that a job of it failed for good: that one is `failed` and any other is `done`. What is `failed` can be asked for again, which does no harm.
+- **The same `DELETE` again** starts a stopped deletion, answers the job of one under way without a second row in the activity log, and finds no field once its deletion has ended.
+
+### Activity
+
+- A change and its row are not one transaction. When the host fails between them, the change is in force without an activity row. The schema history has the definitions and the time, and a read says who saved last.
+- A rename has the former name in its row, and a name taken with `reuseNames` is there too. The log keeps 256 characters of a detail, so a longer list is a count with the version. The schema history has a row for each version, in order, with the rest.
+
+### The header
+
+- The answer of a change already names the new schema in `X-Cms-Schema`, since the scope of the request moves to the new model. The client that made the change therefore reads `/schema` again like every other.
+- The header goes to a caller with the management scope alone, since anyone may be a member where registration is open. It holds a hash, which tells that the schema changed and not how.
+
+### What the endpoints do not answer
+
+- The split into published, unpublished and trashed is that of one site and locale.
+- Whether the index of a field is still being built is answered since [#4309](https://github.com/fluentcms/FluentCMS/issues/4309), as `building`.
+
+## Index and unique rows as built
+
+What [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) settled. The tables of 6 did the job, so there is no new migration.
+
+### Which fields have rows
+
+- **A field with an id that is `indexed` or `unique`** has index rows. A unique one has them because every save looks for its value among the drafts too, and a lookup by a slug is the most common filter there is.
+- **A field of a component of the host** is always read from `data`, also when the host marks it `indexed`. It changes with the code of the host, which no version of the definitions tells, and an instance of the build before would leave entries without rows. When it is `unique` its published values have unique rows, and the check reads `data`.
+- **`field`** is the path of ids. A path of runtime ids is at most 35 characters. One that ends in the names of a host's component can be longer than 64, and is then the ids in front, a dot and 16 hexadecimal digits of the SHA-256 of the path, so a deletion for good still finds it by the id.
+- **A list has no rows**, and a value of another kind than the field is no value in a row, as in a read.
+
+### What a row holds
+
+- **A cut text** has 1 in `number_value`, or 2 when it was cut a character earlier to keep a surrogate pair whole. Texts of up to 450 characters have null there. The mark is what a sort looks at first.
+- **A filter** goes by the rows unless an operand has 449 characters or more or the operator is `contains`; then it reads `data`. What negates (`ne`, `nin`, `null` on a text that is not required) is written as `NOT IN` or `IN` of the opposite rows, so an entry without a value matches as it does in `data`.
+- **A sort** goes by the rows of its first field. With a cut text in the field, `data` decides between equal rows. With one cut at a surrogate pair, the sort reads `data`, since the shorter beginning can come before texts it belongs behind. A list of every locale sorts by `data`, while its filters go by the rows of each locale. A read across sites sorts and filters by `data`.
+- **Equal values.** A sort by one field of a document type, descending, has entries with an equal value in descending order of id, with or without the index, so an index changes no page. The key in the cursor is `-id`. A sort by more fields, and one by a system field, has them ascending, as a type with tables does.
+- **A cursor** keeps the form of `data`. After a cursor in a descending order that ends with missing values, the page is read within the range of the index first, and without the range when that does not fill it.
+
+### Unique values
+
+- **The check** looks at drafts, published rows and the trash, by the index rows once they are whole and else, or for a value of 449 characters or more, by `data`. So it holds for entries written before, from the moment the change is in force.
+- **The unique rows** hold published values and decide between two publishes at once: the one that loses runs again and is refused by the check with `FCMS2111`, as for a type with tables. A value of more than 450 characters is told apart by its hash.
+- **The message** says so when only entries in the trash have the value. The refusal of a change that sets `unique` says that the count includes the trash.
+- A unique row that is left from a time when the field was unique before, and that no entry has the value of, is removed by the publish that meets it, which then looks at `data` once more, since the delete may have waited for a publish that wrote the row anew.
+
+### Building an index
+
+- **What is whole** is kept in a second row of `cms__schema_source`, `indexes`: for each type the forms its fields ask for (path, type, `required`, `localized`), those whose rows are whole, and the version of the definitions since which it asks for them. It changes with the definitions in one transaction. The end of a job changes that row alone, so it makes no version, no row of the history and no conflict for whoever is editing.
+- **A query uses the rows of a form that is whole** and reads `data` for any other. An instance puts this row in force before the model it belongs to. A query whose filter, sort or row rules, also those of a relation it filters by, go by the rows first reads the version of this row, one seek, and reads `data` when it is not the one the instance knows. The check of unique values does the same. So an instance that has not followed a change yet does not miss an entry that another one has stopped writing rows for.
+- **Always by `data`:** the row rule of a relation target or of an entry a text or block refers to, when the read decides whether to show or populate it, and the row rule by which a permission on given entries is decided, such as that of a save. Each is limited to entries known by id. The entries that a bulk write selects by a filter are found by a query as above.
+- **The job** `schema.index.fill` runs a minute after the change, holds the rows of an entry as a save does, and brings the entry's index and unique rows in line with `data`: it adds, corrects and removes. So one job covers marking a field, unmarking it, retiring it, restoring it and a change of `required`. A pass stops after twenty minutes and hands the rest on. The rows are whole when a pass changes nothing, so it takes at least two passes, a minute apart, on a type with entries.
+- **A type that is new** has its indexes at once. A job that failed for good is made again by the next change of the types, or can be retried from the list of failed jobs.
+- **Two entries that already share a value**, which an instance on the older model can store, are logged as a warning (9432) and the first keeps the unique row. The next save or publish of either is refused.
+- **`RuntimeSchemaState.Building`** has the ids of the fields whose rows are not whole. `GET /types/{name}` of the plugin gives those of the type as `building`.
+
+### The cost
+
+A type with nothing indexed runs no statement more than before. A create writes the rows with the entry; a save, a publish and an unpublish delete the rows of the entry in that state and locale and write them again, and a unique field adds the check and, on a publish, the unique row. Medians of 300 entries with ten text fields each, in milliseconds, through the whole service on one development machine:
+
+| Indexed fields | SQLite: create, update, publish | PostgreSQL | SQL Server 2025 |
+| --- | --- | --- | --- |
+| 0 | 13.0, 13.8, 14.7 | 12.1, 18.2, 33.0 | 15.7, 21.9, 36.8 |
+| 3 | 14.1, 14.9, 15.7 | 12.9, 20.2, 35.8 | 15.9, 24.8, 39.6 |
+| 10 | 15.1, 15.6, 17.1 | 14.3, 21.7, 36.9 | 16.7, 25.7, 40.3 |
+
+A query by the index costs one more seek, for the version above, as does a write of a type with a unique field, and a sort by an indexed text another, which looks for a cut text.
+
+An apply that may be made only without entries still counts them once more inside its transaction, and for a block or component it may read every row that can hold one. The index rows name fields, not blocks or components, so they do not make this cheaper.
+
+### What stays open for the index
+
+- **An instance that refuses the new definitions**, as an older build may in a rolling deploy, goes on writing by its old model. An entry it creates has no index or unique rows of a field marked since, while the other instances take the index for whole: a sort by the field leaves the entry out, `eq` misses it and `ne` finds it wrongly, until the entry is saved on a newer instance or the rows are filled again.
+- **Spaces at the end on SQL Server.** Its `=` ignores them. A short text followed by more than 440 spaces, cut in its row, can equal the short text by the index and not by `data`. The count of a plan compares in C#, so `"a"` and `"a "` pass the plan of `unique` and clash when they are saved.
+- **A cursor from a text of more than 450 characters**, used after the last cut text of the field is gone, can skip or repeat an entry whose text is exactly those 450 characters.
+- **A fill that failed for good** shows only as `building`. A retry of the failed job or any later change of the types repairs it; saving the same definitions again does not.
+- **Each entry of a fill is a write transaction of its own**, also in the pass that only checks. On SQLite a large type means many short write locks, at least twice over.
+
+## The builder's admin half as built
+
+[#4314](https://github.com/fluentcms/FluentCMS/issues/4314) added `FluentCMS.Plugins.ContentTypes.Admin`, the pages under `/types`. The mockups and T1 to T25 are in [`admin/design/types-decisions.md`](https://github.com/fluentcms/FluentCMS/blob/main/admin/design/types-decisions.md). What it settled beyond them:
+
+### Saving
+
+- **A draft over the JSON.** The page keeps the definition as the server gave it and changes only what the user changes, so a setting that the page does not know is sent back as it was.
+- **What counts as a change.** Each new or changed field, each changed setting of the type and a new order of the fields are one change each. A field that is renamed takes the settings that name it along: the source of a slug, the title field and the conditions.
+- **Every save shows its plan first**, one that needs no confirmation too, since the plan is where the refusals are listed. After a write the page goes on from the answer.
+- **A version that moved.** The page reads the type again. When it is as it was, because another type was saved, the plan is made for the new version without a word. Otherwise the plan names who saved, shows what they changed and adds the user's changes to it, by field, by setting and by the order of the fields; where both changed the same thing the user chooses. A type that was renamed meanwhile is found by its id, and the page moves to its new address with the changes. "Someone else" stands for a user whose name the server does not give.
+- **Retire, restore and delete are saved at once**, as they are requests of their own. The changes not yet saved stay and are put on the new version. When someone else had changed or retired the same things before, the page asks what stays as a save does, and stays on the version the changes were made on until that is answered; it says "Someone else" there, since the newest version names the user. Retiring a type is off while there are any changes.
+- **A page belongs to a name and a kind.** The way to a type of the same name in another kind asks before unsaved changes are lost. When the address of the open type only gets its kind, since its name is shared now, the page and its changes stay.
+- **An open form of a field** counts when the page is left, and stays open while a retire or a restore asks, which says what would be lost.
+
+### Rules the server keeps
+
+- **What is fixed.** The name of a type, its kind, its scope, its versions by locale and what a field is stored as are off once there is an entry. For a component and a block the page asks how many entries hold it, and takes them as fixed when it cannot know. The type of a saved field is not changed in the builder at all: a new field takes its place.
+- **A name that was used** is a warning in the plan with a box to tick, which says what still names it (`reuseNames`). An import has the same.
+- **A block is not deleted with entries.** It is taken out of those that hold it, and the entries stay. The dialog says so and asks for its name as the server does.
+- **What refuses a retire** is listed with a link to each type or field that is in the way, and with the way out.
+- **Without `schema.read`** the list, a type and the export work. The builder says that no field can be added, since the field types come from the schema.
+- **A deletion** is shown where the retired type or field is, as waiting, running or stopped. A stopped one has its error, "Start again" and, for a caller with `jobs.manage`, a link to the job. The list of deletions needs `types.delete`, so a caller without it sees only that a type is being deleted.
+
+### Open forms
+
+- **The first save after somebody changed the type** is sent once and not repeated. The refusal carries the new `X-Cms-Schema`, so the shell reads the schema, the form keeps what was typed and says that the type changed, and the next save leaves out what is gone. A retry behind the user's back would drop values they have not been told of.
+- **A block whose type is gone** stays in the form and is named in a warning, since the server refuses the save until it is taken out.
+- **The shell needs no extra read** after a save of the builder: the answer names the new schema, and the menu follows it.
+
+### Not shown
+
+- The entries of a type in code are "Not counted", and a block or component says in how many types it is and not in how many entries. The published entries of a retired type are left out, as the server does not answer them. Whether an index is being built (`building`) is not shown yet.

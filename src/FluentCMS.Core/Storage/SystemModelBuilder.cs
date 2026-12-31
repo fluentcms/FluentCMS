@@ -66,11 +66,16 @@ internal sealed class SystemModelBuilder(IStorageConventions conventions)
         modelBuilder.Entity<PluginSiteRow>(MapPluginSite);
         modelBuilder.Entity<PluginStoreRow>(MapPluginStore);
         modelBuilder.Entity<SchemaHistoryRow>(MapSchemaHistory);
+        modelBuilder.Entity<SchemaSourceRow>(MapSchemaSource);
         modelBuilder.Entity<Site>(MapSite);
         modelBuilder.Entity<SiteLocale>(MapSiteLocale);
         modelBuilder.Entity<Document>(MapDocument);
         modelBuilder.Entity<Reference>(MapReference);
         modelBuilder.Entity<ContentVersion>(MapVersion);
+        MapEntryTable(modelBuilder, StorageNames.Entry, hasLocale: false);
+        MapEntryTable(modelBuilder, StorageNames.EntryLocale, hasLocale: true);
+        modelBuilder.Entity<EntryIndexRow>(MapEntryIndex);
+        modelBuilder.Entity<EntryUniqueRow>(MapEntryUnique);
         modelBuilder.Entity<Role>(MapRole);
         modelBuilder.Entity<RoleGrant>(MapRoleGrant);
         modelBuilder.Entity<DefaultGrantRow>(MapDefaultGrant);
@@ -191,6 +196,76 @@ internal sealed class SystemModelBuilder(IStorageConventions conventions)
         entity.HasIndex(version => new { version.DocumentId, version.Locale, version.Number })
             .IsUnique()
             .HasDatabaseName("uq_cms_version_document_locale_number");
+    }
+
+    // The rows of every document type, as property bags with the system columns of a content table, so that what reads and
+    // writes the rows of a table reads and writes these (decision record 0017).
+    private void MapEntryTable(ModelBuilder modelBuilder, string table, bool hasLocale)
+    {
+        modelBuilder.SharedTypeEntity<Dictionary<string, object>>(table, entity =>
+        {
+            entity.ToTable(table);
+            conventions.ConfigureKey(entity.Property<Guid>(StorageNames.Id));
+            entity.HasKey(StorageNames.Id);
+            entity.Property<Guid>(StorageNames.DocumentId);
+            entity.Property<Guid?>(StorageNames.SiteId);
+            entity.Property<string>(StorageNames.Type).HasMaxLength(NameLength).IsRequired();
+            entity.Property<short>(StorageNames.State);
+            conventions.ConfigureJsonColumn(entity, entity.Property<string>(StorageNames.Data).IsRequired());
+
+            if (hasLocale)
+            {
+                entity.Property<string>(StorageNames.Locale).HasMaxLength(StorageNames.LocaleLength).IsRequired();
+                entity.HasIndex(StorageNames.DocumentId, StorageNames.Locale, StorageNames.State)
+                    .IsUnique()
+                    .HasDatabaseName("uq_cms__entry_i18n_document_locale_state");
+                entity.HasIndex(StorageNames.Type, StorageNames.SiteId, StorageNames.Locale, StorageNames.State, StorageNames.DocumentId)
+                    .HasDatabaseName("ix_cms__entry_i18n_type");
+            }
+            else
+            {
+                entity.HasIndex(StorageNames.DocumentId, StorageNames.State)
+                    .IsUnique()
+                    .HasDatabaseName("uq_cms__entry_document_state");
+                entity.HasIndex(StorageNames.Type, StorageNames.SiteId, StorageNames.State, StorageNames.DocumentId)
+                    .HasDatabaseName("ix_cms__entry_type");
+            }
+        });
+    }
+
+    private void MapEntryIndex(EntityTypeBuilder<EntryIndexRow> entity)
+    {
+        entity.ToTable(StorageNames.EntryIndex);
+        MapColumnNames(entity);
+        entity.HasKey(row => new { row.DocumentId, row.State, row.Locale, row.Field });
+        entity.Property(row => row.Locale).HasMaxLength(StorageNames.LocaleLength);
+        entity.Property(row => row.Field).HasMaxLength(NameLength);
+        entity.Property(row => row.Type).HasMaxLength(NameLength);
+        conventions.ConfigureTextColumn(entity, entity.Property(row => row.TextValue).HasMaxLength(EntryIndexRow.TextLength));
+
+        // A filter and a sort on an indexed field seek one of the two, whichever its type has its values in.
+        entity.HasIndex(row => new { row.Type, row.Field, row.SiteId, row.Locale, row.State, row.HasValue, row.TextValue, row.DocumentId })
+            .HasFilter("text_value IS NOT NULL")
+            .HasDatabaseName("ix_cms__entry_index_text");
+
+        entity.HasIndex(row => new { row.Type, row.Field, row.SiteId, row.Locale, row.State, row.HasValue, row.NumberValue, row.DocumentId })
+            .HasFilter("number_value IS NOT NULL")
+            .HasDatabaseName("ix_cms__entry_index_number");
+    }
+
+    private void MapEntryUnique(EntityTypeBuilder<EntryUniqueRow> entity)
+    {
+        entity.ToTable(StorageNames.EntryUnique);
+        MapColumnNames(entity);
+        entity.HasKey(row => new { row.DocumentId, row.Locale, row.Field });
+        entity.Property(row => row.Locale).HasMaxLength(StorageNames.LocaleLength);
+        entity.Property(row => row.Field).HasMaxLength(NameLength);
+        entity.Property(row => row.Type).HasMaxLength(NameLength);
+        conventions.ConfigureTextColumn(entity, entity.Property(row => row.Value).HasMaxLength(EntryUniqueRow.ValueLength));
+
+        entity.HasIndex(row => new { row.Type, row.Field, row.SiteId, row.Locale, row.Value })
+            .IsUnique()
+            .HasDatabaseName("uq_cms__entry_unique_value");
     }
 
     private void MapRole(EntityTypeBuilder<Role> entity)
@@ -768,6 +843,15 @@ internal sealed class SystemModelBuilder(IStorageConventions conventions)
         MapColumnNames(entity);
         entity.Property(row => row.Hash).HasMaxLength(HashLength);
         entity.Property(row => row.FluentcmsVersion).HasMaxLength(VersionLength).HasColumnName("fluentcms_version");
+        entity.Property(row => row.Source).HasMaxLength(StorageNames.NameLength);
+    }
+
+    private static void MapSchemaSource(EntityTypeBuilder<SchemaSourceRow> entity)
+    {
+        entity.ToTable(StorageNames.SchemaSource);
+        entity.HasKey(row => row.Name);
+        MapColumnNames(entity);
+        entity.Property(row => row.Name).HasMaxLength(StorageNames.NameLength);
     }
 
     private static void MapColumnNames<T>(EntityTypeBuilder<T> entity, params string[] except)

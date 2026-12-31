@@ -11,13 +11,14 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Storage;
 
-// Reads and writes cms_schema_history. The row with the highest id is the schema the content tables were last brought up to.
+// Reads and writes cms_schema_history, of the types that have tables of their own. The row with the highest id is the schema
+// the content tables were last brought up to; a row that names a source holds runtime definitions and is left out.
 internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider time, ILogger logger)
 {
     private const int VersionLength = 64;
     private const int Attempts = 4;
 
-    private static readonly string Version = ResolveVersion();
+    public static readonly string Version = ResolveVersion();
 
     // Adds a row unless the newest one already has the hash of the schema. The read and the insert are one serializable
     // transaction, so nodes that start together add one row between them; where a database settles that by failing one
@@ -27,7 +28,7 @@ internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider ti
     {
         try
         {
-            await RecordWithRetriesAsync(SchemaSnapshot.Of(schema), cancellationToken);
+            await RecordWithRetriesAsync(TableTypes.SnapshotOf(schema), cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -37,7 +38,7 @@ internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider ti
 
     // The same for a caller that reports a row it could not write.
     public Task RecordOrThrowAsync(SchemaModel schema, CancellationToken cancellationToken) =>
-        RecordWithRetriesAsync(SchemaSnapshot.Of(schema), cancellationToken);
+        RecordWithRetriesAsync(TableTypes.SnapshotOf(schema), cancellationToken);
 
     // Schema sync's record. Sync moves no value, so for a host that schema apply serves, a schema that loses data by the
     // newest row keeps that row, which tells schema apply what is lost, and only schema apply records past it. A host with
@@ -76,7 +77,7 @@ internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider ti
 
         try
         {
-            return (SchemaSnapshotDiff.Report(applied, SchemaSnapshot.Of(schema).Json), false);
+            return (SchemaSnapshotDiff.Report(applied, TableTypes.SnapshotOf(schema).Json), false);
         }
         catch (JsonException)
         {
@@ -138,7 +139,7 @@ internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider ti
     // The newest row of the history set against the schema in code.
     public async Task<SchemaStatus> StatusAsync(SchemaModel schema, CancellationToken cancellationToken)
     {
-        var snapshot = SchemaSnapshot.Of(schema);
+        var snapshot = TableTypes.SnapshotOf(schema);
 
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
@@ -225,6 +226,7 @@ internal sealed class SchemaHistory(IServiceScopeFactory scopes, TimeProvider ti
     private static Task<SchemaHistoryRow?> NewestAsync(SystemDbContext context, CancellationToken cancellationToken) =>
         context.Set<SchemaHistoryRow>()
             .AsNoTracking()
+            .Where(row => row.Source == null)
             .OrderByDescending(row => row.Id)
             .FirstOrDefaultAsync(cancellationToken);
 

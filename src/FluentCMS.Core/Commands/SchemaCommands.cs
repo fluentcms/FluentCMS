@@ -125,7 +125,7 @@ internal sealed class SchemaDiffCommand : HostCommand
         if (applied)
         {
             (from, fromLabel) = (await AppliedAsync(context.Services, cancellationToken), "the applied schema");
-            (to, toLabel) = file is null ? (HostJson(context.Services), "the host's schema") : (FileJson(context.Services, file), file);
+            (to, toLabel) = file is null ? (TableTypes.SnapshotOf(SchemaSources.Host(context.Services)).Json, "the host's schema") : (TableJson(context.Services, file), file);
         }
         else
         {
@@ -150,6 +150,17 @@ internal sealed class SchemaDiffCommand : HostCommand
 
     private static string FileJson(IServiceProvider services, string file) =>
         SchemaSnapshot.Of(SchemaSources.File(file, services.GetRequiredService<IFieldTypeRegistry>())).Json;
+
+    // The history holds the types with tables only, and the snapshot of an instance has those defined at run time as well,
+    // which their ids tell.
+    private static string TableJson(IServiceProvider services, string file)
+    {
+        var schema = SchemaSources.File(file, services.GetRequiredService<IFieldTypeRegistry>());
+        var runtime = SchemaFiles.RuntimeTypesIn(file);
+        return runtime.Count == 0
+            ? SchemaSnapshot.Of(schema).Json
+            : SchemaSnapshot.Of(new SchemaModel(schema.ContentTypes.Concat(schema.Components).Concat(schema.Blocks).Where(type => !runtime.Contains((type.Kind, type.Name))), schema.FieldTypes)).Json;
+    }
 
     // A host without content migrations has its schema recorded by schema apply, not by migrate. A database that cannot be
     // read cannot say which migrations it applied, so the host's own set tells.

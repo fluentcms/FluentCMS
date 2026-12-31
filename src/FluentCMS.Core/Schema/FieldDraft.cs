@@ -8,6 +8,13 @@ internal sealed class FieldDraft(string name, string fieldType)
 
     public string FieldType { get; } = fieldType;
 
+    public string? Id { get; set; }
+
+    public bool Retired { get; set; }
+
+    // Whether the definition says if it is retired. One that does not leaves a field as it is.
+    public bool SaysRetired { get; set; }
+
     public bool Multiple { get; set; }
 
     public bool Required { get; set; }

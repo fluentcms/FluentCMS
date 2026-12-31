@@ -36,6 +36,10 @@ public static class CmsDbContextOptionsExtensions
         return (DbContextOptions<CmsDbContext>)options.WithExtension(new CmsModelOptionsExtension(schema, model.Conventions, model.JsonDialect, model.Plugins));
     }
 
+    // What CmsDbContext hands to EF, which keeps the first options of a kind for the life of the process and would keep their
+    // schema with them. The context keeps its own.
+    internal static DbContextOptions<CmsDbContext> WithoutSchema(this DbContextOptions<CmsDbContext> options) => options.WithSchema(NoContent);
+
     // Gives SystemDbContext the conventions to build its model with.
     public static TBuilder UseSystemModel<TBuilder>(this TBuilder builder, IStorageConventions conventions)
         where TBuilder : DbContextOptionsBuilder

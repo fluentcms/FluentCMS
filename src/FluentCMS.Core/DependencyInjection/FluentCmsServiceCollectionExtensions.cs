@@ -132,7 +132,7 @@ public static class FluentCmsServiceCollectionExtensions
         // Until content types can be added to the builder, a schema comes from the container, and none means system tables only.
         // A host that builds its own with the registry of the container gets the plugins' field types.
         services.TryAddSingleton<IFieldTypeRegistry>(serviceProvider => new FieldTypeRegistry(serviceProvider.GetServices<IFieldType>()));
-        services.TryAddSingleton(serviceProvider => new SchemaBuilder(serviceProvider.GetRequiredService<IFieldTypeRegistry>()).Build());
+        services.AddSchemaModel();
 
         builder.Seeding.Validate();
         if (builder.Seeding.Types.Count > 0)
@@ -145,8 +145,8 @@ public static class FluentCmsServiceCollectionExtensions
         var settings = builder.Settings.Build();
         services.AddSingleton(settings);
 
-        services.TryAddSingleton(serviceProvider => new PermissionCatalogue(
-            serviceProvider.GetRequiredService<SchemaModel>(),
+        services.TryAddPerSchema((serviceProvider, schema) => new PermissionCatalogue(
+            schema,
             serviceProvider.GetServices<IPermissionProvider>(),
             settings.Descriptors.Select(descriptor => descriptor.Area)));
 
@@ -175,14 +175,19 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddLogging();
         services.AddFluentCmsProblemDetails();
         services.AddSingleton<MigrationRunner>();
+        services.TryAddSingleton(new RuntimeSchemaTimes());
+        services.AddSingleton<PluginDeliveryNames>();
+        services.AddSingleton<RuntimeModelChecks>();
+        services.AddSingleton<EntryIndexes>();
+        services.AddSingleton<RuntimeSchemaKeeper>();
         services.AddHostedService<MigrationStartupService>();
         services.AddStartupReport();
 
         services.AddFluentCmsOptions(ContentQueryOptions.Section, HostErrorCodes.InvalidOption, new ContentQueryOptions(), query => query.Validate());
         services.TryAddSingleton<IOperationContextAccessor, OperationContextAccessor>();
         services.TryAddSingleton<EffectiveGrantCache>();
-        services.AddSingleton(serviceProvider => new RowRuleRegistry(
-            serviceProvider.GetRequiredService<SchemaModel>(),
+        services.TryAddPerSchema((serviceProvider, schema) => new RowRuleRegistry(
+            schema,
             serviceProvider.GetRequiredService<ContentQueryOptions>(),
             builder.Authorization.Rules));
         services.AddHostedService<RowRuleStartupCheck>();
@@ -217,6 +222,7 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddScoped<LocaleFallbackReader>();
         services.AddScoped<SiteManager>();
         services.TryAddScoped<ISiteAdministration, SiteAdministration>();
+        services.TryAddScoped<ISiteDirectory, SiteDirectory>();
         services.AddScoped<RequestBridge>();
         services.AddDeliveryApi(builder.DeliveryCache);
         services.AddManagementContentApi();
@@ -245,16 +251,21 @@ public static class FluentCmsServiceCollectionExtensions
 
         services.AddFluentCmsOptions(RichTextOptions.Section, HostErrorCodes.InvalidOption, new RichTextOptions(), richText => richText.Validate());
         services.TryAddSingleton<IRichTextRenderer, RichTextRenderer>();
-        services.TryAddSingleton<ContentEntryMapper>();
-        services.TryAddSingleton<IHookEntryMapper>(serviceProvider => serviceProvider.GetRequiredService<ContentEntryMapper>());
-        services.TryAddSingleton<EntryCanonicalizer>();
-        services.TryAddSingleton<EntryComposer>();
-        services.TryAddSingleton<ResponseRichText>();
+        services.TryAddPerSchema<ContentEntryMapper>();
+        services.TryAddTransient<IHookEntryMapper>(serviceProvider => serviceProvider.GetRequiredService<ContentEntryMapper>());
+        services.TryAddPerSchema<EntryCanonicalizer>();
+        services.TryAddPerSchema<EntryComposer>();
+        services.TryAddPerSchema<ResponseRichText>();
         services.AddFluentCmsOptions(ContentWriteOptions.Section, HostErrorCodes.InvalidOption, new ContentWriteOptions(), content => content.Validate());
         services.AddScoped<HookPipeline>();
         services.AddScoped<PublishGates>();
         services.AddScoped<ValidationPipeline>();
         services.AddScoped<EntryStore>();
+        services.AddScoped<DocumentUpkeep>();
+        services.AddScoped<RuntimeSchema>();
+        services.TryAddScoped<IRuntimeSchema>(serviceProvider => serviceProvider.GetRequiredService<RuntimeSchema>());
+        services.AddSingleton<RuntimeSchemaWork>();
+        services.AddHostedService<RuntimeSchemaRefreshService>();
         services.AddScoped<ScheduleStore>();
         services.AddScoped<AutosaveStore>();
         services.AddScoped<ContentService>();
@@ -284,6 +295,10 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddHostedService<JobRunnerHostedService>();
 
         builder.Jobs.AddJob<TrashPurgeJob, TrashPurgePayload>(TrashPurgeJob.Type, TrashPurgeJob.AttemptTimeout);
+        builder.Jobs.AddJob<FieldPurgeJob, FieldPurgePayload>(FieldPurgeJob.Type, RuntimeSchemaWork.AttemptTimeout);
+        builder.Jobs.AddJob<TypePurgeJob, TypePurgePayload>(TypePurgeJob.Type, RuntimeSchemaWork.AttemptTimeout);
+        builder.Jobs.AddJob<RestoredValuesJob, RestoredValuesPayload>(RestoredValuesJob.Type, RuntimeSchemaWork.AttemptTimeout);
+        builder.Jobs.AddJob<IndexFillJob, IndexFillPayload>(IndexFillJob.Type, RuntimeSchemaWork.AttemptTimeout);
         builder.Jobs.AddJob<ScheduledPublishJob, ScheduledPayload>(ScheduledPublishJob.Type, ScheduledChangeTimeout);
         builder.Jobs.AddJob<ScheduledUnpublishJob, ScheduledPayload>(ScheduledUnpublishJob.Type, ScheduledChangeTimeout);
         builder.Events.AddHandler<JobDeadLetteredEvent, ScheduleDeadLetterHandler>();

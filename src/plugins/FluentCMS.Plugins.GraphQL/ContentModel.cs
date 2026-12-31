@@ -155,24 +155,30 @@ internal sealed class ContentModel
     private readonly Dictionary<string, TypeModel> _blocks = new(StringComparer.Ordinal);
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
 
-    public ContentModel(SchemaModel schema, IFieldTypeRegistry fieldTypes)
+    // A field that names a type left out is answered as JSON, or without that block.
+    public ContentModel(SchemaModel schema, IFieldTypeRegistry fieldTypes, IReadOnlySet<SchemaType>? leftOut = null)
     {
         ArgumentNullException.ThrowIfNull(schema);
         ArgumentNullException.ThrowIfNull(fieldTypes);
 
+        bool Kept(SchemaType type) => leftOut?.Contains(type) != true;
+
+        // An object type needs a field, which a component whose last field was retired does not have.
+        bool Shown(SchemaType type) => Kept(type) && type.Fields.Any(field => !field.Hidden);
+
         _names.UnionWith(Reserved);
 
-        foreach (var type in schema.ContentTypes)
+        foreach (var type in schema.ContentTypes.Where(Kept))
         {
             _content[type.Name] = new TypeModel(type, TypeRole.Content, Claim(GraphQLNames.Pascal(type.Name), type.Name));
         }
 
-        foreach (var type in schema.Components)
+        foreach (var type in schema.Components.Where(Shown))
         {
             _components[type.Name] = new TypeModel(type, TypeRole.Component, Claim(GraphQLNames.Pascal(type.Name) + "Component", type.Name));
         }
 
-        foreach (var type in schema.Blocks)
+        foreach (var type in schema.Blocks.Where(Shown))
         {
             _blocks[type.Name] = new TypeModel(type, TypeRole.Block, Claim(GraphQLNames.Pascal(type.Name) + "Block", type.Name));
         }
@@ -206,7 +212,7 @@ internal sealed class ContentModel
     public TypeModel? FindBlock(string name) => _blocks.GetValueOrDefault(name);
 
     // Two names of the content schema may give one GraphQL name, such as a type named article-list beside the list of
-    // article. The host stops rather than serve a schema that leaves one of them out.
+    // article. The host stops rather than serve a schema that leaves one of its own types out.
     public static string Claim(HashSet<string> names, string name, string source) => names.Add(name)
         ? name
         : throw new PluginException(GraphQLErrorCodes.SchemaConflict, $"{GraphQLErrorCodes.SchemaConflict}: The GraphQL name '{name}', made for '{source}', is already taken by another type of the content schema. Rename one of the two there.");

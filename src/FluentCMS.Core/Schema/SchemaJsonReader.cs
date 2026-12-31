@@ -6,7 +6,7 @@ namespace FluentCMS.Core.Schema;
 
 // Reads a schema.json document by making the same builder calls the attribute reader makes. Problems in
 // the document are collected on the builder, so one run reports all of them.
-internal sealed class SchemaJsonReader(SchemaBuilder builder)
+internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origin = SchemaOrigin.Host)
 {
     private static readonly JsonDocumentOptions DocumentOptions = new()
     {
@@ -25,8 +25,9 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
         {
             document = JsonDocument.Parse(json, DocumentOptions);
         }
-        catch (JsonException exception)
+        catch (Exception exception) when (exception is JsonException or ArgumentException)
         {
+            // Text with half of a surrogate pair is an ArgumentException.
             Fail("", $"is not valid JSON: {exception.Message}");
             return;
         }
@@ -39,28 +40,41 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
                 return;
             }
 
-            foreach (var property in document.RootElement.EnumerateObject())
+            try
             {
-                switch (property.Name)
-                {
-                    case "$schema":
-                        break;
-                    case "collections":
-                        ReadTypes(property.Value, SchemaTypeKind.Collection, property.Name);
-                        break;
-                    case "singletons":
-                        ReadTypes(property.Value, SchemaTypeKind.Singleton, property.Name);
-                        break;
-                    case "components":
-                        ReadTypes(property.Value, SchemaTypeKind.Component, property.Name);
-                        break;
-                    case "blocks":
-                        ReadTypes(property.Value, SchemaTypeKind.Block, property.Name);
-                        break;
-                    default:
-                        Fail(property.Name, "is not a known property; use collections, singletons, components or blocks");
-                        break;
-                }
+                ReadRoot(document.RootElement);
+            }
+            catch (InvalidOperationException exception)
+            {
+                // Text with half of a surrogate pair parses, and cannot be read as a string.
+                Fail("", $"has text that is not valid: {exception.Message}");
+            }
+        }
+    }
+
+    private void ReadRoot(JsonElement root)
+    {
+        foreach (var property in root.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "$schema":
+                    break;
+                case "collections":
+                    ReadTypes(property.Value, SchemaTypeKind.Collection, property.Name);
+                    break;
+                case "singletons":
+                    ReadTypes(property.Value, SchemaTypeKind.Singleton, property.Name);
+                    break;
+                case "components":
+                    ReadTypes(property.Value, SchemaTypeKind.Component, property.Name);
+                    break;
+                case "blocks":
+                    ReadTypes(property.Value, SchemaTypeKind.Block, property.Name);
+                    break;
+                default:
+                    Fail(property.Name, "is not a known property; use collections, singletons, components or blocks");
+                    break;
             }
         }
     }
@@ -95,6 +109,10 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
         }
 
         string? name = null;
+        string? id = null;
+        var fromRuntime = false;
+        bool? retired = null;
+        var purging = false;
         var localized = false;
         var scope = ContentScope.Site;
         var unpublishedReferences = UnpublishedReferencePolicy.Warn;
@@ -111,7 +129,20 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
             switch (property.Name)
             {
                 case "name":
-                    failed |= !TryString(property.Value, propertyPath, out name);
+                    failed |= !TryName(property.Value, propertyPath, out name);
+                    break;
+                case "id" when Runtime:
+                    failed |= !TryString(property.Value, propertyPath, out id);
+                    break;
+                case "id" when IsRuntimeId(property.Value):
+                    fromRuntime = true;
+                    break;
+                case "retired" when Runtime:
+                    failed |= !TryBool(property.Value, propertyPath, out var typeRetired);
+                    retired = typeRetired;
+                    break;
+                case "purging" when Runtime:
+                    failed |= !TryBool(property.Value, propertyPath, out purging);
                     break;
                 case "localized":
                     failed |= !TryBool(property.Value, propertyPath, out localized);
@@ -173,6 +204,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
 
         builder.AddType(name, kind, null, type =>
         {
+            ((TypeBuilder)type).Identify(id, retired, purging);
             type.Localized(localized);
             type.Scope(scope);
             if (kind is SchemaTypeKind.Collection or SchemaTypeKind.Singleton)
@@ -191,10 +223,16 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
 
             if (fields is { } list)
             {
-                ReadFields(type, list, $"{path}.fields");
+                ReadFields(type, list, $"{path}.fields", fromRuntime);
             }
-        });
+        }, origin);
     }
+
+    private bool Runtime => origin == SchemaOrigin.Runtime;
+
+    // The snapshot of an instance has the ids of its runtime types, and is a schema file for another host, whose types have
+    // none. In a type without one, a field's id is a setting of its field type, as a plugin may have.
+    private static bool IsRuntimeId(JsonElement element) => element.ValueKind == JsonValueKind.String && SchemaIds.IsValid(element.GetString());
 
     private bool TryScope(JsonElement element, SchemaTypeKind kind, string path, out ContentScope scope)
     {
@@ -216,7 +254,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
         }
     }
 
-    private void ReadFields(ITypeBuilder type, JsonElement element, string path)
+    private void ReadFields(ITypeBuilder type, JsonElement element, string path, bool fromRuntime)
     {
         if (element.ValueKind != JsonValueKind.Array)
         {
@@ -227,11 +265,11 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
         var index = 0;
         foreach (var item in element.EnumerateArray())
         {
-            ReadField(type, item, $"{path}[{index++}]");
+            ReadField(type, item, $"{path}[{index++}]", fromRuntime);
         }
     }
 
-    private void ReadField(ITypeBuilder type, JsonElement element, string path)
+    private void ReadField(ITypeBuilder type, JsonElement element, string path, bool fromRuntime)
     {
         if (element.ValueKind != JsonValueKind.Object)
         {
@@ -241,6 +279,8 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
 
         string? name = null;
         string? fieldType = null;
+        string? id = null;
+        bool? retired = null;
         var failed = false;
         List<Action<IFieldBuilder>> steps = [];
         int? minLength = null, maxLength = null;
@@ -257,10 +297,19 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
             switch (property.Name)
             {
                 case "name":
-                    ok = TryString(value, propertyPath, out name);
+                    ok = TryName(value, propertyPath, out name);
                     break;
                 case "type":
-                    ok = TryString(value, propertyPath, out fieldType);
+                    ok = TryName(value, propertyPath, out fieldType);
+                    break;
+                case "id" when Runtime:
+                    ok = TryString(value, propertyPath, out id);
+                    break;
+                case "id" when fromRuntime:
+                    break;
+                case "retired" when Runtime:
+                    ok = TryBool(value, propertyPath, out var fieldRetired);
+                    retired = fieldRetired;
                     break;
                 case "multiple":
                     ok = TryFlag(value, propertyPath, steps, (f, flag) => f.Multiple(flag));
@@ -319,7 +368,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
                     maximum = ok ? greatest : null;
                     break;
                 case "pattern":
-                    ok = TryString(value, propertyPath, out var pattern) && Add(steps, f => f.Pattern(pattern!));
+                    ok = TryName(value, propertyPath, out var pattern) && Add(steps, f => f.Pattern(pattern!));
                     break;
                 case "visibleWhen":
                     ok = ReadCondition(value, propertyPath) is { } visible && Add(steps, f => f.VisibleWhen(visible));
@@ -328,10 +377,13 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
                     ok = ReadCondition(value, propertyPath) is { } required && Add(steps, f => f.RequiredWhen(required));
                     break;
                 case "target":
-                    ok = TryString(value, propertyPath, out target);
+                    ok = TryName(value, propertyPath, out target);
                     break;
                 case "reverse":
                     ok = TryString(value, propertyPath, out reverse);
+                    break;
+                case "":
+                    ok = Fail(path, "has a property without a name");
                     break;
                 default:
                     ok = TryValue(value, propertyPath, allowNull: false, out var setting)
@@ -365,6 +417,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
 
         type.Field(name, fieldType, field =>
         {
+            ((FieldBuilder)field).Identify(id, retired);
             foreach (var step in steps)
             {
                 step(field);
@@ -592,6 +645,17 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder)
     {
         value = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
         return value is not null || Fail(path, "must be a string");
+    }
+
+    private bool TryName(JsonElement element, string path, out string? value)
+    {
+        if (TryString(element, path, out value) && value is "")
+        {
+            value = null;
+            Fail(path, "must not be empty");
+        }
+
+        return value is not null;
     }
 
     private bool TryBool(JsonElement element, string path, out bool value)

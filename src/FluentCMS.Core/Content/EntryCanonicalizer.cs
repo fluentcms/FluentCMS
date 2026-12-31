@@ -26,12 +26,13 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
     // a slug shows its source to whoever reads it, so it must not be how a principal learns what it may not read.
     // keepUnchanged holds the lists of blocks to what a save changes: a field whose stored value holds a block that its list
     // no longer names, and that the save leaves as it is, is kept (#3608).
-    public ContentDocument Canonicalize(SchemaType type, ContentDocument entry, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument? stored = null, bool keepUnchanged = false)
+    // comingBack is the state or version that the write takes values from, whose inline blocks of a retired type it may bring.
+    public ContentDocument Canonicalize(SchemaType type, ContentDocument entry, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument? stored = null, bool keepUnchanged = false, ContentDocument? comingBack = null)
     {
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(entry);
 
-        List<ValidationError> errors = [];
+        var errors = new Write(type.Storage == SchemaStorage.Document, name => RetiredInlineBlocks([stored?.GetValueOrDefault(name), comingBack?.GetValueOrDefault(name)]));
         ContentDocument result = [];
         foreach (var (key, value) in entry)
         {
@@ -82,6 +83,68 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
     // And a decimal column field is read as stored, though the column could not hold it now (#4112).
     private sealed class StoredRead : AnyBlock;
 
+    // The errors of an entry that is written. No column limits the decimals of a document type. Retired gives, for a field of
+    // the type, the inline blocks of a retired type that it may go on holding.
+    private sealed class Write(bool isDocument, Func<string, HashSet<string>> retired) : List<ValidationError>
+    {
+        private readonly Dictionary<string, HashSet<string>> _retired = new(StringComparer.Ordinal);
+
+        public bool IsDocument => isDocument;
+
+        public bool Keeps(string field, InlineBlockJsonNode block)
+        {
+            if (!_retired.TryGetValue(field, out var kept))
+            {
+                _retired[field] = kept = retired(field);
+            }
+
+            return BlockIds.Of(block.Attributes) is { } id && kept.Contains(KeyOf(block.BlockType, id));
+        }
+    }
+
+    private static string KeyOf(string block, string id) => $"{block}:{id}";
+
+    // At every depth: a rich text may be in a block, or in the data of another inline block.
+    private HashSet<string> RetiredInlineBlocks(IEnumerable<object?> values)
+    {
+        HashSet<string> found = new(StringComparer.Ordinal);
+        foreach (var value in values)
+        {
+            Visit(EntryJson.ToNode(value));
+        }
+
+        return found;
+
+        void Visit(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject item:
+                    if (item["blockType"] is JsonValue name && name.TryGetValue<string>(out var block) && IsRetired(block) && BlockIds.Of(item) is { } id)
+                    {
+                        found.Add(KeyOf(block, id));
+                    }
+
+                    foreach (var (_, child) in item)
+                    {
+                        Visit(child);
+                    }
+
+                    break;
+                case JsonArray items:
+                    foreach (var child in items)
+                    {
+                        Visit(child);
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private bool IsRetired(string block) =>
+        schema.FindBlock(block) is null && schema.RetiredTypes.Any(type => type.Kind == SchemaTypeKind.Block && type.Name == block);
+
     private void KeepUnchanged(SchemaType type, ContentDocument entry, ContentDocument into, List<ValidationError> errors, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument stored)
     {
         foreach (var name in errors.Where(error => error.Code == ValidationErrorCodes.NotAnAllowedOption).Select(error => TopField(error.Path)).Distinct().ToList())
@@ -92,7 +155,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
             }
 
             entry.TryGetValue(name, out var raw);
-            var read = new AnyBlock();
+            var read = type.Storage == SchemaStorage.Document ? new StoredRead() : new AnyBlock();
             var kept = Top(field, raw, name, flattened: false, read, mayDerive, was as ContentDocument);
             if (read.Count == 0 && EntryJson.Same(kept, was))
             {
@@ -160,7 +223,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         }
 
         var value = Coerce(field, raw, path, errors);
-        if (value is decimal number && errors is not StoredRead && DefaultDecimalProblem(field, number) is { } problem)
+        if (value is decimal number && errors is not (StoredRead or Write { IsDocument: true }) && DefaultDecimalProblem(field, number) is { } problem)
         {
             errors.Add(Invalid(path, $"The value {problem}."));
             return null;
@@ -227,7 +290,22 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         var root = InlineBlockJson.Parse(document.Json)!;
         foreach (var inline in InlineBlockJson.Find(root))
         {
-            if (!allowed.Contains(inline.BlockType) && errors is not AnyBlock)
+            if (errors is Write { IsDocument: true })
+            {
+                inline.Attributes.Remove(DocumentCodec.InlineKept);
+            }
+
+            if (IsRetired(inline.BlockType))
+            {
+                // A read shows the node of a retired block without its data, which the entry keeps, so a write sends it back.
+                // One that the entry does not hold is new, and none can be added.
+                inline.Attributes.Remove(DocumentCodec.InlineData);
+                if (errors is Write write && !write.Keeps(TopField(path), inline))
+                {
+                    errors.Add(new ValidationError($"{path}{inline.Path}.attrs.blockType", ValidationErrorCodes.NotAnAllowedOption, $"The block type {inline.BlockType} is retired, so no block of it can be added."));
+                }
+            }
+            else if (!allowed.Contains(inline.BlockType) && errors is not AnyBlock)
             {
                 errors.Add(new ValidationError($"{path}{inline.Path}.attrs.blockType", ValidationErrorCodes.NotAnAllowedOption, allowed.Count == 0
                     ? $"The block type {inline.BlockType} is not allowed: the field takes no blocks."

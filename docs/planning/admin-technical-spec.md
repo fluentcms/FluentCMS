@@ -247,7 +247,7 @@ One `HttpClient` pipeline, registered by `FluentCMS.Admin` and handed to plugin 
 - **Concurrency.** A read keeps the `ETag`; a save sends it as `If-Match` (`"0"` to add a locale), as the content group requires (`FCMS3130` without it, backend 4.10). A weakened tag passed on by a proxy is read by its value, as the server does.
 - **Idempotency.** Create and bulk calls send an `Idempotency-Key` per user action, so a retry after a network error does not create twice; the key is kept until the action has an answer.
 - **Rate limits.** Every tab of a user shares the principal's budget (300 requests a minute by default). A 429 waits the `Retry-After` it carries and tries once more, then shows a notice. Views avoid one request per row: labels of referenced entries are read with one list call per type (`filter[id][in]=...`), and relations in a list are read with `populate` and `fields`.
-- **Caching.** `/schema` and `/plugins` are read once per site per session and again on a site switch or a reload; the schema changes only with a new server process (backend 4.2). Lists and entries are not cached: a Management read answers `If-None-Match` with a 200 and the whole body, so a conditional read saves nothing today.
+- **Caching.** `/schema` and `/plugins` are read once per site per session and again on a site switch or a reload. Every Management response to a caller with the management scope names the schema the host serves in `X-Cms-Schema`, and the shell reads `/me/access` and `/schema` again when that is another one than it holds ([0017](../decisions/0017-runtime-content-types.md#the-admin-shell-as-built)). Lists and entries are not cached: a Management read answers `If-None-Match` with a 200 and the whole body, so a conditional read saves nothing today.
 - **Polling (decision 16).** No Must row polls. The jobs page (4.15) refreshes a running job's status at most every five seconds while the page is visible, which costs one read each; nothing else polls. Locks (row 3.21) and live updates need the SignalR channel and are Should.
 - **Serialization.** `System.Text.Json` with source-generated contexts for the records, so that the app trims; entries stay `JsonObject`.
 
@@ -263,7 +263,7 @@ One `HttpClient` pipeline, registered by `FluentCMS.Admin` and handed to plugin 
 | `FluentCMS.Admin.Editor` | The entry form with its publishing controls, versions, comparison, preview, schedule, trash and field actions ([#3960]). Loaded lazily, the first time an entry is opened; `EntryForm` of `FluentCMS.Admin` draws it, and an app that leaves it out cannot open an entry, so it is not optional. | `FluentCMS.Admin` |
 | `FluentCMS.Admin.RichText` | The rich text editor: Tiptap through JS interop, with its bundle as a static web asset (4.7). Loaded lazily. | Abstractions, `FluentCMS.Components` |
 | `FluentCMS.Admin.Hosting` | Serves an admin app from an ASP.NET Core host (6.1): `cms.AddAdmin()` and `app.MapFluentCmsAdmin()`, `config.json` from configuration, the registration of the admin client, the admin page's headers, and the prebuilt first-party build as its static web assets (AQ8, A-55). | `FluentCMS.Core`, the ASP.NET Core framework |
-| `FluentCMS.Plugins.Media.Admin`, `.Webhooks.Admin`, `.Mcp.Admin`, `.AiAssist.Admin`, `.MultiSite.Admin`, `.Search.Admin`, `.Workflows.Admin` | The admin halves of the first-party plugins (5.2 to 5.8). | Abstractions, `FluentCMS.Components` |
+| `FluentCMS.Plugins.Media.Admin`, `.Webhooks.Admin`, `.Mcp.Admin`, `.AiAssist.Admin`, `.MultiSite.Admin`, `.Search.Admin`, `.Workflows.Admin`, `.ContentTypes.Admin` | The admin halves of the first-party plugins (5.2 to 5.9). | Abstractions, `FluentCMS.Components` |
 | `FluentCMS.Templates` | Gains `fluentcms-admin` and the admin parts of `fluentcms` and `fluentcms-plugin` (6.2). | none |
 
 Not a package: `FluentCMS.Admin.App`, the app itself, which is the prebuilt static build (6.3) and what the reference host serves (6.1).
@@ -295,6 +295,7 @@ admin/
 |       +-- FluentCMS.Plugins.MultiSite.Admin/
 |       +-- FluentCMS.Plugins.Search.Admin/
 |       +-- FluentCMS.Plugins.Workflows.Admin/
+|       +-- FluentCMS.Plugins.ContentTypes.Admin/
 +-- tests/
     +-- FluentCMS.Admin.Tests/              component tests
     +-- FluentCMS.Admin.ApiTests/           the admin's client against FluentCMS.Testing
@@ -968,6 +969,21 @@ All need `sites.manage` for the instance. Contract tests need #3104 for three of
 
 **As built ([#4219]).** The half reads `GET /workflows` once for a site and a user, names stages and steps from it, and reads it again after the settings change, when an entry names a workflow it does not have, and when the queue page or the widget opens. The panel draws nothing for a type without a workflow (`FCMS1821`); a failed read is told only for a type known to have one (W30). A step is sent with the version of the form. A refused comment or assignee stays in its dialog, and so does a server that does not answer. A refusal that says the entry moved on (`FCMS1821` to `FCMS1824`, `FCMS1827`, `FCMS1829`) closes the dialog, reads the entry again, tells the form with `Changed` and says over the new state what happened; `FCMS1828` offers the same request again. The panel gives its first line to the editor with `SummaryChanged`. The first read of a list follows an empty page's cursor up to three times (W31). Nothing polls: the page reads both lists when it opens and when the window comes back into view, for which the half has a module of its own, on the list of 3.1. Every user sees the menu item, since it cannot depend on the transitions of a role (W20); the widget draws nothing for a user none of whose roles holds one. The settings page keeps the choices it does not show, those of types the schema no longer has and a site's choice for a type that became global.
 
+### 5.9 Content types
+
+`FluentCMS.Plugins.ContentTypes.Admin` ([#4314], [decision record 0017](../decisions/0017-runtime-content-types.md)). The screens are the mockups `types*.html` of [`admin/design`](../../admin/design/README.md), and their points T1 to T25 are in [`types-decisions.md`](../../admin/design/types-decisions.md).
+
+| Contribution | What | Endpoints |
+| --- | --- | --- |
+| Page `/types` and its menu item | the types of the instance by kind, the retired ones, and the export | `GET /types`, `GET /types/export`, `GET /types/deletions` |
+| Page `/types/new` | a new type in two steps, saved in one request | `POST /types/plan`, `POST /types` |
+| Page `/types/{name}` | one type: its fields, its settings and its retired fields | `GET` and `PATCH /types/{name}`, `POST /types/plan`, `retire`, `restore` and `DELETE` of the type and of a field |
+| Page `/types/import` | an import, with what it does before it is done | `POST /types/plan`, `POST /types/import` |
+
+All need `types.read` for the instance; the other actions need `types.manage`, `types.delete` or `types.import` beside it, and are not there without it.
+
+**As built ([#4314]).** The last part of the decision record, "The builder's admin half as built", has what was settled. An entry of such a type is edited in core's list and form (4.4 and 4.5), to which this added one notice: a form that holds a block whose type is gone names it.
+
 ## 6. Distributions
 
 Decision 5 names three. All three are the same app built from the same libraries; they differ in who builds it, which admin halves it holds, and where it is served from.
@@ -1013,7 +1029,7 @@ Decision 5 names three. All three are the same app built from the same libraries
 
 An admin served from another origin than the API needs two settings on the API host, both existing:
 
-- `FluentCms:Security:Cors:Management:AllowedOrigins` lists the admin's origin. It covers `/api/management/v1`, `/connect` and `/.well-known` with the methods, request headers (`Authorization`, `X-Cms-Site`, `X-Cms-Locale`, `If-Match`, `If-None-Match`, `Content-Type`, `Idempotency-Key`) and exposed headers (`ETag`, `Location`, `Retry-After`, `RateLimit-*`, `Idempotent-Replayed`) that the admin uses (audit of B-105).
+- `FluentCms:Security:Cors:Management:AllowedOrigins` lists the admin's origin. It covers `/api/management/v1`, `/connect` and `/.well-known` with the methods, request headers (`Authorization`, `X-Cms-Site`, `X-Cms-Locale`, `If-Match`, `If-None-Match`, `Content-Type`, `Idempotency-Key`) and exposed headers (`ETag`, `Location`, `Retry-After`, `RateLimit-*`, `Idempotent-Replayed`, `X-Cms-Schema`) that the admin uses (audit of B-105).
 - `FluentCms:Clients:Applications:fluentcms-admin` registers the client with the admin's `RedirectUris`, `PostLogoutRedirectUris` and `Scopes`; it is public, uses PKCE and gets no consent page, and its tokens run with `Origin.Admin`.
 
 Signed asset URLs (#3100) are relative to the API's origin, so the admin resolves them against `apiBaseUrl`, and the page's `img-src` must allow that origin.
@@ -1519,3 +1535,4 @@ The draft asked sixteen questions, each with a recommendation. All were decided 
 [#4054]: https://github.com/fluentcms/FluentCMS/issues/4054
 [#4216]: https://github.com/fluentcms/FluentCMS/issues/4216
 [#4219]: https://github.com/fluentcms/FluentCMS/issues/4219
+[#4314]: https://github.com/fluentcms/FluentCMS/issues/4314

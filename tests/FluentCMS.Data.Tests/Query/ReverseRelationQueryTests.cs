@@ -6,7 +6,7 @@ using Xunit;
 namespace FluentCMS.Data.Tests.Query;
 
 // article.author declares the reverse side author.articles, which is metadata only.
-public sealed class ReverseRelationQueryTests : IDisposable
+public class ReverseRelationQueryTests : IDisposable
 {
     private readonly QueryDatabase _database = new();
 
@@ -17,7 +17,11 @@ public sealed class ReverseRelationQueryTests : IDisposable
         _database.Relate("article", article, "author", "author", author);
     }
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private async Task<ValidationError> Rejected(string type, string queryString, IContentQueryAccess? access = null)
     {

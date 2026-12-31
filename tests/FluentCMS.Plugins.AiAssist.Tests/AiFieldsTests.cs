@@ -13,6 +13,10 @@ namespace FluentCMS.Plugins.AiAssist.Tests;
 // GET /ai/fields, which tells an editor where the actions work, by the checks of POST /ai/actions/{action}.
 public sealed class AiFieldsTests : IClassFixture<AiHost>
 {
+    private const string Event = """{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""";
+
+    private const string RetiredEvent = """{ "collections": [{ "name": "event", "id": "tevent01", "retired": true, "fields": [{ "name": "title", "type": "text", "id": "ftitle01" }] }] }""";
+
     private readonly AiHost _ai;
 
     public AiFieldsTests(AiHost ai)
@@ -48,6 +52,25 @@ public sealed class AiFieldsTests : IClassFixture<AiHost>
         listed.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await RefusedAsync(readOnly, HttpStatusCode.Forbidden)).ShouldBe("FCMS3103");
         (await RefusedAsync(notOptedIn, HttpStatusCode.Forbidden)).ShouldBe("FCMS1683");
+    }
+
+    [Fact]
+    public async Task ATypeThatAppearsIsListedOnceItIsOptedInAndNotOnceItIsRetired()
+    {
+        await using var ai = new AiHost();
+        var site = await ai.SiteAsync(settings =>
+        {
+            settings.Fields.Clear();
+            settings.Fields["event"] = ["title"];
+        });
+        using var admin = await ai.AdminAsync(site);
+        (await FieldsAsync(admin))["fields"]!.ToJsonString().ShouldBe("{}");
+
+        await ai.Host.SwapSchemaAsync(schema => schema.AddSchemaJson(Event), TestContext.Current.CancellationToken);
+        (await FieldsAsync(admin))["fields"]!.ToJsonString().ShouldBe("""{"event":["title"]}""");
+
+        await ai.Host.SwapSchemaAsync(schema => schema.AddRuntimeDefinitions(RetiredEvent), TestContext.Current.CancellationToken);
+        (await FieldsAsync(admin))["fields"]!.ToJsonString().ShouldBe("{}");
     }
 
     // A type the caller may not read is not listed even when it may update it, and a field it may set on a new entry only

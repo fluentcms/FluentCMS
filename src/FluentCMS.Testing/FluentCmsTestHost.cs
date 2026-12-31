@@ -388,7 +388,18 @@ public sealed class FluentCmsTestHost : IAsyncDisposable, IDisposable
         }
     }
 
-    private SchemaModel BuildSchema(IFieldTypeRegistry fieldTypes)
+    // Replaces the schema of the running host with its content types and what the change adds, and creates the tables the new
+    // one lacks. Only FluentCMS's own tests see it.
+    internal async Task SwapSchemaAsync(Action<SchemaBuilder> change, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        var schema = BuildSchema(Services.GetRequiredService<IFieldTypeRegistry>(), change);
+        await Services.GetRequiredService<MigrationRunner>().SyncContentSchemaAsync(schema, cancellationToken);
+        Services.GetRequiredService<SchemaAccessor>().Swap(schema);
+    }
+
+    private SchemaModel BuildSchema(IFieldTypeRegistry fieldTypes, Action<SchemaBuilder>? change = null)
     {
         var builder = new SchemaBuilder(fieldTypes);
         foreach (var type in _contentTypes)
@@ -396,6 +407,7 @@ public sealed class FluentCmsTestHost : IAsyncDisposable, IDisposable
             builder.AddContentType(type);
         }
 
+        change?.Invoke(builder);
         return builder.Build();
     }
 

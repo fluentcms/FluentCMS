@@ -182,7 +182,7 @@ public partial class OfflineProviderTests
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<SystemDbContext>().Database;
 
-        database.GetMigrations().Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave"]);
+        database.GetMigrations().Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave", "AddDocumentEntries", "AddSchemaSource"]);
         database.HasPendingModelChanges().ShouldBeFalse();
     }
 
@@ -193,7 +193,7 @@ public partial class OfflineProviderTests
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<SystemDbContext>().Database;
 
-        database.GetMigrations().Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave"]);
+        database.GetMigrations().Select(id => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..]).ShouldBe(["Initial", "AddAutosave", "AddDocumentEntries", "AddSchemaSource"]);
         database.HasPendingModelChanges().ShouldBeFalse();
     }
 
@@ -204,7 +204,7 @@ public partial class OfflineProviderTests
         using var scope = services.CreateScope();
 
         SchemaHistoryColumns(scope.ServiceProvider.GetRequiredService<SystemDbContext>()).ShouldBe(
-            ["id:bigint", "hash:character varying(64)", "snapshot:text", "applied_at:timestamp with time zone", "fluentcms_version:character varying(64)"], ignoreOrder: true);
+            ["id:bigint", "hash:character varying(64)", "snapshot:text", "applied_at:timestamp with time zone", "fluentcms_version:character varying(64)", "source:character varying(64)"], ignoreOrder: true);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public partial class OfflineProviderTests
         using var scope = services.CreateScope();
 
         SchemaHistoryColumns(scope.ServiceProvider.GetRequiredService<SystemDbContext>()).ShouldBe(
-            ["id:bigint", "hash:nvarchar(64)", "snapshot:nvarchar(max)", "applied_at:datetimeoffset", "fluentcms_version:nvarchar(64)"], ignoreOrder: true);
+            ["id:bigint", "hash:nvarchar(64)", "snapshot:nvarchar(max)", "applied_at:datetimeoffset", "fluentcms_version:nvarchar(64)", "source:nvarchar(64)"], ignoreOrder: true);
     }
 
     [Fact]

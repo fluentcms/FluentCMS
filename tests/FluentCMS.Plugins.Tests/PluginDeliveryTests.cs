@@ -9,6 +9,7 @@ using FluentCMS.Core.Identity.ApiKeys;
 using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Schema;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -168,6 +169,20 @@ public sealed class PluginDeliveryTests(PluginDeliveryFixture fixture) : IClassF
 
         exception.Code.ShouldBe("FCMS1524");
         exception.Message.ShouldContain("MapDelivery");
+    }
+
+    [Fact]
+    public async Task ATypeDefinedAtRunTimeIsRefusedTheNameOfADeliveryRouteOfAPlugin()
+    {
+        await using var host = new FluentCmsTestHost().WithContentTypes<Note>().Configure(cms => cms.AddPlugin<RoutedPlugin>(routed => routed.Delivery = true));
+        await using var scope = host.Services.CreateAsyncScope();
+
+        var refused = await Should.ThrowAsync<RuntimeSchemaException>(() => scope.ServiceProvider.GetRequiredService<IRuntimeSchema>()
+            .ApplyAsync("""{ "collections": [{ "name": "routed", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, Token));
+
+        var problem = refused.Problems.ShouldHaveSingleItem();
+        problem.Code.ShouldBe("FCMS1230");
+        problem.Message.ShouldContain("'routed'");
     }
 
     // A site of the test's own, since the tests share a host.

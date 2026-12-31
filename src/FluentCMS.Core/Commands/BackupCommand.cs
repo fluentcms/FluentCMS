@@ -89,7 +89,7 @@ internal sealed class BackupCommand : HostCommand
                     BackupArchive.FormatVersion,
                     BackupArchive.HostVersion,
                     services.GetRequiredService<IDataProvider>().Name,
-                    SchemaSnapshot.Of(services.GetRequiredService<SchemaModel>()).Hash,
+                    TableTypes.SnapshotOf(services.GetRequiredService<SchemaModel>()).Hash,
                     [.. streams.Select(stream => new BackupStream(stream.Stream, stream.Applied))],
                     createdAt,
                     storage,

@@ -1,6 +1,6 @@
 # FluentCMS documentation
 
-FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C# and read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.
+FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C#, or administrators define it in the admin; developers read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.
 
 | Start here | For |
 | --- | --- |
@@ -9,6 +9,7 @@ FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add
 | [Frontend developers](frontend.md) | reading content from a website or an app, with the TypeScript or the C# client |
 | [.NET developers](dotnet.md) | the host, content types in C#, plugins and their admin halves, tests |
 | [Editors](editors.md) | working with content in the admin |
+| [Content types in the admin](runtime-content-types.md) | defining content types without code or a deployment |
 | [Approval workflows](workflows.md) | reviewing entries before they are published |
 | [Administrators](administrators.md) | running, configuring, securing and backing up an instance |
 | [Upgrade guides](upgrading.md) | what changes from one release to the next |

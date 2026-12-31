@@ -6,6 +6,8 @@ using HotChocolate;
 using HotChocolate.AspNetCore;
 using HotChocolate.CostAnalysis;
 using HotChocolate.Execution;
+using HotChocolate.Execution.Configuration;
+using HotChocolate.Language;
 using HotChocolate.PersistedOperations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -20,7 +22,7 @@ using Microsoft.Extensions.Options;
 namespace FluentCMS.Plugins.GraphQL;
 
 // GraphQL as a second surface over the services of REST (decision 24): one endpoint, /graphql, whose schema is built from
-// the content schema at start. It reads and writes content through IContentService alone.
+// the content schema at start, and again when that is replaced. It reads and writes content through IContentService alone.
 [FluentCmsPlugin("graphql", SdkRange = "[1.0.0,2.0.0)")]
 public sealed class GraphQLPlugin : IPlugin
 {
@@ -35,11 +37,15 @@ public sealed class GraphQLPlugin : IPlugin
 
         plugin.Services.AddOptions<GraphQLOptions>().BindConfiguration(GraphQLOptions.Section);
         plugin.Services.AddSingleton<IValidateOptions<GraphQLOptions>, GraphQLOptionsValidation>();
-        plugin.Services.AddSingleton(services => new ContentModel(services.GetRequiredService<SchemaModel>(), services.GetRequiredService<IFieldTypeRegistry>()));
+        plugin.Services.AddSingleton<GraphQLSchemaBuilds>();
         plugin.Services.AddSingleton(services => new PersistedQueries(
             services.GetRequiredService<IOptions<GraphQLOptions>>().Value.PersistedQueries,
             services.GetRequiredService<IHostEnvironment>().ContentRootPath));
         plugin.Services.AddHostedService<GraphQLStartup>();
+
+        // A replaced schema serves the requests it began until each has ended or run out of time.
+        plugin.Services.AddOptions<RequestExecutorSetup>(SchemaName).Configure<IOptions<GraphQLOptions>>((setup, options) =>
+            setup.EvictionTimeout = options.Value.ExecutionTimeout + TimeSpan.FromSeconds(30));
 
         // HotChocolate's default security is replaced by the plugin's own: the limits come from the options, and
         // introspection is off for the schema and allowed per request, where the caller may.
@@ -72,16 +78,13 @@ public sealed class GraphQLPlugin : IPlugin
                 });
                 services.RemoveAll<IOperationDocumentStorage>();
                 services.AddSingleton<IOperationDocumentStorage>(application.GetRequiredService<PersistedQueries>());
+
+                // HotChocolate shares one cache between the schemas that follow each other, and does not validate a document
+                // it finds there, so a query that the schema before had accepted would not be validated on this one.
+                services.RemoveAll<IDocumentCache>();
+                services.AddSingleton<IDocumentCache>(new BuildDocumentCache(application.GetRequiredKeyedService<IDocumentCache>(SchemaName).Capacity));
             })
-            .ConfigureSchema((services, schema) =>
-            {
-                using var scope = Application(services).CreateScope();
-                new ContentSchema(scope.ServiceProvider.GetRequiredService<ContentModel>(), scope.ServiceProvider.GetRequiredService<IContentSurface>().DefaultPageSize).AddTo(schema);
-                foreach (var contributor in scope.ServiceProvider.GetServices<IGraphQLSchemaContributor>())
-                {
-                    contributor.Configure(schema);
-                }
-            })
+            .ConfigureSchema((services, schema) => Application(services).GetRequiredService<GraphQLSchemaBuilds>().Build(schema))
             .AddErrorFilter(services => new UnexpectedErrors(Application(services).GetRequiredService<IProblemDescriber>(), Application(services).GetRequiredService<ILoggerFactory>()))
             .AddHttpRequestInterceptor<GraphQLRequestInterceptor>()
             .UsePersistedOperationPipeline()
@@ -126,5 +129,5 @@ public sealed class GraphQLPlugin : IPlugin
 
     // The schema has services of its own, with the application's behind them.
     private static IServiceProvider Application(IServiceProvider services) =>
-        services.GetService<ContentModel>() is not null ? services : services.GetRootServiceProvider();
+        services.GetService<GraphQLSchemaBuilds>() is not null ? services : services.GetRootServiceProvider();
 }

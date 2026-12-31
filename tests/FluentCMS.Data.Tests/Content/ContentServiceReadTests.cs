@@ -18,13 +18,17 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class ContentServiceReadTests : IDisposable
+public class ContentServiceReadTests : IDisposable
 {
     private const string Body = """{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi"}]}]}""";
 
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 
@@ -633,6 +637,7 @@ public sealed class ContentServiceReadTests : IDisposable
     [Fact]
     public async Task ABlockFilterFindsWhatTheServiceStored()
     {
+        DocumentTypes.Skip(DocumentTypes.BlockFields);
         await _database.CreateAsync(Editor, new()
         {
             ["title"] = "Hello",

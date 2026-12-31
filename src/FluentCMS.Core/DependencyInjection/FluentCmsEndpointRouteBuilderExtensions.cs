@@ -5,6 +5,7 @@ using FluentCMS.Core.Api.Delivery;
 using FluentCMS.Core.Api.OpenApi;
 using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.Plugins;
+using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
 using FluentCMS.Plugins;
 using FluentCMS.Schema;
@@ -130,7 +131,7 @@ public static class FluentCmsEndpointRouteBuilderExtensions
     // What core's Delivery group has, an anonymous caller read as its site's Public role included. A literal segment outranks
     // the {type} of core's routes, so a first segment that names a content type would take that type's reads, and one that
     // is a route parameter would match the same paths as core's.
-    internal static RouteGroupBuilder MapPluginDelivery(RouteGroupBuilder cms, RegisteredPlugin plugin, string prefix, SchemaModel schema)
+    internal static RouteGroupBuilder MapPluginDelivery(RouteGroupBuilder cms, RegisteredPlugin plugin, string prefix, SchemaModel schema, PluginDeliveryNames names)
     {
         CheckPrefix(plugin, prefix, "MapDelivery");
         if (prefix[1] is '{' or '*')
@@ -147,6 +148,8 @@ public static class FluentCmsEndpointRouteBuilderExtensions
                 PluginErrorCodes.InvalidEndpointPrefix,
                 $"The plugin '{plugin.Name}' ({plugin.Type.FullName}) calls MapDelivery with '{prefix}', whose first segment is the content type '{type.Name}', whose Delivery routes it would take.");
         }
+
+        names.Add(first, plugin.Name);
 
         return WhenEnabled(
             Protect(cms.MapGroup(PrefixOf(FluentCmsEndpointGroup.Delivery)), FluentCmsEndpointGroup.Delivery)
@@ -258,6 +261,7 @@ public static class FluentCmsEndpointRouteBuilderExtensions
         {
             FluentCmsEndpointGroup.Health => FluentCmsSurfaceMetadata.Health,
             FluentCmsEndpointGroup.Delivery => FluentCmsSurfaceMetadata.Delivery,
+            FluentCmsEndpointGroup.Management => FluentCmsSurfaceMetadata.Management,
             _ => new FluentCmsSurfaceMetadata(FluentCmsEndpointGroups.SurfaceOf(group)),
         });
         if (group == FluentCmsEndpointGroup.Delivery)

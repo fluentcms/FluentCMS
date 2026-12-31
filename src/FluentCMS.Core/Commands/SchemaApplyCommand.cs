@@ -129,7 +129,7 @@ internal sealed class SchemaApplyCommand : HostCommand
             }
         }
 
-        var hash = SchemaSnapshot.Of(schema).Hash;
+        var hash = TableTypes.SnapshotOf(schema).Hash;
         try
         {
             await runner.RecordSchemaAsync(guarded.Token);
@@ -222,7 +222,7 @@ internal sealed class SchemaApplyCommand : HostCommand
     {
         IEnumerable<string> header =
         [
-            $"-- fluentcms schema apply: the content tables to schema {SchemaSnapshot.Of(schema).Hash}.",
+            $"-- fluentcms schema apply: the content tables to schema {TableTypes.SnapshotOf(schema).Hash}.",
             .. plan.Steps.Count == 0 ? ["-- Nothing to apply."] : plan.Steps.Select(step => Comment(step.Description)),
             .. plan.LeftAlone.Select(table => Comment($"Left alone: {table}")),
         ];

@@ -51,11 +51,24 @@ internal static class StorageNames
     public const string SigningKey = "cms_signing_key";
     public const string DataProtectionKey = "cms_data_protection_key";
 
+    // The entries of the document types. No type name has a double hyphen, so no table of a type has a double underscore.
+    public const string Entry = "cms__entry";
+    public const string EntryLocale = "cms__entry_i18n";
+    public const string EntryIndex = "cms__entry_index";
+    public const string EntryUnique = "cms__entry_unique";
+
+    // The definitions of the types defined at run time, as applied.
+    public const string SchemaSource = "cms__schema_source";
+
     public const string Id = "id";
     public const string DocumentId = "document_id";
     public const string SiteId = "site_id";
     public const string Locale = "locale";
     public const string State = "state";
+
+    // The two that the tables of the document types add: the name of the type and the JSON of the fields.
+    public const string Type = "type";
+    public const string Data = "data";
 
     public const int LocaleLength = 16;
 
@@ -89,7 +102,7 @@ internal static class StorageNames
         "mcp_instruction", "mcp_prompt",
         "ai_usage",
         "site_host",
-    }.Select(name => Prefix + name).Concat([Document, Reference, Version]).ToFrozenSet(StringComparer.Ordinal);
+    }.Select(name => Prefix + name).Concat([Document, Reference, Version, Entry, EntryLocale, EntryIndex, EntryUnique, SchemaSource]).ToFrozenSet(StringComparer.Ordinal);
 
     // The tables core maps itself: every constant above that names one.
     public static readonly FrozenSet<string> CoreTables = typeof(StorageNames)
@@ -100,11 +113,12 @@ internal static class StorageNames
 
     public const string PublishedOnly = "state = 1";
 
-    public static string Table(SchemaType type) => Table(type.Name);
+    // Where the rows of a type are: a table of its own, or the one the document types share.
+    public static string Table(SchemaType type) => type.Storage == SchemaStorage.Table ? Table(type.Name) : Entry;
 
     public static string Table(string typeName) => Prefix + typeName.Replace('-', '_');
 
-    public static string LocaleTable(SchemaType type) => LocaleTable(type.Name);
+    public static string LocaleTable(SchemaType type) => type.Storage == SchemaStorage.Table ? LocaleTable(type.Name) : EntryLocale;
 
     public static string LocaleTable(string typeName) => Table(typeName) + "_i18n";
 

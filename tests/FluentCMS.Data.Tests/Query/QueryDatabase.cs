@@ -6,6 +6,7 @@ using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Core.Tests.Schema;
+using FluentCMS.Data.Tests.Content;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Providers;
 using FluentCMS.Publishing;
@@ -89,7 +90,8 @@ internal sealed class QueryDatabase : IDisposable
 
     public QueryDatabase(Action<FluentCmsBuilder>? configure = null, SchemaModel? schema = null)
     {
-        _schema = schema ?? Schema;
+        // A ServiceDatabase has made its types those of the run already.
+        _schema = schema ?? (DocumentTypes.AreOn ? DocumentTypes.Of(Schema) : Schema);
         try
         {
             _services = _database.CreateServices(_schema, configure);
@@ -99,6 +101,7 @@ internal sealed class QueryDatabase : IDisposable
             // Creating the tables of CmsDbContext would skip the system tables, because they are excluded from its migrations.
             _database.CreateSystemTables(Services.GetRequiredService<SystemDbContext>());
             Context.GetService<IRelationalDatabaseCreator>().CreateTables();
+            Services.GetRequiredService<EntryIndexes>().Use(DocumentTypes.Whole(_schema));
         }
         catch
         {
@@ -132,7 +135,8 @@ internal sealed class QueryDatabase : IDisposable
         Services.GetRequiredService<ReferenceResolvers>(),
         Services.GetRequiredService<ManagementShape>(),
         Services.GetRequiredService<TargetTypes>(),
-        Services.GetRequiredService<FluentCMS.Core.ProseMirror.RichTextOptions>());
+        Services.GetRequiredService<FluentCMS.Core.ProseMirror.RichTextOptions>(),
+        Services.GetRequiredService<EntryIndexes>());
 
     public Guid AddArticle(string title, Dictionary<string, object?>? values = null, string locale = "en", short state = ContentState.Published, Guid? id = null, Guid? site = null, Guid? createdBy = null)
     {
@@ -152,7 +156,7 @@ internal sealed class QueryDatabase : IDisposable
                 ["faq"] = "[]",
             };
             CopyValues(values, row, shared);
-            Context.Rows("cms_article").Add(row);
+            AddRow("article", row);
         }
         else
         {
@@ -170,7 +174,7 @@ internal sealed class QueryDatabase : IDisposable
             ["body"] = RichText.Empty.Json,
         };
         CopyValues(values, localized, ["subtitle", "body"]);
-        Context.Rows("cms_article_i18n").Add(localized);
+        AddRow("article", localized, isLocalized: true);
 
         Context.SaveChanges();
         return documentId;
@@ -191,7 +195,7 @@ internal sealed class QueryDatabase : IDisposable
             row["age"] = age;
         }
 
-        Context.Rows("cms_author").Add(row);
+        AddRow("author", row);
         Context.SaveChanges();
         return id;
     }
@@ -200,7 +204,7 @@ internal sealed class QueryDatabase : IDisposable
     {
         var id = Guid.CreateVersion7();
         AddDocument("company", id, "", ContentState.Published, SiteA);
-        Context.Rows("cms_company").Add(new Dictionary<string, object> { ["document_id"] = id, ["site_id"] = SiteA, ["state"] = ContentState.Published, ["name"] = name });
+        AddRow("company", new Dictionary<string, object> { ["document_id"] = id, ["site_id"] = SiteA, ["state"] = ContentState.Published, ["name"] = name });
         Context.SaveChanges();
         return id;
     }
@@ -209,7 +213,7 @@ internal sealed class QueryDatabase : IDisposable
     {
         var id = Guid.CreateVersion7();
         AddDocument("tag", id, "", ContentState.Published, null);
-        Context.Rows("cms_tag").Add(new Dictionary<string, object> { ["document_id"] = id, ["state"] = ContentState.Published, ["name"] = name });
+        AddRow("tag", new Dictionary<string, object> { ["document_id"] = id, ["state"] = ContentState.Published, ["name"] = name });
         Context.SaveChanges();
         return id;
     }
@@ -222,7 +226,7 @@ internal sealed class QueryDatabase : IDisposable
             SourceDocumentId = source,
             State = state,
             Locale = locale,
-            Field = field,
+            Field = FieldStorage.ByPath(_schema, _schema.FindContentType(sourceType)!)[field].ReferencePath,
             Position = position,
             TargetType = targetType,
             TargetId = target,
@@ -243,8 +247,9 @@ internal sealed class QueryDatabase : IDisposable
     public void Delete(Guid id)
     {
         Context.Documents.Where(document => document.DocumentId == id).ExecuteDelete();
-        Context.Rows("cms_article").Where(row => EF.Property<Guid>(row, "document_id") == id).ExecuteDelete();
-        Context.Rows("cms_article_i18n").Where(row => EF.Property<Guid>(row, "document_id") == id).ExecuteDelete();
+        var article = _schema.FindContentType("article")!;
+        Context.Rows(StorageNames.Table(article)).Where(row => EF.Property<Guid>(row, "document_id") == id).ExecuteDelete();
+        Context.Rows(StorageNames.LocaleTable(article)).Where(row => EF.Property<Guid>(row, "document_id") == id).ExecuteDelete();
     }
 
     public Guid AddRoleForTest(string name, params (string Permission, PermissionConstraints? Constraints)[] grants) =>
@@ -303,6 +308,31 @@ internal sealed class QueryDatabase : IDisposable
             UpdatedAt = now,
             UpdatedBy = Guid.Empty,
         });
+    }
+
+    // A row by the columns of the table of its type, which for a document type is written as the data it would have.
+    private void AddRow(string typeName, Dictionary<string, object> row, bool isLocalized = false)
+    {
+        var type = _schema.FindContentType(typeName)!;
+        if (type.Storage == SchemaStorage.Document)
+        {
+            var fields = FieldStorage.Of(_schema, type).Where(stored => stored.Localized == isLocalized && stored.Kind != FieldStorageKind.Reference).ToList();
+            var data = new DocumentCodec(_schema).Write(type, null, [], fields, stored => row.GetValueOrDefault(stored.Column));
+            row = row.Where(pair => fields.TrueForAll(stored => stored.Column != pair.Key)).ToDictionary();
+            row[StorageNames.Type] = typeName;
+            row[StorageNames.Data] = data;
+            var stored = DocumentCodec.Parse(data);
+            Context.AddRange(IndexedValues.IndexRows(
+                type,
+                IndexedFields.Of(_schema, type),
+                (Guid)row["document_id"],
+                (Guid?)row.GetValueOrDefault("site_id"),
+                (short)row["state"],
+                (string?)row.GetValueOrDefault("locale"),
+                field => new DocumentCodec(_schema).Read(stored, field)));
+        }
+
+        Context.Rows(isLocalized ? StorageNames.LocaleTable(type) : StorageNames.Table(type)).Add(row);
     }
 
     private static void CopyValues(Dictionary<string, object?>? values, Dictionary<string, object> row, string[] columns)

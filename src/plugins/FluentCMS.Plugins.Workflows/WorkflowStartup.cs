@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Plugins.Workflows;
 
-// Stops a host whose workflows name a type that its schema does not have. Once the host has started, which is after the
+// Stops a host whose workflows name a type that the host does not define. Once the host has started, which is after the
 // migrations, it removes the states of types that a change of the code took off their workflow, trying again while the
 // database is out of reach.
 internal sealed class WorkflowStartup(
     WorkflowDefinitions definitions,
-    SchemaModel schema,
+    ISchemaAccessor schemas,
     IServiceScopeFactory scopes,
     IHostApplicationLifetime lifetime,
     TimeProvider time,
@@ -20,7 +20,7 @@ internal sealed class WorkflowStartup(
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {
-        definitions.RequireTypes(schema);
+        definitions.RequireTypes(schemas.Current);
         return base.StartAsync(cancellationToken);
     }
 

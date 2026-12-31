@@ -52,8 +52,8 @@ public sealed partial class BaselineTests : IDisposable
 
     // What a migration after the baseline adds, which the chain never made: the baselines shipped in 1.0.0, and a change of a
     // model since is a migration of its own.
-    private static readonly string[] TablesAddedAfterTheBaseline = ["cms_autosave"];
-    private static readonly (string Table, string Column)[] ColumnsAddedAfterTheBaseline = [("cms_search_entry", "version"), ("cms_media_asset", "frames")];
+    private static readonly string[] TablesAddedAfterTheBaseline = ["cms_autosave", "cms__entry", "cms__entry_i18n", "cms__entry_index", "cms__entry_unique", "cms__schema_source"];
+    private static readonly (string Table, string Column)[] ColumnsAddedAfterTheBaseline = [("cms_schema_history", "source"), ("cms_search_entry", "version"), ("cms_media_asset", "frames")];
 
     // Indexes added the same way, by the prefix of their catalog lines.
     private static readonly string[] IndexesAddedToTheBaseline = ["index:cms_media_asset.ix_cms_media_asset_site_owns_file:", "index:cms_webhooks_delivery.ix_cms_webhooks_delivery_queued:", "index:cms_job.ix_cms_job_status_completed:", "index:cms_outbox.ix_cms_outbox_failed:", "index:cms_outbox.ix_cms_outbox_handler_pending:", "index:cms_outbox.ix_cms_outbox_failed_available_at:", "index:cms_outbox.ix_cms_outbox_failed_handler:", "index:cms_signing_key.uq_cms_signing_key_use_sequence:"];

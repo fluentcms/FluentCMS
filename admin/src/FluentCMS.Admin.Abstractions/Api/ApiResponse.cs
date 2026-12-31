@@ -28,6 +28,9 @@ public class ApiResponse
 
     /// <summary>The <c>Date</c> of the answer, the server's clock, or <see langword="null"/> when the browser does not expose it.</summary>
     public DateTimeOffset? Date { get; init; }
+
+    // The version of the schema the host served it under, or null from a server that names none.
+    internal string? SchemaVersion { get; init; }
 }
 
 /// <summary>A successful answer of the Management API with the record it holds.</summary>

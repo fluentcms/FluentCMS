@@ -16,4 +16,6 @@ if (draft.PublishGate is { Open: false, CanBypass: true })
 
 A content type may have a field of its own called `publishGate`. Its generated class then has the field in place of this member.
 
+A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is read and written by its name, with a class of your own derived from `Entry`, such as `GetAsync<Talk>("talk", id)`. No new build of the host is needed, and a client generated earlier keeps working after a change that only adds. To get typed classes for it, run `generate` again.
+
 `fluentcms generate csharp --url https://cms.example.com` writes the entry classes and field builders of an instance's schema, and that code compiles against this package. `@fluentcms/client` is the same client for TypeScript.

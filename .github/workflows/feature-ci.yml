@@ -139,11 +139,15 @@ jobs:
       - name: Test the rich text editor
         run: dotnet test --project admin/tests/FluentCMS.Admin.RichText.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
 
-      # The component tests of the seven halves, which need no browser, host or database either. They run on Linux only: the tests
+      # The component tests of the eight halves, which need no browser, host or database either. They run on Linux only: the tests
       # are the same on both systems, and the Windows job, up to 11m51s without them, has no room left in its 15 minutes.
       - name: Test the AI assist half
         if: matrix.os == 'ubuntu-latest'
         run: dotnet test --project admin/tests/FluentCMS.Plugins.AiAssist.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
+
+      - name: Test the content types half
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet test --project admin/tests/FluentCMS.Plugins.ContentTypes.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
 
       - name: Test the MCP half
         if: matrix.os == 'ubuntu-latest'

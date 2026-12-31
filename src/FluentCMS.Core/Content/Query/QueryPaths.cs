@@ -11,8 +11,7 @@ internal sealed record SystemPath(SystemField Field) : ResolvedPath;
 // A single component, whose fields live in columns of their own.
 internal sealed record GroupPath(SchemaType Component) : ResolvedPath;
 
-// A stored field and the segments below it. ApiPath is the field's path within its type, such as seo.metaTitle, and
-// is also its name in cms_reference.
+// A stored field and the segments below it. ApiPath is the field's path within its type, such as seo.metaTitle.
 internal sealed record FieldPath(StoredField Stored, string ApiPath, string[] Rest) : ResolvedPath;
 
 // Reads a dotted path of a type. A path that does not exist and one the principal may not read look the same, so

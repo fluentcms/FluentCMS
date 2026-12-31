@@ -1,0 +1,20 @@
+@* Whether what is deleted for good waits for its job, is on its way or stopped. *@
+@inject IStringLocalizer<ContentTypesResources> L
+
+@if (Of is { State: Deletion.Failed })
+{
+    <FlBadge Tone="FlTone.Danger">@L["Types.Deleting.StoppedBadge"]</FlBadge>
+}
+else if (Of is { State: Deletion.Waiting })
+{
+    <FlBadge Tone="FlTone.Pending">@L["Types.Deleting.WaitingBadge"]</FlBadge>
+}
+else
+{
+    <FlBadge Tone="FlTone.Pending">@L["Types.Deleting.Badge"]</FlBadge>
+}
+
+@code {
+    [Parameter]
+    public Deletion? Of { get; set; }
+}

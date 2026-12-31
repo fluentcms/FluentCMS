@@ -1,0 +1,24 @@
+{
+  "manifestVersion": 1,
+  "name": "types",
+  "version": "1.0.0",
+  "adminRange": "[1.0.0,2.0.0)",
+  "assembly": "FluentCMS.Plugins.ContentTypes.Admin",
+  "pages": [
+    { "type": "FluentCMS.Plugins.ContentTypes.Admin.TypesPage", "route": "/types", "permission": "types.read", "instanceOnly": true },
+    { "type": "FluentCMS.Plugins.ContentTypes.Admin.TypesPage", "route": "/types/{Name}", "permission": "types.read", "instanceOnly": true }
+  ],
+  "menuItems": [
+    {
+      "type": "FluentCMS.Plugins.ContentTypes.Admin.TypesPage",
+      "label": "Types.Menu",
+      "labels": { "en": "Content types" },
+      "route": "/types",
+      "section": "administration",
+      "icon": "layers",
+      "order": 5,
+      "permission": "types.read",
+      "instanceOnly": true
+    }
+  ]
+}

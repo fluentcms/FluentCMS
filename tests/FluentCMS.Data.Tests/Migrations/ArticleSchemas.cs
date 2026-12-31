@@ -1,3 +1,4 @@
+using FluentCMS.Core.Schema;
 using FluentCMS.Core.Tests.Schema;
 using FluentCMS.Schema;
 
@@ -15,6 +16,11 @@ internal static class ArticleSchemas
     public static readonly SchemaModel TitledAndRequired = SampleSchema.NewBuilder()
         .AddCollection("article", type => type.Field("title", "text", field => field.Required()))
         .Build();
+
+    // Titled with a runtime type, which has no tables of its own.
+    public static readonly SchemaModel TitledAndRuntime = SchemaComposition.Compose(Titled, """
+        { "collections": [ { "name": "event", "id": "tevent01", "localized": true, "fields": [ { "name": "title", "type": "text", "id": "ftitle01" }, { "name": "article", "type": "relation", "id": "farticl1", "target": "article" } ] } ] }
+        """);
 
     public static SchemaModel Article(params string[] textFields) =>
         SampleSchema.NewBuilder()

@@ -279,6 +279,10 @@ public sealed class PluginContributionTests(PluginContributionFixture fixture) :
     }
 
     [Fact]
+    public void AFieldTypeSettingWithTheNameOfAKeyOfTheDefinitionsStopsTheHost() =>
+        Refused(cms => cms.AddPlugin<NamedFieldTypePlugin>(named => named.AddFieldType = plugin => plugin.AddFieldType<RetiredSettingFieldType>()), "FCMS1530", "'named'", "'geo'", "'retired'");
+
+    [Fact]
     public async Task AFieldTypeNameMayHoldDigitsDotsHyphensAndUnderscoresAfterItsFirstLetter()
     {
         await using var provider = new ServiceCollection()

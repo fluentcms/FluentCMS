@@ -8,7 +8,7 @@ namespace FluentCMS.Plugins.Search;
 // The ISearchIndex slot. A slot is a singleton, so each search reads the index in a scope of its own. The engine has
 // checked the query and the caller's right to read the type before it asks, names the fields the caller may read, and
 // narrows the list to the ids found, so the index decides only which entries hold the words in those fields.
-internal sealed class SearchIndex(IServiceScopeFactory scopes, SchemaModel schema, IPluginState plugins, IOperationContextAccessor operations) : ISearchIndex
+internal sealed class SearchIndex(IServiceScopeFactory scopes, ISchemaAccessor schemas, IPluginState plugins, IOperationContextAccessor operations) : ISearchIndex
 {
     public bool MatchesByField => true;
 
@@ -22,7 +22,7 @@ internal sealed class SearchIndex(IServiceScopeFactory scopes, SchemaModel schem
             throw Refused(SearchErrorCodes.NoSearchIndex, "Searching needs a search index, and this site has none.");
         }
 
-        if (schema.FindContentType(request.Type) is not { } type || SearchText.Fields(type).Count == 0)
+        if (schemas.Current.FindContentType(request.Type) is not { } type || SearchText.Fields(type).Count == 0)
         {
             throw Refused(SearchErrorCodes.NotSearchable, $"{request.Type} has no field marked [Searchable], so it cannot be searched.");
         }

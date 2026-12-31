@@ -1,0 +1,30 @@
+@* A control with what is said of it under it: the count of entries a change touches, why it is refused or why it is fixed. *@
+@if (Note is null)
+{
+    @ChildContent
+}
+else
+{
+    <div class="admin-told">
+        @ChildContent
+        <p class="@Class" role="status"><FlIcon Icon="@(Tone switch { PlanTone.Danger => FlIcons.CircleAlert, PlanTone.Warning => FlIcons.TriangleAlert, _ => FlIcons.Info })" /><span>@Note</span></p>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter]
+    public PlanTone Tone { get; set; }
+
+    private string Class => Tone switch
+    {
+        PlanTone.Danger => "admin-told__note admin-told__note--danger",
+        PlanTone.Warning => "admin-told__note admin-told__note--warning",
+        _ => "admin-told__note admin-told__note--info",
+    };
+}

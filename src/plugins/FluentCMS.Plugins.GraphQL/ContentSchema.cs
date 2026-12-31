@@ -350,6 +350,19 @@ internal sealed class ContentSchema(ContentModel model, int defaultPageSize)
         return fields;
     }
 
+    private static bool FilteredItself(FieldModel field) =>
+        field.Name is not (FilterReader.And or FilterReader.Or or FilterReader.Not)
+        && field is not { Kind: FieldKind.Component, Multiple: false }
+        && (field is { Kind: FieldKind.Relation, ReferenceOnly: false } || field.Operators.Count > 0);
+
+    // Whether the type has such a field, its own or one of a component inside it. An input object needs a field, and a
+    // component without one leaves the field that holds it out as well.
+    private static bool Reaches(TypeModel type, Func<FieldModel, bool> found, Func<FieldModel, bool> holds, HashSet<TypeModel>? seen = null)
+    {
+        seen ??= [];
+        return seen.Add(type) && type.Fields.Any(field => found(field) || (holds(field) && Reaches(field.Target!, found, holds, seen)));
+    }
+
     // The fields of a single component are columns of the entry, filtered by a dotted path.
     private string? ComponentFilter(TypeModel component)
     {
@@ -358,8 +371,7 @@ internal sealed class ContentSchema(ContentModel model, int defaultPageSize)
             return known;
         }
 
-        var filterable = component.Fields.Any(field => field.Operators.Count > 0 || field.Kind == FieldKind.Relation || field is { Kind: FieldKind.Component, Multiple: false });
-        var name = filterable ? Claim(component.Name + "Filter", component.SchemaName) : null;
+        var name = Reaches(component, FilteredItself, field => field is { Kind: FieldKind.Component, Multiple: false }) ? Claim(component.Name + "Filter", component.SchemaName) : null;
         _componentFilters[component.SchemaName] = name;
         if (name is not null)
         {
@@ -476,7 +488,7 @@ internal sealed class ContentSchema(ContentModel model, int defaultPageSize)
         }
 
         var fields = type.Fields.Where(field => field.Writable).ToList();
-        var name = fields.Count > 0 ? Claim(type.Name + "Input", type.SchemaName) : null;
+        var name = Reaches(type, field => field.Writable && field.Kind != FieldKind.Component, field => field.Writable && field.Kind == FieldKind.Component) ? Claim(type.Name + "Input", type.SchemaName) : null;
         if (type.Role == TypeRole.Component)
         {
             _componentInputs[type.SchemaName] = name;

@@ -6,6 +6,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FluentCMS.Core.IntegrationTests" />
+    <InternalsVisibleTo Include="FluentCMS.Admin.ApiTests" />
+    <InternalsVisibleTo Include="FluentCMS.Plugins.AiAssist.Tests" />
+    <InternalsVisibleTo Include="FluentCMS.Plugins.GraphQL.Tests" />
+    <InternalsVisibleTo Include="FluentCMS.Plugins.Mcp.Tests" />
+    <InternalsVisibleTo Include="FluentCMS.Plugins.Search.Tests" />
+    <InternalsVisibleTo Include="FluentCMS.Plugins.Webhooks.Tests" />
+    <InternalsVisibleTo Include="FluentCMS.Plugins.Workflows.Tests" />
+    <InternalsVisibleTo Include="FluentCMS.Plugins.ContentTypes.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

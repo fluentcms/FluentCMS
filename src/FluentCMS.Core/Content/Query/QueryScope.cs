@@ -2,13 +2,15 @@ using System.Linq.Expressions;
 using FluentCMS.Content;
 using FluentCMS.Core.ProseMirror;
 using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
 using FluentCMS.Sites;
+using Microsoft.EntityFrameworkCore;
 
 namespace FluentCMS.Core.Content.Query;
 
 // What one compilation shares: the state, locale and site every joined row must have, and the errors found so far.
-internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, short state, string locale, SiteId? site, bool reachesTrash = false, bool management = false)
+internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, short state, string locale, SiteId? site, bool reachesTrash = false, bool management = false, IndexState? indexes = null)
 {
     private Tally _tally = new();
     private QueryScope? _targets;
@@ -17,8 +19,14 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     // or for a preview token one of published rows as its minter reads them, which has the errors and the count of
     // populated entries of this one, so that the caps hold for the whole read.
     public QueryScope Targets => _targets ??= access.PublishedTargets is { } published
-        ? new QueryScope(context, schema, dialect, published, options, ContentState.Published, locale, site, reachesTrash) { _tally = _tally, Links = Links, Budget = Budget }
+        ? new QueryScope(context, schema, dialect, published, options, ContentState.Published, locale, site, reachesTrash, indexes: indexes) { _tally = _tally, Links = Links, Budget = Budget }
         : this;
+
+    // The same read by data alone, for a rule compiled while the query runs, when it is too late for ContentQueryEngine to ask
+    // whether the index rows still hold.
+    public QueryScope ByData => indexes is null
+        ? this
+        : new(context, schema, dialect, access, options, state, locale, site, reachesTrash, management) { _tally = _tally, Links = Links, Budget = Budget, _namesLocale = _namesLocale };
 
     // What the request has populated, in this read and in the other locales it reads.
     public PopulateBudget Budget { get; init; } = new();
@@ -54,7 +62,7 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     // The same read of another locale, as the principal reads that one, with the errors and the populate count of this one.
     // What it refuses names that locale, unless this read refused the same already.
     public QueryScope InLocale(string other, IContentQueryAccess otherAccess) =>
-        new(context, schema, dialect, otherAccess, options, state, other, site, reachesTrash, management) { _tally = _tally, Links = Links, Budget = Budget, _namesLocale = true };
+        new(context, schema, dialect, otherAccess, options, state, other, site, reachesTrash, management, indexes) { _tally = _tally, Links = Links, Budget = Budget, _namesLocale = true };
 
     private bool _namesLocale;
 
@@ -62,6 +70,33 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
 
     // The rows of a localized type in any of these locales, an entry once for each locale it has.
     public IQueryable<QueryRow> Rows(SchemaType type, IReadOnlyList<string> locales) => Rows(type, QueryRows.Of(context, type, state, locales), trashedRoot: false);
+
+    // Whether the index rows of a field answer for data here. A read across sites has none to look under.
+    public IndexedField? Indexed(SchemaType type, StoredField stored)
+    {
+        if ((site is null && type.Scope != ContentScope.Global) || IndexedFields.Find(schema, type, stored) is not { } field || indexes?.Holds(type, field.IndexForm) != true)
+        {
+            return null;
+        }
+
+        _tally.UsesIndex = true;
+        return field;
+    }
+
+    // Whether any part of the query so far goes by the index rows.
+    public bool UsesIndex => _tally.UsesIndex;
+
+    // The index rows of the field in this state, locale and site. The state is inlined and the value is said to be there, or
+    // no provider serves it from the partial index of its column.
+    public IQueryable<EntryIndexRow> IndexRows(SchemaType type, IndexedField field)
+    {
+        var typeName = type.Name;
+        var key = field.Key;
+        var siteId = type.Scope == ContentScope.Global ? Guid.Empty : site!.Value.Value;
+        var fieldLocale = field.Stored.Localized ? locale : "";
+        var rows = context.Set<EntryIndexRow>().Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.State == EF.Constant(state));
+        return field.IsText ? rows.Where(row => row.TextValue != null) : rows.Where(row => row.NumberValue != null);
+    }
 
     // A site's query reads that site's entries on every level. Global entries belong to no site, and any site may read them.
     private IQueryable<QueryRow> Rows(SchemaType type, IQueryable<QueryRow> rows, bool trashedRoot)
@@ -81,12 +116,13 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
         }
 
         var row = Expression.Parameter(typeof(QueryRow), "row");
-        Expression inSite = Expression.Equal(QueryExpressions.Column(Expression.Property(row, nameof(QueryRow.Shared)), StorageNames.SiteId, typeof(Guid)), QueryExpressions.Bind(only.Value));
+        var siteType = type.Storage == SchemaStorage.Document ? typeof(Guid?) : typeof(Guid);
+        Expression inSite = Expression.Equal(QueryExpressions.Column(Expression.Property(row, nameof(QueryRow.Shared)), StorageNames.SiteId, siteType), QueryExpressions.Bind(only.Value, siteType));
         if (type.Localized)
         {
             // The locale row repeats site_id, and the unique index of a localized field leads with it: without this the
             // lookup scans that index instead of seeking in it.
-            inSite = Expression.AndAlso(inSite, Expression.Equal(QueryExpressions.Column(Expression.Property(row, nameof(QueryRow.Localized)), StorageNames.SiteId, typeof(Guid)), QueryExpressions.Bind(only.Value)));
+            inSite = Expression.AndAlso(inSite, Expression.Equal(QueryExpressions.Column(Expression.Property(row, nameof(QueryRow.Localized)), StorageNames.SiteId, siteType), QueryExpressions.Bind(only.Value, siteType)));
         }
 
         return rows.Where(Expression.Lambda<Func<QueryRow, bool>>(inSite, row));
@@ -151,5 +187,7 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     private sealed class Tally
     {
         public List<ValidationError> Errors { get; } = [];
+
+        public bool UsesIndex { get; set; }
     }
 }

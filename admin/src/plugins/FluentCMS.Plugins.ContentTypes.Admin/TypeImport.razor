@@ -1,0 +1,259 @@
+@* Takes the file of an export (admin/design/types-import.html): the file is compared with the types here, and the plan says
+   what it would do before anything changes. It is taken whole or not at all, and it never retires or deletes. *@
+@using System.Text.Json
+@implements IDisposable
+@inject IManagementApi Api
+@inject IStringLocalizer<ContentTypesResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Types.Page.Back"]" Href="@TypeRoutes.List" />
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L[done is null ? "Types.Import.Title" : "Types.Import.Finished"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Types.Import.Intro"]</p>
+        </div>
+    </header>
+
+    @if (done is { } imported)
+    {
+        <FlAlert Tone="FlTone.Success" Title="@L[imported.Count == 1 ? "Types.Import.DoneOne" : "Types.Import.Done", imported.Count]" Announce>@L["Types.Import.DoneText"]</FlAlert>
+        <FlCard aria-label="@L["Types.Import.Finished"]">
+            <dl class="fl-description-list">
+                @foreach (var (title, types) in new[] { (L["Types.Import.Created"], imported.Where(type => type.Created)), (L["Types.Import.Changed"], imported.Where(type => !type.Created)) }.Where(group => group.Item2.Any()))
+                {
+                    <div class="fl-description-list__item">
+                        <dt>@title</dt>
+                        <dd><ul class="fl-stack fl-stack--gap-1">@foreach (var type in types)
+                        {
+                            <li><a class="fl-link" href="@Data.Names.Address(type.Kind, type.Name)">@type.Label</a></li>
+                        }</ul></dd>
+                    </div>
+                }
+            </dl>
+        </FlCard>
+        <div><FlButton Href="@TypeRoutes.List">@L["Types.Page.Back"]</FlButton></div>
+    }
+    else
+    {
+        @if (error.Count > 0)
+        {
+            <FlAlert Tone="FlTone.Danger" Title="@errorTitle" Assertive>
+                @foreach (var line in error)
+                {
+                    <p>@line</p>
+                }
+            </FlAlert>
+        }
+        @if (reading)
+        {
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L[sent is [_] ? "Types.Import.ComparingOne" : "Types.Import.Comparing", sent?.Count ?? 0]</p>
+        }
+        else if (lines is { } plan && sent is { } types)
+        {
+            @if (plan.Refused.Count > 0)
+            {
+                <FlAlert Tone="FlTone.Danger" Title="@L["Types.Import.Refused"]" Assertive>@L[plan.Refused.Count == 1 ? "Types.Import.RefusedOne" : "Types.Import.RefusedText", plan.Refused.Count]</FlAlert>
+            }
+            else if (changed.Count == 0 && usedBefore.Count == 0)
+            {
+                <FlAlert Tone="FlTone.Info" Title="@L["Types.Import.Nothing"]" Announce>@L[types.Count == 1 ? "Types.Import.NothingTextOne" : "Types.Import.NothingText", types.Count]</FlAlert>
+            }
+            @if (usedBefore.Count > 0 && plan.Refused.Count == 0)
+            {
+                <FlAlert Tone="FlTone.Warning" Title="@L["Types.Reuse.Title", string.Join(", ", usedBefore)]">
+                    <div class="fl-stack fl-stack--gap-2">
+                        <p>@L["Types.Reuse.Text"]</p>
+                        <FlCheckbox id="reuse-name" Label="@L["Types.Reuse.Confirm"]" Disabled="@busy" @bind-Value="reuse" />
+                    </div>
+                </FlAlert>
+            }
+            <FlCard Title="@L["Types.Import.Does"]">
+                <div class="fl-stack fl-stack--gap-4">
+                    <dl class="fl-description-list">
+                        <div class="fl-description-list__item"><dt>@L["Types.Export.File"]</dt><dd>@L["Types.Import.FileSize", fileName ?? "", FieldTexts.Number(Math.Max(1, (fileSize + 1023) / 1024))]</dd></div>
+                        <div class="fl-description-list__item"><dt>@L["Types.Import.Holds"]</dt><dd>@L[types.Count == 1 ? "Types.Import.OneType" : "Types.Import.Types", types.Count]</dd></div>
+                    </dl>
+                    <PlanList Id="import-lines" Lines="@plan" FreeTitle="@(plan.Refused.Count > 0 ? L["Types.Import.WouldBe"].Value : null)" />
+                    @if (same.Count > 0)
+                    {
+                        <FlDisclosure Bordered><Summary>@L[same.Count == 1 ? "Types.Import.SameOne" : "Types.Import.Same", same.Count]</Summary><ChildContent><p class="admin-text">@string.Join(", ", same)</p></ChildContent></FlDisclosure>
+                    }
+                    @if (onlyHere.Count > 0)
+                    {
+                        <FlDisclosure Bordered><Summary>@L[onlyHere.Count == 1 ? "Types.Import.OnlyHereOne" : "Types.Import.OnlyHere", onlyHere.Count]</Summary><ChildContent><p class="admin-text">@L["Types.Import.OnlyHereText", string.Join(", ", onlyHere)]</p></ChildContent></FlDisclosure>
+                    }
+                </div>
+            </FlCard>
+            <div class="fl-cluster fl-cluster--gap-2">
+                @if (plan.Refused.Count == 0 && (changed.Count > 0 || usedBefore.Count > 0))
+                {
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload" Busy="@busy" Disabled="@(usedBefore.Count > 0 && !reuse)" OnClick="ImportAsync">@L[Math.Max(changed.Count, 1) == 1 ? "Types.Import.ImportOne" : "Types.Import.Import", changed.Count]</FlButton>
+                }
+                <FlButton Disabled="@busy" OnClick="Again">@L["Types.Import.Another"]</FlButton>
+            </div>
+        }
+        else
+        {
+            <FlCard Title="@L["Types.Export.File"]">
+                <FlFileDropZone @bind-Value="files" Accept=".json,application/json" Title="@L["Types.Import.Drop"]" Help="@L["Types.Import.DropHelp"]" OnFilesAdded="ReadFileAsync" />
+            </FlCard>
+        }
+    }
+</div>
+
+@code {
+    private const long MaxBytes = 20 * 1024 * 1024;
+
+    // A key that is there twice is refused while the file is read, and not later where the key is looked up.
+    private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
+
+    private readonly CancellationTokenSource closing = new();
+    private IReadOnlyList<FlFile> files = [];
+    private JsonObject? definitions;
+    private IReadOnlyList<TypeDraft>? sent;
+    private string? fileName;
+    private long fileSize;
+    private bool reading;
+    private int reads;
+    private bool busy;
+    private long version;
+    private PlanLines? lines;
+    private IReadOnlyList<(string Kind, string Name)> changed = [];
+    private IReadOnlyList<string> same = [];
+    private IReadOnlyList<string> onlyHere = [];
+    private IReadOnlyList<string> usedBefore = [];
+    private bool reuse;
+    private IReadOnlyList<(string Kind, string Name, string Label, bool Created)>? done;
+    private string errorTitle = "";
+    private IReadOnlyList<string> error = [];
+
+    [Parameter, EditorRequired]
+    public TypesData Data { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnImported { get; set; }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadFileAsync(IReadOnlyList<FlFile> added)
+    {
+        if (added is not [{ BrowserFile: { } file } chosen, ..])
+        {
+            return;
+        }
+
+        // The file chosen last counts, whichever is read first.
+        var mine = ++reads;
+        JsonObject? read = null;
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxBytes, closing.Token);
+            read = await JsonNode.ParseAsync(stream, documentOptions: Strict, cancellationToken: closing.Token) as JsonObject;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or ArgumentException or InvalidOperationException)
+        {
+            // Said below, as for a file of something else.
+        }
+
+        if (mine != reads)
+        {
+            return;
+        }
+
+        (fileName, fileSize, error, definitions, sent) = (chosen.Name, chosen.Size, [], null, null);
+        files = [];
+        if (read is null || !TypeKinds.All.Any(kind => read[TypeKinds.Key(kind)] is JsonArray))
+        {
+            (errorTitle, error) = (L["Types.Import.NotTypes"], [L["Types.Import.NotTypesText", fileName]]);
+            return;
+        }
+
+        (definitions, sent) = (read, TypeDraft.ReadAll(read));
+        await PlanAsync();
+    }
+
+    private async Task PlanAsync()
+    {
+        if (definitions is not { } file || sent is not { } types)
+        {
+            return;
+        }
+
+        (reading, lines, error, reuse) = (true, null, [], false);
+        StateHasChanged();
+        try
+        {
+            var plan = await Api.PlanImportAsync(file.DeepClone().AsObject(), [], closing.Token);
+            var here = TypeDraft.ReadAll(await Api.ExportAsync(closing.Token));
+            version = plan.Version;
+            usedBefore = [.. plan.Problems.Where(problem => problem.Code == TypesProblems.NameUsedBefore).Select(problem => problem.Type ?? "").Where(name => name.Length > 0).Distinct()];
+            changed = [.. plan.Changes.Select(change => (change.TypeKind, change.Type)).Distinct()];
+            same = [.. types.Where(type => !changed.Contains((type.Kind, type.Name)) && plan.Problems.All(problem => problem.Type != type.Name)).Select(TypeNames.Of)];
+            onlyHere = [.. here.Where(type => types.All(other => other.Kind != type.Kind || other.Name != type.Name)).Select(TypeNames.Of)];
+            var rest = plan with { Problems = [.. plan.Problems.Where(problem => problem.Code != TypesProblems.NameUsedBefore)] };
+            lines = new PlanReader(Data.Catalogue, Data.Names, L).Read(rest, here, types, null, named: true);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            Fail(exception);
+        }
+        finally
+        {
+            reading = false;
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        if (busy || definitions is not { } file || sent is not { } types)
+        {
+            return;
+        }
+
+        (busy, error) = (true, []);
+        try
+        {
+            var result = await Api.ImportAsync(version, file.DeepClone().AsObject(), reuse ? usedBefore : [], closing.Token);
+            done =
+            [
+                .. result.Changes.GroupBy(change => (change.TypeKind, change.Type)).Select(changes => (changes.Key.TypeKind, changes.Key.Type,
+                    types.FirstOrDefault(type => type.Kind == changes.Key.TypeKind && type.Name == changes.Key.Type) is { } type ? TypeNames.Of(type) : TypeNames.Readable(changes.Key.Type),
+                    changes.Any(change => change.Kind == "typeAdded"))),
+            ];
+            await OnImported.InvokeAsync();
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (TypesProblems.Has(exception, TypesProblems.VersionMoved))
+        {
+            // The types changed since the plan, so the plan is made and shown again before anything is taken.
+            await PlanAsync();
+            (errorTitle, error) = (L["Types.Import.Moved"], [L["Types.Import.MovedText"]]);
+        }
+        catch (Exception exception) when (TypesProblems.IsFailure(exception))
+        {
+            Fail(exception);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Fail(Exception exception) =>
+        (errorTitle, error) = (L["Types.Import.Refused"], TypesProblems.Messages(exception) is { Count: > 0 } messages ? messages : [L["Types.List.NoAnswer"]]);
+
+    private void Again() => (definitions, sent, lines, error, usedBefore, changed) = (null, null, null, [], [], []);
+}

@@ -64,6 +64,25 @@ public static class ErrorCodeRegistry
         Startup(SchemaErrorCodes.NameTooLong, "Name too long"),
         Startup(SchemaErrorCodes.FormerNameInUse, "Former name in use"),
         Startup(SchemaErrorCodes.InvalidTitleField, "Invalid title field"),
+        Startup(SchemaErrorCodes.InvalidId, "Invalid id of a runtime type or field"),
+        Startup(SchemaErrorCodes.RetiredInUse, "Retired type or field in use"),
+        Startup(SchemaErrorCodes.NameOfHostType, "Runtime type with the name of a host type"),
+        Startup(SchemaErrorCodes.RuntimePartInHostType, "Runtime component or block in a host type"),
+
+        // 12xx schema, a change of the types defined at run time that is refused. A definition with one of the codes above is
+        // refused with 400 (ProblemMapper).
+        new(SchemaErrorCodes.DefinitionsMoved, StatusCodes.Status409Conflict, "Another change of the types came first"),
+        new(SchemaErrorCodes.FixedByEntries, StatusCodes.Status409Conflict, "Fixed once there are entries"),
+        new(SchemaErrorCodes.UniqueBroken, StatusCodes.Status409Conflict, "Entries share a value that is to be unique"),
+        new(SchemaErrorCodes.NotRetired, StatusCodes.Status409Conflict, "Not retired"),
+        new(SchemaErrorCodes.DefinitionsBusy, StatusCodes.Status409Conflict, "Another change of the schema is running"),
+        new(SchemaErrorCodes.NameOfPluginRoute, StatusCodes.Status409Conflict, "Name taken by a route of a plugin"),
+        new(SchemaErrorCodes.BeingDeleted, StatusCodes.Status409Conflict, "Type being deleted"),
+        new(SchemaErrorCodes.UnknownId, StatusCodes.Status404NotFound, "Runtime type or field not found"),
+        new(SchemaErrorCodes.NameOfRetired, StatusCodes.Status409Conflict, "Name taken by a retired type or field"),
+        new(SchemaErrorCodes.StillNamed, StatusCodes.Status409Conflict, "Type still named by a field"),
+        new(SchemaErrorCodes.NameHasEntries, StatusCodes.Status409Conflict, "Name with entries of another type"),
+        new(SchemaErrorCodes.DefinitionsNotTaken, StatusCodes.Status409Conflict, "This instance cannot change the types"),
 
         // 13xx storage
         Startup(StorageErrorCodes.MissingContentSchema, "Content tables out of date"),
@@ -104,6 +123,7 @@ public static class ErrorCodeRegistry
         Startup(PluginErrorCodes.InvalidProtectedResource, "Invalid protected resource"),
         Startup(PluginErrorCodes.InvalidFieldTypeName, "Invalid field type name"),
         Startup(PluginErrorCodes.NameTooLong, "Plugin storage name too long"),
+        Startup(PluginErrorCodes.ReservedSetting, "Reserved field type setting"),
         new(PluginErrorCodes.PluginDisabled, StatusCodes.Status404NotFound, "Plugin not enabled"),
         new(PluginErrorCodes.PluginNotFound, StatusCodes.Status404NotFound, "Plugin not found"),
 

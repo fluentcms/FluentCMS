@@ -892,3 +892,359 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* ---- The content types half: the types a user defines, their fields and the plan of a change ----
+   Every rule is the half's own. Listed in types-decisions.md under "Rules of design.css". */
+
+/* The mark of a field type (types-*.html): an icon, or up to three characters
+   where the icons of the library have none that says it, such as a number. A
+   plugin's field type shows the first two letters of its name. It is
+   decoration: the name of the type always stands beside it. */
+.admin-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--fl-space-8);
+  block-size: var(--fl-space-8);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-s);
+  background-color: var(--fl-color-surface-muted);
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-xs);
+  font-weight: var(--fl-font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The fields of a type (types-type.html): the parts of the entry form in
+   their order. A part is what stands above the tabs, or a tab; a group is a
+   part inside it, with a line at its start. */
+.admin-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-l);
+}
+
+.admin-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-space-2);
+  min-inline-size: 0;
+
+  & > .admin-part__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fl-space-2);
+    min-block-size: var(--fl-control-height-s);
+  }
+
+  & .admin-part__title {
+    margin: 0;
+    font-size: var(--fl-font-size-s);
+    font-weight: var(--fl-font-weight-semibold);
+  }
+
+  & .admin-part__kind {
+    color: var(--fl-color-text-subtle);
+    font-weight: var(--fl-font-weight-regular);
+  }
+
+  & .admin-part__actions {
+    display: flex;
+    gap: var(--fl-space-1);
+    margin-inline-start: auto;
+  }
+
+  &.admin-part--group {
+    margin-block-start: var(--fl-space-2);
+    padding-inline-start: var(--fl-space-3);
+    border-inline-start: var(--fl-border-width-strong) solid var(--fl-color-border-strong);
+  }
+}
+
+/* One field in a row of the sortable list: its mark and its name, its type,
+   and what was set on it. The three are columns where the row has the room,
+   and lines under each other where it has not. */
+.admin-field-rows {
+  container-type: inline-size;
+}
+
+.admin-field-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 var(--fl-space-3);
+  align-items: center;
+  min-inline-size: 0;
+
+  & > .admin-field-row__name {
+    display: grid;
+    justify-items: start;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & > :is(.admin-field-row__type, .admin-field-row__set) {
+    grid-column: 2;
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-xs);
+    overflow-wrap: anywhere;
+  }
+
+  & code {
+    color: var(--fl-color-text-subtle);
+    font-family: var(--fl-font-family-mono);
+    font-size: var(--fl-font-size-xs);
+  }
+
+  @container (min-inline-size: 44rem) {
+    grid-template-columns: auto minmax(0, 5fr) minmax(0, 4fr) minmax(0, 5fr);
+
+    & > :is(.admin-field-row__type, .admin-field-row__set) {
+      grid-column: auto;
+      font-size: var(--fl-font-size-s);
+    }
+  }
+}
+
+/* The form view of the fields: each field as a box at the width it takes in
+   the entry form, in the grid of twelve columns the form has. A box is a
+   button that opens its layout; a tall one stands for a field of several
+   lines. It is a sketch of the form, so it shows no control to type in. */
+.admin-box {
+  display: flex;
+  align-items: start;
+  gap: var(--fl-space-2);
+  inline-size: 100%;
+  min-block-size: var(--fl-space-14);
+  padding: var(--fl-space-2);
+  border: var(--fl-border-width) solid var(--fl-color-border-strong);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface-subtle);
+  color: var(--fl-color-text);
+  font: inherit;
+  font-size: var(--fl-font-size-s);
+  line-height: var(--fl-line-height-normal);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--fl-color-surface-subtle), var(--fl-color-text) 6%);
+  }
+
+  &:focus-visible {
+    outline: var(--fl-focus-ring);
+    outline-offset: var(--fl-focus-ring-offset);
+    box-shadow: var(--fl-focus-halo);
+  }
+
+  &[aria-expanded="true"] {
+    border-color: var(--fl-color-accent-border);
+    background-color: var(--fl-color-accent-soft);
+  }
+
+  &.admin-box--tall {
+    min-block-size: var(--fl-space-24);
+  }
+
+  & > .admin-box__text {
+    display: grid;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & > .admin-box__text > span {
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-xs);
+  }
+}
+
+/* The palette of the field types: each is one button with its mark, its name
+   and what it is for, in as many columns as fit. */
+.admin-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--fl-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: grid;
+  }
+
+  & button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--fl-space-3);
+    padding: var(--fl-space-2);
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-m);
+    background-color: var(--fl-color-surface);
+    color: var(--fl-color-text);
+    font: inherit;
+    font-size: var(--fl-font-size-s);
+    line-height: var(--fl-line-height-tight);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--fl-color-border-strong);
+      background-color: color-mix(in srgb, var(--fl-color-surface), var(--fl-color-text) 6%);
+    }
+
+    &:focus-visible {
+      outline: var(--fl-focus-ring);
+      outline-offset: var(--fl-focus-ring-offset);
+      box-shadow: var(--fl-focus-halo);
+    }
+  }
+
+  & strong,
+  & small {
+    display: block;
+  }
+
+  & strong {
+    font-weight: var(--fl-font-weight-semibold);
+  }
+
+  & small {
+    margin-block-start: var(--fl-space-0-5);
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-xs);
+  }
+}
+
+/* The drawer of one field: it covers the page where the window is narrow. */
+@media (max-width: 40rem) {
+  .admin-type-drawer {
+    max-inline-size: 100%;
+  }
+}
+
+/* In its foot, Retire stands at the start and what comes after this at the end. */
+.admin-foot-space {
+  margin-inline-start: auto;
+}
+
+/* The first lines of the drawer, over its tabs: the type of the field and why
+   it is fixed. */
+.admin-lead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--fl-space-3);
+
+  & > div > strong,
+  & > div > span {
+    display: block;
+  }
+
+  & > div > span {
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-s);
+  }
+}
+
+/* What the plan says of one switch, under that switch: the count of entries
+   it touches, or why it is refused. */
+.admin-told {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-space-1);
+
+  & > .admin-told__note {
+    display: flex;
+    align-items: start;
+    gap: var(--fl-space-1-5);
+    margin: 0;
+    padding-inline-start: calc(var(--fl-space-9) + var(--fl-space-2));
+    font-size: var(--fl-font-size-xs);
+
+    & > .fl-icon {
+      flex: none;
+      margin-block-start: var(--fl-space-0-5);
+    }
+
+    &.admin-told__note--warning { color: var(--fl-color-warning-text); }
+    &.admin-told__note--danger { color: var(--fl-color-danger-text); }
+    &.admin-told__note--info { color: var(--fl-color-text-muted); }
+  }
+}
+
+/* One line of a condition: the field, the comparison and the value, side by
+   side where they fit, with Remove at the end of the first line. */
+.admin-condition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--fl-space-2);
+  align-items: center;
+
+  & > .admin-condition__parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--fl-space-2);
+    min-inline-size: 0;
+  }
+}
+
+/* "When all of these hold": the choice stands in the sentence. */
+.admin-condition-join > .fl-select {
+  inline-size: auto;
+}
+
+/* The plan of a change: one line for each change, with its effect under it. */
+.admin-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fl-font-size-s);
+
+  & > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--fl-space-1) var(--fl-space-3);
+    align-items: start;
+    padding-block: var(--fl-space-3);
+  }
+
+  & > li + li {
+    border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+  }
+
+  & > li > .fl-icon {
+    margin-block-start: var(--fl-space-0-5);
+    color: var(--fl-color-text-subtle);
+  }
+
+  & > li > .admin-plan__icon--warning { color: var(--fl-color-warning-text); }
+  & > li > .admin-plan__icon--danger { color: var(--fl-color-danger-text); }
+
+  & > li > div {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & p {
+    margin: 0;
+    color: var(--fl-color-text-muted);
+  }
+}
+
+/* A heading over the lines of a plan, and over a part of the palette. */
+.admin-plan-title {
+  margin: 0;
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-xs);
+  font-weight: var(--fl-font-weight-semibold);
+}
+
+/* A line of text above a flush table in a card (types.html, types-retire.html)
+   keeps a distance to the table, as the toolbar of a table does. */
+.admin-card-lead:has(> .fl-help) {
+  padding-block-end: var(--fl-space-3);
+}

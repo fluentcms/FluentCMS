@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 
@@ -17,23 +18,53 @@ internal static class SchemaJsonWriter
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static string Write(SchemaModel model)
+    // What the model serves, which is what the schema hash is taken of: a retired type or field is not in it.
+    public static string Write(SchemaModel model) => Write(model.ContentTypes.Concat(model.Components).Concat(model.Blocks), type => type.Fields);
+
+    // The types defined at run time with what is retired, as SchemaBuilder.AddRuntimeDefinitions reads them back.
+    public static string WriteDefinitions(SchemaModel model) => Write(
+        model.ContentTypes.Concat(model.Components).Concat(model.Blocks).Concat(model.RetiredTypes)
+            .Where(type => type.Origin == SchemaOrigin.Runtime)
+            .OrderBy(type => type.Name, StringComparer.Ordinal),
+        type => type.DeclaredFields);
+
+    // What a definition says of one type, without its fields, and of one field, by the keys of the JSON.
+    public static JsonObject Properties(SchemaType type)
+    {
+        var properties = JsonNode.Parse(Write([type], _ => []))!.AsObject().Single().Value!.AsArray()[0]!.AsObject();
+        properties.Remove("fields");
+        return properties;
+    }
+
+    public static JsonObject Properties(SchemaField field)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, Options))
         {
+            WriteField(writer, field);
+        }
+
+        return JsonNode.Parse(stream.ToArray())!.AsObject();
+    }
+
+    private static string Write(IEnumerable<SchemaType> types, Func<SchemaType, IReadOnlyList<SchemaField>> fieldsOf)
+    {
+        var byKind = types.ToLookup(type => type.Kind);
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, Options))
+        {
             writer.WriteStartObject();
-            WriteTypes(writer, "collections", model.ContentTypes.Where(type => type.Kind == SchemaTypeKind.Collection));
-            WriteTypes(writer, "singletons", model.ContentTypes.Where(type => type.Kind == SchemaTypeKind.Singleton));
-            WriteTypes(writer, "components", model.Components);
-            WriteTypes(writer, "blocks", model.Blocks);
+            WriteTypes(writer, "collections", byKind[SchemaTypeKind.Collection], fieldsOf);
+            WriteTypes(writer, "singletons", byKind[SchemaTypeKind.Singleton], fieldsOf);
+            WriteTypes(writer, "components", byKind[SchemaTypeKind.Component], fieldsOf);
+            WriteTypes(writer, "blocks", byKind[SchemaTypeKind.Block], fieldsOf);
             writer.WriteEndObject();
         }
 
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    private static void WriteTypes(Utf8JsonWriter writer, string group, IEnumerable<SchemaType> types)
+    private static void WriteTypes(Utf8JsonWriter writer, string group, IEnumerable<SchemaType> types, Func<SchemaType, IReadOnlyList<SchemaField>> fieldsOf)
     {
         var list = types.ToList();
         if (list.Count == 0)
@@ -46,6 +77,9 @@ internal static class SchemaJsonWriter
         {
             writer.WriteStartObject();
             writer.WriteString("name", type.Name);
+            WriteText(writer, "id", type.Id);
+            WriteFlag(writer, "retired", type.Retired);
+            WriteFlag(writer, "purging", type.Purging);
             if (type.Localized)
             {
                 writer.WriteBoolean("localized", true);
@@ -75,7 +109,7 @@ internal static class SchemaJsonWriter
             WriteText(writer, "titleField", type.TitleField);
 
             writer.WriteStartArray("fields");
-            foreach (var field in type.Fields)
+            foreach (var field in fieldsOf(type))
             {
                 WriteField(writer, field);
             }
@@ -92,6 +126,8 @@ internal static class SchemaJsonWriter
         writer.WriteStartObject();
         writer.WriteString("name", field.Name);
         writer.WriteString("type", field.FieldType);
+        WriteText(writer, "id", field.Id);
+        WriteFlag(writer, "retired", field.Retired);
         WriteFlag(writer, "multiple", field.Multiple);
         WriteFlag(writer, "required", field.Required);
         WriteFlag(writer, "unique", field.Unique);

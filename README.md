@@ -27,7 +27,7 @@
 
 ## What is FluentCMS
 
-FluentCMS is a headless CMS for .NET teams. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C# and read content over REST or GraphQL, editors work in the admin, and AI agents work through an MCP server with the permissions of the user or key they sign in with.
+FluentCMS is a headless CMS for .NET teams. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C#, or an administrator defines content types in the admin, and developers read content over REST or GraphQL, editors work in the admin, and AI agents work through an MCP server with the permissions of the user or key they sign in with.
 
 <picture>
   <source srcset="docs/resources/admin-content-list-dark.png" media="(prefers-color-scheme: dark)">
@@ -39,6 +39,7 @@ FluentCMS is a headless CMS for .NET teams. It comes as NuGet packages that you 
 ### For developers
 
 - **Code-first schema.** Content types are C# classes, with content migrations and generated C# and TypeScript types for a front end.
+- **Content types without a deployment.** With the content types plugin, types are also [defined while the host runs](docs/runtime-content-types.md).
 - **REST and GraphQL.** A Delivery API for public reads and a Management API for the rest, with an OpenAPI document and GraphQL as a plugin.
 - **Plugins as NuGet packages.** Media, webhooks, search and the other first-party features are plugins on the public SDK, and a plugin can add a half of its own to the admin.
 - **Your database and your host.** SQLite, PostgreSQL or SQL Server, in a host made by `dotnet new fluentcms` or in the reference image.

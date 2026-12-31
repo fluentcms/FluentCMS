@@ -22,12 +22,13 @@ internal sealed class PreviewSettings
 }
 
 // The rules of the area that need the schema: each template is for a content type, and a template of that type.
-internal sealed class PreviewSettingsCheck(SchemaModel schema) : ISettingsCheck
+internal sealed class PreviewSettingsCheck(ISchemaAccessor schemas) : ISettingsCheck
 {
     public string Area => PreviewSettings.Area;
 
     public IEnumerable<ValidationError> Check(object value)
     {
+        var schema = schemas.Current;
         List<ValidationError> errors = [];
         foreach (var (name, template) in ((PreviewSettings)value).Templates.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {

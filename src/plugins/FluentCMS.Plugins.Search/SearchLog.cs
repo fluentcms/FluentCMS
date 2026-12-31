@@ -16,4 +16,10 @@ internal static partial class SearchLog
 
     [LoggerMessage(EventId = 9383, Level = LogLevel.Warning, Message = "Could not read {Type} {DocumentId} in the locale '{Locale}' to index it ({Code}), so the index holds nothing of it in that locale.")]
     public static partial void NotRead(ILogger logger, string type, Guid documentId, string locale, string code);
+
+    [LoggerMessage(EventId = 9384, Level = LogLevel.Information, Message = "The searched fields of {Type} changed, so job {JobId} rebuilds its index in site {SiteId}.")]
+    public static partial void TypeRebuildQueued(ILogger logger, string type, Guid siteId, Guid jobId);
+
+    [LoggerMessage(EventId = 9385, Level = LogLevel.Error, Message = "Could not queue the search rebuild of the types whose searched fields changed; it is tried again.")]
+    public static partial void TypeRebuildNotQueued(ILogger logger, Exception exception);
 }

@@ -18,7 +18,7 @@ namespace FluentCMS.Data.Tests.Content;
 
 // Blocks and inline blocks carry a stable id, and a write pairs each block it is sent with its stored self by that id, so
 // hidden and read-only values stay with their own block (#2751).
-public sealed partial class BlockIdTests : IDisposable
+public partial class BlockIdTests : IDisposable
 {
     private static readonly string[] Cards = ["card"];
     private static readonly string[] TopLevel = ["card", "panel"];
@@ -39,7 +39,11 @@ public sealed partial class BlockIdTests : IDisposable
 
     private readonly ServiceDatabase _database = new(schema: Model());
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     // Only the keys given, since a key a principal may not write is refused even when it holds null.
     private static string Card(string label, string? stamp = null, string? @internal = null, string? id = null)
@@ -317,6 +321,7 @@ public sealed partial class BlockIdTests : IDisposable
     [Fact]
     public async Task BlocksStoredWithoutIdsGetThemOnTheNextWriteAndKeepTheirHiddenValues()
     {
+        DocumentTypes.Skip(DocumentTypes.Raw);
         var id = await SystemCreateAsync(new() { ["title"] = "T" });
         StoreWithoutIds(id, "[" + Card("A", "ONE", "approved") + "," + Card("B", "TWO", "rejected") + "]");
 
@@ -365,6 +370,7 @@ public sealed partial class BlockIdTests : IDisposable
     [Fact]
     public async Task ATypedBlockListKeepsIdsWithAndWithoutAnIdProperty()
     {
+        DocumentTypes.Skip(DocumentTypes.Classes);
         using var database = new ServiceDatabase(schema: SampleSchema.NewBuilder().AddContentType<Page>().Build());
         var created = await database.AsAsync(Principal.System, services => services.GetRequiredService<IContentService<Page>>().CreateAsync(
             new Page { Title = "T", Sections = [new Tile { Label = "A", Internal = "tile-secret" }, new Plain { Label = "B", Internal = "plain-secret" }] }, Token), origin: Origin.Seed);

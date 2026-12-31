@@ -90,5 +90,5 @@ public sealed class GraphQLFilterTests(BlogHost blog)
     public void AnOptionIsAnEnumValueWhenItCanBeAName(string option, string? expected) => GraphQLNames.EnumValue(option).ShouldBe(expected);
 
     private TypeModel Article() =>
-        blog.Host.Services.GetRequiredService<ContentModel>().ContentTypes.Single(type => type.SchemaName == "article");
+        new ContentModel(blog.Host.Services.GetRequiredService<Schema.ISchemaAccessor>().Current, blog.Host.Services.GetRequiredService<Schema.IFieldTypeRegistry>()).ContentTypes.Single(type => type.SchemaName == "article");
 }

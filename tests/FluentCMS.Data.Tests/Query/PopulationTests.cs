@@ -11,7 +11,7 @@ using Xunit;
 
 namespace FluentCMS.Data.Tests.Query;
 
-public sealed class PopulationTests : IDisposable
+public class PopulationTests : IDisposable
 {
     private readonly QueryDatabase _database = new();
     private readonly Guid _article;
@@ -44,7 +44,11 @@ public sealed class PopulationTests : IDisposable
         _database.Relate("company", _company, "owner", "author", _author);
     }
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private async Task<ContentDocument> Entry(string query, IContentQueryAccess? access = null) =>
         (await _database.RunAsync($"locale=en&{query}", access)).Items.Single();

@@ -71,6 +71,32 @@ public sealed class SchemaBuilder : ISchemaBuilder
         return this;
     }
 
+    internal SchemaBuilder AddRuntimeDefinitions(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        new SchemaJsonReader(this, SchemaOrigin.Runtime).Read(json, "the runtime definitions");
+        return this;
+    }
+
+    // What was read so far, for a change of the runtime definitions, which is laid over those in force before it is built.
+    internal IReadOnlyList<TypeDraft> Drafts => _types;
+
+    internal IReadOnlyList<SchemaError> Errors => _errors;
+
+    internal SchemaBuilder AddDrafts(IEnumerable<TypeDraft> drafts)
+    {
+        _types.AddRange(drafts);
+        return this;
+    }
+
+    internal SchemaBuilder AddHostTypes(SchemaModel model)
+    {
+        _types.AddRange(model.ContentTypes.Concat(model.Components).Concat(model.Blocks)
+            .Where(type => type.Origin == SchemaOrigin.Host)
+            .Select(SchemaModelFactory.Draft));
+        return this;
+    }
+
     public SchemaModel Build()
     {
         var errors = new List<SchemaError>(_errors);
@@ -102,12 +128,12 @@ public sealed class SchemaBuilder : ISchemaBuilder
 
     ISchemaBuilder ISchemaBuilder.AddSchemaJson(string json) => AddSchemaJson(json);
 
-    internal SchemaBuilder AddType(string name, SchemaTypeKind kind, Type? clrType, Action<ITypeBuilder> configure)
+    internal SchemaBuilder AddType(string name, SchemaTypeKind kind, Type? clrType, Action<ITypeBuilder> configure, SchemaOrigin origin = SchemaOrigin.Host)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(configure);
 
-        var draft = new TypeDraft(name, kind, clrType);
+        var draft = new TypeDraft(name, kind, clrType, origin);
         _types.Add(draft);
         configure(new TypeBuilder(draft));
         return this;

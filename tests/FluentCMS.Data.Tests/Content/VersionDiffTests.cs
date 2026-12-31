@@ -9,14 +9,18 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class VersionDiffTests : IDisposable
+public class VersionDiffTests : IDisposable
 {
     private static readonly string[] OneLabel = ["net"];
     private static readonly string[] TwoLabels = ["net", "sql"];
 
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static RichText Paragraphs(params string[] texts) => new(
         "{\"type\":\"doc\",\"content\":[" + string.Join(',', texts.Select(text => "{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"" + text + "\"}]}")) + "]}");

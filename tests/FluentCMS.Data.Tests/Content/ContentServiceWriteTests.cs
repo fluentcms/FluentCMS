@@ -19,7 +19,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class ContentServiceWriteTests : IDisposable
+public class ContentServiceWriteTests : IDisposable
 {
     private const string Body = """{"content":[{"content":[{"text":"Hi","type":"text"}],"type":"paragraph"}],"type":"doc"}""";
     private const string CanonicalBody = """{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi"}]}]}""";
@@ -28,7 +28,11 @@ public sealed class ContentServiceWriteTests : IDisposable
 
     private readonly ServiceDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 
@@ -578,15 +582,9 @@ public sealed class ContentServiceWriteTests : IDisposable
             .Errors.ShouldHaveSingleItem().Path.ShouldBe("code");
 
         var published = await _database.CreateAsync(Editor, new() { ["title"] = "Live", ["code"] = "c3" });
-        _database.Read(context =>
-        {
-            var localized = context.Rows("cms_article_i18n").AsNoTracking().Single(row => EF.Property<Guid>(row, "document_id") == IdOf(published));
-            localized.Remove("id");
-            localized["state"] = ContentState.Published;
-            localized["slug"] = "published-only";
-            context.Rows("cms_article_i18n").Add(localized);
-            return context.SaveChanges();
-        });
+        await _database.PatchAsync(Editor, IdOf(published), new() { ["slug"] = "published-only" }, 1);
+        await _database.PublishAsync(Editor, IdOf(published));
+        await _database.PatchAsync(Editor, IdOf(published), new() { ["slug"] = "draft-only" }, 2);
 
         (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "Published Only" })))
             .Errors.ShouldHaveSingleItem().Path.ShouldBe("slug");
@@ -789,7 +787,7 @@ public sealed class ContentServiceWriteTests : IDisposable
         (await _database.GetAsync(Editor, id, locale: "fr"))!["views"].ShouldBe(4L);
 
         await Should.ThrowAsync<VersionConflictException>(() => _database.PublishAsync(Editor, id, "fr", expected: 2));
-        _database.Read(context => context.Rows("cms_article").Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id && EF.Property<short>(row, StorageNames.State) == ContentState.Published)).ShouldBe(0);
+        _database.Read(context => context.Rows(_database.Stored("cms_article")).Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id && EF.Property<short>(row, StorageNames.State) == ContentState.Published)).ShouldBe(0);
 
         await _database.PatchAsync(Editor, id, new() { ["views"] = 3 }, 3, locale: "fr");
         (await _database.GetAsync(Editor, id))!["version"].ShouldBe(4);

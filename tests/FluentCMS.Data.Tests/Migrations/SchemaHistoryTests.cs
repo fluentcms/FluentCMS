@@ -66,7 +66,7 @@ public sealed class SchemaHistoryTests : IDisposable
         row.AppliedAt.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(-1));
         row.FluentcmsVersion.ShouldNotBeNullOrWhiteSpace();
         row.FluentcmsVersion.ShouldNotContain('+');
-        _database.Columns("cms_schema_history").ShouldBe(["applied_at", "fluentcms_version", "hash", "id", "snapshot"]);
+        _database.Columns("cms_schema_history").ShouldBe(["applied_at", "fluentcms_version", "hash", "id", "snapshot", "source"]);
     }
 
     [Fact]

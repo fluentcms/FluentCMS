@@ -124,13 +124,63 @@ internal sealed class FilterCompiler(QueryScope query)
             return Fail();
         }
 
-        var column = ColumnOf(scope.Row, stored);
+        if (query.Indexed(scope.Type, stored) is { } field && Indexed(filter, field, type, scope) is { } indexed)
+        {
+            return indexed;
+        }
+
+        var column = FieldExpressions.Of(query, scope.Type, stored, scope.Row);
         return filter.Operator switch
         {
             FilterOperator.IsNull => NoValue(stored, column),
             FilterOperator.IsNotNull => Expression.Not(NoValue(stored, column)),
-            _ => Scalar(filter, column, scope, value => Coerce(value, type, stored.Field, column.Type)),
+            _ => Scalar(filter, column, scope, value => Coerce(value, type, stored, scope.Type.Storage)),
         };
+    }
+
+    // The same condition as the ids that the index rows give, or null when a row cannot tell: it keeps the beginning of a long
+    // text only. What negates is the rows of the opposite, so that an entry with no value matches as it does in data.
+    private Expression? Indexed(FieldFilter filter, IndexedField field, IFieldType type, Scope scope)
+    {
+        var operands = filter.Value is IEnumerable many and not string ? many.Cast<object?>() : [filter.Value];
+        if (filter.Operator == FilterOperator.Contains || operands.Any(operand => operand is string { Length: >= IndexedValues.CutLength }))
+        {
+            return null;
+        }
+
+        var row = Expression.Parameter(typeof(EntryIndexRow), "index");
+        Expression column = Expression.Property(row, field.IsText ? nameof(EntryIndexRow.TextValue) : nameof(EntryIndexRow.NumberValue));
+        var hasValue = Expression.Property(row, nameof(EntryIndexRow.HasValue));
+
+        MethodCallExpression Rows(short present, Expression? condition)
+        {
+            var found = Expression.Equal(hasValue, Expression.Constant(present));
+            var ids = query.IndexRows(scope.Type, field)
+                .Where(Expression.Lambda<Func<EntryIndexRow, bool>>(condition is null ? found : Expression.AndAlso(found, condition), row))
+                .Select(index => index.DocumentId);
+            return Expression.Call(typeof(Queryable), nameof(Queryable.Contains), [typeof(Guid)], ids.Expression, DocumentId(scope.Row));
+        }
+
+        if (filter.Operator is FilterOperator.IsNull or FilterOperator.IsNotNull)
+        {
+            var missing = field.Stored.Required ? Rows(1, Expression.Equal(column, Expression.Constant(""))) : Rows(0, null);
+            return filter.Operator == FilterOperator.IsNull ? missing : Expression.Not(missing);
+        }
+
+        var positive = filter.Operator switch
+        {
+            FilterOperator.NotEqual => FilterOperator.Equal,
+            FilterOperator.NotIn => FilterOperator.In,
+            _ => filter.Operator,
+        };
+        var cut = false;
+        var condition = Scalar(filter with { Operator = positive }, column, scope with { Asked = scope.Asked ?? filter.Operator }, value =>
+        {
+            var (result, problem) = Coerce(value, type, field.Stored, SchemaStorage.Document);
+            cut |= result is string { Length: >= IndexedValues.CutLength };
+            return (result is null ? null : IndexedValues.OfStored(field, result), problem);
+        });
+        return cut ? null : positive == filter.Operator ? Rows(1, condition) : Expression.Not(Rows(1, condition));
     }
 
     // The operators of a value with a type of its own: a column or a system field.
@@ -220,19 +270,33 @@ internal sealed class FilterCompiler(QueryScope query)
             : Expression.Equal(column, Expression.Constant(null, column.Type));
     }
 
+    private BinaryExpression NoJson(StoredField stored, Expression json, Scope scope)
+    {
+        if (scope.Type.Storage == SchemaStorage.Table)
+        {
+            return NoValue(stored, json);
+        }
+
+        // The placeholder of a required field stands for a missing key too, as in a read of the entry.
+        var missing = Expression.Equal(json, Expression.Constant(null, json.Type));
+        return stored.Required ? Expression.OrElse(missing, NoValue(stored, json))
+            : stored.Field.FieldType == FieldTypeNames.RichText ? missing
+            : Expression.AndAlso(missing, Expression.Not(FieldExpressions.HoldsScalar(query, stored, scope.Row)));
+    }
+
     private Expression Json(FieldFilter filter, FieldPath path, Scope scope)
     {
         var stored = path.Stored;
         var type = TypeOf(stored);
-        var json = ColumnOf(scope.Row, stored);
+        var json = FieldExpressions.Of(query, scope.Type, stored, scope.Row);
 
         if (path.Rest.Length == 0)
         {
             return filter.Operator switch
             {
                 _ when !Allowed(filter, type.FilterOperators, scope) => Fail(),
-                FilterOperator.IsNull => NoValue(stored, json),
-                FilterOperator.IsNotNull => Expression.Not(NoValue(stored, json)),
+                FilterOperator.IsNull => NoJson(stored, json, scope),
+                FilterOperator.IsNotNull => Expression.Not(NoJson(stored, json, scope)),
                 FilterOperator.HasBlock => HasBlock(filter, stored, json, scope),
                 FilterOperator.Contains when stored.Field.Multiple => ListMember(filter, json, scope),
                 FilterOperator.In when stored.Field.Multiple => AnyOf(filter, json, scope),
@@ -264,7 +328,7 @@ internal sealed class FilterCompiler(QueryScope query)
         }
 
         return SettingValues.List(stored.Field, FieldSettings.Blocks).Contains(block)
-            ? query.Dialect.HasBlock(json, Bind(block))
+            ? query.Dialect.HasBlock(json, Bind(block), otherKinds: scope.Type.Storage == SchemaStorage.Document && FieldExpressions.MayBeOfAnotherKind(stored))
             : Invalid(filter, scope, $"names '{block}', which is not a block of this field");
     }
 
@@ -343,6 +407,12 @@ internal sealed class FilterCompiler(QueryScope query)
             return Fail();
         }
 
+        if (scope.Type.Storage == SchemaStorage.Document)
+        {
+            query.Report(scope.ReportPath(filter), QueryErrorCodes.OperatorNotAllowed, $"'{scope.PathOf(filter)}' cannot be filtered: {scope.Type.Name} is defined at run time, and the fields inside the blocks of such a type cannot be filtered.");
+            return Fail();
+        }
+
         var type = query.Schema.FieldTypes.Find(field.FieldType)!;
         if (JsonScalar.TypeOf(field.FieldType) is not { } scalar)
         {
@@ -408,7 +478,7 @@ internal sealed class FilterCompiler(QueryScope query)
             Expression.Equal(Expression.Property(reference, nameof(Reference.SourceDocumentId)), DocumentId(scope.Row)),
             Expression.Equal(Expression.Property(reference, nameof(Reference.State)), Expression.Constant(query.State)),
             Expression.Equal(Expression.Property(reference, nameof(Reference.Locale)), path.Stored.Localized ? Bind(query.Locale) : Expression.Constant("")),
-            Expression.Equal(Expression.Property(reference, nameof(Reference.Field)), Expression.Constant(path.ApiPath)),
+            Expression.Equal(Expression.Property(reference, nameof(Reference.Field)), Expression.Constant(path.Stored.ReferencePath)),
         }.Aggregate<Expression>(Expression.AndAlso);
 
         Expression References(Expression? also) =>
@@ -594,21 +664,19 @@ internal sealed class FilterCompiler(QueryScope query)
         return values;
     }
 
-    private static (object? Value, string? Problem) Coerce(object? value, IFieldType type, SchemaField field, Type columnType)
+    private static (object? Value, string? Problem) Coerce(object? value, IFieldType type, StoredField stored, SchemaStorage storage)
     {
-        if (!type.TryCoerce(value, field, out var result, out var message))
+        if (!type.TryCoerce(value, stored.Field, out var result, out var message))
         {
             return (null, message ?? "is not a value of this field");
         }
 
-        var target = Nullable.GetUnderlyingType(columnType) ?? columnType;
-        return result?.GetType() == target ? (result, null) : (null, "cannot be compared with this field");
+        var target = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
+        return result?.GetType() != target ? (null, "cannot be compared with this field")
+            : (storage == SchemaStorage.Document ? DocumentCodec.InData(result) : result, null);
     }
 
     private IFieldType TypeOf(StoredField stored) => query.Schema.FieldTypes.Find(stored.Field.FieldType)!;
-
-    private static MethodCallExpression ColumnOf(Expression row, StoredField stored) =>
-        QueryExpressions.Column(Expression.Property(row, stored.Localized ? nameof(QueryRow.Localized) : nameof(QueryRow.Shared)), stored.Column, stored.ClrType!);
 
     private bool Allowed(FieldFilter filter, IEnumerable<FilterOperator> operators, Scope scope)
     {

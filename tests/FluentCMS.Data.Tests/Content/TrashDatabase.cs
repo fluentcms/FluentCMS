@@ -46,8 +46,8 @@ internal static class TrashDatabase
     public static string Held(this ServiceDatabase database, Guid id) => database.Read(context => string.Join(
         ',',
         context.Documents.IgnoreQueryFilters().Count(document => document.DocumentId == id),
-        context.Rows("cms_article").Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id),
-        context.Rows("cms_article_i18n").Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id),
+        context.Rows(database.Stored("cms_article")).Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id),
+        context.Rows(database.Stored("cms_article_i18n")).Count(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id),
         context.References.Count(reference => reference.SourceDocumentId == id),
         context.Versions.Count(version => version.DocumentId == id)));
 }

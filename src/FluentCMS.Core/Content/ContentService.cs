@@ -1206,9 +1206,9 @@ internal sealed partial class ContentService(
             || (!field.Hidden && write.Permissions.CanReadField(write.Type, field.Name, write.Target));
     }
 
-    private ContentDocument Prepare(WriteScope write, ContentDocument composed, Document document, ContentDocument? stored)
+    private ContentDocument Prepare(WriteScope write, ContentDocument composed, Document document, ContentDocument? stored, ContentDocument? comingBack = null)
     {
-        var working = Canonicalize(write, composed, () => canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored, keepUnchanged: true));
+        var working = Canonicalize(write, composed, () => canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored, keepUnchanged: true, comingBack));
         ContentDocument withSystem = [];
         EntryStore.ApplySystem(withSystem, document);
         foreach (var (key, value) in working)
@@ -1266,7 +1266,7 @@ internal sealed partial class ContentService(
 
     private (ContentDocument Working, JsonObject Fields) AfterHook(WriteScope write, ContentDocument working, JsonObject baseline, SaveContext save)
     {
-        var after = Prepare(write, working, save.Document, save.Stored);
+        var after = Prepare(write, working, save.Document, save.Stored, save.ComingBack);
         var fields = EntryJson.Fields(write.Type, after);
         write.Access.RejectHookChanges(write.Type.Fields.Select(field => field.Name).Where(name => !JsonNode.DeepEquals(baseline[name], fields[name])), write.Type, save.Writable);
         return (after, fields);
@@ -1434,7 +1434,8 @@ internal sealed partial class ContentService(
     }
 
     // What the steps of one save share.
-    private sealed record SaveContext(ContentDocument? Stored, JsonObject FromClient, WritableFields Writable, Document Document);
+    // ComingBack is the published state or the version that a discard or a restore takes values from.
+    private sealed record SaveContext(ContentDocument? Stored, JsonObject FromClient, WritableFields Writable, Document Document, ContentDocument? ComingBack = null);
 
     private sealed record WriteScope(OperationContext Operation, SchemaType Type, SiteId Site, string Locale, AccessTarget Target, EffectivePermissions Permissions, FieldAccess Access)
     {

@@ -27,10 +27,13 @@
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Webhooks.Admin/FluentCMS.Plugins.Webhooks.Admin.csproj" />
     <!-- The workflows half's client and records, held to the routes of the workflows plugin. -->
     <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.Workflows.Admin/FluentCMS.Plugins.Workflows.Admin.csproj" />
+    <!-- The content types half's client and records, held to the routes of the content types plugin. -->
+    <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.ContentTypes.Admin/FluentCMS.Plugins.ContentTypes.Admin.csproj" />
     <ProjectReference Include="../../../src/FluentCMS.Testing/FluentCMS.Testing.csproj" />
     <!-- The Blog sample and every first-party plugin, which the test host discovers, as the reference host runs them (spec 7). -->
     <ProjectReference Include="../../../samples/Blog/Blog.csproj" />
     <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.AiAssist/FluentCMS.Plugins.AiAssist.csproj" />
+    <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.ContentTypes/FluentCMS.Plugins.ContentTypes.csproj" />
     <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.GraphQL/FluentCMS.Plugins.GraphQL.csproj" />
     <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.Mcp/FluentCMS.Plugins.Mcp.csproj" />
     <ProjectReference Include="../../../src/plugins/FluentCMS.Plugins.Media/FluentCMS.Plugins.Media.csproj" />

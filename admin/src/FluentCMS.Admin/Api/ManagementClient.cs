@@ -23,6 +23,9 @@ internal sealed record EntryRead(ContentEntry? Entry, string EntityTag, string? 
 // The typed calls of the core areas (AQ5), over the one pipeline.
 internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentSite, IContentLocale contentLocale)
 {
+    public const string SchemaPath = "schema";
+    public const string AccessPath = "me/access";
+
     private const string NotFound = "FCMS3104";
 
     private static ManagementJsonContext Json => ManagementJsonContext.Default;
@@ -90,11 +93,17 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
 
     // What the caller may do in the site, in the locale named or else the site's default: a grant limited to locales counts
     // only in them, so the server narrows both reads by the locale.
-    public async Task<MyAccessInfo> GetMyAccessAsync(string? site, string? locale, CancellationToken cancellationToken) =>
-        (await api.SendAsync(Pinned(HttpMethod.Get, "me/access", site, locale), Json.MyAccessInfo, cancellationToken)).Value;
+    public async Task<MyAccessInfo> GetMyAccessAsync(string? site, string? locale, CancellationToken cancellationToken)
+    {
+        var answer = await api.SendAsync(Pinned(HttpMethod.Get, AccessPath, site, locale), Json.MyAccessInfo, cancellationToken);
+        return answer.Value with { Version = answer.SchemaVersion };
+    }
 
-    public async Task<SchemaDescription> GetSchemaAsync(string? site, string? locale, CancellationToken cancellationToken) =>
-        (await api.SendAsync(Pinned(HttpMethod.Get, "schema", site, locale), Json.SchemaDescription, cancellationToken)).Value;
+    public async Task<SchemaDescription> GetSchemaAsync(string? site, string? locale, CancellationToken cancellationToken)
+    {
+        var answer = await api.SendAsync(Pinned(HttpMethod.Get, SchemaPath, site, locale), Json.SchemaDescription, cancellationToken);
+        return answer.Value with { Version = answer.SchemaVersion };
+    }
 
     // The entry in every locale it has, by locale, with the status of each (GET /content/{type}/{id}?locale=all), in the site
     // named. An entry the caller may read in no locale is a 404, as a missing one.

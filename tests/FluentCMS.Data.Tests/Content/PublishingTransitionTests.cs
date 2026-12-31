@@ -15,7 +15,7 @@ using static FluentCMS.Data.Tests.Content.ServiceDatabase;
 
 namespace FluentCMS.Data.Tests.Content;
 
-public sealed class PublishingTransitionTests : IDisposable
+public class PublishingTransitionTests : IDisposable
 {
     private static readonly string[] Labels = ["net"];
     private static readonly string[] Notes = ["note"];
@@ -28,7 +28,11 @@ public sealed class PublishingTransitionTests : IDisposable
         _database = new ServiceDatabase(cms => cms.Services.AddSingleton<IEntryChangeSink>(_sink));
     }
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private static ContentDocument Titled(string title) => new() { ["title"] = title };
 
@@ -678,6 +682,7 @@ public sealed class PublishingTransitionTests : IDisposable
     [Fact]
     public async Task TheTypedServiceGoesThroughTheSameTransitions()
     {
+        DocumentTypes.Skip(DocumentTypes.Classes);
         using var database = new ServiceDatabase(schema: SampleSchema.FromClasses().Build());
         await database.AsAsync(Editor, async services =>
         {

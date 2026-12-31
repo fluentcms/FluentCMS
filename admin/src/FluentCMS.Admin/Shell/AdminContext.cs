@@ -264,7 +264,7 @@ internal sealed class AdminContext(
         }
     }
 
-    // After a change of the caller's own roles (spec 4.15), so that the gates and the menu follow what it may now do without a
+    // After a change of the caller's own roles (spec 4.15), and when the host serves another schema (SchemaFollower), so that the gates and the menu follow what it may now do without a
     // reload: the user's roles, and the access and the schema of the content locale, are read again. The access of each locale
     // and the schema read before are dropped first, as the change made them stale. The newest read whose access is read
     // applies, unless a switch or a change of locale overtook it. A later read that fails leaves the access as it was, and an
@@ -613,6 +613,12 @@ internal sealed class AdminContext(
 
         if (accessApplied == _accessApplied)
         {
+            // The access of the other locales was read under the schema before, and lacks a type added since.
+            if (Schema?.Version is { } before && schema?.Version is { } now && before != now)
+            {
+                _localeAccess = null;
+            }
+
             (AccessInfo, _accessLocale, Schema, SchemaRefused) = (access, locale, schema, refused);
         }
 
