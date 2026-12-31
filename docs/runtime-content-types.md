@@ -226,7 +226,7 @@ While a type has no entry, anything may change. An entry in the trash counts as 
 | the name of a field | allowed |
 | the name, kind, `localized` or `scope` of a type | refused (`FCMS1226`) |
 | the type of a field, `multiple`, `localizable`, the target of a relation, the component of a component field | refused (`FCMS1226`) |
-| `unique` on values that two entries already share | refused (`FCMS1227`) |
+| `unique` on values that two entries already share, those in the trash included | refused (`FCMS1227`) |
 
 A tightened rule changes and unpublishes no entry. The plan counts the entries without a value for a newly required field, and those that hold a removed option or block; it gives no count for a new length or pattern.
 
@@ -236,10 +236,12 @@ To change the type of a field, add a new field with another name and retire the 
 
 Every field that a type in code could filter or sort by can be filtered and sorted in a runtime type, with the same query syntax. By default the value is read from the JSON document, so the query reads every entry of the type. Such a filter scans the rows of the type and state, which takes seconds at a million entries. A sort on a field that is not indexed takes seconds there too, and on SQL Server it can pass the default command timeout of 30 seconds.
 
-- **`indexed`** (in the admin, **Fast filters and sorting**) keeps the values of a field in a table with fixed indexes, written with the entry. Set it on the fields your lists filter and sort by. Lists such as a multi select are not indexed, and a comparison with a very long text still reads the document. A maximum length of 4,000 or less on a text field that is filtered also helps on SQL Server.
-- **`unique`** is a constraint of the database over the published values of a site and locale, as for a type in code.
+- **`indexed`** (in the admin, **Fast filters and sorting**) keeps the values of a field in a table with fixed indexes, written with the entry. Set it on the fields your lists filter and sort by. Filters use it, and so does the first field of a sort. The query still reads the documents for `contains`, for a comparison with a text of 449 characters or more, for a sort of a list of every locale, and for a read across sites. A list, such as a multi select, has no index, and a field inside a component of the host is always read from the document. A maximum length of 4,000 or less on a text field that is filtered also helps on SQL Server.
+- **`unique`** allows a value once per site and locale, as for a type in code. A save or a publish is refused with `FCMS2111` when another entry has the value, in its draft, its published state or the trash, and the message says so when only the trash holds it. A unique field is indexed too.
 
-Both may be set on a field that already has entries. The rows are then filled by a job, and until it ends the field is served from the documents. Each indexed or unique field adds rows to every write, which is why a type may have only so many of them ([limits](#limits)).
+Both may be set on a field that already has entries. A job (`schema.index.fill`) then fills the index, starting about a minute later. Until it ends, queries read the documents, so they give the same entries, only slower, and `unique` is held from the start. `GET $CMS/types/{name}` lists the ids of the fields being built in `building`.
+
+Each indexed or unique field adds work to every write, which is why a type may have only so many of them ([limits](#limits)). [Record 0017](decisions/0017-runtime-content-types.md#the-cost) measured a create, save or publish with ten indexed text fields at 1 to 4 ms more than with none, on one development machine.
 
 ## Retire, restore and delete for good
 
@@ -364,6 +366,10 @@ Cases to know about:
 - **Old versions.** Versions keep values by the name of a field. A new field that takes the name of a field deleted for good, or lists it in `formerNames`, can receive the old value when an old version is restored. A field that was renamed and then retired inside a block or a component is not found in an old version.
 - **Components of the host.** Renaming a field of a component of the host leaves the values of runtime types under the old name. When its type changes to another that is also stored as text, a filter still sees the old text until the entry is saved again. A change to a type of another form, such as after a mistaken deployment, makes the value read as none, and the next save of the entry removes it.
 - **SQL Server.** When a maximum length of 4,000 or less is set on a text field that already holds longer texts, those read as missing in filters and sorts until the entry is saved again.
+- **Indexes during a rolling deployment.** An instance that cannot take a change of the types goes on writing as before. An entry that it creates is not in the index of a field marked `indexed` or `unique` since, so on the other instances a filter or a sort on the field can miss it or match it wrongly, until the entry is saved on an instance that has the change.
+- **A failed index job** shows only as a field that stays in `building`. Retry the failed job, or make any later change to the types; saving the same definitions again does not repair it.
+- **Filling an index on SQLite.** The job writes each entry in a transaction of its own, at least twice over, so a large type means many short write locks.
+- **Spaces at the end on SQL Server.** SQL Server ignores them in a comparison. The plan of `unique` does not, so `a` and `a ` pass the plan and are refused when saved. A short text followed by more than 440 spaces can also match the short text through an index.
 - **Assets.** An asset that only a retired value inside a block or a repeated component names can be deleted, and a restore then shows a missing asset. A retired field elsewhere still counts as a use, so an asset can say that it is used and list no use, and cannot be deleted.
 - **Search.** An entry that was brought back from the trash just before its type was retired can stay out of search after the type is restored, until it is edited or published.
 - **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
