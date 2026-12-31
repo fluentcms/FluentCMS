@@ -159,7 +159,7 @@ internal sealed class SchemaDiffCommand : HostCommand
         var runtime = SchemaFiles.RuntimeTypesIn(file);
         return runtime.Count == 0
             ? SchemaSnapshot.Of(schema).Json
-            : SchemaSnapshot.Of(new SchemaModel(schema.ContentTypes.Concat(schema.Components).Concat(schema.Blocks).Where(type => !runtime.Contains(type.Name)), schema.FieldTypes)).Json;
+            : SchemaSnapshot.Of(new SchemaModel(schema.ContentTypes.Concat(schema.Components).Concat(schema.Blocks).Where(type => !runtime.Contains((type.Kind, type.Name))), schema.FieldTypes)).Json;
     }
 
     // A host without content migrations has its schema recorded by schema apply, not by migrate. A database that cannot be

@@ -36,6 +36,8 @@ internal static class SchemaErrorCodes
     public const string UnknownId = "FCMS1232";
     public const string NameOfRetired = "FCMS1233";
     public const string StillNamed = "FCMS1234";
+    public const string NameHasEntries = "FCMS1235";
+    public const string DefinitionsNotTaken = "FCMS1236";
 
     // In the block of the plugin contributions, which brought it.
     public const string FieldReferenceMissing = "FCMS1520";

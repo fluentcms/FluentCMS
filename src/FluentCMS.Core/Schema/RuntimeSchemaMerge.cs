@@ -1,3 +1,4 @@
+using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Schema;
 
 namespace FluentCMS.Core.Schema;
@@ -50,18 +51,19 @@ internal sealed class RuntimeSchemaMerge
             }
 
             taken.Add(before);
-            type.Purging = false;
             if (before.Purging)
             {
-                if (type is { SaysRetired: true, Retired: false })
+                // The definitions in force may come back with it as it is.
+                if (type.Id != before.Id || !IsAsItWas(before, type))
                 {
-                    Refuse(SchemaErrorCodes.BeingDeleted, $"{Describe(before)} is being deleted for good and cannot be restored", before.Name);
+                    Refuse(SchemaErrorCodes.BeingDeleted, $"{Describe(before)} is being deleted for good: it cannot be changed or restored, and its name is taken until its entries are gone", before.Name);
                 }
 
                 merged.Add(Kept(before));
                 continue;
             }
 
+            type.Purging = false;
             if (before.Retired && type.Id != before.Id && !type.SaysRetired)
             {
                 Refuse(SchemaErrorCodes.NameOfRetired, $"the name of {Describe(before)} is taken: it is retired, and keeps its name until it is deleted for good; restore it, or use another name", before.Name);
@@ -83,7 +85,38 @@ internal sealed class RuntimeSchemaMerge
         }
 
         merged.AddRange(inForce.Where(type => !taken.Contains(type)).Select(Kept));
+        RefuseNamesOfRetired(merged);
         return merged;
+    }
+
+    // What is retired goes on naming a type by the name it had, and could not be restored after a rename.
+    private void RefuseNamesOfRetired(List<MergedType> merged)
+    {
+        foreach (var renamed in merged.Where(type => type.Before is { } before && before.Name != type.After.Name).Select(type => type.Before!))
+        {
+            var holder = merged
+                .SelectMany(owner => owner.After.Fields.Select(field => (Owner: owner.After, Field: field)))
+                .FirstOrDefault(item => (item.Owner.Retired || item.Field.Retired) && Names(item.Field, renamed));
+            if (holder.Field is { } field)
+            {
+                Refuse(SchemaErrorCodes.StillNamed, $"{Describe(renamed)} cannot be renamed: the field '{field.Name}' of '{holder.Owner.Name}' names it and is retired, or its type is; restore it first, or delete it for good", renamed.Name);
+            }
+        }
+    }
+
+    private static bool Names(FieldDraft field, SchemaType type) => type.Kind switch
+    {
+        SchemaTypeKind.Component => field.Settings.GetValueOrDefault(FieldSettings.Component) as string == type.Name,
+        SchemaTypeKind.Block => field.Settings.GetValueOrDefault(FieldSettings.Blocks) is IReadOnlyList<string> blocks && blocks.Contains(type.Name),
+        _ => field.Relation?.Target == type.Name,
+    };
+
+    private static bool IsAsItWas(SchemaType before, TypeDraft type)
+    {
+        type.Retired = !type.SaysRetired || type.Retired;
+        type.Purging = true;
+        var after = SchemaModelFactory.Create(type, []);
+        return SchemaJsonWriter.WriteDefinitions(new SchemaModel([before], FieldTypeRegistry.Core)) == SchemaJsonWriter.WriteDefinitions(new SchemaModel([after], FieldTypeRegistry.Core));
     }
 
     private List<MergedField> MergeFields(SchemaType before, TypeDraft type)
@@ -99,6 +132,17 @@ internal sealed class RuntimeSchemaMerge
             ReferenceEqualityComparer.Instance);
         foreach (var field in type.Fields)
         {
+            if (FormerlyNamed(before, type, field) is { } holder)
+            {
+                Refuse(SchemaErrorCodes.NameOfRetired, $"the name '{field.Name}' in {Describe(before)} is taken: it is a former name of the field '{holder.Name}', which is retired and keeps its names until it is deleted for good; restore that field, or use another name", before.Name, field.Name);
+                if (byId[field] is { } kept)
+                {
+                    merged.Add(new MergedField(kept, SchemaModelFactory.Draft(kept)));
+                }
+
+                continue;
+            }
+
             var was = byId[field]
                 ?? fields.FirstOrDefault(other => string.Equals(other.Name, field.Name, StringComparison.OrdinalIgnoreCase) && !taken.Contains(other))
                 ?? fields.FirstOrDefault(other => field.FormerNames.Contains(other.Name, StringComparer.OrdinalIgnoreCase) && !taken.Contains(other));
@@ -141,6 +185,15 @@ internal sealed class RuntimeSchemaMerge
 
         return merged;
     }
+
+    // The retired field, not restored by the change, that had the name the change gives to a field new to it.
+    private static SchemaField? FormerlyNamed(SchemaType before, TypeDraft type, FieldDraft field) =>
+        before.DeclaredFields.Any(other => SameName(other.Name, field.Name))
+            ? null
+            : before.DeclaredFields.FirstOrDefault(other => other.Retired && other.Id != field.Id && other.FormerNames.Any(name => SameName(name, field.Name))
+                && !type.Fields.Exists(one => one is { SaysRetired: true, Retired: false } && (one.Id == other.Id || SameName(one.Name, other.Name))));
+
+    private static bool SameName(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 
     private static MergedType Kept(SchemaType type)
     {

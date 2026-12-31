@@ -13,7 +13,9 @@ public sealed class SqliteJsonDialect : IJsonSqlDialect
     private static readonly MethodInfo EachAt = Function(nameof(SqliteJsonFunctions.EachAt));
     private static readonly MethodInfo ExtractText = Function(nameof(SqliteJsonFunctions.ExtractText));
     private static readonly MethodInfo ExtractInteger = Function(nameof(SqliteJsonFunctions.ExtractInteger));
+    private static readonly MethodInfo ExtractBoolean = Function(nameof(SqliteJsonFunctions.ExtractBoolean));
     private static readonly MethodInfo ExtractReal = Function(nameof(SqliteJsonFunctions.ExtractReal));
+    private static readonly MethodInfo TypeOf = Function(nameof(SqliteJsonFunctions.TypeOf));
     private static readonly MethodInfo TypeAt = Function(nameof(SqliteJsonFunctions.TypeAt));
     private static readonly MethodInfo StringContains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
     private static readonly MethodInfo AnyEntry = typeof(Queryable).GetMethods()
@@ -27,12 +29,21 @@ public sealed class SqliteJsonDialect : IJsonSqlDialect
         modelBuilder.HasDbFunction(EachAt).HasName("json_each").IsBuiltIn();
         modelBuilder.HasDbFunction(ExtractText).HasName("json_extract").IsBuiltIn();
         modelBuilder.HasDbFunction(ExtractInteger).HasName("json_extract").IsBuiltIn();
+        modelBuilder.HasDbFunction(ExtractBoolean).HasName("json_extract").IsBuiltIn();
         modelBuilder.HasDbFunction(ExtractReal).HasName("json_extract").IsBuiltIn();
+        modelBuilder.HasDbFunction(TypeOf).HasName("typeof").IsBuiltIn();
         modelBuilder.HasDbFunction(TypeAt).HasName("json_type").IsBuiltIn();
     }
 
-    public Expression HasBlock(Expression json, Expression blockType) =>
-        Any<SqliteJsonEntry>(Expression.Call(Each, json), entry => BlockTypeIs(EntryValue(entry), blockType));
+    // json_extract fails on a bare string, which is no JSON, and only a CASE promises that it is not reached.
+    public Expression HasBlock(Expression json, Expression blockType, bool otherKinds = false) => otherKinds
+        ? Any<SqliteJsonPathEntry>(Expression.Call(EachAt, json, Expression.Constant("$")), entry => BlockTypeIs(
+            Expression.Condition(
+                Expression.Equal(Expression.Property(entry, nameof(SqliteJsonPathEntry.Type)), Expression.Constant("object")),
+                Expression.Property(entry, nameof(SqliteJsonPathEntry.Value)),
+                Expression.Constant(null, typeof(string))),
+            blockType))
+        : Any<SqliteJsonEntry>(Expression.Call(Each, json), entry => BlockTypeIs(EntryValue(entry), blockType));
 
     public Expression AnyBlock(Expression json, Expression blockType, Func<Expression, Expression> predicate) =>
         Any<SqliteJsonEntry>(Expression.Call(Each, json), entry => Expression.AndAlso(BlockTypeIs(EntryValue(entry), blockType), predicate(EntryValue(entry))));
@@ -89,6 +100,39 @@ public sealed class SqliteJsonDialect : IJsonSqlDialect
             Expression.Equal(EntryValue(element), value)));
     }
 
+    public Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false, bool otherKinds = false)
+    {
+        var at = Path(path);
+        var (extract, isOfKind) = type switch
+        {
+            JsonScalarType.Text => (ExtractText, IsOfType(json, at, "text")),
+
+            // json_type says integer of a number over 64 bits too, which json_extract gives as a REAL.
+            JsonScalarType.WholeNumber => (ExtractInteger, Expression.AndAlso(
+                IsOfType(json, at, "integer"),
+                Expression.Equal(Expression.Call(TypeOf, Expression.Call(ExtractInteger, json, at)), Expression.Constant("integer")))),
+            JsonScalarType.Boolean => (ExtractBoolean, Expression.OrElse(IsOfType(json, at, "true"), IsOfType(json, at, "false"))),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
+        };
+        var value = Expression.Call(extract, json, at);
+        return otherKinds ? Expression.Condition(isOfKind, value, Expression.Constant(null, value.Type)) : value;
+    }
+
+    // json_extract gives a bare string without its quotes, which is no JSON, so only an object or a list is taken.
+    public Expression Fragment(Expression json, IReadOnlyList<string> path, JsonFragmentKind kind = JsonFragmentKind.Any)
+    {
+        var at = Path(path);
+        return Expression.Condition(
+            kind switch
+            {
+                JsonFragmentKind.Document => IsOfType(json, at, "object"),
+                JsonFragmentKind.List => IsOfType(json, at, "array"),
+                _ => Expression.OrElse(IsOfType(json, at, "object"), IsOfType(json, at, "array")),
+            },
+            Expression.Call(ExtractText, json, at),
+            Expression.Constant(null, typeof(string)));
+    }
+
     private BinaryExpression BlockTypeIs(Expression block, Expression blockType) =>
         (BinaryExpression)ScalarEquals(block, BlockTypeField, JsonScalarType.Text, blockType);
 
@@ -107,6 +151,8 @@ public sealed class SqliteJsonDialect : IJsonSqlDialect
     }
 
     private static ConstantExpression Path(string field) => Expression.Constant($"$.{JsonScalar.CheckField(field)}");
+
+    private static ConstantExpression Path(IReadOnlyList<string> path) => Expression.Constant($"$.{JsonScalar.CheckPath(path)}");
 
     private static MethodInfo Function(string name) => typeof(SqliteJsonFunctions).GetMethod(name)!;
 }

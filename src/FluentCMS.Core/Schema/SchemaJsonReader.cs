@@ -39,28 +39,41 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
                 return;
             }
 
-            foreach (var property in document.RootElement.EnumerateObject())
+            try
             {
-                switch (property.Name)
-                {
-                    case "$schema":
-                        break;
-                    case "collections":
-                        ReadTypes(property.Value, SchemaTypeKind.Collection, property.Name);
-                        break;
-                    case "singletons":
-                        ReadTypes(property.Value, SchemaTypeKind.Singleton, property.Name);
-                        break;
-                    case "components":
-                        ReadTypes(property.Value, SchemaTypeKind.Component, property.Name);
-                        break;
-                    case "blocks":
-                        ReadTypes(property.Value, SchemaTypeKind.Block, property.Name);
-                        break;
-                    default:
-                        Fail(property.Name, "is not a known property; use collections, singletons, components or blocks");
-                        break;
-                }
+                ReadRoot(document.RootElement);
+            }
+            catch (InvalidOperationException exception)
+            {
+                // Text with half of a surrogate pair parses, and cannot be read as a string.
+                Fail("", $"has text that is not valid: {exception.Message}");
+            }
+        }
+    }
+
+    private void ReadRoot(JsonElement root)
+    {
+        foreach (var property in root.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "$schema":
+                    break;
+                case "collections":
+                    ReadTypes(property.Value, SchemaTypeKind.Collection, property.Name);
+                    break;
+                case "singletons":
+                    ReadTypes(property.Value, SchemaTypeKind.Singleton, property.Name);
+                    break;
+                case "components":
+                    ReadTypes(property.Value, SchemaTypeKind.Component, property.Name);
+                    break;
+                case "blocks":
+                    ReadTypes(property.Value, SchemaTypeKind.Block, property.Name);
+                    break;
+                default:
+                    Fail(property.Name, "is not a known property; use collections, singletons, components or blocks");
+                    break;
             }
         }
     }
@@ -115,7 +128,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
             switch (property.Name)
             {
                 case "name":
-                    failed |= !TryString(property.Value, propertyPath, out name);
+                    failed |= !TryName(property.Value, propertyPath, out name);
                     break;
                 case "id" when Runtime:
                     failed |= !TryString(property.Value, propertyPath, out id);
@@ -283,10 +296,10 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
             switch (property.Name)
             {
                 case "name":
-                    ok = TryString(value, propertyPath, out name);
+                    ok = TryName(value, propertyPath, out name);
                     break;
                 case "type":
-                    ok = TryString(value, propertyPath, out fieldType);
+                    ok = TryName(value, propertyPath, out fieldType);
                     break;
                 case "id" when Runtime:
                     ok = TryString(value, propertyPath, out id);
@@ -354,7 +367,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
                     maximum = ok ? greatest : null;
                     break;
                 case "pattern":
-                    ok = TryString(value, propertyPath, out var pattern) && Add(steps, f => f.Pattern(pattern!));
+                    ok = TryName(value, propertyPath, out var pattern) && Add(steps, f => f.Pattern(pattern!));
                     break;
                 case "visibleWhen":
                     ok = ReadCondition(value, propertyPath) is { } visible && Add(steps, f => f.VisibleWhen(visible));
@@ -363,10 +376,13 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
                     ok = ReadCondition(value, propertyPath) is { } required && Add(steps, f => f.RequiredWhen(required));
                     break;
                 case "target":
-                    ok = TryString(value, propertyPath, out target);
+                    ok = TryName(value, propertyPath, out target);
                     break;
                 case "reverse":
                     ok = TryString(value, propertyPath, out reverse);
+                    break;
+                case "":
+                    ok = Fail(path, "has a property without a name");
                     break;
                 default:
                     ok = TryValue(value, propertyPath, allowNull: false, out var setting)
@@ -628,6 +644,17 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
     {
         value = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
         return value is not null || Fail(path, "must be a string");
+    }
+
+    private bool TryName(JsonElement element, string path, out string? value)
+    {
+        if (TryString(element, path, out value) && value is "")
+        {
+            value = null;
+            Fail(path, "must not be empty");
+        }
+
+        return value is not null;
     }
 
     private bool TryBool(JsonElement element, string path, out bool value)

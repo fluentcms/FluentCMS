@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text;
 using System.Text.Json;
 using FluentCMS.Core.Schema;
@@ -149,6 +150,11 @@ public sealed class SchemaCommandTests : IDisposable
 
         result.ExitCode.ShouldBe(0, result.Error + result.Output);
         result.Output.Trim().ShouldBe("No difference.");
+
+        var schema = JsonNode.Parse(await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken))!;
+        schema["components"] = new JsonArray(new JsonObject { ["name"] = "event", ["fields"] = new JsonArray(new JsonObject { ["name"] = "label", ["type"] = "text" }) });
+        await File.WriteAllTextAsync(file, schema.ToJsonString(), TestContext.Current.CancellationToken);
+        (await host.RunCommandAsync("schema", "diff", "--applied", "--schema", file)).Output.ShouldContain("event");
     }
 
     [Fact]

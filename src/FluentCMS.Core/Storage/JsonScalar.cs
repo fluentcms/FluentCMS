@@ -43,6 +43,15 @@ public static class JsonScalar
         return IsField(field) ? field : throw new ArgumentException($"'{field}' is not a one-level JSON path.", nameof(field));
     }
 
+    // The keys as they stand in a path literal, joined by dots.
+    public static string CheckPath(IReadOnlyList<string> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentOutOfRangeException.ThrowIfZero(path.Count);
+
+        return string.Join('.', path.Select(CheckField));
+    }
+
     // For input from a client, where a bad name is a validation error and not an exception from the dialect.
     public static bool IsField(string field) =>
         field.Length > 0 && field.All(character => char.IsAsciiLetterOrDigit(character) || character == '_');

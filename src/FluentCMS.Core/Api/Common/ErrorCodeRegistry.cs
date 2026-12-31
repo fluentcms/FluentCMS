@@ -81,6 +81,8 @@ public static class ErrorCodeRegistry
         new(SchemaErrorCodes.UnknownId, StatusCodes.Status404NotFound, "Runtime type or field not found"),
         new(SchemaErrorCodes.NameOfRetired, StatusCodes.Status409Conflict, "Name taken by a retired type or field"),
         new(SchemaErrorCodes.StillNamed, StatusCodes.Status409Conflict, "Type still named by a field"),
+        new(SchemaErrorCodes.NameHasEntries, StatusCodes.Status409Conflict, "Name with entries of another type"),
+        new(SchemaErrorCodes.DefinitionsNotTaken, StatusCodes.Status409Conflict, "This instance cannot change the types"),
 
         // 13xx storage
         Startup(StorageErrorCodes.MissingContentSchema, "Content tables out of date"),

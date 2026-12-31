@@ -14,8 +14,9 @@ public interface IJsonSqlDialect
     // Declares the functions the expressions below call. CmsDbContext applies this to its model.
     void ConfigureFunctions(ModelBuilder modelBuilder);
 
-    // The block list holds a block of this type. blockType is a string expression.
-    Expression HasBlock(Expression json, Expression blockType);
+    // The block list holds a block of this type. blockType is a string expression. otherKinds says that the list may hold what
+    // is no object, which is then no block; without it such an item may fail the query.
+    Expression HasBlock(Expression json, Expression blockType, bool otherKinds = false);
 
     // The block list holds a block of this type that also satisfies the predicate, so that every condition
     // applies to the same block. The predicate receives the block and calls the Scalar and Array methods on it.
@@ -33,4 +34,20 @@ public interface IJsonSqlDialect
 
     // The JSON is itself an array holding the string value as an element: a multi select column.
     Expression ListContains(Expression json, Expression value);
+
+    // The value at the path of keys as string?, long? or bool?, null for a JSON null and for a missing key.
+    // longText says that the text may be over 4,000 characters. otherKinds says that the key may hold JSON of another type,
+    // which is then null too; without it such a value may read as anything, or fail the query on PostgreSQL.
+    Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false, bool otherKinds = false);
+
+    // The object or the list at the path of keys, null for anything else: a json argument for the methods above. With a kind,
+    // the other of the two is null as well: Document is an object.
+    Expression Fragment(Expression json, IReadOnlyList<string> path, JsonFragmentKind kind = JsonFragmentKind.Any);
+}
+
+public enum JsonFragmentKind
+{
+    Any,
+    Document,
+    List,
 }

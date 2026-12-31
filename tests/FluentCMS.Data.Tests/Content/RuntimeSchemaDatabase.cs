@@ -18,7 +18,7 @@ using Xunit;
 namespace FluentCMS.Data.Tests.Content;
 
 // A database whose types defined at run time are changed through the service, by the names of the types and fields.
-internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure = null) : IDisposable
+internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure = null, TimeSpan? pass = null) : IDisposable
 {
     // Every kind of holder: a localized type with a shared and a localized list, a component used once and repeated, a block
     // in a list and inline.
@@ -46,7 +46,7 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
 
     private readonly ServiceDatabase _database = new(builder =>
     {
-        builder.Services.AddSingleton(new RuntimeSchemaTimes { LockWait = TimeSpan.FromSeconds(2) });
+        builder.Services.AddSingleton(new RuntimeSchemaTimes { LockWait = TimeSpan.FromSeconds(2), Pass = pass ?? TimeSpan.FromMinutes(20) });
         configure?.Invoke(builder);
     });
 
@@ -79,6 +79,10 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
         return definitions.ToJsonString();
     }
 
+    // The entries that the plan counts for the one change this makes.
+    public async Task<long?> CountedAsync(string type, Action<JsonObject> change) =>
+        (await PlanAsync(await ChangedAsync(type, change))).Changes.ShouldHaveSingleItem().Entries;
+
     public static JsonObject Field(JsonObject type, string name) =>
         type["fields"]!.AsArray().Select(field => field!.AsObject()).Single(field => field["name"]!.GetValue<string>() == name);
 
@@ -103,18 +107,26 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
         return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeTypeAsync(id, version, Token));
     }
 
-    // Runs the jobs that wait, whenever they are due, until none is left.
-    public async Task RunJobsAsync()
+    public List<Job> Waiting() => _database.Read(context => context.Set<Job>().AsNoTracking().Where(job => job.Type.StartsWith("schema.")).ToList());
+
+    // Runs the jobs that wait, whenever they are due, until none is left, and says how many there were.
+    public async Task<int> RunJobsAsync()
     {
-        while (_database.Read(context => context.Set<Job>().AsNoTracking().Where(job => job.Type.StartsWith("schema.")).ToList()) is { Count: > 0 } waiting)
+        var ran = 0;
+        while (Waiting() is { Count: > 0 } waiting)
         {
             foreach (var job in waiting)
             {
-                _database.Read(context => context.Set<Job>().Where(row => row.Id == job.Id).ExecuteDelete());
+                LoseJob(job.Id);
+                ran++;
                 await RunAsync(job);
             }
         }
+
+        return ran;
     }
+
+    public void LoseJob(Guid id) => _database.Read(context => context.Set<Job>().Where(row => row.Id == id).ExecuteDelete());
 
     private Task<object?> RunAsync(Job job) => AsSystemAsync<object?>(async services =>
     {

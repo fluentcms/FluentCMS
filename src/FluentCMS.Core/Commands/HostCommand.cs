@@ -26,7 +26,7 @@ internal abstract class HostCommand
     // of the same name for.
     public virtual bool Hidden => false;
 
-    // Whether it works on entries, so that the types defined at run time are loaded before it runs, as when a host starts.
+    // Whether it works on entries or takes the name of a type, so that the types defined at run time are loaded before it runs, as when a host starts.
     public virtual bool ReadsContent => false;
 
     public abstract Task<int> RunAsync(CommandContext context, CancellationToken cancellationToken);

@@ -4,9 +4,11 @@ using FluentCMS.Core.Content;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Hooks;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Data.Tests.Content.RuntimeSchemaDatabase;
@@ -25,13 +27,15 @@ public class RuntimeSchemaValuesTests
         await database.ChangeAsync("page", page => Field(page, "code")["name"] = "number");
         var id = ServiceDatabase.IdOf(await database.CreateAsync("page", """{ "title": "A", "number": "n1" }"""));
 
+        (await database.CountedAsync("page", page => Field(page, "number")["retired"] = true)).ShouldBe(1);
         var retired = await database.RetireFieldAsync("page", "number");
 
         var change = retired.Changes.ShouldHaveSingleItem();
-        (change.Kind, change.Effect, change.Entries).ShouldBe((RuntimeSchemaChangeKind.FieldRetired, RuntimeSchemaEffect.Hidden, 1L));
+        (change.Kind, change.Effect, change.Entries).ShouldBe((RuntimeSchemaChangeKind.FieldRetired, RuntimeSchemaEffect.Hidden, null));
         (await database.DraftAsync("page", id))!.ContainsKey("number").ShouldBeFalse();
         await RefusedAsync(() => database.ApplyAsync(WithField("number")), SchemaErrorCodes.NameOfRetired);
-        (await Should.ThrowAsync<RuntimeSchemaException>(() => database.ApplyAsync(WithField("code")))).Problems.ShouldNotBeEmpty();
+        (await Should.ThrowAsync<RuntimeSchemaException>(() => database.ApplyAsync(WithField("code")))).Problems.ShouldHaveSingleItem().Code.ShouldBe(SchemaErrorCodes.NameOfRetired);
+        (await Should.ThrowAsync<RuntimeSchemaException>(() => database.ChangeAsync("page", page => Field(page, "kind")["name"] = "code"))).Problems.ShouldHaveSingleItem().Code.ShouldBe(SchemaErrorCodes.NameOfRetired);
         await database.PatchAsync("page", id, """{ "title": "B" }""");
 
         (await database.RetireFieldAsync("page", "number", retired: false)).Changes.ShouldHaveSingleItem().Kind.ShouldBe(RuntimeSchemaChangeKind.FieldRestored);
@@ -154,7 +158,8 @@ public class RuntimeSchemaValuesTests
         });
 
         await RefusedAsync(() => database.ChangeAsync("card", card => Field(card, "heading")["type"] = "integer"), SchemaErrorCodes.FixedByEntries);
-        (await database.RetireFieldAsync("card", "source")).Changes.ShouldHaveSingleItem().Entries.ShouldBe(1);
+        (await database.CountedAsync("card", card => Field(card, "source")["retired"] = true)).ShouldBe(1);
+        await database.RetireFieldAsync("card", "source");
         await database.PurgeFieldAsync(database.IdOf("card", "source"));
         await database.RunJobsAsync();
 
@@ -169,7 +174,8 @@ public class RuntimeSchemaValuesTests
         var id = ServiceDatabase.IdOf(await database.CreateAsync("page", $$"""{ "title": "A", "author": "{{author}}", "sections": [{ "type": "card", "id": "p1", "writer": "{{author}}" }] }"""));
         var (direct, nested) = (database.IdOf("page", "author"), database.IdOf("card", "writer"));
         await database.RetireFieldAsync("page", "author");
-        (await database.RetireFieldAsync("card", "writer")).Changes.ShouldHaveSingleItem().Entries.ShouldBe(1);
+        (await database.CountedAsync("card", card => Field(card, "writer")["retired"] = true)).ShouldBe(1);
+        await database.RetireFieldAsync("card", "writer");
 
         await database.PurgeFieldAsync(direct);
         await database.PurgeFieldAsync(nested);
@@ -265,8 +271,8 @@ public class RuntimeSchemaValuesTests
         var (page, details) = (database.IdOf("page"), database.IdOf("details"));
         await RefusedAsync(() => database.PurgeTypeAsync(page), SchemaErrorCodes.NotRetired);
 
-        var retired = await database.ChangeAsync("page", one => one["retired"] = true);
-        retired.Changes.ShouldHaveSingleItem().Entries.ShouldBe(2);
+        (await database.CountedAsync("page", one => one["retired"] = true)).ShouldBe(2);
+        await database.ChangeAsync("page", one => one["retired"] = true);
         await Should.ThrowAsync<Exception>(() => database.DraftAsync("page", id));
         await RefusedAsync(() => database.ApplyAsync("""{ "collections": [{ "name": "page", "fields": [{ "name": "x", "type": "text" }] }] }"""), SchemaErrorCodes.NameOfRetired);
         await database.ChangeAsync("page", one => one["retired"] = false);
@@ -291,6 +297,250 @@ public class RuntimeSchemaValuesTests
         database.IdOf("page").ShouldNotBe(page);
     }
 
+    public static TheoryData<string, string> Referring => new()
+    {
+        { "book", "author" },
+        { "book", "cover" },
+        { "facts", "editor" },
+        { "facts", "logo" },
+    };
+
+    // The references of such a field are its value: nothing of it is in the data.
+    [Theory]
+    [MemberData(nameof(Referring))]
+    public async Task ADiscardGivesTheDraftThePublishedReferencesOfARetiredField(string owner, string field)
+    {
+        using var database = await WithBookAsync();
+        var (published, draft) = (await AuthorAsync(database), await AuthorAsync(database));
+        var cleared = ServiceDatabase.IdOf(await database.CreateAsync("book", Book(owner, field, published)));
+        var changed = ServiceDatabase.IdOf(await database.CreateAsync("book", Book(owner, field, published)));
+        await database.PublishAsync("book", cleared);
+        await database.PublishAsync("book", changed);
+        await database.PatchAsync("book", cleared, Book(owner, field, null));
+        await database.PatchAsync("book", changed, Book(owner, field, draft));
+        await database.RetireFieldAsync(owner, field);
+
+        foreach (var id in new[] { cleared, changed })
+        {
+            await database.ContentAsync(content => content.DiscardDraftAsync("book", id, cancellationToken: Token));
+            var version = database.Document(id).DraftVersion;
+            await database.ContentAsync(content => content.DiscardDraftAsync("book", id, cancellationToken: Token));
+            database.Document(id).DraftVersion.ShouldBe(version);
+            await database.PatchAsync("book", id, """{ "title": "B" }""");
+            await database.PublishAsync("book", id);
+        }
+
+        await database.RetireFieldAsync(owner, field, retired: false);
+        await database.RunJobsAsync();
+        foreach (var id in new[] { cleared, changed })
+        {
+            TargetsOf(database, id).ShouldBe([(ContentState.Published, published), (ContentState.Draft, published)], ignoreOrder: true);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Referring))]
+    public async Task ARestoreAPublishAndAnUnpublishKeepTheReferencesOfARetiredField(string owner, string field)
+    {
+        using var database = await WithBookAsync();
+        var (published, draft) = (await AuthorAsync(database), await AuthorAsync(database));
+        var id = ServiceDatabase.IdOf(await database.CreateAsync("book", Book(owner, field, published)));
+        await database.PublishAsync("book", id);
+        await database.PatchAsync("book", id, Book(owner, field, draft));
+        await database.RetireFieldAsync(owner, field);
+
+        await database.ContentAsync(content => content.RestoreVersionAsync("book", id, 1, cancellationToken: Token));
+        TargetsOf(database, id).ShouldBe([(ContentState.Published, published), (ContentState.Draft, draft)], ignoreOrder: true);
+        await database.PublishAsync("book", id);
+        TargetsOf(database, id).ShouldBe([(ContentState.Published, draft), (ContentState.Draft, draft)], ignoreOrder: true);
+        await database.ContentAsync(content => content.UnpublishAsync("book", id, cancellationToken: Token));
+        TargetsOf(database, id).ShouldBe([(ContentState.Draft, draft)]);
+        await database.ContentAsync(content => content.UpdateAsync("book", id, new ContentDocument { ["title"] = "F" }, 0, Token), "fr");
+        TargetsOf(database, id).ShouldBe([(ContentState.Draft, draft)]);
+    }
+
+    [Fact]
+    public async Task ANewInlineBlockOfARetiredTypeIsRefusedAndAStoredOneComesBackWithItsVersion()
+    {
+        using var database = await StartAsync();
+        var id = ServiceDatabase.IdOf(await database.CreateAsync("page", $$"""{ "title": "A", "body": {{Inline}} }"""));
+        var other = ServiceDatabase.IdOf(await database.CreateAsync("page", """{ "title": "B" }"""));
+        await RetireCardAsync(database);
+        var shown = ((RichText)(await database.DraftAsync("page", id))!["body"]!).Json;
+
+        foreach (var body in new[] { shown, shown.Replace("\"i1\"", "\"i2\"", StringComparison.Ordinal) })
+        {
+            var refused = await Should.ThrowAsync<ValidationException>(() => database.PatchAsync("page", other, $$"""{ "body": {{body}} }"""));
+            refused.Errors.ShouldHaveSingleItem().Path.ShouldBe("body.content[1].attrs.blockType");
+        }
+
+        await Should.ThrowAsync<ValidationException>(() => database.CreateAsync("article", $$"""{ "title": "C", "body": {{shown}} }"""));
+        await database.PublishAsync("page", id);
+        await database.PatchAsync("page", id, """{ "body": null }""");
+        database.Data(id, locale: "en").ShouldNotContain("Deep");
+        await database.ContentAsync(content => content.RestoreVersionAsync("page", id, 1, cancellationToken: Token));
+        database.Data(id, locale: "en").ShouldContain("Deep");
+        await database.PatchAsync("page", id, """{ "body": null }""");
+        await database.ContentAsync(content => content.DiscardDraftAsync("page", id, cancellationToken: Token));
+        database.Data(id, locale: "en").ShouldContain("Deep");
+    }
+
+    [Fact]
+    public async Task AVersionFromBeforeARenameThatChangedOnlyTheCaseKeepsTheValue()
+    {
+        using var database = await StartAsync();
+        var id = await WithCardAsync(database, """{ "heading": "1", "source": "First" }""");
+        await database.PatchAsync("page", id, """{ "code": "c1" }""");
+        await database.PatchAsync("page", id, """{ "code": "c2", "sections": [] }""");
+        await database.ChangeAsync("page", page => Field(page, "code")["name"] = "cODE");
+        await database.ChangeAsync("card", card => Field(card, "source")["name"] = "sOURCE");
+
+        await database.ContentAsync(content => content.RestoreVersionAsync("page", id, 2, cancellationToken: Token));
+
+        var back = await database.DraftAsync("page", id);
+        back!["cODE"].ShouldBe("c1");
+        Cards(back).ShouldHaveSingleItem()["sOURCE"]!.GetValue<string>().ShouldBe("First");
+    }
+
+    [Fact]
+    public async Task AJobThatRunsOutOfTimeHandsTheRestToTheNext()
+    {
+        using var database = new RuntimeSchemaDatabase(pass: TimeSpan.Zero);
+        await database.ApplyAsync(Page);
+        List<Guid> ids = [];
+        for (var index = 0; index < 3; index++)
+        {
+            ids.Add(await WithCardAsync(database, """{ "heading": "1", "source": "First" }"""));
+        }
+
+        var source = database.IdOf("card", "source");
+        await database.RetireFieldAsync("card", "source");
+        await database.PurgeFieldAsync(source);
+        await database.RunJobsAsync();
+
+        ids.ShouldAllBe(id => !database.AllData(id).Contains("First", StringComparison.Ordinal));
+        await database.RetireFieldAsync("card", "writer");
+        await database.RetireFieldAsync("card", "writer", retired: false);
+        (await database.RunJobsAsync()).ShouldBeGreaterThan(ids.Count);
+        await database.ChangeAsync("page", page => page["retired"] = true);
+        await database.PurgeTypeAsync(database.IdOf("page"));
+        await database.RunJobsAsync();
+        database.Database.Read(context => context.Documents.IgnoreQueryFilters().Count()).ShouldBe(0);
+        database.InForce.RetiredTypes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AnEntryThatCannotBeDeletedHoldsUpNoOtherAndTheDeletionCanBeStartedAgain()
+    {
+        var held = new HeldEntry();
+        using var database = new RuntimeSchemaDatabase(builder => builder.Services.AddSingleton<IBeforeDeleteHook<ContentDocument>>(held));
+        await database.ApplyAsync(Page);
+        List<Guid> ids = [];
+        for (var index = 0; index < 3; index++)
+        {
+            ids.Add(await WithCardAsync(database, """{ "heading": "1" }"""));
+        }
+
+        held.Id = ids.Min();
+        var page = database.IdOf("page");
+        await database.ChangeAsync("page", one => one["retired"] = true);
+        await database.PurgeTypeAsync(page);
+        await RefusedAsync(() => database.PurgeTypeAsync(page), SchemaErrorCodes.BeingDeleted);
+
+        await Should.ThrowAsync<InvalidOperationException>(database.RunJobsAsync);
+
+        database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(document => document.DocumentId).ToList()).ShouldBe([held.Id.Value]);
+        held.Id = null;
+        var version = (await database.ReadAsync()).Version;
+        (await database.PurgeTypeAsync(page)).Version.ShouldBe(version);
+        await RefusedAsync(() => database.PurgeTypeAsync(page), SchemaErrorCodes.BeingDeleted);
+        await database.RunJobsAsync();
+        database.InForce.RetiredTypes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ADeletionWaitsUntilEveryInstanceHasFollowedAndIsStartedAgainWhenItsJobIsLost()
+    {
+        using var database = await StartAsync();
+        var id = await WithCardAsync(database, """{ "heading": "1", "source": "First" }""");
+        var source = database.IdOf("card", "source");
+        await database.RetireFieldAsync("card", "source");
+        var before = DateTimeOffset.UtcNow;
+        await database.PurgeFieldAsync(source);
+
+        var job = database.Waiting().ShouldHaveSingleItem();
+        job.RunAt.ShouldBeGreaterThan(before.AddSeconds(59));
+        await RefusedAsync(() => database.PurgeFieldAsync(source), SchemaErrorCodes.BeingDeleted);
+        database.LoseJob(job.Id);
+        await database.PurgeFieldAsync(source);
+        await database.RunJobsAsync();
+
+        database.AllData(id).ShouldNotContain("First");
+    }
+
+    [Fact]
+    public async Task ARestoredTypeCountsTheTrashThatTheNextPurgeTakes()
+    {
+        using var database = await StartAsync();
+        var id = await WithCardAsync(database, """{ "heading": "1" }""");
+        await database.CreateAsync("page", """{ "title": "B" }""");
+        await database.ContentAsync<object?>(async content =>
+        {
+            await content.DeleteAsync("page", id, Token);
+            return null;
+        });
+        var old = DateTimeOffset.UtcNow.AddDays(-400);
+        database.Database.Read(context => context.Documents.IgnoreQueryFilters().Where(document => document.DocumentId == id).ExecuteUpdate(set => set.SetProperty(document => document.DeletedAt, old)));
+        await database.ChangeAsync("page", page => page["retired"] = true);
+
+        var restore = (await database.PlanAsync(await database.ChangedAsync("page", page => page["retired"] = false))).Changes.ShouldHaveSingleItem();
+
+        (restore.Entries, restore.TrashedPastRetention).ShouldBe((2L, 1L));
+    }
+
+    private sealed class HeldEntry : IBeforeDeleteHook<ContentDocument>
+    {
+        public Guid? Id { get; set; }
+
+        public ValueTask BeforeDeleteAsync(HookContext<ContentDocument> context, CancellationToken cancellationToken) =>
+            Id is { } held && (Guid)context.Entry["id"]! == held ? throw new HookRejectedException("HELD", "It is held.") : ValueTask.CompletedTask;
+    }
+
+    private static async Task<RuntimeSchemaDatabase> WithBookAsync()
+    {
+        var database = new RuntimeSchemaDatabase();
+        await database.ApplyAsync("""
+            {
+              "collections": [{ "name": "book", "localized": true, "fields": [
+                { "name": "title", "type": "text", "localizable": true }, { "name": "author", "type": "relation", "target": "author" }, { "name": "cover", "type": "media" },
+                { "name": "facts", "type": "component", "component": "facts" }
+              ] }],
+              "components": [{ "name": "facts", "fields": [
+                { "name": "label", "type": "text" }, { "name": "editor", "type": "relation", "target": "author" }, { "name": "logo", "type": "media" }
+              ] }]
+            }
+            """);
+        return database;
+    }
+
+    private static async Task<Guid> AuthorAsync(RuntimeSchemaDatabase database) => ServiceDatabase.IdOf(await database.CreateAsync("author", """{ "name": "Ann" }"""));
+
+    private static string Book(string owner, string field, Guid? target)
+    {
+        JsonObject values = new() { [field] = target?.ToString() };
+        if (owner == "facts")
+        {
+            values["label"] = "L";
+            values = new() { ["facts"] = values };
+        }
+
+        values["title"] = "A";
+        return values.ToJsonString();
+    }
+
+    private static List<(short State, Guid Target)> TargetsOf(RuntimeSchemaDatabase database, Guid id) => database.Database.Read(context =>
+        context.References.AsNoTracking().Where(reference => reference.SourceDocumentId == id).ToList().Select(reference => (reference.State, reference.TargetId)).ToList());
+
     private static int Drafts(RuntimeSchemaDatabase database, Guid id) => database.Database.Read(context =>
         context.References.Count(reference => reference.SourceDocumentId == id && reference.State == ContentState.Draft));
 
@@ -308,7 +558,8 @@ public class RuntimeSchemaValuesTests
             Field(page, "sections")["blocks"] = new JsonArray("strip");
             Field(page, "body").Remove("blocks");
         });
-        (await database.ChangeAsync("card", card => card["retired"] = true)).Changes.ShouldHaveSingleItem().Entries.ShouldBe(1);
+        (await database.CountedAsync("card", card => card["retired"] = true)).ShouldBe(1);
+        await database.ChangeAsync("card", card => card["retired"] = true);
     }
 
     private static async Task<Guid> WithCardAsync(RuntimeSchemaDatabase database, string card) =>

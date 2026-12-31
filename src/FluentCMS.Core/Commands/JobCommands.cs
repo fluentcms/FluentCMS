@@ -59,6 +59,8 @@ internal sealed class JobsRunCommand : HostCommand
 
     public override string Name => "jobs run";
 
+    public override bool ReadsContent => true;
+
     public override string Description => "Queues a run of a recurring job now, or with --inline runs it to its end in this process.";
 
     public override IReadOnlyList<string> Arguments { get; } = ["name"];
