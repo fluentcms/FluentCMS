@@ -1,8 +1,8 @@
 # Define content types in the admin
 
-The content types plugin, `FluentCMS.Plugins.ContentTypes`, lets an administrator define content types while the host runs, with no build and no deployment. Such a type is called a runtime type here; a type of the host's C# code or schema file is a type of the host. A runtime type has endpoints, permissions and forms at once, and its entries have drafts, publishing, versions, scheduling, trash, locales and relations like those of any other type.
+The content types plugin, `FluentCMS.Plugins.ContentTypes`, lets an administrator define content types while the host runs, with no build and no deployment. Such a type is called a runtime type here. A type that comes from the host's C# code or [schema file](host-configuration.md) is called a type of the host. A runtime type has endpoints, permissions and forms at once, and its entries have drafts, publishing, versions, scheduling, trash, locales and relations like those of any other type.
 
-This guide is for someone who runs a FluentCMS host. The [README of the plugin](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md) is the reference for every route, code and limit, and [decision record 0017](decisions/0017-runtime-content-types.md) says why it is built so.
+This guide is for someone who runs a FluentCMS host. Runtime types are made in the admin or over the Management API. The [README of the plugin](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md) is the reference for every route, code and limit, and [decision record 0017](decisions/0017-runtime-content-types.md) says why it is built so.
 
 ## Code or admin
 
@@ -46,7 +46,7 @@ builder.Services.AddFluentCms(cms =>
 
 In a project of `dotnet new fluentcms`, the call to `AddPlugin` goes into `CmsSetup.Configure`, beside the plugins that are there. The templates do not add it by themselves. The plugin has no tables of its own.
 
-Removing the plugin from a host does not remove the types. Core loads the stored definitions at start with the plugin or without it, so the types and their entries go on being served. There is then no endpoint or screen of the plugin to change them, and `MaxEntryBytes` no longer limits the size of an entry.
+Removing the plugin from a host does not remove the types. Core loads the stored definitions at start with the plugin or without it, so the types and their entries go on being served. There is then no endpoint to change them, and the plugin's limit on the size of an entry ([`MaxEntryBytes`](#limits)) no longer applies.
 
 ## Permissions
 
@@ -55,26 +55,30 @@ No built-in role has a permission of the plugin; Super Admin has every permissio
 | Permission | Opens |
 | --- | --- |
 | `types.read` | the list of types, one type, its counts and the export |
-| `types.manage` | create, change, plan, retire and restore |
+| `types.manage` | create and change, see the plan of a change, retire and restore |
 | `types.delete` | delete for good, and the list of deletions |
 | `types.import` | import, and the plan of an import |
 
-The last three need `types.read` beside them.
+The last three need `types.read` beside them. A plan is the list of what a change would do, asked for before it is saved. To retire a type or field is to hide it and keep what it holds.
 
 These permissions are about definitions. Entries need the content permissions of each type, such as `content.event.read`, which can be granted as soon as the type exists; wildcard grants cover a new type too. Nothing of a new type is public until a role allows it.
 
-## Make a type
+## In the admin
 
-In the admin, **Content types** under **Administration** lists the types. A new type is given a kind, a name, its locales and its scope, then its fields. **Review and save** shows what the save will do, and the type is created with that first save, fields included.
+**Content types**, under **Administration** in the menu, lists the types, components and blocks of the instance (`/admin/types`). Types of the host are listed too and are shown read-only. The page opens with `types.read`; adding a field also needs `schema.read`, which the list of field types is read with. A button that needs a permission the user does not have is not shown.
 
-Over the Management API, one request creates one type with its fields. The examples use a management API key whose role has `types.read` and `types.manage`:
+- **A new type** takes two steps. Under **New type**, choose the kind, the names, the locales and who shares the entries, and go on with **Add the fields**. **Review and create** then shows what will be created, and **Create the type** creates it, fields included. Nothing is saved before that.
+- **A change** to the fields and settings of a type is kept in the page until **Review and save**. It shows the plan, with anything that would be refused, and saves all the changes together. Every save shows its plan first.
+- **Someone else's change** made meanwhile is put together with yours, field by field and setting by setting. Where both changed the same thing, you choose. The same happens when you retire, restore or delete something while you have changes not saved.
+- **The type of a saved field** cannot be changed here. The API allows it while the type has no entries.
+- **Retire and restore** are saved at once. **Retire the type** is off while there are changes not saved. Retired fields have a tab of their own on the page of the type.
+- **Delete for good** asks you to type the name of a type that has entries. A block is taken out of the entries that hold it, and the entries stay. The deletion starts about a minute later and shows as waiting, running or stopped. **Start again** starts a stopped one again.
+- **A name that was used before** is a warning in the plan, with the box **Use the name again, with what still names it** ([names](#names-that-were-used-before)).
+- **Export** downloads the types as a file, and **Import** shows what a file would do before anything changes ([move types](#move-types-between-hosts)).
 
-```bash
-export CMS=http://localhost:5080/api/management/v1
-export KEY='<the key>'
-```
+Two types of different kinds may share a name, and the address of the page then carries `?kind=`. The builder does not show whether an index is still being built ([indexed fields](#indexed-and-unique-fields)).
 
-Every write names the `version` of the definitions it is based on. The version is one number for all runtime types; `GET $CMS/types` answers it, and it is `0` before the first type. A body is `version` and `definitions`, which has the form of a [schema file](host-configuration.md) with one type in the list of its kind. A collection or a singleton is localized with `"localized": true`, and belongs to the whole instance instead of one site with `"scope": "global"`.
+## Kinds and names
 
 There are four kinds:
 
@@ -86,6 +90,19 @@ There are four kinds:
 | block | `blocks` | a group of fields that a blocks field holds in a list, mixed with other blocks |
 
 A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved, and the name of a Delivery route of a plugin is refused (`FCMS1230`).
+
+## Make a type over the API
+
+The routes are under `/api/management/v1/types`; the [README of the plugin](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md#endpoints) has each one and its error codes. Every change is a row of the activity log.
+
+One request creates one type with its fields. The examples use a management API key whose role has `types.read` and `types.manage`:
+
+```bash
+export CMS=http://localhost:5080/api/management/v1
+export KEY='<the key>'
+```
+
+Every write names the `version` of the definitions it is based on. The version is one number for all runtime types; `GET $CMS/types` answers it, and it is `0` before the first type. A body is `version` and `definitions`, which has the form of a [schema file](host-configuration.md) with one type in the list of its kind. A collection or a singleton is localized with `"localized": true`, and belongs to the whole instance instead of one site with `"scope": "global"`.
 
 A collection:
 
@@ -216,6 +233,8 @@ The effect of a change is `none`, `atNextSave`, `hidden`, `shown` or `keptShorte
 
 ### What can change once a type has entries
 
+The rules are the same in the admin and over the API.
+
 While a type has no entry, anything may change. An entry in the trash counts as an entry. A component or a block has entries when a type that uses it has.
 
 | Change | With entries |
@@ -317,7 +336,7 @@ An instance that cannot take a change, because its build differs, such as during
 | Search | a change of the searchable fields queues a rebuild of the type ([details](../src/plugins/FluentCMS.Plugins.Search/README.md)) |
 | Webhooks | a subscription may name the type; events carry its name |
 | Workflows | give the type a workflow in the settings; `ForTypes` in code names types of the host only (`FCMS1804`) |
-| Admin | every open session reads the schema again after its next request; an open form keeps what was typed and says what changed |
+| Admin | the menu follows a save, and other open sessions read the schema again after their next request. An open entry form keeps what was typed and says that the type changed; a save that the change refuses is not repeated by itself |
 | Clients | calls by type name work at once; `fluentcms generate` against a running instance writes typed classes |
 
 Every Management response to a caller with the management scope names the schema the host serves in the header `X-Cms-Schema`, so a client can tell that its copy of `/schema` is old.
@@ -345,10 +364,6 @@ The options are in `FluentCms:Types`, such as `FluentCms__Types__MaxTypes=200` i
 | `MaxEntryBytes` | `1048576` | The fields of an entry in one locale as JSON, checked when a draft is saved (`FCMS1924`). A request body is held to `FluentCms:Limits:MaxBodySize` first. |
 
 What is over a limit that was lowered stays, and may change as long as it does not grow.
-
-## The HTTP API
-
-All routes are under `/api/management/v1/types`: list and read types, create, change, plan, retire, restore, delete for good, list the deletions, export and import. The [README of the plugin](../src/plugins/FluentCMS.Plugins.ContentTypes/README.md#endpoints) has each route and its error codes. Every change is a row of the activity log.
 
 ## Known limits
 
