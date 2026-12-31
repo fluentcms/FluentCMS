@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
@@ -18,12 +19,14 @@ public sealed class StarterSettingsPageTests : BunitContext
 {
     private readonly FakeSettingsApi _api = new();
     private readonly StarterPageTests.FakeToasts _toasts = new();
+    private readonly FakeUnsavedChanges _unsaved = new();
 
     public StarterSettingsPageTests()
     {
         Services.AddLocalization();
         Services.AddSingleton<IAdminPluginServices>(new StarterPageTests.HalfServices(_api));
         Services.AddSingleton<IFlToastService>(_toasts);
+        Services.AddSingleton<IUnsavedChanges>(_unsaved);
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -87,6 +90,19 @@ public sealed class StarterSettingsPageTests : BunitContext
         Assert.Empty(page.FindAll("[role=alert]"));
     }
 
+    [Fact]
+    public void LeavingAsksUntilTheValueIsSaved()
+    {
+        var page = Open();
+        Assert.False(_unsaved.Asks);
+
+        page.Find("#starter-settings-form input").Change("25");
+        Assert.True(_unsaved.Asks);
+
+        page.Find("#starter-settings-form").Submit();
+        page.WaitForAssertion(() => Assert.False(_unsaved.Asks));
+    }
+
     private IRenderedComponent<StarterSettingsPage> Open()
     {
         var page = Render<StarterSettingsPage>();
@@ -101,6 +117,22 @@ public sealed class StarterSettingsPageTests : BunitContext
     }
 
     private static AngleSharp.Dom.IElement SaveButton(IRenderedComponent<StarterSettingsPage> page) => page.Find("button[type=submit]");
+
+    // The admin's guard of unsaved changes, for the one form of the page.
+    private sealed class FakeUnsavedChanges : IUnsavedChanges, IDisposable
+    {
+        private Func<bool>? _isChanged;
+
+        public bool Asks => _isChanged?.Invoke() == true;
+
+        public IDisposable Track(Func<bool> isChanged)
+        {
+            _isChanged = isChanged;
+            return this;
+        }
+
+        public void Dispose() => _isChanged = null;
+    }
 
     // The settings of the plugin in the site, at a version that each save moves on.
     private sealed class FakeSettingsApi : IManagementApi

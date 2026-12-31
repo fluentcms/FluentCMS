@@ -9,6 +9,7 @@
 @inject IAdminPluginServices Plugins
 @inject IAdminSchema Schema
 @inject IFlToastService Toasts
+@inject IUnsavedChanges Unsaved
 @inject NavigationManager Navigation
 @inject IStringLocalizer<WorkflowsResources> L
 
@@ -86,7 +87,6 @@ else if (settings is not null)
             <FlButton Variant="FlButtonVariant.Primary" Danger Busy="@busy" OnClick="ResetAsync">@L["Workflows.Reset.Reset"]</FlButton>
         </Footer>
     </FlDialog>
-    <WorkflowsLeaveGuard Asks="@(() => IsChanged)" />
 }
 else if (failed)
 {
@@ -142,6 +142,7 @@ else
     private string? refused;
     private bool changedByOther;
     private ElementReference intro;
+    private IDisposable? tracking;
     private FlButton? tryAgain;
 
     private bool HasBoth => Context.Access.Allows(WorkflowTexts.Manage) && Context.Access.AllowsForInstance(WorkflowTexts.Manage);
@@ -169,8 +170,22 @@ else
         return ReadAsync();
     }
 
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (IsChanged)
+        {
+            tracking ??= Unsaved.Track(() => IsChanged);
+        }
+        else
+        {
+            tracking?.Dispose();
+            tracking = null;
+        }
+    }
+
     public void Dispose()
     {
+        tracking?.Dispose();
         closing.Cancel();
         closing.Dispose();
     }

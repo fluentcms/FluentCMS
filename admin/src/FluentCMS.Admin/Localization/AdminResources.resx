@@ -285,6 +285,18 @@
   <data name="Shell.SiteSwitcher.UnsavedCancel" xml:space="preserve">
     <value>Keep working</value>
   </data>
+  <data name="Shell.UnsavedChanges.Title" xml:space="preserve">
+    <value>Leave with unsaved changes?</value>
+  </data>
+  <data name="Shell.UnsavedChanges.Text" xml:space="preserve">
+    <value>A form has changes that are not saved. They are lost when you leave.</value>
+  </data>
+  <data name="Shell.UnsavedChanges.Leave" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="Shell.UnsavedChanges.Stay" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
   <data name="Shell.UserMenu.Label" xml:space="preserve">
     <value>{0}</value>
     <comment>The button of the user menu: {0} is the signed-in user's name. A culture may add words around it.</comment>

@@ -7,9 +7,11 @@
    based on the version of Webhook, so one made elsewhere meanwhile is refused and said, and the form keeps what was typed.
    A create lets the server make the secret, which is handed to OnSaved to be shown once and kept nowhere else; a rotation
    is an act of the webhook's page (P3). *@
+@implements IDisposable
 @inject IManagementApi Api
 @inject IAdminSchema Schema
 @inject IAnnouncer Announcer
+@inject IUnsavedChanges Unsaved
 @inject IStringLocalizer<WebhooksResources> L
 
 <FlDrawer id="webhook-drawer" Size="FlSize.Large" Title="@(Webhook is { } stored ? L["Webhooks.Form.EditHeading", stored.Name].Value : L["Webhooks.Form.NewHeading"].Value)"
@@ -154,6 +156,7 @@
     private bool busy;
     private FlProblemSummary? summary;
     private bool focusSummary;
+    private IDisposable? tracking;
 
     [Parameter]
     public bool Open { get; set; }
@@ -187,7 +190,9 @@
     private bool ShowsTypes => schemaTypes.Count > 0 || otherTypes.Count > 0;
 
     // A change is saved once something changed (P16); a new webhook can always be tried.
-    private bool CanSave => !busy && (Webhook is null || Snapshot() != original);
+    private bool CanSave => !busy && (Webhook is null || IsChanged);
+
+    private bool IsChanged => Snapshot() != original;
 
     private string? NameError => nameError ?? FieldText("name");
 
@@ -236,6 +241,7 @@
     // The summary is heard as it takes focus, after each refused save.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        Track();
         if (focusSummary)
         {
             focusSummary = false;
@@ -243,6 +249,22 @@
             {
                 await summary.FocusAsync();
             }
+        }
+    }
+
+    public void Dispose() => tracking?.Dispose();
+
+    // While a new webhook is being made, the page asks about its secret instead.
+    private void Track()
+    {
+        if (Open && IsChanged)
+        {
+            tracking ??= Unsaved.Track(() => Open && IsChanged && !(busy && Webhook is null));
+        }
+        else
+        {
+            tracking?.Dispose();
+            tracking = null;
         }
     }
 
@@ -494,6 +516,8 @@
         }
         else if (saved is not null)
         {
+            // Nothing is unsaved any more when the page goes to the new webhook.
+            original = Snapshot();
             await OnSaved.InvokeAsync(saved);
         }
     }

@@ -19,6 +19,8 @@ internal static class ShellServiceCollectionExtensions
         services.AddScoped<IAdminAccess>(provider => provider.GetRequiredService<AdminContext>());
         services.TryAddScoped<PageCrumbs>();
         services.TryAddScoped<Forms.LeaveQuestion>();
+        services.AddScoped<Forms.UnsavedChanges>();
+        services.AddScoped<Forms.IUnsavedChanges>(provider => provider.GetRequiredService<Forms.UnsavedChanges>());
         services.AddScoped<NavigationProgress>();
         services.AddScoped<AdminOverlays>();
         services.AddScoped<IAdminOverlays>(provider => provider.GetRequiredService<AdminOverlays>());

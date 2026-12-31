@@ -297,6 +297,13 @@ public sealed class DashboardWidgetAttribute : Attribute
     /// <summary>Gets or sets the size the widget asks for.</summary>
     public WidgetSize Size { get; set; }
 
+    /// <summary>
+    /// Gets or sets the place among the widgets of the home page, the lowest first and 0 when none is set; widgets of the same
+    /// order stand by the plugin's name and then in the order of the manifest. The first-party halves use -100 to -1, for
+    /// widgets with work that waits for the user.
+    /// </summary>
+    public int Order { get; set; }
+
     /// <summary>Gets or sets the permission a user needs to see the widget; none when <see langword="null"/>.</summary>
     public string? Permission { get; set; }
 

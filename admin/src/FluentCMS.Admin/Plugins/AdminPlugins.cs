@@ -94,13 +94,15 @@ internal sealed class AdminPlugins(
         return IsAvailable(half) && context.Allows(permission, instanceOnly: false, allResources);
     }
 
-    // The widgets of the home page the user may see, by the plugin's name and then in the order of its manifest: those whose
-    // plugin is enabled in the site, whose permission the user holds and whose role it has, for each that is set.
+    // The widgets of the home page the user may see, by their order, then by the plugin's name and then in the order of its
+    // manifest: those whose plugin is enabled in the site, whose permission the user holds and whose role it has, for each
+    // that is set.
     public IReadOnlyList<PluginWidget> Widgets() =>
     [
         .. catalog.Halves.OrderBy(half => half.Name, StringComparer.Ordinal).SelectMany(half => half.Widgets
             .Select((widget, position) => new PluginWidget(half, widget, position))
-            .Where(item => Shows(half, item.Widget.Permission, item.Widget.AllResources) && (item.Widget.Role is null || context.HasRole(item.Widget.Role)))),
+            .Where(item => Shows(half, item.Widget.Permission, item.Widget.AllResources) && (item.Widget.Role is null || context.HasRole(item.Widget.Role))))
+            .OrderBy(item => item.Widget.Order),
     ];
 
     // The bulk actions of a content type the user may see, by the plugin's name and then in the order of its manifest.

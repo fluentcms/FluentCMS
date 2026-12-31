@@ -6,6 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
@@ -35,6 +36,7 @@ public abstract class WorkflowsTestContext : BunitContext
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAdminFormats>(new FakeFormats());
         Services.AddSingleton<IFlToastService>(Toasts);
+        Services.AddSingleton<IUnsavedChanges>(Unsaved);
         Services.AddSingleton<IAdminPluginServices>(provider => new HalfServices(provider));
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         Server.Answers["GET workflows"] = _ => """{ "items": [WORKFLOW] }""".Replace("WORKFLOW", Editorial, StringComparison.Ordinal);
@@ -63,6 +65,8 @@ public abstract class WorkflowsTestContext : BunitContext
     internal FakeAdminContext Admin { get; } = new();
 
     internal FakeToasts Toasts { get; } = new();
+
+    internal FakeUnsavedChanges Unsaved { get; } = new();
 
     internal static SchemaTypeDescription Article => FakeSchema.Types[0];
 
@@ -200,6 +204,30 @@ internal sealed class FakeAdminContext : IAdminContext, IAdminAccess
     {
         Changed?.Invoke();
         return Task.CompletedTask;
+    }
+}
+
+// The admin's guard: whether leaving would ask, and whether a closed tab would, which asks while a form is tracked.
+internal sealed class FakeUnsavedChanges : IUnsavedChanges
+{
+    private readonly List<Tracked> tracked = [];
+
+    public bool Asks => tracked.Exists(form => form.IsChanged());
+
+    public int Count => tracked.Count;
+
+    public IDisposable Track(Func<bool> isChanged)
+    {
+        var form = new Tracked(this, isChanged);
+        tracked.Add(form);
+        return form;
+    }
+
+    private sealed class Tracked(FakeUnsavedChanges owner, Func<bool> isChanged) : IDisposable
+    {
+        public Func<bool> IsChanged => isChanged;
+
+        public void Dispose() => owner.tracked.Remove(this);
     }
 }
 

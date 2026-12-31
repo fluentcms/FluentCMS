@@ -156,6 +156,41 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 
 `StarterSettingsPage.razor` declares `[SettingsPage(StarterAdminPlugin.Name, AllResources = true)]`: the settings area the server half registers, `starter-plugin`. The settings page of that area, at `/settings/starter-plugin`, then shows the half's page in place of the form the admin generates from the area's schema, while the plugin is enabled and the user holds `settings.starter-plugin.manage`, with no limit to resources since `AllResources` is set: the Management API's settings refuse a grant limited to some. Only the area's own plugin replaces its page. The page reads and saves the area through the Management API with the version as `If-Match`, as `StarterApi.SaveSettingsAsync` does.
 
+### Unsaved changes
+
+A page or a drawer that holds a form tells the admin while its changes are not saved, through `IUnsavedChanges`, as `StarterSettingsPage.razor` does:
+
+```razor
+@implements IDisposable
+@inject IUnsavedChanges Unsaved
+
+@code {
+    private IDisposable? tracking;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (maxNotes != savedMaxNotes)
+        {
+            tracking ??= Unsaved.Track(() => maxNotes != savedMaxNotes);
+        }
+        else
+        {
+            tracking?.Dispose();
+            tracking = null;
+        }
+    }
+
+    public void Dispose() => tracking?.Dispose();
+}
+```
+
+While a form is tracked, a navigation to another page of the admin asks in the admin's own dialog, a site switch and a sign-out ask in theirs, and closing or reloading the tab asks in the browser's words. A change of the query string alone does not ask. Several forms may be tracked at once, such as a drawer over a page: each counts until its own handle is disposed, and one question is asked for all of them. `Track` takes a function because it is read again when the user is about to leave, so a page that saves and then navigates is not asked about.
+
+- **Track from the first change on, not as the page starts.** While a form is tracked, a closed tab asks whether or not the form has a change, and Back takes a detour through the question.
+- **Dispose the handle with the component**, or the admin goes on asking about a form that is gone.
+- The admin draws the dialog and its texts, so a half has neither. It keeps nothing of the form; `IFormDraftStore` does, for a form that is to come back after the session ended.
+- `IUnsavedChanges` came with version 1.5.0 of the contract, so a half that uses it needs an admin of 1.5.0 or later.
+
 ### Field editors and list cells
 
 A field editor edits a field of a field type the server half registers, in the generated form. `RatingEditor.razor` of the sample:
@@ -239,7 +274,18 @@ A server half that closes the publish of a draft, with an `IPublishGate`, needs 
 @attribute [DashboardWidget("Starter.Widget.Title", Size = WidgetSize.Small, Permission = StarterAdminPlugin.NotesManage, AllResources = true)]
 ```
 
-The home page shows the widgets of the enabled halves after its own tiles, by the plugin's name and then in the order of the manifest. `Size` is `Small`, `Medium` or `Wide`: one column, two, or the whole row. A widget shows to a user who holds its `Permission`, with no limit to resources when it sets `AllResources` as the template's does, and has its `Role`, for each that is set, as `LatestReviewsWidget.razor` of the sample sets both. Only a widget that shows loads its half. The widget draws its own title, an `FlCard` with its `Title` from the half's resources, and keeps a failure in its tile, as the template's does.
+The home page shows the widgets of the enabled halves after its own tiles, by their `Order`, then by the plugin's name and then in the order of the manifest. `Size` is `Small`, `Medium` or `Wide`: one column, two, or the whole row. A widget shows to a user who holds its `Permission`, with no limit to resources when it sets `AllResources` as the template's does, and has its `Role`, for each that is set, as `LatestReviewsWidget.razor` of the sample sets both. Only a widget that shows loads its half. The widget draws its own title, an `FlCard` with its `Title` from the half's resources, and keeps a failure in its tile, as the template's does.
+
+`Order` is optional, and `order` in the manifest: the lowest comes first, and a widget that states none has 0. It places a widget among those of its size, since the wide, the medium and the small ones each have a place of their own on the page. By convention:
+
+| `Order` | For |
+| --- | --- |
+| below -100 | a widget of your own that has to stand before those of the first-party halves |
+| -100 to -1 | the first-party halves, for work that waits for the user: "My reviews" of the workflows plugin is -100 |
+| 0, or none | every other widget, by the plugin's name |
+| above 0 | a widget that may stand last |
+
+An admin before 1.5.0 ignores the order.
 
 ### Services for other halves
 
@@ -268,6 +314,7 @@ A component of a half injects these services of the admin, all in `FluentCMS.Adm
 | `IAdminOverlays` | a dialog or another overlay shown over the page |
 | `IBulkProgressService` | the progress of a long task of a page; `Start` throws while another run reads or sends, and an item's `BulkItemResult.Label` names it in the results |
 | `IRelationPicker` | the admin's picker of entries |
+| `IUnsavedChanges` | the question before a form's unsaved changes are lost ([unsaved changes](#unsaved-changes)) |
 | `IFormDraftStore` | the unsaved forms, kept across the end of a session. An entry form is among them only while the server does not keep all of its changes (autosave) |
 | `IAdminPluginServices` | the provider of a loaded half, and the services of other halves |
 | `AdminConfiguration` | the admin's `config.json` ([admin configuration](admin-configuration.md#configjson)) |
