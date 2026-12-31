@@ -338,7 +338,7 @@ public sealed class EditorialTests
 <h3 id="turn-a-workflow-on">Turn a workflow on</h3>
 <p>A developer writes the workflows of a host. The reference host has one, &quot;Editorial review&quot;, which no type uses until you turn it on. An author or an agent submits a draft, and an editor approves it or sends it back with a comment. A draft that an agent saves goes to In review by itself.</p>
 <ol>
-<li>Open Settings, then Workflows. It needs the permissions <code>settings.workflows.manage</code> and <code>schema.read</code>.</li>
+<li>Open Settings, then Workflows. It needs the permissions <code>settings.workflows.manage</code> and <code>schema.read</code>; the page says so when the second is missing.</li>
 <li>Choose &quot;This site&quot;, or &quot;Instance defaults&quot; for every site that says nothing itself.</li>
 <li>Give a type its workflow under &quot;Workflow of each type&quot;, and save.</li>
 </ol>
@@ -360,7 +360,7 @@ Content-Type: application/json
 <p>An email goes to a user when an entry is assigned to them, and when an entry that is assigned to them, or that they submitted, is moved or sent back. An entry that waits with nobody assigned is told in the admin only.</p>
 <ul>
 <li>The host needs an email sender, such as SMTP (<a href="host-configuration.html#email">host configuration</a>). Without one nothing is sent, and the log has event 9335. In Development the log has each email instead.</li>
-<li>The link in an email comes from <code>FluentCms:PublicOrigin</code>, or from <code>FluentCms:Workflows:AdminUrl</code> where the admin has another address. Without either an email has no link.</li>
+<li>The link in an email comes from <code>FluentCms:PublicOrigin</code>, or from <code>FluentCms:Workflows:AdminUrl</code> where the admin has another address. Without either an email has no link. For a type that is not localized the link names a locale the user may read, and for an assignment one they may update, when there is one.</li>
 <li>&quot;Email about reviews&quot; on the settings page turns email off for a site or the instance. A user turns their own off on the review queue.</li>
 </ul>
 <p>The options of the host are under <a href="host-configuration.html#workflows"><code>FluentCms:Workflows</code></a>. Notifications are kept for 90 days unless <code>NotificationRetention</code> says otherwise. The history of an entry is kept as long as the entry.</p>
@@ -458,7 +458,7 @@ Content-Type: application/json
 <li><code>workflow_state</code> reads where an entry is, what may be done next, and the comments of the reviewers.</li>
 <li><code>workflow_transition</code> takes a step that the workflow opens with <code>AllowAgents()</code>, for the user or key the agent signed in as, and only one. No step into the required stage can be opened to agents, so an agent never approves over MCP.</li>
 </ul>
-<p>Both work with <code>expectedVersion</code>, as the endpoint does. On <code>FCMS1822</code>, <code>FCMS1823</code> or <code>FCMS1824</code> an agent calls <code>workflow_state</code> again.</p>
+<p>Both take a <code>locale</code>, and use that of the connection when it is left out. An agent that may not read the type in that locale is refused with <code>FCMS2202</code>, and the message names the locales it may use. Both work with <code>expectedVersion</code>, as the endpoint does. On <code>FCMS1822</code>, <code>FCMS1823</code> or <code>FCMS1824</code> an agent calls <code>workflow_state</code> again.</p>
 <p>With <code>AgentDraftStage(&quot;review&quot;)</code>, a draft that an agent saves goes to that stage by itself, and those who may take it further are notified. The history shows the client the agent used. It does not show the prompt, which the host never receives. An agent that submits a draft itself, such as one a person saved, tells the reviewers something with the <code>comment</code> of <code>workflow_transition</code>; the move into this stage by itself has no comment. The person whose agent wrote the draft cannot approve it, since the agent counts as that person.</p>
 <p><code>FluentCms:Mcp:ExposedTypes</code> limits the content tools of the MCP plugin, not these two: they reach every type with a workflow that the caller may read.</p>
 <h2 id="limits">Limits</h2>
@@ -469,7 +469,7 @@ Content-Type: application/json
 <li><strong>Stages are not in transfer packages.</strong> An imported entry keeps the states of its package and starts at the first stage. One exception: an entry that was purged while the plugin was disabled leaves its rows behind, and an import that creates it again under the same id finds them. It has its old stage back if the version of the draft is the same too.</li>
 <li><strong>A crash right after a move can lose its event.</strong> The move, its history and its notifications are written together. The event follows the commit, so a host that stops in between can leave no row in the activity log, no webhook and no email for that move.</li>
 <li><strong>SQLite takes one writer at a time.</strong> Reading the stage of an entry at the first stage asks for the write lock for a moment, to find out whether the caller may update the entry, unless their role may update every entry of the type. On a busy SQLite database such a read can be told to try again (<code>FCMS2411</code>, 503).</li>
-<li><strong>Former workflows.</strong> A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as <code>review</code>.</li>
+<li><strong>Former workflows.</strong> A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as <code>review</code>. In the review history such a move also names the workflow.</li>
 <li><strong>What it does not have.</strong> Approval by a group, an external check, a stage that waits for a time, due dates and roles as assignees are not in this version. Other kinds of tasks come later (row 6.13 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/06-publishing-workflow-versioning.md">specification</a>).</li>
 </ul>
 
