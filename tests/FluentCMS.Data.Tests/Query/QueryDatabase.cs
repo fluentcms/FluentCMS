@@ -315,7 +315,7 @@ internal sealed class QueryDatabase : IDisposable
         if (type.Storage == SchemaStorage.Document)
         {
             var fields = FieldStorage.Of(_schema, type).Where(stored => stored.Localized == isLocalized && stored.Kind != FieldStorageKind.Reference).ToList();
-            var data = new DocumentCodec(_schema).Write(null, [], fields, stored => row.GetValueOrDefault(stored.Column));
+            var data = new DocumentCodec(_schema).Write(type, null, [], fields, stored => row.GetValueOrDefault(stored.Column));
             row = row.Where(pair => fields.TrueForAll(stored => stored.Column != pair.Key)).ToDictionary();
             row[StorageNames.Type] = typeName;
             row[StorageNames.Data] = data;

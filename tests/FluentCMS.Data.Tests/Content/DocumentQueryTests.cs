@@ -198,7 +198,17 @@ public sealed class DocumentQueryTests : IDisposable
         field,
         Text,
         ["a", "B", "b", "Zebra", "apple", "élan", "日本", "50%", "50x", "a_b", "axb", "[x]", "it's \"q\"", new string('y', 3990) + "end", new string('y', 5000) + "end", null],
-        ["a", "B", "50%", "apple", "日本", "a_", "[x", "\"q", "end", new string('y', 3000), new string('y', 5000) + "end"]);
+        ["a", "B", "50%", "apple", "日本", "a_", "[x", "\"q", "end", new string('y', 3000)]);
+
+    // SQL Server takes no contains or startsWith with an operand this long, for a type with tables either.
+    [Theory]
+    [InlineData("text")]
+    [InlineData("part.text")]
+    public Task TextIsComparedWithALongOperand(string field) => ShouldAgreeWithAReaderAsync(
+        field,
+        Equality,
+        ["y", new string('y', 5000), new string('y', 5000) + "end", null],
+        [new string('y', 5000) + "end", new string('y', 5000)]);
 
     [Fact]
     public Task TextWithAMaximumLength() => ShouldAgreeWithAReaderAsync("short", Text, ["a", "B", "b", "50%", "50x", "O'Hara", null], ["a", "B", "50%", "'", "b"]);
@@ -251,16 +261,16 @@ public sealed class DocumentQueryTests : IDisposable
         foreach (var data in new[] { """{"fwhole01":3}""", """{"fwhole01":4,"fname001":null}""" })
         {
             var id = IdOf(await AddAsync("Cut", "whole", 0));
-            await SetDataAsync(id, data);
+            SetData(id, data);
         }
 
         await ShouldAgreeWithAReaderAsync(query => _database.QueryAsync(Editor, query, "item"), "name", Text, ["Ann", "", "e"], isRequired: true);
         (await ItemsAsync(new FieldFilter("name", FilterOperator.Equal, ""))).Items.Select(item => item["whole"]).ShouldBe([3L, 4L], ignoreOrder: true);
     }
 
-    private Task<int> SetDataAsync(Guid id, string data) => _database.Read(context => context.Rows(StorageNames.Entry)
+    private void SetData(Guid id, string data) => _database.Read(context => context.Rows(StorageNames.Entry)
         .Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id)
-        .ExecuteUpdateAsync(update => update.SetProperty(row => EF.Property<string>(row, StorageNames.Data), data), Token));
+        .ExecuteUpdate(update => update.SetProperty(row => EF.Property<string>(row, StorageNames.Data), data)));
 
     // A field of a component of the host may change its type, and a value of another kind reads as none. PostgreSQL would
     // refuse to cast it.
