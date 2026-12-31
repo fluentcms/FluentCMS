@@ -264,7 +264,7 @@ public sealed class PublishGateTests : IDisposable
         (await ActivityAsync("content.publish_gate_bypassed")).ShouldBeEmpty();
         var told = (await ActivityAsync("content.schedule_refused")).ShouldHaveSingleItem();
         (told.TargetType, told.TargetId, told.Locale, told.ActorId, told.Origin).ShouldBe(("article", id.ToString("D"), document.Locale, user.Id, Origin.Job));
-        told.Details.ShouldBeJson("""{ "version": "1", "schedule": "publish", "error": "FCMS2413 ACME_REVIEW" }""");
+        told.Details.ShouldBeJson("""{ "version": "1", "schedule": "publish", "codes": "FCMS2413,ACME_REVIEW" }""");
     }
 
     [Fact]

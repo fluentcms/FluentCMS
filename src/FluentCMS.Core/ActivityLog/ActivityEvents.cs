@@ -58,7 +58,7 @@ internal static class ActivityEvents
         {
             ["version"] = Number(message.Version),
             ["schedule"] = message.Action,
-            ["error"] = message.Error,
+            ["codes"] = string.Join(',', message.Codes),
         }));
 
         events.AddActivity<SettingsChangedEvent>("settings.changed", message => new ActivityEntry("settings.changed")

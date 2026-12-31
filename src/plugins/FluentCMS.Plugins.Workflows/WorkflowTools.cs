@@ -112,10 +112,16 @@ internal sealed class WorkflowTools(IWorkflowService workflows, WorkflowDefiniti
         catch (ValidationException exception) when (exception.Errors is [{ Path: "type", Code: UnreadableType }])
         {
             var updates = transition is not null && await LeavesFirstAsync(type, transition, cancellationToken);
-            var usable = updates ? await locales.UpdatableInAsync(type, cancellationToken) : await locales.ReadableInAsync(type, cancellationToken);
-            if (usable.Count == 0)
+            var readable = await locales.ReadableInAsync(type, cancellationToken);
+            var usable = updates ? await locales.UpdatableInAsync(type, cancellationToken) : readable;
+            if (readable.Count == 0)
             {
                 throw;
+            }
+
+            if (usable.Count == 0)
+            {
+                throw Invalid("type", UnreadableType, $"You may not read '{type}' in this locale, and '{transition}' works in no other: it needs the permission to update '{type}', which you have in no locale. You may read it in: {string.Join(", ", readable)}.");
             }
 
             var may = updates ? $"update it in, which '{transition}' needs" : "read it in";

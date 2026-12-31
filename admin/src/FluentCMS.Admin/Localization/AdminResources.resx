@@ -1152,8 +1152,15 @@
   <data name="Home.Activity.AsScheduled" xml:space="preserve">
     <value>as scheduled</value>
   </data>
-  <data name="Home.Activity.NeedsReview" xml:space="preserve">
-    <value>not published, since the draft needs a review</value>
+  <data name="Home.Activity.Refused.publish" xml:space="preserve">
+    <value>not published</value>
+  </data>
+  <data name="Home.Activity.Refused.unpublish" xml:space="preserve">
+    <value>not unpublished</value>
+  </data>
+  <data name="Home.Activity.Refused.gate" xml:space="preserve">
+    <value>not published, since the publish gate was closed</value>
+    <comment>The gate is what a host or a plugin asks before a publish, such as an approval workflow.</comment>
   </data>
   <data name="Home.Activity.Origin.admin" xml:space="preserve">
     <value>Admin</value>

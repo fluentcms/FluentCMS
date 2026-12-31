@@ -222,16 +222,17 @@ public sealed class DashboardTests : AdminTestContext
     }
 
     [Theory]
-    [InlineData("FCMS2413 FCMS1820", true)]
-    [InlineData("FCMS2103 title", false)]
-    public void AScheduleThatWasRefusedIsToldWithWhatItWaitsFor(string error, bool review)
+    [InlineData("publish", "FCMS2413,FCMS1820", "not published, since the publish gate was closed")]
+    [InlineData("publish", "FCMS2101", "not published")]
+    [InlineData("unpublish", "FCMS3103", "not unpublished")]
+    public void AScheduleThatWasRefusedIsToldWithWhatDidNotHappen(string schedule, string codes, string text)
     {
-        AnswerOperations(action: "content.schedule_refused", details: new JsonObject { ["version"] = "1", ["schedule"] = "publish", ["error"] = error });
+        AnswerOperations(action: "content.schedule_refused", details: new JsonObject { ["version"] = "1", ["schedule"] = schedule, ["codes"] = codes });
 
         var app = Load(["schema.read", "activity.read"]);
 
         app.WaitForAssertion(() => app.Find("#card-activity .fl-timeline__text").TextContent.ShouldContain("Jonas Weber had a schedule refused for"));
-        app.Find("#card-activity .fl-timeline__detail").TextContent.Contains("not published, since the draft needs a review", StringComparison.Ordinal).ShouldBe(review);
+        app.Find("#card-activity .fl-timeline__detail").TextContent.Trim().ShouldEndWith(text);
     }
 
     [Fact]

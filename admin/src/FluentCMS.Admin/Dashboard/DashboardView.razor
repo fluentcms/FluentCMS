@@ -198,7 +198,7 @@
 @code {
     private const string Healthy = "Healthy";
 
-    // The error of a schedule that a publish gate refused begins with it.
+    // The first code of a schedule that a publish gate refused.
     private const string PublishGateClosed = "FCMS2413";
 
     private DashboardParts parts = null!;
@@ -329,9 +329,10 @@
         {
             pieces.Add(L["Home.Activity.AsScheduled"]);
         }
-        else if (line.Row.Action == "content.schedule_refused" && line.Row.Details.GetValueOrDefault("error")?.StartsWith(PublishGateClosed, StringComparison.Ordinal) == true)
+        else if (line.Row.Action == "content.schedule_refused" && line.Row.Details.GetValueOrDefault("schedule") is "publish" or "unpublish")
         {
-            pieces.Add(L["Home.Activity.NeedsReview"]);
+            var gated = line.Row.Details.GetValueOrDefault("codes")?.Split(',')[0] == PublishGateClosed;
+            pieces.Add(L[gated ? "Home.Activity.Refused.gate" : $"Home.Activity.Refused.{line.Row.Details["schedule"]}"]);
         }
 
         return pieces.Where(part => part.Length > 0).Aggregate((joined, next) => L["Home.Page.Subtitle", joined, next]);

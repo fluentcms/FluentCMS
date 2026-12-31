@@ -508,8 +508,7 @@ public sealed class AgentTests : IAsyncDisposable
 
         (await RefusalAsync(agent, "submit")).ShouldBe(("locale", "FCMS2202", "You may not read 'article' in this locale. Call again with 'locale' set to one you may update it in, which 'submit' needs: fr."));
         (await RefusalAsync(agent, "reject")).ShouldBe(("locale", "FCMS2202", "You may not read 'article' in this locale. Call again with 'locale' set to one you may read it in: fr, de."));
-        // No locale would do.
-        (await RefusalAsync(reader, "submit")).Path.ShouldBe("type");
+        (await RefusalAsync(reader, "submit")).ShouldBe(("type", "FCMS2202", "You may not read 'article' in this locale, and 'submit' works in no other: it needs the permission to update 'article', which you have in no locale. You may read it in: fr, de."));
 
         async Task<(string Path, string Code, string Message)> RefusalAsync(TestActor actor, string transition)
         {

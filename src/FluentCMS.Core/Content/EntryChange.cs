@@ -30,8 +30,8 @@ internal sealed record EntryChange(EntryChangeKind Kind, string Type, Guid Id, s
 
     public DateTimeOffset? ScheduleAt { get; init; }
 
-    // Why a schedule was refused at its time: codes and paths, as cms_schedule keeps them.
-    public string? ScheduleError { get; init; }
+    // Why a schedule was refused at its time, without the paths that cms_schedule keeps.
+    public IReadOnlyList<string>? RefusalCodes { get; init; }
 
     // Whether a publish went past a closed gate, and for the bypass itself the answer of the gate and what asked it.
     public bool GateBypassed { get; init; }

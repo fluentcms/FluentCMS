@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
+using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content.Validation;
 using FluentCMS.Core.Storage;
@@ -173,10 +174,9 @@ internal sealed partial class ContentService
             await using var own = scopes.CreateAsyncScope();
             var ending = hooks.LeftRunning ? own.ServiceProvider.GetRequiredService<ScheduleStore>() : schedules;
             // A schedule moved since the rollback belongs to another job, whose time stays, and the refusal was not its (#3608).
-            var error = ErrorText(exception);
             EntryChange? refused = null;
-            var closed = await ending.FailAsync(row, jobId, time.GetUtcNow(), error, IsRefusal(exception)
-                ? async on => refused = await StageRefusalAsync(on, operation, row, error)
+            var closed = await ending.FailAsync(row, jobId, time.GetUtcNow(), ErrorText(exception), IsRefusal(exception)
+                ? async on => refused = await StageRefusalAsync(on, operation, row, RefusalCodes(exception))
                 : null);
 
             if (!IsRefusal(exception))
@@ -206,7 +206,7 @@ internal sealed partial class ContentService
 
     // Nobody waits for the answer of a schedule, so its refusal goes to the activity log, in the name of whoever scheduled it.
     // An entry that is gone has nothing to tell of.
-    private async Task<EntryChange?> StageRefusalAsync(CmsDbContext on, OperationContext operation, ScheduleRow row, string error)
+    private async Task<EntryChange?> StageRefusalAsync(CmsDbContext on, OperationContext operation, ScheduleRow row, IReadOnlyList<string> codes)
     {
         var type = await on.Documents.IgnoreQueryFilters().AsNoTracking()
             .Where(document => document.DocumentId == row.DocumentId && document.Locale == row.Locale)
@@ -217,7 +217,7 @@ internal sealed partial class ContentService
             return null;
         }
 
-        var change = new EntryChange(EntryChangeKind.ScheduleRefused, type, row.DocumentId, row.Locale, row.Version, operation) { ScheduleAction = row.Action, ScheduleError = error };
+        var change = new EntryChange(EntryChangeKind.ScheduleRefused, type, row.DocumentId, row.Locale, row.Version, operation) { ScheduleAction = row.Action, RefusalCodes = codes };
         foreach (var stager in stagers)
         {
             await stager.StageAsync(on, [change], CancellationToken.None);
@@ -430,6 +430,18 @@ internal sealed partial class ContentService
         PublishGateClosedException closed => $"{ContentErrorCodes.PublishGateClosed} {closed.GateCode}",
         ContentAccessDeniedException or EntryNotFoundException => exception.Message,
         _ => exception.GetType().Name,
+    };
+
+    // What the activity log is told, codes alone: the schedule ran as the system, so the path of an error can name a field
+    // that a reader of the log may not read.
+    private static IReadOnlyList<string> RefusalCodes(Exception exception) => exception switch
+    {
+        ValidationException validation => [.. validation.Errors.Select(error => error.Code).Distinct(StringComparer.Ordinal)],
+        PublishGateClosedException closed => [ContentErrorCodes.PublishGateClosed, closed.GateCode],
+        HookRejectedException rejected => [rejected.Code],
+        ContentAccessDeniedException => [ApiErrorCodes.Forbidden],
+        EntryNotFoundException => [ContentErrorCodes.EntryGone],
+        _ => [],
     };
 }
 

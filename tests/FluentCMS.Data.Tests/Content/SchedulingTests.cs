@@ -1270,6 +1270,78 @@ public sealed class SchedulingTests : IDisposable
             row.Details!.ShouldNotContain("Secret");
         }
 
+        // The job publishes as the system, which reads every field; a reader of the log may not.
+        [Fact]
+        public async Task ADraftThatIsNotValidAtItsTimeLeavesARefusedRowWithTheCodeAndNotTheField()
+        {
+            var user = _fixture.Publisher();
+            var id = IdOf(await _fixture.Database.CreateAsync(Editor, new() { ["subtitle"] = "Secret" }));
+            await _fixture.ScheduleAsync(user, id, At(Start.AddHours(1)));
+
+            var row = await RefusedAsync(id, user);
+
+            row.Details.ShouldBeJson("""{ "version": "1", "schedule": "publish", "codes": "FCMS2101" }""");
+            row.Details!.ShouldNotContain("title");
+            _fixture.Schedules(id).Single().Error.ShouldBe("FCMS2101 title");
+        }
+
+        [Fact]
+        public async Task APermissionLostSinceTheSchedulingLeavesARefusedRow()
+        {
+            var role = _fixture.RoleWith("content.article.read", "content.article.publish");
+            var user = WithRole(role);
+            var id = await _fixture.DraftAsync();
+            await _fixture.ScheduleAsync(user, id, At(Start.AddHours(1)));
+            _fixture.RemoveGrant(role, "content.article.publish");
+
+            (await RefusedAsync(id, user)).Details.ShouldBeJson("""{ "version": "1", "schedule": "publish", "codes": "FCMS3103" }""");
+        }
+
+        [Fact]
+        public async Task AnUnpublishThatIsRefusedLeavesARefusedRowThatSaysSo()
+        {
+            var role = _fixture.RoleWith("content.article.read", "content.article.unpublish");
+            var user = WithRole(role);
+            var id = await _fixture.PublishedAsync();
+            await _fixture.ScheduleAsync(user, id, At(Start.AddHours(1), ScheduleAction.Unpublish));
+            _fixture.RemoveGrant(role, "content.article.unpublish");
+
+            (await RefusedAsync(id, user)).Details.ShouldBeJson("""{ "version": "1", "schedule": "unpublish", "codes": "FCMS3103" }""");
+            _fixture.Database.Document(id).Status.ShouldBe(EntryStatus.Published);
+        }
+
+        [Fact]
+        public async Task ALastAttemptThatFailsWithoutARefusalLeavesNoRefusedRow()
+        {
+            using var fixture = new SchedulingFixture(
+                more: cms =>
+                {
+                    cms.Services.AddSingleton<Explodes>();
+                    cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>>(services => services.GetRequiredService<Explodes>());
+                },
+                activity: true);
+            var user = fixture.Publisher();
+            var id = await fixture.DraftAsync();
+            await fixture.ScheduleAsync(user, id, At(Start.AddHours(1)));
+            var row = fixture.Schedules(id).Single();
+
+            await Should.ThrowAsync<InvalidOperationException>(() => fixture.RunAsync(row.Id, row.JobId!.Value, user, lastAttempt: true));
+
+            await fixture.Database.DrainAsync();
+            fixture.Schedules(id).Single().Status.ShouldBe(ScheduleRow.Failed);
+            fixture.Database.ActivityRows().ShouldNotContain(item => item.Action == "content.schedule_refused");
+        }
+
+        private async Task<ActivityRow> RefusedAsync(Guid id, Principal user)
+        {
+            _fixture.AdvanceTo(Start.AddHours(1));
+            (await _fixture.RunDueAsync()).ShouldBeTrue();
+            await _fixture.Database.DrainAsync();
+            var row = _fixture.Database.ActivityRows().Where(item => item.Action == "content.schedule_refused").ShouldHaveSingleItem();
+            (row.TargetType, row.TargetId, row.TargetLabel, row.ActorId, row.Origin).ShouldBe(("article", id.ToString("D"), null, user.Id, Origin.Job));
+            return row;
+        }
+
         [Fact]
         public async Task ARunLeavesThePublishedRowNamingTheUserAndTheJobOrigin()
         {
