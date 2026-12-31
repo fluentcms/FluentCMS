@@ -357,18 +357,22 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         (await fixture.GetAsync("invitations")).Json["items"]!.AsArray().ShouldNotContain(item => item!["email"]!.GetValue<string>() == email);
     }
 
-    // Identity's normalizer refuses a name or address of more than 256 characters that is not all ASCII (#3952): a search
-    // for one finds nothing, and one given to a user or an invitation is invalid. One test per path, so that each fails on
+    // Identity's normalizer refuses a name or address of more than 256 characters that is not all ASCII (#3952): one
+    // given to a user or an invitation is invalid. One test per path, so that each fails on
     // its own without the guard.
     private static readonly string TooLong = new('é', 300);
 
-    [Fact]
-    public async Task ASearchForANameTooLongToNormalizeFindsNothing()
+    // #4351: a search has at most as many characters as a name or an address.
+    [Theory]
+    [InlineData('é')]
+    [InlineData('y')]
+    public async Task ASearchForUsersOverTheLimitIsRefused(char character)
     {
-        var found = await fixture.GetAsync($"users?search={Uri.EscapeDataString(TooLong)}");
-        found.Status.ShouldBe(HttpStatusCode.OK, found.Body?.ToJsonString());
-        found.Json["total"]!.GetValue<long>().ShouldBe(0);
-        (await fixture.GetAsync($"users?search={Uri.EscapeDataString(new string('é', 256))}")).Status.ShouldBe(HttpStatusCode.OK);
+        var refused = await fixture.GetAsync($"users?search={Uri.EscapeDataString(new string(character, 257))}");
+        refused.Status.ShouldBe(HttpStatusCode.BadRequest, refused.Body?.ToJsonString());
+        refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS2207");
+        refused.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("search");
+        (await fixture.GetAsync($"users?search={Uri.EscapeDataString(new string(character, 256))}")).Status.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
