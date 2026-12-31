@@ -465,7 +465,7 @@ public sealed class MigrationRunner(
             missing.AddRange(indexes.Where(index => index.IsUnique).Select(index => $"index {index.Name}"));
             if (pending && missing.Count > 0)
             {
-                missing = await WithoutWhatIsPendingAsync(stream, applied, missing, cancellationToken);
+                missing = await WithoutWhatMigrationsExplainAsync(stream, applied, missing, cancellationToken);
             }
 
             foreach (var (migrations, names) in await MakersOfAsync(stream, baseline, applied, missing))
@@ -527,10 +527,12 @@ public sealed class MigrationRunner(
         return model.GetEntityTypes().Any() ? model : null;
     }
 
-    // Leaves out what a pending migration makes, such as one with an id before the last applied, whose target model can hold
-    // it already, but not what one drops or renames first, on which it would fail. Without a lock another process can have applied a migration that drops something between the reads of the
-    // history and the catalog, so a history that moved on since tells nothing here.
-    private async Task<List<string>> WithoutWhatIsPendingAsync(Stream stream, List<string> applied, List<string> missing, CancellationToken cancellationToken)
+    // The target model of the last applied migration can lack what an applied migration of another branch dropped or renamed,
+    // and can hold what a pending one makes, so both are left out: a name whose last change among the applied migrations takes
+    // it away, and one that a pending migration makes, unless it drops or renames it first, on which it would fail. SQL written
+    // by hand counts by the names in it. Another process can have applied a migration that drops something between the reads of
+    // the history and the catalog, on SQLite also in a run that migrates, so a history that moved on since tells nothing here.
+    private async Task<List<string>> WithoutWhatMigrationsExplainAsync(Stream stream, List<string> applied, List<string> missing, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var context = stream.ResolveContext(scope.ServiceProvider);
@@ -540,39 +542,75 @@ public sealed class MigrationRunner(
         }
 
         var assembly = context.GetService<IMigrationsAssembly>();
-        var operations = assembly.Migrations
-            .Where(migration => !applied.Contains(migration.Key, StringComparer.Ordinal))
-            .SelectMany(migration => assembly.CreateMigration(migration.Value, context.Database.ProviderName!).UpOperations);
-        var needed = new HashSet<string>(StringComparer.Ordinal);
-        var made = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var operation in operations)
+        var ran = new List<MigrationOperation>();
+        var pending = new List<MigrationOperation>();
+        foreach (var (id, type) in assembly.Migrations)
         {
-            (string? Takes, string? Makes) change = operation switch
+            try
             {
-                CreateTableOperation table => (null, table.Name),
-                RenameTableOperation table => (table.Name, table.NewName),
-                DropTableOperation table => (table.Name, null),
-                AddColumnOperation column => (null, $"{column.Table}.{column.Name}"),
-                RenameColumnOperation column => ($"{column.Table}.{column.Name}", $"{column.Table}.{column.NewName}"),
-                DropColumnOperation column => ($"{column.Table}.{column.Name}", null),
-                CreateIndexOperation index => (null, $"index {index.Name}"),
-                RenameIndexOperation index => ($"index {index.Name}", $"index {index.NewName}"),
-                DropIndexOperation index => ($"index {index.Name}", null),
-                _ => (null, null),
-            };
-            if (change.Takes is { } taken && !made.Contains(taken))
-            {
-                needed.Add(taken);
+                (applied.Contains(id, StringComparer.Ordinal) ? ran : pending).AddRange(assembly.CreateMigration(type, context.Database.ProviderName!).UpOperations);
             }
-
-            if (change.Makes is { } makes && !needed.Contains(makes))
+            catch (Exception exception)
             {
-                made.Add(makes);
+                MigrationLog.OperationsUnreadable(logger, id, stream.Name, exception.GetType().Name, exception);
+                return [];
             }
         }
 
-        return [.. missing.Where(name => !made.Contains(name))];
+        return [.. missing.Where(name => !IsTakenAway(name) && !IsPending(name))];
+
+        bool IsTakenAway(string name)
+        {
+            var taken = false;
+            foreach (var operation in ran)
+            {
+                var (takes, makes) = ChangeOf(operation);
+                taken = makes != name && (taken || takes == name || (operation is SqlOperation sql && Mentions(sql, name) && TakesSomething(sql)));
+            }
+
+            return taken;
+        }
+
+        bool IsPending(string name)
+        {
+            foreach (var operation in pending)
+            {
+                var (takes, makes) = ChangeOf(operation);
+                if (takes == name)
+                {
+                    return false;
+                }
+
+                if (makes == name || (operation is SqlOperation sql && Mentions(sql, name)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
+
+    // As MissingFrom and the refusal name them.
+    private static (string? Takes, string? Makes) ChangeOf(MigrationOperation operation) => operation switch
+    {
+        CreateTableOperation table => (null, table.Name),
+        RenameTableOperation table => (table.Name, table.NewName),
+        DropTableOperation table => (table.Name, null),
+        AddColumnOperation column => (null, $"{column.Table}.{column.Name}"),
+        RenameColumnOperation column => ($"{column.Table}.{column.Name}", $"{column.Table}.{column.NewName}"),
+        DropColumnOperation column => ($"{column.Table}.{column.Name}", null),
+        CreateIndexOperation index => (null, $"index {index.Name}"),
+        RenameIndexOperation index => ($"index {index.Name}", $"index {index.NewName}"),
+        DropIndexOperation index => ($"index {index.Name}", null),
+        _ => (null, null),
+    };
+
+    private static bool Mentions(SqlOperation operation, string name) =>
+        name.Replace("index ", "", StringComparison.Ordinal).Split('.').All(part => operation.Sql.Contains(part, StringComparison.OrdinalIgnoreCase));
+
+    private static bool TakesSomething(SqlOperation operation) =>
+        operation.Sql.Contains("drop", StringComparison.OrdinalIgnoreCase) || operation.Sql.Contains("rename", StringComparison.OrdinalIgnoreCase);
 
     // What is missing, by the applied migrations that can have made it: from the newest back, the last whose target model has
     // the name before one whose target model lacks it. A migration written by hand without a target model does not say what it

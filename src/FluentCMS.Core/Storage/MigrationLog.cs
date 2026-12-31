@@ -24,4 +24,7 @@ internal static partial class MigrationLog
 
     [LoggerMessage(EventId = 9307, Level = LogLevel.Warning, Message = "The release of a migrations lock failed ({ExceptionType}); the outcome of the migration stands, and the lock ends with its database session.")]
     public static partial void MigrationsLockNotReleased(ILogger logger, string exceptionType, Exception exception);
+
+    [LoggerMessage(EventId = 9308, Level = LogLevel.Warning, Message = "The operations of the migration {Migration} of the {Stream} stream cannot be read ({ExceptionType}), so the stream is not checked for missing tables, columns and indexes until nothing is pending.")]
+    public static partial void OperationsUnreadable(ILogger logger, string migration, string stream, string exceptionType, Exception exception);
 }

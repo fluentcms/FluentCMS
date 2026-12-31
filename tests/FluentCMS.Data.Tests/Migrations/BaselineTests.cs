@@ -788,6 +788,58 @@ public sealed partial class BaselineTests : IDisposable
         (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message.ShouldStartWith("FCMS1309: stream notes has applied ");
     }
 
+    // The target model of AddEntries has what the applied Tidy, of another branch, dropped and renamed. What Tidy left is still
+    // checked.
+    [Fact]
+    public async Task WhatAnAppliedMigrationOfAnotherBranchDroppedOrRenamedIsNotMissing()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => BranchesPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await MigrateToAsync<BranchesDbContext>(host.Services, BranchesPlugin.AddEntriesId);
+        _database.Execute($"alter table {TestProvider.Quote(BranchesPlugin.Accounts)} drop column {TestProvider.Quote("code")}");
+        var before = DatabaseCatalog.Of(_database, historyRows: true);
+
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
+            .ShouldBe($"FCMS1308: stream branches has applied its baseline {BranchesPlugin.InitialId} but lacks {BranchesPlugin.Accounts}.code; {RestoreOrRecreate}");
+        DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
+
+        _database.Execute($"alter table {TestProvider.Quote(BranchesPlugin.Accounts)} add {TestProvider.Quote("code")} {(TestProvider.IsSqlServer ? "nvarchar(100)" : "varchar(100)")}");
+        await runner.MigrateAsync(Token);
+
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
+        _database.Tables().ShouldContain(BranchesPlugin.Audits);
+    }
+
+    [Fact]
+    public async Task WhatAPendingMigrationMakesInSqlIsNotMissing()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => BranchesPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await MigrateToAsync<BranchesDbContext>(host.Services, BranchesPlugin.AddEntriesId);
+        _database.Execute($"drop table {TestProvider.Quote(BranchesPlugin.Entries)}");
+
+        await runner.MigrateAsync(Token);
+        await runner.MigrateAsync(Token);
+
+        _database.Tables().ShouldContain(BranchesPlugin.Entries);
+    }
+
+    // The start then ends as it did before the check read the operations, with the pending migration named.
+    [Fact]
+    public async Task AMigrationWhoseOperationsCannotBeReadLeavesItsStreamUnchecked()
+    {
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, settings: NoMigrationOnStartup, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services => UnreadablePlugin.Add(services, _database));
+        await MigrateToAsync<SystemDbContext>(host.Services, MigrationOf<SystemDbContext>(host.Services, "AddSchemaSource"));
+        await MigrateToAsync<UnreadableDbContext>(host.Services, UnreadablePlugin.InitialId);
+        _database.Execute($"drop table {TestProvider.Quote(UnreadablePlugin.Rows)}");
+
+        var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.Services.GetRequiredService<MigrationRunner>().RunAtStartupAsync(Token));
+
+        exception.Message.ShouldStartWith($"FCMS1305: stream unreadable has not applied {UnreadablePlugin.FromFileId}; ");
+        logs.Messages.ShouldContain($"The operations of the migration {UnreadablePlugin.FromFileId} of the unreadable stream cannot be read (FileNotFoundException), so the stream is not checked for missing tables, columns and indexes until nothing is pending.");
+    }
+
     // The other process drops a table between this host's read of the history and its read of the catalog.
     [Fact]
     public async Task ADatabaseThatAnotherProcessIsUpgradingIsNotRefused()
