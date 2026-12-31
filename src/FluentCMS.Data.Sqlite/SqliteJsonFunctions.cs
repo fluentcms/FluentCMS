@@ -30,7 +30,11 @@ public static class SqliteJsonFunctions
 
     public static long? ExtractInteger(string? json, string path) => throw new NotSupportedException();
 
+    public static bool? ExtractBoolean(string? json, string path) => throw new NotSupportedException();
+
     public static double? ExtractReal(string? json, string path) => throw new NotSupportedException();
+
+    public static string? TypeOf(long? value) => throw new NotSupportedException();
 
     public static string? TypeAt(string? json, string path) => throw new NotSupportedException();
 }

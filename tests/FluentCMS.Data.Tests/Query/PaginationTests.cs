@@ -6,14 +6,18 @@ using Xunit;
 
 namespace FluentCMS.Data.Tests.Query;
 
-public sealed class PaginationTests : IDisposable
+public class PaginationTests : IDisposable
 {
     // In code point order, which a language's collation changes for case, punctuation and accents.
     private static readonly string[] ByCodePoint = ["Banana", "_cherry", "apple", "zebra", "Éclair"];
 
     private readonly QueryDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private Guid Add(string title, long? views = null, decimal? price = null, bool? featured = null, DateTimeOffset? publishedOn = null, DateOnly? issued = null)
     {

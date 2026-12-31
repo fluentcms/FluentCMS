@@ -15,7 +15,8 @@ internal sealed class DocumentStorageAttribute : Attribute;
 
 internal static class DocumentTypes
 {
-    public const string Unindexed = "The fields of a document type cannot be filtered or sorted yet (#4307).";
+    public const string BlockFields = "A filter does not reach the fields inside the blocks of a document type.";
+    public const string Columns = "The SQL names the columns of a table.";
     public const string Unique = "A document type does not hold its unique values to one entry yet (#4309).";
     public const string Classes = "A class is a type with tables.";
     public const string Raw = "The test writes a column of its own.";

@@ -1,3 +1,5 @@
+using FluentCMS.Data.Tests.Query;
+
 namespace FluentCMS.Data.Tests.Content;
 
 // The content tests, run again for types that keep their entries as documents in the shared tables.
@@ -42,3 +44,24 @@ public sealed class DocumentAutosaveTests : AutosaveTests;
 
 [DocumentStorage]
 public sealed class DocumentTransferTests : TransferTests;
+
+[DocumentStorage]
+public sealed class DocumentFilterTests : FilterTests;
+
+[DocumentStorage]
+public sealed class DocumentPaginationTests : PaginationTests;
+
+[DocumentStorage]
+public sealed class DocumentPopulationTests : PopulationTests;
+
+[DocumentStorage]
+public sealed class DocumentBadInputTests : BadInputTests;
+
+[DocumentStorage]
+public sealed class DocumentCompiledSqlTests : CompiledSqlTests;
+
+[DocumentStorage]
+public sealed class DocumentReverseRelationQueryTests : ReverseRelationQueryTests;
+
+[DocumentStorage]
+public sealed class DocumentSearchQueryTests : SearchQueryTests;

@@ -2,6 +2,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Content.Query;
 using System.Globalization;
 using FluentCMS.Core.Storage;
+using FluentCMS.Data.Tests.Content;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Data.Tests.Query.QueryDatabase;
@@ -10,7 +11,7 @@ namespace FluentCMS.Data.Tests.Query;
 
 // Every operator on the database of the run, reached through the bracket grammar so that text operands are coerced as they will be
 // from a client. Alpha and Beta have values; Gamma has none.
-public sealed class FilterTests : IDisposable
+public class FilterTests : IDisposable
 {
     private readonly QueryDatabase _database = new();
     private readonly Guid _alpha;
@@ -75,7 +76,11 @@ public sealed class FilterTests : IDisposable
         _database.Relate("article", gamma, "hero", "media", Guid.CreateVersion7());
     }
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private async Task<string[]> Titles(string filter, string locale = "en", IContentQueryAccess? access = null)
     {
@@ -273,7 +278,11 @@ public sealed class FilterTests : IDisposable
         _database.Relate("article", parent, "related", "article", _alpha);
 
         (await Titles("filter[related.sections][hasBlock]=hero")).ShouldBe(["Parent"]);
-        (await Titles("filter[related.sections.hero.heading][eq]=Welcome")).ShouldBe(["Parent"]);
+        if (!DocumentTypes.AreOn)
+        {
+            (await Titles("filter[related.sections.hero.heading][eq]=Welcome")).ShouldBe(["Parent"]);
+        }
+
         (await Titles("filter[related.metadata.audience][eq]=dev")).ShouldBe(["Parent"]);
         (await Titles("filter[related.labels][contains]=net")).ShouldBe(["Parent"]);
         (await Titles("filter[related.price][between]=1,2")).ShouldBe(["Parent"]);
@@ -323,6 +332,10 @@ public sealed class FilterTests : IDisposable
     [InlineData("filter[sections][hasBlock]=quote", "Alpha,Beta")]
     [InlineData("filter[sections][null]=true", "Gamma")]
     [InlineData("filter[sections][notNull]=true", "Alpha,Beta")]
+    public async Task BlockListOperators(string filter, string expected) =>
+        (await Titles(filter)).ShouldBe(Split(expected));
+
+    [Theory]
     [InlineData("filter[sections.hero.heading][eq]=Welcome", "Alpha")]
     [InlineData("filter[sections.quote.text][eq]=Welcome", "Beta")]
     [InlineData("filter[sections.hero.heading][ne]=Welcome", "Beta,Gamma")]
@@ -336,12 +349,16 @@ public sealed class FilterTests : IDisposable
     [InlineData("filter[sections.hero.at][eq]=2026-01-01T10:00:00", "Alpha")]
     [InlineData("filter[sections.hero.at][eq]=2026-01-01T10:00:01Z", "")]
     [InlineData("filter[sections.hero.kinds][contains]=wide", "Alpha")]
-    public async Task BlockOperators(string filter, string expected) =>
+    public async Task BlockOperators(string filter, string expected)
+    {
+        DocumentTypes.Skip(DocumentTypes.BlockFields);
         (await Titles(filter)).ShouldBe(Split(expected));
+    }
 
     [Fact]
     public async Task ATypedDateInABlockComparesAsTheStoredTextInAnyCulture()
     {
+        DocumentTypes.Skip(DocumentTypes.BlockFields);
         var culture = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = new CultureInfo("fa-IR");
         try
@@ -361,6 +378,7 @@ public sealed class FilterTests : IDisposable
     [Fact]
     public async Task ADateAndTimeInABlockMatchesOnlyTheUtcFormOfTheResponseShape()
     {
+        DocumentTypes.Skip(DocumentTypes.BlockFields);
         _database.AddArticle("Offset", new() { ["sections"] = """[{"type":"hero","at":"2026-03-01T10:00:00+00:00"}]""" });
         _database.AddArticle("Utc", new() { ["sections"] = """[{"type":"hero","at":"2026-03-01T10:00:00Z"}]""" });
 

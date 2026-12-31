@@ -168,7 +168,6 @@ public class TrashTests : IDisposable
     [Fact]
     public async Task ATargetInTheTrashNeverMatchesAFilter()
     {
-        DocumentTypes.Skip(DocumentTypes.Unindexed);
         var ann = IdOf(await _database.CreateAsync(Editor, new() { ["name"] = "Ann" }, type: "author"));
         var inTrash = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Written", ["author"] = ann }));
         await _database.DeleteAsync(Editor, inTrash);

@@ -18,6 +18,16 @@ public static class PostgreSqlJsonFunctions
 
     public static string? ExtractText(string? json, string key) => throw new NotSupportedException();
 
+    public static string? ExtractAt(string? json, string path) => throw new NotSupportedException();
+
+    public static string? ExtractTextAt(string? json, string path) => throw new NotSupportedException();
+
+    public static bool PathExists(string? json, string path, string variables, bool silent) => throw new NotSupportedException();
+
+    public static long? AsBigint(string? value) => throw new NotSupportedException();
+
+    public static bool? AsBoolean(string? value) => throw new NotSupportedException();
+
     public static string? TypeOf(string? json) => throw new NotSupportedException();
 
     public static string ObjectOfText(string key, string? value) => throw new NotSupportedException();

@@ -1,5 +1,6 @@
 using FluentCMS.Content;
 using FluentCMS.Core.Content.Query;
+using FluentCMS.Data.Tests.Content;
 using FluentCMS.Data.Tests.Providers;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -7,11 +8,15 @@ using Xunit;
 
 namespace FluentCMS.Data.Tests.Query;
 
-public sealed class CompiledSqlTests : IDisposable
+public class CompiledSqlTests : IDisposable
 {
     private readonly QueryDatabase _database = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     // The SQL without the parameter values that ToQueryString lists above it.
     private string Sql(string queryString, IContentQueryAccess? access = null)
@@ -45,6 +50,7 @@ public sealed class CompiledSqlTests : IDisposable
     [InlineData("filter[title][eq]=x' OR 1=1 --", "OR 1=1")]
     public void EveryUserValueIsBoundAsAParameter(string filter, string value)
     {
+        Assert.SkipWhen(DocumentTypes.AreOn && filter.Contains("[sections.hero.", StringComparison.Ordinal), DocumentTypes.BlockFields);
         var sql = Sql($"{filter}&locale=needle-locale");
 
         sql.ShouldNotContain(value, Case.Sensitive);
@@ -87,6 +93,7 @@ public sealed class CompiledSqlTests : IDisposable
     [SqliteFact("the SQL text that SQLite is sent")]
     public void ARelationPathIsANestedExistsThroughTheReferenceTable()
     {
+        DocumentTypes.Skip(DocumentTypes.Columns);
         var sql = Sql("filter[author.name][eq]=Ann&locale=en");
 
         sql.ShouldContain("EXISTS");
@@ -99,6 +106,7 @@ public sealed class CompiledSqlTests : IDisposable
     [SqliteFact("the SQL text that SQLite is sent")]
     public void ARowRuleIsPartOfTheOneQuery()
     {
+        DocumentTypes.Skip(DocumentTypes.Columns);
         var access = new QueryAccess();
         access.RowRules["article"] = new FieldFilter("createdBy", FilterOperator.Equal, Guid.CreateVersion7());
 
@@ -111,6 +119,7 @@ public sealed class CompiledSqlTests : IDisposable
     [SqliteFact("the SQL text that SQLite is sent")]
     public void ASelectionReadsOnlyTheColumnsItNeeds()
     {
+        DocumentTypes.Skip(DocumentTypes.Columns);
         var sql = Sql("fields=title&sort=views&locale=en");
 
         sql.ShouldContain("\"title\"");

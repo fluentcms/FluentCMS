@@ -85,11 +85,12 @@ internal sealed class DocumentCodec(SchemaModel schema)
             return value.TryGetValue<bool>(out var flag) ? flag : null;
         }
 
-        if (!value.TryGetValue<string>(out var text))
-        {
-            return null;
-        }
+        return value.TryGetValue<string>(out var text) ? OfText(text, target) : null;
+    }
 
+    // What InData wrote as text, null when it is not of the type.
+    public static object? OfText(string text, Type target)
+    {
         if (target == typeof(decimal))
         {
             return DecimalKey.Read(text);
@@ -205,12 +206,15 @@ internal sealed class DocumentCodec(SchemaModel schema)
         }
     }
 
-    private static JsonNode? ToNode(object? value) => value switch
+    private static JsonNode? ToNode(object? value) => value is null ? null : EntryJson.ToNode(InData(value));
+
+    // A value of a column in the form it has in data, which is also what a query compares it with.
+    public static object InData(object value) => value switch
     {
-        null => null,
-        decimal number => JsonValue.Create(DecimalKey.Of(number)),
-        DateTimeOffset moment => JsonValue.Create(StorageConventions.ToMicroseconds(moment.ToUniversalTime()).ToString(MomentFormat, CultureInfo.InvariantCulture)),
-        _ => EntryJson.ToNode(value),
+        decimal number => DecimalKey.Of(number),
+        DateOnly day => day.ToString(DateFormat, CultureInfo.InvariantCulture),
+        DateTimeOffset moment => StorageConventions.ToMicroseconds(moment.ToUniversalTime()).ToString(MomentFormat, CultureInfo.InvariantCulture),
+        _ => value,
     };
 
     // JSON as an entry has it, by name, from the JSON of data. A key of no field is left out.
