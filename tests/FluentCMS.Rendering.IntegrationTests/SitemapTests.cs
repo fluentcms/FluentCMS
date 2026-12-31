@@ -1,5 +1,8 @@
 using System.Net;
 using System.Xml.Linq;
+using FluentCMS.Client;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
 
@@ -42,6 +45,34 @@ public sealed class SitemapTests(RealHost host)
         Alternates(urls[$"{RealHost.Origin}/about-us"]).ShouldBeEmpty();
         urls.Values.ShouldAllBe(url => url.Element(Ns + "lastmod") != null);
         frontend.Logs.ShouldBeEmpty();
+    }
+
+    // The entries of a list page in each locale have the paths the sitemap lists and no others.
+    [Fact]
+    public async Task ThePathOfAnEntryIsTheOneTheSitemapLists()
+    {
+        await using var frontend = await host.StartFrontendAsync();
+        using var http = frontend.CreateClient();
+        var cms = frontend.Services.GetRequiredService<FluentCmsClient>();
+        var routes = frontend.Services.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes;
+        Dictionary<string, List<string?>> paths = [];
+
+        foreach (var locale in new[] { "en", "fr" })
+        {
+            var query = new ContentQuery { Locale = locale };
+            var articles = (await cms.ListAsync<ArticleRead>(query, RealHost.Token)).Items;
+            var pages = (await cms.ListAsync<PageRead>(query, RealHost.Token)).Items;
+            var about = await cms.GetSingletonAsync<AboutRead>(query, RealHost.Token);
+            Entry[] entries = [.. articles, .. pages, about];
+            paths[locale] = [.. entries.Select(entry => routes.PathOf(entry, locale))];
+        }
+
+        paths["en"].ShouldBe(["/en/articles/boats", "/en/articles/quay", "/en/articles/harbour", "/pages/contact", null, "/about-us"], ignoreOrder: true);
+        paths["fr"].ShouldBe(["/fr/articles/bateaux", null, "/pages/contact", null, "/about-us"], ignoreOrder: true);
+
+        var listed = XDocument.Parse(await http.GetStringAsync(new Uri("/sitemap.xml", UriKind.Relative), RealHost.Token)).Root!
+            .Elements(Ns + "url").Select(url => url.Element(Ns + "loc")!.Value);
+        paths.Values.SelectMany(path => path).OfType<string>().Distinct().Select(path => RealHost.Origin + path).ShouldBe(listed, ignoreOrder: true);
     }
 
     [Fact]

@@ -148,7 +148,7 @@ public sealed class RealHost : IAsyncLifetime
 
     // A frontend that reads the host through its FluentCmsClient with the delivery key. Every client of the app, the one
     // preview reads drafts with included, reaches the host's test server.
-    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null)
+    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null, string? previewSite = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -178,6 +178,7 @@ public sealed class RealHost : IAsyncLifetime
             rendering.Locales.Add("en");
             rendering.Locales.Add("fr");
             rendering.Preview.AdminOrigin = AdminOrigin;
+            rendering.Preview.Site = previewSite;
             if (routes is not null)
             {
                 routes(rendering.Routes);

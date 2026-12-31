@@ -1,3 +1,4 @@
+using FluentCMS.Client;
 using Shouldly;
 using Xunit;
 
@@ -81,6 +82,62 @@ public class ContentRoutesTests
 
         Should.Throw<KeyNotFoundException>(() => route.PathOf(Entry("article", "en", ("slug", "hello"))))
             .Message.ShouldBe("The route of 'article' reads the field 'title', which it does not list.");
+    }
+
+    [Theory]
+    [InlineData("en", "/en/articles/boats")]
+    [InlineData("EN", "/en/articles/boats")]
+    [InlineData("fr", null)]
+    public void GivesThePathOfAnEntryInTheLocaleItWasReadIn(string locale, string? expected) =>
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" }, locale).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void AnEntryThatIsNotLocalizedHasAPathInEveryLocale(string? locale)
+    {
+        var article = new ArticleEntry { Id = Id, Locale = locale, Slug = "boats" };
+
+        Articles().PathOf(article, "en").ShouldBe("/en/articles/boats");
+        Articles().PathOf(article, "fr").ShouldBe("/fr/articles/boats");
+    }
+
+    [Fact]
+    public void AnEntryWithoutTheValuesOfItsRouteHasNoPath()
+    {
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr" }, "fr").ShouldBeNull();
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr", Slug = "" }, "fr").ShouldBeNull();
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr", Slug = "boats", Fallbacks = new() { ["slug"] = "en" } }, "fr").ShouldBeNull();
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr", Slug = "bateaux", Fallbacks = new() { ["title"] = "en" } }, "fr").ShouldBe("/fr/articles/bateaux");
+    }
+
+    [Fact]
+    public void AnEntryOfATypeWithoutARouteHasNoPath() =>
+        new RenderingOptions().Routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" }, "en").ShouldBeNull();
+
+    [Fact]
+    public void RefusesWhatIsAMistakeOfTheApp()
+    {
+        var article = new ArticleEntry { Id = Id, Locale = "en", Slug = "two words" };
+
+        Should.Throw<ArgumentException>(() => Articles().PathOf(article, "en_US")).Message.ShouldStartWith("'en_US' is not a well-formed BCP 47 language tag.");
+        Should.Throw<InvalidOperationException>(() => Articles().PathOf(new Entry { Id = Id }, "en")).Message.ShouldStartWith("Entry has no [ContentType] attribute");
+        Should.Throw<InvalidOperationException>(() => Articles().PathOf(article, "en")).Message.ShouldContain("a path starts with a single '/'");
+    }
+
+    private static ContentRoutes Articles()
+    {
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
+        return routes;
+    }
+
+    [ContentType("article")]
+    private sealed class ArticleEntry : Entry
+    {
+        public string? Slug { get; set; }
+
+        public Dictionary<string, string>? Fallbacks { get; set; }
     }
 
     private static RouteEntry Entry(string type, string locale, params (string Name, string? Value)[] fields) =>

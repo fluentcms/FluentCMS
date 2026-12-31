@@ -179,6 +179,39 @@ public sealed class PreviewTests(RealHost host)
         (await PageAsync(http, "/notes/another-note", CookieOf(started))).ShouldBe("published|");
     }
 
+    // An app whose client names no site, as one that relies on the binding of its key or on a host name, states it in
+    // Preview:Site, by slug or id. Without it such an app still starts a preview with a token of another site.
+    [Fact]
+    public async Task ATokenOfAnotherSiteIsRefusedWhereTheAppStatesItsSite()
+    {
+        var (site, note) = await host.CreateSiteWithNoteAsync("a-note-of-the-stated-site");
+        var token = await host.MintPreviewTokenAsync("note", note, site);
+        await using var own = await host.StartFrontendAsync(previewSite: site);
+        await using var bySlug = await host.StartFrontendAsync(previewSite: DefaultSite.Slug);
+        await using var byId = await host.StartFrontendAsync(previewSite: DefaultSite.Id.ToString());
+        await using var overTheClient = await host.StartFrontendAsync(site: _ => site, previewSite: DefaultSite.Slug);
+        await using var silent = await host.StartFrontendAsync();
+        using var ownHttp = own.CreateClient();
+        using var silentHttp = silent.CreateClient();
+
+        using var started = await StartAsync(ownHttp, $"type=note&id={note}&token={token}");
+        using var unstated = await StartAsync(silentHttp, $"type=note&id={note}&token={token}");
+
+        started.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await started.Content.ReadAsStringAsync(RealHost.Token));
+        (await PageAsync(ownHttp, "/notes/a-note-of-the-stated-site", CookieOf(started))).ShouldStartWith("Another draft|");
+        unstated.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+
+        foreach (var other in new[] { bySlug, byId, overTheClient })
+        {
+            using var http = other.CreateClient();
+            using var refused = await StartAsync(http, $"type=note&id={note}&token={token}");
+
+            refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            refused.Headers.Contains("Set-Cookie").ShouldBeFalse();
+            (await PageAsync(http, "/notes/a-note-of-the-stated-site", CookieOf(started))).ShouldBe("published|");
+        }
+    }
+
     // The callback of the app's client runs for each request, so an app that serves several sites names the one of the request.
     [Fact]
     public async Task ATokenIsHeldToTheSiteTheAppNamesForTheRequest()
