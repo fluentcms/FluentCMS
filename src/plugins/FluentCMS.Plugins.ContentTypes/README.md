@@ -83,7 +83,7 @@ Content-Type: application/json
 
 A write answers the type as it now is, with its retired fields, the new `version` and the `changes`; an import answers `definitions`, all the types as an export has them. **Replace your copy with the answer after every write**, and do not go on from what you sent: the server gives the ids, and the id of a field can change, as when its type changes while the content type has no entries. The old id is refused from then on. The entries that hold a block are counted by `GET /types/{name}` and not in the list or the answer of a write. Its `X-Cms-Schema` header has the schema it made. A change that changes nothing makes no version.
 
-**An index is built by a job.** A field that is set to `indexed` or `unique` while the type has entries is in `building`, a list of ids in the answer of a write and of `GET /types/{name}`, until the job is done, which starts about a minute later. Filters and sorts on the field give the same entries meanwhile, only slower, and a `unique` value is held from the start.
+**An index is built by a job.** A field that is set to `indexed` or `unique` while the type has entries is in `building`, a list of ids in the answer of a write and of `GET /types/{name}`, until the job is done, which starts about a minute later. Filters and sorts on the field give the same entries meanwhile, only slower, and a `unique` value is held from the start. When the job fails for good, the field stays in `building`: retry the job, or save the type again as it is.
 
 ## The plan
 
@@ -97,7 +97,7 @@ Nothing is deleted in one step. A retired field or type is hidden everywhere and
 
 Only what is retired can be deleted for good. A delete of a type with entries needs its name in `confirm` (`FCMS1913`). It answers `202` with the `jobId`, and a job then deletes the entries or removes the values, which starts about a minute later. **This cannot be undone.** Versions of an entry keep the values of a deleted field.
 
-`GET /types/deletions` lists the deletions with the type, the field if it is one, who asked and when, the job and the `state`: `waiting`, `running`, `failed` with the `error`, or `done`. One that is done stays in the list for a day after it was first listed as done, so a deletion that is not listed any more has ended. A deletion may take several jobs, one after another, and `jobId` is then that of the newest.
+`GET /types/deletions` lists the deletions with the type, the field if it is one, who asked and when, the job and the `state`: `waiting`, `running`, `failed` with an `error`, or `done`. The error of the job is shown to a caller with `jobs.manage`; anyone else reads that an attempt failed. A field whose job is gone is `done` when no entry holds a value of it, else `failed`. One that is done stays in the list for a day after it was first listed as done, so a deletion that is not listed any more has ended. A deletion may take several jobs, one after another, and `jobId` is then that of the one that waits or runs, else of the one that ended last.
 
 A hook that refuses the delete of an entry stops the job after its attempts, and the deletion is `failed`. Send the delete again with the current `version` to start it again, or retry the job. While a job waits or runs, such a delete answers that job and queues none. A field whose deletion has ended is not there any more (`FCMS1905`).
 

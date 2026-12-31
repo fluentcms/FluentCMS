@@ -355,7 +355,9 @@ public sealed class TypeLifeTests : IAsyncDisposable
     public async Task ADeletionOfAFieldIsDoneOnceItsFailedJobIsRetriedFromTheListOfJobs(bool askedAgain)
     {
         using var admin = await _host.AdminAsync();
-        var place = await DeletedPlaceAsync(admin);
+
+        // Without a value left, the retried job is the last one of the deletion, though a later request made a newer one.
+        var place = await DeletedPlaceAsync(admin, held: !askedAgain);
         var first = (await GetAsync(admin, "types/deletions")).Ok()["items"]![0]!["jobId"];
         await CancelJobAsync(admin);
         if (askedAgain)
@@ -526,11 +528,11 @@ public sealed class TypeLifeTests : IAsyncDisposable
         (await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldBeEmpty();
     }
 
-    // Version 3 of the types: the field is deleted for good, and an entry still holds a value of it.
-    private static async Task<string> DeletedPlaceAsync(HttpClient admin)
+    // Version 3 of the types: the field is deleted for good, and an entry still holds a value of it if held.
+    private static async Task<string> DeletedPlaceAsync(HttpClient admin, bool held = true)
     {
         var place = FieldId((await CreateAsync(admin, Event))["type"]!, "place");
-        await EntryAsync(admin, "event", """{ "title": "Launch", "place": "Lisbon" }""");
+        await EntryAsync(admin, "event", held ? """{ "title": "Launch", "place": "Lisbon" }""" : """{ "title": "Launch" }""");
         (await PostAsync(admin, $"types/event/fields/{place}/retire", Version(1))).Ok();
         (await DeleteAsync(admin, $"types/event/fields/{place}?version=2")).Ok();
         return place;
