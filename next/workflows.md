@@ -80,7 +80,7 @@ Core asks the plugin before it publishes, so the rule holds on every way to publ
 | a scheduled publish, asked again at its time | code that runs as the system, such as a seeder or a job of a plugin |
 
 - **What is published stays.** Adding the plugin, or giving a type a workflow, unpublishes nothing and changes no read of the Delivery API. Every entry starts at the first stage, and its next publish needs the review.
-- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was, and only the log of the host says so, with event 9412.
+- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
 - **An approval is of one version of the draft.** Any later save needs a new one ([Stages and versions](#stages-and-versions)).
 - **A publish of the system is recorded.** It passes the closed gate, and the activity log has it as `content.publish_gate_bypassed`, as it has a bypass by a person.
 - **A gate decides about the publish only.** Who may read, edit or publish an entry is still decided by the permissions of a role. An approval gives nobody the permission to publish.
@@ -264,7 +264,7 @@ The clock of the test host stands still. Move it with `cms.Time.Advance` between
 
 A developer writes the workflows of a host. The reference host has one, "Editorial review", which no type uses until you turn it on. An author or an agent submits a draft, and an editor approves it or sends it back with a comment. A draft that an agent saves goes to In review by itself.
 
-1. Open Settings, then Workflows. It needs the permissions `settings.workflows.manage` and `schema.read`; the page says so when the second is missing.
+1. Open Settings, then Workflows. It needs the permissions `settings.workflows.manage` and `schema.read`; the page names the one that is missing.
 2. Choose "This site", or "Instance defaults" for every site that says nothing itself.
 3. Give a type its workflow under "Workflow of each type", and save.
 
@@ -278,7 +278,7 @@ Content-Type: application/json
 { "types": { "article": "editorial" } }
 ```
 
-From then on the entries of that type start at the first stage, and their next publish needs the review. Look at the pending schedules of the type first. One whose draft is not approved by its time fails, and the admin does not tell: the entry is not published, and the log of the host has event 9412. "No workflow" turns the review off again.
+From then on the entries of that type start at the first stage, and their next publish needs the review. Look at the pending schedules of the type first. One whose draft is not approved by its time fails: the entry is not published, and nobody is notified. "Recent activity" on the home page says so to whoever has `activity.read` ([what the gate stops](#what-the-gate-stops)). "No workflow" turns the review off again.
 
 Until a type of the site uses a workflow, the review queue says that there is nothing to review, with a button to these settings for whoever may change them.
 
@@ -395,7 +395,7 @@ An agent on the [MCP plugin](src/plugins/FluentCMS.Plugins.Mcp/README.md) drafts
 - `workflow_state` reads where an entry is, what may be done next, and the comments of the reviewers.
 - `workflow_transition` takes a step that the workflow opens with `AllowAgents()`, for the user or key the agent signed in as, and only one. No step into the required stage can be opened to agents, so an agent never approves over MCP.
 
-Both take a `locale`, and use that of the connection when it is left out. An agent that may not read the type in that locale is refused with `FCMS2202`, and the message names the locales it may use. Both work with `expectedVersion`, as the endpoint does. On `FCMS1822`, `FCMS1823` or `FCMS1824` an agent calls `workflow_state` again.
+Both take a `locale`, and use that of the connection when it is left out. An agent that may not read the type in that locale is refused with `FCMS2202`, and the message names the locales to call with: those it may read, or for a step out of the first stage those it may update. When it may update it in none, the message says that this permission is missing. Both work with `expectedVersion`, as the endpoint does. On `FCMS1822`, `FCMS1823` or `FCMS1824` an agent calls `workflow_state` again.
 
 With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage by itself, and those who may take it further are notified. The history shows the client the agent used. It does not show the prompt, which the host never receives. An agent that submits a draft itself, such as one a person saved, tells the reviewers something with the `comment` of `workflow_transition`; the move into this stage by itself has no comment. The person whose agent wrote the draft cannot approve it, since the agent counts as that person.
 
@@ -409,5 +409,5 @@ With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage
 - **Stages are not in transfer packages.** An imported entry keeps the states of its package and starts at the first stage. One exception: an entry that was purged while the plugin was disabled leaves its rows behind, and an import that creates it again under the same id finds them. It has its old stage back if the version of the draft is the same too.
 - **A crash right after a move can lose its event.** The move, its history and its notifications are written together. The event follows the commit, so a host that stops in between can leave no row in the activity log, no webhook and no email for that move.
 - **SQLite takes one writer at a time.** Reading the stage of an entry at the first stage asks for the write lock for a moment, to find out whether the caller may update the entry, unless their role may update every entry of the type. On a busy SQLite database such a read can be told to try again (`FCMS2411`, 503).
-- **Former workflows.** A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as `review`. In the review history such a move also names the workflow.
+- **Former workflows.** A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as `review`. In the review history such a move also names the workflow, and one that the system made does not say why, since a save and a stage that is gone cannot be told apart there.
 - **What it does not have.** Approval by a group, an external check, a stage that waits for a time, due dates and roles as assignees are not in this version. Other kinds of tasks come later (row 6.13 of the [specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/06-publishing-workflow-versioning.md)).
