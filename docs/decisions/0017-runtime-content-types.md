@@ -701,6 +701,14 @@ What [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) settled. The ta
 
 ### The cost
 
-COSTS
+A type with nothing indexed runs no statement more than before. A create writes the rows with the entry; a save, a publish and an unpublish delete the rows of the entry in that state and locale and write them again, and a unique field adds the check and, on a publish, the unique row. Medians of 300 entries with ten text fields each, in milliseconds, through the whole service on one development machine:
+
+| Indexed fields | SQLite: create, update, publish | PostgreSQL | SQL Server 2025 |
+| --- | --- | --- | --- |
+| 0 | 13.0, 13.8, 14.7 | 12.1, 18.2, 33.0 | 15.7, 21.9, 36.8 |
+| 3 | 14.1, 14.9, 15.7 | 12.9, 20.2, 35.8 | 15.9, 24.8, 39.6 |
+| 10 | 15.1, 15.6, 17.1 | 14.3, 21.7, 36.9 | 16.7, 25.7, 40.3 |
+
+A sort by an indexed text costs one more seek, which looks for a cut text.
 
 An apply that may be made only without entries still counts them once more inside its transaction, and for a block or component it may read every row that can hold one. The index rows name fields, not blocks or components, so they do not make this cheaper.

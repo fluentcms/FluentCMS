@@ -196,7 +196,7 @@ internal sealed class IndexState(IReadOnlyDictionary<string, TypeIndexes> types)
         List<string> fields = [.. types.Values.SelectMany(one => one.Wanted.Except(one.Filled)).Select(IndexedFields.FieldIdOf).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
         // One instance for none, so that two states that are the same are equal.
-        return fields.Count == 0 ? [] : fields;
+        return fields.Count == 0 ? Array.Empty<string>() : fields;
     }
 
     // The state under a model that is about to take force, and the types whose rows a job has to bring in line. A type of
