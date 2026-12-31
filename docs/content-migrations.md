@@ -194,7 +194,7 @@ A run that waited applies only what the other left pending. After the error, run
 
 ## Startup validation
 
-With `MigrateOnStartup` set to `false`, startup first stops with `FCMS1305` if the system or a plugin stream has a pending migration, which is what an upgrade to a new FluentCMS version can bring:
+With `MigrateOnStartup` set to `false`, startup stops with `FCMS1305` if the system or a plugin stream has a pending migration, which is what an upgrade to a new FluentCMS version can bring. A database that lacks a part of what it has applied stops it before that, with `FCMS1308` or `FCMS1309` ([system migrations](system-migrations.md#the-baseline)):
 
 ```text
 FCMS1305: stream system has not applied 20270101000000_AddSites; run 'fluentcms migrate' to apply the pending migrations, or set FluentCms:Database:MigrateOnStartup to true

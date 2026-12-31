@@ -1,0 +1,170 @@
+using FluentCMS.Core.Storage;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Core.Tests.Storage;
+
+// What a replay of applied migrations leaves, and what a pending one can make. Whatever is not known is not sure.
+public sealed class MigrationNamesTests
+{
+    private static readonly SchemaPart TableT = new(NamedObject.Table, "t", "t");
+    private static readonly SchemaPart NoteOfT = Column("t", "note");
+
+    [Fact]
+    public void ARenamedTableKeepsWhatItsColumnsAndIndexesBecame()
+    {
+        var names = Replay(migration =>
+        {
+            CreateT(migration);
+            migration.DropColumn("note", "t");
+            migration.RenameColumn("title", "t", "heading");
+            migration.RenameTable("t", newName: "u");
+        });
+
+        names.Has(TableT).ShouldBeFalse();
+        names.Has(new(NamedObject.Table, "u", "u")).ShouldBeTrue();
+        names.Has(Column("u", "note")).ShouldBeFalse();
+        names.Has(Column("u", "title")).ShouldBeFalse();
+        names.Has(Column("u", "heading")).ShouldBeTrue();
+        names.Has(Index("u", "ux_title")).ShouldBeTrue();
+        names.Has(Index("u", "ux_note")).ShouldBeFalse("PostgreSQL drops it with its column");
+    }
+
+    [Fact]
+    public void ATableMadeAgainHasOnlyWhatItWasMadeWith()
+    {
+        var names = Replay(migration =>
+        {
+            CreateT(migration);
+            migration.DropTable("t");
+            migration.CreateTable("t", columns => new { id = columns.Column<int>() });
+        });
+
+        names.Has(Column("t", "id")).ShouldBeTrue();
+        names.Has(NoteOfT).ShouldBeFalse();
+        names.Has(Index("t", "ux_title")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnIndexIsThatOfItsTable()
+    {
+        var names = Replay(migration =>
+        {
+            CreateT(migration);
+            migration.DropIndex("ux_title", "t");
+            migration.CreateIndex("ux_title", "s", "id", unique: true);
+            migration.RenameIndex("ux_note", "ux_remark", "t");
+        });
+
+        names.Has(Index("t", "ux_title")).ShouldBeFalse();
+        names.Has(Index("s", "ux_title")).ShouldBeTrue();
+        names.Has(Index("t", "ux_note")).ShouldBeFalse();
+        names.Has(Index("t", "ux_remark")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void ANameThatNoOperationMadeIsNotThere()
+    {
+        var names = Replay(migration =>
+        {
+            migration.Sql("CREATE TABLE t (id int, note int)");
+            migration.AddColumn<int>("size", "t");
+            migration.RenameColumn("note", "t", "remark");
+            migration.RenameIndex("ux_old", "ux_new", "t");
+            migration.RenameTable("v", newName: "w");
+        });
+
+        names.Has(TableT).ShouldBeFalse();
+        names.Has(Column("t", "size")).ShouldBeFalse();
+        names.Has(Column("t", "remark")).ShouldBeFalse();
+        names.Has(Index("t", "ux_new")).ShouldBeFalse();
+        names.Has(new(NamedObject.Table, "w", "w")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnOperationThatIsNotListedCanHaveChangedAnyName()
+    {
+        NameChange.Of(new SqlOperation { Sql = "UPDATE t SET note = 'a'" }).ShouldBeNull();
+        NameChange.Of(new CustomOperation()).ShouldBeNull();
+        NameChange.Of(new CustomColumnOperation { Table = "t", Name = "note" }).ShouldBeNull("it is derived from a listed one");
+        NameChange.Of(new RenameTableOperation { Name = "t", NewName = "t", NewSchema = "other" }).ShouldBeNull("the table is no longer in its schema");
+    }
+
+    // A new operation of EF Core fails here, to be listed or left out on purpose.
+    [Fact]
+    public void EveryOtherOperationOfEfCoreIsListed()
+    {
+        var unlisted = typeof(MigrationOperation).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(MigrationOperation)) && !type.IsAbstract && type.GetConstructor([]) is not null)
+            .Where(type => NameChange.Of(Example(type)) is null)
+            .Select(type => type.Name);
+
+        unlisted.ShouldBe([nameof(SqlOperation), "CreateDatabaseOperation"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void AnOperationThatNeedsTheNameFirstDoesNotMakeIt()
+    {
+        CanBeMade(Index("t", "ux"), migration => migration.CreateIndex("ux", "t", "c", unique: true)).ShouldBeTrue();
+        CanBeMade(Index("t", "ux"), migration =>
+        {
+            migration.DropIndex("ux", "t");
+            migration.CreateIndex("ux", "t", "c", unique: true);
+        }).ShouldBeFalse();
+        CanBeMade(NoteOfT, migration => migration.AddColumn<int>("note", "t")).ShouldBeTrue();
+        CanBeMade(NoteOfT, migration => migration.AddColumn<int>("note", "s")).ShouldBeFalse();
+        CanBeMade(NoteOfT, migration => migration.RenameColumn("note", "t", "remark")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ATableRenamedToTheNameCanBringItsColumnsAndIndexes()
+    {
+        static void Rebuild(MigrationBuilder migration)
+        {
+            migration.CreateTable("t_new", columns => new { id = columns.Column<int>(), note = columns.Column<string>() });
+            migration.DropTable("t");
+            migration.RenameTable("t_new", newName: "t");
+        }
+
+        CanBeMade(NoteOfT, Rebuild).ShouldBeTrue();
+        CanBeMade(Index("t", "ux_title"), Rebuild).ShouldBeTrue();
+        CanBeMade(TableT, Rebuild).ShouldBeFalse("it drops the table first");
+        CanBeMade(NoteOfT, migration => migration.CreateTable("t", columns => new { id = columns.Column<int>() })).ShouldBeFalse();
+    }
+
+    private static SchemaPart Column(string table, string name) => new(NamedObject.Column, table, name);
+
+    private static SchemaPart Index(string table, string name) => new(NamedObject.Index, table, name);
+
+    private static void CreateT(MigrationBuilder migration)
+    {
+        migration.CreateTable("t", columns => new { id = columns.Column<int>(), title = columns.Column<string>(), note = columns.Column<string>() });
+        migration.CreateTable("s", columns => new { id = columns.Column<int>() });
+        migration.CreateIndex("ux_title", "t", "title", unique: true);
+        migration.CreateIndex("ux_note", "t", "id", unique: true, filter: "note IS NOT NULL");
+    }
+
+    private static bool CanBeMade(SchemaPart part, Action<MigrationBuilder> pending) => MigrationNames.CanBeMadeBy(Operations(pending), part);
+
+    private static MigrationNames Replay(Action<MigrationBuilder> up) => new(Operations(up));
+
+    private static List<MigrationOperation> Operations(Action<MigrationBuilder> up)
+    {
+        var builder = new MigrationBuilder("Microsoft.EntityFrameworkCore.Sqlite");
+        up(builder);
+        return builder.Operations;
+    }
+
+    private static MigrationOperation Example(Type type) => (MigrationOperation)Activator.CreateInstance(type)! switch
+    {
+        RenameTableOperation => new RenameTableOperation { Name = "t", NewName = "u" },
+        CreateIndexOperation => new CreateIndexOperation { Name = "i", Table = "t", Columns = ["c"] },
+        var operation => operation,
+    };
+
+    private sealed class CustomOperation : MigrationOperation;
+
+    private sealed class CustomColumnOperation : AlterColumnOperation;
+}

@@ -24,4 +24,10 @@ internal static partial class MigrationLog
 
     [LoggerMessage(EventId = 9307, Level = LogLevel.Warning, Message = "The release of a migrations lock failed ({ExceptionType}); the outcome of the migration stands, and the lock ends with its database session.")]
     public static partial void MigrationsLockNotReleased(ILogger logger, string exceptionType, Exception exception);
+
+    [LoggerMessage(EventId = 9308, Level = LogLevel.Warning, Message = "The check of the {Stream} stream for missing tables, columns and indexes failed ({ExceptionType}), so the stream is not checked until nothing is pending.")]
+    public static partial void PendingStreamCheckFailed(ILogger logger, string stream, string exceptionType, Exception exception);
+
+    [LoggerMessage(EventId = 9309, Level = LogLevel.Information, Message = "The {Stream} stream seems to lack {Names}, but its migration {Migration} {Reason}, so the stream is not checked until nothing is pending.")]
+    public static partial void PendingStreamLeft(ILogger logger, string stream, string names, string migration, string reason);
 }
