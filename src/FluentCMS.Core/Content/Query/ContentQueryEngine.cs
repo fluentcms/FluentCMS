@@ -303,7 +303,6 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var select = everySystemField && query.Select.Count == 0 ? SelectNode.EverythingWithSystem : Selection(scope, type, query.Select);
         var plan = new EntryPlan(scope, type, select, Population(scope, type, query), level: 0, isRoot: true, row);
 
-
         // The rows of every locale have one index row for each, so those are sorted by data.
         var index = anchors is null && longest != KeptText.Split ? SortKeys.IndexOf(scope, type, query.Sort) : null;
         var keys = SortKeys.Build(scope, type, query.Sort, row, index, longest == KeptText.Cut);

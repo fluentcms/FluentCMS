@@ -191,8 +191,13 @@ internal sealed class IndexState(IReadOnlyDictionary<string, TypeIndexes> types)
     public long SinceOf(string typeId) => types.GetValueOrDefault(typeId)?.Since ?? 0;
 
     // The fields whose rows are not whole yet.
-    public IReadOnlyList<string> Building() =>
-        [.. types.Values.SelectMany(one => one.Wanted.Except(one.Filled)).Select(IndexedFields.FieldIdOf).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    public IReadOnlyList<string> Building()
+    {
+        List<string> fields = [.. types.Values.SelectMany(one => one.Wanted.Except(one.Filled)).Select(IndexedFields.FieldIdOf).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+        // One instance for none, so that two states that are the same are equal.
+        return fields.Count == 0 ? [] : fields;
+    }
 
     // The state under a model that is about to take force, and the types whose rows a job has to bring in line. A type of
     // startsEmpty is new and has no entries, so nothing is missing.

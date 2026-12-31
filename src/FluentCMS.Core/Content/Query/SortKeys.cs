@@ -60,9 +60,9 @@ internal static class SortKeys
 
         if (!keys.Any(key => key.Token.TrimStart('-') == Id))
         {
-            // The entries of a document type with equal values of a field go the way of that field, since only so an index
-            // gives the order as it stands (decision record 0017).
-            var descending = type.Storage == SchemaStorage.Document && keys is [{ Descending: true }, ..] && query.Paths.Resolve(type, sort[0].Path) is FieldPath;
+            // The entries of a document type with equal values of the one field of a sort go the way of that field, since only so
+            // an index gives the order as it stands (decision record 0017).
+            var descending = type.Storage == SchemaStorage.Document && keys is [{ Descending: true }] && query.Paths.Resolve(type, sort[0].Path) is FieldPath;
             keys.Add(new(descending ? "-" + Id : Id, DocumentId(row), descending, Nullable: false));
         }
 
