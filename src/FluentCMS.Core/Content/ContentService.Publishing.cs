@@ -277,14 +277,14 @@ internal sealed partial class ContentService
                     return document;
                 }
 
-                var working = Prepare(write, EntryComposer.Replace(write.Type, stored, DiscardedValues(write, published, writable), static _ => true), document, stored);
+                var working = Prepare(write, EntryComposer.Replace(write.Type, stored, DiscardedValues(write, published, writable), static _ => true), document, stored, published);
                 if (writable.Fields is not null)
                 {
                     composer.CarryProtected(write.Type, stored, working, includingGroups: true);
                 }
 
                 var movedBefore = _moved.Count;
-                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, [], writable, document), cancellationToken);
+                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, [], writable, document, published), cancellationToken);
 
                 var advanced = await WriteOverDraftAsync(write, id, documents, document, EntryStore.DiscardedTo(write.Type, rows, publishedRows), stored, working, fields, JsonNode.DeepEquals(fields, publishedFields) ? EntryStatus.Published : EntryStatus.Modified, "Discarded the draft.", cancellationToken, new HeldRows([], LostAsync), movedBefore);
                 await RecomputeOtherLocalesAsync(write, document, cancellationToken, advanced);
@@ -407,7 +407,7 @@ internal sealed partial class ContentService
 
                 var isSystem = write.Permissions.IsSystem;
                 var composed = EntryComposer.Replace(write.Type, stored, restored, field => !isSystem && Keeps(write, field, writable, addsLocale: false));
-                var working = Prepare(write, composed, document, stored);
+                var working = Prepare(write, composed, document, stored, restored);
                 if (!isSystem)
                 {
                     var shown = await ReadShownAsync(write, id, documents, addsLocale: false, known: null, cancellationToken);
@@ -416,7 +416,7 @@ internal sealed partial class ContentService
                 }
 
                 var movedBefore = _moved.Count;
-                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, Client(restored), writable, document), cancellationToken);
+                (working, var fields) = await RunBeforeHooksAsync(write, HookKind.BeforeUpdate, working, new SaveContext(stored, Client(restored), writable, document, restored), cancellationToken);
 
                 var status = document.Status;
                 StoredDraft? published = null;

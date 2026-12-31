@@ -29,6 +29,8 @@ FluentCMS.Schema.RuntimeSchemaChange.Kind.init -> void
 FluentCMS.Schema.RuntimeSchemaChange.Property.get -> string?
 FluentCMS.Schema.RuntimeSchemaChange.Property.init -> void
 FluentCMS.Schema.RuntimeSchemaChange.RuntimeSchemaChange(FluentCMS.Schema.RuntimeSchemaChangeKind Kind, FluentCMS.Schema.SchemaTypeKind TypeKind, string! Type, FluentCMS.Schema.RuntimeSchemaEffect Effect) -> void
+FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention.get -> long?
+FluentCMS.Schema.RuntimeSchemaChange.TrashedPastRetention.init -> void
 FluentCMS.Schema.RuntimeSchemaChange.Type.get -> string!
 FluentCMS.Schema.RuntimeSchemaChange.Type.init -> void
 FluentCMS.Schema.RuntimeSchemaChange.TypeId.get -> string?

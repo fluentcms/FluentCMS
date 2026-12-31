@@ -69,9 +69,14 @@ internal static class VersionSnapshot
         Dictionary<string, string> renamed = new(StringComparer.Ordinal);
         foreach (var field in owner.Fields.Where(field => !stored.ContainsKey(field.Name)))
         {
-            if (field.FormerNames.FirstOrDefault(name => stored.ContainsKey(name) && !renamed.ContainsKey(name)) is { } former)
+            // A rename may have changed the case only, which is no former name.
+            foreach (var name in field.FormerNames.Prepend(field.Name))
             {
-                renamed[former] = field.Name;
+                if (stored.Select(pair => pair.Key).FirstOrDefault(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase) && owner.FindField(key) is null) is { } former
+                    && renamed.TryAdd(former, field.Name))
+                {
+                    break;
+                }
             }
         }
 

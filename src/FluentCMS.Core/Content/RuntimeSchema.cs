@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Jobs;
@@ -58,7 +60,7 @@ internal sealed class RuntimeSchema(
                     throw new RuntimeSchemaException(evaluated.Problems);
                 }
 
-                return new Change(evaluated.Model!, evaluated.Changes, RestoreJobs(evaluated.Changes, evaluated.Model!));
+                return new Change(evaluated.Model!, evaluated.Changes, RestoreJobs(evaluated.Changes, evaluated.Model!)) { WithoutEntries = evaluated.WithoutEntries };
             },
             cancellationToken);
     }
@@ -85,8 +87,17 @@ internal sealed class RuntimeSchema(
 
         var result = await ChangeAsync(
             expectedVersion,
-            (_, _, before) =>
+            async (own, _, before) =>
             {
+                Func<long, IReadOnlyList<Job>> Purge(string typeId) =>
+                    version => [jobs.Create<FieldPurgeJob, FieldPurgePayload>(new FieldPurgePayload(typeId, fieldId, version), time.GetUtcNow() + times.PurgeDelay, null)];
+
+                if (await DeletedFromAsync(own, before, fieldId, cancellationToken) is { } deletedFrom)
+                {
+                    await ThrowIfUnderWayAsync(own, FieldPurgeJob.Type, fieldId, $"the field '{fieldId}' of {RuntimeSchemaMerge.Describe(deletedFrom)} is being deleted for good", deletedFrom, cancellationToken);
+                    return new Change(before, [], Purge(deletedFrom.Id!));
+                }
+
                 var (owner, field) = FindField(before, fieldId);
                 ThrowIfPurging(owner);
                 if (!field.Retired)
@@ -96,10 +107,7 @@ internal sealed class RuntimeSchema(
 
                 var drafts = DraftsOf(before);
                 drafts.Single(draft => draft.Id == owner.Id).Fields.RemoveAll(draft => draft.Id == fieldId);
-                return Task.FromResult(new Change(
-                    Build(before, drafts),
-                    [],
-                    version => [jobs.Create<FieldPurgeJob, FieldPurgePayload>(new FieldPurgePayload(owner.Id!, fieldId, version), time.GetUtcNow() + times.PurgeDelay, null)]));
+                return new Change(Build(before, drafts), [], Purge(owner.Id!));
             },
             cancellationToken);
         return result.State;
@@ -111,10 +119,18 @@ internal sealed class RuntimeSchema(
 
         var result = await ChangeAsync(
             expectedVersion,
-            (_, _, before) =>
+            async (own, _, before) =>
             {
+                IReadOnlyList<Job> Purge(long version) =>
+                    [jobs.Create<TypePurgeJob, TypePurgePayload>(new TypePurgePayload(typeId, version), time.GetUtcNow() + times.PurgeDelay, null)];
+
                 var type = RuntimeTypesOf(before).FirstOrDefault(type => type.Id == typeId) ?? throw Unknown(typeId);
-                ThrowIfPurging(type);
+                if (type.Purging)
+                {
+                    await ThrowIfUnderWayAsync(own, TypePurgeJob.Type, typeId, $"{RuntimeSchemaMerge.Describe(type)} is being deleted for good", type, cancellationToken);
+                    return new Change(before, [], Purge);
+                }
+
                 if (!type.Retired)
                 {
                     throw Refused(SchemaErrorCodes.NotRetired, $"{RuntimeSchemaMerge.Describe(type)} is not retired; retire it before it is deleted for good", type.Name);
@@ -130,14 +146,11 @@ internal sealed class RuntimeSchema(
                 if (type.Kind == SchemaTypeKind.Component)
                 {
                     drafts.RemoveAll(draft => draft.Id == typeId);
-                    return Task.FromResult(new Change(Build(before, drafts), [], _ => []));
+                    return new Change(Build(before, drafts), [], _ => []);
                 }
 
                 drafts.Single(draft => draft.Id == typeId).Purging = true;
-                return Task.FromResult(new Change(
-                    Build(before, drafts),
-                    [],
-                    version => [jobs.Create<TypePurgeJob, TypePurgePayload>(new TypePurgePayload(typeId, version), time.GetUtcNow() + times.PurgeDelay, null)]));
+                return new Change(Build(before, drafts), [], Purge);
             },
             cancellationToken);
         return result.State;
@@ -158,7 +171,15 @@ internal sealed class RuntimeSchema(
     // the history, the version and the jobs commit together or not at all, and only then is the new model put in force.
     private async Task<RuntimeSchemaResult> ChangeAsync(long? expected, Func<AsyncServiceScope, SchemaSourceRow?, SchemaModel, Task<Change>> change, CancellationToken cancellationToken)
     {
-        schemas.ThrowIfNotReplaceable();
+        try
+        {
+            schemas.ThrowIfNotReplaceable();
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw Refused(SchemaErrorCodes.DefinitionsNotTaken, exception.Message);
+        }
+
         await using var held = await locks.TryAcquireAsync(MigrationRunner.SchemaSyncLock, times.LockWait, cancellationToken)
             ?? throw Busy();
         using var guarded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, held.Lost);
@@ -188,6 +209,14 @@ internal sealed class RuntimeSchema(
         var definitions = SchemaJsonWriter.WriteDefinitions(changed.Model);
         if (definitions == SchemaJsonWriter.WriteDefinitions(before))
         {
+            // A deletion whose job was lost gets another one.
+            if (changed.Jobs(version) is { Count: > 0 } again)
+            {
+                var context = own.ServiceProvider.GetRequiredService<CmsDbContext>();
+                context.AddRange(again);
+                await context.SaveChangesAsync(cancellationToken);
+            }
+
             return new RuntimeSchemaResult(StateOf(row), changed.Changes);
         }
 
@@ -199,7 +228,7 @@ internal sealed class RuntimeSchema(
             UpdatedAt = StorageConventions.ToMicroseconds(time.GetUtcNow()),
             UpdatedBy = operation.Current?.AuditPrincipal.Id is { } author && author != Guid.Empty ? author : null,
         };
-        if (!await StoreAsync(own, stored, changed.Jobs(stored.Version), cancellationToken))
+        if (!await StoreAsync(own, before, stored, changed, cancellationToken))
         {
             throw Moved(version, await ReadRowAsync(own, cancellationToken));
         }
@@ -209,8 +238,9 @@ internal sealed class RuntimeSchema(
         return new RuntimeSchemaResult(StateOf(stored), changed.Changes);
     }
 
-    // False when the version moved although the lock was held, which a lease that ran out allows.
-    private async Task<bool> StoreAsync(AsyncServiceScope own, SchemaSourceRow stored, IReadOnlyList<Job> enqueued, CancellationToken cancellationToken)
+    // False when the version moved although the lock was held, which a lease that ran out allows. What is allowed only without
+    // entries is held to that once more, since entries may have come while the change was worked out.
+    private async Task<bool> StoreAsync(AsyncServiceScope own, SchemaModel model, SchemaSourceRow stored, Change changed, CancellationToken cancellationToken)
     {
         var context = own.ServiceProvider.GetRequiredService<CmsDbContext>();
         await using var transaction = await provider.BeginWriteAsync(context, options.LockTimeout, cancellationToken);
@@ -237,6 +267,15 @@ internal sealed class RuntimeSchema(
             return false;
         }
 
+        var counts = CountsOf(own, model);
+        foreach (var (change, owner) in changed.WithoutEntries.DistinctBy(item => item.Owner))
+        {
+            if (await counts.EntriesOfAsync(owner, cancellationToken) is > 0 and var entries)
+            {
+                throw new RuntimeSchemaException([FixedByEntries(change, owner, entries)]);
+            }
+        }
+
         context.Add(new SchemaHistoryRow
         {
             Hash = SchemaSnapshot.HashOf(stored.Definitions),
@@ -245,7 +284,7 @@ internal sealed class RuntimeSchema(
             FluentcmsVersion = SchemaHistory.Version,
             Source = RuntimeSchemaKeeper.Source,
         });
-        context.AddRange(enqueued);
+        context.AddRange(changed.Jobs(stored.Version));
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -264,36 +303,42 @@ internal sealed class RuntimeSchema(
         var reader = new SchemaBuilder(before.FieldTypes).AddRuntimeDefinitions(definitions);
         if (reader.Errors.Count > 0)
         {
-            return new Evaluated(null, [], [.. reader.Errors.Select(ProblemOf)]);
+            return new Evaluated(null, [], [.. reader.Errors.Select(ProblemOf)], []);
         }
 
         var merge = RuntimeSchemaMerge.Of(RuntimeTypesOf(before), reader.Drafts);
         List<RuntimeSchemaProblem> problems = [.. merge.Problems];
         problems.AddRange(await DeletedIdsAsync(own, [.. merge.BroughtIds], cancellationToken));
 
-        // A plan shows no id for what is new, since the change that follows it gives another.
-        var compared = forPlan ? RuntimeSchemaComparison.Compare(merge.Types) : [];
-        AssignIds(merge);
-        if (!forPlan)
-        {
-            compared = RuntimeSchemaComparison.Compare(merge.Types);
-        }
-
+        // Only a plan counts all of it: an apply holds the lock, and a count may read every entry of a type.
         var counts = CountsOf(own, before);
         Dictionary<SchemaType, long> entriesOf = [];
         List<RuntimeSchemaChange> changes = [];
-        foreach (var item in compared)
+        List<(RuntimeSchemaChange Change, SchemaType Owner)> withoutEntries = [];
+        foreach (var item in RuntimeSchemaComparison.Compare(merge.Types))
         {
             var change = item.Change;
-            if (item.Count is { } request)
+            if (item.Count is { } request && (forPlan || item.RefusedWhenCounted))
             {
                 change = change with { Entries = await counts.CountAsync(request, cancellationToken) };
+            }
+
+            if (item.PastRetention is { } trashed && forPlan)
+            {
+                change = change with { TrashedPastRetention = await counts.CountAsync(trashed, cancellationToken) };
             }
 
             changes.Add(change);
             if (item.RefusedWhenCounted && change.Entries > 0)
             {
                 problems.Add(new RuntimeSchemaProblem(SchemaErrorCodes.UniqueBroken, $"the field '{change.Field}' of '{change.Type}' cannot be unique: {change.Entries} entries share a value with another") { Type = change.Type, Field = change.Field, Entries = change.Entries });
+            }
+
+            if (change is { Kind: RuntimeSchemaChangeKind.TypeAdded or RuntimeSchemaChangeKind.TypeRenamed, TypeKind: SchemaTypeKind.Collection or SchemaTypeKind.Singleton }
+                && await counts.UnderNameAsync(change.Type, cancellationToken) is > 0 and var strangers
+                && !await WasNamedAsync(own, change, cancellationToken))
+            {
+                problems.Add(new RuntimeSchemaProblem(SchemaErrorCodes.NameHasEntries, $"the name '{change.Type}' has {Entries(strangers)} of a type that had it before; use another name, or give the name back to the type that was renamed") { Type = change.Type, Entries = strangers });
             }
 
             if (item is { RefusedWithEntries: true, Before: { } owner })
@@ -305,9 +350,22 @@ internal sealed class RuntimeSchema(
 
                 if (entries > 0)
                 {
-                    problems.Add(new RuntimeSchemaProblem(SchemaErrorCodes.FixedByEntries, FixedMessage(change, owner, entries)) { Type = change.Type, Field = change.Field, Entries = entries });
+                    problems.Add(FixedByEntries(change, owner, entries));
+                    continue;
                 }
+
+                // An instance that has not followed yet may still store an entry, whose value of the field is of the form
+                // before. Under a new id that value is no value of the field.
+                withoutEntries.Add((change, owner));
+                item.Field?.Id = null;
             }
+        }
+
+        AssignIds(merge);
+        if (!forPlan)
+        {
+            // A plan shows no id for what is new, since the change that follows it gives another.
+            changes = [.. RuntimeSchemaComparison.Compare(merge.Types).Zip(changes, (item, counted) => item.Change with { Entries = counted.Entries })];
         }
 
         SchemaModel? model = null;
@@ -320,10 +378,12 @@ internal sealed class RuntimeSchema(
             problems.AddRange(refused.Problems);
         }
 
-        return new Evaluated(model, changes, problems);
+        return new Evaluated(model, changes, problems, withoutEntries);
     }
 
-    private static string FixedMessage(RuntimeSchemaChange change, SchemaType owner, long entries)
+    private static string Entries(long count) => count == 1 ? "1 entry" : $"{count} entries";
+
+    private static RuntimeSchemaProblem FixedByEntries(RuntimeSchemaChange change, SchemaType owner, long entries)
     {
         var what = (change.Kind, change.Property) switch
         {
@@ -331,7 +391,7 @@ internal sealed class RuntimeSchema(
             (_, { } property) when change.Field is { } field => $"'{property}' of the field '{field}' of {RuntimeSchemaMerge.Describe(owner)}",
             _ => $"'{change.Property}' of {RuntimeSchemaMerge.Describe(owner)}",
         };
-        return $"{what} is fixed: it has {entries} {(entries == 1 ? "entry" : "entries")}, those in the trash included";
+        return new RuntimeSchemaProblem(SchemaErrorCodes.FixedByEntries, $"{what} is fixed: it has {Entries(entries)}, those in the trash included") { Type = change.Type, Field = change.Field, Entries = entries };
     }
 
     // The host's types and these, checked whole: the rules of the schema, and what core builds from a model.
@@ -362,16 +422,78 @@ internal sealed class RuntimeSchema(
         }
 
         HashSet<string> known = new(StringComparer.Ordinal);
+        await foreach (var snapshot in SnapshotsAsync(own, cancellationToken))
+        {
+            known.UnionWith(brought.Where(id => HoldsId(snapshot, id)));
+        }
+
+        return [.. known.Select(id => new RuntimeSchemaProblem(SchemaErrorCodes.InvalidId, $"the id '{id}' was that of a type or field that was deleted for good, and is not used again; leave it out"))];
+    }
+
+    // The definitions of every change so far, as SchemaJsonWriter wrote them.
+    private static async IAsyncEnumerable<string> SnapshotsAsync(AsyncServiceScope own, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         await foreach (var snapshot in own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<SchemaHistoryRow>().AsNoTracking()
             .Where(row => row.Source == RuntimeSchemaKeeper.Source)
+            .OrderBy(row => row.Id)
             .Select(row => row.Snapshot)
             .AsAsyncEnumerable()
             .WithCancellation(cancellationToken))
         {
-            known.UnionWith(brought.Where(id => snapshot.Contains($"\"id\": \"{id}\"", StringComparison.Ordinal)));
+            yield return snapshot;
+        }
+    }
+
+    private static bool HoldsId(string snapshot, string id) => snapshot.Contains($"\"id\": \"{id}\"", StringComparison.Ordinal);
+
+    private static IEnumerable<(string Group, JsonObject Type)> TypesIn(string snapshot) =>
+        JsonNode.Parse(snapshot)!.AsObject().SelectMany(group => group.Value!.AsArray().Select(type => (group.Key, type!.AsObject())));
+
+    // A type that takes back a name it had takes back the entries that were stored under it since.
+    private static async Task<bool> WasNamedAsync(AsyncServiceScope own, RuntimeSchemaChange change, CancellationToken cancellationToken)
+    {
+        if (change.TypeId is not { } id)
+        {
+            return false;
         }
 
-        return [.. known.Select(id => new RuntimeSchemaProblem(SchemaErrorCodes.InvalidId, $"the id '{id}' was that of a type or field that was deleted for good, and is not used again; leave it out"))];
+        string? last = null;
+        await foreach (var snapshot in SnapshotsAsync(own, cancellationToken))
+        {
+            last = (string?)TypesIn(snapshot).FirstOrDefault(item => item.Group is "collections" or "singletons" && (string?)item.Type["name"] == change.Type).Type?["id"] ?? last;
+        }
+
+        return last == id;
+    }
+
+    // The type that had the field, when the field was deleted for good and the type is still there.
+    private static async Task<SchemaType?> DeletedFromAsync(AsyncServiceScope own, SchemaModel model, string fieldId, CancellationToken cancellationToken)
+    {
+        var types = RuntimeTypesOf(model);
+        if (!SchemaIds.IsValid(fieldId) || types.Exists(type => type.DeclaredFields.Any(field => field.Id == fieldId)))
+        {
+            return null;
+        }
+
+        await foreach (var snapshot in SnapshotsAsync(own, cancellationToken))
+        {
+            if (HoldsId(snapshot, fieldId)
+                && TypesIn(snapshot).FirstOrDefault(item => item.Type["fields"]!.AsArray().Any(field => (string?)field!["id"] == fieldId)).Type is { } had)
+            {
+                return types.Find(type => type.Id == (string?)had["id"] && !type.Purging);
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task ThrowIfUnderWayAsync(AsyncServiceScope own, string job, string id, string message, SchemaType type, CancellationToken cancellationToken)
+    {
+        if (await own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>()
+            .AnyAsync(row => row.Type == job && (row.Status == JobStatus.Pending || row.Status == JobStatus.Running) && row.Payload.Contains(id), cancellationToken))
+        {
+            throw Refused(SchemaErrorCodes.BeingDeleted, message, type.Name);
+        }
     }
 
     private static void AssignIds(RuntimeSchemaMerge merge)
@@ -440,7 +562,18 @@ internal sealed class RuntimeSchema(
 
     private static List<TypeDraft> DraftsOf(SchemaModel model) => [.. RuntimeTypesOf(model).Select(SchemaModelFactory.Draft)];
 
-    private SchemaModel ModelOf(SchemaSourceRow? row) => row is null ? schemas.Current : SchemaComposition.Compose(schemas.Current, row.Definitions);
+    // Another build of the host may have stored definitions that this one cannot take.
+    private SchemaModel ModelOf(SchemaSourceRow? row)
+    {
+        try
+        {
+            return row is null ? schemas.Current : SchemaComposition.Compose(schemas.Current, row.Definitions);
+        }
+        catch (SchemaValidationException invalid)
+        {
+            throw Refused(SchemaErrorCodes.DefinitionsNotTaken, $"this instance cannot take version {row!.Version} of the types, which another build of the host stored: {invalid.Errors[0].Message}");
+        }
+    }
 
     private RuntimeSchemaCounts CountsOf(AsyncServiceScope own, SchemaModel model) => new(own.ServiceProvider.GetRequiredService<CmsDbContext>(), model, time);
 
@@ -474,7 +607,10 @@ internal sealed class RuntimeSchema(
 
     private static RuntimeSchemaProblem ProblemOf(SchemaError error) => new(error.Code, error.Message);
 
-    private sealed record Change(SchemaModel Model, IReadOnlyList<RuntimeSchemaChange> Changes, Func<long, IReadOnlyList<Job>> Jobs);
+    private sealed record Change(SchemaModel Model, IReadOnlyList<RuntimeSchemaChange> Changes, Func<long, IReadOnlyList<Job>> Jobs)
+    {
+        public IReadOnlyList<(RuntimeSchemaChange Change, SchemaType Owner)> WithoutEntries { get; init; } = [];
+    }
 
-    private sealed record Evaluated(SchemaModel? Model, IReadOnlyList<RuntimeSchemaChange> Changes, IReadOnlyList<RuntimeSchemaProblem> Problems);
+    private sealed record Evaluated(SchemaModel? Model, IReadOnlyList<RuntimeSchemaChange> Changes, IReadOnlyList<RuntimeSchemaProblem> Problems, IReadOnlyList<(RuntimeSchemaChange Change, SchemaType Owner)> WithoutEntries);
 }

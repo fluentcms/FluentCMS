@@ -25,7 +25,13 @@ public sealed record RuntimeSchemaChange(RuntimeSchemaChangeKind Kind, SchemaTyp
     /// <summary>
     /// How many entries the change touches, those in the trash included, or <see langword="null"/> when they are not counted:
     /// those that break a tightened rule, that hold a value of a retired or restored field, or that belong to a retired or
-    /// restored type.
+    /// restored type. A plan counts them, and an apply only those that can refuse the change.
     /// </summary>
     public long? Entries { get; init; }
+
+    /// <summary>
+    /// In the plan of a content type that is restored, how many of its entries have been in the trash for longer than it keeps
+    /// them, which the next purge of the trash deletes for good; else <see langword="null"/>.
+    /// </summary>
+    public long? TrashedPastRetention { get; init; }
 }

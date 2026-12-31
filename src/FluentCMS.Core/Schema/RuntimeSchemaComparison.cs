@@ -30,7 +30,14 @@ internal enum EntryCount
 // What is to be counted for a change. Owner is the type the field is in, which may be a component or a block.
 internal sealed record CountRequest(EntryCount Count, SchemaType Owner, SchemaField? Field = null, IReadOnlyList<string>? Values = null, int Limit = 0);
 
-internal sealed record ComparedChange(RuntimeSchemaChange Change, CountRequest? Count = null, bool RefusedWithEntries = false, SchemaType? Before = null, bool RefusedWhenCounted = false);
+// Field is the field of a change that is refused with entries. PastRetention counts what a restore gives to the next purge
+// of the trash.
+internal sealed record ComparedChange(RuntimeSchemaChange Change, CountRequest? Count = null, bool RefusedWithEntries = false, SchemaType? Before = null, bool RefusedWhenCounted = false)
+{
+    public FieldDraft? Field { get; init; }
+
+    public CountRequest? PastRetention { get; init; }
+}
 
 // What a merge changes, one item for each key of a definition, with what it means for stored entries and what is to be counted.
 internal static class RuntimeSchemaComparison
@@ -93,12 +100,17 @@ internal static class RuntimeSchemaComparison
         {
             changes.Add(new ComparedChange(
                 after.Retired ? Change(RuntimeSchemaChangeKind.TypeRetired, RuntimeSchemaEffect.Hidden) : Change(RuntimeSchemaChangeKind.TypeRestored, RuntimeSchemaEffect.Shown),
-                new CountRequest(before.Kind == SchemaTypeKind.Block ? EntryCount.WithBlock : EntryCount.OfType, before)));
+                new CountRequest(before.Kind == SchemaTypeKind.Block ? EntryCount.WithBlock : EntryCount.OfType, before))
+            {
+                PastRetention = !after.Retired && after.Kind is SchemaTypeKind.Collection or SchemaTypeKind.Singleton
+                    ? new CountRequest(EntryCount.TrashedLonger, before, Limit: after.TrashRetentionDays)
+                    : null,
+            });
         }
 
         foreach (var (field, index) in type.Fields.Select((field, index) => (field, index)))
         {
-            CompareField(before, after, field.Before, after.DeclaredFields[index], changes);
+            CompareField(before, after, field, after.DeclaredFields[index], changes);
         }
 
         var kept = type.Fields.Select(field => field.Before).OfType<SchemaField>().Where(field => !field.Retired);
@@ -108,8 +120,9 @@ internal static class RuntimeSchemaComparison
         }
     }
 
-    private static void CompareField(SchemaType owner, SchemaType after, SchemaField? was, SchemaField now, List<ComparedChange> changes)
+    private static void CompareField(SchemaType owner, SchemaType after, MergedField field, SchemaField now, List<ComparedChange> changes)
     {
+        var was = field.Before;
         RuntimeSchemaChange Change(RuntimeSchemaChangeKind kind, RuntimeSchemaEffect effect = RuntimeSchemaEffect.None) =>
             new(kind, after.Kind, after.Name, effect) { TypeId = after.Id, Field = now.Name, FieldId = now.Id };
 
@@ -134,7 +147,7 @@ internal static class RuntimeSchemaComparison
             var tightened = change with { Effect = RuntimeSchemaEffect.AtNextSave };
             changes.Add(key switch
             {
-                _ when StoredByField.Contains(key) => new ComparedChange(change, RefusedWithEntries: true, Before: owner),
+                _ when StoredByField.Contains(key) => new ComparedChange(change, RefusedWithEntries: true, Before: owner) { Field = field.After },
                 "required" when now.Required => new ComparedChange(tightened, new CountRequest(EntryCount.WithoutValue, owner, was)),
                 "unique" when now.Unique => new ComparedChange(tightened, new CountRequest(EntryCount.Sharing, owner, was), Before: owner, RefusedWhenCounted: true),
                 FieldSettings.Options or FieldSettings.Blocks => Narrowed(was, now, key) is { Count: > 0 } gone
@@ -142,6 +155,13 @@ internal static class RuntimeSchemaComparison
                     : new ComparedChange(change),
                 _ => new ComparedChange(Tightens(key, was, now) ? tightened : change),
             });
+        }
+
+        // A rename adds the name before it, which is part of the rename.
+        var former = was.FormerNames.Append(was.Name).Distinct(StringComparer.OrdinalIgnoreCase).Where(name => !string.Equals(name, now.Name, StringComparison.OrdinalIgnoreCase));
+        if (now.FormerNames.Except(former, StringComparer.OrdinalIgnoreCase).Any())
+        {
+            changes.Add(new ComparedChange(Change(RuntimeSchemaChangeKind.FieldChanged) with { Property = "formerNames" }));
         }
 
         if (was.Retired != now.Retired)

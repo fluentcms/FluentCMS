@@ -38,6 +38,11 @@ internal sealed class RuntimeSchemaCounts
         return entries == 0 && type.Kind is SchemaTypeKind.Block or SchemaTypeKind.Component ? await WithPartAsync(_walk.FindById(type.Id!)!, cancellationToken) : entries;
     }
 
+    // Entries that an instance on an older model stored under a name after its type had left it, or those of a type that is
+    // no longer in code.
+    public Task<long> UnderNameAsync(string name, CancellationToken cancellationToken) =>
+        _context.Documents.IgnoreQueryFilters().Where(document => document.Type == name).Select(document => document.DocumentId).Distinct().LongCountAsync(cancellationToken);
+
     public async Task<long> CountAsync(CountRequest request, CancellationToken cancellationToken)
     {
         var type = _walk.FindById(request.Owner.Id!)!;
@@ -52,10 +57,10 @@ internal sealed class RuntimeSchemaCounts
             case EntryCount.WithBlock:
                 return await WithPartAsync(type, cancellationToken);
             case EntryCount.WithValue:
-                return await HoldingAsync(type, request.Field!, value => HasValue(request.Field!, value), cancellationToken);
+                return await HoldingAsync(type, request.Field!, value => HasValue(request.Field!, value), byReference: true, cancellationToken);
             case EntryCount.WithOneOf:
                 var values = request.Values!.ToHashSet(StringComparer.Ordinal);
-                return await HoldingAsync(type, request.Field!, value => HoldsOneOf(request.Field!, value, values), cancellationToken);
+                return await HoldingAsync(type, request.Field!, value => HoldsOneOf(request.Field!, value, values), byReference: false, cancellationToken);
             case EntryCount.WithoutValue:
                 return await WithoutValueAsync(type, request.Field!, cancellationToken);
             case EntryCount.Sharing:
@@ -82,7 +87,7 @@ internal sealed class RuntimeSchemaCounts
         return found.Count;
     }
 
-    private async Task<long> HoldingAsync(SchemaType owner, SchemaField field, Func<JsonNode?, bool> holds, CancellationToken cancellationToken)
+    private async Task<long> HoldingAsync(SchemaType owner, SchemaField field, Func<JsonNode?, bool> holds, bool byReference, CancellationToken cancellationToken)
     {
         HashSet<Guid> found = [];
         var holders = _walk.MayHold(owner);
@@ -98,7 +103,11 @@ internal sealed class RuntimeSchemaCounts
             });
         }
 
-        found.UnionWith((await ReferencesAsync(holders, key, cancellationToken)).Select(reference => reference.Id));
+        if (byReference)
+        {
+            found.UnionWith((await ReferencesAsync(holders, key, cancellationToken)).Select(reference => reference.Id));
+        }
+
         return found.Count;
     }
 

@@ -19,6 +19,9 @@ internal sealed record RuntimeSchemaTimes
     // How long a job that removes values waits, so that no instance still works on the model before the change.
     public TimeSpan PurgeDelay { get; init; } = TimeSpan.FromMinutes(1);
 
+    // How long a job goes over entries before it hands the rest to the next one, well within the limit of an attempt.
+    public TimeSpan Pass { get; init; } = TimeSpan.FromMinutes(20);
+
     // How long a change waits for another change of the schema.
     public TimeSpan LockWait { get; init; } = TimeSpan.FromSeconds(10);
 }

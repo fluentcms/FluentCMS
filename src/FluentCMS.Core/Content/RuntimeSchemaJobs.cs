@@ -10,17 +10,18 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Content;
 
-// Version is that of the definitions the job was made with, which the instance that runs it must have.
-internal sealed record FieldPurgePayload(string TypeId, string FieldId, long Version);
+// Version is that of the definitions the job was made with, which the instance that runs it must have. From is where the job
+// before it stopped, and Found whether that one, or one before it, found something.
+internal sealed record FieldPurgePayload(string TypeId, string FieldId, long Version, UpkeepPosition? From = null, bool Found = false);
 
-internal sealed record TypePurgePayload(string TypeId, long Version);
+internal sealed record TypePurgePayload(string TypeId, long Version, UpkeepPosition? From = null, bool Found = false);
 
-internal sealed record RestoredValuesPayload(IReadOnlyList<string> TypeIds, long Version);
+internal sealed record RestoredValuesPayload(IReadOnlyList<string> TypeIds, long Version, UpkeepPosition? From = null);
 
 // A scope for the entries of types that may be retired, on the definitions in force.
 internal sealed class RuntimeSchemaWork(IServiceScopeFactory scopes, RuntimeSchemaKeeper keeper, SchemaAccessor schemas)
 {
-    // Long, since one pass goes over every entry. A pass that is cut off starts again and finds less to do.
+    // Several times RuntimeSchemaTimes.Pass, after which a job hands the rest to another.
     public static readonly TimeSpan AttemptTimeout = TimeSpan.FromHours(1);
 
     public async Task<AsyncServiceScope> BeginAsync(long version, CancellationToken cancellationToken)
@@ -57,8 +58,9 @@ internal sealed class FieldPurgeJob(RuntimeSchemaWork work, IJobScheduler schedu
             return;
         }
 
-        var found = await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>().RunAsync(
+        var (found, stopped) = await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>().RunAsync(
             walk.MayHold(owner),
+            payload.From,
             (type, data) =>
             {
                 var removed = false;
@@ -68,15 +70,21 @@ internal sealed class FieldPurgeJob(RuntimeSchemaWork work, IJobScheduler schedu
             path => path.Split('.').Contains(payload.FieldId),
             context.CancellationToken);
         RuntimeSchemaJobLog.FieldPurged(logger, payload.FieldId, owner.Name, found);
-        if (found > 0)
+        var any = payload.Found || found > 0;
+        if (stopped is not null)
         {
-            await scheduler.ScheduleAsync<FieldPurgeJob, FieldPurgePayload>(payload, time.GetUtcNow() + times.PurgeDelay, cancellationToken: context.CancellationToken);
+            await scheduler.ScheduleAsync<FieldPurgeJob, FieldPurgePayload>(payload with { From = stopped, Found = any }, time.GetUtcNow(), cancellationToken: context.CancellationToken);
+        }
+        else if (any)
+        {
+            await scheduler.ScheduleAsync<FieldPurgeJob, FieldPurgePayload>(payload with { From = null, Found = false }, time.GetUtcNow() + times.PurgeDelay, cancellationToken: context.CancellationToken);
         }
     }
 }
 
 // Deletes the entries of a type that was deleted for good, or takes a block out of every entry, and then lets go of the type.
-// The entries go through the content service, as a purge by hand does.
+// The entries go through the content service, as a purge by hand does. One that cannot be purged holds up no other, and fails
+// the job at the end.
 internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler scheduler, RuntimeSchemaTimes times, IOperationContextAccessor accessor, TimeProvider time, ILogger<TypePurgeJob> logger) : IJob<TypePurgePayload>
 {
     public const string Type = "schema.type.purge";
@@ -96,37 +104,41 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
             return;
         }
 
-        int found;
-        if (type.Kind == SchemaTypeKind.Block)
-        {
-            found = await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>()
-                .RunAsync(walk.WithRoomForBlocks(), (holder, data) => walk.RemoveBlocks(holder, data, type.Name), null, cancellationToken);
-        }
-        else
-        {
-            found = await PurgeEntriesAsync(scope.ServiceProvider, type, context);
-        }
+        var (found, stopped) = type.Kind == SchemaTypeKind.Block
+            ? await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>()
+                .RunAsync(walk.WithRoomForBlocks(), payload.From, (holder, data) => walk.RemoveBlocks(holder, data, type.Name), null, cancellationToken)
+            : await PurgeEntriesAsync(scope.ServiceProvider, type, payload.From?.Entry, context);
 
         RuntimeSchemaJobLog.TypePurged(logger, type.Name, found);
-        if (found > 0)
+        if (stopped is not null)
         {
-            await scheduler.ScheduleAsync<TypePurgeJob, TypePurgePayload>(payload, time.GetUtcNow() + times.PurgeDelay, cancellationToken: cancellationToken);
+            // What this pass could not delete is behind that position, so a whole pass follows the last part.
+            await scheduler.ScheduleAsync<TypePurgeJob, TypePurgePayload>(payload with { From = stopped, Found = true }, time.GetUtcNow(), cancellationToken: cancellationToken);
+            return;
+        }
+
+        if (payload.Found || found > 0)
+        {
+            await scheduler.ScheduleAsync<TypePurgeJob, TypePurgePayload>(payload with { From = null, Found = false }, time.GetUtcNow() + times.PurgeDelay, cancellationToken: cancellationToken);
             return;
         }
 
         await scope.ServiceProvider.GetRequiredService<RuntimeSchema>().ForgetTypeAsync(payload.TypeId, cancellationToken);
     }
 
-    private async Task<int> PurgeEntriesAsync(IServiceProvider services, SchemaType type, JobContext context)
+    private async Task<(int Purged, UpkeepPosition? Stopped)> PurgeEntriesAsync(IServiceProvider services, SchemaType type, Guid? from, JobContext context)
     {
+        var last = from ?? Guid.Empty;
+        var began = time.GetTimestamp();
         var database = services.GetRequiredService<CmsDbContext>();
         var content = services.GetRequiredService<ContentService>();
         var name = type.Name;
         var purged = 0;
         while (true)
         {
+            var behind = last;
             var page = await database.Documents.IgnoreQueryFilters().AsNoTracking()
-                .Where(document => document.Type == name)
+                .Where(document => document.Type == name && document.DocumentId.CompareTo(behind) > 0)
                 .Select(document => new { document.DocumentId, document.SiteId, IsTrashed = document.DeletedAt != null })
                 .Distinct()
                 .OrderBy(entry => entry.DocumentId)
@@ -134,7 +146,7 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
                 .ToListAsync(context.CancellationToken);
             if (page.Count == 0)
             {
-                return purged;
+                break;
             }
 
             foreach (var entry in page)
@@ -142,21 +154,44 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
                 var site = entry.SiteId is { } owner ? new SiteId(owner) : context.Operation.Site;
                 using (SystemOperation.Begin(accessor, time, Origin.Job, site, correlationId: context.Operation.CorrelationId))
                 {
-                    if (!entry.IsTrashed)
+                    try
                     {
-                        await content.DeleteAsync(name, entry.DocumentId, context.CancellationToken);
-                    }
+                        if (!entry.IsTrashed)
+                        {
+                            await content.DeleteAsync(name, entry.DocumentId, context.CancellationToken);
+                        }
 
-                    await content.PurgeAsync(name, entry.DocumentId, context.CancellationToken);
-                    purged++;
+                        await content.PurgeAsync(name, entry.DocumentId, context.CancellationToken);
+                        purged++;
+                    }
+                    catch (EntryNotFoundException)
+                    {
+                        // Deleted, purged or restored by hand since it was read. What is left of it is counted below.
+                    }
+                    catch (Exception exception) when (!context.CancellationToken.IsCancellationRequested)
+                    {
+                        RuntimeSchemaJobLog.EntryNotPurged(logger, exception, name, entry.DocumentId);
+                    }
+                }
+
+                last = entry.DocumentId;
+                if (time.GetElapsedTime(began) >= times.Pass)
+                {
+                    return (purged, new UpkeepPosition(type.Id!, last));
                 }
             }
         }
+
+        // What a pass left behind is tried again by the next attempts, and after those by whoever retries the failed job.
+        var left = await database.Documents.IgnoreQueryFilters().Where(document => document.Type == name).Select(document => document.DocumentId).Distinct().CountAsync(context.CancellationToken);
+        return left == 0 || from is not null
+            ? (purged, null)
+            : throw new InvalidOperationException($"{left} entries of the type '{name}' could not be deleted, so the type stays until they are; the log names them.");
     }
 }
 
 // Brings what was restored back into the references and the status of the entries that hold it.
-internal sealed class RestoredValuesJob(RuntimeSchemaWork work) : IJob<RestoredValuesPayload>
+internal sealed class RestoredValuesJob(RuntimeSchemaWork work, IJobScheduler scheduler, TimeProvider time) : IJob<RestoredValuesPayload>
 {
     public const string Type = "schema.values.restored";
 
@@ -167,8 +202,12 @@ internal sealed class RestoredValuesJob(RuntimeSchemaWork work) : IJob<RestoredV
 
         await using var scope = await work.BeginAsync(payload.Version, context.CancellationToken);
         var walk = new DocumentWalk(scope.ServiceProvider.GetRequiredService<SchemaModel>());
-        await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>()
-            .RunAsync([.. payload.TypeIds.Select(walk.FindById).OfType<SchemaType>()], null, null, context.CancellationToken);
+        var (_, stopped) = await scope.ServiceProvider.GetRequiredService<DocumentUpkeep>()
+            .RunAsync(payload.TypeIds.Select(walk.FindById).OfType<SchemaType>(), payload.From, null, null, context.CancellationToken);
+        if (stopped is not null)
+        {
+            await scheduler.ScheduleAsync<RestoredValuesJob, RestoredValuesPayload>(payload with { From = stopped }, time.GetUtcNow(), cancellationToken: context.CancellationToken);
+        }
     }
 }
 
@@ -179,4 +218,7 @@ internal static partial class RuntimeSchemaJobLog
 
     [LoggerMessage(EventId = 9429, Level = LogLevel.Information, Message = "Deleting the type {Type} for good: {Entries} entries done in this pass.")]
     public static partial void TypePurged(ILogger logger, string type, int entries);
+
+    [LoggerMessage(EventId = 9430, Level = LogLevel.Warning, Message = "Could not delete {Type} {Id} for good with its type; the others go on.")]
+    public static partial void EntryNotPurged(ILogger logger, Exception exception, string type, Guid id);
 }

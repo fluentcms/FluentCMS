@@ -8,29 +8,34 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FluentCMS.Core.Content;
 
+// The last entry a pass did, of the type with the id.
+internal sealed record UpkeepPosition(string TypeId, Guid Entry);
+
 // Rewrites what an entry of a document type stores after a change of the types: takes out what is deleted for good, collects
 // the references of its values again, and works its status out again. It writes no version and announces nothing, since no
 // value that is shown changes. Each entry is one transaction that holds the rows of the entry before it reads them, as a
 // save does (spec 4.5), so that neither writes over the other.
-internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, EntryStore store, IDataProvider provider, ContentWriteOptions options)
+internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, EntryStore store, IDataProvider provider, ContentWriteOptions options, RuntimeSchemaTimes times, TimeProvider time)
 {
     private const int PageSize = 200;
 
     // Runs over every entry of the types, in the trash too, and counts those that remove found something in. remove is given
     // the data of each row and says whether it took something out; gone says which paths of cms_reference and of the index and
-    // unique rows went with it.
-    public async Task<int> RunAsync(IReadOnlyList<SchemaType> types, Func<SchemaType, JsonObject, bool>? remove, Func<string, bool>? gone, CancellationToken cancellationToken)
+    // unique rows went with it. It goes on behind from, in the order of the ids of the types and then of the entries, and
+    // answers where it stopped when its time was up before the end.
+    public async Task<(int Found, UpkeepPosition? Stopped)> RunAsync(IEnumerable<SchemaType> types, UpkeepPosition? from, Func<SchemaType, JsonObject, bool>? remove, Func<string, bool>? gone, CancellationToken cancellationToken)
     {
+        var began = time.GetTimestamp();
         var found = 0;
-        foreach (var type in types)
+        foreach (var type in types.OrderBy(type => type.Id, StringComparer.Ordinal).Where(type => from is null || string.CompareOrdinal(type.Id, from.TypeId) >= 0))
         {
             var name = type.Name;
-            var last = Guid.Empty;
+            var last = type.Id == from?.TypeId ? from!.Entry : Guid.Empty;
             while (true)
             {
-                var from = last;
+                var behind = last;
                 var ids = await context.Documents.IgnoreQueryFilters().AsNoTracking()
-                    .Where(document => document.Type == name && document.DocumentId.CompareTo(from) > 0)
+                    .Where(document => document.Type == name && document.DocumentId.CompareTo(behind) > 0)
                     .Select(document => document.DocumentId)
                     .Distinct()
                     .OrderBy(id => id)
@@ -44,13 +49,17 @@ internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, E
                 foreach (var id in ids)
                 {
                     found += await InTransactionAsync(() => EntryAsync(type, id, remove, gone, cancellationToken), cancellationToken) ? 1 : 0;
+                    if (time.GetElapsedTime(began) >= times.Pass)
+                    {
+                        return (found, new UpkeepPosition(type.Id!, id));
+                    }
                 }
 
                 last = ids[^1];
             }
         }
 
-        return found;
+        return (found, null);
     }
 
     private async Task<bool> EntryAsync(SchemaType type, Guid id, Func<SchemaType, JsonObject, bool>? remove, Func<string, bool>? gone, CancellationToken cancellationToken)
