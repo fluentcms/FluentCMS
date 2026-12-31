@@ -151,6 +151,35 @@ public class SitemapTests
         cms.Requests.Count.ShouldBe(2);
     }
 
+    // The route's constraint takes each of these as a number, and the output cache would keep a copy under each path.
+    [Theory]
+    [InlineData("/sitemap-01.xml")]
+    [InlineData("/sitemap-001.xml")]
+    [InlineData("/sitemap-00.xml")]
+    [InlineData("/sitemap-0.xml")]
+    [InlineData("/sitemap-+1.xml")]
+    [InlineData("/sitemap--1.xml")]
+    [InlineData("/sitemap-%201.xml")]
+    [InlineData("/sitemap-1%20.xml")]
+    [InlineData("/sitemap-1%09.xml")]
+    public async Task ANumberThatIsNotWrittenAsTheIndexWritesItIsNotFound(string path)
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        using var store = new Recording();
+        await using var site = await Site.StartAsync(cms, limit: 1, store: store);
+
+        foreach (var method in new[] { HttpMethod.Get, HttpMethod.Head, HttpMethod.Post })
+        {
+            using var request = new HttpRequestMessage(method, path);
+            using var answer = await site.Http.SendAsync(request, TestContext.Current.CancellationToken);
+            answer.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        }
+
+        cms.Requests.ShouldBeEmpty();
+        store.Writes.ShouldBeEmpty();
+        (await site.UrlsAsync("/sitemap-1.xml")).ShouldHaveSingleItem();
+    }
+
     // Two instances of an app on one output cache, each with a list of its own: the second read it after entries were gone,
     // and answers a file that the index of the first names.
     [Fact]
@@ -177,6 +206,71 @@ public class SitemapTests
 
         await other.EvictAsync("article");
         (await other.StatusAsync("/sitemap-3.xml")).ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // The list of the second fits one file, which it serves from the output cache like any other.
+    [Fact]
+    public async Task AFileWithUrlsThatOnlyTheCachedIndexNamesIsKept()
+    {
+        using var store = new Recording();
+        var before = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two"), Row(Guid.NewGuid(), "three")]).List("article", "fr");
+        await using var one = await Site.StartAsync(before, limit: 2, store: store);
+        var after = new Delivery().List("article", "en", [Row(First, "only")]).List("article", "fr");
+        await using var other = await Site.StartAsync(after, limit: 2, store: store);
+        await one.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+        await store.WrittenAsync("sitemapindex");
+
+        var file = await other.Http.GetStringAsync("/sitemap-1.xml", TestContext.Current.CancellationToken);
+        await store.WrittenAsync("/en/articles/only");
+
+        (await one.Http.GetStringAsync("/sitemap-1.xml", TestContext.Current.CancellationToken)).ShouldBe(file);
+    }
+
+    [Theory]
+    [InlineData(null, 6)]
+    [InlineData(1, 1)]
+    public async Task KeepsTheFilesOfAnIndexForTheWholeLifetimeUnderItsTags(int? set, int hours)
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        using var store = new Recording();
+        await using var site = await Site.StartAsync(cms, limit: 1, store: store, expire: set is { } value ? TimeSpan.FromHours(value) : null);
+
+        await site.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+        await store.WrittenAsync("sitemapindex");
+
+        var files = store.Files;
+        files.Select(write => write.Key).ShouldBe(["FluentCMS.Rendering.Sitemap:File:1", "FluentCMS.Rendering.Sitemap:File:2"]);
+        files.ShouldAllBe(write => write.ValidFor == TimeSpan.FromHours(hours));
+        files.ShouldAllBe(write => write.Tags.SequenceEqual(new[] { "sitemap", "article" }));
+
+        // The index lasts as long as what is left of its list.
+        store.Writes[^1].ValidFor.ShouldBeLessThan(TimeSpan.FromHours(hours));
+    }
+
+    // The endpoint's own policy turns the cache on again for a preview, and only a policy that runs after the handler refuses
+    // to store the answer.
+    [Fact]
+    public async Task ARequestWithAPreviewCookieKeepsNoFileOfTheIndex()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        using var store = new Recording();
+        await using var site = await Site.StartAsync(cms, limit: 1, store: store, preview: true);
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/sitemap.xml");
+            request.Headers.Add("Cookie", PreviewCacheTests.Cookie);
+            using var answer = await site.Http.SendAsync(request, TestContext.Current.CancellationToken);
+            answer.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("/sitemap-2.xml");
+        }
+
+        // What marks the list as current, for its one read.
+        store.Writes.ShouldHaveSingleItem().Key.ShouldNotContain("File");
+        cms.Requests.Count.ShouldBe(2);
+
+        await site.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+        store.Files.Count.ShouldBe(2);
     }
 
     // An index of fewer files, whether the output cache takes it or not, forgets no file that the cached one names: a HEAD has
@@ -252,8 +346,8 @@ public class SitemapTests
 
         // The list's marker and the answer, which the output cache stores after it has sent it.
         await store.WrittenAsync(2);
-        store.Durations.Count.ShouldBe(2);
-        store.Durations.ShouldAllBe(duration => duration > TimeSpan.FromHours(hours) - TimeSpan.FromMinutes(1) && duration <= TimeSpan.FromHours(hours));
+        store.Writes.Count.ShouldBe(2);
+        store.Writes.ShouldAllBe(write => write.ValidFor > TimeSpan.FromHours(hours) - TimeSpan.FromMinutes(1) && write.ValidFor <= TimeSpan.FromHours(hours));
     }
 
     [Fact]
@@ -503,17 +597,31 @@ public class SitemapTests
             new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
     }
 
-    // The framework's store in memory, which records every duration and lets a test wait for its writes.
+    // The framework's store in memory, which records its writes and lets a test wait for them.
     private sealed class Recording : IOutputCacheStore, IDisposable
     {
         private readonly ServiceProvider services = new ServiceCollection().AddOptions().AddOutputCache().BuildServiceProvider();
         private readonly SemaphoreSlim written = new(0);
         private readonly IOutputCacheStore inner;
-        private readonly List<byte[]> values = [];
+        private readonly List<Write> writes = [];
 
         public Recording() => inner = services.GetRequiredService<IOutputCacheStore>();
 
-        public List<TimeSpan> Durations { get; } = [];
+        public sealed record Write(string Key, byte[] Value, string[] Tags, TimeSpan ValidFor);
+
+        public IReadOnlyList<Write> Writes
+        {
+            get
+            {
+                lock (writes)
+                {
+                    return [.. writes];
+                }
+            }
+        }
+
+        // The entries that keep the files an index names.
+        public IReadOnlyList<Write> Files => [.. Writes.Where(write => write.Key.StartsWith("FluentCMS.Rendering.Sitemap:File:", StringComparison.Ordinal))];
 
         // Waits for that many writes more.
         public async Task WrittenAsync(int writes)
@@ -531,12 +639,9 @@ public class SitemapTests
             while (true)
             {
                 await WrittenAsync(1);
-                lock (Durations)
+                if (Writes.Any(write => write.Value.AsSpan().IndexOf(bytes) >= 0))
                 {
-                    if (values.Exists(value => value.AsSpan().IndexOf(bytes) >= 0))
-                    {
-                        return;
-                    }
+                    return;
                 }
             }
         }
@@ -546,10 +651,9 @@ public class SitemapTests
         public async ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken)
         {
             await inner.SetAsync(key, value, tags, validFor, cancellationToken);
-            lock (Durations)
+            lock (writes)
             {
-                Durations.Add(validFor);
-                values.Add(value);
+                writes.Add(new Write(key, value, tags ?? [], validFor));
             }
 
             written.Release();
@@ -615,7 +719,8 @@ public class SitemapTests
             Dictionary<string, string?>? configuration = null,
             IOutputCacheStore? store = null,
             TimeSpan? expire = null,
-            bool sitemap = true)
+            bool sitemap = true,
+            bool preview = false)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
             builder.Configuration.Sources.Clear();
@@ -629,7 +734,7 @@ public class SitemapTests
             List<(LogLevel Level, string Message)> logs = [];
             builder.Logging.ClearProviders();
             builder.Logging.SetMinimumLevel(LogLevel.Debug).AddProvider(new Capture(logs));
-            builder.Services.AddSingleton(new FluentCmsClient(new HttpClient(cms) { BaseAddress = new Uri("http://cms.test") }));
+            builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new Uri("http://cms.test")).ConfigurePrimaryHttpMessageHandler(() => cms);
             builder.Services.AddFluentCmsRendering(rendering =>
             {
                 if (routes is null)
@@ -641,6 +746,7 @@ public class SitemapTests
                     routes(rendering.Routes);
                 }
 
+                rendering.Preview.AdminOrigin = "https://cms.example.com";
                 rendering.SitemapUrlLimit = limit ?? rendering.SitemapUrlLimit;
             });
             if (store is not null)
@@ -666,6 +772,11 @@ public class SitemapTests
                 {
                     endpoints.CacheOutput(policy => policy.Expire(duration));
                 }
+            }
+
+            if (preview)
+            {
+                app.MapFluentCmsPreview();
             }
 
             app.MapFluentCmsRobots();

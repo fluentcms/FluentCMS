@@ -358,7 +358,7 @@ A front end that does not use the package takes the posted token itself, at the 
 
 ## Sitemap and robots
 
-`MapFluentCmsSitemap` maps `/sitemap.xml`: the published entries of each type whose route has `Sitemap = true`, in each locale of the site, read through the app's client. Each URL is absolute on `Origin`, with `lastmod` and `xhtml:link` alternates for the locales the entry has, with `x-default`. A row whose route field is empty or was read from a fallback locale is left out. Past 50,000 URLs it becomes an index of `/sitemap-1.xml`, `/sitemap-2.xml` and on.
+`MapFluentCmsSitemap` maps `/sitemap.xml`: the published entries of each type whose route has `Sitemap = true`, in each locale of the site, read through the app's client. Each URL is absolute on `Origin`, with `lastmod` and `xhtml:link` alternates for the locales the entry has, with `x-default`. A row whose route field is empty or was read from a fallback locale is left out. Past 50,000 URLs it becomes an index of `/sitemap-1.xml`, `/sitemap-2.xml` and on; a number written in another way, such as `/sitemap-01.xml`, answers 404.
 
 `MapFluentCmsRobots` maps `/robots.txt`, which names the sitemap when the app maps it and disallows the preview path, and disallows the whole site outside the `Production` environment:
 
