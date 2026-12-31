@@ -22,6 +22,18 @@ The same check compares the indexes of the model, by name, on the tables the dat
 
 The baseline carries what the model cannot say and the scaffold therefore does not write: on SQL Server its first step turns `READ_COMMITTED_SNAPSHOT` on, outside a transaction ([ADR 0005](decisions/0005-sql-server-read-committed-snapshot.md)), so that a user without `ALTER` on the database stops it before anything is created. Because that step runs outside the transaction of the others, EF logs `NonTransactionalMigrationOperationWarning` once when it applies `Initial` on SQL Server; the warning is expected. It leaves out what the chain left only because it upgraded databases that had rows: the default of `cms_role.require_two_factor`, a column it added to a table with rows, and the raised stamp of the Author role, whose seeded grants it changed. EF writes every column on insert, and a new database caches no grant. `BaselineTests` in `tests/FluentCMS.Data.Tests/Migrations` compares a database built by the baseline with one built by the SQL of the old chain, which the test project keeps as test data in `Migrations/BeforeBaseline`, on the provider of the run. It leaves out of the comparison the tables added to the baseline since the squash, such as `cms_default_grant` ([#3103](https://github.com/fluentcms/FluentCMS/issues/3103)), after checking that the baseline makes them, and the columns added to a table it already had, such as `cms_version.author_kind` and `author_name` ([#3097](https://github.com/fluentcms/FluentCMS/issues/3097)).
 
+## A table removed after its migration
+
+The check behind `FCMS1308` tells one case apart ([#4335](https://github.com/fluentcms/FluentCMS/issues/4335)). When a migration after the baseline made what is missing, the database is not one of an earlier build: something removed the table, column or unique index after the migration had run. One cause is `fluentcms schema apply --allow-destructive` of 1.4.0 on a database that has the migrations of 1.5.0, since it takes the new tables for those of removed types. Such a database is refused with `FCMS1309`, in the same places, and the message names each migration and what is gone of it:
+
+```text
+FCMS1309: stream system has applied 20261230225558_AddSchemaSource but lacks cms__schema_source; nothing was applied: what is missing was removed after the migration that made it had run, and an applied migration does not run again, so restore the database from a backup made before the removal
+```
+
+Do not delete this database: the content in its other tables is still there. [Restore a backup](backups.md) made before the removal. A backup from before the upgrade works too, since its migrations are then pending and `fluentcms migrate` applies them.
+
+When a baseline lacks something as well, the message names both and has the code `FCMS1309`. A plugin in development whose latest migration was edited after it ran on the database gets `FCMS1309` too, although nothing was removed: recreate the development database, or add a migration instead of editing the one that ran.
+
 ## Adding a migration
 
 Do this in the pull request that changes `SystemModelBuilder`, such as one that adds `cms_site` or `cms_job`. Until 1.0.0 such a change went into each provider's `Initial`; from 1.0.0 `Initial` has shipped and a change is a migration of its own. You need the `dotnet-ef` tool (`dotnet tool install --global dotnet-ef`). No database is needed, because the design-time factory in each package never connects.

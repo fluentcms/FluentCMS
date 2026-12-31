@@ -418,10 +418,12 @@ public sealed class MigrationRunner(
     // Until 1.0.0 a change of the model goes into each stream's baseline (10.4, H5), so a database made by an earlier build of
     // a baseline holds it in its history with nothing pending and lacks what was added to it since, on which the first query
     // would fail with a raw missing relation. A stream whose history holds its baseline and that has nothing pending must
-    // therefore hold every table and column of its model, or the database is refused before anything is applied.
+    // therefore hold every table and column of its model, or the database is refused before anything is applied. The baselines
+    // shipped in 1.0.0, so what a later migration made can only be missing because something removed it, and recreating that
+    // database would lose content that is whole: it has a code and an advice of its own (#4335).
     internal async Task RefuseEarlierBaselineAsync(CancellationToken cancellationToken = default)
     {
-        var atBaseline = new List<(string Stream, string Baseline, IModel Model)>();
+        var atBaseline = new List<(Stream Stream, string Baseline, IModel Model)>();
         foreach (var stream in SystemAndPlugins)
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -433,7 +435,7 @@ public sealed class MigrationRunner(
                 continue;
             }
 
-            atBaseline.Add((stream.Name, baseline, context.GetService<IDesignTimeModel>().Model));
+            atBaseline.Add((stream, baseline, context.GetService<IDesignTimeModel>().Model));
         }
 
         if (atBaseline.Count == 0)
@@ -445,6 +447,7 @@ public sealed class MigrationRunner(
         // the row of its history, so a catalog read later holds the tables of each history read here (#3528).
         var database = await ReadDatabaseAsync(cancellationToken);
         var refused = new List<string>();
+        var removed = false;
         var slow = new List<(string Stream, string Baseline, string Indexes)>();
         foreach (var (stream, baseline, model) in atBaseline)
         {
@@ -453,13 +456,26 @@ public sealed class MigrationRunner(
             missing.AddRange(indexes.Where(index => index.IsUnique).Select(index => $"index {index.Name}"));
             if (missing.Count > 0)
             {
-                refused.Add($"stream {stream} has applied its baseline {baseline} but lacks {string.Join(", ", missing)}");
+                foreach (var made in (await MakersOfAsync(stream, baseline, missing)).GroupBy(item => item.Migration, item => item.Name, StringComparer.Ordinal).OrderBy(made => made.Key, StringComparer.Ordinal))
+                {
+                    var later = made.Key != baseline;
+                    removed |= later;
+                    refused.Add($"stream {stream.Name} has applied {(later ? "" : "its baseline ")}{made.Key} but lacks {string.Join(", ", made)}");
+                }
             }
 
             if (indexes.Where(index => !index.IsUnique).Select(index => index.Name).ToList() is { Count: > 0 } slower)
             {
-                slow.Add((stream, baseline, string.Join(", ", slower)));
+                slow.Add((stream.Name, baseline, string.Join(", ", slower)));
             }
+        }
+
+        // Also when a baseline lacks something too: the advice of that case would lose the content.
+        if (removed)
+        {
+            throw new FluentCmsConfigurationException(
+                StorageErrorCodes.RemovedAfterMigration,
+                $"{string.Join("; ", refused)}; nothing was applied: what is missing was removed after the migration that made it had run, and an applied migration does not run again, so restore the database from a backup made before the removal");
         }
 
         if (refused.Count > 0)
@@ -473,6 +489,43 @@ public sealed class MigrationRunner(
         {
             MigrationLog.BaselineIndexesMissing(logger, name, baseline, indexes);
         }
+    }
+
+    // The migration that made each missing table, column or index: the first of those up to the last whose target models all
+    // have it. What no target model has counts as the baseline's, and so does what a hand-written migration without a target
+    // model made.
+    private async Task<List<(string Name, string Migration)>> MakersOfAsync(Stream stream, string baseline, List<string> missing)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var context = stream.ResolveContext(scope.ServiceProvider);
+        var migrations = context.GetService<IMigrationsAssembly>();
+        var models = migrations.Migrations
+            .Select(migration => (Id: migration.Key, Model: (IReadOnlyModel)migrations.CreateMigration(migration.Value, context.Database.ProviderName!).TargetModel))
+            .Where(migration => migration.Model.GetEntityTypes().Any())
+            .Select(migration => (migration.Id, Names: NamesOf(migration.Model)))
+            .Reverse()
+            .ToList();
+        return [.. missing.Select(name => (name, models.TakeWhile(migration => migration.Names.Contains(name)).LastOrDefault().Id ?? baseline))];
+    }
+
+    // As MissingFrom and the refusal name them.
+    private static HashSet<string> NamesOf(IReadOnlyModel model)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entity in model.GetEntityTypes())
+        {
+            if (entity.GetTableName() is not { } table)
+            {
+                continue;
+            }
+
+            var store = StoreObjectIdentifier.Table(table, entity.GetSchema());
+            names.Add(table);
+            names.UnionWith(entity.GetProperties().Select(property => property.GetColumnName(store)).OfType<string>().Select(column => $"{table}.{column}"));
+            names.UnionWith(entity.GetIndexes().Select(index => index.GetDatabaseName(store)).OfType<string>().Select(index => $"index {index}"));
+        }
+
+        return names;
     }
 
     // An index of the model the database lacks on a table it has. A missing unique index would let rows in that the model
