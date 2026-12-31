@@ -39,7 +39,7 @@ public sealed class IndexAgainstDataTests : IDisposable
           ],
           "components": [ { "name": "part", "id": "tpart001", "fields": [
             { "name": "size", "type": "integer", "id": "fpsize01", "indexed": true },
-            { "name": "label", "type": "text", "id": "fplabel1" }
+            { "name": "label", "type": "text", "id": "fplabel1", "indexed": true }
           ] } ]
         }
         """).Build();
@@ -52,7 +52,7 @@ public sealed class IndexAgainstDataTests : IDisposable
 
     private static readonly string?[] Titles = ["a", "A", "ab", "b", "", $"{Long}b", $"{Long}a", Long, "élan", "a ", $"a{Spaces}", $"a{Spaces}b", " ", Spaces, null];
 
-    private static readonly string[] Indexed = ["title", "code", "kind", "rank", "price", "flag", "day", "part.size"];
+    private static readonly string[] Indexed = ["title", "code", "kind", "rank", "price", "flag", "day", "part.size", "part.label"];
 
     private static readonly string[] Seconds = ["title", "rank", "plain", "part.label", "updatedAt", "id"];
 
@@ -168,7 +168,7 @@ public sealed class IndexAgainstDataTests : IDisposable
                 values["day"] = OneOf<DateOnly?>(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), null);
                 values["plain"] = OneOf<long?>(0, 1, null);
                 values["owner"] = OneOf<Guid?>([.. owners, null]);
-                values["part"] = _random.Next(4) == 0 ? null : new ContentDocument { ["size"] = OneOf<long?>(1, 2, 3, null), ["label"] = OneOf("x", "y", null) };
+                values["part"] = _random.Next(4) == 0 ? null : new ContentDocument { ["size"] = OneOf<long?>(1, 2, 3, null), ["label"] = OneOf(Titles) };
             }
 
             return values;
@@ -181,7 +181,7 @@ public sealed class IndexAgainstDataTests : IDisposable
     private SortField[] RandomSort()
     {
         var first = OneOf(Indexed);
-        string[] others = [.. Indexed.Append("plain").Append("part.label").Where(field => field != first)];
+        string[] others = [.. Indexed.Append("plain").Where(field => field != first)];
         _random.Shuffle(others);
         return [new(first, OneOf(true, false)), .. others.Take(_random.Next(3)).Select(field => new SortField(field, OneOf(true, false)))];
     }
@@ -215,13 +215,12 @@ public sealed class IndexAgainstDataTests : IDisposable
 
     private object Operand(string field) => field switch
     {
-        "title" or "code" => OneOf("a", "A", "b", "", "m", Long, $"{Long}a", "a ", $"a{Spaces}", " "),
+        "title" or "code" or "part.label" => OneOf("a", "A", "b", "", "m", Long, $"{Long}a", "a ", $"a{Spaces}", " "),
         "kind" => OneOf("a", "b", "c"),
         "price" => OneOf(1m, 1.50m, -2m, 0m),
         "flag" => OneOf(true, false),
         "day" => OneOf(new DateOnly(2026, 1, 1), new DateOnly(2026, 6, 1)),
         "lead" => OneOf("lead", "l", "x"),
-        "part.label" => OneOf("x", "y"),
         "owner.name" => OneOf("Own", "own", "O"),
         _ => OneOf(0L, 1L, 2L),
     };

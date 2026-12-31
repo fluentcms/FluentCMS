@@ -1,4 +1,6 @@
+using System.Data.Common;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
@@ -13,6 +15,7 @@ using FluentCMS.Hooks;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -40,7 +43,19 @@ public sealed class EntryIndexTests : IDisposable
         }
         """;
 
-    private readonly RuntimeSchemaDatabase _database = new();
+    // A required text, which "null" compares with the empty one.
+    private const string Note = """
+        { "collections": [ { "name": "note", "fields": [
+          { "name": "title", "type": "text", "required": true, "indexed": true },
+          { "name": "rank", "type": "integer", "indexed": true }
+        ] } ] }
+        """;
+
+    private readonly RoundTrips _trips = new();
+    private readonly Interruption _interruption = new();
+    private readonly RuntimeSchemaDatabase _database;
+
+    public EntryIndexTests() => _database = new(cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(_trips, _interruption)));
 
     public void Dispose() => _database.Dispose();
 
@@ -453,6 +468,30 @@ public sealed class EntryIndexTests : IDisposable
         UniqueRows(other).ShouldBe([" code a"]);
     }
 
+    // SQL Server compares spaces alone as an empty text, but a row holds them by their hash when they are many.
+    [Fact]
+    public async Task ARowLeftOfManySpacesHoldsNothing()
+    {
+        await _database.ApplyAsync(Item);
+        var spaces = new string(' ', 500);
+        await Mark("bare", "code", "unique");
+        await _database.RunJobsAsync();
+        var held = await AddAsync($$"""{ "code": "{{spaces}}" }""", "bare");
+        await _database.PublishAsync("bare", held);
+
+        await Mark("bare", "code", "unique", value: false);
+        await _database.PatchAsync("bare", held, """{ "code": "b" }""");
+        await _database.PublishAsync("bare", held);
+        UniqueRows(held).ShouldBe([" code " + IndexedValues.Unique(spaces)]);
+        await Mark("bare", "code", "unique");
+
+        var other = await AddAsync($$"""{ "code": "{{spaces}}" }""", "bare");
+        await _database.PublishAsync("bare", other);
+        await _database.RunJobsAsync();
+        UniqueRows(held).ShouldBe([" code b"]);
+        UniqueRows(other).ShouldBe([" code " + IndexedValues.Unique(spaces)]);
+    }
+
     private static async Task ShouldClashAsync(Func<Task> write, string message)
     {
         var error = (await Should.ThrowAsync<ValidationException>(write)).Errors.ShouldHaveSingleItem();
@@ -758,6 +797,133 @@ public sealed class EntryIndexTests : IDisposable
         }
 
         await ShouldClashAsync(() => _database.CreateAsync("item", """{ "code": "a" }"""), "Another entry");
+    }
+
+    // A condition on data makes SQL Server read every entry of the type.
+    [SqlServerFact("SQL Server's comparison of texts")]
+    public async Task OnlyACutTextThatEqualsTheOperandBringsDataIntoAComparison()
+    {
+        await _database.ApplyAsync(Note);
+        var added = await AddAsync("""{ "title": "z", "rank": 1 }""", "note");
+
+        async Task<bool> ReadsData(string filter)
+        {
+            await _trips.CountAsync(() => FindAsync($"{filter}&fields=id&status=draft", "note"));
+            _trips.Sent.ShouldContain(sent => sent.Contains("cms__entry_index", StringComparison.Ordinal), filter);
+            // What is asked before the query asks for a field once, however often the filter compares it.
+            _trips.Sent.Where(sent => !Regex.IsMatch(sent, @"\bcms__entry\b")).ShouldAllBe(sent => Regex.Count(sent, @"FROM \[cms__entry_index\]") <= 1, filter);
+            return _trips.Sent.Any(sent => sent.Contains("[data]", StringComparison.Ordinal));
+        }
+
+        string[] filters = ["filter[title][eq]=z", "filter[title][in]=y,z", "filter[title][ne]=z", "filter[title][nin]=y,z", "filter[or][0][title][eq]=z&filter[or][1][title][eq]=x&filter[or][2][rank][eq]=1"];
+        foreach (var filter in filters.Append("filter[title][null]=true"))
+        {
+            (await ReadsData(filter)).ShouldBeFalse(filter);
+        }
+
+        // The first cut text of the field.
+        var cut = await AddAsync($$"""{ "title": "a{{new string(' ', 600)}}b" }""", "note");
+        foreach (var filter in filters)
+        {
+            (await ReadsData(filter)).ShouldBeFalse(filter);
+            (await ReadsData(filter.Replace('z', 'a'))).ShouldBeTrue(filter);
+        }
+
+        (await FindAsync("filter[title][eq]=a&status=draft", "note")).ShouldBeEmpty();
+        (await FindAsync("filter[title][ne]=a&sort=title&status=draft", "note")).ShouldBe([cut, added]);
+        (await ReadsData("filter[title][null]=true")).ShouldBeFalse();
+        await AddAsync($$"""{ "title": "{{new string(' ', 600)}}b" }""", "note");
+        (await ReadsData("filter[title][null]=true")).ShouldBeTrue();
+    }
+
+    // SQL Server takes the beginning of the text saved here for the operand. Once it is saved before the query's first
+    // statement, once between its count and its page.
+    [Theory]
+    [InlineData("filter[title][eq]=a", "a", false)]
+    [InlineData("filter[title][in]=a,c", "a", false)]
+    [InlineData("filter[title][ne]=a", "a", true)]
+    [InlineData("filter[title][nin]=a,c", "a", true)]
+    [InlineData("filter[title][null]=true", "", false)]
+    [InlineData("filter[title][null]=false", "", true)]
+    public async Task ACutTextSavedWhileAQueryRunsIsNotTakenForTheOperand(string filter, string start, bool matches)
+    {
+        await _database.ApplyAsync(Note);
+        var id = await AddAsync("""{ "title": "b" }""", "note");
+        Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
+        var cut = start + new string(' ', 500) + "b";
+        List<Guid> expected = matches ? [id] : [];
+        foreach (var hasCutText in new[] { false, true })
+        {
+            if (hasCutText)
+            {
+                // Then it is asked too whether a cut text equals the operand, and this one does not.
+                var other = await AddAsync($$"""{ "title": "{{new string('x', 600)}}" }""", "note");
+                expected = matches ? [id, other] : [];
+            }
+
+            foreach (var statement in new[] { 1, 2 })
+            {
+                _interruption.Before(statement, () => Save(cut));
+                var page = await _database.ContentAsync(content => content.QueryAsync("note", BracketQueryParser.Parse($"{filter}&status=draft"), Token));
+
+                var what = $"{hasCutText} {statement}";
+                _interruption.IsDone.ShouldBeTrue(what);
+                page.Items.Select(ServiceDatabase.IdOf).ShouldBe(expected, ignoreOrder: true, what);
+                page.Total.ShouldBe(expected.Count, what);
+                await Save("b");
+            }
+
+            _interruption.Before(1, () => Save(cut));
+            var options = new CountOptions { Filter = BracketQueryParser.Parse(filter).Filter, Status = QueryStatus.Draft };
+            (await _database.ContentAsync(content => content.CountAsync("note", options, Token))).ShouldBe(expected.Count);
+            _interruption.IsDone.ShouldBeTrue();
+            await Save("b");
+        }
+    }
+
+    // Bulk by filter acts on what the filter finds, so data decides in each of its statements.
+    [Fact]
+    public async Task ABulkDeleteByFilterLeavesACutTextSavedWhileItSelects()
+    {
+        await _database.ApplyAsync(Note);
+        var saved = await AddAsync("""{ "title": "b" }""", "note");
+        var found = await AddAsync("""{ "title": "a" }""", "note");
+        _interruption.Before(1, () => _database.PatchAsync("note", saved, $$"""{ "title": "a{{new string(' ', 500)}}b" }"""));
+
+        var result = await _trips.CountAsync(() => _database.ContentAsync(content => content.BulkAsync(
+            "note", new BulkRequest { Operation = BulkOperation.Delete, Filter = new FieldFilter("title", FilterOperator.Equal, "a"), Cap = 10 }, Token)));
+
+        _interruption.IsDone.ShouldBeTrue();
+        result.Items.Select(item => item.Id).ShouldBe([found]);
+        (await FindAsync("status=draft", "note")).ShouldBe([saved]);
+        if (TestProvider.IsSqlServer)
+        {
+            var comparisons = _trips.Sent.Where(sent => Regex.IsMatch(sent, @"^SELECT.*\[text_value\] = @", RegexOptions.Singleline)).ToList();
+            comparisons.ShouldNotBeEmpty();
+            comparisons.ShouldAllBe(sent => sent.Contains("[data]", StringComparison.Ordinal));
+        }
+    }
+
+    // Does something else just before a statement that reads entries is sent.
+    private sealed class Interruption : DbCommandInterceptor
+    {
+        private Func<Task>? _work;
+        private int _left;
+
+        public bool IsDone => _work is null;
+
+        public void Before(int statement, Func<Task> work) => (_left, _work) = (statement, work);
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (_work is { } work && Regex.IsMatch(command.CommandText, @"^SELECT.*\bcms__entry\b", RegexOptions.Singleline) && --_left == 0)
+            {
+                _work = null;
+                await work();
+            }
+
+            return result;
+        }
     }
 
     [Fact]

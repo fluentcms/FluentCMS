@@ -34,6 +34,12 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         bool WithTotal,
         SearchHits? Hits)
     {
+        // The entries of Rows.
+        public required IQueryable<QueryRow> Page { get; init; }
+
+        // Any of these makes Filtered wrong and Rows empty (CutTexts). Null when the query is right whatever is there.
+        public IQueryable<Guid>? CutRows { get; init; }
+
         // The page within a range of the index, which is the page when it is full.
         public IQueryable<object?[]>? Near { get; init; }
     }
@@ -98,12 +104,11 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             ? (await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken), query, null)
             : (anchors[0].Access, query with { Locale = anchors[0].Locale }, anchors);
         Compile(first, typeName, asked, anchors: anchored);
-        var compiled = await CompileAsync(indexes.Current, state => Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored, state: state), cancellationToken);
-        return await TimedAsync(compiled, async () =>
-        {
-            await SearchAsync(compiled, cancellationToken);
-            return await RunAsync(compiled, cancellationToken, idsOnly: true);
-        });
+        return await AnswerAsync(
+            indexes.Current,
+            (state, cutTexts) => Compile(first, typeName, asked with { Select = ["id"], Populate = [] }, anchors: anchored, state: state, cutTexts: cutTexts),
+            compiled => RunAsync(compiled, cancellationToken, idsOnly: true),
+            cancellationToken);
     }
 
     // The paths the principal may select in the query's site, locale and state, by the check that refuses the others, for a
@@ -130,9 +135,10 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         ExecuteAsync(typeName, query with { Status = QueryStatus.Draft }, everySystemField, trashed: true, cancellationToken, budget: budget);
 
     // Reads the entries the principal may read that another row rule also lets through, such as that of a write about to
-    // be made to them. The rule is trusted like the read rule, and holds for the entries read, not for relation targets.
+    // be made to them. The rule is trusted like the read rule, and holds for the entries read, not for relation targets. Data
+    // decides on cut texts from the start: a write may read every entry, but not act on a wrong one.
     public Task<ContentQueryResult> ExecuteWithRuleAsync(string typeName, ContentQuery query, ContentFilter? rule, CancellationToken cancellationToken) =>
-        ExecuteAsync(typeName, query, everySystemField: false, trashed: false, cancellationToken, rule);
+        ExecuteAsync(typeName, query, everySystemField: false, trashed: false, cancellationToken, rule, cutTexts: CutTexts.ByData);
 
     // The number of entries a list would have, with the filter, the row rule and the site of a list, and no page or reference read.
     public async Task<long> CountAsync(string typeName, ContentQuery query, CancellationToken cancellationToken)
@@ -140,35 +146,92 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         ArgumentNullException.ThrowIfNull(query);
 
         var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
-        var compiled = await CompileAsync(indexes.Current, state => Compile(inLocale, typeName, query with { Page = null, Cursor = null }, state: state), cancellationToken);
-        return await TimedAsync(compiled, async () =>
-        {
-            await SearchAsync(compiled, cancellationToken);
-            return await compiled.Filtered.LongCountAsync(cancellationToken);
-        });
+        return await AnswerAsync(
+            indexes.Current,
+            (state, cutTexts) => Compile(inLocale, typeName, query with { Page = null, Cursor = null }, state: state, cutTexts: cutTexts),
+            async compiled =>
+            {
+                var count = await CountAsync(compiled, cancellationToken);
+                return (count is not null, count ?? 0);
+            },
+            cancellationToken);
     }
 
-    private async Task<ContentQueryResult> ExecuteAsync(string typeName, ContentQuery query, bool everySystemField, bool trashed, CancellationToken cancellationToken, ContentFilter? rule = null, KnownEntry? known = null, PopulateBudget? budget = null)
+    private async Task<ContentQueryResult> ExecuteAsync(string typeName, ContentQuery query, bool everySystemField, bool trashed, CancellationToken cancellationToken, ContentFilter? rule = null, KnownEntry? known = null, PopulateBudget? budget = null, CutTexts cutTexts = CutTexts.NoneThere)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var inLocale = await access.ForQueryAsync(query.Site, query.Locale ?? "", cancellationToken);
         var state = indexes.Current;
         var longest = await LongestAsync(typeName, query, inLocale, state, cancellationToken);
-        var compiled = await CompileAsync(state, known => Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: known, longest: longest), cancellationToken);
+        return await AnswerAsync(
+            state,
+            (latest, decided) => Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: latest, longest: longest, cutTexts: decided),
+            compiled => RunAsync(compiled, cancellationToken, known),
+            cancellationToken,
+            cutTexts);
+    }
+
+    // Runs the query, and again by data when a cut text was in the way of the first answer.
+    private async Task<T> AnswerAsync<T>(IndexState state, Func<IndexState, CutTexts, CompiledQuery> compile, Func<CompiledQuery, Task<(bool Stands, T Answer)>> run, CancellationToken cancellationToken, CutTexts cutTexts = CutTexts.NoneThere)
+    {
+        var compiled = await CompileAsync(state, compile, cutTexts, cancellationToken);
         return await TimedAsync(compiled, async () =>
         {
             await SearchAsync(compiled, cancellationToken);
-            return await RunAsync(compiled, cancellationToken, known);
+            var (stands, answer) = await run(compiled);
+            if (stands)
+            {
+                return answer;
+            }
+
+            var byData = compile(state, CutTexts.ByData);
+            await SearchAsync(byData, cancellationToken);
+            return (await run(byData)).Answer;
         });
     }
 
-    // A query that goes by the index rows asks first whether what this instance knows of them still holds, and reads data
-    // when it does not.
-    private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, CompiledQuery> compile, CancellationToken cancellationToken)
+    // Null when a cut text is in the way. One statement asks for both, so that nothing comes or goes in between; as a condition
+    // on the rows, SQL Server would look for the cut text once for each of them.
+    private static async Task<long?> CountAsync(CompiledQuery compiled, CancellationToken cancellationToken)
     {
-        var compiled = compile(state);
-        return !compiled.Scope.UsesIndex || await state.IsLatestAsync(context, cancellationToken) ? compiled : compile(IndexState.None);
+        if (compiled.CutRows is not { } cut)
+        {
+            return await compiled.Filtered.LongCountAsync(cancellationToken);
+        }
+
+        const long InTheWay = -1;
+        var found = await compiled.Filtered.GroupBy(_ => 1).Select(rows => rows.LongCount()).Concat(cut.Take(1).Select(_ => InTheWay)).ToListAsync(cancellationToken);
+        return found.Contains(InTheWay) ? null : found.Sum();
+    }
+
+    // Whether an empty page is right, and not empty because a cut text came after the query was compiled, by one statement too.
+    private static async Task<bool> IsEmptyAsync(CompiledQuery compiled, CancellationToken cancellationToken) =>
+        compiled.CutRows is not { } cut || !await cut.Concat(compiled.Page.Select(row => row.Document.DocumentId)).AnyAsync(cancellationToken);
+
+    // A query that goes by the index rows asks first whether what this instance knows of them still holds, and reads data
+    // when it does not. It also asks whether a compared field has a cut text, and only then whether one equals an operand, which
+    // reads every row with the value; data decides when one does. The query holds the last question too (CutTexts).
+    private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, CutTexts, CompiledQuery> compile, CutTexts cutTexts, CancellationToken cancellationToken)
+    {
+        var compiled = compile(state, cutTexts);
+        if (!compiled.Scope.UsesIndex)
+        {
+            return compiled;
+        }
+
+        if (!await state.IsLatestAsync(context, cancellationToken))
+        {
+            return compile(IndexState.None, CutTexts.ByData);
+        }
+
+        if (compiled.CutRows is not { } cut || !await cut.AnyAsync(cancellationToken))
+        {
+            return compiled;
+        }
+
+        compiled = compile(state, CutTexts.NoneEqual);
+        return await compiled.CutRows!.AnyAsync(cancellationToken) ? compile(state, CutTexts.ByData) : compiled;
     }
 
     // Whether an index row the query sorts by holds the beginning of a longer text. Without one the order is that of the index
@@ -182,7 +245,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
 
         var scope = new QueryScope(context, schema, dialect, inLocale, options, query.Status == QueryStatus.Draft ? ContentState.Draft : ContentState.Published, query.Locale ?? "", query.Site, management: shape.Applies, indexes: state);
         return SortKeys.IndexOf(scope, type, query.Sort) is { IsText: true } field
-            ? (KeptText)(await scope.IndexRows(type, field).Where(row => row.HasValue == EF.Constant((short)1) && row.NumberValue != null).MaxAsync(row => row.NumberValue, cancellationToken) ?? 0)
+            ? (KeptText)(await scope.CutRows(type, field).MaxAsync(row => row.NumberValue, cancellationToken) ?? 0)
             : KeptText.Whole;
     }
 
@@ -217,13 +280,23 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         }
     }
 
-    private async Task<ContentQueryResult> RunAsync(CompiledQuery compiled, CancellationToken cancellationToken, KnownEntry? known = null, bool idsOnly = false)
+    private async Task<(bool Stands, ContentQueryResult Answer)> RunAsync(CompiledQuery compiled, CancellationToken cancellationToken, KnownEntry? known = null, bool idsOnly = false)
     {
-        long? total = compiled.WithTotal ? await compiled.Filtered.LongCountAsync(cancellationToken) : null;
+        var total = compiled.WithTotal ? await CountAsync(compiled, cancellationToken) : null;
+        if (compiled.WithTotal && total is null)
+        {
+            return InTheWay();
+        }
+
         var rows = KnownRow(compiled, known) is { } row ? [row] : compiled.Near is { } near ? await near.ToListAsync(cancellationToken) : null;
         if (rows is null || (compiled.Near is not null && rows.Count <= compiled.PageSize))
         {
             rows = await compiled.Rows.ToListAsync(cancellationToken);
+        }
+
+        if (rows.Count == 0 && total != 0 && !await IsEmptyAsync(compiled, cancellationToken))
+        {
+            return InTheWay();
         }
 
         var hasMore = rows.Count > compiled.PageSize;
@@ -235,7 +308,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var nextCursor = hasMore ? SortKeys.Encode(compiled.Keys, compiled.KeyColumns.Select(column => rows[^1][column]).ToList()) : null;
         if (idsOnly)
         {
-            return new(rows.Select(values => new ContentDocument { ["id"] = values[compiled.Plan.IdColumn] }).ToList(), total, compiled.PageNumber, compiled.PageSize, nextCursor, compiled.Hits?.Truncated ?? false);
+            return (true, new(rows.Select(values => new ContentDocument { ["id"] = values[compiled.Plan.IdColumn] }).ToList(), total, compiled.PageNumber, compiled.PageSize, nextCursor, compiled.Hits?.Truncated ?? false));
         }
 
         var entries = rows.Select(row => Materialize(compiled.Plan, row, new ContentDocument(), parent: null)).ToList();
@@ -245,7 +318,9 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         await FilterNestedTargetsAsync(compiled.Scope, compiled.Type, entries, readable, cancellationToken);
         await resolvable.ResolveAsync(compiled.Scope.Locale, cancellationToken);
 
-        return new(entries.Select(entry => entry.Document).ToList(), total, compiled.PageNumber, compiled.PageSize, nextCursor, compiled.Hits?.Truncated ?? false);
+        return (true, new(entries.Select(entry => entry.Document).ToList(), total, compiled.PageNumber, compiled.PageSize, nextCursor, compiled.Hits?.Truncated ?? false));
+
+        (bool Stands, ContentQueryResult Answer) InTheWay() => (false, new([], null, compiled.PageNumber, compiled.PageSize, null));
     }
 
     // The query reads one entry by id, which is the caller's to match with the row, and has nothing else to filter it by.
@@ -262,14 +337,14 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             : null;
 
     // Separate from running it, so that a test can read the SQL.
-    internal CompiledQuery Compile(string typeName, ContentQuery query, KeptText longest = KeptText.Split) => Compile(access, typeName, query, longest: longest);
+    internal CompiledQuery Compile(string typeName, ContentQuery query, KeptText longest = KeptText.Split, CutTexts cutTexts = CutTexts.ByData) => Compile(access, typeName, query, longest: longest, cutTexts: cutTexts);
 
-    private CompiledQuery Compile(IContentQueryAccess access, string typeName, ContentQuery query, bool everySystemField = false, bool trashed = false, ContentFilter? rule = null, IReadOnlyList<(string Locale, IContentQueryAccess Access)>? anchors = null, PopulateBudget? budget = null, IndexState? state = null, KeptText longest = KeptText.Split)
+    private CompiledQuery Compile(IContentQueryAccess access, string typeName, ContentQuery query, bool everySystemField = false, bool trashed = false, ContentFilter? rule = null, IReadOnlyList<(string Locale, IContentQueryAccess Access)>? anchors = null, PopulateBudget? budget = null, IndexState? state = null, KeptText longest = KeptText.Split, CutTexts cutTexts = CutTexts.ByData)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var contentState = query.Status == QueryStatus.Draft ? ContentState.Draft : ContentState.Published;
-        var scope = new QueryScope(context, schema, dialect, access, options, contentState, query.Locale ?? "", query.Site, trashed, shape.Applies, state ?? indexes.Current) { Links = richText.Links, Budget = budget ?? new() };
+        var scope = new QueryScope(context, schema, dialect, access, options, contentState, query.Locale ?? "", query.Site, trashed, shape.Applies, state ?? indexes.Current) { Links = richText.Links, Budget = budget ?? new(), CutTexts = cutTexts };
 
         if (schema.FindContentType(typeName) is not { } type || !access.CanReadType(type))
         {
@@ -308,6 +383,13 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         {
             var ids = Expression.Property(Expression.Constant(hits), nameof(SearchHits.Ids));
             rows = rows.Where(Lambda(Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), [typeof(Guid)], ids, QueryExpressions.DocumentId(row)), row));
+        }
+
+        var filtered = rows;
+        var cut = scope.CutRowsInTheWay();
+        if (cut is not null)
+        {
+            rows = rows.Where(row => !cut.Any());
         }
 
         var select = everySystemField && query.Select.Count == 0 ? SelectNode.EverythingWithSystem : Selection(scope, type, query.Select);
@@ -358,9 +440,11 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
 
         // One row more than the page tells whether another page follows, without a count.
         var page = skip > 0 ? ordered.Skip(skip).Take(size + 1) : ordered.Take(size + 1);
-        return new(scope, type, rows, page.Select(plan.Projection()), plan, keys, keyColumns, size, number, withTotal, hits)
+        return new(scope, type, filtered, page.Select(plan.Projection()), plan, keys, keyColumns, size, number, withTotal, hits)
         {
+            Page = page,
             Near = near?.Take(size + 1).Select(plan.Projection()),
+            CutRows = cut,
         };
     }
 
