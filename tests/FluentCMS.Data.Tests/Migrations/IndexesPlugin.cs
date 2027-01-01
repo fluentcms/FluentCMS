@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FluentCMS.Data.Tests.Migrations;
 
 // A plugin stream with indexes that are not unique: Initial makes three, Rename renames the first with its table and its column,
-// so that the script of the stream makes it only under the old names, and Tidy drops the second and renames the third.
+// so that on the servers the script of the stream makes it only under the old names, and Tidy drops the second and renames the third.
 internal sealed class IndexesPlugin : IPluginMigrations
 {
     public const string PluginName = "indexes";

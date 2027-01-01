@@ -593,7 +593,7 @@ public sealed class MigrationRunner(
     }
 
     // Written from the model and not taken from the script of the stream, where an index that a later migration renamed, or
-    // whose table or column one renamed, is made under the old name.
+    // whose table or column one renamed, can be made under the old name only.
     private static string CreateStatementOf(DbContext context, IReadOnlyModel model, string table, string name)
     {
         var initialized = context.GetService<IModelRuntimeInitializer>().Initialize((IModel)model);

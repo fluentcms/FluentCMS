@@ -511,8 +511,8 @@ public sealed partial class BaselineTests : IDisposable
         logs.Messages.ShouldNotContain(message => LacksIndexes(message));
     }
 
-    // A later migration renamed the index, its table and its column (#4349), so the script of the stream makes it only under the
-    // old names. The statement of the warning is that of the model.
+    // A later migration renamed the index, its table and its column (#4349), so on the servers the script of the stream makes it
+    // only under the old names. The statement of the warning is that of the model.
     [Fact]
     public async Task ADroppedIndexThatALaterMigrationRenamedIsMadeAgainByTheStatementOfTheWarning()
     {
