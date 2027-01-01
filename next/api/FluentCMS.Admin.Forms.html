@@ -122,6 +122,13 @@ its draft, saves it with the draft's base version and removes it.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Admin.Forms.IUnsavedChanges.html">IUnsavedChanges</a></dt>
+      <dd><p>Asks before the unsaved changes of a form are lost. While a form is tracked, a navigation inside the admin asks in the
+admin's own dialog, once for all the forms it would leave; a site switch and a sign-out ask too, and closing or
+reloading the tab asks in the browser's own words. Unlike <a class="xref" href="FluentCMS.Admin.Forms.IFormDraftStore.html">IFormDraftStore</a>, it keeps nothing of the form.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Admin.Forms.IUnsavedForm.html">IUnsavedForm</a></dt>
       <dd><p>A form with changes that are not saved yet, which <a class="xref" href="FluentCMS.Admin.Forms.IFormDraftStore.html#FluentCMS_Admin_Forms_IFormDraftStore_Track_FluentCMS_Admin_Forms_IUnsavedForm_">Track(IUnsavedForm)</a> keeps until it is saved.</p>
 </dd>

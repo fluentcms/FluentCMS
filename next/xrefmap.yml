@@ -7876,6 +7876,27 @@ references:
   commentId: Overload:FluentCMS.Admin.Forms.IFormDraftStore.Track
   fullName: FluentCMS.Admin.Forms.IFormDraftStore.Track
   nameWithType: IFormDraftStore.Track
+- uid: FluentCMS.Admin.Forms.IUnsavedChanges
+  name: IUnsavedChanges
+  href: api/FluentCMS.Admin.Forms.IUnsavedChanges.html
+  commentId: T:FluentCMS.Admin.Forms.IUnsavedChanges
+  fullName: FluentCMS.Admin.Forms.IUnsavedChanges
+  nameWithType: IUnsavedChanges
+- uid: FluentCMS.Admin.Forms.IUnsavedChanges.Track(System.Func{System.Boolean})
+  name: Track(Func<bool>)
+  href: api/FluentCMS.Admin.Forms.IUnsavedChanges.html#FluentCMS_Admin_Forms_IUnsavedChanges_Track_System_Func_System_Boolean__
+  commentId: M:FluentCMS.Admin.Forms.IUnsavedChanges.Track(System.Func{System.Boolean})
+  name.vb: Track(Func(Of Boolean))
+  fullName: FluentCMS.Admin.Forms.IUnsavedChanges.Track(System.Func<bool>)
+  fullName.vb: FluentCMS.Admin.Forms.IUnsavedChanges.Track(System.Func(Of Boolean))
+  nameWithType: IUnsavedChanges.Track(Func<bool>)
+  nameWithType.vb: IUnsavedChanges.Track(Func(Of Boolean))
+- uid: FluentCMS.Admin.Forms.IUnsavedChanges.Track*
+  name: Track
+  href: api/FluentCMS.Admin.Forms.IUnsavedChanges.html#FluentCMS_Admin_Forms_IUnsavedChanges_Track_
+  commentId: Overload:FluentCMS.Admin.Forms.IUnsavedChanges.Track
+  fullName: FluentCMS.Admin.Forms.IUnsavedChanges.Track
+  nameWithType: IUnsavedChanges.Track
 - uid: FluentCMS.Admin.Forms.IUnsavedForm
   name: IUnsavedForm
   href: api/FluentCMS.Admin.Forms.IUnsavedForm.html
@@ -10462,6 +10483,18 @@ references:
   commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestWidget.GetHashCode
   fullName: FluentCMS.Admin.Plugins.AdminManifestWidget.GetHashCode
   nameWithType: AdminManifestWidget.GetHashCode
+- uid: FluentCMS.Admin.Plugins.AdminManifestWidget.Order
+  name: Order
+  href: api/FluentCMS.Admin.Plugins.AdminManifestWidget.html#FluentCMS_Admin_Plugins_AdminManifestWidget_Order
+  commentId: P:FluentCMS.Admin.Plugins.AdminManifestWidget.Order
+  fullName: FluentCMS.Admin.Plugins.AdminManifestWidget.Order
+  nameWithType: AdminManifestWidget.Order
+- uid: FluentCMS.Admin.Plugins.AdminManifestWidget.Order*
+  name: Order
+  href: api/FluentCMS.Admin.Plugins.AdminManifestWidget.html#FluentCMS_Admin_Plugins_AdminManifestWidget_Order_
+  commentId: Overload:FluentCMS.Admin.Plugins.AdminManifestWidget.Order
+  fullName: FluentCMS.Admin.Plugins.AdminManifestWidget.Order
+  nameWithType: AdminManifestWidget.Order
 - uid: FluentCMS.Admin.Plugins.AdminManifestWidget.Permission
   name: Permission
   href: api/FluentCMS.Admin.Plugins.AdminManifestWidget.html#FluentCMS_Admin_Plugins_AdminManifestWidget_Permission
@@ -11452,6 +11485,18 @@ references:
   commentId: Overload:FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources
   fullName: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.AllResources
   nameWithType: DashboardWidgetAttribute.AllResources
+- uid: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order
+  name: Order
+  href: api/FluentCMS.Admin.Plugins.DashboardWidgetAttribute.html#FluentCMS_Admin_Plugins_DashboardWidgetAttribute_Order
+  commentId: P:FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order
+  fullName: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order
+  nameWithType: DashboardWidgetAttribute.Order
+- uid: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order*
+  name: Order
+  href: api/FluentCMS.Admin.Plugins.DashboardWidgetAttribute.html#FluentCMS_Admin_Plugins_DashboardWidgetAttribute_Order_
+  commentId: Overload:FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order
+  fullName: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order
+  nameWithType: DashboardWidgetAttribute.Order
 - uid: FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Permission
   name: Permission
   href: api/FluentCMS.Admin.Plugins.DashboardWidgetAttribute.html#FluentCMS_Admin_Plugins_DashboardWidgetAttribute_Permission

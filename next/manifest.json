@@ -1083,6 +1083,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Admin.Forms.IUnsavedChanges.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Admin.Forms.IUnsavedChanges.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Admin.Forms.IUnsavedChanges",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Forms.IUnsavedChanges.yml\" sourcestartlinenumber=\"1\">Asks before the unsaved changes of a form are lost. While a form is tracked, a navigation inside the admin asks in the\nadmin's own dialog, once for all the forms it would leave; a site switch and a sign-out ask too, and closing or\nreloading the tab asks in the browser's own words. Unlike <xref href=\"FluentCMS.Admin.Forms.IFormDraftStore\" data-throw-if-not-resolved=\"false\"></xref>, it keeps nothing of the form.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Admin.Forms.IUnsavedForm.yml",
       "output": {
         ".html": {
@@ -7745,11 +7759,11 @@
       "type": "Toc",
       "source_relative_path": "docs/api/toc.yml",
       "output": {
-        ".json": {
-          "relative_path": "api/toc.json"
-        },
         ".html": {
           "relative_path": "api/toc.html"
+        },
+        ".json": {
+          "relative_path": "api/toc.json"
         }
       },
       "version": ""
@@ -8038,11 +8052,11 @@
       "type": "Toc",
       "source_relative_path": "docs/guides/toc.yml",
       "output": {
-        ".json": {
-          "relative_path": "guides/toc.json"
-        },
         ".html": {
           "relative_path": "guides/toc.html"
+        },
+        ".json": {
+          "relative_path": "guides/toc.json"
         }
       },
       "version": ""
@@ -8311,11 +8325,11 @@
       "type": "Toc",
       "source_relative_path": "docs/toc.yml",
       "output": {
-        ".json": {
-          "relative_path": "toc.json"
-        },
         ".html": {
           "relative_path": "toc.html"
+        },
+        ".json": {
+          "relative_path": "toc.json"
         }
       },
       "version": ""
