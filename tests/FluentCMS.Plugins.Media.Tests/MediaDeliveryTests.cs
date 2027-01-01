@@ -273,16 +273,16 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
         (await WidthsAsync()).ShouldBe([10, 30]);
     }
 
-    // Once the settings another instance may have read before the change have expired there, and half a minute more; never
-    // sooner than a minute or later than a day.
+    // After a minute, and where the settings another instance may have read before the change last longer there, also once
+    // they have expired and half a minute more, at most a day.
     [Theory]
     [InlineData(null, 60)]
     [InlineData("00:00:00", 60)]
-    [InlineData("00:00:31", 61)]
-    [InlineData("00:10:00", 630)]
-    [InlineData("23:59:29", 86_399)]
-    [InlineData("30.00:00:00", 86_400)]
-    public async Task TheSecondEvictionWaitsForTheCacheDurationOfTheHost(string? cacheDuration, int seconds)
+    [InlineData("00:00:31", 60, 61)]
+    [InlineData("00:10:00", 60, 630)]
+    [InlineData("23:59:29", 60, 86_399)]
+    [InlineData("30.00:00:00", 60, 86_400)]
+    public async Task TheCopiesAreEvictedAgainAfterAMinuteAndAfterTheCacheDurationOfTheHost(string? cacheDuration, params int[] seconds)
     {
         await using var media = new MediaHost();
         media.Host.Configure(cms => cms.Settings.CacheDuration = cacheDuration is null ? cms.Settings.CacheDuration : TimeSpan.Parse(cacheDuration, CultureInfo.InvariantCulture));
@@ -291,8 +291,8 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
 
         await ActivatorUtilities.CreateInstance<MediaSettingsEviction>(scope.ServiceProvider).HandleAsync(message, new EventDelivery(Guid.CreateVersion7(), 1), Token);
 
-        var job = await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>().AsNoTracking().SingleAsync(job => job.Type == MediaSettingsEvictionJob.Type, Token);
-        job.RunAt.ShouldBe(media.Host.Time.GetUtcNow() + TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(0.5));
+        var jobs = await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>().AsNoTracking().Where(job => job.Type == MediaSettingsEvictionJob.Type).ToListAsync(Token);
+        jobs.Select(job => (int)Math.Round((job.RunAt - media.Host.Time.GetUtcNow()).TotalSeconds)).Order().ShouldBe(seconds);
     }
 
     // The handler as the outbox runs it, for a change of the instance's settings in the area given.

@@ -65,7 +65,7 @@ internal sealed class MediaCache(IOutputCacheStore store, IEventBus events, IOpt
 // them, or a reset, evicts the presets' tag of the libraries whose answers read them, through the outbox: the library of
 // the site for a site's settings, and every library with an asset for the instance's, which the sites inherit. With a
 // shared library that tag is every site's, so a change in one site evicts the copies of all. A job then evicts the same
-// tags once more (MediaSettingsEvictionJob).
+// tags again (MediaSettingsEvictionJob).
 internal sealed class MediaSettingsEviction(MediaCache cache, MediaLibraries libraries, PluginDbContext<MediaPlugin> database, ISettings<MediaSettings> settings, IJobScheduler scheduler, TimeProvider time)
     : IOutboxEventHandler<SettingsChangedEvent>
 {
@@ -84,7 +84,11 @@ internal sealed class MediaSettingsEviction(MediaCache cache, MediaLibraries lib
         {
             string[] tags = [.. reached.Select(MediaCache.Presets)];
             await cache.EvictAsync(tags, cancellationToken);
-            await scheduler.ScheduleAsync<MediaSettingsEvictionJob, MediaSettingsEvictionPayload>(new MediaSettingsEvictionPayload(tags), time.GetUtcNow() + MediaSettingsEvictionJob.DelayFor(settings.CacheDuration), cancellationToken: cancellationToken);
+            var now = time.GetUtcNow();
+            foreach (var delay in MediaSettingsEvictionJob.DelaysFor(settings.CacheDuration))
+            {
+                await scheduler.ScheduleAsync<MediaSettingsEvictionJob, MediaSettingsEvictionPayload>(new MediaSettingsEvictionPayload(tags), now + delay, cancellationToken: cancellationToken);
+            }
         }
     }
 }
@@ -93,20 +97,21 @@ internal sealed record MediaSettingsEvictionPayload(string[] Tags);
 
 // Another instance keeps the settings it read before the change for the settings cache's duration, and when the instances
 // share the output cache, a read there after the first eviction keeps a copy made with them. So the job runs once that
-// duration is over, and Margin after it for a response that was being made then.
+// duration is over, and Margin after it for a response that was being made then. With a long duration it also runs after
+// FirstDelay, since most instances read the change long before their last moment to, and a copy from before that goes then.
 internal sealed class MediaSettingsEvictionJob(MediaCache cache) : IJob<MediaSettingsEvictionPayload>
 {
     public const string Type = "media.cache.settings-again";
 
     public static readonly TimeSpan Margin = TimeSpan.FromSeconds(30);
-    public static readonly TimeSpan MinDelay = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan FirstDelay = TimeSpan.FromMinutes(1);
     public static readonly TimeSpan MaxDelay = TimeSpan.FromDays(1);
     public static readonly TimeSpan AttemptTimeout = TimeSpan.FromMinutes(5);
 
-    public static TimeSpan DelayFor(TimeSpan cacheDuration) =>
-        cacheDuration >= MaxDelay - Margin ? MaxDelay
-        : cacheDuration <= MinDelay - Margin ? MinDelay
-        : cacheDuration + Margin;
+    public static IReadOnlyList<TimeSpan> DelaysFor(TimeSpan cacheDuration) =>
+        cacheDuration <= FirstDelay - Margin ? [FirstDelay]
+        : cacheDuration >= MaxDelay - Margin ? [FirstDelay, MaxDelay]
+        : [FirstDelay, cacheDuration + Margin];
 
     public async Task ExecuteAsync(MediaSettingsEvictionPayload payload, JobContext context)
     {

@@ -122,11 +122,68 @@ public sealed class UpdateCheckTests
         var trashed = IdOf(await database.CreateAsync(Editor, Titled("Gone")));
         await database.DeleteAsync(Editor, trashed);
 
-        (await CheckAsync(database, Editor, trashed)).ShouldBe(NotFound);
-        (await CheckAsync(database, Editor, id, "author")).ShouldBe(NotFound);
-        (await CheckAsync(database, Editor, id, "missing")).ShouldBe(nameof(ValidationException));
-        (await CheckAsync(database, Editor, id, options: new LocaleOptions { Locale = "de" })).ShouldBe(nameof(ValidationException));
-        (await CheckAsync(database, Editor, id, options: new LocaleOptions { Locale = "all" })).ShouldBe(nameof(ValidationException));
+        foreach (var (entry, type, locale, expected) in new[]
+        {
+            (trashed, "article", "en", NotFound),
+            (id, "author", "en", NotFound),
+            (id, "missing", "en", nameof(ValidationException)),
+            (id, "article", "de", nameof(ValidationException)),
+            (id, "article", "all", nameof(ValidationException)),
+        })
+        {
+            (await CheckAsync(database, Editor, entry, type, new LocaleOptions { Locale = locale })).ShouldBe(expected, $"{type} {locale}");
+            (await AnswerAsync(() => database.PatchAsync(Editor, entry, new ContentDocument { [type == "author" ? "name" : "title"] = "Changed" }, 1, type, locale))).ShouldBe(expected, $"{type} {locale}");
+        }
+    }
+
+    // The question is of the entry, and a field the grant withholds is refused by the update that names it.
+    [Fact]
+    public async Task AGrantOfSomeFieldsIsAllowedWhateverTheUpdateNames()
+    {
+        using var database = new ServiceDatabase();
+        var id = IdOf(await database.CreateAsync(Editor, Titled("Hello")));
+        var counter = WithRole(database.Database.AddRoleForTest("Counter", ("content.article.read", null), ("content.article.update", new PermissionConstraints { Fields = ["views"] })));
+
+        (await CheckAsync(database, counter, id)).ShouldBe(Allowed);
+
+        (await AnswerAsync(() => database.PatchAsync(counter, id, Titled("Changed"), 1))).ShouldNotBe(Allowed);
+        (await AnswerAsync(() => database.PatchAsync(counter, id, new ContentDocument { ["views"] = 5L }, 1))).ShouldBe(Allowed);
+    }
+
+    // Its one row has no locale, and the grants are those of the locale asked about.
+    [Fact]
+    public async Task AnEntryOfATypeThatIsNotLocalizedIsAskedAboutInTheLocaleOfTheRequest()
+    {
+        using var database = new ServiceDatabase();
+        var french = WithRole(database.Database.AddRoleForTest("French", ("content.author.read", null), ("content.author.update", French)));
+        var readsFrench = WithRole(database.Database.AddRoleForTest("Reads French", ("content.author.read", French), ("content.author.update", null)));
+        var id = IdOf(await database.CreateAsync(Editor, new ContentDocument { ["name"] = "Ann" }, "author"));
+
+        (await CheckAsync(database, french, id, "author", locale: "fr")).ShouldBe(Allowed);
+        (await CheckAsync(database, french, id, "author")).ShouldBe(Denied);
+        (await CheckAsync(database, readsFrench, id, "author", locale: "fr")).ShouldBe(Allowed);
+        (await CheckAsync(database, readsFrench, id, "author")).ShouldBe(NotFound);
+
+        (await AnswerAsync(() => database.PatchAsync(french, id, new ContentDocument { ["name"] = "Anna" }, 1, "author"))).ShouldBe(Denied);
+        (await AnswerAsync(() => database.PatchAsync(french, id, new ContentDocument { ["name"] = "Anna" }, 1, "author", "fr"))).ShouldBe(Allowed);
+    }
+
+    // The update would add the locale, by the rule on the row the entry has, which the principal may not read.
+    [Fact]
+    public async Task AnEntryWithRowsOnlyInLocalesThePrincipalMayNotReadIsNotFoundInOneItLacks()
+    {
+        using var database = new ServiceDatabase();
+        var id = IdOf(await database.CreateAsync(Editor, Titled("Hello")));
+        Principal Reads(string name, params string[] locales) =>
+            WithRole(database.Database.AddRoleForTest(name, ("content.article.read", new PermissionConstraints { RowRule = BuiltInRoles.OwnEntriesRule, Locales = locales }), ("content.article.update", French)), Editor.Id);
+        var (readsFrench, readsEnglish, readsBoth) = (Reads("Reads French", "fr"), Reads("Reads English", "en"), Reads("Reads both", "en", "fr"));
+
+        (await database.GetAsync(readsFrench, id, locale: "fr")).ShouldBeNull();
+        (await CheckAsync(database, readsFrench, id, locale: "fr")).ShouldBe(NotFound);
+        (await CheckAsync(database, readsEnglish, id, locale: "fr")).ShouldBe(NotFound);
+        (await CheckAsync(database, readsBoth, id, locale: "fr")).ShouldBe(Allowed);
+
+        (await AnswerAsync(() => database.PatchAsync(readsFrench, id, Titled("Bonjour"), 0, locale: "fr"))).ShouldBe(Allowed);
     }
 
     // Both could be written blind, and the version conflict of a wrong guess would say that they are there; the question does not.

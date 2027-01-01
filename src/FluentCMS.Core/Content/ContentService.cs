@@ -244,8 +244,8 @@ internal sealed partial class ContentService(
         ArgumentNullException.ThrowIfNull(type);
 
         var write = await BeginAsync(type, ContentOperation.Update, cancellationToken, options?.Locale);
-        var (_, _, target) = await ReachForSaveAsync(write, id, cancellationToken);
-        if (!await evaluator.CanAccessEntryAsync(write.Operation, write.Type, ContentOperation.Read, id, target, QueryStatus.Draft, cancellationToken))
+        var (documents, existing, target) = await ReachForSaveAsync(write, id, cancellationToken);
+        if (!await ReadsDraftAsync(write, id, documents, existing, target, cancellationToken))
         {
             throw new EntryNotFoundException(write.Type.Name, id);
         }
@@ -821,6 +821,35 @@ internal sealed partial class ContentService(
         return await evaluator.CanAccessEntryAsync(write.Operation, write.Type, ContentOperation.Update, id, target, QueryStatus.Draft, cancellationToken)
             ? (documents, existing, target)
             : throw new EntryNotFoundException(write.Type.Name, id);
+    }
+
+    // Whether the principal may read the draft in the locale of the write or, where the entry has no row in it yet, one of its
+    // rows by the grants of that row's own locale, as a read that falls back from the one to the other does. SaveTarget
+    // would apply a row rule of the asked locale to a row in a locale the principal may not read.
+    private async Task<bool> ReadsDraftAsync(WriteScope write, Guid id, List<Document> documents, Document? existing, AccessTarget target, CancellationToken cancellationToken)
+    {
+        if (existing is not null)
+        {
+            return await ReadsAsync(target);
+        }
+
+        if (!write.Permissions.CanReadDraft(write.Type, write.Target))
+        {
+            return false;
+        }
+
+        foreach (var document in documents)
+        {
+            if (await ReadsAsync(target with { Locale = document.Locale, RowLocale = null }))
+            {
+                return true;
+            }
+        }
+
+        return false;
+
+        ValueTask<bool> ReadsAsync(AccessTarget row) =>
+            evaluator.CanAccessEntryAsync(write.Operation, write.Type, ContentOperation.Read, id, row, QueryStatus.Draft, cancellationToken);
     }
 
     private async Task<ContentDocument> SaveAsync(string typeName, Guid id, ContentDocument changes, int expectedVersion, bool isPatch, bool echoes, CancellationToken cancellationToken)
