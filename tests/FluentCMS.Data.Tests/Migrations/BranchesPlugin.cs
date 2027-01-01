@@ -11,12 +11,13 @@ namespace FluentCMS.Data.Tests.Migrations;
 // A plugin stream merged from two branches: Tidy drops and renames what Initial made, and AddEntries, with a later id, was
 // scaffolded without it, so its target model still has all of that. AddEntries itself renames the topics, of which Tidy dropped
 // one column and renamed another, and its target model has both under the new name. Tidy also makes the lists again, without a
-// column and a unique index that Initial gave them. AddAudits comes last.
+// column and a unique index that Initial gave them. The note that it renames has an index, which AddAudits, the last, drops.
 internal sealed class BranchesPlugin : IPluginMigrations
 {
     public const string PluginName = "branches";
     public const string Accounts = "cms_branches_account";
     public const string CodeIndex = "ux_cms_branches_account_code";
+    public const string NoteIndex = "ix_cms_branches_account_note";
     public const string Drafts = "cms_branches_draft";
     public const string Archive = "cms_branches_archive";
     public const string Vault = "cms_branches_vault";
@@ -45,21 +46,28 @@ internal sealed class BranchesPlugin : IPluginMigrations
     {
         MapTitled(model, "Topic", topics, "title", "body");
         MapTitled(model, "List", Lists, "title", "code").HasIndex("code").IsUnique().HasDatabaseName(ListIndex);
-        MapAccounts(model, "note").HasIndex("code").IsUnique().HasDatabaseName(CodeIndex);
+        var accounts = MapAccounts(model, "note");
+        accounts.HasIndex("code").IsUnique().HasDatabaseName(CodeIndex);
+        accounts.HasIndex("note").HasDatabaseName(NoteIndex);
         Array.ForEach([Drafts, Archive], table => NotesPlugin.MapIds(model, table));
     }
 
-    public static void MapTidy(ModelBuilder model, string topics)
+    public static void MapTidy(ModelBuilder model, string topics, bool noteIndex = true)
     {
         MapTitled(model, "Topic", topics, "heading");
         MapTitled(model, "List", Lists, "title");
-        MapAccounts(model, "remark");
+        var accounts = MapAccounts(model, "remark");
+        if (noteIndex)
+        {
+            accounts.HasIndex("remark").HasDatabaseName(NoteIndex);
+        }
+
         NotesPlugin.MapIds(model, Vault);
     }
 
     public static void MapCurrent(ModelBuilder model)
     {
-        MapTidy(model, Subjects);
+        MapTidy(model, Subjects, noteIndex: false);
         NotesPlugin.MapIds(model, Entries);
         NotesPlugin.MapIds(model, Audits);
     }
@@ -113,6 +121,7 @@ internal class InitialBranches : NotesMigration
             },
             constraints: constraints => constraints.PrimaryKey($"PK_{BranchesPlugin.Accounts}", account => account.id));
         migrationBuilder.CreateIndex(BranchesPlugin.CodeIndex, BranchesPlugin.Accounts, "code", unique: true);
+        migrationBuilder.CreateIndex(BranchesPlugin.NoteIndex, BranchesPlugin.Accounts, "note");
         CreateTitled(migrationBuilder, BranchesPlugin.Topics, "body");
         CreateTitled(migrationBuilder, BranchesPlugin.Lists, "code");
         migrationBuilder.CreateIndex(BranchesPlugin.ListIndex, BranchesPlugin.Lists, "code", unique: true);
@@ -194,7 +203,11 @@ internal class AddBranchAudits : NotesMigration
         BranchesPlugin.MapCurrent(modelBuilder);
     }
 
-    protected override void Up(MigrationBuilder migrationBuilder) => CreateIds(migrationBuilder, BranchesPlugin.Audits);
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropIndex(BranchesPlugin.NoteIndex, BranchesPlugin.Accounts);
+        CreateIds(migrationBuilder, BranchesPlugin.Audits);
+    }
 }
 
 // The same stream, with a Tidy that renames the note in SQL that puts the names together at run time.

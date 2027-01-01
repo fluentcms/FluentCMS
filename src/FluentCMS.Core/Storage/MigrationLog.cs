@@ -19,7 +19,7 @@ internal static partial class MigrationLog
     [LoggerMessage(EventId = 9305, Level = LogLevel.Warning, Message = "The {Stream} stream waits for {Lock}; this is logged once, and the wait fails after {Minutes} minutes; {Fix}.")]
     public static partial void WaitingForMigrationsLock(ILogger logger, string stream, string @lock, double minutes, string fix);
 
-    [LoggerMessage(EventId = 9306, Level = LogLevel.Warning, Message = "The {Stream} stream has applied {Migrations} but lacks the indexes {Indexes}. The host starts and its content is whole, but what they serve reads more rows. An applied migration does not run again, so to get them back, run on the database: {Statements}")]
+    [LoggerMessage(EventId = 9306, Level = LogLevel.Warning, Message = "The {Stream} stream has applied {Migrations} but lacks the indexes {Indexes}. The host starts and its content is whole, but what they serve reads more rows. An applied migration does not run again, so to get them back, run on the database, as the host's database user: {Statements}")]
     public static partial void IndexesMissing(ILogger logger, string stream, string migrations, string indexes, string statements);
 
     [LoggerMessage(EventId = 9307, Level = LogLevel.Warning, Message = "The release of a migrations lock failed ({ExceptionType}); the outcome of the migration stands, and the lock ends with its database session.")]

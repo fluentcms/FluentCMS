@@ -11,6 +11,7 @@ public sealed class MigrationNamesTests
 {
     private static readonly SchemaPart TableT = new(NamedObject.Table, "t", "t");
     private static readonly SchemaPart NoteOfT = Column("t", "note");
+    private static readonly string[] TitleAlone = ["title"];
 
     [Fact]
     public void ARenamedTableKeepsWhatItsColumnsAndIndexesBecame()
@@ -154,6 +155,54 @@ public sealed class MigrationNamesTests
             migration.CreateIndex("ix", "t", "id");
             migration.DropIndex("ix", "t");
         }).ShouldBeNull();
+    }
+
+    // A model that does not know the rename has the old name in the index, and one that does has the new one (#4373).
+    [Fact]
+    public void AnIndexWithAColumnByItsOldNameIsToldFromOneWithTheNewName()
+    {
+        var names = Replay(migration =>
+        {
+            CreateT(migration);
+            migration.CreateIndex("ix_size", "t", "id").Annotation("SqlServer:Include", TitleAlone);
+            migration.RenameColumn("note", "t", "note_text");
+            migration.RenameColumn("title", "t", "heading");
+            migration.RenameTable("t", newName: "u");
+        });
+
+        names.RenamedAColumnOf(Given("ux_title", "title")).ShouldBeTrue();
+        names.RenamedAColumnOf(Given("ux_title", "heading")).ShouldBeFalse();
+        names.RenamedAColumnOf(Given("ux_note", "id", "note IS NOT NULL")).ShouldBeTrue("its filter has the column");
+        names.RenamedAColumnOf(Given("ux_note", "id", "note_text IS NOT NULL")).ShouldBeFalse();
+        names.RenamedAColumnOf(Given("ix_size", "id", included: "title")).ShouldBeTrue();
+        names.RenamedAColumnOf(Given("ix_size", "id", included: "heading")).ShouldBeFalse();
+        names.RenamedAColumnOf(Given("ix_other", "title")).ShouldBeFalse("no applied migration is seen to make it");
+    }
+
+    [Fact]
+    public void AColumnRenamedBackHasItsNameAgain()
+    {
+        var names = Replay(migration =>
+        {
+            CreateT(migration);
+            migration.RenameTable("t", newName: "u");
+            migration.RenameColumn("title", "u", "heading");
+            migration.RenameColumn("heading", "u", "title");
+        });
+
+        names.RenamedAColumnOf(Given("ux_title", "title")).ShouldBeFalse();
+        names.RenamedAColumnOf(Given("ux_title", "heading")).ShouldBeTrue();
+    }
+
+    private static CreateIndexOperation Given(string name, string column, string? filter = null, string? included = null)
+    {
+        var index = new CreateIndexOperation { Name = name, Table = "u", Columns = [column], Filter = filter };
+        if (included is not null)
+        {
+            index.AddAnnotation("SqlServer:Include", new[] { included });
+        }
+
+        return index;
     }
 
     private static SchemaPart Column(string table, string name) => new(NamedObject.Column, table, name);

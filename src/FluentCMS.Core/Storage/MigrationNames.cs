@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
@@ -10,14 +11,17 @@ internal enum NamedObject
     Index,
 }
 
-// A table, or a column or an index of one, written as a refusal names it.
-internal sealed record SchemaPart(NamedObject Object, string Table, string Name)
+// A table, or a column or an index of one, written as a refusal names it: an index with its table only where another table has
+// one of its name, which SQL Server allows.
+internal sealed record SchemaPart(NamedObject Object, string Table, string Name, bool SharesName = false)
 {
+    public string ShownName => SharesName ? $"{Name} on {Table}" : Name;
+
     public override string ToString() => Object switch
     {
         NamedObject.Table => Name,
         NamedObject.Column => $"{Table}.{Name}",
-        _ => $"index {Name}",
+        _ => $"index {ShownName}",
     };
 }
 
@@ -82,6 +86,18 @@ internal sealed class MigrationNames
         NamedObject.Column => _tables.TryGetValue(part.Table, out var columns) && columns.Contains(part.Name),
         _ => _indexes.Any(index => Same(index.Name, part.Name) && Same(index.Table, part.Table)),
     };
+
+    // Whether the index, as a model gives it, has a column by the name it had before an applied migration renamed it, as the
+    // target model of a migration from another branch can.
+    public bool RenamedAColumnOf(CreateIndexOperation index)
+    {
+        var given = NameChange.Of(index)![0];
+        return _indexes
+            .Where(known => Same(known.Name, index.Name) && Same(known.Table, index.Table))
+            .SelectMany(known => known.FormerColumns)
+            .Any(former => given.Columns!.Contains(former, StringComparer.OrdinalIgnoreCase)
+                || (given.Filter is { } filter && Regex.IsMatch(filter, $@"(?<!\w){Regex.Escape(former)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)));
+    }
 
     // Whether a pending migration can make the part. One that drops or renames it first does not, since it would fail on it.
     public static bool CanBeMadeBy(IEnumerable<MigrationOperation> pending, SchemaPart part)
@@ -219,6 +235,8 @@ internal sealed class MigrationNames
             else
             {
                 index.Columns = null;
+                index.FormerColumns.Add(change.From);
+                index.FormerColumns.RemoveWhere(former => Same(former, change.To));
             }
         }
     }
@@ -251,6 +269,8 @@ internal sealed class MigrationNames
         public required IReadOnlyCollection<string>? Columns { get; set; }
 
         public required string? Filter { get; init; }
+
+        public HashSet<string> FormerColumns { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public bool CanUse(string column) =>
             Columns is null || Columns.Contains(column, StringComparer.OrdinalIgnoreCase) || Filter?.Contains(column, StringComparison.OrdinalIgnoreCase) == true;
