@@ -150,7 +150,7 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         }
         catch (FluentCmsProblemException problem) when (PreviewReader.IsRefused(problem))
         {
-            // Anyone can send a made-up token, so the same refusal is a warning once.
+            // Anyone can send a made-up token, so the same refusal is a warning once an hour.
             var cause = CauseOf(problem);
             var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"preview:{session.Entry.Type}:{cause}");
             var logger = Logger(context);

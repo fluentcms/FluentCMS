@@ -47,7 +47,7 @@ public sealed class ContentRoutes
     // The path the route of an entry gives it in a locale, for a list page, a menu or a link, computed as the sitemap's is.
     // Null for a type with no route, for an entry that is no page of the locale, since a field of its route is empty, was
     // not read or was read from a fallback locale or the entry was read in another locale, and for an entry whose values
-    // give no path of the site. An entry of a type that is not localized has one in every locale.
+    // give no path of the site or make the route throw. An entry of a type that is not localized has one in every locale.
     public string? PathOf(Entry entry, string locale)
     {
         ArgumentNullException.ThrowIfNull(entry);

@@ -258,6 +258,54 @@ public class CmsHeadTests
         log.Entries[0].Message.ShouldContain($"The route of 'article' gave '/en/articles/two words' for the entry {Id}");
     }
 
+    // A type with more than one bad entry names each, up to a limit that a visitor cannot pass.
+    [Fact]
+    public async Task WarnsOfEachOfTheFirstBadEntriesOfAType()
+    {
+        using var log = new Capture();
+        var warned = new WarnedFailures(TimeProvider.System);
+        Guid[] ids = [.. Enumerable.Range(0, WarnedFailures.EntryLimit + 2).Select(_ => Guid.NewGuid())];
+
+        foreach (var id in ids.Concat(ids))
+        {
+            await Render(new() { ["Entry"] = new ArticleEntry { Id = id, Locale = "en", Slug = "two words" } }, log: log, warned: warned);
+        }
+
+        var warnings = log.Entries.Where(entry => entry.Level == LogLevel.Warning).ToList();
+        warnings.Count.ShouldBe(WarnedFailures.EntryLimit);
+        warnings.Zip(ids).ShouldAllBe(pair => pair.First.Message.Contains(pair.Second.ToString()));
+        log.Entries.Count.ShouldBeGreaterThan(ids.Length);
+    }
+
+    [Fact]
+    public async Task WritesNoAddressForAnEntryWhoseRouteThrows()
+    {
+        using var log = new Capture();
+        var site = Site(null, null);
+        site.Routes.Map("doc", [], entry => throw new FormatException("text of the entry"));
+
+        var html = await Render(new() { ["Title"] = "Boats", ["Entry"] = new Doc { Id = Id, Locale = "en" } }, options: site, log: log);
+
+        html.ShouldContain("<title>Boats</title>");
+        html.ShouldNotContain("canonical");
+        log.Entries[0].Level.ShouldBe(LogLevel.Warning);
+        log.Entries[0].Message.ShouldStartWith($"The route of 'doc' threw FormatException for the entry {Id},");
+        log.Entries[0].Message.ShouldNotContain("text of the entry");
+    }
+
+    [Fact]
+    public async Task LogsABadPathOnOneLineOfALimitedLength()
+    {
+        using var log = new Capture();
+
+        await Render(new() { ["Entry"] = new ArticleEntry { Id = Id, Locale = "en", Slug = $"a\r\nfail: b\u2028c\u001b{new string('x', 5000)}" } }, log: log);
+
+        var message = log.Entries[0].Message;
+        message.ShouldContain("'/en/articles/a\uFFFD\uFFFDfail: b\uFFFDc\uFFFDxxx");
+        message.ShouldContain("xxx...' for the entry");
+        message.Length.ShouldBeLessThan(500);
+    }
+
     [Fact]
     public async Task ReadsADottedFieldAndTheIdOfAReference()
     {
@@ -358,7 +406,7 @@ public class CmsHeadTests
         }
 
         using var http = new HttpClient(cms) { BaseAddress = new Uri("http://cms.test") };
-        var urls = await Sitemap.ReadAsync(new FluentCmsClient(http), options, NullLogger.Instance, TestContext.Current.CancellationToken);
+        var (urls, _) = await Sitemap.ReadAsync(new FluentCmsClient(http), options, new WarnedFailures(TimeProvider.System), NullLogger.Instance, TestContext.Current.CancellationToken);
         var entries = rows.Select((row, index) =>
         {
             var entry = JsonSerializer.SerializeToElement(row).Deserialize<Doc>(JsonSerializerOptions.Web)!;
@@ -430,7 +478,7 @@ public class CmsHeadTests
     }
 
     private static async Task<string> Render(
-        Dictionary<string, object?> parameters, string? suffix = null, string[]? locales = null, RenderingOptions? options = null, IPreviewContext? preview = null, Capture? log = null)
+        Dictionary<string, object?> parameters, string? suffix = null, string[]? locales = null, RenderingOptions? options = null, IPreviewContext? preview = null, Capture? log = null, WarnedFailures? warned = null)
     {
         options ??= Site(suffix, locales);
         var services = new ServiceCollection();
@@ -441,7 +489,7 @@ public class CmsHeadTests
                 logging.SetMinimumLevel(LogLevel.Debug).AddProvider(log);
             }
         });
-        services.AddSingleton<WarnedFailures>();
+        services.AddSingleton(warned ?? new WarnedFailures(TimeProvider.System));
         services.AddSingleton<IOptions<RenderingOptions>>(Microsoft.Extensions.Options.Options.Create(options));
         services.AddSingleton<IJSRuntime, NoScript>();
         if (preview is not null)

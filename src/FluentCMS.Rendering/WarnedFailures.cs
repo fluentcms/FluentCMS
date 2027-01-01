@@ -1,13 +1,31 @@
-using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Rendering;
 
-// The failures the app logged as warnings in its lifetime. One that any request can repeat is a warning the first time and
-// a debug line after.
-internal sealed class WarnedFailures
+// The failures the app logged as warnings in the last hour. One that any request can repeat is a warning once an hour and a
+// debug line between, and one of many entries is a warning for each of the first few.
+internal sealed class WarnedFailures(TimeProvider clock)
 {
-    private readonly ConcurrentDictionary<string, byte> failures = new(StringComparer.Ordinal);
+    public const int EntryLimit = 10;
 
-    public LogLevel LevelOf(string failure) => failures.TryAdd(failure, 0) ? LogLevel.Warning : LogLevel.Debug;
+    public static readonly TimeSpan Window = TimeSpan.FromHours(1);
+
+    private readonly Lock sync = new();
+    private readonly Dictionary<string, (DateTimeOffset Since, HashSet<Guid> Entries)> failures = new(StringComparer.Ordinal);
+
+    public LogLevel LevelOf(string failure) => LevelOf(failure, Guid.Empty);
+
+    public LogLevel LevelOf(string failure, Guid entry)
+    {
+        var now = clock.GetUtcNow();
+        lock (sync)
+        {
+            if (!failures.TryGetValue(failure, out var warned) || now - warned.Since >= Window)
+            {
+                failures[failure] = warned = (now, []);
+            }
+
+            return warned.Entries.Count < EntryLimit && warned.Entries.Add(entry) ? LogLevel.Warning : LogLevel.Debug;
+        }
+    }
 }

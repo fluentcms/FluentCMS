@@ -144,6 +144,19 @@ public class ContentRoutesTests
     }
 
     [Fact]
+    public void AnEntryWhoseRouteThrowsHasNoPathUnlessItWasCancelled()
+    {
+        var article = new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" };
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["slug"], entry => entry["title"]!);
+        var cancelled = new RenderingOptions().Routes;
+        cancelled.Map("article", ["slug"], entry => throw new OperationCanceledException());
+
+        routes.PathOf(article, "en").ShouldBeNull();
+        Should.Throw<OperationCanceledException>(() => cancelled.PathOf(article, "en"));
+    }
+
+    [Fact]
     public void AnEntryWhoseRouteLeavesTheSiteHasNoPath()
     {
         var routes = new RenderingOptions().Routes;

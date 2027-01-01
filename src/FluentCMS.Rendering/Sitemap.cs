@@ -27,20 +27,22 @@ internal static partial class Sitemap
 
     private sealed record Translation(string Locale, string Location, DateTimeOffset? LastModified);
 
-    public static async Task<IReadOnlyList<Url>> ReadAsync(FluentCmsClient client, RenderingOptions options, ILogger logger, CancellationToken cancellationToken)
+    // IsComplete is false when an entry is left out for what its route made of it, which a new version of the app may mend.
+    public static async Task<(IReadOnlyList<Url> Urls, bool IsComplete)> ReadAsync(FluentCmsClient client, RenderingOptions options, WarnedFailures warned, ILogger logger, CancellationToken cancellationToken)
     {
         List<Url> urls = [];
+        var isComplete = true;
         foreach (var route in options.Routes.All.Where(route => route.Sitemap))
         {
             Dictionary<Guid, List<Translation>> entries = [];
             List<(string Locale, FluentCmsProblemException Problem)> notFound = [];
-            Dictionary<Guid, string?> refused = [];
+            Dictionary<Guid, string> refused = [];
             foreach (var locale in options.Locales)
             {
                 await foreach (var row in RowsAsync(client, route, locale, problem => notFound.Add((locale, problem)), cancellationToken))
                 {
                     var id = row.GetProperty("id").GetGuid();
-                    if (TranslationOf(route, id, locale, row, options.Origin!, path => refused.TryAdd(id, path)) is not { } translation)
+                    if (TranslationOf(route, id, locale, row, options.Origin!, result => refused.TryAdd(id, result)) is not { } translation)
                     {
                         continue;
                     }
@@ -74,14 +76,18 @@ internal static partial class Sitemap
 
             if (refused.Count > 0)
             {
-                var (id, path) = refused.First();
-                LogNoPath(logger, route.Type, refused.Count, path, id);
+                isComplete = false;
+
+                // Each is counted, so that the next read warns again only of an entry that is new; the line names such a one.
+                var added = refused.Keys.Where(id => warned.LevelOf($"sitemap:{route.Type}", id) == LogLevel.Warning).ToList();
+                var example = added.Count > 0 ? added[0] : refused.Keys.First();
+                LogNoPath(logger, added.Count > 0 ? LogLevel.Warning : LogLevel.Debug, route.Type, refused.Count, refused[example], example);
             }
 
             urls.AddRange(entries.Values.SelectMany(translations => UrlsOf(translations, options.Locales[0])));
         }
 
-        return urls;
+        return (urls, isComplete);
     }
 
     public static byte[] WriteUrls(IEnumerable<Url> urls) => Write(writer =>
@@ -155,7 +161,7 @@ internal static partial class Sitemap
     }
 
     // Null for a row that is no page of the locale, or whose values give no path of the site.
-    private static Translation? TranslationOf(ContentRoute route, Guid id, string locale, JsonElement row, string origin, Action<string?> refused)
+    private static Translation? TranslationOf(ContentRoute route, Guid id, string locale, JsonElement row, string origin, Action<string> refused)
     {
         if (route.LocalPathOf(row, id, locale, refused) is not { } path)
         {
@@ -225,8 +231,8 @@ internal static partial class Sitemap
     [LoggerMessage(LogLevel.Debug, "The sitemap has no entry of '{Type}' in the locale '{Locale}'.")]
     private static partial void LogNotFound(ILogger logger, Exception exception, string type, string locale);
 
-    [LoggerMessage(LogLevel.Warning, "The route of '{Type}' gives no path of the site for {Count} of its entries, such as '{Path}' for the entry {Id}, so the sitemap leaves those addresses out; a path starts with a single '/' and has no spaces.")]
-    private static partial void LogNoPath(ILogger logger, string type, int count, string? path, Guid id);
+    [LoggerMessage("The route of '{Type}' gives no path of the site for {Count} of its entries, so the sitemap leaves those addresses out; it {Result} for the entry {Id}. A path starts with a single '/' and has no spaces.")]
+    private static partial void LogNoPath(ILogger logger, LogLevel level, string type, int count, string result, Guid id);
 
     // The client reads an answer into an Entry: the entry of a singleton, or a page, whose members are all extension data.
     private sealed class Read : Entry

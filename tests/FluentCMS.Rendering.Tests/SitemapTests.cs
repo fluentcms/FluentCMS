@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using System.Xml.Linq;
 using FluentCMS.Client;
 using Microsoft.AspNetCore.Builder;
@@ -141,7 +143,122 @@ public class SitemapTests
         ]);
         var (level, message) = site.Logs.ShouldHaveSingleItem();
         level.ShouldBe(LogLevel.Warning);
-        message.ShouldContain($"The route of 'article' gives no path of the site for 2 of its entries, such as '/en/articles/two words' for the entry {bad}");
+        message.ShouldContain("The route of 'article' gives no path of the site for 2 of its entries");
+        message.ShouldContain($"it gave '/en/articles/two words' for the entry {bad}.");
+    }
+
+    [Fact]
+    public async Task LeavesOutAnEntryWhoseRouteThrows()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "x"), Row(Second, "1")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}").Sitemap = true);
+
+        var urls = await site.UrlsAsync();
+
+        urls.ShouldHaveSingleItem().Element(Ns + "loc")!.Value.ShouldBe("https://www.example.com/1");
+        var (level, message) = site.Logs.ShouldHaveSingleItem();
+        level.ShouldBe(LogLevel.Warning);
+        message.ShouldContain($"The route of 'article' gives no path of the site for 1 of its entries");
+        message.ShouldContain($"it threw FormatException for the entry {First}.");
+    }
+
+    [Fact]
+    public async Task FailsWhenARouteIsCancelled()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", [], entry => throw new OperationCanceledException()).Sitemap = true);
+
+        (await site.StatusAsync("/sitemap.xml")).ShouldBe(HttpStatusCode.InternalServerError);
+    }
+
+    // Each request reads the list again there.
+    [Fact]
+    public async Task WarnsWithoutAnOutputCacheOnlyOfABadEntryThatIsNew()
+    {
+        var clock = new Clock();
+        var cms = new Delivery().List("article", "en", [Row(First, "two words")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, outputCache: false, clock: clock);
+
+        await site.UrlsAsync();
+        await site.UrlsAsync();
+        cms.List("article", "en", [Row(First, "two words"), Row(Second, "three more words")]);
+        await site.UrlsAsync();
+        await site.UrlsAsync();
+        clock.Advance(WarnedFailures.Window);
+        await site.UrlsAsync();
+
+        site.Logs.Select(log => log.Level).ShouldBe([LogLevel.Warning, LogLevel.Debug, LogLevel.Warning, LogLevel.Debug, LogLevel.Warning]);
+        site.Logs[2].Message.ShouldContain($"for 2 of its entries");
+        site.Logs[2].Message.ShouldContain($"'/en/articles/three more words' for the entry {Second}");
+    }
+
+    // A mended route evicts nothing, so an answer without all entries is not kept for long.
+    [Theory]
+    [InlineData(null, 5)]
+    [InlineData(1, 1)]
+    public async Task KeepsAnAnswerThatLeavesOutABadEntryForAShortTimeOnly(int? set, int minutes)
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "two words"), Row(Second, "two")]).List("article", "fr");
+        using var store = new Recording();
+        await using var site = await Site.StartAsync(cms, store: store, expire: set is { } value ? TimeSpan.FromMinutes(value) : null);
+
+        (await site.UrlsAsync()).ShouldHaveSingleItem();
+        await store.WrittenAsync("/en/articles/two");
+
+        store.Writes[^1].ValidFor.ShouldBeInRange(TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(minutes));
+    }
+
+    // The output cache asks the store and not this clock, so a file it does not hold shows whether the list is read again.
+    [Theory]
+    [InlineData("two words", 4)]
+    [InlineData("one", 2)]
+    public async Task ReadsAListThatLeavesOutABadEntryAgainAfterAShortTime(string slug, int reads)
+    {
+        var clock = new Clock();
+        var cms = new Delivery().List("article", "en", [Row(First, slug), Row(Second, "two"), Row(Guid.NewGuid(), "three")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, limit: 1, clock: clock);
+
+        await site.StatusAsync("/sitemap.xml");
+        clock.Advance(SitemapSource.IncompleteLifetime);
+        await site.StatusAsync("/sitemap-1.xml");
+
+        cms.Requests.Count.ShouldBe(reads);
+    }
+
+    // The eviction comes after the handler's last check of the list and before the output cache stores the answer.
+    [Theory]
+    [InlineData("/sitemap.xml", "sitemapindex")]
+    [InlineData("/sitemap-1.xml", "/en/articles/one")]
+    public async Task KeepsNoAnswerStoredAfterTheEvictionOfItsList(string path, string text)
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        using var store = new Recording { EvictBefore = (text, "article") };
+        await using var site = await Site.StartAsync(cms, limit: 1, store: store);
+
+        await site.StatusAsync(path);
+        await store.EvictedAsync("sitemap:");
+        await site.StatusAsync(path);
+
+        cms.Requests.Count.ShouldBe(4);
+    }
+
+    // An answer made from a newer list stays when the one before it is found to be stale.
+    [Fact]
+    public async Task AnAnswerCarriesATagOfItsListAlone()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        using var store = new Recording();
+        await using var site = await Site.StartAsync(cms, store: store);
+
+        await site.UrlsAsync();
+        await store.WrittenAsync("urlset");
+        await site.EvictAsync("article");
+        await site.UrlsAsync();
+        await store.WrittenAsync(2);
+
+        var tags = store.Writes.Select(write => write.Tags.Where(tag => tag.StartsWith("sitemap:", StringComparison.Ordinal)).ToList()).ToList();
+        tags.Select(own => own.Count).ShouldBe([0, 1, 0, 1]);
+        tags[1].ShouldNotBe(tags[3]);
     }
 
     [Fact]
@@ -656,10 +773,14 @@ public class SitemapTests
     {
         private readonly ServiceProvider services = new ServiceCollection().AddOptions().AddOutputCache().BuildServiceProvider();
         private readonly SemaphoreSlim written = new(0);
+        private readonly Channel<string> evicted = Channel.CreateUnbounded<string>();
         private readonly IOutputCacheStore inner;
         private readonly List<Write> writes = [];
 
         public Recording() => inner = services.GetRequiredService<IOutputCacheStore>();
+
+        // Evicts the tag once, just before the write of an answer that holds the text.
+        public (string Text, string Tag)? EvictBefore { get; set; }
 
         public sealed record Write(string Key, byte[] Value, string[] Tags, TimeSpan ValidFor);
 
@@ -700,10 +821,26 @@ public class SitemapTests
             }
         }
 
+        // Waits for the eviction of a tag that starts so.
+        public async Task EvictedAsync(string start)
+        {
+            do
+            {
+                (await evicted.Reader.WaitToReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)).ShouldBeTrue();
+            }
+            while (evicted.Reader.TryRead(out var tag) && !tag.StartsWith(start, StringComparison.Ordinal));
+        }
+
         public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken) => inner.GetAsync(key, cancellationToken);
 
         public async ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken)
         {
+            if (EvictBefore is { } before && value.AsSpan().IndexOf(Encoding.UTF8.GetBytes(before.Text)) >= 0)
+            {
+                EvictBefore = null;
+                await inner.EvictByTagAsync(before.Tag, cancellationToken);
+            }
+
             await inner.SetAsync(key, value, tags, validFor, cancellationToken);
             lock (writes)
             {
@@ -713,13 +850,26 @@ public class SitemapTests
             written.Release();
         }
 
-        public ValueTask EvictByTagAsync(string tag, CancellationToken cancellationToken) => inner.EvictByTagAsync(tag, cancellationToken);
+        public async ValueTask EvictByTagAsync(string tag, CancellationToken cancellationToken)
+        {
+            await inner.EvictByTagAsync(tag, cancellationToken);
+            evicted.Writer.TryWrite(tag);
+        }
 
         public void Dispose()
         {
             written.Dispose();
             services.Dispose();
         }
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        private DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public void Advance(TimeSpan time) => now += time;
     }
 
     // The warnings and errors of the package, and its debug messages.
@@ -774,7 +924,8 @@ public class SitemapTests
             IOutputCacheStore? store = null,
             TimeSpan? expire = null,
             bool sitemap = true,
-            bool preview = false)
+            bool preview = false,
+            TimeProvider? clock = null)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
             builder.Configuration.Sources.Clear();
@@ -806,6 +957,11 @@ public class SitemapTests
             if (store is not null)
             {
                 builder.Services.AddSingleton(store);
+            }
+
+            if (clock is not null)
+            {
+                builder.Services.AddSingleton(clock);
             }
 
             if (outputCache)
