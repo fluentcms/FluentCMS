@@ -115,6 +115,8 @@ public sealed class ValidationContext
         AddError(Path, code, message);
     }
 
+    internal void AddError(ValidationError error) => _errors.Add(error);
+
     // Shares the error list, so what a field validator reports lands in the result of the run.
     internal ValidationContext ForField(SchemaType container, SchemaField field, string path, IReadOnlyDictionary<string, object?> values) =>
         new(Type, values, Operation, Mode, Entry, field, path, container, _errors, Fields);

@@ -254,6 +254,25 @@ public sealed class AiUsageTests : IClassFixture<AiHost>
         AiAssistService.Limit(kept + "b\U0001F6A2", AiUsageModel.PrincipalNameMaxLength).ShouldBe(kept + "b");
     }
 
+    // PostgreSQL stores no text with it, and the row would be lost.
+    [Fact]
+    public async Task TheNameOfAProviderIsStoredWithoutTheCharacterU0000()
+    {
+        var site = await _ai.SiteAsync();
+        using var admin = await _ai.AdminAsync(site);
+        _ai.Chat.Provider = "script\0ed";
+        try
+        {
+            await SuggestAsync(admin, "rewrite", new { type = "article", field = "summary", text = "Ships are big boats." });
+        }
+        finally
+        {
+            _ai.Chat.Provider = ScriptedFactory.Provider;
+        }
+
+        (await _ai.UsageAsync(site)).ShouldHaveSingleItem().Provider.ShouldBe("script\uFFFDed");
+    }
+
     // #3449: the name is written through IActivityLog.ActorName, as core writes the author of a version: a value shaped like
     // a secret is masked, and a name past 128 characters is cut, here before a surrogate pair it would cut in two.
     [Fact]
