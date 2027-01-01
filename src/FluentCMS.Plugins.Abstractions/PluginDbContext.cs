@@ -99,8 +99,9 @@ public sealed class PluginDbContext<TPlugin> : DbContext, IPluginModelKey
     /// elsewhere, as after <c>Database.UseTransaction</c>, the outbox handlers alone get the event, within about a minute.
     /// A <c>SaveChanges</c> that fails in the transaction, and any savepoint that is rolled back, takes the events staged since
     /// the savepoint with it. Where the transaction goes on and commits after that, an event staged before it that no outbox
-    /// handler is registered for is not told to the in-process handlers either, and one staged after a savepoint that is rolled
-    /// back by SQL of your own, past the context, may be told to them though it was undone, if it has no outbox handler. The commit
+    /// handler gets, since none is registered for it or only those of plugins that are off in its site, is not told to the
+    /// in-process handlers either, and one staged after a savepoint that is rolled back by SQL of your own, past the context,
+    /// may be told to them though it was undone, if no outbox handler gets it. The commit
     /// reads the outbox once to check the events that were staged, and throws where the database has given the transaction up,
     /// as PostgreSQL does after any statement that failed outside a savepoint. Staging an event twice in a transaction records
     /// it once. An event that is staged is not to be published too. The call saves nothing that the context tracks.
