@@ -1,5 +1,6 @@
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Events;
@@ -50,6 +51,9 @@ internal sealed class JobAdministration(
     {
         ArgumentNullException.ThrowIfNull(filter);
         await RequireAsync(cancellationToken);
+        NulText.Refuse("status", filter.Status);
+        NulText.Refuse("type", filter.Type);
+        NulText.Refuse("queue", filter.Queue);
 
         var jobs = context.Set<Job>().AsNoTracking();
         if (filter.Status is { } status)

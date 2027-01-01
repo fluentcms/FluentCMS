@@ -99,6 +99,12 @@ internal static class AuthorizationServerRegistration
                 server.DisableResourceValidation().IgnoreResourcePermissions();
                 server.AddEventHandler(ResourceIndicatorHandler.AuthorizationDescriptor);
                 server.AddEventHandler(ResourceIndicatorHandler.TokenDescriptor);
+                RefuseUnreadable<OpenIddictServerEvents.ExtractAuthorizationRequestContext>(server);
+                RefuseUnreadable<OpenIddictServerEvents.ExtractTokenRequestContext>(server);
+                RefuseUnreadable<OpenIddictServerEvents.ExtractIntrospectionRequestContext>(server);
+                RefuseUnreadable<OpenIddictServerEvents.ExtractRevocationRequestContext>(server);
+                RefuseUnreadable<OpenIddictServerEvents.ExtractEndSessionRequestContext>(server);
+                RefuseUnreadable<OpenIddictServerEvents.ExtractUserInfoRequestContext>(server);
                 server.AddEventHandler(SingleFactorTokenHandler.Descriptor);
                 server.AddEventHandler(UnreadableKeyHandler.Descriptor);
 
@@ -186,5 +192,12 @@ internal static class AuthorizationServerRegistration
                 .Where(claim => !identity.HasClaim(claim.Type, claim.Value))
                 .Select(claim => new Claim(claim.Type, claim.Value)));
         }
+    }
+
+    private static void RefuseUnreadable<TContext>(OpenIddictServerBuilder server)
+        where TContext : OpenIddictServerEvents.BaseValidatingContext
+    {
+        server.AddEventHandler(UnreadableFormHandler<TContext>.Descriptor);
+        server.AddEventHandler(NulParameterHandler<TContext>.Descriptor);
     }
 }

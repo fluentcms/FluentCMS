@@ -149,6 +149,66 @@ public sealed partial class AuthorizationServerTests(AuthorizationServerFixture 
         (await ErrorAsync(response)).ShouldBe("invalid_client");
     }
 
+    // #4356: PostgreSQL fails on the query for such a client or token, so no request gets as far as one.
+    [Theory]
+    [InlineData("client_id")]
+    [InlineData("client_secret")]
+    [InlineData("scope")]
+    public async Task ATokenRequestWithTheCharacterU0000IsRefused(string parameter)
+    {
+        using var client = _host.CreateSecureClient();
+        var form = new Dictionary<string, string>(ClientCredentials("management")) { [parameter] = "a\0b" };
+        // The form reader takes the character as it is, and throws for an encoded one, which is the next test.
+        using var content = new StringContent(string.Join('&', form.Select(pair => $"{pair.Key}={(pair.Key == parameter ? pair.Value : Uri.EscapeDataString(pair.Value))}")));
+        content.Headers.ContentType = new("application/x-www-form-urlencoded");
+
+        using var response = await client.PostAsync("/connect/token", content, Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ErrorAsync(response)).ShouldBe("invalid_request");
+    }
+
+    [Theory]
+    [InlineData("token")]
+    [InlineData("introspect")]
+    [InlineData("revoke")]
+    public async Task AFormThatCannotBeReadIsRefused(string endpoint)
+    {
+        using var client = _host.CreateSecureClient();
+        using var content = new StringContent("client_id=a%00b&token=a", null, "application/x-www-form-urlencoded");
+
+        using var response = await client.PostAsync($"/connect/{endpoint}", content, Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ErrorAsync(response)).ShouldBe("invalid_request");
+    }
+
+    [Fact]
+    public async Task ABasicCredentialWithTheCharacterU0000IsRefused()
+    {
+        using var client = _host.CreateSecureClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/connect/token") { Content = new FormUrlEncodedContent([new("grant_type", "client_credentials")]) };
+        request.Headers.Authorization = new("Basic", Convert.ToBase64String("a%00b:secret"u8));
+
+        using var response = await client.SendAsync(request, Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ErrorAsync(response)).ShouldBe("invalid_request");
+    }
+
+    [Fact]
+    public async Task AnAuthorizationRequestWithTheCharacterU0000IsRefused()
+    {
+        using var client = _host.CreateSecureClient();
+
+        using var response = await client.GetAsync($"/connect/authorize?client_id=a%00b&response_type=code&scope=openid&redirect_uri={Uri.EscapeDataString(FluentCmsTestHost.OAuthRedirectUri)}&code_challenge=abcdefghijabcdefghijabcdefghijabcdefghijabc&code_challenge_method=S256", Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var error = QueryHelpers.ParseQuery(new Uri(client.BaseAddress!, response.Headers.Location!).Query);
+        error["error"].ToString().ShouldBe("invalid_request");
+        error["error_description"].ToString().ShouldContain("U+0000");
+    }
+
     [Fact]
     public async Task AGeneratedSigningKeyIsStoredAndReusedAfterARestart()
     {

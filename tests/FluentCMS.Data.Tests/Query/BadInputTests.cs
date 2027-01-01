@@ -260,6 +260,43 @@ public class BadInputTests : IDisposable
         (await Rejected($"cursor={utf8}")).Code.ShouldBe(QueryErrorCodes.InvalidCursor);
     }
 
+    // #4356: PostgreSQL fails on a parameter with a U+0000, whatever it is compared with.
+    [Theory]
+    [InlineData("title", FilterOperator.Equal)]
+    [InlineData("title", FilterOperator.NotEqual)]
+    [InlineData("title", FilterOperator.Contains)]
+    [InlineData("title", FilterOperator.StartsWith)]
+    [InlineData("title", FilterOperator.In)]
+    [InlineData("title", FilterOperator.NotIn)]
+    [InlineData("category", FilterOperator.Equal)]
+    [InlineData("labels", FilterOperator.Contains)]
+    [InlineData("labels", FilterOperator.In)]
+    [InlineData("seo.metaTitle", FilterOperator.Equal)]
+    [InlineData("author.name", FilterOperator.Equal)]
+    [InlineData("sections.hero.heading", FilterOperator.Equal)]
+    [InlineData("metadata.audience", FilterOperator.Equal)]
+    public async Task ATextWithTheCharacterU0000IsRejected(string path, FilterOperator filterOperator)
+    {
+        object value = filterOperator is FilterOperator.In or FilterOperator.NotIn ? new List<string> { "a", "a\0b" } : "a\0b";
+
+        var error = await RejectedFilter(path, filterOperator, value);
+
+        (error.Path, error.Code).ShouldBe((path, QueryErrorCodes.InvalidValue));
+        error.Message.ShouldContain("U+0000");
+    }
+
+    [Fact]
+    public async Task AFilterOnAnUnknownFieldSaysSoWhateverItsValue() =>
+        (await RejectedFilter("nothing", FilterOperator.Equal, "a\0b")).Code.ShouldBe(QueryErrorCodes.UnknownField);
+
+    [Fact]
+    public async Task ACursorWithTheCharacterU0000IsRejected()
+    {
+        var cursor = Base64Url.EncodeToString("""{"title":"a\u0000b","id":"0192f2a4-7b1c-7d2e-9f10-2a3b4c5d6e7f"}"""u8);
+
+        (await Rejected($"sort=title&cursor={cursor}")).Code.ShouldBe(QueryErrorCodes.InvalidCursor);
+    }
+
     [Fact]
     public async Task ACursorOfAnotherOrderIsRejected()
     {

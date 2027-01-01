@@ -563,6 +563,11 @@ internal sealed class MediaTransfer(
         {
             throw Refused(MediaErrorCodes.InvalidField, $"The {field} of the asset {id:D} has at most {maxLength} characters.");
         }
+
+        if (MediaService.HoldsNul(value))
+        {
+            throw Refused(MediaErrorCodes.InvalidField, $"The {field} of the asset {id:D} {MediaService.NulProblem}.");
+        }
     }
 
     // A text of each locale, as the service reads the column: no other value, and no locale twice in any case.
@@ -574,9 +579,9 @@ internal sealed class MediaTransfer(
         }
 
         HashSet<string> locales = new(StringComparer.OrdinalIgnoreCase);
-        return value.ValueKind == JsonValueKind.Object && value.EnumerateObject().All(text => text.Value.ValueKind == JsonValueKind.String && text.Value.GetString()!.Length <= maxLength && locales.Add(text.Name))
+        return value.ValueKind == JsonValueKind.Object && value.EnumerateObject().All(text => text.Value.ValueKind == JsonValueKind.String && text.Value.GetString() is { } given && given.Length <= maxLength && !MediaService.HoldsNul(given) && locales.Add(text.Name))
             ? value.GetRawText()
-            : throw Refused(MediaErrorCodes.InvalidField, $"The {field} of the asset {id:D} is an object of a text of at most {maxLength} characters for each locale.");
+            : throw Refused(MediaErrorCodes.InvalidField, $"The {field} of the asset {id:D} is an object of a text of at most {maxLength} characters, without U+0000, for each locale.");
     }
 
     // Written as the service writes them, once each, so that a list filters by a tag of an imported asset too.

@@ -258,6 +258,11 @@ internal sealed class InvitationService(
                     return Failed(nameof(IdentityErrorDescriber.InvalidUserName), "A user name that is an email address must be the address this invitation was sent to.");
                 }
 
+                if (LookupNames.Refused(userName))
+                {
+                    return IdentityResult.Failed(users.ErrorDescriber.InvalidUserName(userName));
+                }
+
                 var user = new CmsUser { UserName = userName ?? invitation.Email, Email = invitation.Email, EmailConfirmed = true, CreatedAt = now };
                 var created = await create(user);
                 if (!created.Succeeded)

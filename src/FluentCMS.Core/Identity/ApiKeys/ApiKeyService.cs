@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Events;
@@ -102,6 +103,10 @@ internal sealed class ApiKeyService(
         if (name.Length == 0 || name.Length > NameLength)
         {
             errors.Add(new ValidationError("name", ApiKeyErrorCodes.InvalidName, $"A key has a name of 1 to {NameLength} characters."));
+        }
+        else if (NulText.In(name))
+        {
+            errors.Add(new ValidationError("name", ApiKeyErrorCodes.InvalidName, $"The name {NulText.Problem}."));
         }
 
         // Before any check of what exists, so that a caller who may not make the key learns nothing of the ids it names. An

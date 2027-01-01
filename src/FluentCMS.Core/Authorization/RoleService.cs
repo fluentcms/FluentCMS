@@ -1,5 +1,6 @@
 using FluentCMS.Activity;
 using FluentCMS.Content;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.ApiKeys;
 using FluentCMS.Core.Identity.Members;
@@ -516,6 +517,10 @@ internal sealed class RoleService(
         {
             errors.Add(new ValidationError("name", RoleErrorCodes.InvalidRole, $"A role has a name of 1 to {NameLength} characters."));
         }
+        else if (NulText.In(name))
+        {
+            errors.Add(new ValidationError("name", RoleErrorCodes.InvalidRole, $"The name {NulText.Problem}."));
+        }
         else if (await context.Set<Role>().AnyAsync(role => role.SiteId == site && role.Name == name && role.Id != id, cancellationToken))
         {
             errors.Add(new ValidationError("name", RoleErrorCodes.InvalidRole, $"A role named '{name}' exists where this one applies."));
@@ -524,6 +529,11 @@ internal sealed class RoleService(
         if (description is { Length: > DescriptionLength })
         {
             errors.Add(new ValidationError("description", RoleErrorCodes.InvalidRole, $"A description has at most {DescriptionLength} characters."));
+        }
+
+        if (NulText.In(description))
+        {
+            errors.Add(new ValidationError("description", RoleErrorCodes.InvalidRole, $"The description {NulText.Problem}."));
         }
 
         var sites = await context.Set<Site>().AsNoTracking().Select(item => item.Id).ToListAsync(cancellationToken);

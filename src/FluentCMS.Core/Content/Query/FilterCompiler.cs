@@ -97,7 +97,13 @@ internal sealed class FilterCompiler(QueryScope query)
             scope = scope with { Source = source };
         }
 
-        switch (query.Paths.Resolve(scope.Type, filter.Path, scope.Trusted))
+        var path = query.Paths.Resolve(scope.Type, filter.Path, scope.Trusted);
+        if (path is not null && NulText.PathIn(filter.Value) is not null)
+        {
+            return Invalid(filter, scope, NulText.Problem);
+        }
+
+        switch (path)
         {
             case SystemPath system:
                 var read = system.Field.ReadFrom(scope.Row, query.State);

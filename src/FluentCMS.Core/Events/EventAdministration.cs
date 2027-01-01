@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentCMS.Activity;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Events;
@@ -63,6 +64,7 @@ internal sealed class EventAdministration(
             throw new ValidationException([new ValidationError("handler", ValidationErrorCodes.Required, "Name the handler whose failed deliveries are removed.")]);
         }
 
+        NulText.Refuse("handler", handler);
         var removed = await OutboxPruneJob.DeleteAsync(context, OutboxPruneJob.FailedOf(handler), options.PruneBatchSize, cancellationToken);
         if (removed > 0)
         {

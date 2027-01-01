@@ -24,8 +24,19 @@ internal sealed class DeclarativeValidator(SchemaModel model, ContentEntryMapper
 
     private readonly ConcurrentDictionary<SchemaField, Regex> _patterns = new();
 
-    public void Validate(SchemaType type, IReadOnlyDictionary<string, object?> values, ValidationContext context, List<FieldVisit> visits) =>
+    public void Validate(SchemaType type, IReadOnlyDictionary<string, object?> values, ValidationContext context, List<FieldVisit> visits)
+    {
+        // A field that its condition hides is stored too, and so is what lies deeper than the rules look.
+        foreach (var field in type.Fields)
+        {
+            if (values.TryGetValue(field.Name, out var value) && NulText.PathIn(value) is { } path)
+            {
+                context.AddError(field.Name + path, ValidationErrorCodes.InvalidValue, $"The text {NulText.Problem}.");
+            }
+        }
+
         ValidateFields(type, values, "", context, visits, 0);
+    }
 
     private void ValidateFields(SchemaType type, IReadOnlyDictionary<string, object?> values, string prefix, ValidationContext context, List<FieldVisit> visits, int depth)
     {
