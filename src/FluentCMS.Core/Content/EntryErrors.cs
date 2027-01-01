@@ -24,6 +24,8 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
 
     public static readonly ValidationError UnreadableStored = new("", ValidationErrorCodes.InvalidValue, "A value the principal may not read is not valid.");
 
+    public static readonly ValidationError UnreadableNul = new("", ValidationErrorCodes.InvalidValue, $"The entry cannot be published: a value the principal may not read {NulText.Problem}.");
+
     // sent is the entry before any hook, and fromClient only what the client itself sent: a patch into a component names
     // some of its fields, and the rest of them are stored values it did not send.
     public (List<ValidationError> Reportable, List<ValidationError> ToCompare, bool Produced) Sort(IReadOnlyList<ValidationError> errors, JsonObject now, JsonObject sent, JsonObject fromClient)
@@ -58,7 +60,8 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
     }
 
     // On publish nothing was sent and every error blocks. One on a field the principal cannot read says nothing of that
-    // field, not even which one, since a rule's message can quote the value.
+    // field, not even which one, since a rule's message can quote the value. Only a text with a U+0000, stored before one was
+    // refused, is told apart: no rule of the site explains it, and nobody would know what to look for (#4362).
     public List<ValidationError> ForPublish(IReadOnlyList<ValidationError> errors, JsonObject now) => Hide(errors, now, UnreadableValue);
 
     // Errors on fields the principal cannot read become one that names neither the field nor its value.
@@ -66,11 +69,16 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
     {
         List<ValidationError> reportable = [];
         var unreadable = false;
+        var nul = false;
         foreach (var error in errors)
         {
             if (permissions.IsSystem || Describe(error.Path, now) is not { } path || path.Readable)
             {
                 reportable.Add(error);
+            }
+            else if (error.Message == NulText.Refusal)
+            {
+                nul = true;
             }
             else
             {
@@ -81,6 +89,11 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
         if (unreadable)
         {
             reportable.Add(unreadableError);
+        }
+
+        if (nul)
+        {
+            reportable.Add(UnreadableNul);
         }
 
         return reportable;

@@ -1,7 +1,7 @@
 @* Gives a tab or a group another name, which every field of it takes (admin/design/types-form.html). *@
 @inject IStringLocalizer<ContentTypesResources> L
 
-<FlDialog id="rename-part" Size="FlSize.Small" Title="@Title" Open="@(section is not null)" OpenChanged="@(shown => { if (!shown) section = null; })">
+<FlDialog id="rename-part" Size="FlSize.Small" Title="@Title" Open="@(section is not null)" OpenChanged="@(shown => { if (!shown) Close(); })">
     <ChildContent>
         @if (section is { } renamed)
         {
@@ -11,7 +11,7 @@
         }
     </ChildContent>
     <Footer>
-        <FlButton OnClick="@(() => section = null)">@L["Types.Dialog.Cancel"]</FlButton>
+        <FlButton OnClick="Close">@L["Types.Dialog.Cancel"]</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" OnClick="RenameAsync">@L["Types.Part.RenameConfirm"]</FlButton>
     </Footer>
 </FlDialog>
@@ -35,6 +35,8 @@
         (section, name, error) = ((tab, group), group ?? tab, null);
         StateHasChanged();
     }
+
+    public void Close() => section = null;
 
     private IEnumerable<FieldDraft> Fields((string? Tab, string? Group) part) =>
         Type.Fields.Where(field => FormParts.Tab(field) == part.Tab && (part.Group is null || FormParts.Group(field) == part.Group));

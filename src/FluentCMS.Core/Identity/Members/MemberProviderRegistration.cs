@@ -112,7 +112,7 @@ internal static class MemberProviderRegistration
         MemberProviderKind.Google => typeof(MemberGoogleHandler),
         MemberProviderKind.Microsoft => typeof(MemberMicrosoftHandler),
         MemberProviderKind.GitHub => typeof(MemberGitHubHandler),
-        _ => typeof(OpenIdConnectHandler),
+        _ => typeof(ProviderOpenIdConnectHandler),
     };
 
     private static void Configure<TOptions>(IServiceCollection services, MemberProviderKind kind, Action<TOptions, string, MemberProvider> configure)

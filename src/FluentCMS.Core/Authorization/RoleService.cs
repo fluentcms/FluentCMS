@@ -603,6 +603,10 @@ internal sealed class RoleService(
         {
             errors.Add(Invalid(path + ".constraints.fields", "A grant is limited to named fields, at least one, or to none by leaving fields out."));
         }
+        else if (constraints.Fields?.Any(NulText.In) == true)
+        {
+            errors.Add(Invalid(path + ".constraints.fields", $"The name of a field {NulText.Problem}."));
+        }
 
         if (constraints.RowRule is { } rule)
         {
@@ -619,6 +623,10 @@ internal sealed class RoleService(
         if (constraints.Resources is { } resources && (resources.Count is 0 or > MaxResources || resources.Any(resource => string.IsNullOrWhiteSpace(resource) || resource.Length > ResourceLength)))
         {
             errors.Add(Invalid(path + ".constraints.resources", $"A grant is limited to from 1 to {MaxResources} resources, each an id of at most {ResourceLength} characters, or to none by leaving resources out."));
+        }
+        else if (constraints.Resources?.Any(NulText.In) == true)
+        {
+            errors.Add(Invalid(path + ".constraints.resources", $"The id of a resource {NulText.Problem}."));
         }
 
         return new PermissionGrant(grant.Permission, new PermissionConstraints

@@ -40,6 +40,9 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         // Any of these makes Filtered wrong and Rows empty (CutTexts). Null when the query is right whatever is there.
         public IQueryable<Guid>? CutRows { get; init; }
 
+        // What the index rows that Rows is sorted by were taken to hold of their texts, or null when data gives the order.
+        public KeptText? Longest { get; init; }
+
         // The page within a range of the index, which is the page when it is full.
         public IQueryable<object?[]>? Near { get; init; }
     }
@@ -170,12 +173,12 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             compiled => RunAsync(compiled, cancellationToken, known),
             cancellationToken,
             cutTexts,
-            async () => longest = await LongestAsync(typeName, query, inLocale, state, cancellationToken));
+            () => longest = KeptText.Split);
     }
 
     // Runs the query, and again by data when a cut text was in the way of the first answer. That one came since the query was
-    // compiled, and so may others that a sort goes by, which beforeAgain is for.
-    private async Task<T> AnswerAsync<T>(IndexState state, Func<IndexState, CutTexts, CompiledQuery> compile, Func<CompiledQuery, Task<(bool Stands, T Answer)>> run, CancellationToken cancellationToken, CutTexts cutTexts = CutTexts.NoneThere, Func<Task>? beforeAgain = null)
+    // compiled, and more may come, so beforeAgain has data give the order too.
+    private async Task<T> AnswerAsync<T>(IndexState state, Func<IndexState, CutTexts, CompiledQuery> compile, Func<CompiledQuery, Task<(bool Stands, T Answer)>> run, CancellationToken cancellationToken, CutTexts cutTexts = CutTexts.NoneThere, Action? beforeAgain = null)
     {
         var compiled = await CompileAsync(state, compile, cutTexts, cancellationToken);
         return await TimedAsync(compiled, async () =>
@@ -187,11 +190,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
                 return answer;
             }
 
-            if (beforeAgain is not null)
-            {
-                await beforeAgain();
-            }
-
+            beforeAgain?.Invoke();
             var byData = compile(state, CutTexts.ByData);
             await SearchAsync(byData, cancellationToken);
             return (await run(byData)).Answer;
@@ -306,6 +305,13 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             return InTheWay();
         }
 
+        // A text that was cut since the query was compiled is in the order of its id among those with the same beginning. A page
+        // without one is the page from before it came.
+        if (compiled.Longest is { } longest && rows.Exists(row => row[compiled.KeyColumns[0]] is string text && IndexedValues.KeptOf(text) > longest))
+        {
+            return InTheWay();
+        }
+
         var hasMore = rows.Count > compiled.PageSize;
         if (hasMore)
         {
@@ -403,7 +409,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var plan = new EntryPlan(scope, type, select, Population(scope, type, query), level: 0, isRoot: true, row);
 
         var keys = SortKeys.Build(scope, type, query.Sort, row);
-        var after = query.Cursor is null ? null : SortKeys.Decode(query.Cursor, keys);
+        var after = query.Cursor is null ? null : SortKeys.Decode(query.Cursor, keys, scope.Dialect.HoldsNul);
 
         // The rows of every locale have one index row for each, so those are sorted by data. So is the page after a text that a
         // row holds the beginning of, when no row is marked as cut: an entry that has just that beginning lies before the text.
@@ -452,6 +458,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             Page = page,
             Near = near?.Take(size + 1).Select(plan.Projection()),
             CutRows = cut,
+            Longest = index is null ? null : longest,
         };
     }
 

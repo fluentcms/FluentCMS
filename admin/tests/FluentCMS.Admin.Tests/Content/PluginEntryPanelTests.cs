@@ -364,16 +364,15 @@ public sealed class PluginEntryPanelTests : ContentFormTestContext
     {
         public int Loads { get; private set; }
 
-        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
         {
             if (assemblyName == EditorAssembly.AssemblyName)
             {
-                return typeof(ContentForm).Assembly;
+                return Task.FromResult(typeof(ContentForm).Assembly);
             }
 
             Loads++;
-            await Task.Yield();
-            return typeof(ReviewsAdminPlugin).Assembly;
+            return Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
         }
     }
 }

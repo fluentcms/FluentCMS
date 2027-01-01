@@ -127,7 +127,7 @@ internal static class IndexedValues
                 row.TextValue = Kept(text);
 
                 // A mark that a sort finds by the index on number_value.
-                var cut = row.TextValue.Length == text.Length ? KeptText.Whole : row.TextValue.Length == EntryIndexRow.TextLength ? KeptText.Cut : KeptText.Split;
+                var cut = KeptOf(text);
                 row.NumberValue = cut == KeptText.Whole ? null : (long)cut;
             }
 
@@ -160,6 +160,8 @@ internal static class IndexedValues
         : Number(value is string text ? DocumentCodec.OfText(text, IndexedFields.TypeOf(field.Stored))! : value);
 
     public static string Kept(string text) => text.Length <= EntryIndexRow.TextLength ? text : Start(text, EntryIndexRow.TextLength);
+
+    public static KeptText KeptOf(string text) => text.Length <= EntryIndexRow.TextLength ? KeptText.Whole : Kept(text).Length == EntryIndexRow.TextLength ? KeptText.Cut : KeptText.Split;
 
     public static string Unique(object value)
     {

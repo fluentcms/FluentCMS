@@ -12,6 +12,9 @@ namespace FluentCMS.Core.Content;
 internal static class NulText
 {
     public const string Problem = "holds the character U+0000, which no text can hold";
+    public const string Refusal = $"The text {Problem}.";
+
+    private const string Escape = "\\u0000";
 
     public static bool In(string? text) => text is not null && text.Contains('\0', StringComparison.Ordinal);
 
@@ -20,8 +23,39 @@ internal static class NulText
     {
         if (In(text))
         {
-            throw new ValidationException([new ValidationError(path, QueryErrorCodes.InvalidValue, $"The text {Problem}.")]);
+            throw new ValidationException([new ValidationError(path, QueryErrorCodes.InvalidValue, Refusal)]);
         }
+    }
+
+    // For a text that the system writes beside the work of a caller, such as a row of the activity log or the error of a job:
+    // the character is replaced, since a refusal would fail that work (#4362).
+    public static string Replace(string text) => text.Replace('\0', '\uFFFD');
+
+    // The same in JSON, where the character is always this escape. One whose backslash is escaped is text that reads like it.
+    public static string ReplaceInJson(string json)
+    {
+        if (!json.Contains(Escape, StringComparison.Ordinal))
+        {
+            return json;
+        }
+
+        var replaced = json.ToCharArray();
+        for (var index = 0; index < replaced.Length; index++)
+        {
+            if (replaced[index] != '\\')
+            {
+                continue;
+            }
+
+            if (json.AsSpan(index).StartsWith(Escape, StringComparison.Ordinal))
+            {
+                "\\uFFFD".CopyTo(replaced.AsSpan(index));
+            }
+
+            index++;
+        }
+
+        return new string(replaced);
     }
 
     // Where a value holds such a text, as the end of an error path: empty for the value itself, or null when nowhere. A place
@@ -72,7 +106,7 @@ internal static class NulText
     // be read is for its own rule to refuse.
     public static bool InJson(string json)
     {
-        if (!json.Contains("\\u0000", StringComparison.Ordinal))
+        if (!json.Contains(Escape, StringComparison.Ordinal))
         {
             return false;
         }

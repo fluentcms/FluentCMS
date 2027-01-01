@@ -21,6 +21,8 @@ public sealed class SqliteJsonDialect : IJsonSqlDialect
     private static readonly MethodInfo AnyEntry = typeof(Queryable).GetMethods()
         .Single(method => method.Name == nameof(Queryable.Any) && method.GetParameters().Length == 2);
 
+    public bool HoldsNul => true;
+
     public void ConfigureFunctions(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SqliteJsonEntry>().HasNoKey().ToTable((string?)null);

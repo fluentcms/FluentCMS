@@ -100,6 +100,20 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
     }
 
     [Fact]
+    public async Task ARoleIsRefusedForAConstraintWithTheCharacterU0000()
+    {
+        var refused = await fixture.PostAsync("roles", """
+            { "name": "Desk", "grants": [
+              { "permission": "content.page.read", "constraints": { "fields": ["title", "a\u0000b"] } },
+              { "permission": "content.page.read", "constraints": { "resources": ["a\u0000b"] } } ] }
+            """);
+
+        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        refused.Json["errors"]!.AsArray().Select(error => (error!["path"]!.GetValue<string>(), error["code"]!.GetValue<string>()))
+            .ShouldBe([("grants[0].constraints.fields", "FCMS3042"), ("grants[1].constraints.resources", "FCMS3042")], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task ARoleIsRefusedForWhatTheCatalogueAndTheRowRulesDoNotHave()
     {
         var refused = await fixture.PostAsync("roles", """

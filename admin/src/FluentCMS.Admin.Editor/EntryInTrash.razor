@@ -1,7 +1,7 @@
 @* The page of an entry that is in the trash (decided in slice S3, point 2; admin/design/entry-states.html#in-the-trash): the
    day it was moved there, the day it is removed for good, and "Restore", which the form shows only once a lookup in the
    trash found the entry for this user, and only with the restore access. A restore that fails stays on the page; one the
-   server refuses to the user is not offered again. *@
+   server refuses to the user is not offered again, and focus goes from its button to the heading. *@
 @inject ManagementClient Client
 @inject FormatService Format
 @inject IFlToastService Toasts
@@ -18,11 +18,11 @@
             <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Trash2" /></span>
             @if (Panel is null)
             {
-                <h1 class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
+                <h1 @ref="heading" class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
             }
             else
             {
-                <h2 class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h2>
+                <h2 @ref="heading" class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h2>
             }
             @if (Entry.DeletedAt is { } movedOn && EntryTrash.RemovedOn(Type, Entry) is { } removedOn)
             {
@@ -51,6 +51,7 @@
     private bool failed;
     private bool refused;
     private ApiProblem? problem;
+    private ElementReference heading;
 
     [Parameter, EditorRequired]
     public SchemaTypeDescription Type { get; set; } = null!;
@@ -115,6 +116,10 @@
         {
             Toasts.Show(new FlToastMessage { Title = L["Content.Form.InTrash.Restored"], Tone = FlTone.Success });
             await OnRestored.InvokeAsync();
+        }
+        else if (refused)
+        {
+            await heading.FocusAsync();
         }
     }
 }
