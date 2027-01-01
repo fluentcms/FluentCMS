@@ -401,6 +401,30 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
         (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
     }
 
+    // OpenIddict takes a used refresh token again for 30 seconds, but not once the session it belongs to ended (#3997).
+    [Fact]
+    public async Task AUsedRefreshTokenOfAnEndedSessionOfAMemberGetsNothing()
+    {
+        var member = await fixture.Host.CreateMemberAsync(password: Password, cancellationToken: Token);
+        using var browser = new HostedPagesBrowser(fixture.Host, "10.9.1.4");
+        await SignInAsync(browser, member.Email);
+        var request = MemberPagesTests.AuthorizeRequest.For(FluentCmsTestHost.OAuthMemberClientId, "openid offline_access");
+        using var code = await browser.GetAsync(request.Url);
+        var used = (await request.ExchangeAsync(fixture.Host, code)).GetProperty("refresh_token").GetString()!;
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            (await fixture.RefreshAsync(used, FluentCmsTestHost.OAuthMemberClientId)).Status.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var path = $"members/{member.Id:D}/sessions";
+        var session = (await fixture.ManageAsync(HttpMethod.Get, path)).Json["items"]!.AsArray().ShouldHaveSingleItem()!["id"]!.GetValue<string>();
+        (await fixture.ManageAsync(HttpMethod.Delete, $"{path}/{session}")).Status.ShouldBe(HttpStatusCode.NoContent);
+
+        var refused = await fixture.RefreshAsync(used, FluentCmsTestHost.OAuthMemberClientId);
+        refused.Status.ShouldBe(HttpStatusCode.BadRequest);
+        refused.Json["error"]!.GetValue<string>().ShouldBe("invalid_grant");
+    }
+
     // An authorization whose tokens are all over is in no list: it is revoked with the others, and its end is no row (#3997).
     [Fact]
     public async Task EndingEverySessionOfAMemberWithNoneListedRevokesWhatIsLeftAndWritesNoRow()

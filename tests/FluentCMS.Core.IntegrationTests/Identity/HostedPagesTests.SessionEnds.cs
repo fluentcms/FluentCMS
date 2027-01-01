@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.IntegrationTests.Management;
@@ -11,9 +12,13 @@ using FluentCMS.Core.Sites;
 using FluentCMS.Jobs;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using OpenIddict.EntityFrameworkCore.Models;
 using Shouldly;
@@ -185,69 +190,197 @@ public sealed partial class HostedPagesTests
         (await ActivityAsync(_host, "user.sessions_ended", count: 1, of: row => row.TargetId == editor.Id.ToString("D"))).ShouldHaveSingleItem();
     }
 
-    // The cookie of an ended sign-in is not renewed, neither by the check of the security stamp nor by its use, so it is over
-    // when the prune job removes the row of the end.
+    // The cookie of an ended sign-in is not renewed, neither by the check of the security stamp nor by its use, while one of a
+    // sign-in that goes on is. The prune job keeps of the end only up to when a cookie was issued for it to be over.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task TheCookieOfAnEndedSignInIsNotRenewedAndItsRowIsPruned(bool members)
     {
         await using var host = NewHost(new CapturedEmails());
+        var (ended, live) = await EndedAndLiveAsync(host, members);
+        using (ended)
+        using (live)
+        {
+            // Past half of the cookie's life, and past the interval of the stamp check.
+            host.Time.Advance(TimeSpan.FromDays(8));
+            (await AskAsync(live, members)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("?code="), asked => asked.Renewed.ShouldBeTrue());
+            (await AskAsync(ended, members)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("error=login_required"), asked => asked.Renewed.ShouldBeFalse());
+            await PruneAsync(host);
+            (await EndsAsync(host, members)).ShouldHaveSingleItem().ShouldStartWith("end:");
+
+            host.Time.Advance(TimeSpan.FromDays(8));
+            (await AskAsync(live, members)).Location.ShouldContain("?code=");
+            await PruneAsync(host);
+            (await EndsAsync(host, members)).ShouldHaveSingleItem().ShouldStartWith("old:");
+            (await AskAsync(live, members)).Location.ShouldContain("?code=");
+            (await AskAsync(ended, members)).Location.ShouldContain("error=login_required");
+        }
+    }
+
+    // A cookie keeps the life it was issued with, so a host that shortens the lifetimes prunes the end while the cookie still
+    // has days to go, and one that lengthens them again takes an old cookie for a young one. Neither brings it back.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheCookieOfAnEndedSignInStaysOverWhateverTheLifetimesBecome(bool members)
+    {
+        await using var host = NewHost(new CapturedEmails());
+        var (ended, live) = await EndedAndLiveAsync(host, members);
+        using (ended)
+        using (live)
+        {
+            Lifetimes(TimeSpan.FromDays(1));
+            host.Time.Advance(TimeSpan.FromHours(36));
+            await LiveGoesOnAsync();
+            host.Time.Advance(TimeSpan.FromDays(7));
+            await PruneAsync(host);
+            await EndedIsOverAsync();
+            await LiveGoesOnAsync();
+
+            Lifetimes(TimeSpan.FromDays(14));
+            await PruneAsync(host);
+            await EndedIsOverAsync();
+            await LiveGoesOnAsync();
+        }
+
+        void Lifetimes(TimeSpan lifetime)
+        {
+            var clients = host.Services.GetRequiredService<ClientOptions>();
+            (clients.SignInCookieLifetime, clients.RefreshTokenLifetime) = (lifetime, lifetime);
+            var cookies = host.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>();
+            cookies.Get(IdentityConstants.ApplicationScheme).ExpireTimeSpan = lifetime;
+            cookies.Get(MemberAuthentication.CookieScheme).ExpireTimeSpan = lifetime;
+        }
+
+        // A cookie of an admin user is renewed every half hour it is used. A member's is renewed past half of its life only, so
+        // here it is as old as the ended one, which a host that shortens the lifetimes asks to sign in again.
+        async Task LiveGoesOnAsync()
+        {
+            if (!members)
+            {
+                (await AskAsync(live, members)).Location.ShouldContain("?code=");
+            }
+        }
+
+        // Asked twice, since the first answer may renew the cookie that the second one is given for.
+        async Task EndedIsOverAsync()
+        {
+            foreach (var _ in Enumerable.Range(0, 2))
+            {
+                (await AskAsync(ended, members)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("error=login_required"), asked => asked.Renewed.ShouldBeFalse());
+            }
+        }
+    }
+
+    // ASP.NET Core ignores Events where the host names a type for them, so FluentCMS asks the type itself.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheCookieOfAnEndedSignInIsNotRenewedWhereTheHostSetsTheEventsByType(bool members)
+    {
+        await using var host = NewHost(new CapturedEmails()).WithServices(services => services
+            .AddScoped<RenewingEvents>()
+            .Configure<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme, cookie => cookie.EventsType = typeof(RenewingEvents))
+            .Configure<CookieAuthenticationOptions>(MemberAuthentication.CookieScheme, cookie => cookie.EventsType = typeof(RenewingEvents)));
+        var (ended, live) = await EndedAndLiveAsync(host, members);
+        using (ended)
+        using (live)
+        {
+            (await AskAsync(live, members)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("?code="), asked => asked.Renewed.ShouldBeTrue());
+            (await AskAsync(ended, members)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("error=login_required"), asked => asked.Renewed.ShouldBeFalse());
+        }
+    }
+
+    private sealed class RenewingEvents : CookieAuthenticationEvents
+    {
+        public override Task ValidatePrincipal(CookieValidatePrincipalContext context)
+        {
+            context.ShouldRenew = true;
+            return Task.CompletedTask;
+        }
+    }
+
+    // A page of the host's own that makes the cookie again, as ASP.NET Core Identity's pages do after a change.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARefreshOfTheSignInMakesNoCookieForAnEndedOne(bool members)
+    {
+        await using var host = NewHost(new CapturedEmails());
+        var (ended, live) = await EndedAndLiveAsync(host, members);
+        using (ended)
+        using (live)
+        {
+            (await RefreshedAsync(live)).ShouldBeTrue();
+            (await RefreshedAsync(ended)).ShouldBeFalse();
+        }
+
+        async Task<bool> RefreshedAsync(HostedPagesBrowser browser)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+            context.Request.Scheme = "https";
+            context.Request.Headers.Cookie = browser.CookieHeader;
+            scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+            if (members)
+            {
+                var signIn = scope.ServiceProvider.GetRequiredService<MemberSignInManager>();
+                await signIn.RefreshSignInAsync((await signIn.SignedInAsync()).Member.ShouldNotBeNull());
+            }
+            else
+            {
+                var signIn = scope.ServiceProvider.GetRequiredService<CmsSignInManager>();
+                var cookie = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+                await signIn.RefreshSignInAsync((await signIn.UserManager.GetUserAsync(cookie.Principal!)).ShouldNotBeNull());
+            }
+
+            return context.Response.Headers.SetCookie.Count > 0;
+        }
+    }
+
+    // Two browsers of one user or member, and the sign-in of the first ended by the id of its session.
+    private static async Task<(HostedPagesBrowser Ended, HostedPagesBrowser Live)> EndedAndLiveAsync(FluentCmsTestHost host, bool members)
+    {
         var (id, email) = members
             ? await host.CreateMemberAsync(password: Password, cancellationToken: Token) is var member ? (member.Id, member.Email) : default
             : await CreateUserAsync(host) is var user ? (user.Id, user.Email) : default;
-        var cookie = members ? MemberAuthentication.CookieName : ".AspNetCore.Identity.Application";
-        using var ended = new HostedPagesBrowser(host, "10.10.1.1");
-        using var live = new HostedPagesBrowser(host, "10.10.1.2");
+        var (ended, live) = (new HostedPagesBrowser(host, "10.10.1.1"), new HostedPagesBrowser(host, "10.10.1.2"));
         foreach (var browser in (HostedPagesBrowser[])[ended, live])
         {
             using var signedIn = await browser.SubmitAsync(members ? "/account/members/login" : "/account/login", members ? MemberTokenTests.Credentials(email, Password) : Credentials(email, Password));
             signedIn.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         }
 
-        (await AskAsync(ended)).Location.ShouldContain("?code=");
-        await using (var scope = host.Services.CreateAsyncScope())
-        {
-            var sessions = scope.ServiceProvider.GetRequiredService<UserSessions>();
-            var session = (await sessions.ListAsync(id, Token)).ShouldHaveSingleItem();
-            (await sessions.RevokeAsync(id, session.Id, members, Token)).ShouldBeTrue();
-        }
+        (await AskAsync(ended, members)).Location.ShouldContain("?code=");
+        await using var scope = host.Services.CreateAsyncScope();
+        var sessions = scope.ServiceProvider.GetRequiredService<UserSessions>();
+        (await sessions.RevokeAsync(id, (await sessions.ListAsync(id, Token)).ShouldHaveSingleItem().Id, members, Token)).ShouldBeTrue();
+        return (ended, live);
+    }
 
-        // Past half of the cookie's life, and past the interval of the stamp check.
-        host.Time.Advance(TimeSpan.FromDays(8));
-        (await AskAsync(live)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("?code="), asked => asked.Renewed.ShouldBeTrue());
-        (await AskAsync(ended)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("error=login_required"), asked => asked.Renewed.ShouldBeFalse());
-        await PruneAsync();
-        (await RowsAsync()).ShouldBe(1);
+    private static async Task<(string Location, bool Renewed)> AskAsync(HostedPagesBrowser browser, bool members)
+    {
+        var cookie = members ? MemberAuthentication.CookieName : ".AspNetCore.Identity.Application";
+        using var response = await browser.GetAsync(AuthorizeRequest.For(members ? FluentCmsTestHost.OAuthMemberClientId : FluentCmsTestHost.OAuthClientId, FluentCmsTestHost.OAuthRedirectUri, "openid", "none").Url);
+        var set = response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [];
+        return (response.Headers.Location!.OriginalString, set.Any(value => value.StartsWith(cookie + "=", StringComparison.Ordinal) && !value.StartsWith(cookie + "=;", StringComparison.Ordinal)));
+    }
 
-        host.Time.Advance(TimeSpan.FromDays(8));
-        (await AskAsync(live)).Location.ShouldContain("?code=");
-        await PruneAsync();
-        (await RowsAsync()).ShouldBe(0);
-        (await AskAsync(ended)).Location.ShouldContain("error=login_required");
+    private static async Task PruneAsync(FluentCmsTestHost host)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var operation = new OperationContext(Principal.System, Origin.Job, new SiteId(DefaultSite.Id), DefaultSite.Locale, null, "prune", host.Time.GetUtcNow());
+        await scope.ServiceProvider.GetRequiredService<OidcPruneJob>().ExecuteAsync(new OidcPrunePayload(), new JobContext(Guid.CreateVersion7(), OidcPruneJob.Type, "default", 1, 3, operation, Token));
+    }
 
-        async Task<(string Location, bool Renewed)> AskAsync(HostedPagesBrowser browser)
-        {
-            using var response = await browser.GetAsync(AuthorizeRequest.For(members ? FluentCmsTestHost.OAuthMemberClientId : FluentCmsTestHost.OAuthClientId, FluentCmsTestHost.OAuthRedirectUri, "openid", "none").Url);
-            var set = response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [];
-            return (response.Headers.Location!.OriginalString, set.Any(value => value.StartsWith(cookie + "=", StringComparison.Ordinal) && !value.StartsWith(cookie + "=;", StringComparison.Ordinal)));
-        }
-
-        async Task PruneAsync()
-        {
-            await using var scope = host.Services.CreateAsyncScope();
-            var operation = new OperationContext(Principal.System, Origin.Job, new SiteId(DefaultSite.Id), DefaultSite.Locale, null, "prune", host.Time.GetUtcNow());
-            await scope.ServiceProvider.GetRequiredService<OidcPruneJob>().ExecuteAsync(new OidcPrunePayload(), new JobContext(Guid.CreateVersion7(), OidcPruneJob.Type, "default", 1, 3, operation, Token));
-        }
-
-        async Task<int> RowsAsync()
-        {
-            await using var scope = host.Services.CreateAsyncScope();
-            var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
-            return members
-                ? await context.Set<CmsMemberToken>().CountAsync(row => row.LoginProvider == EndedSignIns.Provider, Token)
-                : await context.Set<IdentityUserToken<Guid>>().CountAsync(row => row.LoginProvider == EndedSignIns.Provider, Token);
-        }
+    private static async Task<List<string?>> EndsAsync(FluentCmsTestHost host, bool members)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+        return members
+            ? await context.Set<CmsMemberToken>().Where(row => row.LoginProvider == EndedSignIns.Provider).Select(row => row.Value).ToListAsync(Token)
+            : await context.Set<IdentityUserToken<Guid>>().Where(row => row.LoginProvider == EndedSignIns.Provider).Select(row => row.Value).ToListAsync(Token);
     }
 
     // Ending that session by its id ends the consent with every sign-in it was used in, so the client asks again.

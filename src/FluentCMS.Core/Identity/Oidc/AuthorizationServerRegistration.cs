@@ -48,7 +48,7 @@ internal static class AuthorizationServerRegistration
         });
         services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
             .Configure<ClientOptions>((cookie, options) => cookie.ExpireTimeSpan = options.SignInCookieLifetime)
-            .PostConfigure(cookie => CmsSignInManager.RenewNoEnded(cookie, members: false));
+            .PostConfigure(cookie => SignInCookieEvents.Set(cookie, members: false));
 
         // The stamp check rebuilds the cookie's principal from the user every half hour, which would drop how the user
         // signed in: amr is what a role that requires two-factor reads, and the authentication method names the SSO provider.

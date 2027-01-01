@@ -5,7 +5,6 @@ using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.Identity.Sso;
 using FluentCMS.Events;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,45 +52,25 @@ internal sealed class CmsSignInManager(
     // The time of a cookie's sign-in while the authorize endpoints and the hosted pages that need a signed-in user take it,
     // in both pools: the cookie says when its sign-in was, that is within AbsoluteSessionLifetime, and nobody ended the
     // sign-in since (EndedSignIns). Otherwise the user signs in again over the cookie, which writes a new time; the logout
-    // pages take any cookie. One issued longer ago than the lifetimes allow, which a host that shortened them may still
-    // meet, is none either: the row of its end may be pruned.
+    // pages take any cookie.
     internal static async Task<DateTimeOffset?> LiveSignInAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        var clients = context.RequestServices.GetRequiredService<ClientOptions>();
         return SignedInAt(properties) is { } signedInAt
-            && !clients.HasOutlived(signedInAt, now)
-            && !(now - properties.IssuedUtc > clients.LongestSignInLifetime)
+            && !context.RequestServices.GetRequiredService<ClientOptions>().HasOutlived(signedInAt, now)
             && !await HasEndedAsync(context, properties, members, userId, signedInAt)
                 ? signedInAt
                 : null;
     }
 
-    private static async Task<bool> HasEndedAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId, DateTimeOffset signedInAt) =>
-        signedInAt <= await context.RequestServices.GetRequiredService<EndedSignIns>().EndedAtAsync(members, userId, ServerSession(properties), context.RequestAborted);
+    private static Task<bool> HasEndedAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId, DateTimeOffset signedInAt) =>
+        context.RequestServices.GetRequiredService<EndedSignIns>()
+            .EndedAsync(members, userId, ServerSession(properties), signedInAt, properties.IssuedUtc, context.RequestAborted);
 
-    // Keeps the cookie of an ended sign-in from being renewed, by its use or by the check of the security stamp, so that it
-    // expires and the row of the end can go. The row is read only when the cookie is due for a renewal.
-    internal static void RenewNoEnded(CookieAuthenticationOptions options, bool members)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-
-        var (validate, check) = (options.Events.OnValidatePrincipal, options.Events.OnCheckSlidingExpiration);
-        options.Events.OnValidatePrincipal = async context =>
-        {
-            await validate(context);
-            context.ShouldRenew = context.ShouldRenew && !await HasEndedAsync(context.HttpContext, context.Principal, context.Properties, members);
-        };
-        options.Events.OnCheckSlidingExpiration = async context =>
-        {
-            await check(context);
-            context.ShouldRenew = context.ShouldRenew && !await HasEndedAsync(context.HttpContext, context.Principal, context.Properties, members);
-        };
-    }
-
-    private static async Task<bool> HasEndedAsync(HttpContext context, ClaimsPrincipal? principal, AuthenticationProperties properties, bool members)
+    // The same of a cookie as its handler reads it, for SignInCookieEvents.
+    internal static async Task<bool> HasEndedAsync(HttpContext context, ClaimsPrincipal? principal, AuthenticationProperties properties, bool members)
     {
         var userId = principal is null ? null
             : members ? context.RequestServices.GetRequiredService<MemberManager>().GetUserId(principal)
@@ -269,6 +248,12 @@ internal sealed class CmsSignInManager(
         if (UserManager.GetUserId(auth.Principal) != await UserManager.GetUserIdAsync(user))
         {
             throw new InvalidOperationException("The cookie belongs to another user, so it cannot be renewed for this one.");
+        }
+
+        // A new cookie for a sign-in that ended would be good again once the end is pruned (EndedSignIns).
+        if (await HasEndedAsync(Context, auth.Principal, auth.Properties!, members: false))
+        {
+            return;
         }
 
         List<Claim> methods = [.. auth.Principal.FindAll(claim => claim.Type is Claims.AuthenticationMethodReference or ClaimTypes.AuthenticationMethod)

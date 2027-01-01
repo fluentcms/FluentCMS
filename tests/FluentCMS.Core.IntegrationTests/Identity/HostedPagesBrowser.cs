@@ -30,6 +30,8 @@ internal sealed partial class HostedPagesBrowser : IDisposable
 
     public bool HasCookie(string name) => _cookies.GetCookies(_client.BaseAddress!).Any(cookie => cookie.Name == name && !cookie.Expired);
 
+    public string CookieHeader => _cookies.GetCookieHeader(_client.BaseAddress!);
+
     // A cookie the browser holds without a page having set it, as name=value.
     public void SetCookie(string cookie) => _cookies.SetCookies(_client.BaseAddress!, cookie + "; path=/; secure");
 

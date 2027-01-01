@@ -118,10 +118,10 @@
     <value>End the session?</value>
   </data>
   <data name="Common.Sessions.EndText" xml:space="preserve">
-    <value>The session of {0}, signed in {1}, ends at its next request, and so does the sign-in of the browser it started in. {2} signs in again to start a new one there.</value>
+    <value>The session of {0}, signed in {1}, ends at its next request, and so does the sign-in of the browser it started in. {2} signs in again to start a new one there. Other apps already signed in there stay signed in.</value>
   </data>
   <data name="Common.Sessions.EndTextNoTime" xml:space="preserve">
-    <value>The session of {0} ends at its next request, and so does the sign-in of the browser it started in. {1} signs in again to start a new one there.</value>
+    <value>The session of {0} ends at its next request, and so does the sign-in of the browser it started in. {1} signs in again to start a new one there. Other apps already signed in there stay signed in.</value>
   </data>
   <data name="Common.Sessions.EndConfirm" xml:space="preserve">
     <value>End the session</value>

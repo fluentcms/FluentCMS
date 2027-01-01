@@ -2,9 +2,11 @@ using System.Security.Claims;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.Storage;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using Shouldly;
 using Xunit;
@@ -77,7 +79,7 @@ public sealed class EndedSignInsTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ThePruneRemovesTheEndsNoCookieOrTokenCanMeet(bool members)
+    public async Task ThePruneLeavesOneRowThatRefusesWhatWasIssuedByTheEnd(bool members)
     {
         var ann = await PersonAsync(members, "ann");
         await EndAsync(signIns => signIns.EndAsync(members, ann, Laptop, Token));
@@ -90,9 +92,70 @@ public sealed class EndedSignInsTests : IDisposable
 
         _fixture.Clock.Advance(TimeSpan.FromSeconds(1));
         await EndAsync(signIns => signIns.PruneAsync(Token));
-        Rows(members, ann).ShouldBe(1);
+        Rows(members, ann).ShouldBe(2);
         (await EndedAtAsync(members, ann, Laptop)).ShouldBeNull();
         (await EndedAtAsync(members, ann, Phone)).ShouldBe(Start.AddDays(1));
+        await IssuedByIsOverAsync(Start.AddDays(1));
+
+        // The next prune moves that one row on, one with nothing to do leaves it, and it is never due itself.
+        _fixture.Clock.Advance(TimeSpan.FromDays(1));
+        await EndAsync(signIns => signIns.PruneAsync(Token));
+        Rows(members, ann).ShouldBe(1);
+        await IssuedByIsOverAsync(Start.AddDays(2));
+        _fixture.Clock.Advance(TimeSpan.FromDays(400));
+        await EndAsync(signIns => signIns.PruneAsync(Token));
+        Rows(members, ann).ShouldBe(1);
+        await IssuedByIsOverAsync(Start.AddDays(2));
+
+        // An end of the others takes the place of other ends, not of this.
+        if (!members)
+        {
+            await EndAsync(signIns => signIns.EndOthersAsync(ann, Laptop, Token));
+            Rows(members, ann).ShouldBe(2);
+            await IssuedByIsOverAsync(Start.AddDays(2));
+        }
+
+        // Whatever server session it names and whenever it says that its sign-in was. One that does not say when it was
+        // issued is over too.
+        async Task IssuedByIsOverAsync(DateTimeOffset last)
+        {
+            (await OverAsync(last)).ShouldBe((true, true));
+            (await OverAsync(null)).ShouldBe((true, true));
+            (await OverAsync(last.AddSeconds(1))).ShouldBe((false, false));
+        }
+
+        async Task<(bool Cookie, bool Token)> OverAsync(DateTimeOffset? issuedAt)
+        {
+            var signedInAt = Start.AddYears(10);
+            var token = new ClaimsPrincipal(new ClaimsIdentity()
+                .SetClaim(TokenClaims.ConsentSession, Laptop)
+                .SetClaim(TokenClaims.SessionStart, signedInAt.ToUnixTimeSeconds()));
+            token.SetCreationDate(issuedAt);
+            return (
+                await _fixture.WithAsync(services => services.GetRequiredService<EndedSignIns>().EndedAsync(members, ann, Laptop, signedInAt, issuedAt, Token)),
+                await _fixture.WithAsync(services => services.GetRequiredService<EndedSignIns>().EndedAsync(members, ann, token, isCode: false, Token)));
+        }
+    }
+
+    // A host may set the life of its sign-in cookie itself, longer than the lifetimes of FluentCMS.
+    [Fact]
+    public async Task ThePruneWaitsForTheLifeTheHostGaveTheCookie()
+    {
+        var ann = await PersonAsync(members: false, "ann");
+        await EndAsync(signIns => signIns.EndAsync(members: false, ann, Laptop, Token));
+        _fixture.Clock.Advance(TimeSpan.FromDays(31));
+
+        await PruneAsync(cookieLife: TimeSpan.FromDays(30));
+        (await EndedAtAsync(members: false, ann, Laptop)).ShouldBe(Start);
+        await PruneAsync(cookieLife: TimeSpan.FromDays(29));
+        (await EndedAtAsync(members: false, ann, Laptop)).ShouldBeNull();
+
+        Task PruneAsync(TimeSpan cookieLife) => _fixture.WithAsync(async services =>
+        {
+            services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme).ExpireTimeSpan = cookieLife;
+            await services.GetRequiredService<EndedSignIns>().PruneAsync(Token);
+            return true;
+        });
     }
 
     // What the token endpoint asks. The end of one server session by its id leaves the refresh tokens of other apps, and the
