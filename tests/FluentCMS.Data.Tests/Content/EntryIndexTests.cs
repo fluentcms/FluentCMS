@@ -932,6 +932,33 @@ public sealed class EntryIndexTests : IDisposable
         }
     }
 
+    // Each field has fewer cut texts than are asked for, and the two together more.
+    [SqlServerFact("SQL Server's comparison of texts")]
+    public async Task TheCutTextsOfEachComparedFieldAreCountedAlone()
+    {
+        await _database.ApplyAsync("""
+            { "collections": [ { "name": "pair", "fields": [
+              { "name": "left", "type": "text", "indexed": true }, { "name": "right", "type": "text", "indexed": true }
+            ] } ] }
+            """);
+        List<Guid> found = [];
+        for (var i = 0; i < 20; i++)
+        {
+            found.Add(await AddAsync("""{ "left": "a", "right": "b" }""", "pair"));
+        }
+
+        var cut = new string('x', 600);
+        for (var i = 0; i < 10; i++)
+        {
+            await AddAsync($$"""{ "left": "{{cut}}", "right": "{{cut}}" }""", "pair");
+        }
+
+        var page = await _trips.CountAsync(() => FindAsync("filter[or][0][left][eq]=a&filter[or][1][right][eq]=b&pageSize=50&status=draft", "pair"));
+
+        page.ShouldBe(found, ignoreOrder: true);
+        _trips.Sent.ShouldContain(sent => Regex.IsMatch(sent, @"^SELECT.*\bcms__entry\b.* \+ N''", RegexOptions.Singleline));
+    }
+
     // As the query above, for each way of reading a page that has statements of its own.
     [Theory]
     [InlineData("sort=title")]
@@ -942,13 +969,21 @@ public sealed class EntryIndexTests : IDisposable
     public async Task ACutTextSavedWhileAPageIsReadIsNotTakenForTheOperand(string sort, bool byCursor = false)
     {
         await _database.ApplyAsync(Note);
-        List<Guid> found = [];
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 5; i++)
         {
-            found.Add(await AddAsync($$"""{ "title": "a", "rank": {{i}} }""", "note"));
+            await AddAsync("""{ "title": "b", "rank": 1 }""", "note");
         }
 
-        var id = await AddAsync("""{ "title": "b", "rank": 1 }""", "note");
+        // Equal texts go by id, which the database orders in a way of its own. The third of five is the first of the second page
+        // when its text is taken for the operand.
+        var found = await FindAsync("sort=title&status=draft", "note");
+        var id = found[2];
+        found.Remove(id);
+        for (var i = 0; i < found.Count; i++)
+        {
+            await _database.PatchAsync("note", found[i], $$"""{ "title": "a", "rank": {{i}} }""");
+        }
+
         Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
         var expected = await FindAsync($"filter[title][eq]=a&{sort}&status=draft", "note");
         expected.ShouldBe(found, ignoreOrder: true);
@@ -1039,6 +1074,60 @@ public sealed class EntryIndexTests : IDisposable
 
         (await FindAsync("filter[title][ne]=a&sort=title&status=draft", "note")).ShouldBe([ids[0], ids[2], ids[1]]);
         _interruption.IsDone.ShouldBeTrue();
+    }
+
+    // The texts are saved between the look for a cut text in the field and the page, and are in the order of their ids in the index,
+    // or there the one cut at a surrogate pair is before the other. Each page has one entry, so that the next goes on from it.
+    [Theory]
+    [InlineData("title", false)]
+    [InlineData("-title", false)]
+    [InlineData("title", true)]
+    [InlineData("-title", true)]
+    public async Task TextsThatWereCutWhileAPageIsReadAreSortedByAllOfTheirText(string sort, bool atAPair)
+    {
+        await _database.ApplyAsync(Note);
+        for (var i = 0; i < 2; i++)
+        {
+            await AddAsync("""{ "title": "b" }""", "note");
+        }
+
+        var descending = sort.StartsWith('-');
+        var expected = await FindAsync($"sort={sort}&status=draft", "note");
+        expected.Reverse();
+        var start = new string('m', EntryIndexRow.TextLength - 1);
+        string[] titles = atAPair ? [start + "mm", start + "\U0001F600"] : [start + "ma", start + "mb"];
+        if (descending)
+        {
+            Array.Reverse(titles);
+        }
+
+        if (atAPair)
+        {
+            // The field has a cut text before, so only a sort by data is right once there is one cut at a pair.
+            var last = await AddAsync($$"""{ "title": "{{new string(descending ? 'a' : 'x', 600)}}" }""", "note");
+            expected.Add(last);
+        }
+
+        _interruption.Before(1, async () =>
+        {
+            foreach (var (id, title) in expected.Zip(titles))
+            {
+                await _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
+            }
+        });
+
+        var query = BracketQueryParser.Parse($"sort={sort}&status=draft") with { Page = new PageRequest { Size = 1, WithTotal = false } };
+        List<Guid> read = [];
+        do
+        {
+            var page = await _database.ContentAsync(content => content.QueryAsync("note", query, Token));
+            _interruption.IsDone.ShouldBeTrue();
+            read.AddRange(page.Items.Select(ServiceDatabase.IdOf));
+            query = query with { Cursor = page.NextCursor };
+        }
+        while (query.Cursor is not null);
+
+        read.ShouldBe(expected);
     }
 
     // Bulk by filter acts on what the filter finds, so data decides in each of its statements.
@@ -1161,6 +1250,32 @@ public sealed class EntryIndexTests : IDisposable
 
         await Should.NotThrowAsync(() => AddAsync("""{ "code": "a" }"""));
         _interruption.IsDone.ShouldBeTrue();
+    }
+
+    // The field was unique before, and its unique rows are not filled again yet, so the publish removes the row that is left and
+    // looks once more. Before that look another draft gets a text whose row equals the short one.
+    [SqlServerFact("SQL Server's comparison of texts")]
+    public async Task ACutTextSavedWhileAPublishRemovesARowLeftFromBeforeRefusesNothing()
+    {
+        await _database.ApplyAsync(Item);
+        var left = await AddAsync("""{ "code": "b" }""", "bare");
+        var other = await AddAsync("""{ "code": "c" }""", "bare");
+        var id = await AddAsync("""{ "code": "a" }""", "bare");
+        await Mark("bare", "code", "indexed");
+        await _database.RunJobsAsync();
+        await Mark("bare", "code", "unique");
+        GoesByIndex("code", "bare").ShouldBeTrue();
+        _database.Database.Read(context =>
+        {
+            context.Add(new EntryUniqueRow { DocumentId = left, Locale = "", Field = _database.IdOf("bare", "code"), Type = "bare", SiteId = ServiceDatabase.SiteA.Value, Value = "a" });
+            return context.SaveChanges();
+        });
+        _interruption.Before(2, () => _database.PatchAsync("bare", other, $$"""{ "code": "a{{new string(' ', 500)}}b" }"""), @"\[text_value\] = @");
+
+        await Should.NotThrowAsync(() => _database.PublishAsync("bare", id));
+        _interruption.IsDone.ShouldBeTrue();
+        UniqueRows(left).ShouldBeEmpty();
+        UniqueRows(id).ShouldBe([" code a"]);
     }
 
     // An empty text is no value for a draft, and SQL Server takes spaces alone for one.
