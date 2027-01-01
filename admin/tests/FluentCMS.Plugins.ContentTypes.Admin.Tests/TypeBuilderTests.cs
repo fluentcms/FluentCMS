@@ -731,6 +731,22 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         }
     }
 
+    // The fake server answers the address of the export and of the deletions as the plugin does, and not with a type.
+    [Theory]
+    [InlineData("export")]
+    [InlineData("deletions")]
+    public void ATypeInCodeWithTheNameOfAnEndpointOpensLikeAnyOther(string name)
+    {
+        Server.Types.Add(new StoredType("collection", new JsonObject { ["name"] = name, ["fields"] = new JsonArray(FakeTypes.Field("body")) }) { Runtime = false });
+        Open("types").FindAll(".fl-table__title a").Select(link => link.GetAttribute("href")).ShouldContain($"types/{name}");
+
+        var cut = Open($"types/{name}?field=body");
+
+        cut.Find("h1").TextContent.ShouldBe(name, StringCompareShould.IgnoreCase);
+        cut.Markup.ShouldContain("This type is defined in the host’s code");
+        cut.Find("#field-view").TextContent.ShouldContain("You can look at this field and not change it.");
+    }
+
     // The values stand in entries, so what they are stored by does not change.
     [Theory]
     [InlineData(0, false)]

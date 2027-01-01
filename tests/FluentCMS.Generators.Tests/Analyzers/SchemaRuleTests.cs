@@ -114,28 +114,29 @@ public sealed class ReservedTypeNameTests
         """);
 }
 
-public sealed class TypeNameOfRouteTests
+public sealed class TypeNameOfAddressTests
 {
     [Fact]
-    public Task ACollectionWithTheNameOfARouteIsReported() => Analysis.Reports("""
+    public Task ACollectionWithTheNameOfAnAddressIsReportedAndStarts() => Analysis.Warns("""
         [Collection({|FCMS0024:"export"|})]
         public sealed class Shipment : ContentItem
         {
             [Text] public string Title { get; set; } = "";
         }
-        """, "FCMS1206");
+        """);
 
     [Fact]
-    public Task ANameTakenFromTheClassIsReportedAtTheClass() => Analysis.Reports("""
+    public Task ANameTakenFromTheClassIsReportedAtTheClass() => Analysis.Warns("""
         [Component]
         public sealed class {|FCMS0024:Deletions|}
         {
             [Text] public string Title { get; set; } = "";
         }
-        """, "FCMS1206");
+        """);
 
+    // Its address takes a POST only.
     [Fact]
-    public Task TheNameOfARouteThatTakesNoReadIsAccepted() => Analysis.Accepts("""
+    public Task ANameWhoseAddressAnswersNoReadIsAccepted() => Analysis.Accepts("""
         [Collection("plan")]
         public sealed class Plan : ContentItem
         {

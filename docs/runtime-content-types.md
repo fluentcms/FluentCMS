@@ -90,7 +90,7 @@ There are four kinds:
 | component | `components` | a group of fields that a field of another type holds, once or repeated |
 | block | `blocks` | a group of fields that a blocks field holds in a list, mixed with other blocks |
 
-A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions` and `export` are reserved, also for a type of the host's code: a route of the API has the place of such a type at `/types/{name}` (`FCMS1206`, and the build fails with [`FCMS0024`](analyzers.md#fcms0024)). `import`, `new` and `plan` are reserved for types made here (`FCMS1908`). The name of a Delivery route of a plugin is refused too (`FCMS1230`).
+A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved for types defined at run time (`FCMS1908`), and the name of a Delivery route of a plugin is refused (`FCMS1230`). A type of the host's code may have one of the five and opens in the admin like any other. Over the API, read one named `deletions` or `export` at `GET /types/{name}/detail` of the Management API, which takes every name: `/types/export` is the export. The build warns of these two names ([`FCMS0024`](analyzers.md#fcms0024)).
 
 ## Make a type over the API
 

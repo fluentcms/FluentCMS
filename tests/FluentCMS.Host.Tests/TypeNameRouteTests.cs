@@ -1,3 +1,4 @@
+using FluentCMS.Analyzers;
 using FluentCMS.Core.Schema;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,8 @@ using Xunit;
 namespace FluentCMS.Host.Tests;
 
 // A route with a fixed segment where another has the name of a type wins over it, so a type of that name is out of its reach.
+// A type in code may have any name, so there is such a route only beside GET /types/{name}, and GET /types/{name}/detail reads
+// that type.
 public sealed class TypeNameRouteTests : IAsyncDisposable
 {
     private const string Delivery = "/api/delivery/v1/";
@@ -15,10 +18,10 @@ public sealed class TypeNameRouteTests : IAsyncDisposable
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
-    // A new route that takes the requests of a type fails this until its name joins SchemaValidator.ReservedTypeNames. Under
+    // A new route beside GET /types/{name} fails this until the analyzer warns of its name, and one anywhere else has to move. Under
     // the Delivery API the routes of plugins are held to the types at start instead, each by its first segment.
     [Fact]
-    public async Task EveryRouteThatTakesTheRequestsOfATypeHasAReservedName()
+    public async Task ATypeOfAnyNameIsReachedButAtOneAddressWhoseNamesTheAnalyzerKnows()
     {
         var app = await _host.StartAsync();
         var routes = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
@@ -40,7 +43,8 @@ public sealed class TypeNameRouteTests : IAsyncDisposable
         var plugins = app.Services.GetRequiredService<PluginDeliveryNames>();
         inDelivery.ShouldNotBeEmpty();
         inDelivery.ShouldAllBe(name => plugins.PluginOf(name) != null);
-        taken.Where(one => !one.Path.StartsWith(Delivery, StringComparison.Ordinal)).Select(one => one.Name).ToHashSet().ShouldBe(SchemaValidator.ReservedTypeNames, ignoreOrder: true);
+        taken.Where(one => !one.Path.StartsWith(Delivery, StringComparison.Ordinal)).ShouldBe(StorageNames.TypeAddresses.Select(name => ("/api/management/v1/types/{name}", name)), ignoreOrder: true);
+        routes.ShouldContain(route => route.Path == "/api/management/v1/types/{name}/detail");
     }
 
     private static bool IsTypeName(string[] segments, int at) => segments[at] == "{type}" || (segments[at] == "{name}" && segments[at - 1] == "types");

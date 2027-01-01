@@ -383,7 +383,7 @@ internal sealed class FakeTypes : IManagementApi
                 return Export();
             case ("POST", ["types", "plan"]):
                 return new JsonObject { ["version"] = Version, ["changes"] = PlannedChanges.DeepClone(), ["problems"] = PlannedProblems.DeepClone() };
-            case ("GET", ["types", var name]):
+            case ("GET", ["types", var name, "detail"]):
                 return Detail(Named(name));
             case ("GET", ["types", var name, "entries"]):
                 return new JsonObject { ["entries"] = Named(name).Entries };

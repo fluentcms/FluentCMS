@@ -61,9 +61,16 @@ public sealed class Seo
     public string? MetaTitle { get; set; }
 }
 
-// Its name is that of a route of the types, so no host starts with it.
+// Their names are those of endpoints of the plugin.
 [FluentCMS.Schema.Collection("export")]
 public sealed class Shipment : ContentItem
+{
+    [Text]
+    public string Title { get; set; } = "";
+}
+
+[FluentCMS.Schema.Collection("deletions")]
+public sealed class Removal : ContentItem
 {
     [Text]
     public string Title { get; set; } = "";

@@ -201,12 +201,12 @@ internal static class Rules
         isEnabledByDefault: true,
         helpLinkUri: HelpLinkBase + "fcms0023");
 
-    public static readonly DiagnosticDescriptor TypeNameOfRoute = new(
+    public static readonly DiagnosticDescriptor TypeNameOfAddress = new(
         "FCMS0024",
-        "A type name is that of a route",
-        "The {0} '{1}' has the name of the route /types/{1} of the Management API, which is reserved; the host refuses it with FCMS1206",
+        "A type name is that of an address of the content types plugin",
+        "The {0} '{1}' has the name of an address of the content types plugin, where GET /types/{1} answers something else; use another name, or read the type at /types/{1}/detail",
         Schema,
-        DiagnosticSeverity.Error,
+        DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         helpLinkUri: HelpLinkBase + "fcms0024");
 

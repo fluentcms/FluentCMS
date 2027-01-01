@@ -128,7 +128,7 @@ public sealed class ContentTypesTests
             var type = Event(Field("title"));
             type["collections"]![0]!["name"] = name;
             var plan = await client.Api.PlanAsync(type, null, null, [], Token);
-            plan.Problems.ShouldHaveSingleItem().Code.ShouldBeOneOf("FCMS1206", "FCMS1908");
+            plan.Problems.ShouldHaveSingleItem().Code.ShouldBe("FCMS1908");
             refused.Add(name);
         }
 

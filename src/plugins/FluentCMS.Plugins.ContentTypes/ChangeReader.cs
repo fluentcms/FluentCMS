@@ -25,9 +25,9 @@ internal sealed record PreparedChange(JsonObject Json, IReadOnlyList<RuntimeSche
 // protect stored entries are core's.
 internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNames names)
 {
-    // The routes that take a POST beside /types/{name}, and the page of a new type in the admin. Core refuses the names of the
-    // routes that take a read, for a type in code too.
-    internal static readonly HashSet<string> Reserved = new(StringComparer.Ordinal) { "import", "new", "plan" };
+    // The last segments of the plugin's own routes and the admin's page of a new type. A type of the host's code may have such a
+    // name, and is then read at /types/{name}/detail.
+    internal static readonly HashSet<string> Reserved = new(StringComparer.Ordinal) { "deletions", "export", "import", "new", "plan" };
 
     // current is the type an update is for.
     public async Task<PreparedChange> ReadAsync(ChangeUse use, Catalogue catalogue, IReadOnlyList<TypeNode> sent, TypeNode? current, IReadOnlyList<string>? reuse, CancellationToken cancellationToken)
@@ -196,7 +196,7 @@ internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNa
 
         if (Reserved.Contains(type.Name))
         {
-            problems.Add(new RuntimeSchemaProblem(ContentTypesErrorCodes.ReservedName, $"The name '{type.Name}' is reserved for an endpoint or a page of the types; use another.") { Type = type.Name });
+            problems.Add(new RuntimeSchemaProblem(ContentTypesErrorCodes.ReservedName, $"The name '{type.Name}' is that of an endpoint of the types; use another.") { Type = type.Name });
         }
 
         // A name that breaks the rules is refused by core, with the rule it breaks. One that another type gives up in the same
