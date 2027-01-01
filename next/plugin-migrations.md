@@ -100,7 +100,7 @@ A set can add, by hand, SQL that only its provider has and that EF cannot model,
 At start, in `fluentcms migrate` and in `fluentcms doctor`, FluentCMS looks for what the applied migrations of each plugin made and the database no longer has, and refuses the database before anything is applied ([system migrations](system-migrations.md#the-baseline) has the details and what an operator does):
 
 - A missing table, column or unique index is refused with `FCMS1308` or `FCMS1309`.
-- A missing index that is not unique is only logged (event id 9306, warning), with the statement that makes it again. While a pending migration drops or renames that index, the database is refused with `FCMS1309`, since the migration would fail.
+- A missing index that is not unique is only logged (event id 9306, warning), with the statement that makes it again, to run as the database user of the host. While a pending migration drops or renames that index, the database is refused with `FCMS1309`, since the migration would fail.
 
 With migrations pending, the check has to know what each migration does to the names of tables, columns and indexes. It follows the operations of EF Core, such as `CreateTable`, `RenameColumn` and `DropIndex`. It does not read SQL. **So one of these in any migration after the first, applied or pending, switches the check of the plugin off while migrations are pending:**
 
@@ -110,7 +110,7 @@ With migrations pending, the check has to know what each migration does to the n
 
 The pending migrations are then applied, or fail on what is missing with the error of the database, and the plugin is checked at the next start or run, when nothing is pending. None of this is an error, and a whole database is never refused for it. SQL in the first migration does not have this effect, so put there what every new database needs. A later migration that needs SQL should have it: a repair or a backfill is worth more than the earlier refusal ([#4349](https://github.com/fluentcms/FluentCMS/issues/4349)).
 
-Event id 9309 (information) says that this happened and mattered: something seems to be missing, but the check was left until nothing is pending. It names the stream, what seems to be missing, the migration and the reason, which is one of the operations above, or a migration that commits in parts, as the rebuild of a table on SQLite does. Look at what it names: where a later migration removed it on purpose in SQL, nothing is wrong, and otherwise the next start refuses the database.
+Event id 9309 (information) says that this happened and mattered: something seems to be missing, but the check was left until nothing is pending. It names the stream, what seems to be missing, the migration and the reason, which is one of the operations above, or a migration that commits in parts, as the rebuild of a table on SQLite does. Look at what it names: where a later migration removed it on purpose in SQL, nothing is wrong. Otherwise, once nothing is pending, the next start refuses the database for a missing table, column or unique index that the plugin's model still has, and only logs event id 9306 for an index that is not unique.
 
 ## Applying the sets on every provider
 
