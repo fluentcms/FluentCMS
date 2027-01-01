@@ -134,6 +134,17 @@ public sealed class TypeNameOfAddressTests
         }
         """);
 
+    [Fact]
+    public Task TheWarningIsTurnedOffForAClassBeforeItsAttribute() => Analysis.Accepts("""
+        #pragma warning disable FCMS0024
+        [Collection("export")]
+        public sealed class Shipment : ContentItem
+        #pragma warning restore FCMS0024
+        {
+            [Text] public string Title { get; set; } = "";
+        }
+        """);
+
     // Its address takes a POST only.
     [Fact]
     public Task ANameWhoseAddressAnswersNoReadIsAccepted() => Analysis.Accepts("""

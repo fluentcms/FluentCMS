@@ -57,6 +57,8 @@
         StateHasChanged();
     }
 
+    public void Close() => open = false;
+
     private bool Matches(FieldTypeInfo type) => string.IsNullOrWhiteSpace(search)
         || $"{FieldTexts.TypeName(type.Name, Data.Catalogue, L)} {Text(type)}".Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase);
 

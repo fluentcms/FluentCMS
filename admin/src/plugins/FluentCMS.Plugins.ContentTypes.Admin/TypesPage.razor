@@ -58,6 +58,7 @@ else
     private ExportDialog? export;
     private (string? Name, bool IsType) shownPage;
     private string? shownAddress;
+    private string? shownField;
     private TypeView? shown;
     private int view;
     private bool listening;
@@ -92,6 +93,13 @@ else
     // not saved in it.
     protected override void OnParametersSet()
     {
+        // The form of a field opens over no other dialog.
+        if (Field is not null && Field != shownField)
+        {
+            export?.Close();
+        }
+
+        shownField = Field;
         var address = $"{Name}?{Kind}";
         if (address == shownAddress)
         {

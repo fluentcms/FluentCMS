@@ -136,6 +136,38 @@ public sealed class RelationPickerTests : RelationTesting
         Picker.QuerySelectorAll("button").ShouldNotContain(button => button.TextContent.Trim() == Text("Content.Relation.LoadMore"));
     }
 
+    [Fact]
+    public async Task ALoadMoreThatFailsKeepsTheRowsAndTheChoiceAndIsPressedAgain()
+    {
+        var ids = new List<Guid>();
+        for (var n = 1; n <= 30; n++)
+        {
+            ids.Add(Content.Add("tag", new JsonObject { ["name"] = $"tag {n:D2}" }));
+        }
+
+        StartShell();
+        var picking = Open(new RelationPickerRequest { Type = "tag" });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(25));
+        Choose("tag 03");
+        Management.Answer = (method, path) => path == "content/tag" ? ServerProblem(HttpStatusCode.InternalServerError, "FCMS0001", "Failed", "Failed") : null;
+        App.Settle();
+        Button(Picker, Text("Content.Relation.LoadMore")).Click();
+
+        App.WaitForAssertion(() => Picker.QuerySelector("[role='alert']")!.TextContent.ShouldContain(Text("Content.List.Failed")));
+        Rows().Count.ShouldBe(25);
+        Button(Footer, Text("Content.Relation.Choose")).HasAttribute("disabled").ShouldBeFalse();
+        Management.Answer = null;
+        App.Settle();
+        Button(Picker, Text("Content.Relation.LoadMore")).Click();
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(30));
+        Picker.QuerySelector("[role='alert']").ShouldBeNull();
+        App.Settle();
+        Button(Footer, Text("Content.Relation.Choose")).Click();
+
+        var chosen = await picking.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        chosen.ShouldNotBeNull().Single().Id.ShouldBe(ids[2]);
+    }
+
     // A relation to one entry pages as one to many does, so an entry past the first page can be chosen without a search.
     [Fact]
     public async Task ARelationToOneEntryLoadsMoreAndChoosesAnEntryPastTheFirstPage()

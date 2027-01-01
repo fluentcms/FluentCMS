@@ -12,6 +12,7 @@ using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop.Infrastructure;
 using Shouldly;
 
 namespace FluentCMS.Plugins.ContentTypes.Admin.Tests;
@@ -32,7 +33,9 @@ public abstract class ContentTypesTestContext : BunitContext
         Services.AddSingleton<IAnnouncer>(new FakeAnnouncer());
         Services.AddSingleton<IFlToastService>(Toasts);
         Services.AddSingleton<IAdminFormats>(new UtcFormats());
-        Services.AddSingleton<NavigationManager>(new FakeNavigation(this));
+        var navigation = new FakeNavigation(this);
+        Services.AddSingleton<NavigationManager>(navigation);
+        JSInterop.AddInvocationHandler(new HistoryBack(navigation));
         Services.AddScoped<IAdminPluginServices, OwnServices>();
         Services.AddScoped<TypesInterop>();
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
@@ -117,6 +120,15 @@ public abstract class ContentTypesTestContext : BunitContext
         where T : IComponent => cut.FindAll("button, a.fl-button, .fl-menu__item");
 
     private static string Said(IElement button) => string.Join(' ', button.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private sealed class HistoryBack(FakeNavigation navigation) : JSRuntimeInvocationHandlerBase<IJSVoidResult>(call => call.Identifier == "history.back", isCatchAllHandler: false)
+    {
+        protected override Task<IJSVoidResult> HandleAsync(JSRuntimeInvocation invocation)
+        {
+            navigation.Back();
+            return Task.FromResult<IJSVoidResult>(null!);
+        }
+    }
 
     // One host in the tests, whose half-scoped services are the test's.
     private sealed class OwnServices(IServiceProvider services) : IAdminPluginServices
@@ -234,6 +246,18 @@ internal sealed class FakeNavigation : NavigationManager
     // The addresses of the entries, without that of the host.
     public IEnumerable<string> History => _history.Select(entry => ToBaseRelativePath(entry.Uri));
 
+    // Where the page is among them.
+    public int At => _at;
+
+    // A browser goes back after the call, and not in it; a test that sets this says when.
+    public Task Returns { get; set; } = Task.CompletedTask;
+
+    public void Back() => _ = _context.Renderer.Dispatcher.InvokeAsync(async () =>
+    {
+        await Returns;
+        Go(-1);
+    });
+
     public void Go(int by) => _ = _context.Renderer.Dispatcher.InvokeAsync(async () =>
     {
         var (target, state) = _history[_at + by];
@@ -309,6 +333,9 @@ internal sealed class FakeTypes : IManagementApi
 
     public Func<ApiRequest, ApiProblemException?>? Refuse { get; set; }
 
+    // Holds the answers of writes until it is set.
+    public TaskCompletionSource? Holds { get; set; }
+
     // Entries that hold a value of a field, by its id.
     public Dictionary<string, long> Values { get; } = [];
 
@@ -342,6 +369,11 @@ internal sealed class FakeTypes : IManagementApi
     public async Task<ApiResponse<T>> SendAsync<T>(ApiRequest request, JsonTypeInfo<T> answer, CancellationToken cancellationToken)
     {
         await Task.Yield();
+        if (Holds is { } held && request.Method != HttpMethod.Get && request.Path != "types/plan")
+        {
+            await held.Task;
+        }
+
         lock (_lock)
         {
             _requests.Add(request);

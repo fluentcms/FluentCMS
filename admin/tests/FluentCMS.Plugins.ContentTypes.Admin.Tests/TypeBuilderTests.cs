@@ -536,9 +536,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Button(cut, "Review and save").HasAttribute("disabled").ShouldBeFalse();
     }
 
-    // One entry for all the forms that were opened and closed, which Back closes the open one by.
+    // An open form has an entry, which Back closes it by. Closing it goes back over that entry, so that the next Back leaves.
     [Fact]
-    public void BackClosesTheFormAndClosingItAddsNothingToTheHistory()
+    public void BackClosesTheFormAndClosingItLeavesNothingInTheHistory()
     {
         var cut = Open("types/event");
         OpenField(cut, "f-city");
@@ -552,17 +552,92 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
         cut.Settle();
-        History.ShouldBe(["", "types/event", "types/event"]);
+        Left.ShouldBe(["", "types/event"]);
 
         Rename(cut, "f-price", "Cost", "cost");
         cut.Settle();
-        History.ShouldBe(["", "types/event", "types/event"]);
+        Left.ShouldBe(["", "types/event"]);
         OpenField(cut, "f-price");
         History.ShouldBe(["", "types/event", "types/event?field=price"]);
         Go(cut, -1);
         cut.FindAll("#field-label").ShouldBeEmpty();
         cut.Find("#open-f-price").TextContent.ShouldStartWith("Cost");
         LeaveAsked(cut).ShouldBeFalse();
+
+        Go(cut, -1);
+        cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
+    }
+
+    // The browser goes back a moment after it is asked to. A field opened by then keeps its form, and gets its entry after.
+    [Fact]
+    public void AFormOpenedWhileAnotherIsLeftStaysOpenAndHasItsEntry()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+        var returns = new TaskCompletionSource();
+        ((FakeNavigation)Navigation).Returns = returns.Task;
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        OpenField(cut, "f-price");
+        Navigation.Uri.ShouldEndWith("types/event?field=city");
+
+        cut.InvokeAsync(returns.SetResult);
+        Until(() => Navigation.Uri.EndsWith("types/event?field=price", StringComparison.Ordinal));
+        cut.Settle();
+
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Price");
+        Left.ShouldBe(["", "types/event", "types/event?field=price"]);
+        Go(cut, -1);
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Left.ShouldBe(["", "types/event"]);
+    }
+
+    // Forward leads to the form of a field that was open, which shows over nothing else.
+    [Theory]
+    [InlineData("plan", "Review and save")]
+    [InlineData("discard", "Discard")]
+    [InlineData("add-field", "Add a field")]
+    [InlineData("move-field", "Move to…")]
+    [InlineData("rename-part", "Rename the group…")]
+    [InlineData("export", "Export…")]
+    public void ForwardToAFormClosesTheDialogThatIsOpen(string id, string button)
+    {
+        Field("title")["display"]!["group"] = "Main";
+        var cut = Open("types/event");
+        Rename(cut, "f-price", "Cost");
+        OpenField(cut, "f-city");
+        Go(cut, -1);
+        Act(cut, () => Button(cut, button).Click());
+        cut.WaitForAssertion(() => Dialog(cut, id).Open.ShouldBeTrue());
+        cut.Settle();
+
+        Go(cut, 1);
+
+        cut.WaitForAssertion(() => cut.Find("#field-label").GetAttribute("value").ShouldBe("City"));
+        cut.WaitForAssertion(() => Dialog(cut, id).Open.ShouldBeFalse());
+        Button(cut, "Review and save").HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ForwardOpensNoFormOverASaveOnItsWay()
+    {
+        var cut = Open("types/event");
+        Rename(cut, "f-price", "Cost");
+        OpenField(cut, "f-city");
+        Go(cut, -1);
+        Review(cut);
+        Server.Holds = new TaskCompletionSource();
+        Act(cut, () => Button(cut, "Save 1 change").Click());
+
+        Go(cut, 1);
+
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Dialog(cut, "plan").Open.ShouldBeTrue();
+        Server.Holds.SetResult();
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
+        cut.Settle();
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        OpenField(cut, "f-city");
     }
 
     // As Escape does, Back leaves a form with something typed in it open. The next one leaves the page, which is asked before.
@@ -1789,6 +1864,9 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
     }
 
     private IEnumerable<string> History => ((FakeNavigation)Navigation).History;
+
+    // The history without the entries Forward leads to.
+    private IEnumerable<string> Left => History.Take(((FakeNavigation)Navigation).At + 1);
 
     private void Go(IRenderedComponent<TypesPage> cut, int by)
     {
