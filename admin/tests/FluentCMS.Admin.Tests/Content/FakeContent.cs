@@ -133,6 +133,8 @@ internal sealed class FakeContent
         ["codes"] = new JsonArray([.. codes.Select(code => (JsonNode)code)]),
     };
 
+    public void EndRefusal(Guid id, string locale = DefaultLocale) => _refused.Remove((id, locale));
+
     public bool Has(Guid id, string locale) => _entries.ContainsKey((id, locale));
 
     public bool InTrash(Guid id) => _trash.ContainsKey(id);

@@ -295,26 +295,29 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         Notices(app)[0].ShouldBe($"Schedule refused {Full(_time.Now.AddHours(-1))} {Formats.ZoneId} · In the locale EN. {text}");
     }
 
-    // One who may only edit has no other notice in the card. The form reads the entry again after a save, whose answer says
-    // nothing of it.
+    // One who may only edit has no other notice in the card. The answer of a save says nothing of the refusal, so the form reads
+    // the entry again: here somebody scheduled it anew before the second save.
     [Fact]
-    public void ARefusedScheduleStaysAfterASaveOfACallerWhoMayOnlyEdit()
+    public void ARefusedScheduleStaysAfterASaveOfACallerWhoMayOnlyEditUntilTheServerSaysItNoMore()
     {
         Management.Access[MainSite]["types"]!["post"]!["publish"] = false;
         Management.Access[MainSite]["types"]!["post"]!["unpublish"] = false;
         var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
         Content.Refuse(id, "publish", _time.Now.AddHours(-1), ["FCMS2101"]);
         var app = Load($"content/post/{id:D}");
-        var reads = Reads();
 
         Input(app, "title").Input("Changed");
         Save(app);
 
-        app.WaitForAssertion(() => Reads().ShouldBeGreaterThan(reads));
         app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Body.Select(member => member.Key).ShouldBe(["title"]));
         Notices(app).ShouldHaveSingleItem().ShouldContain("Not published. Reason: FCMS2101");
 
-        int Reads() => Content.Reads.Count(read => read.Contains($"{id:D}", StringComparison.Ordinal));
+        Content.EndRefusal(id);
+        app.Settle();
+        Input(app, "title").Input("Changed again");
+        Save(app);
+
+        app.WaitForAssertion(() => Notices(app).ShouldBeEmpty());
     }
 
     [Fact]
