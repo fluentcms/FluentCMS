@@ -7,6 +7,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
@@ -31,6 +32,7 @@ public abstract class WebhooksTestContext : BunitContext
         Services.AddSingleton<IAdminSchema>(Schema);
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton<IFlToastService>(Toasts);
+        Services.AddSingleton<IUnsavedChanges>(Unsaved);
         Services.AddSingleton<IAdminFormats>(new UtcFormats());
         Services.AddSingleton<TimeProvider>(new QuickClock());
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
@@ -43,6 +45,8 @@ public abstract class WebhooksTestContext : BunitContext
     internal FakeAnnouncer Announcer { get; } = new();
 
     internal FakeToasts Toasts { get; } = new();
+
+    internal FakeUnsavedChanges Unsaved { get; } = new();
 
     protected static IElement Button<T>(IRenderedComponent<T> cut, string text)
         where T : IComponent
@@ -71,6 +75,30 @@ public abstract class WebhooksTestContext : BunitContext
 
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>
         new(new ApiProblem { Status = status, Code = code, Errors = path is null ? [] : [new ApiProblemError { Path = path, Code = code, Message = "Refused." }] });
+}
+
+// The admin's guard: whether leaving would ask, and whether a closed tab would, which asks while a form is tracked.
+internal sealed class FakeUnsavedChanges : IUnsavedChanges
+{
+    private readonly List<Tracked> tracked = [];
+
+    public bool Asks => tracked.Exists(form => form.IsChanged());
+
+    public int Count => tracked.Count;
+
+    public IDisposable Track(Func<bool> isChanged)
+    {
+        var form = new Tracked(this, isChanged);
+        tracked.Add(form);
+        return form;
+    }
+
+    private sealed class Tracked(FakeUnsavedChanges owner, Func<bool> isChanged) : IDisposable
+    {
+        public Func<bool> IsChanged => isChanged;
+
+        public void Dispose() => owner.tracked.Remove(this);
+    }
 }
 
 internal sealed class FakeToasts : IFlToastService

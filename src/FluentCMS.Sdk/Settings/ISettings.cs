@@ -15,6 +15,15 @@ namespace FluentCMS.Settings;
 public interface ISettings<T>
     where T : class
 {
+    /// <summary>
+    /// How long a read may be answered from the cache, which is <c>cms.Settings.CacheDuration</c> of the host: the same for
+    /// every area, and fixed when the host starts. A write drops the cache of the instance that makes it at once, and another
+    /// instance may read the settings from before the write for this long after it. Code that holds something made from the
+    /// settings, where several instances may put it, waits this long before it counts on all of them having read the change.
+    /// <see cref="TimeSpan.Zero"/>, the default of an implementation that does not say, is no cache.
+    /// </summary>
+    TimeSpan CacheDuration => TimeSpan.Zero;
+
     /// <summary>Gets the settings that apply to a site.</summary>
     /// <param name="site">The site.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>

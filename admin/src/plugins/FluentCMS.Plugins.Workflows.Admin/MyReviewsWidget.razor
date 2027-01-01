@@ -1,6 +1,6 @@
 @* The entries assigned to the caller, on the home page (W23; admin/design/workflows-widget.html): the longest waiting first,
    with their count and how many wait with nobody assigned. It draws nothing for a user none of whose roles holds a step. *@
-@attribute [DashboardWidget("Workflows.Widget.Title", Size = WidgetSize.Small)]
+@attribute [DashboardWidget("Workflows.Widget.Title", Size = WidgetSize.Small, Order = -100)]
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminFormats Formats

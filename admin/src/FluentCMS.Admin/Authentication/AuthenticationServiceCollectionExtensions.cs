@@ -26,6 +26,9 @@ internal static class AuthenticationServiceCollectionExtensions
         });
         services.TryAddScoped<FormDrafts>();
         services.TryAddScoped<IFormDraftStore, FormDraftStore>();
+        services.TryAddScoped<LeaveQuestion>();
+        services.TryAddScoped<UnsavedChanges>();
+        services.TryAddScoped<IUnsavedChanges>(provider => provider.GetRequiredService<UnsavedChanges>());
         services.TryAddScoped<AdminSession>();
         services.TryAddScoped<IAdminSession>(provider => provider.GetRequiredService<AdminSession>());
         services.TryAddScoped<IAccessTokenSource>(provider => provider.GetRequiredService<AdminSession>());

@@ -1,4 +1,5 @@
 using Bunit.TestDoubles;
+using Microsoft.AspNetCore.Components.Routing;
 using Shouldly;
 
 namespace FluentCMS.Admin.Tests;
@@ -23,6 +24,26 @@ internal static class NavigationEnd
 
         records[0].State.ShouldBe(state);
         return records[0];
+    }
+
+    // The same for an answer that lets a held navigation go on, and once the router and all else that listened to the address
+    // before this call have run on the other thread, so that the caller's next navigation does not meet them.
+    public static async Task EndedByAsync(this BunitNavigationManager navigation, Action answer)
+    {
+        var ended = navigation.Records().Length;
+        var told = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnLocationChanged(object? sender, LocationChangedEventArgs args) => told.TrySetResult();
+        navigation.LocationChanged += OnLocationChanged;
+        try
+        {
+            answer();
+            await navigation.EndedAsync(ended, NavigationState.Succeeded);
+            await told.Task.WaitAsync(FluentCMS.Admin.Testing.ComponentTestSetup.WaitTimeout, Xunit.TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            navigation.LocationChanged -= OnLocationChanged;
+        }
     }
 
     // The records, newest first. bUnit keeps them in a plain stack that it pushes to on another thread, so the copy enumerates

@@ -8,9 +8,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FluentCms_Plugin1.Admin;
 
 // The name is the server plugin's, so the admin shows the half only in a site where that plugin is enabled. The admin range
-// is the versions of FluentCMS.Admin.Abstractions the half runs on. Name, version and range are repeated in
-// wwwroot/fluentcms-admin.json, which the admin reads before it loads the assembly; the manifest test keeps the two in step.
-[FluentCmsAdminPlugin(Name, Version = "1.0.0", AdminRange = "[1.0.0,2.0.0)")]
+// is the versions of FluentCMS.Admin.Abstractions the half runs on, from 1.5 as the settings page uses IUnsavedChanges. Name,
+// version and range are repeated in wwwroot/fluentcms-admin.json, which the admin reads before it loads the assembly; the
+// manifest test keeps the two in step.
+[FluentCmsAdminPlugin(Name, Version = "1.0.0", AdminRange = "[1.5.0,2.0.0)")]
 public sealed class StarterAdminPlugin : IAdminPlugin
 {
     public const string Name = "starter-plugin";

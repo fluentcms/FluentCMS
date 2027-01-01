@@ -266,6 +266,9 @@ FluentCMS.Admin.Fields.TextFieldEditor
 override FluentCMS.Admin.Fields.TextFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
 override FluentCMS.Admin.Fields.TextFieldEditor.OnParametersSet() -> void
 FluentCMS.Admin.Fields.TextFieldEditor.TextFieldEditor() -> void
+FluentCMS.Admin.Forms.UnsavedChangesDialog
+FluentCMS.Admin.Forms.UnsavedChangesDialog.Dispose() -> void
+FluentCMS.Admin.Forms.UnsavedChangesDialog.UnsavedChangesDialog() -> void
 FluentCMS.Admin.Pages.HomePage
 FluentCMS.Admin.Pages.HomePage.Dispose() -> void
 FluentCMS.Admin.Pages.HomePage.HomePage() -> void
@@ -357,9 +360,11 @@ override FluentCMS.Admin.Configuration.BrandingHead.OnAfterRenderAsync(bool firs
 override FluentCMS.Admin.Content.BulkProgressDialog.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Content.BulkProgressDialog.OnInitialized() -> void
 override FluentCMS.Admin.Dashboard.DashboardView.OnInitialized() -> void
+override FluentCMS.Admin.Forms.UnsavedChangesDialog.OnInitialized() -> void
 override FluentCMS.Admin.Pages.HomePage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnParametersSet() -> void
+override FluentCMS.Admin.Plugins.PluginRouteView.OnAfterRender(bool firstRender) -> void
 override FluentCMS.Admin.Plugins.PluginRouteView.OnInitialized() -> void
 override FluentCMS.Admin.Plugins.PluginWidgetTile.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminCommandPalette.OnInitialized() -> void
@@ -411,6 +416,7 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Fields.SelectFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Fields.SlugFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Fields.TextFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Forms.UnsavedChangesDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.HomePage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.NotFoundPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Plugins.PluginProblemsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

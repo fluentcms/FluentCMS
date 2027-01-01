@@ -871,18 +871,6 @@
   <data name="Workflows.Reset.Failed" xml:space="preserve">
     <value>The settings were not reset</value>
   </data>
-  <data name="Workflows.Leave.Title" xml:space="preserve">
-    <value>Leave with unsaved changes?</value>
-  </data>
-  <data name="Workflows.Leave.Text" xml:space="preserve">
-    <value>These settings have changes that are not saved. They are lost when you leave.</value>
-  </data>
-  <data name="Workflows.Leave.Stay" xml:space="preserve">
-    <value>Keep editing</value>
-  </data>
-  <data name="Workflows.Leave.Leave" xml:space="preserve">
-    <value>Leave</value>
-  </data>
   <data name="Workflows.Card.Used" xml:space="preserve">
     <value>Used by {0} in this site.</value>
   </data>
