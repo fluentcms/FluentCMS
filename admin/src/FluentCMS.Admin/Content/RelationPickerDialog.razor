@@ -3,7 +3,8 @@
    "Status" beside "Add filter"); the search sends q when the target is searchable and the site has an index, or a contains
    filter on its label field otherwise. One entry is chosen by a radio button, several by checkboxes, and "Choose" answers;
    "Load more" reads the next page by the cursor of the last. A relation to many keeps the entries in the order they were
-   chosen, those chosen before first, and keeps those the pages read do not show. A row is not activated (decided in #3743).
+   chosen, those chosen before first, and keeps those the pages read do not show. A "Load more" that fails keeps the rows and
+   the choice, and is pressed again. A row is not activated (decided in #3743).
    The search box is emptied at each opening. *@
 @implements IDisposable
 @inject RelationPickerService Pickers
@@ -22,7 +23,7 @@
         <ChildContent>
             <div class="fl-stack fl-stack--gap-3">
                 <ListToolbar @key="shown" Type="@target" Searchable="@Searches" Query="@criteria" QueryChanged="OnCriteriaAsync" Flush IdPrefix="@(DialogId + "-")" Locale="@shown.Request.Locale" />
-                @if (failed)
+                @if (failed && entries.Count == 0)
                 {
                     <div role="alert">
                         <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Content.List.Failed"]">
@@ -62,8 +63,12 @@
                              SelectionLabel="@(row => L["Content.Relation.ChooseRow", AdminLabels.Entry(target, row)])"
                              SelectedIds="@ChosenIds" SelectedIdsChanged="ChangeChosen" />
                 }
-                @if (!failed && entries.Count > 0 && cursor is not null)
+                @if (entries.Count > 0 && cursor is not null)
                 {
+                    @if (failed)
+                    {
+                        <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Content.List.Failed"]" />
+                    }
                     <div class="fl-cluster"><FlButton @ref="moreButton" Icon="FlIcons.ChevronDown" Busy="@loading" OnClick="LoadMoreAsync">@L["Content.Relation.LoadMore"]</FlButton></div>
                 }
             </div>
@@ -118,8 +123,8 @@
 
     private bool Criteria => filters.Count > 0 || search is not null;
 
-    // Nothing is chosen while the first page is read, after a failed read, or from a type with no entry.
-    private bool CanChoose => !failed && !(loading && entries.Count == 0) && (entries.Count > 0 || Criteria);
+    // Nothing is chosen while the first page is read, after it failed, or from a type with no entry.
+    private bool CanChoose => entries.Count > 0 || (!failed && !loading && Criteria);
 
     protected override void OnInitialized()
     {
