@@ -1,1 +1,5 @@
 #nullable enable
+FluentCMS.Rendering.ContentRoutes.PathOf(FluentCMS.Client.Entry! entry, string! locale) -> string?
+FluentCMS.Rendering.PreviewOptions.Site.get -> string?
+FluentCMS.Rendering.PreviewOptions.Site.set -> void
+FluentCMS.Rendering.ResolvedReferences.ResolvedReferences(System.Collections.Generic.IReadOnlyDictionary<(string! Type, System.Guid Id), string!>? paths = null, System.Collections.Generic.IReadOnlyDictionary<System.Guid, FluentCMS.Rendering.ImageAsset!>? images = null) -> void

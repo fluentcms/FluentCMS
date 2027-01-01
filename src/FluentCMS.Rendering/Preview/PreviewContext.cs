@@ -66,14 +66,15 @@ internal sealed class PreviewContext(IHttpContextAccessor accessor, PreviewReade
         return await draftPath is { } path && PathString.FromUriComponent(path) == context.Request.Path;
     }
 
-    // A route that gives no local path for the draft, such as after its slug was saved as one, shows no draft.
+    // A token the host refuses shows no draft, nor does a route that gives no local path for it, such as after its slug was
+    // saved as one.
     private async Task<string?> DraftPathAsync(PreviewSession current, CancellationToken cancellationToken)
     {
         try
         {
             return await reader.DraftPathAsync(current, cancellationToken);
         }
-        catch (PreviewReader.PreviewRouteException)
+        catch (Exception exception) when (exception is PreviewReader.PreviewRouteException || (exception is FluentCmsProblemException problem && PreviewReader.IsRefused(problem)))
         {
             return null;
         }

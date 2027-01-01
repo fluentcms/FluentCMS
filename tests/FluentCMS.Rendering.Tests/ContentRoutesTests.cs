@@ -1,3 +1,5 @@
+using System.Globalization;
+using FluentCMS.Client;
 using Shouldly;
 using Xunit;
 
@@ -81,6 +83,91 @@ public class ContentRoutesTests
 
         Should.Throw<KeyNotFoundException>(() => route.PathOf(Entry("article", "en", ("slug", "hello"))))
             .Message.ShouldBe("The route of 'article' reads the field 'title', which it does not list.");
+    }
+
+    [Theory]
+    [InlineData("en", "/en/articles/boats")]
+    [InlineData("EN", "/en/articles/boats")]
+    [InlineData("fr", null)]
+    public void GivesThePathOfAnEntryInTheLocaleItWasReadIn(string locale, string? expected) =>
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" }, locale).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void AnEntryThatIsNotLocalizedHasAPathInEveryLocale(string? locale)
+    {
+        var article = new ArticleEntry { Id = Id, Locale = locale, Slug = "boats" };
+
+        Articles().PathOf(article, "en").ShouldBe("/en/articles/boats");
+        Articles().PathOf(article, "fr").ShouldBe("/fr/articles/boats");
+    }
+
+    [Fact]
+    public void AnEntryWithoutTheValuesOfItsRouteHasNoPath()
+    {
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr" }, "fr").ShouldBeNull();
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr", Slug = "" }, "fr").ShouldBeNull();
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr", Slug = "boats", Fallbacks = new() { ["slug"] = "en" } }, "fr").ShouldBeNull();
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "fr", Slug = "bateaux", Fallbacks = new() { ["title"] = "en" } }, "fr").ShouldBe("/fr/articles/bateaux");
+    }
+
+    [Fact]
+    public void AnEntryOfATypeWithoutARouteHasNoPath() =>
+        new RenderingOptions().Routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" }, "en").ShouldBeNull();
+
+    [Fact]
+    public void RefusesWhatIsAMistakeOfTheApp()
+    {
+        var article = new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" };
+
+        Should.Throw<ArgumentException>(() => Articles().PathOf(article, "en_US")).Message.ShouldStartWith("'en_US' is not a well-formed BCP 47 language tag.");
+        Should.Throw<InvalidOperationException>(() => Articles().PathOf(new Entry { Id = Id }, "en")).Message.ShouldStartWith("Entry has no [ContentType] attribute");
+    }
+
+    // A bad value of one entry, so that a list page still shows the others.
+    [Theory]
+    [InlineData("two words")]
+    [InlineData("tab\there")]
+    [InlineData("line\nbreak")]
+    public void AnEntryWhoseValueGivesNoPathOfTheSiteHasNone(string slug) =>
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = slug }, "en").ShouldBeNull();
+
+    [Fact]
+    public void AnEntryWhoseRouteLeavesTheSiteHasNoPath()
+    {
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["slug"], entry => $"/{entry["slug"]}");
+
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "/elsewhere.example.com" }, "en").ShouldBeNull();
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "here" }, "en").ShouldBe("/here");
+    }
+
+    [Theory]
+    [InlineData("2026-12-31T10:00:00+00:00", "/2026-12-31T10:00:00Z")]
+    [InlineData("2026-12-31T10:00:00.2500000+02:00", "/2026-12-31T08:00:00.25Z")]
+    [InlineData("2026-12-31T10:00:00.1234567+00:00", "/2026-12-31T10:00:00.1234567Z")]
+    public void AMomentIsWrittenAsTheHostWritesIt(string moment, string expected)
+    {
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["publishedAt"], entry => $"/{entry["publishedAt"]}");
+
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", PublishedAt = DateTimeOffset.Parse(moment, CultureInfo.InvariantCulture) }, "en").ShouldBe(expected);
+    }
+
+    private static ContentRoutes Articles()
+    {
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["slug"], entry => $"/{entry.Locale}/articles/{entry["slug"]}");
+        return routes;
+    }
+
+    [ContentType("article")]
+    private sealed class ArticleEntry : Entry
+    {
+        public string? Slug { get; set; }
+
+        public Dictionary<string, string>? Fallbacks { get; set; }
     }
 
     private static RouteEntry Entry(string type, string locale, params (string Name, string? Value)[] fields) =>

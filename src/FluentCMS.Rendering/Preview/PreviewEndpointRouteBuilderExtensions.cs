@@ -18,6 +18,9 @@ public static partial class PreviewEndpointRouteBuilderExtensions
     // What the host puts in the address where the template says {token:post}: the admin posts the token itself.
     private const string PostedToken = "posted";
 
+    // The host's code for a request that names a site its token is not of, or one that does not exist.
+    private const string SiteOutsideTokenCode = "FCMS3121";
+
     // A token has to fit a cookie of 4 KB, so this leaves room for one and refuses anything else early.
     private const int MaxBodyBytes = 16 * 1024;
 
@@ -140,10 +143,16 @@ public static partial class PreviewEndpointRouteBuilderExtensions
             return false;
         }
 
-        string? path;
+        string path;
         try
         {
             path = await context.RequestServices.GetRequiredService<PreviewReader>().DraftPathAsync(session, context.RequestAborted);
+        }
+        catch (FluentCmsProblemException problem) when (PreviewReader.IsRefused(problem))
+        {
+            TokenRefused(Logger(context), session.Entry.Type, CauseOf(problem), SiteHint(problem, options.Preview.Site));
+            await RefuseAsync(context, StatusCodes.Status401Unauthorized, "The preview token was refused for this entry and locale. Open the preview again from the admin.");
+            return false;
         }
         catch (FluentCmsProblemException problem) when (PreviewReader.IsQueryRefused(problem) && !context.RequestAborted.IsCancellationRequested)
         {
@@ -162,12 +171,6 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         {
             // The route refused what it built from the draft's fields, such as a slug that would leave the site.
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "The draft has no path on this site, so it cannot be previewed here.");
-            return false;
-        }
-
-        if (path is null)
-        {
-            await RefuseAsync(context, StatusCodes.Status401Unauthorized, "The preview token was refused for this entry and locale. Open the preview again from the admin.");
             return false;
         }
 
@@ -237,6 +240,15 @@ public static partial class PreviewEndpointRouteBuilderExtensions
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Preview: the FluentCMS host refused the app's read of the draft of '{Type}', not the token: {Cause}. Check the fields of the type's route.")]
     private static partial void QueryRefused(ILogger logger, string type, string cause);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Preview: the FluentCMS host refused the token for the draft of '{Type}': {Cause}.{SiteHint}")]
+    private static partial void TokenRefused(ILogger logger, string type, string cause, string siteHint);
+
+    // A site that is misspelled refuses every token, as one of another site is refused.
+    private static string SiteHint(FluentCmsProblemException problem, string? site) =>
+        site is not null ? $" The draft was read in the site '{site}' of {RenderingOptions.Section}:Preview:Site{(problem.Code == SiteOutsideTokenCode ? ": the token is of another site, or no site has this slug or id" : "")}."
+        : problem.Code == SiteOutsideTokenCode ? " The token is not of the site that the app's client names in X-Cms-Site."
+        : "";
 
     // What went wrong, for the log: never the token and never the request's query.
     private static string CauseOf(Exception exception) => exception switch

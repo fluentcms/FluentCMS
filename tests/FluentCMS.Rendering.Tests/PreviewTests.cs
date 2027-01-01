@@ -233,6 +233,22 @@ public sealed class PreviewTests : IDisposable
         message.ShouldNotContain(token);
     }
 
+    [Theory]
+    [InlineData("my-site", HttpStatusCode.Forbidden, "FCMS3121", "403 (FCMS3121). The draft was read in the site 'my-site' of FluentCms:Rendering:Preview:Site: the token is of another site, or no site has this slug or id.")]
+    [InlineData("my-site", HttpStatusCode.Unauthorized, "FCMS3029", "401 (FCMS3029). The draft was read in the site 'my-site' of FluentCms:Rendering:Preview:Site.")]
+    [InlineData(null, HttpStatusCode.Forbidden, "FCMS3121", "403 (FCMS3121). The token is not of the site that the app's client names in X-Cms-Site.")]
+    [InlineData(null, HttpStatusCode.Unauthorized, "FCMS3029", "401 (FCMS3029).")]
+    public async Task ARefusedTokenIsLoggedWithTheCodeOfTheHostAndTheStatedSite(string? site, HttpStatusCode status, string code, string expected)
+    {
+        host.Answer = _ => Problem(status, code);
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={token}", services: Services(rendering => rendering.Preview.Site = site));
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
+        log.Messages.ShouldHaveSingleItem().ShouldBe($"Preview: the FluentCMS host refused the token for the draft of 'article': the host answered {expected}");
+    }
+
     [Fact]
     public async Task AQueryTheHostRefusesFailsTheDraftReadRatherThanHidingTheDraft()
     {
@@ -746,6 +762,54 @@ public sealed class PreviewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(null, null, null)]
+    [InlineData(null, "client-site", "client-site")]
+    [InlineData("my-site", null, "my-site")]
+    [InlineData("my-site", "client-site", "my-site")]
+    [InlineData("", "client-site", "client-site")]
+    public async Task TheDraftIsReadInTheSiteTheAppStatesElseInTheOneOfItsClient(string? stated, string? client, string? expected)
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, status = "draft", locale = "en", slug = "draft-slug" });
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: Services(rendering => rendering.Preview.Site = stated, client));
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status303SeeOther);
+        host.Requests.ShouldHaveSingleItem().Sites.ShouldBe(expected is null ? [] : [expected]);
+    }
+
+    // Published reads go through the app's own client.
+    [Fact]
+    public async Task ThePublishedReadOfTheExitDoesNotTakeTheStatedSite()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, status = "published", locale = "en", slug = "hello" });
+        var context = HttpContextWith(null, "/fluentcms/preview/exit", $"type=article&id={Id}&locale=en", services: Services(rendering => rendering.Preview.Site = "my-site", "client-site"));
+
+        await PreviewEndpointRouteBuilderExtensions.ExitAsync(context);
+
+        context.Response.Headers.Location.ToString().ShouldBe("/en/articles/hello");
+        host.Requests.ShouldHaveSingleItem().Sites.ShouldBe(["client-site"]);
+    }
+
+    [Theory]
+    [InlineData("my-site")]
+    [InlineData("0b0e2c55-6f2a-4d4e-9d7a-2f5a7d0e1a01")]
+    public void TakesASiteByItsSlugOrItsId(string site) =>
+        Options(rendering => rendering.Preview.Site = site).Preview.Site.ShouldBe(site);
+
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("my site")]
+    [InlineData("my-site\r\nX-Other: 1")]
+    [InlineData("one,two")]
+    [InlineData("https://www.example.com")]
+    public void RefusesASiteThatIsNoSlugAndNoId(string site)
+    {
+        var failure = Should.Throw<OptionsValidationException>(() => Options(rendering => rendering.Preview.Site = site));
+
+        failure.Failures.ShouldHaveSingleItem().ShouldContain($"FluentCms:Rendering:Preview:Site is '{site}'");
+    }
+
+    [Theory]
     [InlineData("https://CMS.Example.com:443/", "https://cms.example.com")]
     [InlineData("http://localhost:5001", "http://localhost:5001")]
     [InlineData("https://bücher.example", "https://xn--bcher-kva.example")]
@@ -805,7 +869,7 @@ public sealed class PreviewTests : IDisposable
         patterns.ShouldBe(["/fluentcms/preview/", "/fluentcms/preview/", "/fluentcms/preview/exit"], ignoreOrder: true);
     }
 
-    private ServiceProvider Services(Action<RenderingOptions>? configure = null)
+    private ServiceProvider Services(Action<RenderingOptions>? configure = null, string? clientSite = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
@@ -828,6 +892,10 @@ public sealed class PreviewTests : IDisposable
         {
             http.BaseAddress = new Uri("https://cms.example.com/");
             http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("ApiKey", DeliveryKey);
+            if (clientSite is not null)
+            {
+                http.DefaultRequestHeaders.Add("X-Cms-Site", clientSite);
+            }
         }).ConfigurePrimaryHttpMessageHandler(() => host);
         services.AddHttpClient(PreviewReader.ClientName).ConfigurePrimaryHttpMessageHandler(() => host);
         return services.BuildServiceProvider();
@@ -992,7 +1060,7 @@ public sealed class PreviewTests : IDisposable
     {
     }
 
-    private sealed record HostRequest(string Uri, string? Authorization);
+    private sealed record HostRequest(string Uri, string? Authorization, IReadOnlyList<string> Sites);
 
     private sealed class FakeHost : HttpMessageHandler
     {
@@ -1002,7 +1070,10 @@ public sealed class PreviewTests : IDisposable
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Requests.Add(new HostRequest(request.RequestUri!.ToString(), request.Headers.Authorization?.ToString()));
+            Requests.Add(new HostRequest(
+                request.RequestUri!.ToString(),
+                request.Headers.Authorization?.ToString(),
+                request.Headers.TryGetValues("X-Cms-Site", out var sites) ? [.. sites] : []));
             return Task.FromResult(Answer(request));
         }
     }
