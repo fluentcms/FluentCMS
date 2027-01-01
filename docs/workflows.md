@@ -331,6 +331,32 @@ An entry whose type has a workflow shows the panel "Review" beside its form: the
 
 While the draft is not approved, the form says "This draft cannot be published yet" and Publish is disabled. If you may skip the review, "Publish without review" is beside that message. It asks for a confirmation, and the activity log records that you skipped the review. In the admin a schedule cannot skip the review.
 
+### A refused schedule
+
+A schedule can be refused at its time: the gate is closed, the draft is not valid, or whoever scheduled it may no longer publish. The entry then stays as it was, and its status card says when that was, what did not happen and the codes of the refusal, to everyone who may update the entry in that locale. To publish after all, take the step that is missing and publish or schedule the entry again.
+
+Nobody has to dismiss the note. It ends, and does not come back:
+
+- once the entry is published or unpublished in that locale
+- once the locale is scheduled again, also when that schedule is cancelled later
+- once another schedule of the locale has run
+
+Where the history of the entry cannot tell whether the refusal is over, there is no note, since a missing one is better than a wrong one. So it is not shown for:
+
+- **A version that was published and withdrawn before**, from the next change of the entry.
+- **A draft over a published version**, once that version is withdrawn. When it was withdrawn already as the publish was scheduled, from the next change of the entry.
+- **A draft over a published version, when another locale was published or unpublished after the refusal**, from the next edit of the draft. The publish of another locale takes the shared fields along and may have made the refused draft live. Until that edit the note is right: it is there only while the draft is not live. An edit of a shared field in another locale edits this draft too. A locale that was published once and is not now counts as well, whenever it was withdrawn, and so does one published up to a minute before the refusal.
+- **A version that is no longer kept.** The versions beyond `MaxVersions`, 50 unless the type says otherwise, are removed as the entry is saved.
+- **An unpublish**, when the entry was last published less than a minute before the refusal or after it.
+- **A draft that was discarded**, until the next edit, which brings the note back: the refused draft was never published.
+- **The older of two refusals**, when a publish and an unpublish of one locale were both refused.
+- **A schedule refused before 1.5.0.**
+
+The note can be wrong in one case: a publish after the refusal has the time at which its request began, and that was more than a minute before the refusal. A bulk publish gives every entry the time at which it began, so a long one can do this, and so can a very long import or a host whose clock is that far behind. The note then stays, or comes back, for:
+
+- an entry whose unpublish was refused and that was unpublished in between
+- a draft that differed only in shared fields, went live with that publish of another locale and was edited since
+
 ### The review queue
 
 "Review queue" in the sidebar lists the entries that wait for a step you may take, those that wait longest first, with filters for the person, stage, type and locale. "Notifications" beside it lists what was assigned to you, moved or sent back, and what waits for anybody who may take it further. "Send me these by email too" is on the same tab. "My reviews" on the home page shows the entries assigned to you.
@@ -373,23 +399,7 @@ When the last schedule of the entry was refused at its time, the same read has `
 }
 ```
 
-The codes are those of the refusal and name no field. Each locale has its own, and of a refused publish and a refused unpublish only the latest is told. It ends without a call of its own, and does not come back:
-
-- once the entry is published or unpublished in that locale
-- once the locale is scheduled again, also when that schedule is cancelled later
-- once another schedule of the locale has run
-
-A discard of the draft hides it, since nothing is left to publish. The next edit brings it back, since the refused draft was never published.
-
-Where the history of the entry cannot tell whether the refusal is over, the member is left out, so these refusals may be missing:
-
-- **A publish of a version that was published and withdrawn before** is told only until the entry next changes.
-- **A publish of a draft over a published version** is told until that version is withdrawn. When it was withdrawn already as the publish was scheduled, it is told until the entry next changes.
-- **A publish of a draft that differs from the published version only in fields that the locales share** is told until another locale is published or unpublished, which may have made the change live. When another locale had been withdrawn before, it is told until that one next changes. A draft that changes a localized field too is not affected.
-- **A publish of a version that is no longer kept** is not told. The versions beyond `MaxVersions`, 50 unless the type says otherwise, are removed as the entry is saved.
-- **An unpublish** is told only while the entry was last published more than a minute before the refusal.
-
-A refusal can still be told wrongly in two cases, both with a publish after it whose request began more than a minute before it, such as a very long import, or ran on a host whose clock is that far behind: an entry whose unpublish was refused and that was unpublished in between, and a draft that differs only in shared fields and went live with that publish of another locale.
+The codes are those of the refusal and name no field. Each locale has its own. [A refused schedule](#a-refused-schedule) says when the member goes away, and when it is left out though the schedule was refused.
 
 The stage and the steps are the plugin's own endpoints, under `/api/management/v1/workflows`:
 

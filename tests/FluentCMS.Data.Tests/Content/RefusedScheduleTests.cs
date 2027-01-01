@@ -394,15 +394,127 @@ public sealed class RefusedScheduleTests : IDisposable
         (await ReadAsync(Editor, id, "fr")).ShouldBeNull();
     }
 
+    // Its status proves that it is not live, until the next edit: no value of an earlier version is compared.
     [Fact]
-    public async Task ADraftWithAnotherTitleIsNotLiveThroughAnotherLocaleAndIsStillToldOf()
+    public async Task ADraftWithAnotherTitleIsToldOfAfterAnotherLocaleIsPublishedUntilTheNextEdit()
     {
         var id = await RefusedInFrenchAsync(titleToo: true);
 
         await Database.PublishAsync(Editor, id);
+        (await ReadAsync(Editor, id, "fr")).ShouldNotBeNull();
         await PatchAsync(id, "fr", "title", "Trois");
 
+        (await ReadAsync(Editor, id, "fr")).ShouldBeNull();
+    }
+
+    // The other locale may have been published before it was withdrawn, and nothing tells.
+    [Fact]
+    public async Task AnUnpublishOfAnotherLocaleHidesItFromTheNextEdit()
+    {
+        var id = await RefusedInFrenchAsync(titleToo: false);
+
+        await Database.UnpublishAsync(Editor, id);
         (await ReadAsync(Editor, id, "fr")).ShouldNotBeNull();
+        await PatchAsync(id, "fr", "title", "Deux");
+
+        (await ReadAsync(Editor, id, "fr")).ShouldBeNull();
+    }
+
+    // An import dates the other locale as its package does, which can be long before the schedule was made, but not the version
+    // it publishes.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALocaleThatAnImportDatedBackCountsAsPublishedSince(bool withdrawn)
+    {
+        var id = await RefusedInFrenchAsync(titleToo: false);
+        await PatchAsync(id, "en", "title", "Two");
+        await Database.PublishAsync(Editor, id);
+        if (withdrawn)
+        {
+            await Database.UnpublishAsync(Editor, id);
+        }
+
+        _fixture.Change(context =>
+        {
+            var english = context.Documents.Single(document => document.DocumentId == id && document.Locale == "en");
+            english.UpdatedAt = Start.AddDays(-1);
+            english.PublishedAt = withdrawn ? null : Start.AddDays(-1);
+        });
+        await PatchAsync(id, "fr", "title", "Deux");
+
+        (await ReadAsync(Editor, id, "fr")).ShouldBeNull();
+    }
+
+    // Of two other locales, the one that stayed published hides nothing and the one published since does.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EveryOtherLocaleIsAsked(bool published)
+    {
+        var id = IdOf(await Database.CreateAsync(Editor, new() { ["title"] = "One", ["region"] = "north" }));
+        foreach (var locale in new[] { "fr", "fr-CA" })
+        {
+            await Database.UpdateAsync(Editor, id, new() { ["title"] = locale, ["region"] = "north" }, 0, locale: locale);
+        }
+
+        foreach (var locale in new[] { "en", "fr", "fr-CA" })
+        {
+            await Database.PublishAsync(Editor, id, locale: locale);
+        }
+
+        await PatchAsync(id, "fr-CA", "region", "south");
+        await RefuseAsync(id, "fr");
+        if (published)
+        {
+            await Database.PublishAsync(Editor, id, locale: "fr-CA");
+            Database.Document(id, "fr").Status.ShouldBe(EntryStatus.Published);
+        }
+
+        await PatchAsync(id, "fr", "title", "Deux");
+
+        ((await ReadAsync(Editor, id, "fr")) is null).ShouldBe(published);
+    }
+
+    // The published version holds the time as it was written and the refused one as it was read again from its column.
+    [Fact]
+    public async Task ALocalizedTimeThatTheColumnCutsDoesNotBringItBack()
+    {
+        using var fixture = new SchedulingFixture(
+            SampleSchema.NewBuilder()
+                .AddCollection("article", type => type
+                    .Localized()
+                    .Field("title", "text", field => field.Required().Localizable())
+                    .Field("startsAt", "dateTime", field => field.Localizable())
+                    .Field("region", "text"))
+                .Build(),
+            more: cms =>
+            {
+                cms.Services.AddSingleton(_gate);
+                cms.Services.AddScoped<IPublishGate, TestGate>();
+            });
+        var database = fixture.Database;
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "One", ["region"] = "north" }));
+        await database.UpdateAsync(Editor, id, new() { ["title"] = "Un", ["startsAt"] = Start.AddTicks(1), ["region"] = "north" }, 0, locale: "fr");
+        await database.PublishAsync(Editor, id);
+        await database.PublishAsync(Editor, id, locale: "fr");
+        await database.PatchAsync(Editor, id, new() { ["region"] = "south" }, database.Document(id).DraftVersion);
+        await fixture.ScheduleAsync(Editor, id, At(Start.AddHours(1)), "fr");
+        _gate.Close();
+        fixture.AdvanceTo(Start.AddHours(1));
+        (await fixture.RunDueAsync()).ShouldBeTrue();
+        _gate.Open();
+        fixture.AdvanceTo(Start.AddHours(2));
+        (await ReadAsync()).ShouldNotBeNull();
+
+        await database.PublishAsync(Editor, id);
+        database.Document(id, "fr").Status.ShouldBe(EntryStatus.Published);
+        await database.PatchAsync(Editor, id, new() { ["title"] = "Deux" }, database.Document(id, "fr").DraftVersion, locale: "fr");
+
+        (await ReadAsync()).ShouldBeNull();
+
+        Task<ContentDocument?> ReadAsync() =>
+            database.AsAsync(Editor, services => services.GetRequiredService<ContentService>().ReadRefusedScheduleAsync("article", id, "fr", Token));
     }
 
     [Fact]

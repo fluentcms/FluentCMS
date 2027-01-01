@@ -410,7 +410,7 @@ internal sealed partial class ContentService
             }
 
             var documents = await store.DocumentsAsync(type, id, operation.Site, trashed: false, cancellationToken);
-            if (documents.Find(item => item.Locale == documentLocale) is not { } document || await RefusalIsOverAsync(type, documents, document, row, cancellationToken))
+            if (documents.Find(item => item.Locale == documentLocale) is not { } document || await RefusalIsOverAsync(documents, document, row, cancellationToken))
             {
                 return null;
             }
@@ -430,7 +430,7 @@ internal sealed partial class ContentService
 
     // Whether the entry was published or unpublished in this locale since the refusal, or nothing is left of what the schedule
     // asked. Where the history cannot tell, it counts as over: no note is better than a false one.
-    private async Task<bool> RefusalIsOverAsync(SchemaType type, List<Document> documents, Document document, ScheduleRow row, CancellationToken cancellationToken)
+    private async Task<bool> RefusalIsOverAsync(List<Document> documents, Document document, ScheduleRow row, CancellationToken cancellationToken)
     {
         if (row.Action == ScheduleRow.Unpublish)
         {
@@ -456,18 +456,19 @@ internal sealed partial class ContentService
             return true;
         }
 
-        // The publish of another locale copies the shared fields, and with them the whole of a draft that differs in no other.
-        // No version of this locale says so.
-        if (refusedStatus != EntryStatus.Modified || document.PublishedVersion is not { } published)
+        // While the draft is the refused one, its status says whether it is live, also through the publish of another locale,
+        // which copies the shared fields. That publish leaves no mark on this locale, and the values of two versions do not
+        // compare safely, so after the next edit only other locales that stayed published prove that there was none.
+        if (refusedStatus != EntryStatus.Modified || document.PublishedVersion is null || document.DraftVersion == row.Version)
         {
             return false;
         }
 
-        foreach (var other in documents.Where(other => other.Id != document.Id && other.FirstPublishedAt is not null && other.UpdatedAt > row.CreatedAt))
+        foreach (var other in documents.Where(other => other.Id != document.Id && other.FirstPublishedAt is not null))
         {
             if (!await StayedPublishedAsync(other, row, cancellationToken))
             {
-                return await DiffersInSharedFieldsAloneAsync(type, document, row.Version, published, cancellationToken);
+                return true;
             }
         }
 
@@ -482,21 +483,6 @@ internal sealed partial class ContentService
         return document.PublishedVersion is { } published
             && document.PublishedAt < refused
             && !await store.VersionSavedSinceAsync(document.DocumentId, document.Locale, published, refused, cancellationToken);
-    }
-
-    private async Task<bool> DiffersInSharedFieldsAloneAsync(SchemaType type, Document document, int refusedVersion, int publishedVersion, CancellationToken cancellationToken)
-    {
-        if (await FieldsAsync(refusedVersion) is not { } refused || await FieldsAsync(publishedVersion) is not { } published)
-        {
-            return true;
-        }
-
-        return type.Fields.Where(field => field.Localizable).All(field => JsonNode.DeepEquals(refused[field.Name], published[field.Name]));
-
-        async Task<JsonObject?> FieldsAsync(int number) =>
-            await store.VersionAsync(document.DocumentId, document.Locale, number, cancellationToken) is { } stored
-                ? VersionSnapshot.Parse(schema, type, stored.Snapshot, richTextOptions.Links)
-                : null;
     }
 
     private async Task<ScheduleOutcome> EndAsync(ScheduleRow row, Guid jobId, string status, string reason, CancellationToken cancellationToken)
