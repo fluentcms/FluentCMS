@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.Workflows;
 
-[FluentCmsPlugin(Name, SdkRange = "[1.3.0,2.0.0)")]
+[FluentCmsPlugin(Name, SdkRange = "[1.5.0,2.0.0)")]
 public sealed class WorkflowsPlugin : IPlugin
 {
     internal const string Name = "workflows";
@@ -68,7 +68,6 @@ public sealed class WorkflowsPlugin : IPlugin
         plugin.Services.AddScoped<WorkflowPeople>();
         plugin.Services.AddScoped<WorkflowQueue>();
         plugin.Services.AddScoped<WorkflowInbox>();
-        plugin.Services.AddScoped<WorkflowMailer>();
         plugin.Services.AddSingleton<WorkflowLinks>();
         plugin.Services.AddScoped<WorkflowService>();
         plugin.Services.AddScoped<IWorkflowService>(services => services.GetRequiredService<WorkflowService>());
@@ -87,6 +86,7 @@ public sealed class WorkflowsPlugin : IPlugin
             .AddOutboxHandler<EntryDraftSavedEvent, EditedEntryWorkflow<EntryDraftSavedEvent>>("workflows.edited.content.draft_saved")
             .AddOutboxHandler<EntryDraftDiscardedEvent, EditedEntryWorkflow<EntryDraftDiscardedEvent>>("workflows.edited.content.draft_discarded")
             .AddOutboxHandler<EntryVersionRestoredEvent, EditedEntryWorkflow<EntryVersionRestoredEvent>>("workflows.edited.content.version_restored")
+            .AddOutboxHandler<WorkflowMailDue, WorkflowMailer>("workflows.mail")
             .AddOutboxHandler<EntryPurgedEvent, PurgedEntryWorkflow>("workflows.cleanup.content.purged")
             .AddOutboxHandler<SiteDeletedEvent, DeletedSiteWorkflows>("workflows.cleanup.site.deleted")
             .AddOutboxHandler<UserDeactivatedEvent, DeactivatedUserWorkflows>("workflows.cleanup.user.deactivated")
