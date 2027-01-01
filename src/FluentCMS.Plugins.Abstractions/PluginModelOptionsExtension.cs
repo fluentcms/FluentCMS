@@ -1,3 +1,4 @@
+using FluentCMS.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -20,12 +21,19 @@ internal interface IPluginSiteHold
     Task HoldAsync(DbContext context, Guid site, CancellationToken cancellationToken);
 }
 
+// How core records an event in the transaction of PluginDbContext<T>.StageEventAsync, since the outbox is a table of core.
+internal interface IPluginEventStaging
+{
+    Task StageAsync(DbContext context, CmsEvent message, CancellationToken cancellationToken);
+}
+
 // What core gives a PluginDbContext through its options.
 internal sealed class PluginModelOptionsExtension(
     IReadOnlyList<IPluginModelContributor> contributors,
     Action<ModelConfigurationBuilder>? conventions,
     string key,
-    IPluginSiteHold? siteHold) : IDbContextOptionsExtension
+    IPluginSiteHold? siteHold,
+    IPluginEventStaging? eventStaging) : IDbContextOptionsExtension
 {
     private ExtensionInfo? _info;
 
@@ -37,10 +45,12 @@ internal sealed class PluginModelOptionsExtension(
 
     public IPluginSiteHold? SiteHold { get; } = siteHold;
 
+    public IPluginEventStaging? EventStaging { get; } = eventStaging;
+
     public DbContextOptionsExtensionInfo Info => _info ??= new ExtensionInfo(this);
 
-    public static void Use(DbContextOptionsBuilder options, IReadOnlyList<IPluginModelContributor> contributors, Action<ModelConfigurationBuilder>? conventions, string key, IPluginSiteHold? siteHold) =>
-        ((IDbContextOptionsBuilderInfrastructure)options).AddOrUpdateExtension(new PluginModelOptionsExtension(contributors, conventions, key, siteHold));
+    public static void Use(DbContextOptionsBuilder options, IReadOnlyList<IPluginModelContributor> contributors, Action<ModelConfigurationBuilder>? conventions, string key, IPluginSiteHold? siteHold, IPluginEventStaging? eventStaging) =>
+        ((IDbContextOptionsBuilderInfrastructure)options).AddOrUpdateExtension(new PluginModelOptionsExtension(contributors, conventions, key, siteHold, eventStaging));
 
     public void ApplyServices(IServiceCollection services)
     {

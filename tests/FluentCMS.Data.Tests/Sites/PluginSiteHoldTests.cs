@@ -417,7 +417,8 @@ public sealed class PluginSiteHoldTests : IDisposable
         var site = await CreateSiteAsync();
         var user = Guid.CreateVersion7();
         var workflow = _host.Services.GetRequiredService<WorkflowDefinitions>().Workflows.ShouldHaveSingleItem();
-        var assign = new WorkflowAssignmentWrite(new WorkflowSubject("article", Guid.CreateVersion7(), "en", new SiteId(site)), workflow, [user], Principal.System, [new WorkflowNotice(user, NotificationKind.Assigned)]);
+        var operation = new OperationContext(Principal.System, Origin.Job, new SiteId(site), "en", null, "test", DateTimeOffset.UtcNow);
+        var assign = new WorkflowAssignmentWrite(new WorkflowSubject("article", Guid.CreateVersion7(), "en", new SiteId(site)), 1, workflow, [user], operation, [new WorkflowNotice(user, NotificationKind.Assigned)]);
 
         await RefusedAsync<WorkflowsPlugin, WorkflowStore>(site, store => store.TryAssignAsync(read: null, assign, _ => Task.FromResult(true), Token));
 

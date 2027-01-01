@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using FluentCMS.Authorization;
+using FluentCMS.Events;
 using FluentCMS.Jobs;
 using FluentCMS.Providers;
 using FluentCMS.Schema;
@@ -14,22 +15,18 @@ namespace FluentCMS.Plugins.Workflows;
 
 internal sealed record WorkflowMailPayload(Guid NotificationId);
 
-// Hands the email of notifications to its job, once they are committed. The move they tell of is made by then, so a queue
-// that cannot be reached costs the email and nothing else: the notification is in the admin.
-internal sealed class WorkflowMailer(IJobScheduler jobs, ILogger<WorkflowMailer> logger)
+// Notifications that are sent by email too, staged in the transaction that writes them. Of this plugin alone.
+internal sealed record WorkflowMailDue(IReadOnlyList<Guid> NotificationIds) : CmsEvent;
+
+// Hands each email to its job. A repeat of the event enqueues a job again, which finds the notification claimed.
+internal sealed class WorkflowMailer(IJobScheduler jobs) : IOutboxEventHandler<WorkflowMailDue>
 {
-    public async Task EnqueueAsync(IReadOnlyList<WorkflowNotice> notices, SiteId site)
+    public async ValueTask HandleAsync(WorkflowMailDue message, EventDelivery delivery, CancellationToken cancellationToken)
     {
-        foreach (var notice in notices.Where(notice => notice.Kind != NotificationKind.Waiting))
+        var options = new JobOptions { Queue = WorkflowMailJob.Queue, Site = new SiteId(message.Source.SiteId) };
+        foreach (var id in message.NotificationIds)
         {
-            try
-            {
-                await jobs.EnqueueAsync<WorkflowMailJob, WorkflowMailPayload>(new WorkflowMailPayload(notice.Id), new JobOptions { Queue = WorkflowMailJob.Queue, Site = site }, CancellationToken.None);
-            }
-            catch (Exception exception)
-            {
-                WorkflowLog.MailNotQueued(logger, notice.Id, exception);
-            }
+            await jobs.EnqueueAsync<WorkflowMailJob, WorkflowMailPayload>(new WorkflowMailPayload(id), options, cancellationToken);
         }
     }
 }

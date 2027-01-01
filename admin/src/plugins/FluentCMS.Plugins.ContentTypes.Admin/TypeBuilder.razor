@@ -191,7 +191,7 @@
 @if (CanEdit)
 {
     <FieldForm @ref="form" Type="@draft" Detail="@Current" Saved="@saved" Data="@Data" Rights="@Rights" Fixed="@Fixed" OnDone="PutFieldAsync" OnRetire="RetireFieldAsync"
-               OnRestore="RestoreFieldAsync" OnOtherType="@(() => palette!.Open(place.Tab, place.Group))" OnSettings="@(() => EditFromPlan(""))" OnDirtyChanged="Settle" />
+               OnRestore="RestoreFieldAsync" OnOtherType="@(() => palette!.Open(place.Tab, place.Group))" OnSettings="@(() => EditFromPlan(""))" OnDirtyChanged="Settle" OnClosed="FieldClosed" />
     <PaletteDialog @ref="palette" Data="@Data" OnChoose="AddField" />
     <MoveDialog @ref="move" Type="@draft" OnMoved="MovedAsync" />
     <RenamePartDialog @ref="rename" Type="@draft" OnRenamed="Changed" />
@@ -205,7 +205,7 @@
 }
 else
 {
-    <FieldView @ref="view" Type="@draft" Data="@Data" />
+    <FieldView @ref="view" Type="@draft" Data="@Data" OnClosed="FieldClosed" />
 }
 @if (Current is not null)
 {
@@ -217,6 +217,9 @@ else
 
 @code {
     private const string HeadingId = "type-heading";
+
+    // Marks an entry of the browser's history that a click on a field made, after one of the page without the form.
+    private const string FormEntry = "field";
 
     // A toast with an action stays until it is closed unless it is given a time.
     private static readonly TimeSpan CreatedToast = TimeSpan.FromSeconds(20);
@@ -231,6 +234,9 @@ else
     private (string? Tab, string? Group) place;
     private bool discarding;
     private bool leaving;
+    private string? given;
+    private string? addressed;
+    private bool follows;
     private bool loaded;
     private IAsyncDisposable? shortcut;
     private bool disposed;
@@ -272,6 +278,14 @@ else
 
     [Parameter, EditorRequired]
     public Func<string?, string> PartHref { get; set; } = _ => "";
+
+    // The field the address names.
+    [Parameter]
+    public string? Field { get; set; }
+
+    // The address of this part with the form of a field, or without one. Null for a new type, whose fields have no address yet.
+    [Parameter]
+    public Func<string?, string>? FieldHref { get; set; }
 
     // Whether the page stays for a name and a kind. A new type has none yet.
     [Parameter]
@@ -380,10 +394,24 @@ else
         {
             Rebase(seen!);
         }
+
+        // What the page itself put there comes back here too, and is no way the user went.
+        if (Field != given)
+        {
+            given = Field;
+            follows |= Field != addressed;
+            addressed = Field;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (follows)
+        {
+            follows = false;
+            FollowAddress();
+        }
+
         if (asks && CanEdit && save is not null)
         {
             asks = false;
@@ -550,7 +578,20 @@ else
         await save!.OpenAsync();
     }
 
+    // A click on a field makes an entry in the history, so that Back closes the form. The entry of a form that was closed is used
+    // again, so that going through many fields leaves one.
     private void EditField(FieldDraft field)
+    {
+        OpenField(field);
+        var name = saved?.Field(field.Key)?.Name ?? field.Name;
+        if (FieldHref is not null && addressed != name)
+        {
+            addressed = name;
+            Navigation.NavigateTo(FieldHref(name), new NavigationOptions { ReplaceHistoryEntry = Navigation.HistoryEntryState == FormEntry, HistoryEntryState = FormEntry });
+        }
+    }
+
+    private void OpenField(FieldDraft field)
     {
         if (CanEdit)
         {
@@ -562,6 +603,41 @@ else
         }
     }
 
+    private void FieldClosed()
+    {
+        if (addressed is not null && FieldHref is not null)
+        {
+            addressed = null;
+            Navigation.NavigateTo(FieldHref(null), new NavigationOptions { ReplaceHistoryEntry = true, HistoryEntryState = Navigation.HistoryEntryState });
+        }
+    }
+
+    // A link, Back and Forward open and close the form as a click does: one with something typed in it stays, as with Escape.
+    // The address has the name of the field that is saved, and one the type does not have opens nothing.
+    private void FollowAddress()
+    {
+        if (OpenForm is { IsDirty: true } or { IsAdding: true, Opened: not null })
+        {
+            return;
+        }
+
+        var named = saved?.Fields.FirstOrDefault(field => string.Equals(field.Name, addressed, StringComparison.OrdinalIgnoreCase));
+        if (named is not null && draft.Fields.FirstOrDefault(field => field.Key == named.Key) is { } field)
+        {
+            if ((CanEdit ? form?.Opened : view?.Opened)?.Key != field.Key)
+            {
+                retireDialog?.Close();
+                deleteDialog?.Close();
+                OpenField(field);
+            }
+        }
+        else
+        {
+            OpenForm?.Close();
+            view?.Close();
+        }
+    }
+
     private void EditFromPlan(string key)
     {
         if (draft.Field(key) is { } field)
@@ -570,6 +646,8 @@ else
         }
         else
         {
+            // Back then leads to the form again.
+            addressed = null;
             OpenForm?.Close();
             Navigation.NavigateTo(PartHref(key.Length == 0 ? "settings" : null));
         }

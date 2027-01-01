@@ -114,6 +114,37 @@ public sealed class ReservedTypeNameTests
         """);
 }
 
+public sealed class TypeNameOfAddressTests
+{
+    [Fact]
+    public Task ACollectionWithTheNameOfAnAddressIsReportedAndStarts() => Analysis.Warns("""
+        [Collection({|FCMS0024:"export"|})]
+        public sealed class Shipment : ContentItem
+        {
+            [Text] public string Title { get; set; } = "";
+        }
+        """);
+
+    [Fact]
+    public Task ANameTakenFromTheClassIsReportedAtTheClass() => Analysis.Warns("""
+        [Component]
+        public sealed class {|FCMS0024:Deletions|}
+        {
+            [Text] public string Title { get; set; } = "";
+        }
+        """);
+
+    // Its address takes a POST only.
+    [Fact]
+    public Task ANameWhoseAddressAnswersNoReadIsAccepted() => Analysis.Accepts("""
+        [Collection("plan")]
+        public sealed class Plan : ContentItem
+        {
+            [Text] public string Title { get; set; } = "";
+        }
+        """);
+}
+
 public sealed class TypeNameTooLongTests
 {
     [Fact]

@@ -10,10 +10,7 @@ internal sealed class EventBus(EventBuffer buffer, OutboxWriter outbox, ITransac
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        if (!message.IsAttributed)
-        {
-            message.Attribute(operation.Current is { } current ? EventSource.From(current) : EventSource.FromSystem(time.GetUtcNow()));
-        }
+        message.AttributeTo(operation, time);
 
         if (buffer.IsOpen)
         {
@@ -25,11 +22,22 @@ internal sealed class EventBus(EventBuffer buffer, OutboxWriter outbox, ITransac
         if (transaction.InTransaction)
         {
             throw new InvalidOperationException(
-                $"{EventErrorCodes.PublishInForeignTransaction}: an event cannot be published inside a transaction the content service does not own, because its end cannot be seen; publish it after the transaction.");
+                $"{EventErrorCodes.PublishInForeignTransaction}: an event cannot be published inside a transaction the content service does not own, because its end cannot be seen; publish it after the transaction, or stage it in a plugin's own with PluginDbContext<T>.StageEventAsync.");
         }
 
         await outbox.RecordAsync([message], cancellationToken);
         await buffer.DispatchNowAsync(message);
+    }
+}
+
+internal static class EventAttribution
+{
+    public static void AttributeTo(this CmsEvent message, IOperationContextAccessor operation, TimeProvider time)
+    {
+        if (!message.IsAttributed)
+        {
+            message.Attribute(operation.Current is { } current ? EventSource.From(current) : EventSource.FromSystem(time.GetUtcNow()));
+        }
     }
 }
 

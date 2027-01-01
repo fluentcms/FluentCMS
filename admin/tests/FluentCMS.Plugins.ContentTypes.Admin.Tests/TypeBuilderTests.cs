@@ -476,7 +476,140 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
         cut.Find("#types-leave-dialog").TextContent.ShouldContain("those in the open field too");
+        Navigation.Uri.ShouldEndWith("types/event?field=city");
+    }
+
+    [Theory]
+    [InlineData("city", "City")]
+    [InlineData("CITY", "City")]
+    [InlineData("town", null)]
+    [InlineData("", null)]
+    public void AnAddressWithAFieldOpensItsForm(string field, string? label)
+    {
+        var cut = Open($"types/event?field={field}");
+
+        cut.Find("#open-f-title").ShouldNotBeNull();
+        cut.FindAll("#field-label").Select(input => input.GetAttribute("value")).ShouldBe(label is null ? [] : [label]);
+        AsksFirst(cut).ShouldBeFalse();
+        if (label is not null)
+        {
+            Act(cut, () => cut.FindAll("#field-drawer button").First(button => button.TextContent.Trim() == "Cancel").Click());
+            cut.Settle();
+            cut.FindAll("#field-label").ShouldBeEmpty();
+            History.ShouldBe(["", "types/event"]);
+        }
+    }
+
+    // The way to a field of a type that is only shown is the same.
+    [Fact]
+    public void AnAddressWithAFieldShowsOneThatCannotBeChanged()
+    {
+        Server.Types.Add(new StoredType("collection", new JsonObject { ["name"] = "article", ["displayName"] = "Article", ["fields"] = new JsonArray(FakeTypes.Field("body")) }) { Runtime = false });
+        var cut = Open("types/article?field=body");
+        cut.Find("#field-view").TextContent.ShouldContain("You can look at this field and not change it.");
+
+        Act(cut, () => cut.Find("#field-view footer button, #field-view .fl-drawer__footer button").Click());
+        cut.Settle();
+
+        cut.Markup.ShouldNotContain("You can look at this field and not change it.");
+        History.ShouldBe(["", "types/article"]);
+    }
+
+    // A type that refers to itself names its own field, whose form opens on the page that is there.
+    [Fact]
+    public void TheLinkToAUseLeadsToTheFormOfTheField()
+    {
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("next", "relation"));
+        _event.UsedBy.Add(new JsonObject { ["type"] = "event", ["kind"] = "collection", ["origin"] = "runtime", ["field"] = "next", ["fieldId"] = "f-next", ["retired"] = false });
+        var cut = Open("types/event");
+        Rename(cut, "f-city", "Town");
+        Part(cut, "types/event?part=settings");
+        cut.FindAll(".fl-description-list a").Select(link => link.GetAttribute("href")).ShouldBe(["types/event?field=next"]);
+
+        Part(cut, "types/event?field=next");
+        LeaveAsked(cut).ShouldBeFalse();
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Next");
+
+        Go(cut, -1);
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Navigation.Uri.ShouldEndWith("types/event?part=settings");
+        Button(cut, "Review and save").HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    // One entry for all the forms that were opened and closed, which Back closes the open one by.
+    [Fact]
+    public void BackClosesTheFormAndClosingItAddsNothingToTheHistory()
+    {
+        var cut = Open("types/event");
+        OpenField(cut, "f-city");
+        History.ShouldBe(["", "types/event", "types/event?field=city"]);
+        Go(cut, -1);
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Go(cut, 1);
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("City");
+
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        cut.Settle();
+        History.ShouldBe(["", "types/event", "types/event"]);
+
+        Rename(cut, "f-price", "Cost", "cost");
+        cut.Settle();
+        History.ShouldBe(["", "types/event", "types/event"]);
+        OpenField(cut, "f-price");
+        History.ShouldBe(["", "types/event", "types/event?field=price"]);
+        Go(cut, -1);
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        cut.Find("#open-f-price").TextContent.ShouldStartWith("Cost");
+        LeaveAsked(cut).ShouldBeFalse();
+    }
+
+    // As Escape does, Back leaves a form with something typed in it open. The next one leaves the page, which is asked before.
+    [Fact]
+    public void BackLosesNothingThatIsTyped()
+    {
+        var cut = Open("content");
+        cut = Open("types/event");
+        OpenField(cut, "f-city");
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
+
+        Go(cut, -1);
         Navigation.Uri.ShouldEndWith("types/event");
+        LeaveAsked(cut).ShouldBeFalse();
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
+
+        Go(cut, -1);
+        cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeTrue());
+        Act(cut, () => Button(cut, "Stay").Click());
+        cut.WaitForAssertion(() => LeaveAsked(cut).ShouldBeFalse());
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        Navigation.Uri.ShouldEndWith("types/event");
+        cut.Find("#open-f-city").TextContent.ShouldStartWith("Town");
+    }
+
+    // The form from an address goes on over another version as one from a click does, and its address goes with the rename.
+    [Fact]
+    public void AFormFromAnAddressAsksWhatStaysOfAFieldSomeoneElseChanged()
+    {
+        var cut = Open("types/event");
+        Retire(cut, "f-price");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        Part(cut, "types/event?field=city");
+        Act(cut, () => cut.Find("#field-label").Input("Town"));
+        Server.ChangeElsewhere(() => Field("city")["display"]!["help"] = "Theirs");
+
+        cut.InvokeAsync(() => Toasts.Shown[^1].OnAction.InvokeAsync());
+        Until(() => Toasts.Titles.ToList().Contains("Price was restored."));
+        cut.Settle();
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("Town");
+        Navigation.Uri.ShouldEndWith("types/event?field=city");
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        Act(cut, () => Button(cut, "Review and save").Click());
+
+        AsksWhatStays(cut).ShouldContain("City");
     }
 
     [Fact]
@@ -596,6 +729,22 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
                 HasButton(cut, action).ShouldBeFalse(action);
             }
         }
+    }
+
+    // The fake server answers the address of the export and of the deletions as the plugin does, and not with a type.
+    [Theory]
+    [InlineData("export")]
+    [InlineData("deletions")]
+    public void ATypeInCodeWithTheNameOfAnEndpointOpensLikeAnyOther(string name)
+    {
+        Server.Types.Add(new StoredType("collection", new JsonObject { ["name"] = name, ["fields"] = new JsonArray(FakeTypes.Field("body")) }) { Runtime = false });
+        Open("types").FindAll(".fl-table__title a").Select(link => link.GetAttribute("href")).ShouldContain($"types/{name}");
+
+        var cut = Open($"types/{name}?field=body");
+
+        cut.Find("h1").TextContent.ShouldBe(name, StringCompareShould.IgnoreCase);
+        cut.Markup.ShouldContain("This type is defined in the host’s code");
+        cut.Find("#field-view").TextContent.ShouldContain("You can look at this field and not change it.");
     }
 
     // The values stand in entries, so what they are stored by does not change.
@@ -1121,6 +1270,10 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+        Review(cut);
+        Act(cut, () => Button(cut, "Save 1 change").Click());
+        Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
+        Field("price")["minimum"]!.GetValue<decimal>().ShouldBe(-7.5m);
     }
 
     // The value of an input tells nothing of a text such as "5e", so Done asks the browser, and the 5 before it is not taken.
@@ -1199,6 +1352,94 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         unreadable.SetResult([]);
         Act(cut, () => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+    }
+
+    // What the browser was not asked about is said of the text it was not asked about.
+    [Theory]
+    [InlineData("date", "2026-05-17")]
+    [InlineData("dateTime", "2026-05-17T10:30")]
+    public void ADateThatIsTypedAnewIsNotCalledUnchecked(string type, string typed)
+    {
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("starts", type));
+        AskedForUnreadable().SetException(new JSException("The module is not there."));
+        var cut = Open("types/event");
+        OpenField(cut, "f-starts");
+        Act(cut, () => cut.Find("#field-default").FocusIn());
+        Act(cut, () => Button(cut, "Done").Click());
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("could not be checked"));
+        cut.Settle();
+
+        Act(cut, () => cut.Find("#field-default").Change(typed));
+        cut.Settle();
+        Act(cut, () => cut.Find("#field-default").FocusOut());
+        cut.Settle();
+
+        cut.Markup.ShouldNotContain("could not be checked");
+    }
+
+    // Another date is written over the half one, so nothing that is wrong is left in the input. Over the same one it stays.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AHalfDateGoesWhenTheFieldGetsAnotherDate(bool another)
+    {
+        _event.Definition["fields"]!.AsArray().Add(FakeTypes.Field("starts", "date"));
+        var cut = Open("types/event");
+        Retire(cut, "f-city");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-city").ShouldBeEmpty());
+        Rename(cut, "f-title", "Headline");
+        OpenField(cut, "f-starts");
+        if (another)
+        {
+            Act(cut, () => cut.Find("#field-default").Change("2026-05-17"));
+            Act(cut, () => Button(cut, "Done").Click());
+            cut.WaitForAssertion(() => cut.FindAll("#field-label").ShouldBeEmpty());
+            OpenField(cut, "f-starts");
+        }
+
+        Unreadable(cut, "#field-default", true);
+        AsksFirst(cut).ShouldBeTrue();
+        Server.ChangeElsewhere(() => Field("title")["display"]!["label"] = "Theirs");
+        cut.InvokeAsync(() => Toasts.Shown.Last(toast => toast.ActionLabel == "Undo").OnAction.InvokeAsync());
+        AsksWhatStays(cut);
+        Act(cut, () => Button(cut, "Discard my changes").Click());
+        cut.WaitForAssertion(() => Dialog(cut, "plan").Open.ShouldBeFalse());
+
+        AsksFirst(cut).ShouldBe(!another);
+        cut.Find("#field-default").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
+
+    // The user may be typing elsewhere by the time a slow module is there.
+    [Fact]
+    public async Task AModuleThatComesLateTakesNoFocus()
+    {
+        var module = JSInterop.SetupModule(TypesInterop.ModulePath);
+        module.Mode = JSRuntimeMode.Loose;
+        var browser = new Imports(JSInterop.JSRuntime, failures: 0) { Ready = new TaskCompletionSource() };
+        await using var interop = new TypesInterop(browser);
+
+        await interop.FocusAsync("field-minimum").WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        browser.Ready.SetResult();
+        await interop.UnreadableAsync([]);
+        module.Invocations.ShouldNotContain(call => call.Identifier == "focus");
+
+        await interop.FocusAsync("field-minimum");
+        module.Invocations.ShouldContain(call => call.Identifier == "focus");
+    }
+
+    // A browser may answer a second import of an address that failed with the first failure.
+    [Fact]
+    public async Task AModuleThatDidNotLoadIsAskedForAtAnotherAddress()
+    {
+        var browser = new Imports(JSInterop.JSRuntime, failures: 2);
+        JSInterop.SetupModule($"{TypesInterop.ModulePath}?again=2").Setup<string[]?>("unreadable", _ => true).SetResult(["field-minimum"]);
+        await using var interop = new TypesInterop(browser);
+
+        (await interop.UnreadableAsync([])).ShouldBeNull();
+        (await interop.UnreadableAsync([])).ShouldBeNull();
+        (await interop.UnreadableAsync([])).ShouldBe(["field-minimum"]);
+        (await interop.UnreadableAsync([])).ShouldBe(["field-minimum"]);
+        browser.Imported.ShouldBe([TypesInterop.ModulePath, $"{TypesInterop.ModulePath}?again=1", $"{TypesInterop.ModulePath}?again=2"]);
     }
 
     [Theory]
@@ -1547,6 +1788,14 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         return cut.Find("#plan").TextContent;
     }
 
+    private IEnumerable<string> History => ((FakeNavigation)Navigation).History;
+
+    private void Go(IRenderedComponent<TypesPage> cut, int by)
+    {
+        cut.InvokeAsync(() => ((FakeNavigation)Navigation).Go(by));
+        cut.Settle();
+    }
+
     // Another part of the same page, whose changes stay.
     private void Part(IRenderedComponent<TypesPage> cut, string path)
     {
@@ -1590,5 +1839,21 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.WaitForElement("#field-label");
         cut.Settle();
         Act(cut, () => cut.Find("#field-label").Input(label));
+    }
+
+    private sealed class Imports(IJSRuntime browser, int failures) : IJSRuntime
+    {
+        public List<object?> Imported { get; } = [];
+
+        public TaskCompletionSource? Ready { get; init; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
+
+        public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        {
+            Imported.Add(args![0]);
+            await (Ready?.Task ?? Task.CompletedTask);
+            return Imported.Count <= failures ? throw new JSException("Failed to fetch.") : await browser.InvokeAsync<TValue>(identifier, cancellationToken, args);
+        }
     }
 }

@@ -201,10 +201,13 @@ internal sealed class FakeToasts : IFlToastService
 }
 
 // That of bUnit leaves the renderer's work once a page has answered whether it is left, and changes the address and tells the
-// page of it on another thread, in the middle of a render of the test. Here all of it is the renderer's work, as in a browser.
+// page of it on another thread, in the middle of a render of the test. Here all of it is the renderer's work, as in a browser,
+// whose history it has too.
 internal sealed class FakeNavigation : NavigationManager
 {
     private readonly BunitContext _context;
+    private readonly List<(string Uri, string? State)> _history = [("http://localhost/", null)];
+    private int _at;
 
     public FakeNavigation(BunitContext context)
     {
@@ -217,10 +220,35 @@ internal sealed class FakeNavigation : NavigationManager
         var target = ToAbsoluteUri(uri).ToString();
         if (await NotifyLocationChangingAsync(target, options.HistoryEntryState, isNavigationIntercepted: false))
         {
-            Uri = target;
-            NotifyLocationChanged(isInterceptedLink: false);
+            if (!options.ReplaceHistoryEntry)
+            {
+                _history.RemoveRange(++_at, _history.Count - _at);
+                _history.Add(default);
+            }
+
+            _history[_at] = (target, options.HistoryEntryState);
+            Arrive();
         }
     });
+
+    // The addresses of the entries, without that of the host.
+    public IEnumerable<string> History => _history.Select(entry => ToBaseRelativePath(entry.Uri));
+
+    public void Go(int by) => _ = _context.Renderer.Dispatcher.InvokeAsync(async () =>
+    {
+        var (target, state) = _history[_at + by];
+        if (await NotifyLocationChangingAsync(target, state, isNavigationIntercepted: false))
+        {
+            _at += by;
+            Arrive();
+        }
+    });
+
+    private void Arrive()
+    {
+        (Uri, HistoryEntryState) = _history[_at];
+        NotifyLocationChanged(isInterceptedLink: false);
+    }
 
     protected override void SetNavigationLockState(bool value)
     {
@@ -355,7 +383,7 @@ internal sealed class FakeTypes : IManagementApi
                 return Export();
             case ("POST", ["types", "plan"]):
                 return new JsonObject { ["version"] = Version, ["changes"] = PlannedChanges.DeepClone(), ["problems"] = PlannedProblems.DeepClone() };
-            case ("GET", ["types", var name]):
+            case ("GET", ["types", var name, "detail"]):
                 return Detail(Named(name));
             case ("GET", ["types", var name, "entries"]):
                 return new JsonObject { ["entries"] = Named(name).Entries };

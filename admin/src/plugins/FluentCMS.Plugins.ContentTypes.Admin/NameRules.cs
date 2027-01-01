@@ -18,7 +18,7 @@ internal static partial class NameRules
     };
 
     // The endpoints of the types, and pages of the admin.
-    private static readonly HashSet<string> OfTypes = new(StringComparer.Ordinal) { "deletions", "export", "import", "new", "plan" };
+    internal static readonly HashSet<string> OfTypes = new(StringComparer.Ordinal) { "deletions", "export", "import", "new", "plan" };
 
     // What is wrong with the name of a type, or null. One it already has is not questioned.
     public static string? TypeNameError(string name, string? known, IStringLocalizer<ContentTypesResources> L) =>

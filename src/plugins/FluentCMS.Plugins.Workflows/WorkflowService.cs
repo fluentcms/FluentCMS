@@ -20,13 +20,11 @@ internal sealed partial class WorkflowService(
     EntryUpdateRule updates,
     WorkflowPeople people,
     WorkflowQueue queue,
-    WorkflowMailer mailer,
     IContentService content,
     IPermissionChecker permissions,
     EntryLocales locales,
     SchemaModel schema,
     IOperationContextAccessor operations,
-    IEventBus events,
     ILogger<WorkflowService> logger) : IWorkflowService
 {
     public const int HistoryLimit = 100;
@@ -133,13 +131,6 @@ internal sealed partial class WorkflowService(
             };
             if (await store.TryMoveAsync(state, move, async token => RequireVersion(await ReadAsync(operation, type, id, locale, token), expected), cancellationToken))
             {
-                await RaiseAsync(move);
-                if (assignees.Count > 0)
-                {
-                    await RaiseAssignedAsync(operation, entry.Subject, entry.Version, workflow, assignees);
-                }
-
-                await mailer.EnqueueAsync(move.Notices, operation.Site);
                 return await GetAsync(type, id, locale, CancellationToken.None);
             }
 
@@ -185,12 +176,10 @@ internal sealed partial class WorkflowService(
             }
 
             var notices = await people.OfAssignmentAsync(operation.AuditPrincipal, assignees.Except(assigned), cancellationToken);
-            var write = new WorkflowAssignmentWrite(entry.Subject, workflow, assignees, operation.AuditPrincipal, notices);
+            var write = new WorkflowAssignmentWrite(entry.Subject, entry.Version, workflow, assignees, operation, notices);
             var read = entry;
             if (!position.Stale && await store.TryAssignAsync(state, write, async token => (await ReadAsync(operation, type, id, locale, token)).Version == read.Version, cancellationToken))
             {
-                await RaiseAssignedAsync(operation, entry.Subject, entry.Version, workflow, assignees);
-                await mailer.EnqueueAsync(notices, operation.Site);
                 return await GetAsync(type, id, locale, CancellationToken.None);
             }
 
@@ -300,7 +289,6 @@ internal sealed partial class WorkflowService(
             var move = new WorkflowMoveRequest(subject, workflow, from, to, version, Transition: null, operation, by, Comment: null);
             if (await store.TryMoveAsync(state, move, verify: null, cancellationToken))
             {
-                await RaiseAsync(move);
                 return;
             }
         }
@@ -346,7 +334,6 @@ internal sealed partial class WorkflowService(
         if (await store.TryMoveAsync(state, move, verify: null, cancellationToken))
         {
             WorkflowLog.StageLost(logger, entry.Subject.Type, entry.Subject.Id, entry.Subject.Locale, lost.Name, workflow.Name);
-            await RaiseAsync(move);
         }
 
         state = await store.FindAsync(entry.Subject.Id, entry.Subject.Locale, cancellationToken);
@@ -405,28 +392,6 @@ internal sealed partial class WorkflowService(
 
         return (available.FindAll(transition => !transition.FourEyes), withheld);
     }
-
-    // Raised once the move is committed, and whatever became of the request by then.
-    private async Task RaiseAsync(WorkflowMoveRequest move)
-    {
-        if (move.From == move.To)
-        {
-            return;
-        }
-
-        var actor = move.By;
-        await events.PublishAsync(
-            new EntryStageChangedEvent(move.Subject.Type, move.Subject.Id, move.Subject.Locale, move.Version, move.Workflow.Name, move.Transition?.Name, move.From.Name, move.To.Name)
-            {
-                Source = EventSource.From(move.Operation) with { ActorId = actor.Id, ActorName = actor.Name, ActorKind = actor.Kind },
-            },
-            CancellationToken.None);
-    }
-
-    private async Task RaiseAssignedAsync(OperationContext operation, WorkflowSubject subject, int version, Workflow workflow, IReadOnlyList<Guid> assignees) =>
-        await events.PublishAsync(
-            new EntryAssignedEvent(subject.Type, subject.Id, subject.Locale, version, workflow.Name, assignees) { Source = EventSource.From(operation) },
-            CancellationToken.None);
 
     private async Task RequireAnotherAsync(OperationContext operation, WorkflowEntry entry, Workflow workflow, Transition taken, Stage stage, CancellationToken cancellationToken)
     {

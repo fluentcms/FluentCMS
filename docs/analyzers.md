@@ -104,6 +104,10 @@ Error, for `FCMS1218`. A type name has more than 64 characters, or the table of 
 
 Error, for `FCMS1218`. A field name has more than 64 characters, its column has more than 63 (a field of a single component is a column named after the field that holds it, as `seo_meta_title`), or the path of a relation field (`seo.author`) has more than 64. A media field is left to the host, since the analyzers cannot tell whether the media plugin registers its type.
 
+### FCMS0024
+
+Warning. A collection, singleton, component or block is named `deletions` or `export`. The type works: its entries, its schema and its place in the admin are those of any other type. But the [content types plugin](runtime-content-types.md) has endpoints of its own at `GET /types/deletions` and `GET /types/export` of the Management API, so a client that reads types by name gets the wrong answer there, and has to read such a type at `GET /types/{name}/detail`, as the admin does for every type. Use another name for a new type. For one that exists, or in a host without the plugin, turn the rule off for the class.
+
 ## Slugs
 
 ### FCMS0030

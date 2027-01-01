@@ -1,4 +1,5 @@
 using FluentCMS.Content;
+using FluentCMS.Events;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 
@@ -93,6 +94,7 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
                 database.Add(new WorkflowTask { DocumentId = id, Locale = locale, Task = WorkflowTasks.Approval, Type = WorkflowTasks.Approval, Status = WorkflowTasks.Open, UpdatedAt = now });
             }
 
+            IReadOnlyList<WorkflowNotice> notices = [];
             if (move.From != move.To)
             {
                 var history = History(move, now);
@@ -103,10 +105,16 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
                 }
 
                 AddAssignees(move.Subject, move.Assignees, move.By.Id, now);
-                AddNotices(move.Subject, await UntoldAsync(move, cancellationToken), history.Id, now);
+                notices = await UntoldAsync(move, cancellationToken);
+                AddNotices(move.Subject, notices, history.Id, now);
             }
 
             await database.SaveChangesAsync(cancellationToken);
+            if (move.From != move.To)
+            {
+                await StageMoveAsync(move, notices, cancellationToken);
+            }
+
             await transaction.CommitAsync(CancellationToken.None);
             return true;
         }
@@ -127,6 +135,36 @@ internal sealed partial class WorkflowStore(PluginDbContext<WorkflowsPlugin> dat
         finally
         {
             database.ChangeTracker.Clear();
+        }
+    }
+
+    // In the transaction of the move, so that no stop of the host loses them once it is committed.
+    private async Task StageMoveAsync(WorkflowMoveRequest move, IReadOnlyList<WorkflowNotice> notices, CancellationToken cancellationToken)
+    {
+        var source = EventSource.From(move.Operation);
+        await database.StageEventAsync(
+            new EntryStageChangedEvent(move.Subject.Type, move.Subject.Id, move.Subject.Locale, move.Version, move.Workflow.Name, move.Transition?.Name, move.From.Name, move.To.Name)
+            {
+                Source = source with { ActorId = move.By.Id, ActorName = move.By.Name, ActorKind = move.By.Kind },
+            },
+            cancellationToken);
+        if (move.Assignees.Count > 0)
+        {
+            await StageAssignedAsync(move.Subject, move.Version, move.Workflow, move.Assignees, source, cancellationToken);
+        }
+
+        await StageMailAsync(notices, source, cancellationToken);
+    }
+
+    private Task StageAssignedAsync(WorkflowSubject subject, int version, Workflow workflow, IReadOnlyList<Guid> assignees, EventSource source, CancellationToken cancellationToken) =>
+        database.StageEventAsync(new EntryAssignedEvent(subject.Type, subject.Id, subject.Locale, version, workflow.Name, assignees) { Source = source }, cancellationToken);
+
+    private async Task StageMailAsync(IReadOnlyList<WorkflowNotice> notices, EventSource source, CancellationToken cancellationToken)
+    {
+        List<Guid> mailed = [.. notices.Where(notice => notice.Kind != NotificationKind.Waiting).Select(notice => notice.Id)];
+        if (mailed.Count > 0)
+        {
+            await database.StageEventAsync(new WorkflowMailDue(mailed) { Source = source }, cancellationToken);
         }
     }
 

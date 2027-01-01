@@ -3,6 +3,7 @@ using System.Text;
 using FluentCMS.Core.Caching;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Events;
 using FluentCMS.Core.Storage;
 using FluentCMS.Plugins;
 using Microsoft.EntityFrameworkCore;
@@ -229,9 +230,12 @@ internal sealed class PluginStorage(RegisteredPlugin plugin)
 
         services.AddDbContext<PluginDbContext<TPlugin>>((container, options) =>
         {
-            Configure(options, provider, contributors, assembly, history, container.GetService<ContentWriteOptions>()?.LockTimeout);
+            var staging = container.GetRequiredService<PluginEventStaging>();
+            Configure(options, provider, contributors, assembly, history, container.GetService<ContentWriteOptions>()?.LockTimeout, staging);
             options.AddInterceptors(container.GetRequiredService<PluginTransactions>());
             LeaseRenewalInterceptor.AddTo(options, container, provider);
+            // Last, since it runs the in-process handlers once the others know of the commit.
+            options.AddInterceptors(staging);
         });
 
         if (Migrations is not null)
@@ -245,11 +249,11 @@ internal sealed class PluginStorage(RegisteredPlugin plugin)
     public static string HistoryTableOf(string plugin) => StorageNames.Prefix + plugin.Replace('-', '_') + StorageNames.HistoryTableSuffix;
 
     // The options of a plugin's context, at run time and at design time alike.
-    public static void Configure(DbContextOptionsBuilder options, IDataProvider provider, PluginModels contributors, Assembly migrations, string history, TimeSpan? lockTimeout = null)
+    public static void Configure(DbContextOptionsBuilder options, IDataProvider provider, PluginModels contributors, Assembly migrations, string history, TimeSpan? lockTimeout = null, IPluginEventStaging? staging = null)
     {
         provider.ConfigurePluginMigrations(options, migrations, history);
         var hold = new PluginSiteHold(provider, lockTimeout ?? new ContentWriteOptions().LockTimeout);
-        PluginModelOptionsExtension.Use(options, contributors.Contributors, builder => StorageConventions.Configure(provider.Conventions, builder), $"{provider.Conventions.CacheKey}|{contributors.Key}", hold);
+        PluginModelOptionsExtension.Use(options, contributors.Contributors, builder => StorageConventions.Configure(provider.Conventions, builder), $"{provider.Conventions.CacheKey}|{contributors.Key}", hold, staging);
         options.ReplaceService<IModelCacheKeyFactory, CmsModelCacheKeyFactory>();
     }
 

@@ -57,7 +57,6 @@ internal sealed partial class WorkflowService
                 };
                 if (await store.TryMoveAsync(stored, move, async token => RequireVersion(await ReadAsync(operation, subject.Type, subject.Id, asked, token), draft.Number), cancellationToken))
                 {
-                    await RaiseAsync(move);
                     return true;
                 }
             }

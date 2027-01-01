@@ -1,7 +1,7 @@
-@* What names a type: a link to the type that does, and the field it does it with. *@
+@* What names a type: a link to the type that does, and the field it does it with, whose form opens there. *@
 @inject IStringLocalizer<ContentTypesResources> L
 
-@shown.Before<a class="fl-link" href="@Data.Names.Address(Use.Kind, Use.Type)">@shown.Label</a>@shown.After
+@shown.Before<a class="fl-link" href="@Data.Names.Address(Use.Kind, Use.Type, field: Use.Field)">@shown.Label</a>@shown.After
 
 @code {
     private FieldUse shown = new("", "", null);

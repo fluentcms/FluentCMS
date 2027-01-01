@@ -17,9 +17,7 @@ internal static partial class WorkflowLog
     [LoggerMessage(EventId = 9333, Level = LogLevel.Warning, Message = "Could not look for the states of types that no longer use their workflow; trying again.")]
     public static partial void DetachedNotRemoved(ILogger logger, Exception exception);
 
-    [LoggerMessage(EventId = 9334, Level = LogLevel.Warning, Message = "The email of the notification {NotificationId} was not queued, and will not be sent.")]
-    public static partial void MailNotQueued(ILogger logger, Guid notificationId, Exception exception);
-
+    // 9334 was an email that could not be queued, which the outbox tries again now; it is not given again.
     [LoggerMessage(EventId = 9335, Level = LogLevel.Warning, Message = "The email of the notification {NotificationId} was not sent, since no email sender is registered (FCMS3008). Set one, or turn email off in the workflows settings.")]
     public static partial void NoEmailSender(ILogger logger, Guid notificationId);
 

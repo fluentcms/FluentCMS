@@ -6,6 +6,7 @@ using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Sites;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Shouldly;
@@ -25,6 +26,7 @@ public sealed class RefusalTests
         (HttpMethod.Get, "types", null, null),
         (HttpMethod.Get, "types/export", null, null),
         (HttpMethod.Get, "types/{0}", null, null),
+        (HttpMethod.Get, "types/{0}/detail", null, null),
         (HttpMethod.Get, "types/{0}/entries", null, null),
         (HttpMethod.Get, "types/{0}/fields/{1}/entries", null, null),
         (HttpMethod.Post, "types", Save(99, Event), "types.manage"),
@@ -317,6 +319,7 @@ public sealed class RefusalTests
     [InlineData("""{ "name": "event", "retired": true, "fields": [] }""", ContentTypesErrorCodes.OwnRequest)]
     [InlineData("""{ "name": "event", "fields": [{ "name": "a", "type": "text", "retired": true }] }""", ContentTypesErrorCodes.OwnRequest)]
     [InlineData("""{ "name": "plan", "fields": [{ "name": "a", "type": "text" }] }""", ContentTypesErrorCodes.ReservedName)]
+    [InlineData("""{ "name": "export", "fields": [{ "name": "a", "type": "text" }] }""", ContentTypesErrorCodes.ReservedName)]
     [InlineData("""{ "name": "", "fields": [] }""", ContentTypesErrorCodes.InvalidDefinitions)]
     [InlineData("""{ "fields": [] }""", ContentTypesErrorCodes.InvalidDefinitions)]
     [InlineData("""{ "name": "event", "fields": {} }""", ContentTypesErrorCodes.InvalidDefinitions)]
@@ -335,6 +338,42 @@ public sealed class RefusalTests
         var refused = await ReadAsync(await admin.PostAsync(new Uri(Root + "types", UriKind.Relative), body, Token));
 
         refused.Refused(HttpStatusCode.BadRequest, code);
+    }
+
+    // One list for all the ways a type is defined at run time.
+    [Fact]
+    public async Task AReservedNameIsRefusedByTheCreateTheChangeThePlanAndTheImport()
+    {
+        await using var host = new TypesHost();
+        using var admin = await host.AdminAsync();
+        await CreateAsync(admin, """{ "name": "talk", "fields": [{ "name": "a", "type": "text" }] }""");
+
+        ChangeReader.Reserved.ShouldBe(["deletions", "export", "import", "new", "plan"], ignoreOrder: true);
+        foreach (var name in ChangeReader.Reserved)
+        {
+            var type = $$"""{ "name": "{{name}}", "fields": [{ "name": "a", "type": "text" }] }""";
+
+            (await PostAsync(admin, "types", Save(1, type))).Refused(HttpStatusCode.BadRequest, ContentTypesErrorCodes.ReservedName);
+            (await PatchAsync(admin, "types/talk", Save(1, type))).Refused(HttpStatusCode.BadRequest, ContentTypesErrorCodes.ReservedName);
+            (await PostAsync(admin, "types/import", Save(1, type))).Refused(HttpStatusCode.BadRequest, ContentTypesErrorCodes.ReservedName);
+            var plan = (await PostAsync(admin, "types/plan", new JsonObject { ["definitions"] = Of(type) })).Ok();
+            plan["problems"]!.AsArray().Select(problem => (string?)problem!["code"]).ShouldBe([ContentTypesErrorCodes.ReservedName]);
+        }
+    }
+
+    // A new route beside /types/{name} fails this until its name is reserved.
+    [Fact]
+    public async Task EveryRouteBesideThatOfATypeHasAReservedName()
+    {
+        await using var host = new TypesHost();
+        await host.AdminAsync();
+        var beside = host.Host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Select(route => route.RoutePattern.RawText!)
+            .Where(route => route.StartsWith($"{Root}types/", StringComparison.Ordinal))
+            .Select(route => route[$"{Root}types/".Length..].Split('/')[0])
+            .Where(segment => segment.Length > 0 && segment != "{name}");
+
+        beside.ShouldBe(ChangeReader.Reserved.Where(name => name != "new"), ignoreOrder: true);
     }
 
     [Fact]
