@@ -31,7 +31,7 @@ internal sealed class DeclarativeValidator(SchemaModel model, ContentEntryMapper
         {
             if (values.TryGetValue(field.Name, out var value) && NulText.PathIn(value) is { } path)
             {
-                context.AddError(field.Name + path, ValidationErrorCodes.InvalidValue, NulText.Refusal);
+                context.AddError(new ValidationError(field.Name + path, ValidationErrorCodes.InvalidValue, NulText.Refusal) { IsNulText = true });
             }
         }
 
