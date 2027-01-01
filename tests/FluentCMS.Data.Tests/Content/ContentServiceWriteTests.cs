@@ -590,6 +590,26 @@ public class ContentServiceWriteTests : IDisposable
             .Errors.ShouldHaveSingleItem().Path.ShouldBe("slug");
     }
 
+    // SQL Server compares spaces alone as an empty text, which drafts may share and one published entry holds.
+    [Fact]
+    public async Task SpacesAloneAreAnEmptyUniqueValueWhereTheDatabaseComparesThemSo()
+    {
+        var empty = await _database.CreateAsync(Editor, new() { ["title"] = "One", ["code"] = "" });
+        var spaces = await _database.CreateAsync(Editor, new() { ["title"] = "Two", ["code"] = " " });
+        Task<ContentDocument> More() => _database.CreateAsync(Editor, new() { ["title"] = "Three", ["code"] = " " });
+        await _database.PublishAsync(Editor, IdOf(empty));
+        if (TestProvider.IsSqlServer)
+        {
+            await More();
+            (await Should.ThrowAsync<ValidationException>(() => _database.PublishAsync(Editor, IdOf(spaces)))).Errors.ShouldHaveSingleItem().Path.ShouldBe("code");
+        }
+        else
+        {
+            (await Should.ThrowAsync<ValidationException>(More)).Errors.ShouldHaveSingleItem().Path.ShouldBe("code");
+            await _database.PublishAsync(Editor, IdOf(spaces));
+        }
+    }
+
     [Fact]
     public async Task UniquenessIsPerSiteAndPerLocale()
     {
