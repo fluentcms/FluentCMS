@@ -46,7 +46,7 @@ internal sealed partial class ContentService
         _pending.AddRange(closed.Select(gate => new EntryChange(EntryChangeKind.PublishGateBypassed, write.Type.Name, document.DocumentId, document.Locale, document.DraftVersion, write.Operation)
         {
             GateCode = ActivityCode.Of(gate.Result.Code!, gate.Gate.FullName ?? gate.Gate.Name, logger),
-            GatePermission = gate.Result.BypassPermission,
+            GatePermission = gate.Result.BypassPermission is { } permission ? ActivityCode.Of(permission, gate.Gate.FullName ?? gate.Gate.Name, logger, ActivityCode.PermissionMaxLength) : null,
             GateOperation = kind,
         }));
         return closed.Count > 0;

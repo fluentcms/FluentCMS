@@ -210,6 +210,8 @@ public sealed class EntrySchedulesTests(ManagementFixture fixture) : IClassFixtu
         // A client that sends back the entry as it read it changes nothing with what the read added.
         var echoed = await SendAsync(editor, HttpMethod.Put, $"page/{id}", read.Json.ToJsonString(), read.ETag);
         echoed.Status.ShouldBe(HttpStatusCode.OK, echoed.Body?.ToJsonString());
+        echoed.Json.ToJsonString().ShouldNotContain("refusedSchedule");
+        (await SendAsync(editor, HttpMethod.Get, $"page/{id}")).Json["refusedSchedule"].ShouldNotBeNull();
     }
 
     private sealed class Gate : IPublishGate

@@ -21,6 +21,6 @@ internal static class RefusedSchedule
         }
 
         var codes = error[1..end].Split(',');
-        return codes.All(ActivityCode.IsToken) ? codes : null;
+        return codes.All(code => ActivityCode.IsToken(code)) ? codes : null;
     }
 }

@@ -20,7 +20,7 @@ internal static class ActivityText
     public const int CorrelationIdMaxLength = 128;
 
     private const int DetailNameMaxLength = 64;
-    private const int DetailValueMaxLength = 256;
+    public const int DetailValueMaxLength = 256;
     private const int DetailsMaxLength = 2000;
 
     public static string Action(string action)

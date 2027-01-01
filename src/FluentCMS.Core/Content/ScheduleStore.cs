@@ -79,7 +79,15 @@ internal sealed class ScheduleStore(CmsDbContext context, IDataProvider provider
             return null;
         }
 
-        return await rows.AnyAsync(row => row.Id != failed.Id && (row.CreatedAt >= at || (row.Status == ScheduleRow.Executed && row.CompletedAt >= at)), cancellationToken)
+        // Of one action only one is pending, so another that is, or that ended after the refusal, was made after it, also when its
+        // request began before.
+        var action = failed.Action;
+        return await rows.AnyAsync(
+            row => row.Id != failed.Id
+                && (row.CreatedAt >= at
+                    || (row.CompletedAt >= at && (row.Status == ScheduleRow.Executed || row.Action == action))
+                    || (row.Status == ScheduleRow.Pending && row.Action == action)),
+            cancellationToken)
             ? null
             : (failed, codes);
     }

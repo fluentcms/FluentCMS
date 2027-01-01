@@ -34,6 +34,13 @@ public sealed class ActivityCodeTests
         Of(new string('A', 65)).ShouldBe("INVALID_CODE");
     }
 
+    [Theory]
+    [InlineData(5, "")]
+    [InlineData(6, "ACME_A")]
+    [InlineData(12, "ACME_A")]
+    [InlineData(13, "ACME_A,ACME_B")]
+    public void AJoinedListIsCutBetweenCodes(int maxLength, string joined) => ActivityCode.Join(["ACME_A", "ACME_B"], maxLength).ShouldBe(joined);
+
     // Many long codes neither push out the head of the stored error nor are cut in the middle of one.
     [Fact]
     public void TheCodesOfAStoredRefusalAreReadBackWhateverTheirNumber()

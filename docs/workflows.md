@@ -80,7 +80,7 @@ Core asks the plugin before it publishes, so the rule holds on every way to publ
 | a scheduled publish, asked again at its time | code that runs as the system, such as a seeder or a job of a plugin |
 
 - **What is published stays.** Adding the plugin, or giving a type a workflow, unpublishes nothing and changes no read of the Delivery API. Every entry starts at the first stage, and its next publish needs the review.
-- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The entry itself says so too, in its status card, to everyone who may update it: when it was refused, what did not happen and the codes, until the entry is scheduled again or published. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
+- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The entry itself says so too, in its status card, to everyone who may update it: when it was refused, what did not happen and the codes, until the entry is scheduled again, published or unpublished. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
 - **An approval is of one version of the draft.** Any later save needs a new one ([Stages and versions](#stages-and-versions)).
 - **A publish of the system is recorded.** It passes the closed gate, and the activity log has it as `content.publish_gate_bypassed`, as it has a bypass by a person.
 - **A gate decides about the publish only.** Who may read, edit or publish an entry is still decided by the permissions of a role. An approval gives nobody the permission to publish.
@@ -371,7 +371,9 @@ When the last schedule of the entry was refused at its time, the same read has `
 }
 ```
 
-The codes are those of the refusal and name no field. It goes away without a call of its own: once the locale is scheduled again, also when that schedule is cancelled later, once it is published or another of its schedules has run, and when nothing is left to do, such as after the draft was discarded or the entry unpublished.
+The codes are those of the refusal and name no field. It goes away for good, without a call of its own, once the entry is published or unpublished in that locale, once the locale is scheduled again, also when that schedule is cancelled later, and once another of its schedules has run. It is not told either while nothing is left to do, such as after the draft was discarded.
+
+Where the history of the entry cannot tell whether that happened, the member is left out. So a refused publish of a version that had been published and withdrawn before is told only until the entry is next changed, and a refused unpublish only while the entry was last published more than a minute before the refusal.
 
 The stage and the steps are the plugin's own endpoints, under `/api/management/v1/workflows`:
 

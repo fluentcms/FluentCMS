@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Core.Tests.Schema;
@@ -124,6 +125,69 @@ public sealed class RefusedScheduleTests : IDisposable
         (await ReadAsync(Editor, id)).ShouldBeNull();
     }
 
+    // The entry was published before, so the time of its first publish proves nothing. The version alone does: the publish may
+    // have begun before the refusal, and its time is that of its start.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task APublishOfAnEntryThatWasPublishedBeforeEndsItForGood(bool editedAfter, bool begunBefore)
+    {
+        var id = await _fixture.PublishedAsync();
+        await Database.PatchAsync(Editor, id, new() { ["title"] = "Two" }, 1);
+        await RefuseAsync(id);
+        if (editedAfter)
+        {
+            await Database.PatchAsync(Editor, id, new() { ["title"] = "Three" }, 2);
+        }
+
+        (await ReadAsync(Editor, id)).ShouldNotBeNull();
+
+        await PublishAsync(id, begunBefore ? Start.AddMinutes(59) : Start.AddHours(2));
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+        await Database.UnpublishAsync(Editor, id);
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+        await Database.PatchAsync(Editor, id, new() { ["title"] = "Four" }, editedAfter ? 3 : 2);
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+    }
+
+    // The version was published before its schedule was made, so after the first change nothing tells whether it was published
+    // again since.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARefusedRepublishOfAWithdrawnVersionIsToldUntilTheFirstChangeOfTheEntry(bool published)
+    {
+        var id = await _fixture.PublishedAsync();
+        await Database.UnpublishAsync(Editor, id);
+        await RefuseAsync(id);
+        (await ReadAsync(Editor, id)).ShouldNotBeNull();
+
+        if (published)
+        {
+            await Database.PublishAsync(Editor, id);
+            await Database.UnpublishAsync(Editor, id);
+        }
+        else
+        {
+            await Database.PatchAsync(Editor, id, new() { ["title"] = "Two" }, 1);
+        }
+
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task AScheduleWhoseRequestBeganBeforeTheRefusalEndsItToo()
+    {
+        var id = await RefusedAsync();
+        await AtTimeAsync(Start.AddMinutes(59), services => services.GetRequiredService<IContentService>().ScheduleAsync("article", id, At(Start.AddHours(3)), null, Token));
+
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+        await _fixture.CancelAsync(Editor, id);
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+    }
+
     [Fact]
     public async Task ADiscardOfTheDraftThatWasScheduledEndsIt()
     {
@@ -134,6 +198,8 @@ public sealed class RefusedScheduleTests : IDisposable
 
         await Database.DiscardAsync(Editor, id);
 
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+        await Database.UnpublishAsync(Editor, id);
         (await ReadAsync(Editor, id)).ShouldBeNull();
     }
 
@@ -153,14 +219,23 @@ public sealed class RefusedScheduleTests : IDisposable
         (await ReadAsync(Editor, id)).ShouldBeNull();
     }
 
-    [Fact]
-    public async Task ARefusedUnpublishSaysSoUntilTheEntryIsUnpublished()
+    private async Task<Guid> RefusedUnpublishAsync()
     {
         var role = _fixture.RoleWith("content.article.read", "content.article.unpublish");
         var id = await _fixture.PublishedAsync();
         await _fixture.ScheduleAsync(WithRole(role), id, At(Start.AddHours(1), ScheduleAction.Unpublish));
         _fixture.RemoveGrant(role, "content.article.unpublish");
         await RunAtAsync(Start.AddHours(1));
+        _fixture.AdvanceTo(Start.AddHours(2));
+        return id;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARefusedUnpublishSaysSoUntilTheEntryIsUnpublishedAndNotAgainOnceItIsPublished(bool begunBefore)
+    {
+        var id = await RefusedUnpublishAsync();
 
         var refused = (await ReadAsync(Editor, id)).ShouldNotBeNull();
         refused["action"].ShouldBe("unpublish");
@@ -168,7 +243,96 @@ public sealed class RefusedScheduleTests : IDisposable
 
         await Database.UnpublishAsync(Editor, id);
         (await ReadAsync(Editor, id)).ShouldBeNull();
+        await PublishAsync(id, begunBefore ? Start.AddHours(1).AddSeconds(-30) : Start.AddHours(2));
+        Database.Document(id).Status.ShouldBe(EntryStatus.Published);
+        (await ReadAsync(Editor, id)).ShouldBeNull();
     }
+
+    // An import dates what it publishes as its package does, which can be long before the refusal.
+    [Fact]
+    public async Task ARefusedUnpublishIsNotToldOfAVersionSavedSince()
+    {
+        var id = await RefusedUnpublishAsync();
+        await Database.UnpublishAsync(Editor, id);
+        await Database.PatchAsync(Editor, id, new() { ["title"] = "Two" }, 1);
+        await Database.PublishAsync(Editor, id);
+
+        _fixture.Change(context => context.Documents.Single(document => document.DocumentId == id).PublishedAt = Start.AddDays(-1));
+
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ItIsToldOnlyWhereTheUpdateGrantReachesTheEntry()
+    {
+        var id = await _fixture.DraftAsync();
+        await Database.UpdateAsync(Editor, id, new() { ["title"] = "Un" }, 0, locale: "fr");
+        await RefuseAsync(id, "fr");
+
+        (await ReadAsync(Updater(new() { Locales = ["fr"] }), id, "fr")).ShouldNotBeNull();
+        (await ReadAsync(Updater(new() { Locales = ["en"] }), id, "fr")).ShouldBeNull();
+        (await ReadAsync(Updater(new() { RowRule = BuiltInRoles.OwnEntriesRule }), id, "fr")).ShouldBeNull();
+        (await ReadAsync(Updater(new() { RowRule = BuiltInRoles.OwnEntriesRule }, Editor.Id), id, "fr")).ShouldNotBeNull();
+    }
+
+    private Principal Updater(PermissionConstraints update, Guid? id = null) => WithRole(
+        Database.Database.AddRoleForTest(Guid.NewGuid().ToString("N"), [("content.article.read", null), ("content.article.update", update)]),
+        id);
+
+    [Fact]
+    public async Task AnEntryBackFromTheTrashStillHasIt()
+    {
+        var id = await RefusedAsync();
+
+        await Database.DeleteAsync(Editor, id);
+        (await ReadAsync(Editor, id)).ShouldBeNull();
+        await Database.RestoreAsync(Editor, id);
+
+        (await ReadAsync(Editor, id)).ShouldNotBeNull();
+    }
+
+    // The Management read of one draft alone adds it: GraphQL, the MCP tools and the answer of a write are what this service gives.
+    [Fact]
+    public async Task TheServiceAnswersAnEntryWithoutIt()
+    {
+        var id = await RefusedAsync();
+
+        (await Database.GetAsync(Editor, id, new GetOptions { Status = QueryStatus.Draft })).ShouldNotBeNull().ShouldNotContainKey("refusedSchedule");
+        (await Database.QueryAsync(Editor, new ContentQuery { Status = QueryStatus.Draft })).Items.ShouldHaveSingleItem().ShouldNotContainKey("refusedSchedule");
+        (await Database.PatchAsync(Editor, id, new() { ["title"] = "Two" }, 1)).ShouldNotContainKey("refusedSchedule");
+        (await ReadAsync(Editor, id)).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task APermissionThatCannotBeReadLeavesItOutAndIsLogged()
+    {
+        using var fixture = new SchedulingFixture(more: cms =>
+        {
+            cms.Services.AddSingleton<ILoggerProvider>(_warnings);
+            cms.Services.AddScoped<AuthorizationEvaluator>();
+            cms.Services.AddScoped<IAuthorizationEvaluator>(services => new PublishGateReadTests.BrokenPermissions(services.GetRequiredService<AuthorizationEvaluator>(), resolving: false, ContentOperation.Update));
+        });
+        var id = IdOf(await fixture.Database.CreateAsync(Editor, new() { ["subtitle"] = "No title" }));
+        await fixture.ScheduleAsync(Editor, id, At(Start.AddHours(1)));
+        fixture.AdvanceTo(Start.AddHours(1));
+        (await fixture.RunDueAsync()).ShouldBeTrue();
+        fixture.Schedules(id).Single().Status.ShouldBe(ScheduleRow.Failed);
+
+        (await fixture.Database.AsAsync(Editor, services => services.GetRequiredService<ContentService>().ReadRefusedScheduleAsync("article", id, null, Token))).ShouldBeNull();
+
+        _warnings.Failures.ShouldHaveSingleItem().Message.ShouldBe(PublishGateReadTests.BrokenPermissions.Message);
+    }
+
+    private Task<PublishResult<ContentDocument>> PublishAsync(Guid id, DateTimeOffset begun) =>
+        AtTimeAsync(begun, services => services.GetRequiredService<IContentService>().PublishAsync("article", id, null, Token));
+
+    private Task<T> AtTimeAsync<T>(DateTimeOffset begun, Func<IServiceProvider, Task<T>> work) =>
+        Database.AsAsync(Editor, services =>
+        {
+            var accessor = services.GetRequiredService<IOperationContextAccessor>();
+            accessor.Current = accessor.Current! with { Timestamp = begun };
+            return work(services);
+        });
 
     [Fact]
     public async Task EachLocaleHasItsOwn()
@@ -232,7 +396,7 @@ public sealed class RefusedScheduleTests : IDisposable
         {
             case "gate": _gate.Answer = _ => PublishGateResult.Closed(Secret, "Closed."); break;
             case "hook": _codes.OfHook = Secret; break;
-            default: _codes.OfValidator = Secret; break;
+            default: _codes.OfValidator = [Secret]; break;
         }
 
         await RunAtAsync(Start.AddHours(1));
@@ -259,11 +423,41 @@ public sealed class RefusedScheduleTests : IDisposable
         _warnings.Texts.ShouldHaveSingleItem().ShouldContain(typeof(TestGate).FullName!);
     }
 
+    [Fact]
+    public async Task APermissionOfAGateThatIsNoShortTokenIsNotRecorded()
+    {
+        var id = await _fixture.DraftAsync();
+        _gate.Answer = _ => PublishGateResult.Closed("ACME_REVIEW", "Closed.", Secret);
+
+        await Database.AsAsync(Principal.System, services => services.GetRequiredService<IContentService>().PublishAsync("article", id, null, Token), origin: Origin.Job);
+        await Database.DrainAsync();
+
+        Database.ActivityRows().Single(row => row.Action == "content.publish_gate_bypassed").Details.ShouldBeJson("""{ "version": "1", "gate": "ACME_REVIEW", "permission": "INVALID_CODE", "operation": "publish" }""");
+        _warnings.Texts.ShouldHaveSingleItem().ShouldNotContain(Secret);
+    }
+
+    [Fact]
+    public async Task AListOfCodesThatIsTooLongForTheRowEndsWithAWholeOne()
+    {
+        var codes = Enumerable.Range(10, 10).Select(index => $"ACME_{index}_{new string('X', 50)}").ToArray();
+        _codes.OfValidator = codes;
+        var id = await _fixture.DraftAsync();
+        await _fixture.ScheduleAsync(Editor, id, At(Start.AddHours(1)));
+
+        await RunAtAsync(Start.AddHours(1));
+        await Database.DrainAsync();
+
+        var told = ((string)StoredJson.Parse(Database.ActivityRows().Single(row => row.Action == "content.schedule_refused").Details)["codes"]!).Split(',');
+        told.ShouldBe(codes.Take(told.Length));
+        told.Length.ShouldBe(4);
+        (await ReadAsync(Editor, id)).ShouldNotBeNull()["codes"].ShouldBeOfType<string[]>().ShouldBe(codes);
+    }
+
     private sealed class Codes
     {
         public string? OfHook { get; set; }
 
-        public string? OfValidator { get; set; }
+        public string[] OfValidator { get; set; } = [];
     }
 
     private sealed class RefusingHook(Codes codes) : IBeforePublishHook<ContentDocument>
@@ -283,7 +477,7 @@ public sealed class RefusedScheduleTests : IDisposable
     {
         public ValueTask ValidateAsync(string? value, ValidationContext context, CancellationToken cancellationToken)
         {
-            if (codes.OfValidator is { } code && context.Mode == ValidationMode.Publish)
+            foreach (var code in context.Mode == ValidationMode.Publish ? codes.OfValidator : [])
             {
                 context.AddError(code, "Refused.");
             }
@@ -295,21 +489,28 @@ public sealed class RefusedScheduleTests : IDisposable
     private sealed class Warnings : ILoggerProvider, ILogger
     {
         private readonly ConcurrentQueue<string> _texts = [];
+        private readonly ConcurrentQueue<Exception> _failures = [];
 
         public IReadOnlyCollection<string> Texts => _texts;
+
+        public IReadOnlyCollection<Exception> Failures => _failures;
 
         public ILogger CreateLogger(string categoryName) => this;
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
             if (eventId.Id == 9702)
             {
                 _texts.Enqueue(formatter(state, exception));
+            }
+            else if (eventId.Id == 9414)
+            {
+                _failures.Enqueue(exception.ShouldNotBeNull());
             }
         }
 

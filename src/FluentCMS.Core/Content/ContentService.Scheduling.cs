@@ -385,8 +385,8 @@ internal sealed partial class ContentService
     }
 
     // What a read of a draft adds when the last schedule of its locale was refused, for a principal that may update the entry:
-    // the action, the time and the codes. It goes away without a write, once the locale has another schedule or was published,
-    // or when nothing is left of what the schedule asked. Null too for a type with a field of this name, as for the gate.
+    // the action, the time and the codes. It goes away without a write, once the locale has another schedule or the refusal is
+    // over. Null too for a type with a field of this name, as for the gate.
     internal async Task<ContentDocument?> ReadRefusedScheduleAsync(string typeName, Guid id, string? locale, CancellationToken cancellationToken)
     {
         var operation = Current();
@@ -397,24 +397,64 @@ internal sealed partial class ContentService
 
         var resolved = await ResolveLocaleAsync(operation.Site, locale ?? operation.Locale, cancellationToken);
         var documentLocale = type.Localized ? resolved : "";
-        if (resolved == ILocaleResolver.All || await schedules.LastRefusedAsync(id, documentLocale, cancellationToken) is not var (row, codes))
+        if (resolved == ILocaleResolver.All)
         {
             return null;
         }
 
-        var documents = await store.DocumentsAsync(type, id, operation.Site, trashed: false, cancellationToken);
-        if (documents.Find(item => item.Locale == documentLocale) is not { } document
-            || document.PublishedAt >= row.CompletedAt
-            || document.FirstPublishedAt >= row.CompletedAt
-            || (row.Action == ScheduleRow.Publish ? document.Status == EntryStatus.Published : document.PublishedVersion is null))
+        try
         {
+            if (await schedules.LastRefusedAsync(id, documentLocale, cancellationToken) is not var (row, codes))
+            {
+                return null;
+            }
+
+            var documents = await store.DocumentsAsync(type, id, operation.Site, trashed: false, cancellationToken);
+            if (documents.Find(item => item.Locale == documentLocale) is not { } document || await RefusalIsOverAsync(document, row, cancellationToken))
+            {
+                return null;
+            }
+
+            var target = new AccessTarget(operation.Site, resolved) { EntryLocales = [.. documents.Select(item => item.Locale)], Found = true };
+            return await evaluator.CanAccessEntryAsync(operation, type, ContentOperation.Update, id, target, QueryStatus.Draft, cancellationToken)
+                ? new ContentDocument { ["action"] = row.Action, ["at"] = row.CompletedAt, ["codes"] = codes.ToArray() }
+                : null;
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The note is an extra of the read, which answers without it.
+            ContentLog.RefusedScheduleNotRead(logger, exception, type.Name, id, documentLocale);
             return null;
         }
+    }
 
-        var target = new AccessTarget(operation.Site, resolved) { EntryLocales = [.. documents.Select(item => item.Locale)], Found = true };
-        return await evaluator.CanAccessEntryAsync(operation, type, ContentOperation.Update, id, target, QueryStatus.Draft, cancellationToken)
-            ? new ContentDocument { ["action"] = row.Action, ["at"] = row.CompletedAt, ["codes"] = codes.ToArray() }
-            : null;
+    // Whether the entry was published or unpublished in this locale since the refusal, or nothing is left of what the schedule
+    // asked. Where the history cannot tell, it counts as over: no note is better than a false one.
+    private async Task<bool> RefusalIsOverAsync(Document document, ScheduleRow row, CancellationToken cancellationToken)
+    {
+        if (row.Action == ScheduleRow.Unpublish)
+        {
+            // A publish has the time its request began, by the clock of its host, hence the margin. An import keeps the times
+            // of its package, but not on the version it publishes.
+            var refused = row.CompletedAt!.Value.AddMinutes(-1);
+            return document.PublishedVersion is not { } published
+                || document.PublishedAt >= refused
+                || await store.VersionSavedSinceAsync(document.DocumentId, document.Locale, published, refused, cancellationToken);
+        }
+
+        if (document.Status == EntryStatus.Published)
+        {
+            return true;
+        }
+
+        // A version that was published says so for good, whatever its time. A later one was published after the refusal. The
+        // refused one may have been published before its schedule was made too, which only an entry untouched since proves.
+        var versions = await store.VersionStatusesFromAsync(document.DocumentId, document.Locale, row.Version, cancellationToken);
+        var refusedStatus = versions.GetValueOrDefault(row.Version, EntryStatus.Draft);
+        var later = versions.Where(version => version.Key > row.Version).ToList();
+        return later.Exists(version => version.Value == EntryStatus.Published)
+            || ((later.Count > 0 || document.UpdatedAt > row.CreatedAt)
+                && (refusedStatus == EntryStatus.Published || (refusedStatus == EntryStatus.Modified && document.PublishedVersion is null)));
     }
 
     private async Task<ScheduleOutcome> EndAsync(ScheduleRow row, Guid jobId, string status, string reason, CancellationToken cancellationToken)
