@@ -14,6 +14,7 @@ internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
     private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(2);
 
     private Task<IJSObjectReference>? module;
+    private int failures;
 
     // False when the module does not load, which leaves the caller to say so.
     public async Task<bool> TryDownloadAsync(string name, string text)
@@ -51,13 +52,14 @@ internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
         await FocusAsync(id);
     }
 
+    // Not once the module comes late: the user may be typing elsewhere by then.
     public async Task FocusAsync(string id)
     {
         try
         {
-            await (await ModuleAsync()).InvokeAsync<bool>("focus", id);
+            await (await ModuleAsync().WaitAsync(AnswerTime)).InvokeAsync<bool>("focus", id);
         }
-        catch (JSException)
+        catch (Exception exception) when (exception is JSException or TimeoutException)
         {
         }
     }
@@ -85,9 +87,18 @@ internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
         }
     }
 
-    // A module that failed to load is asked for again by the next call.
-    private Task<IJSObjectReference> ModuleAsync() =>
-        module = module is null or { IsFaulted: true } ? js.InvokeAsync<IJSObjectReference>("import", ModulePath).AsTask() : module;
+    // A module that failed to load is asked for again by the next call, at another address: a browser may keep the
+    // failure of the first until the page is loaded again.
+    private Task<IJSObjectReference> ModuleAsync()
+    {
+        if (module is null or { IsFaulted: true })
+        {
+            var path = module is null ? ModulePath : $"{ModulePath}?again={++failures}";
+            module = js.InvokeAsync<IJSObjectReference>("import", path).AsTask();
+        }
+
+        return module;
+    }
 
     internal sealed class ShortcutTarget(Func<Task> save)
     {

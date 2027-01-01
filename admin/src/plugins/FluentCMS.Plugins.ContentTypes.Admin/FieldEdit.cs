@@ -284,6 +284,12 @@ public sealed class FieldEdit
         if (DateBox is { } date)
         {
             over.DateBox!.Follow(date);
+
+            // Another date is written over what the input showed.
+            if (over.Field.Text("defaultValue") != Field.Text("defaultValue"))
+            {
+                over.DateBox.State = BoxState.Read;
+            }
         }
 
         foreach (var (setting, one) in over.Settings.Zip(Settings))

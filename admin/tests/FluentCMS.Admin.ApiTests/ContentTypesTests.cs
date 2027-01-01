@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Api;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Plugins.ContentTypes.Admin;
 using FluentCMS.Plugins.ContentTypes.Admin.Api;
 using Shouldly;
 using Xunit;
@@ -112,6 +113,31 @@ public sealed class ContentTypesTests
 
         (await api.GetFieldTypesAsync(Token)).Select(type => type.Name).ShouldContain("richText");
         (await api.CountEntriesAsync("event", "collection", null, Token)).ShouldBe(0);
+    }
+
+    // The names the builder refuses beside the input are those the server refuses. Every route beside that of a type has one,
+    // which the tests of the plugin see to, and "new" is a page of the admin.
+    [Fact]
+    public async Task TheNamesTheHalfRefusesAreThoseTheServerRefuses()
+    {
+        await using var admin = new AdminHost();
+        using var client = await admin.SignInAsync(BuiltInRoles.SuperAdminName);
+        List<string> refused = [];
+        foreach (var name in (string[])["new", .. await RoutesBesideTypesAsync()])
+        {
+            var type = Event(Field("title"));
+            type["collections"]![0]!["name"] = name;
+            var plan = await client.Api.PlanAsync(type, null, null, [], Token);
+            plan.Problems.ShouldHaveSingleItem().Code.ShouldBeOneOf("FCMS1206", "FCMS1908");
+            refused.Add(name);
+        }
+
+        NameRules.OfTypes.ShouldBe(refused, ignoreOrder: true);
+
+        static async Task<IEnumerable<string>> RoutesBesideTypesAsync() => (await OpenApiDocument.ReadAsync())["paths"]!.AsObject()
+            .Select(path => path.Key.Split('/'))
+            .Where(segments => segments is ["", "api", "management", "v1", "types", var name] && !name.StartsWith('{'))
+            .Select(segments => segments[^1]);
     }
 
     [Fact]

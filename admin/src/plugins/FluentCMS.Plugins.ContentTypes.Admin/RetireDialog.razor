@@ -366,7 +366,7 @@
         Task UndoAsync() => closing.IsCancellationRequested ? Task.CompletedTask : InvokeAsync(() => RestoreAsync(asked.Name, asked.Kind, asked.Field));
     }
 
-    private void Close()
+    public void Close()
     {
         if (!busy)
         {
