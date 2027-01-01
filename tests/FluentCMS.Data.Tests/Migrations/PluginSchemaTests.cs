@@ -1,12 +1,14 @@
-using System.Data.Common;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentCMS.Core.Commands;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Identity;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Plugins;
+using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -14,6 +16,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -152,9 +155,9 @@ public sealed class PluginSchemaTests : IDisposable
     }
 
     // The contributor is a part of the model of CmsDbContext too, so the default schema it sets becomes that of the tables of
-    // core, whose migrations made them in the current one. The migrations run, and nothing else does.
+    // core, whose migrations made them in the current one. The migrations run, and the start then names the plugin.
     [Fact]
-    public async Task ADefaultSchemaInAPluginsModelMovesTheTablesOfCoreInTheModelOfTheContent()
+    public async Task ADefaultSchemaInAPluginsModelThatMovesTheTablesOfCoreIsRefused()
     {
         using var host = CreateHost<ShiftedPlugin>(ShiftedStream.Add);
         var runner = host.Services.GetRequiredService<MigrationRunner>();
@@ -174,13 +177,156 @@ public sealed class PluginSchemaTests : IDisposable
             return;
         }
 
-        (await Should.ThrowAsync<DbException>(() => content.Set<Site>().AnyAsync(Token))).Message.ShouldContain("cms_site");
-        (await Should.ThrowAsync<Exception>(() => host.StartAsync(Token))).GetBaseException().Message.ShouldContain($"{ShiftedPlugin.Schema}.cms_");
+        var refusal = (await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token))).Message;
+        refusal.ShouldStartWith(MovedByTheShiftedPlugin);
+        refusal.ShouldContain($"{ShiftedPlugin.Schema}.cms_");
+        refusal.ShouldEndWith("with ToTable(name, schema).");
+
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        await CommandRunner.RunAsync(host.Services, [CommandRunner.Prefix, "doctor"], output, error, Token);
+        (output.ToString() + error).ShouldContain(refusal);
     }
 
-    private IHost CreateHost<TPlugin>(Action<IServiceCollection, TestDatabase> addStream)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADefaultSchemaThatMovesTheTablesOfCoreIsNamedAlsoWhereTheContentMigrationsFailOnThem(bool start)
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("a second schema"));
+        var migration = ContentMigrationGenerator.Scaffold(
+            () =>
+            {
+                var options = new DbContextOptionsBuilder<CmsDbContext>();
+                ContentMigrations.Configure(options, TestProvider.Offline(), ArticleSchemas.Titled, typeof(CmsDbContext).Assembly, PluginModels.Of([new ShiftedModel()]));
+                return new CmsDbContext(options.Options);
+            },
+            "Initial",
+            GeneratedMigrations.Namespace);
+        var migrations = GeneratedMigrations.Compile(migration.MigrationCode, migration.MetadataCode, migration.SnapshotCode);
+        using var host = CreateHost<ShiftedPlugin>(ShiftedStream.Add, ArticleSchemas.Titled, migrations);
+
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => start ? host.StartAsync(Token) : host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token)))
+            .Message.ShouldStartWith(MovedByTheShiftedPlugin);
+    }
+
+    // On SQL Server the name is in other letters than the schema's own, which are the same there.
+    [Fact]
+    public async Task ADefaultSchemaThatIsTheCurrentOneStarts()
+    {
+        for (var start = 0; start < 2; start++)
+        {
+            using var host = CreateHost<LevelPlugin>((services, database) => SchemaStream.Add<LevelDbContext>(services, database, "level"));
+            await host.StartAsync(Token);
+            await host.StopAsync(Token);
+        }
+
+        ShouldLackNothing();
+    }
+
+    [Fact]
+    public async Task ADefaultSchemaThatTheSearchPathMakesTheCurrentOneStarts()
+    {
+        Assert.SkipUnless(TestProvider.IsPostgreSql, TestProvider.PostgreSqlOnlyReason("search_path"));
+        _database.Execute($"create schema {ShiftedPlugin.Schema}");
+        _database.Execute($"alter database \"{_database.ReadStrings("select current_database()").Single()}\" set search_path to {ShiftedPlugin.Schema}");
+        using (var connection = new NpgsqlConnection(_database.ConnectionString))
+        {
+            NpgsqlConnection.ClearPool(connection);
+        }
+
+        for (var start = 0; start < 2; start++)
+        {
+            using var host = CreateHost<ShiftedPlugin>(ShiftedStream.Add);
+            await host.StartAsync(Token);
+            await host.StopAsync(Token);
+        }
+
+        _database.ReadStrings("select current_schema()").ShouldBe([ShiftedPlugin.Schema]);
+        _database.Tables().ShouldContain("cms_site");
+        ShouldLackNothing();
+    }
+
+    // PostgreSQL keeps the first 63 bytes of the name, which are those that the check has to look for.
+    [Fact]
+    public async Task ASchemaWithALongNameIsFoundByTheNameItHasInTheDatabase()
+    {
+        using var host = CreateHost((services, database) => SchemaStream.Add<LongDbContext>(services, database, "long"));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+
+        await runner.MigrateAsync(Token);
+
+        ShouldLackNothing();
+        if (TestProvider.IsSqlite)
+        {
+            return;
+        }
+
+        var schema = TestProvider.IsPostgreSql ? LongDbContext.KeptByPostgreSql : LongDbContext.Schema;
+        _database.Execute($"drop table {schema}.{LongDbContext.Rows}");
+        (await RefusalOfAsync(host)).ShouldStartWith($"FCMS1308: stream long has applied its baseline {LongDbContext.InitialId} but lacks {schema}.{LongDbContext.Rows}; ");
+    }
+
+    [Fact]
+    public async Task ATableMovedToAnotherSchemaIsLookedUpThere()
+    {
+        using var host = CreateHost((services, database) => SchemaStream.Add<MovedDbContext>(services, database, "moved"));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+
+        await runner.MigrateAsync(Token);
+
+        ShouldLackNothing();
+        if (TestProvider.IsSqlite)
+        {
+            return;
+        }
+
+        // One of its name where it was is not taken for it.
+        _database.Execute($"create table {MovedDbContext.Rows} (id int not null)");
+        await runner.MigrateAsync(Token);
+        _database.Execute($"drop table {InTheOther(MovedDbContext.Rows)}");
+        (await RefusalOfAsync(host)).ShouldStartWith($"FCMS1309: stream moved has applied {MovedDbContext.MoveId} but lacks {InTheOther(MovedDbContext.Rows)}; ");
+    }
+
+    // The pending migration means the index of the other schema, and only its SQL says so.
+    [Fact]
+    public async Task ADroppedIndexIsNotTakenForTheOneOfItsNameThatAPendingMigrationDropsWithoutATable()
+    {
+        Assert.SkipUnless(TestProvider.IsPostgreSql, TestProvider.PostgreSqlOnlyReason("an index dropped without its table"));
+        using var host = CreateHost((services, database) => SchemaStream.Add<TwinDbContext>(services, database, "twin"));
+        using (var scope = host.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TwinDbContext>().Database.GetService<IMigrator>().MigrateAsync(TwinDbContext.InitialId, Token);
+        }
+
+        _database.Execute($"drop index {TwinDbContext.CodeIndex}");
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+
+        await runner.MigrateAsync(Token);
+
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
+        _database.ReadStrings($"select schemaname from pg_indexes where indexname = '{TwinDbContext.CodeIndex}'").ShouldBeEmpty();
+        _logs.Messages.ShouldContain($"The twin stream seems to lack index {TwinDbContext.CodeIndex}, but its migration {TwinDbContext.DropId} drops or renames the index {TwinDbContext.CodeIndex} without naming its table, and more than one table has an index of that name, so the stream is not checked until nothing is pending.");
+
+        await runner.RefuseEarlierBaselineAsync(Token);
+        _logs.Messages.ShouldContain(message => message.StartsWith($"The twin stream has applied its baseline {TwinDbContext.InitialId} but lacks the indexes {TwinDbContext.CodeIndex}", StringComparison.Ordinal)
+            || message.StartsWith($"The twin stream has applied {TwinDbContext.InitialId} but lacks the indexes {TwinDbContext.CodeIndex}", StringComparison.Ordinal));
+    }
+
+    private static string MovedByTheShiftedPlugin =>
+        $"FCMS1523: The plugin 'shifted' ({typeof(ShiftedPlugin).FullName}) sets the default schema '{ShiftedPlugin.Schema}' in {typeof(ShiftedModel).FullName} with HasDefaultSchema. ";
+
+    private void ShouldLackNothing() =>
+        _logs.Messages.ShouldNotContain(message => message.Contains(" lack ", StringComparison.Ordinal) || message.Contains(" lacks ", StringComparison.Ordinal));
+
+    private IHost CreateHost(Action<IServiceCollection, TestDatabase> addStream) =>
+        _database.CreateHost(ArticleSchemas.NoTypes, "Production", services: services => addStream(services, _database), configure: cms => cms.Services.AddSingleton<ILoggerProvider>(_logs));
+
+    private IHost CreateHost<TPlugin>(Action<IServiceCollection, TestDatabase> addStream, SchemaModel? schema = null, Assembly? contentMigrations = null)
         where TPlugin : class, IPlugin, new() =>
-        _database.CreateHost(ArticleSchemas.NoTypes, "Production", services: services => addStream(services, _database), configure: cms =>
+        _database.CreateHost(schema ?? ArticleSchemas.NoTypes, "Production", contentMigrations, services: services => addStream(services, _database), configure: cms =>
         {
             cms.AddPlugin<TPlugin>();
             cms.Services.AddSingleton<ILoggerProvider>(_logs);

@@ -84,6 +84,17 @@ public sealed class PluginMigrationSetTests
     }
 
     [Fact]
+    public void AMigrationThatDerivesFromAnotherIsLoaded()
+    {
+        using var services = PluginMigrationSetChecks.Host(PluginMigrationSets.Sqlite, cms => cms.AddPlugin<DerivedSetPlugin>().AddPlugin<LegacySetPlugin>());
+        using var scope = services.CreateScope();
+
+        scope.ServiceProvider.GetRequiredService<PluginDbContext<DerivedSetPlugin>>().Database.GetMigrations()
+            .ShouldBe([DerivedSetPlugin.FirstId, DerivedSetPlugin.SecondId, DerivedSetPlugin.ThirdId]);
+        scope.ServiceProvider.GetRequiredService<PluginDbContext<LegacySetPlugin>>().Database.GetMigrations().ShouldBe([LegacySetPlugin.MigrationId]);
+    }
+
+    [Fact]
     public void TheDesignTimeFactoryTakesTheNameOfASet()
     {
         using var postgreSql = new SampleDbContextFactory().CreateDbContext(["postgresql"]);
