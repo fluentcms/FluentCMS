@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FluentCMS.Plugins.Tests;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
 using Microsoft.Extensions.AI;
@@ -244,7 +245,7 @@ public sealed class AiClientFactoryTests
                 }
             },
             Token);
-        await Task.WhenAny(received, call).WaitAsync(Token);
+        await received.DuringAsync(call, Token);
         await Task.Delay(TimeSpan.FromSeconds(settings.RequestTimeout) + TimeSpan.FromMilliseconds(250), Token);
         call.IsCompleted.ShouldBeFalse();
 

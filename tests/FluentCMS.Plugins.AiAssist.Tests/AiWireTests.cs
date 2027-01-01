@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using FluentCMS.Plugins.Tests;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using SkiaSharp;
@@ -234,7 +235,7 @@ public sealed class AiWireTests : IAsyncLifetime
             using var gone = CancellationTokenSource.CreateLinkedTokenSource(Token);
             var received = _stub.Received;
             var call = ActAsync(admin, "rewrite", Body(), cancellationToken: gone.Token);
-            await received.WaitAsync(Token);
+            await received.DuringAsync(call, Token);
             await gone.CancelAsync();
             await Should.ThrowAsync<OperationCanceledException>(() => call);
         }

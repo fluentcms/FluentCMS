@@ -71,6 +71,18 @@ public sealed class HandOverTests : IDisposable
         _tool.Exists("default.db").ShouldBeFalse();
     }
 
+    // A script keeps what standard output holds as the key, so the host's log lines go to standard error.
+    [Fact]
+    public async Task ANewApiKeyIsAloneOnStandardOutputInDevelopment()
+    {
+        (await _tool.HostCommandAsync("migrate", "--environment", "Development")).ShouldBe(0, _tool.Error.ToString());
+
+        (await _tool.HostCommandAsync("apikey", "create", "--name", "ci", "--class", "delivery", "--role", "Editor", "--environment", "Development")).ShouldBe(0, _tool.Error.ToString());
+
+        _tool.Output.ToString().ReplaceLineEndings("\n").ShouldMatch(@"\A\S+\n\z");
+        _tool.Error.ToString().ShouldContain("info: ");
+    }
+
     [Fact]
     public async Task MigrationsListShowsAppliedAndPendingPerStream()
     {

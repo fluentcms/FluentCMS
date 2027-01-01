@@ -230,12 +230,9 @@ public abstract class JobsTestContext : AdminTestContext
     // The administration assembly is in the test's process already, so a load only answers it.
     private sealed class AdministrationLoader : IAdminAssemblyLoader
     {
-        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
-        {
-            await Task.Yield();
-            return assemblyName == AdministrationAreas.AssemblyName ? typeof(JobsResources).Assembly
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) =>
+            assemblyName == AdministrationAreas.AssemblyName ? Task.FromResult(typeof(JobsResources).Assembly)
                 : throw new InvalidOperationException($"{assemblyName} is not an assembly these tests load.");
-        }
     }
 
     // A clock whose waits end only when the test ticks: each wait of the pages is a timer the test sees.
