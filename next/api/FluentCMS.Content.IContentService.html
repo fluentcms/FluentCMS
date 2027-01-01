@@ -1096,8 +1096,8 @@ A relation is followed to targets that are not in the trash, and a filter on a r
 <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_UpdateAsync_System_String_System_Guid_FluentCMS_Content_ContentDocument_System_Int32_FluentCMS_Content_UpdateOptions_System_Threading_CancellationToken_">UpdateAsync(string, Guid, ContentDocument, int, UpdateOptions?, CancellationToken)</a> checks before it writes,
 and refuses as it refuses. It is a read: it opens no transaction and changes nothing. It says nothing of a single
 field, which a grant may still withhold, nor of a value or a hook, which only the update sees. An entry whose draft
-the principal may not read is not found here, even where an update of it would be let through, so that this tells no
-more than a read does. The default refuses every call, so that a service that does not make the check answers no caller as
+the principal may read in none of its locales is not found here, even where an update of it would be let through, so
+that this tells nobody of an entry that a read does not. The default refuses every call, so that a service that does not make the check answers no caller as
 allowed; a decorator passes it on.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
@@ -1115,7 +1115,7 @@ allowed; a decorator passes it on.</p>
     <dd><p>The id of the entry.</p>
 </dd>
     <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
-    <dd><p>The locale the update would be in, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation. It may be one the entry does not have yet, which an update adds; the principal must then be able to read the type in it, and the draft in a locale the entry has.</p>
+    <dd><p>The locale the update would be in, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation. It may be one the entry does not have yet, which an update adds, or one the principal may not read: where the principal may read the draft in another locale of the entry, both are answered as the update is.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>A token to cancel the work.</p>
@@ -1142,7 +1142,7 @@ allowed; a decorator passes it on.</p>
     <dd><p>The principal may not update entries of the type in the locale, whether or not the entry exists.</p>
 </dd>
     <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
-    <dd><p>The entry does not exist, or the principal may not read its draft or may not update it.</p>
+    <dd><p>The entry does not exist, or the principal may read its draft in no locale or may not update it.</p>
 </dd>
     <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
     <dd><p>The type does not exist, or the locale is not one of the site.</p>
