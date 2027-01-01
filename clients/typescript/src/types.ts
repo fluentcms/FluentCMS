@@ -23,8 +23,19 @@ export interface PublishGate {
   canBypass: boolean;
 }
 
-// An entry as getDraft reads it. A content type with a field of its own called publishGate has that field instead.
-export type Draft<T> = "publishGate" extends keyof T ? T : T & { publishGate?: PublishGate | null };
+// The last schedule of the locale, when it was refused at its time: what was scheduled, when it was refused, and the codes of
+// the refusal, which name no field.
+export interface RefusedSchedule {
+  action: "publish" | "unpublish";
+  at: string;
+  codes: string[];
+}
+
+// An entry as getDraft reads it. A content type with a field of its own called publishGate or refusedSchedule has that field
+// instead.
+export type Draft<T> = T &
+  ("publishGate" extends keyof T ? unknown : { publishGate?: PublishGate | null }) &
+  ("refusedSchedule" extends keyof T ? unknown : { refusedSchedule?: RefusedSchedule | null });
 
 export interface Reference<TType extends string = string> {
   id: string;

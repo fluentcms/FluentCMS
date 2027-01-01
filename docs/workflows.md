@@ -80,7 +80,7 @@ Core asks the plugin before it publishes, so the rule holds on every way to publ
 | a scheduled publish, asked again at its time | code that runs as the system, such as a seeder or a job of a plugin |
 
 - **What is published stays.** Adding the plugin, or giving a type a workflow, unpublishes nothing and changes no read of the Delivery API. Every entry starts at the first stage, and its next publish needs the review.
-- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
+- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The entry itself says so too, in its status card, to everyone who may update it: when it was refused, what did not happen and the codes, until the entry is scheduled again or published. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
 - **An approval is of one version of the draft.** Any later save needs a new one ([Stages and versions](#stages-and-versions)).
 - **A publish of the system is recorded.** It passes the closed gate, and the activity log has it as `content.publish_gate_bypassed`, as it has a bypass by a person.
 - **A gate decides about the publish only.** Who may read, edit or publish an entry is still decided by the permissions of a role. An approval gives nobody the permission to publish.
@@ -361,6 +361,18 @@ GET /api/management/v1/content/article/{id}
 
 (Some fields are left out here.) A list does not have it, nor does a read of the published version, of every locale, or with `fields`.
 
+When the last schedule of the entry was refused at its time, the same read has `refusedSchedule`, for a caller who may update the entry in that locale. Without a refusal the member is not there:
+
+```json
+"refusedSchedule": {
+  "action": "publish",
+  "at": "2027-01-04T08:00:05+00:00",
+  "codes": ["FCMS2413", "FCMS1820"]
+}
+```
+
+The codes are those of the refusal and name no field. It goes away without a call of its own: once the locale is scheduled again, also when that schedule is cancelled later, once it is published or another of its schedules has run, and when nothing is left to do, such as after the draft was discarded or the entry unpublished.
+
 The stage and the steps are the plugin's own endpoints, under `/api/management/v1/workflows`:
 
 ```http
@@ -382,7 +394,7 @@ The answer has the new stage, the transitions the caller may take now, the assig
 
 To publish past the gate, a caller who may do so asks for it: `bypassGate=true` in the query of a publish, or `"bypassGate": true` in the body of a schedule or a bulk publish. A scheduled bypass is checked again at its time, with the permissions the scheduler has then.
 
-The [C# client](../src/FluentCMS.Client/README.md) and the [TypeScript client](../clients/typescript/README.md) read `publishGate` with `GetDraftAsync` and `getDraft`, and publish with `bypassGate`. They have no calls for the stages and steps, which are plain requests as above.
+The [C# client](../src/FluentCMS.Client/README.md) and the [TypeScript client](../clients/typescript/README.md) read `publishGate` and `refusedSchedule` with `GetDraftAsync` and `getDraft`, and publish with `bypassGate`. They have no calls for the stages and steps, which are plain requests as above.
 
 ### Webhooks
 

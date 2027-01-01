@@ -34,7 +34,7 @@ internal static class EntryEvents
             EntryChangeKind.Scheduled => new EntryScheduledEvent(change.Type, change.Id, change.Locale, change.Version, change.ScheduleAt!.Value, change.ScheduleAction!) { EventId = change.EventId, Source = source },
             EntryChangeKind.ScheduleCancelled => new EntryScheduleCancelledEvent(change.Type, change.Id, change.Locale, change.Version, change.ScheduleAction!) { EventId = change.EventId, Source = source },
             EntryChangeKind.ScheduleRefused => new ScheduleRefusedEvent(change.Type, change.Id, change.Locale, change.Version, change.ScheduleAction!, change.RefusalCodes!) { EventId = change.EventId, Source = source },
-            EntryChangeKind.PublishGateBypassed => new PublishGateBypassedEvent(change.Type, change.Id, change.Locale, change.Version, change.Gate!.Code!, change.Gate.BypassPermission, JsonNamingPolicy.CamelCase.ConvertName(change.GateOperation.ToString())) { EventId = change.EventId, Source = source },
+            EntryChangeKind.PublishGateBypassed => new PublishGateBypassedEvent(change.Type, change.Id, change.Locale, change.Version, change.GateCode!, change.GatePermission, JsonNamingPolicy.CamelCase.ConvertName(change.GateOperation.ToString())) { EventId = change.EventId, Source = source },
             _ => throw new ArgumentOutOfRangeException(nameof(change), change.Kind, "No event is defined for this kind of change."),
         };
     }

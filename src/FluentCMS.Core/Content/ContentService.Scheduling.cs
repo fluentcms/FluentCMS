@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
+using FluentCMS.Core.ActivityLog;
 using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content.Validation;
@@ -10,6 +11,7 @@ using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Hooks;
 using FluentCMS.Jobs;
+using FluentCMS.Localization;
 using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +25,8 @@ namespace FluentCMS.Core.Content;
 // that scheduled it, after checking again that this principal may still do what it asked.
 internal sealed partial class ContentService
 {
+    internal const string RefusedScheduleKey = "refusedSchedule";
+
     private const string DraftChanged = ContentErrorCodes.ScheduledDraftChanged + ": the draft changed after it was scheduled.";
 
     public Task<ScheduleInfo> ScheduleAsync(string type, Guid id, ScheduleRequest request, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -175,11 +179,12 @@ internal sealed partial class ContentService
             var ending = hooks.LeftRunning ? own.ServiceProvider.GetRequiredService<ScheduleStore>() : schedules;
             // A schedule moved since the rollback belongs to another job, whose time stays, and the refusal was not its (#3608).
             EntryChange? refused = null;
-            var closed = await ending.FailAsync(row, jobId, time.GetUtcNow(), ErrorText(exception), IsRefusal(exception)
-                ? async on => refused = await StageRefusalAsync(on, operation, row, RefusalCodes(exception))
-                : null);
+            var codes = IsRefusal(exception) ? RefusalCodes(exception) : null;
+            var closed = codes is null
+                ? await ending.FailAsync(row, jobId, time.GetUtcNow(), ErrorText(exception))
+                : await ending.FailAsync(row, jobId, time.GetUtcNow(), RefusedSchedule.ErrorOf(codes, ErrorText(exception)), async on => refused = await StageRefusalAsync(on, operation, row, codes));
 
-            if (!IsRefusal(exception))
+            if (codes is null)
             {
                 throw;
             }
@@ -379,6 +384,39 @@ internal sealed partial class ContentService
         return skipped;
     }
 
+    // What a read of a draft adds when the last schedule of its locale was refused, for a principal that may update the entry:
+    // the action, the time and the codes. It goes away without a write, once the locale has another schedule or was published,
+    // or when nothing is left of what the schedule asked. Null too for a type with a field of this name, as for the gate.
+    internal async Task<ContentDocument?> ReadRefusedScheduleAsync(string typeName, Guid id, string? locale, CancellationToken cancellationToken)
+    {
+        var operation = Current();
+        if (schema.FindContentType(typeName) is not { } type || HasField(type, RefusedScheduleKey))
+        {
+            return null;
+        }
+
+        var resolved = await ResolveLocaleAsync(operation.Site, locale ?? operation.Locale, cancellationToken);
+        var documentLocale = type.Localized ? resolved : "";
+        if (resolved == ILocaleResolver.All || await schedules.LastRefusedAsync(id, documentLocale, cancellationToken) is not var (row, codes))
+        {
+            return null;
+        }
+
+        var documents = await store.DocumentsAsync(type, id, operation.Site, trashed: false, cancellationToken);
+        if (documents.Find(item => item.Locale == documentLocale) is not { } document
+            || document.PublishedAt >= row.CompletedAt
+            || document.FirstPublishedAt >= row.CompletedAt
+            || (row.Action == ScheduleRow.Publish ? document.Status == EntryStatus.Published : document.PublishedVersion is null))
+        {
+            return null;
+        }
+
+        var target = new AccessTarget(operation.Site, resolved) { EntryLocales = [.. documents.Select(item => item.Locale)], Found = true };
+        return await evaluator.CanAccessEntryAsync(operation, type, ContentOperation.Update, id, target, QueryStatus.Draft, cancellationToken)
+            ? new ContentDocument { ["action"] = row.Action, ["at"] = row.CompletedAt, ["codes"] = codes.ToArray() }
+            : null;
+    }
+
     private async Task<ScheduleOutcome> EndAsync(ScheduleRow row, Guid jobId, string status, string reason, CancellationToken cancellationToken)
     {
         if (!await schedules.CloseAsync(row.Id, jobId, status, time.GetUtcNow(), reason, cancellationToken))
@@ -432,17 +470,24 @@ internal sealed partial class ContentService
         _ => exception.GetType().Name,
     };
 
-    // What the activity log is told, codes alone: the schedule ran as the system, so the path of an error can name a field
-    // that a reader of the log may not read.
-    private static IReadOnlyList<string> RefusalCodes(Exception exception) => exception switch
+    // What the activity log and the editors of the entry are told, codes alone: the schedule ran as the system, so the path of
+    // an error can name a field that they may not read.
+    private List<string> RefusalCodes(Exception exception)
     {
-        ValidationException validation => [.. validation.Errors.Select(error => error.Code).Distinct(StringComparer.Ordinal)],
-        PublishGateClosedException closed => [ContentErrorCodes.PublishGateClosed, closed.GateCode],
-        HookRejectedException rejected => [rejected.Code],
-        ContentAccessDeniedException => [ApiErrorCodes.Forbidden],
-        EntryNotFoundException => [ContentErrorCodes.EntryGone],
-        _ => [],
-    };
+        IEnumerable<string> codes = exception switch
+        {
+            ValidationException invalid => invalid.Errors.Select(error => error.Code).Distinct(StringComparer.Ordinal),
+            PublishGateClosedException closed => [ContentErrorCodes.PublishGateClosed, closed.GateCode],
+            HookRejectedException rejected => [rejected.Code],
+            ContentAccessDeniedException => [ApiErrorCodes.Forbidden],
+            EntryNotFoundException => [ContentErrorCodes.EntryGone],
+            _ => [],
+        };
+
+        return [.. codes
+            .Select(code => ActivityCode.Of(code, validation.SourceOf(code)?.FullName ?? ActivityCode.SourceOf(exception) ?? "a plugin", logger))
+            .Distinct(StringComparer.Ordinal)];
+    }
 }
 
 internal enum ScheduleOutcome

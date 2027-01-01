@@ -1080,17 +1080,16 @@ internal sealed partial class ContentService(
     // What a read adds is no value to write.
     private static ContentDocument WithoutReadKeys(SchemaType type, ContentDocument changes)
     {
-        var gate = changes.ContainsKey(PublishGateKey) && !HasField(type, PublishGateKey);
-        if (!gate && !changes.ContainsKey(LocaleFallbackReader.FallbacksKey))
+        List<string> added = [.. ((string[])[LocaleFallbackReader.FallbacksKey, PublishGateKey, RefusedScheduleKey]).Where(key => changes.ContainsKey(key) && !HasField(type, key))];
+        if (added.Count == 0)
         {
             return changes;
         }
 
         var result = new ContentDocument(changes);
-        result.Remove(LocaleFallbackReader.FallbacksKey);
-        if (gate)
+        foreach (var key in added)
         {
-            result.Remove(PublishGateKey);
+            result.Remove(key);
         }
 
         return result;

@@ -124,6 +124,34 @@ public sealed class WireTests
     }
 
     [Fact]
+    public async Task ADraftIsReadWithItsRefusedScheduleWhichNoWriteSendsBack()
+    {
+        var handler = new Recording(HttpStatusCode.OK, "application/json", $$"""{ "id": "{{Guid.Empty}}", "version": 2, "title": "Hello", "refusedSchedule": { "action": "publish", "at": "2027-01-04T08:00:00+00:00", "codes": ["FCMS2413", "ACME_REVIEW"] } }""");
+        var client = new FluentCmsClient(new HttpClient(handler) { BaseAddress = new Uri("https://cms.example.com/") });
+
+        var draft = await client.GetDraftAsync<Article>(Guid.Empty, cancellationToken: Token);
+        await client.UpdateAsync(Guid.Empty, draft, 2, cancellationToken: Token);
+
+        var refused = draft.RefusedSchedule.ShouldNotBeNull();
+        (refused.Action, refused.At).ShouldBe(("publish", new DateTimeOffset(2027, 1, 4, 8, 0, 0, TimeSpan.Zero)));
+        refused.Codes.ShouldBe(["FCMS2413", "ACME_REVIEW"]);
+        JsonNode.Parse(handler.Body!)!.AsObject().Select(property => property.Key).ShouldBe(["title"]);
+    }
+
+    [Fact]
+    public async Task AFieldOfTheTypeCalledRefusedScheduleIsReadAndWritten()
+    {
+        var handler = new Recording(HttpStatusCode.OK, "application/json", $$"""{ "id": "{{Guid.Empty}}", "version": 2, "refusedSchedule": "north" }""");
+        var client = new FluentCmsClient(new HttpClient(handler) { BaseAddress = new Uri("https://cms.example.com/") });
+
+        var venue = await client.GetDraftAsync<Venue>(Guid.Empty, cancellationToken: Token);
+        await client.UpdateAsync(Guid.Empty, venue, 2, cancellationToken: Token);
+
+        venue.RefusedSchedule.ShouldBe("north");
+        JsonNode.Parse(handler.Body!)!.ToJsonString().ShouldBe("""{"refusedSchedule":"north"}""");
+    }
+
+    [Fact]
     public async Task APublishAsksForTheBypassOnlyWhenItIsToldTo()
     {
         var handler = new Recording(HttpStatusCode.OK, "application/json", $$"""{ "entry": { "id": "{{Guid.Empty}}" }, "warnings": [] }""");
@@ -293,6 +321,9 @@ public sealed class WireTests
     {
         [System.Text.Json.Serialization.JsonPropertyName("publishGate")]
         public new string? PublishGate { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("refusedSchedule")]
+        public new string? RefusedSchedule { get; set; }
     }
 
     private sealed class Recording(HttpStatusCode status, string mediaType, string answer, bool chunked = false, RetryConditionHeaderValue? retryAfter = null, DateTimeOffset? date = null, string? rawRetryAfter = null) : HttpMessageHandler

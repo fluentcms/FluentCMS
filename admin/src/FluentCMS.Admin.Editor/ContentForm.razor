@@ -497,6 +497,9 @@
     private PublishGateInfo? gate;
     private bool gateUntold;
 
+    // The last schedule of the locale, when it was refused, from the same reads as the gate.
+    private RefusedScheduleInfo? refused;
+
     // The last read of the shown entry behind the form, which a write or a later read overtakes, and whether a panel still
     // waits for one.
     private int rereads;
@@ -843,7 +846,7 @@
         keptFields.Clear();
         (conflict, conflictOpen, comparing, locales) = (null, false, false, null);
         (compare, namedBy, historyOpen, lastSaved) = (null, null, false, null);
-        (gate, gateUntold, panelWaits, toldVersion) = (null, false, false, null);
+        (gate, gateUntold, refused, panelWaits, toldVersion) = (null, false, null, false, null);
         ClearErrors();
         try
         {
@@ -905,7 +908,7 @@
                 _ => CreatableDefaults(found),
             };
             baseline = fields.DeepClone().AsObject();
-            (gate, gateUntold) = (entry?.Entry?.PublishGate, entry?.Entry is { PublishGate: null });
+            (gate, gateUntold, refused) = (entry?.Entry?.PublishGate, entry?.Entry is { PublishGate: null }, entry?.Entry?.RefusedSchedule);
             autosave = kept?.Key == Key with { Type = Type } ? kept : null;
             await RestoreAsync(current, autosave is null ? null : held);
             if (current == generation)
@@ -1715,11 +1718,11 @@
         }
     }
 
-    // After a write the entry is read again, behind the form, for the gate its answer does not tell and for a panel that asked
-    // meanwhile. Only a caller who may publish meets the gate.
+    // After a write the entry is read again, behind the form, for the gate its answer does not tell, for a refused schedule that
+    // the write may have ended, and for a panel that asked meanwhile. Only a caller who may publish meets the gate.
     private void AfterWrite()
     {
-        if (!disposed && !Busy && state == FormState.Ready && read?.Entry is not null && (panelWaits || (access?.Publish == true && !gateUntold)))
+        if (!disposed && !Busy && state == FormState.Ready && read?.Entry is not null && (panelWaits || refused is not null || (access?.Publish == true && !gateUntold)))
         {
             _ = ReadAgainAsync();
         }
@@ -1886,7 +1889,7 @@
             read = held with { Entry = now with { Fields = held.Entry.Fields } };
         }
 
-        (gate, gateUntold) = (now.PublishGate, now.PublishGate is null);
+        (gate, gateUntold, refused) = (now.PublishGate, now.PublishGate is null, now.RefusedSchedule);
         if (!GateClosed && RefusedByGate)
         {
             saveFailure = null;
@@ -2640,7 +2643,7 @@
     private RenderFragment StatusCard() => __builder =>
     {
         <EntryStatusCard Type="@(type!)" Entry="@read?.Entry" EntryId="@entryId" Site="@site" Locale="@locale" LocaleCode="@ContentCode" Locales="@locales"
-                         Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" ClosedGate="@GateText" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
+                         Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" ClosedGate="@GateText" Refused="@refused" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
                          OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
     };
 

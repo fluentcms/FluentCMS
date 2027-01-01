@@ -111,6 +111,28 @@
   <data name="Content.Schedule.MoveGateClosed" xml:space="preserve">
     <value>It cannot be moved yet. {0}</value>
   </data>
+  <data name="Content.Schedule.Refused" xml:space="preserve">
+    <value>Schedule refused {0}</value>
+    <comment>The day and the time. The schedule came due, and nothing was published or unpublished.</comment>
+  </data>
+  <data name="Content.Schedule.Refused.publish" xml:space="preserve">
+    <value>Not published.</value>
+  </data>
+  <data name="Content.Schedule.Refused.publish.gate" xml:space="preserve">
+    <value>Not published, since the publish gate was closed.</value>
+    <comment>The gate is what a host or a plugin asks before a publish, such as an approval workflow.</comment>
+  </data>
+  <data name="Content.Schedule.Refused.unpublish" xml:space="preserve">
+    <value>Not unpublished.</value>
+  </data>
+  <data name="Content.Schedule.Refused.unpublish.gate" xml:space="preserve">
+    <value>Not unpublished, since a publish gate was closed.</value>
+    <comment>The gate of another entry, which a hook published with this unpublish.</comment>
+  </data>
+  <data name="Content.Schedule.Refused.Codes" xml:space="preserve">
+    <value>Reason: {0}</value>
+    <comment>One or more codes, such as FCMS2101 or a plugin's own.</comment>
+  </data>
   <data name="Content.Schedule.At" xml:space="preserve">
     <value>Date and time</value>
   </data>

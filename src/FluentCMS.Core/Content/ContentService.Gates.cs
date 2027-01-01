@@ -1,5 +1,7 @@
 using FluentCMS.Content;
+using FluentCMS.Core.ActivityLog;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content.Hooks;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Localization;
@@ -33,13 +35,20 @@ internal sealed partial class ContentService
         var closed = await ClosedGatesAsync(write.Operation, write.Type.Name, document.DocumentId, document.Locale, document.DraftVersion, kind, cancellationToken);
         foreach (var gate in closed)
         {
-            if (!permissions.IsSystem && !(bypass && MayBypass(permissions, gate, write.Type, write.Operation)))
+            if (!permissions.IsSystem && !(bypass && MayBypass(permissions, gate.Result, write.Type, write.Operation)))
             {
-                throw new PublishGateClosedException(gate.Code!, gate.Message!);
+                var refused = new PublishGateClosedException(gate.Result.Code!, gate.Result.Message!);
+                ActivityCode.SetSource(refused, gate.Gate);
+                throw refused;
             }
         }
 
-        _pending.AddRange(closed.Select(gate => new EntryChange(EntryChangeKind.PublishGateBypassed, write.Type.Name, document.DocumentId, document.Locale, document.DraftVersion, write.Operation) { Gate = gate, GateOperation = kind }));
+        _pending.AddRange(closed.Select(gate => new EntryChange(EntryChangeKind.PublishGateBypassed, write.Type.Name, document.DocumentId, document.Locale, document.DraftVersion, write.Operation)
+        {
+            GateCode = ActivityCode.Of(gate.Result.Code!, gate.Gate.FullName ?? gate.Gate.Name, logger),
+            GatePermission = gate.Result.BypassPermission,
+            GateOperation = kind,
+        }));
         return closed.Count > 0;
     }
 
@@ -78,8 +87,8 @@ internal sealed partial class ContentService
             readingPermissions = false;
 
             var closed = await ClosedGatesAsync(operation, type.Name, id, documentLocale, document.DraftVersion, PublishGateOperation.Publish, cancellationToken);
-            return closed is [var first, ..]
-                ? Gate(first.Code, first.Message, mayPublish && closed.All(gate => MayBypass(permissions, gate, type, operation)))
+            return closed is [{ Result: var first }, ..]
+                ? Gate(first.Code, first.Message, mayPublish && closed.All(gate => MayBypass(permissions, gate.Result, type, operation)))
                 : Gate(null, null, canBypass: false);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
@@ -106,7 +115,7 @@ internal sealed partial class ContentService
         ["canBypass"] = canBypass,
     };
 
-    private ValueTask<List<PublishGateResult>> ClosedGatesAsync(OperationContext operation, string type, Guid id, string locale, int version, PublishGateOperation kind, CancellationToken cancellationToken) =>
+    private ValueTask<List<ClosedGate>> ClosedGatesAsync(OperationContext operation, string type, Guid id, string locale, int version, PublishGateOperation kind, CancellationToken cancellationToken) =>
         gates.ClosedAsync(new PublishGateContext(type, id, locale, operation.Site, version, kind, operation), cancellationToken);
 
     private static bool MayBypass(EffectivePermissions permissions, PublishGateResult gate, SchemaType type, OperationContext operation) =>

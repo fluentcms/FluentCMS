@@ -16,7 +16,9 @@ if (draft.PublishGate is { Open: false, CanBypass: true })
 }
 ```
 
-A content type may have a field of its own called `publishGate`. Its generated class then has the field in place of this member.
+Its `RefusedSchedule` is there when the last schedule of the entry was refused at its time, for a caller who may update the entry: `Action` is `publish` or `unpublish`, `At` when it was refused, and `Codes` why, such as `FCMS2413` and the code of the gate. It is null otherwise, and where `PublishGate` is.
+
+A content type may have a field of its own called `publishGate` or `refusedSchedule`. Its generated class then has the field in place of this member.
 
 A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is read and written by its name, with a class of your own derived from `Entry`, such as `GetAsync<Talk>("talk", id)`. No new build of the host is needed, and a client generated earlier keeps working after a change that only adds. To get typed classes for it, run `generate` again.
 

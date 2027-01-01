@@ -74,8 +74,8 @@ internal static class CSharpEmitter
     {
         private static readonly string[] EntryMembers = ["Id", "Status", "Locale", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "PublishedAt", "ScheduledPublishAt", "ScheduledUnpublishAt", "Fallbacks"];
 
-        // The member of Entry whose name the server keeps from no field: a field that has it hides the member.
-        private const string PublishGate = "PublishGate";
+        // The members of Entry whose names the server keeps from no field: a field that has one hides the member.
+        private static readonly string[] HiddenMembers = ["PublishGate", "RefusedSchedule"];
 
         // A property with one of these names would hide a member of object.
         private static readonly string[] ObjectMembers = ["Equals", "GetHashCode", "ToString", "GetType", "ReferenceEquals", "MemberwiseClone", "Finalize"];
@@ -137,7 +137,7 @@ internal static class CSharpEmitter
                 var traits = FieldTypeText.Traits(field);
                 code.Line($"/// <summary>The field <c>{field.Name}</c>{(traits.Length > 0 ? $" ({traits})" : "")}.</summary>");
                 code.Line($"[{Property}({Literal(field.Name)})]");
-                code.Line($"public {(isEntry && member == PublishGate ? "new " : "")}{ClrType(type, field)} {member} {{ get; set; }}");
+                code.Line($"public {(isEntry && HiddenMembers.Contains(member) ? "new " : "")}{ClrType(type, field)} {member} {{ get; set; }}");
             }
 
             if (hasFallbacks)

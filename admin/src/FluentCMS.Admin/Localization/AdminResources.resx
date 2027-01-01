@@ -1158,7 +1158,11 @@
   <data name="Home.Activity.Refused.unpublish" xml:space="preserve">
     <value>not unpublished</value>
   </data>
-  <data name="Home.Activity.Refused.gate" xml:space="preserve">
+  <data name="Home.Activity.Refused.unpublish.gate" xml:space="preserve">
+    <value>not unpublished, since a publish gate was closed</value>
+    <comment>The gate of another entry, which a hook published with this unpublish.</comment>
+  </data>
+  <data name="Home.Activity.Refused.publish.gate" xml:space="preserve">
     <value>not published, since the publish gate was closed</value>
     <comment>The gate is what a host or a plugin asks before a publish, such as an approval workflow.</comment>
   </data>

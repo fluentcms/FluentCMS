@@ -1,8 +1,14 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
+using FluentCMS.Core.Events;
+using FluentCMS.Core.Jobs;
+using FluentCMS.Publishing;
+using FluentCMS.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
+using static FluentCMS.Core.IntegrationTests.Management.ManagementFixture;
 
 namespace FluentCMS.Core.IntegrationTests.Management;
 
@@ -146,6 +152,72 @@ public sealed class EntrySchedulesTests(ManagementFixture fixture) : IClassFixtu
         selected.Status.ShouldBe(HttpStatusCode.BadRequest);
         selected.Json["code"]!.GetValue<string>().ShouldBe("FCMS2202");
         (await fixture.GetAsync($"page/{id}?status=published")).Json["scheduledUnpublishAt"]!.GetValue<string>().ShouldBe(withdrawn);
+    }
+
+    // The gate closes between the schedule and its time, so the job is refused.
+    [Fact]
+    public async Task ARefusedScheduleIsOnTheReadOfTheDraftForWhoMayUpdateItAlone()
+    {
+        await using var host = new FluentCmsTestHost()
+            .WithContentTypes<Page, Person>()
+            .WithServices(services => services.AddSingleton<Gate>().AddScoped<IPublishGate>(provider => provider.GetRequiredService<Gate>()))
+            .Configure(cms =>
+            {
+                cms.Jobs.Options.PollInterval = TimeSpan.FromDays(1);
+                cms.Jobs.Options.Queues[JobRunnerOptions.DefaultQueue] = 0;
+                cms.Jobs.Options.Queues[OutboxDrainJob.Queue] = 0;
+            });
+        using var editor = await host.AsUserAsync(await host.CreateUserAsync("Editor", cancellationToken: TestContext.Current.CancellationToken));
+        await host.CreateRoleAsync("Reviewer", ["content.page.read", "content.page.publish"], TestContext.Current.CancellationToken);
+        using var reviewer = await host.AsUserAsync(await host.CreateUserAsync("Reviewer", cancellationToken: TestContext.Current.CancellationToken));
+        var created = await SendAsync(editor, HttpMethod.Post, "page", """{ "title": "Refused" }""");
+        var id = created.Json["id"]!.GetValue<string>();
+        (await SendAsync(editor, HttpMethod.Post, $"page/{id}/publish")).Status.ShouldBe(HttpStatusCode.OK);
+        (await SendAsync(editor, HttpMethod.Patch, $"page/{id}", """{ "title": "Changed" }""", "\"1\"")).Status.ShouldBe(HttpStatusCode.OK);
+        var at = host.Time.GetUtcNow().AddMinutes(10);
+        (await SendAsync(editor, HttpMethod.Post, $"page/{id}/schedule", $$"""{ "action": "publish", "at": "{{at:yyyy-MM-ddTHH:mm:ssZ}}" }""")).Status.ShouldBe(HttpStatusCode.OK);
+        host.Services.GetRequiredService<Gate>().Closed = true;
+        host.Time.Advance(TimeSpan.FromMinutes(11));
+        await RunDueJobsAsync(host);
+
+        var read = await SendAsync(editor, HttpMethod.Get, $"page/{id}");
+
+        var refused = read.Json["refusedSchedule"]!.AsObject();
+        refused.Select(member => member.Key).ShouldBe(["action", "at", "codes"], ignoreOrder: true);
+        refused["action"]!.GetValue<string>().ShouldBe("publish");
+        refused["at"]!.GetValue<DateTimeOffset>().ShouldBeGreaterThanOrEqualTo(at);
+        refused["codes"]!.ToJsonString().ShouldBe("""["FCMS2413","ACME_REVIEW"]""");
+        read.Json["scheduledPublishAt"].ShouldBeNull();
+
+        foreach (var (client, path) in new[]
+        {
+            (reviewer, $"page/{id}"),
+            (editor, $"page/{id}?status=published"),
+            (editor, $"page/{id}?fields=title"),
+            (editor, $"page/{id}?locale=all"),
+        })
+        {
+            var other = await SendAsync(client, HttpMethod.Get, path);
+            other.Status.ShouldBe(HttpStatusCode.OK, path);
+            other.Json.ToJsonString().ShouldNotContain("refusedSchedule", customMessage: path);
+        }
+
+        (await SendAsync(editor, HttpMethod.Get, "page")).Json.ToJsonString().ShouldNotContain("refusedSchedule");
+        using var delivered = await editor.GetAsync(new Uri($"/api/delivery/v1/page/{id}", UriKind.Relative), TestContext.Current.CancellationToken);
+        delivered.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await delivered.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldNotContain("refusedSchedule");
+
+        // A client that sends back the entry as it read it changes nothing with what the read added.
+        var echoed = await SendAsync(editor, HttpMethod.Put, $"page/{id}", read.Json.ToJsonString(), read.ETag);
+        echoed.Status.ShouldBe(HttpStatusCode.OK, echoed.Body?.ToJsonString());
+    }
+
+    private sealed class Gate : IPublishGate
+    {
+        public bool Closed { get; set; }
+
+        public ValueTask<PublishGateResult> CheckAsync(PublishGateContext context, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Closed ? PublishGateResult.Closed("ACME_REVIEW", "This draft needs a review.") : PublishGateResult.Open);
     }
 
     // The fields are read-only: a client that sends back what it read moves no schedule, and they are not filtered or
