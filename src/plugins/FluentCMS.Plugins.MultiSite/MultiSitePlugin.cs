@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.MultiSite;
 
-[FluentCmsPlugin("multi-site", SdkRange = "[1.0.0,2.0.0)")]
+[FluentCmsPlugin("multi-site", SdkRange = "[1.5.0,2.0.0)")]
 public sealed class MultiSitePlugin : IPlugin
 {
     public void ConfigureServices(IPluginServiceBuilder plugin)
@@ -22,6 +22,7 @@ public sealed class MultiSitePlugin : IPlugin
         plugin
             .AddModel<MultiSiteModel>()
             .AddMigrations(typeof(MultiSitePlugin).Assembly)
+            .AddEventHandler<SiteUpdatedEvent, SiteHostMapInvalidation>()
             .AddOutboxHandler<SiteDeletedEvent, DeletedSiteHosts>("multi-site.cleanup.site.deleted")
             .AddErrorCode(MultiSiteErrorCodes.InvalidHostName, 422, "Invalid host name")
             .AddErrorCode(MultiSiteErrorCodes.WildcardHostName, 422, "Wildcard host name")

@@ -29,7 +29,6 @@ internal sealed class SiteHostService(
     IPermissionChecker permissions,
     IOperationContextAccessor operations,
     IDistributedLock locks,
-    IEventBus events,
     IActivityLog activity,
     SiteHostMap map,
     TimeProvider time,
@@ -72,6 +71,7 @@ internal sealed class SiteHostService(
 
         var site = await SiteAsync(siteId, cancellationToken);
         var name = HostNames.Parse(request.Hostname, "hostname");
+        var source = SourceOf(site);
 
         SiteHost added;
         await using (await LockAsync(cancellationToken))
@@ -92,12 +92,13 @@ internal sealed class SiteHostService(
 
             database.Add(added);
             await database.SaveChangesAsync(cancellationToken);
+            await database.StageEventAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, cancellationToken);
             await transaction.CommitAsync(CancellationToken.None);
             map.Invalidate();
         }
 
         MultiSiteLog.HostAdded(logger, name, site.Id);
-        await ChangedAsync("site.host-added", site, name);
+        await RecordAsync("site.host-added", site, name, source);
         return Info(added);
     }
 
@@ -109,6 +110,7 @@ internal sealed class SiteHostService(
         ArgumentNullException.ThrowIfNull(change);
 
         var site = await SiteAsync(siteId, cancellationToken);
+        var source = SourceOf(site);
 
         SiteHost host;
         await using (await LockAsync(cancellationToken))
@@ -126,12 +128,11 @@ internal sealed class SiteHostService(
             }
 
             hosts.ForEach(item => item.IsPrimary = item == host);
-            await database.SaveChangesAsync(cancellationToken);
-            map.Invalidate();
+            await SaveAsync(site, source, cancellationToken);
         }
 
         MultiSiteLog.HostMadePrimary(logger, host.Hostname, site.Id);
-        await ChangedAsync("site.host-updated", site, host.Hostname);
+        await RecordAsync("site.host-updated", site, host.Hostname, source);
         return Info(host);
     }
 
@@ -140,6 +141,7 @@ internal sealed class SiteHostService(
         ArgumentNullException.ThrowIfNull(hostname);
 
         var site = await SiteAsync(siteId, cancellationToken);
+        var source = SourceOf(site);
 
         SiteHost host;
         await using (await LockAsync(cancellationToken))
@@ -152,12 +154,11 @@ internal sealed class SiteHostService(
             }
 
             database.Remove(host);
-            await database.SaveChangesAsync(cancellationToken);
-            map.Invalidate();
+            await SaveAsync(site, source, cancellationToken);
         }
 
         MultiSiteLog.HostRemoved(logger, host.Hostname, site.Id);
-        await ChangedAsync("site.host-removed", site, host.Hostname);
+        await RecordAsync("site.host-removed", site, host.Hostname, source);
     }
 
     // For a site that was deleted, so there is no site left to check or to raise an event for.
@@ -200,12 +201,21 @@ internal sealed class SiteHostService(
         await locks.TryAcquireAsync(LockName, Wait, cancellationToken)
             ?? throw new PluginException(MultiSiteErrorCodes.HostNamesBusy, $"Another change to the host names did not finish within {Wait.TotalSeconds:0} seconds, so this one was not made; try again.");
 
-    // A host change is a change to its site: SiteUpdatedEvent drops what core keeps of the site and its Delivery copies.
-    private async Task ChangedAsync(string action, SiteInfo site, string hostname)
+    private EventSource SourceOf(SiteInfo site) =>
+        EventSource.From(operations.Current ?? throw new InvalidOperationException("The host names of a site are managed inside an operation.")) with { SiteId = site.Id };
+
+    // A host change is a change to its site: SiteUpdatedEvent, which commits with it (ADR 0018), drops what core keeps of the
+    // site and its Delivery copies.
+    private async Task SaveAsync(SiteInfo site, EventSource source, CancellationToken cancellationToken)
     {
-        var operation = operations.Current ?? throw new InvalidOperationException("The host names of a site are managed inside an operation.");
-        var source = EventSource.From(operation) with { SiteId = site.Id };
-        await events.PublishAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, CancellationToken.None);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
+        await database.SaveChangesAsync(cancellationToken);
+        await database.StageEventAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
+        map.Invalidate();
+    }
+
+    private async Task RecordAsync(string action, SiteInfo site, string hostname, EventSource source) =>
         await activity.WriteAsync(
             new ActivityEntry(action)
             {
@@ -216,7 +226,6 @@ internal sealed class SiteHostService(
             },
             source,
             CancellationToken.None);
-    }
 
     // The name in the route is looked up as a request's host is, so its case does not matter.
     private static SiteHost Find(List<SiteHost> hosts, string hostname) =>

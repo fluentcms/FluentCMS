@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using FluentCMS.Events;
+using FluentCMS.Hooks;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,6 +77,19 @@ internal sealed class SiteHostMap(IServiceScopeFactory scopes, TimeProvider time
     }
 
     private sealed record Snapshot(FrozenDictionary<string, Guid> Sites, long Generation, DateTimeOffset Expires);
+}
+
+// The handlers of a host change run as its transaction commits, before SiteHostService goes on, and so may the eviction of
+// the site's Delivery copies. The map goes first, so that none of them, nor a request that comes then, resolves a host name
+// by the rows from before the change.
+[HookOrder(int.MinValue)]
+internal sealed class SiteHostMapInvalidation(SiteHostMap map) : IEventHandler<SiteUpdatedEvent>
+{
+    public ValueTask HandleAsync(SiteUpdatedEvent message, CancellationToken cancellationToken)
+    {
+        map.Invalidate();
+        return ValueTask.CompletedTask;
+    }
 }
 
 // The hosts of a site go with it. The site's own rows are core's, which deletes them; these are the plugin's. An outbox
