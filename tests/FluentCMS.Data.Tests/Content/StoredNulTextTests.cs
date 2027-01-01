@@ -17,13 +17,9 @@ public sealed class StoredNulTextTests : IDisposable
 {
     private const string Text = "b\0x";
 
-    private readonly ServiceDatabase _database;
+    private static readonly string[] AtTheirEnd = TestProvider.IsPostgreSql ? ["a", "a "] : ["a", "a ", "a\0"];
 
-    public StoredNulTextTests()
-    {
-        Assert.SkipWhen(TestProvider.IsPostgreSql, "PostgreSQL holds no U+0000.");
-        _database = new ServiceDatabase();
-    }
+    private readonly ServiceDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -32,6 +28,8 @@ public sealed class StoredNulTextTests : IDisposable
     [InlineData(true)]
     public async Task ACursorTheServerMadeOfItGoesOn(bool descending)
     {
+        Assert.SkipWhen(TestProvider.IsPostgreSql, "PostgreSQL holds no U+0000.");
+
         foreach (var title in new[] { "a", "b", "c" })
         {
             var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = title }));
@@ -50,6 +48,8 @@ public sealed class StoredNulTextTests : IDisposable
     [InlineData(true)]
     public async Task ACursorOfATypeDefinedAtRunTimeGoesOn(bool descending)
     {
+        Assert.SkipWhen(TestProvider.IsPostgreSql, "PostgreSQL holds no U+0000.");
+
         using var database = new RuntimeSchemaDatabase();
         await database.ApplyAsync(RuntimeSchemaDatabase.Page);
         foreach (var title in new[] { "a", "b", "c" })
@@ -57,10 +57,7 @@ public sealed class StoredNulTextTests : IDisposable
             var id = IdOf(await database.CreateAsync("page", $$"""{ "title": "{{title}}" }"""));
             if (title == "b")
             {
-                var data = database.Data(id, locale: "en").Replace("\"b\"", "\"b\\u0000x\"", StringComparison.Ordinal);
-                database.Database.Read(context => context.Rows(StorageNames.EntryLocale)
-                    .Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id)
-                    .ExecuteUpdate(set => set.SetProperty(row => EF.Property<string>(row, StorageNames.Data), data))).ShouldBe(1);
+                StoreData(database, id, "\"b\"", "\"b\\u0000x\"");
             }
         }
 
@@ -68,10 +65,57 @@ public sealed class StoredNulTextTests : IDisposable
         (await WalkAsync(descending, query => database.ContentAsync(content => content.QueryAsync("page", query, Token)))).ShouldBe(descending ? order.Reverse() : order);
     }
 
+    // SQL Server pads the shorter text with spaces when it compares two, so `a` and `a ` are one value there and the id alone
+    // tells them apart; each place of the walk is a cursor on one of them. PostgreSQL walks the two it holds.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TextsThatDifferOnlyAtTheirEndArePagedOnceEach(bool descending, bool storedInReverse)
+    {
+        string[] stored = storedInReverse ? [.. AtTheirEnd.Reverse()] : AtTheirEnd;
+        foreach (var (index, title) in stored.Index())
+        {
+            var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = title.Replace("\0", "x", StringComparison.Ordinal), ["slug"] = $"s{index}" }));
+            if (title.Contains('\0', StringComparison.Ordinal))
+            {
+                Store(_database, "cms_article_i18n", id, "title", title);
+            }
+        }
+
+        var walked = await WalkAsync(descending, query => _database.QueryAsync(Editor, query));
+
+        walked.ShouldBe(stored, ignoreOrder: true);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TextsThatDifferOnlyAtTheirEndArePagedOnceEachForATypeDefinedAtRunTime(bool descending)
+    {
+        using var database = new RuntimeSchemaDatabase();
+        await database.ApplyAsync(RuntimeSchemaDatabase.Page);
+        foreach (var title in AtTheirEnd)
+        {
+            var id = IdOf(await database.CreateAsync("page", $$"""{ "title": "{{title.Replace('\0', 'b')}}" }"""));
+            if (title.Contains('\0', StringComparison.Ordinal))
+            {
+                StoreData(database, id, "\"ab\"", "\"a\\u0000\"");
+            }
+        }
+
+        var walked = await WalkAsync(descending, query => database.ContentAsync(content => content.QueryAsync("page", query, Token)));
+
+        walked.ShouldBe(AtTheirEnd, ignoreOrder: true);
+    }
+
     // The publish says what stands in its way, and neither the field nor its value.
     [Fact]
     public async Task APublishRefusedForAFieldTheCallerCannotReadSaysThatTheCharacterIsInOne()
     {
+        Assert.SkipWhen(TestProvider.IsPostgreSql, "PostgreSQL holds no U+0000.");
+
         var entry = await _database.CreateAsync(Editor, new() { ["title"] = "T" });
         StoreShared(IdOf(entry), "secret");
 
@@ -88,6 +132,8 @@ public sealed class StoredNulTextTests : IDisposable
     [Fact]
     public async Task ASaveByOneWhoCanReadTheFieldIsRefusedWithItsPath()
     {
+        Assert.SkipWhen(TestProvider.IsPostgreSql, "PostgreSQL holds no U+0000.");
+
         var entry = await _database.CreateAsync(Editor, new() { ["title"] = "T" });
         StoreShared(IdOf(entry), "region");
 
@@ -100,6 +146,8 @@ public sealed class StoredNulTextTests : IDisposable
     [Fact]
     public async Task AHookRemovesItFromEveryTextFieldAHiddenOneIncluded()
     {
+        Assert.SkipWhen(TestProvider.IsPostgreSql, "PostgreSQL holds no U+0000.");
+
         using var database = new ServiceDatabase(cms => cms.Services.AddSingleton<IBeforeValidateHook<ContentDocument>, NullCharacters>());
         var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "T" }));
         Store(database, "cms_article", id, "secret");
@@ -134,9 +182,18 @@ public sealed class StoredNulTextTests : IDisposable
 
     private void StoreLocalized(Guid id, string column) => Store(_database, "cms_article_i18n", id, column);
 
-    private static void Store(ServiceDatabase database, string table, Guid id, string column) => database.Read(context => context.Rows(table)
+    private static void Store(ServiceDatabase database, string table, Guid id, string column, string text = Text) => database.Read(context => context.Rows(table)
         .Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id)
-        .ExecuteUpdate(set => set.SetProperty(row => EF.Property<string?>(row, column), Text))).ShouldBe(1);
+        .ExecuteUpdate(set => set.SetProperty(row => EF.Property<string?>(row, column), text))).ShouldBe(1);
+
+    private static void StoreData(RuntimeSchemaDatabase database, Guid id, string written, string stored)
+    {
+        var data = database.Data(id, locale: "en").Replace(written, stored, StringComparison.Ordinal);
+        data.ShouldContain(stored);
+        database.Database.Read(context => context.Rows(StorageNames.EntryLocale)
+            .Where(row => EF.Property<Guid>(row, StorageNames.DocumentId) == id)
+            .ExecuteUpdate(set => set.SetProperty(row => EF.Property<string>(row, StorageNames.Data), data))).ShouldBe(1);
+    }
 
     private static async Task<List<object?>> WalkAsync(bool descending, Func<ContentQuery, Task<PagedResult<ContentDocument>>> read)
     {

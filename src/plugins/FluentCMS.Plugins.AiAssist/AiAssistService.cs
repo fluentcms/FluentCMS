@@ -725,9 +725,13 @@ internal sealed class AiAssistService(
         return written;
     }
 
-    // Not through the middle of a surrogate pair, whose lone half a database may refuse to store, as core's activity text cuts.
-    internal static string Limit(string value, int length) =>
-        value.Length <= length ? value : value[..(char.IsHighSurrogate(value[length - 1]) ? length - 1 : length)];
+    // Not through the middle of a surrogate pair, whose lone half a database may refuse to store, and without U+0000, which
+    // PostgreSQL does not take, as core's activity text does.
+    internal static string Limit(string value, int length)
+    {
+        value = value.Replace('\0', '\uFFFD');
+        return value.Length <= length ? value : value[..(char.IsHighSurrogate(value[length - 1]) ? length - 1 : length)];
+    }
 
     // The caller's connection failed while a piece of the answer was written to it.
     private sealed class CallerGoneException(Exception inner) : Exception("The caller went away.", inner);

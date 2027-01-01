@@ -76,7 +76,7 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
             {
                 reportable.Add(error);
             }
-            else if (error.Message == NulText.Refusal)
+            else if (error.IsNulText)
             {
                 nul = true;
             }

@@ -823,22 +823,17 @@ internal sealed partial class ContentService(
             : throw new EntryNotFoundException(write.Type.Name, id);
     }
 
-    // Whether the principal may read the draft in the locale of the write or, where the entry has no row in it yet, one of its
-    // rows by the grants of that row's own locale, as a read that falls back from the one to the other does. SaveTarget
-    // would apply a row rule of the asked locale to a row in a locale the principal may not read.
+    // Whether the principal may read the draft in the locale of the write or in another one the entry has, each by the grants
+    // of its own locale. Any of them tells that the entry is there. A row in the locale of the write that the principal may not
+    // read is not told apart from none, or the answer would say that it is there.
     private async Task<bool> ReadsDraftAsync(WriteScope write, Guid id, List<Document> documents, Document? existing, AccessTarget target, CancellationToken cancellationToken)
     {
-        if (existing is not null)
+        if (existing is not null && await ReadsAsync(target))
         {
-            return await ReadsAsync(target);
+            return true;
         }
 
-        if (!write.Permissions.CanReadDraft(write.Type, write.Target))
-        {
-            return false;
-        }
-
-        foreach (var document in documents)
+        foreach (var document in documents.Where(document => document != existing))
         {
             if (await ReadsAsync(target with { Locale = document.Locale, RowLocale = null }))
             {
