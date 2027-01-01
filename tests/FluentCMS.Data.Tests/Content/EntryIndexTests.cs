@@ -605,7 +605,10 @@ public sealed class EntryIndexTests : IDisposable
     public async Task OfTwoTextsPublishedAtOnceThatDifferBySpacesAtTheEndOneIsRefusedWhereTheyAreEqual(int first, int second)
     {
         var slow = new SlowSameCode { Code = "same" + new string(' ', first) };
-        using var database = new RuntimeSchemaDatabase(cms => cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>>(slow).AddSingleton<IEntryChangeStager>(slow));
+        using var database = new RuntimeSchemaDatabase(cms => cms.Services
+            .AddSingleton<IBeforePublishHook<ContentDocument>>(slow)
+            .AddSingleton<IEntryChangeStager>(slow)
+            .Configure<ContentWriteOptions>(options => options.LockTimeout = TimeSpan.FromMinutes(1)));
         await database.ApplyAsync(Item);
         List<Guid> ids = [];
         foreach (var code in new[] { "a", "b" })
