@@ -43,6 +43,11 @@ internal sealed partial class RenderingOptionsValidator : IValidateOptions<Rende
         {
             options.Preview.AdminOrigin = null;
         }
+
+        if (string.IsNullOrEmpty(options.Preview.Site))
+        {
+            options.Preview.Site = null;
+        }
     }
 
     public ValidateOptionsResult Validate(string? name, RenderingOptions options)
@@ -113,6 +118,11 @@ internal sealed partial class RenderingOptionsValidator : IValidateOptions<Rende
             errors.Add($"{Section}:Preview:Path is '{preview.Path}'; it must be a path of letters, digits and -._~ segments, such as /fluentcms/preview.");
         }
 
+        if (preview.Site is not null && !SiteName().IsMatch(preview.Site))
+        {
+            errors.Add($"{Section}:Preview:Site is '{preview.Site}'; it must be the slug or the id of a site of the CMS, such as my-site.");
+        }
+
         if (preview.AdminOrigin is null)
         {
             return;
@@ -146,6 +156,10 @@ internal sealed partial class RenderingOptionsValidator : IValidateOptions<Rende
     // \z, not $, which also matches before a final line feed.
     [GeneratedRegex(@"\A(?:/[A-Za-z0-9._~-]+)+\z", RegexOptions.CultureInvariant)]
     private static partial Regex EndpointPath();
+
+    // A slug as the host takes one, or an id; the host reads either in any case.
+    [GeneratedRegex(@"\A[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex SiteName();
 
     private static bool IsEndpointPath(string? path) =>
         path is not null && EndpointPath().IsMatch(path) && !path.Split('/').Any(segment => segment is "." or "..");

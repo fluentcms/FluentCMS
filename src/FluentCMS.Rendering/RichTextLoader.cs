@@ -178,7 +178,7 @@ public sealed partial class RichTextLoader
             // A host that ignores the filter on a singleton answers its entry.
             if (read.Id != Guid.Empty)
             {
-                rows.Add(JsonSerializer.SerializeToElement(read, JsonSerializerOptions.Web));
+                rows.Add(ContentRoutes.RowOf(read));
                 return Outcome.Read;
             }
 
@@ -203,7 +203,7 @@ public sealed partial class RichTextLoader
         try
         {
             var read = await cms.GetSingletonAsync<Read>(route.Type, new ContentQuery { Fields = route.Fields, Locale = locale }, cancellationToken);
-            return read.Id == Guid.Empty ? [] : [JsonSerializer.SerializeToElement(read, JsonSerializerOptions.Web)];
+            return read.Id == Guid.Empty ? [] : [ContentRoutes.RowOf(read)];
         }
         catch (Exception exception) when (IsReadFailure(exception, cancellationToken))
         {

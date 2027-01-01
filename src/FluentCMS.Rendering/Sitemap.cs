@@ -181,7 +181,7 @@ internal static partial class Sitemap
         // A singleton answers its entry, any other type a page of its entries.
         if (read.Id != Guid.Empty)
         {
-            yield return JsonSerializer.SerializeToElement(read, JsonSerializerOptions.Web);
+            yield return ContentRoutes.RowOf(read);
             yield break;
         }
 
