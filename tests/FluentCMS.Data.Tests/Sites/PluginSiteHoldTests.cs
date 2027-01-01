@@ -488,7 +488,7 @@ public sealed class PluginSiteHoldTests : IDisposable
     }
 
     // A package of the media plugin's files, and what the import reported of each line.
-    private sealed class Package(SiteId site, Dictionary<string, byte[]> files) : ITransferImport
+    internal sealed class Package(SiteId site, Dictionary<string, byte[]> files) : ITransferImport
     {
         public List<(string Section, string Id, TransferOutcome Outcome, string? Code)> Reports { get; } = [];
 
