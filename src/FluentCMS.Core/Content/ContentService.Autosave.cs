@@ -146,17 +146,8 @@ internal sealed partial class ContentService
             return (write.Target, 0);
         }
 
-        var documents = await store.DocumentsAsync(write.Type, entry, write.Site, trashed: false, cancellationToken);
-        if (documents.Count == 0)
-        {
-            throw new EntryNotFoundException(write.Type.Name, entry);
-        }
-
-        var existing = documents.Find(document => document.Locale == write.DocumentLocale);
-        var target = SaveTarget(write, documents, existing);
-        return await evaluator.CanAccessEntryAsync(write.Operation, write.Type, ContentOperation.Update, entry, target, QueryStatus.Draft, cancellationToken)
-            ? (target, existing?.DraftVersion ?? 0)
-            : throw new EntryNotFoundException(write.Type.Name, entry);
+        var (_, existing, target) = await ReachForSaveAsync(write, entry, cancellationToken);
+        return (target, existing?.DraftVersion ?? 0);
     }
 
     // Unfinished text is what an autosave is for, so no value is checked, and a field the save would refuse is left out
