@@ -86,8 +86,7 @@ internal sealed class EntryLocales(ILocaleResolver locales, SchemaModel schema, 
         return readable;
     }
 
-    // Those in which a grant lets the caller update the type too. The access is described in each, which takes no lock, as
-    // asking the content service whether it would write does.
+    // Those in which a grant lets the caller update the type too.
     public async Task<IReadOnlyList<string>> UpdatableInAsync(string type, CancellationToken cancellationToken)
     {
         var operation = operations.Current!;

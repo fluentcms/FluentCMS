@@ -78,6 +78,9 @@ internal sealed class ScopedContentService(OperationRunner runner) : IContentSer
     public Task<ContentDocument> PatchAsync(string type, Guid id, ContentDocument patch, int expectedVersion, CancellationToken cancellationToken = default) =>
         runner.RunAsync<IContentService, ContentDocument>(service => service.PatchAsync(type, id, patch, expectedVersion, cancellationToken));
 
+    public Task RequireUpdateAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>
+        runner.RunAsync<IContentService>(service => service.RequireUpdateAsync(type, id, options, cancellationToken));
+
     public Task DeleteAsync(string type, Guid id, CancellationToken cancellationToken = default) =>
         runner.RunAsync<IContentService>(service => service.DeleteAsync(type, id, cancellationToken));
 
