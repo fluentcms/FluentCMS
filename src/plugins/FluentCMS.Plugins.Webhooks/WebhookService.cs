@@ -74,7 +74,6 @@ internal sealed partial class WebhookService(
     IOperationContextAccessor operations,
     WebhookSigning signing,
     IJobScheduler scheduler,
-    IEventBus events,
     SchemaModel schema,
     IOptions<WebhooksOptions> options,
     IHostEnvironment environment,
@@ -130,8 +129,7 @@ internal sealed partial class WebhookService(
         valid.ApplyTo(webhook, signing);
 
         database.Add(webhook);
-        await SaveAsync(site, webhook, added: true, cancellationToken);
-        await events.PublishAsync(new WebhookCreatedEvent(webhook.Id, webhook.Name), cancellationToken);
+        await SaveAsync(site, webhook, added: true, new WebhookCreatedEvent(webhook.Id, webhook.Name), cancellationToken);
         return Info(webhook) with { Secret = generated };
     }
 
@@ -169,8 +167,7 @@ internal sealed partial class WebhookService(
             webhook.Secret = signing.Protect(request.Secret);
         }
 
-        await SaveAsync(site, webhook, added: false, cancellationToken);
-        await events.PublishAsync(new WebhookUpdatedEvent(webhook.Id, webhook.Name, request.Secret is not null), cancellationToken);
+        await SaveAsync(site, webhook, added: false, new WebhookUpdatedEvent(webhook.Id, webhook.Name, request.Secret is not null), cancellationToken);
         return Info(webhook);
     }
 
@@ -189,8 +186,7 @@ internal sealed partial class WebhookService(
 
         webhook.Enabled = enabled;
         Changed(webhook);
-        await SaveAsync(site, webhook, added: false, cancellationToken);
-        await events.PublishAsync(new WebhookUpdatedEvent(webhook.Id, webhook.Name, SecretChanged: false), cancellationToken);
+        await SaveAsync(site, webhook, added: false, new WebhookUpdatedEvent(webhook.Id, webhook.Name, SecretChanged: false), cancellationToken);
         return Info(webhook);
     }
 
@@ -223,26 +219,23 @@ internal sealed partial class WebhookService(
     private static PluginException Conflict(int expected, int current) =>
         new(WebhookErrorCodes.VersionConflict, $"The write was based on version {expected}, but the webhook is at version {current}.");
 
-    // The webhook and its delivery log, in one transaction. A retry already scheduled finds no webhook and sends nothing; an
-    // attempt that was running as the log went is left to the retention job. The event follows the commit, since a publish
-    // inside the plugin's transaction is refused, and only the delete that removed the webhook raises it.
+    // The webhook, its delivery log and the event, in one transaction. A retry already scheduled finds no webhook and sends
+    // nothing; an attempt that was running as the log went is left to the retention job. Only the delete that removed the
+    // webhook raises the event.
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var site = await RequireAsync(cancellationToken);
         var webhook = await FindAsync(site, id, tracked: false, cancellationToken);
 
-        await using (var transaction = await database.BeginWriteAsync(cancellationToken))
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
+        if (await database.Set<Webhook>().Where(item => item.Id == webhook.Id).ExecuteDeleteAsync(cancellationToken) == 0)
         {
-            if (await database.Set<Webhook>().Where(item => item.Id == webhook.Id).ExecuteDeleteAsync(cancellationToken) == 0)
-            {
-                throw new PluginException(WebhookErrorCodes.NotFound, $"The site has no webhook {id:D}.");
-            }
-
-            await database.Set<WebhookDelivery>().Where(delivery => delivery.WebhookId == webhook.Id).ExecuteDeleteAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            throw new PluginException(WebhookErrorCodes.NotFound, $"The site has no webhook {id:D}.");
         }
 
-        await events.PublishAsync(new WebhookDeletedEvent(webhook.Id, webhook.Name), cancellationToken);
+        await database.Set<WebhookDelivery>().Where(delivery => delivery.WebhookId == webhook.Id).ExecuteDeleteAsync(cancellationToken);
+        await database.StageEventAsync(new WebhookDeletedEvent(webhook.Id, webhook.Name), cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
     }
 
     // The webhooks of a deleted site with their attempts, for the system rather than a caller, so nothing is checked. No
@@ -330,7 +323,8 @@ internal sealed partial class WebhookService(
     // Two writers that both found the name free meet at the unique index.
     // A new webhook holds its site to its commit, so that the site's deletion waits for it and it goes with
     // DeletedSiteWebhooks, or it finds the site gone and is refused with FCMS2301 (#3586). A changed one stays in its site.
-    private async Task SaveAsync(SiteId site, Webhook webhook, bool added, CancellationToken cancellationToken)
+    // The event commits with the webhook, so a stop right after loses neither (ADR 0018).
+    private async Task SaveAsync(SiteId site, Webhook webhook, bool added, CmsEvent raised, CancellationToken cancellationToken)
     {
         if (await NameTakenAsync(site, webhook, cancellationToken))
         {
@@ -339,17 +333,15 @@ internal sealed partial class WebhookService(
 
         try
         {
+            await using var transaction = await database.BeginWriteAsync(cancellationToken);
             if (added)
             {
-                await using var transaction = await database.BeginWriteAsync(cancellationToken);
                 await database.HoldSiteAsync(site, cancellationToken);
-                await database.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(CancellationToken.None);
             }
-            else
-            {
-                await database.SaveChangesAsync(cancellationToken);
-            }
+
+            await database.SaveChangesAsync(cancellationToken);
+            await database.StageEventAsync(raised, cancellationToken);
+            await transaction.CommitAsync(CancellationToken.None);
         }
         catch (DbUpdateConcurrencyException) when (!added)
         {

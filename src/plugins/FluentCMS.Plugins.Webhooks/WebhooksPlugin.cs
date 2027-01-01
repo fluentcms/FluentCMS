@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace FluentCMS.Plugins.Webhooks;
 
-[FluentCmsPlugin(Name, SdkRange = "[1.3.0,2.0.0)")]
+[FluentCmsPlugin(Name, SdkRange = "[1.5.0,2.0.0)")]
 public sealed class WebhooksPlugin : IPlugin
 {
     internal const string Name = "webhooks";
