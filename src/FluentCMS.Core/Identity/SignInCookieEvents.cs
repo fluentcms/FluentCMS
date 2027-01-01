@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,9 @@ namespace FluentCMS.Core.Identity;
 // cookie is due for a renewal.
 internal sealed class SignInCookieEvents : CookieAuthenticationEvents
 {
+    private static readonly object UserIssuedItem = new();
+    private static readonly object MemberIssuedItem = new();
+
     private readonly object _hostItem = new();
     private readonly CookieAuthenticationEvents _host;
     private readonly Type? _hostType;
@@ -37,10 +41,21 @@ internal sealed class SignInCookieEvents : CookieAuthenticationEvents
         options.EventsType = null;
     }
 
+    // When the cookie of the request was issued, as the browser sent it. The check of the security stamp moves the time in
+    // the properties to now where the cookie has no sliding expiration, and a host's events may move it too.
+    public static DateTimeOffset? IssuedAt(HttpContext http, AuthenticationProperties properties, bool members)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(properties);
+
+        return http.Items.TryGetValue(members ? MemberIssuedItem : UserIssuedItem, out var issuedAt) ? issuedAt as DateTimeOffset? : properties.IssuedUtc;
+    }
+
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        KeepIssuedAt(context.HttpContext, context.Properties);
         await base.ValidatePrincipal(context);
         context.ShouldRenew = context.ShouldRenew && !await CmsSignInManager.HasEndedAsync(context.HttpContext, context.Principal, context.Properties, _members);
     }
@@ -49,9 +64,14 @@ internal sealed class SignInCookieEvents : CookieAuthenticationEvents
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        KeepIssuedAt(context.HttpContext, context.Properties);
         await base.CheckSlidingExpiration(context);
         context.ShouldRenew = context.ShouldRenew && !await CmsSignInManager.HasEndedAsync(context.HttpContext, context.Principal, context.Properties, _members);
     }
+
+    // Before any event of the host's: the first of the two that the handler raises for a request is the one that counts.
+    private void KeepIssuedAt(HttpContext http, AuthenticationProperties properties) =>
+        http.Items.TryAdd(_members ? MemberIssuedItem : UserIssuedItem, properties.IssuedUtc);
 
     // A type is resolved once a request, as the handler resolves EventsType.
     private CookieAuthenticationEvents Host(HttpContext http)

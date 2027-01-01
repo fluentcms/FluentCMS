@@ -158,6 +158,28 @@ public sealed class EndedSignInsTests : IDisposable
         });
     }
 
+    // An end that cannot be stored leaves the ends before it.
+    [Fact]
+    public async Task AnEndThatFailsLosesNoEarlierEnd()
+    {
+        var ann = await PersonAsync(members: false, "ann");
+        await EndAsync(signIns => signIns.EndAsync(members: false, ann, Laptop, Token));
+        await EndAsync(signIns => signIns.EndAsync(members: false, ann, Phone, Token));
+
+        await FailAsync(signIns => signIns.EndAsync(members: false, ann, Laptop, Token));
+        await FailAsync(signIns => signIns.EndOthersAsync(ann, null, Token));
+
+        (await EndedAtAsync(members: false, ann, Laptop)).ShouldBe(Start);
+        (await EndedAtAsync(members: false, ann, Phone)).ShouldBe(Start);
+
+        Task FailAsync(Func<EndedSignIns, Task> end) => _fixture.WithAsync(async services =>
+        {
+            services.GetRequiredService<SystemDbContext>().SavingChanges += (_, _) => throw new InvalidOperationException("The database is away.");
+            await Should.ThrowAsync<InvalidOperationException>(() => end(services.GetRequiredService<EndedSignIns>()));
+            return true;
+        });
+    }
+
     // What the token endpoint asks. The end of one server session by its id leaves the refresh tokens of other apps, and the
     // end of the others keeps an earlier end of the session it keeps.
     [Fact]

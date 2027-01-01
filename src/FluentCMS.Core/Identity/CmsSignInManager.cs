@@ -67,7 +67,7 @@ internal sealed class CmsSignInManager(
 
     private static Task<bool> HasEndedAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId, DateTimeOffset signedInAt) =>
         context.RequestServices.GetRequiredService<EndedSignIns>()
-            .EndedAsync(members, userId, ServerSession(properties), signedInAt, properties.IssuedUtc, context.RequestAborted);
+            .EndedAsync(members, userId, ServerSession(properties), signedInAt, SignInCookieEvents.IssuedAt(context, properties, members), context.RequestAborted);
 
     // The same of a cookie as its handler reads it, for SignInCookieEvents.
     internal static async Task<bool> HasEndedAsync(HttpContext context, ClaimsPrincipal? principal, AuthenticationProperties properties, bool members)

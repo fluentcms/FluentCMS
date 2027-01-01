@@ -198,7 +198,7 @@ public sealed partial class HostedPagesTests
     public async Task TheCookieOfAnEndedSignInIsNotRenewedAndItsRowIsPruned(bool members)
     {
         await using var host = NewHost(new CapturedEmails());
-        var (ended, live) = await EndedAndLiveAsync(host, members);
+        var (ended, live, _) = await EndedAndLiveAsync(host, members);
         using (ended)
         using (live)
         {
@@ -219,29 +219,45 @@ public sealed partial class HostedPagesTests
     }
 
     // A cookie keeps the life it was issued with, so a host that shortens the lifetimes prunes the end while the cookie still
-    // has days to go, and one that lengthens them again takes an old cookie for a young one. Neither brings it back.
+    // has days to go, and one that lengthens them again takes an old cookie for a young one. Neither brings it back. Nor does
+    // the security stamp check, which without a sliding expiration gives the cookie it read a new issue time.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TheCookieOfAnEndedSignInStaysOverWhateverTheLifetimesBecome(bool members)
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public async Task TheCookieOfAnEndedSignInStaysOverWhateverTheLifetimesBecome(bool members, bool sliding)
     {
-        await using var host = NewHost(new CapturedEmails());
-        var (ended, live) = await EndedAndLiveAsync(host, members);
+        await using var host = NewHost(new CapturedEmails()).WithServices(services => services
+            .Configure<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme, cookie => cookie.SlidingExpiration = sliding)
+            .Configure<CookieAuthenticationOptions>(MemberAuthentication.CookieScheme, cookie => cookie.SlidingExpiration = sliding));
+        var (ended, live, email) = await EndedAndLiveAsync(host, members);
         using (ended)
         using (live)
         {
             Lifetimes(TimeSpan.FromDays(1));
             host.Time.Advance(TimeSpan.FromHours(36));
-            await LiveGoesOnAsync();
-            host.Time.Advance(TimeSpan.FromDays(7));
+            (await AskAsync(live, members)).Location.ShouldContain("?code=");
+            host.Time.Advance(TimeSpan.FromDays(1));
+            (await AskAsync(live, members)).Location.ShouldContain("?code=");
             await PruneAsync(host);
             await EndedIsOverAsync();
-            await LiveGoesOnAsync();
+
+            // A cookie of an admin user is renewed every half hour it is used. A member's is renewed past half of the life it
+            // was issued with only, so this one is as old as the ended one and the member signs in again, however often it was used.
+            if (members)
+            {
+                (await AskAsync(live, members)).Location.ShouldContain("error=login_required");
+                using var signedIn = await live.SubmitAsync("/account/members/login", MemberTokenTests.Credentials(email, Password));
+                signedIn.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+            }
+
+            (await AskAsync(live, members)).Location.ShouldContain("?code=");
 
             Lifetimes(TimeSpan.FromDays(14));
             await PruneAsync(host);
             await EndedIsOverAsync();
-            await LiveGoesOnAsync();
+            (await AskAsync(live, members)).Location.ShouldContain("?code=");
         }
 
         void Lifetimes(TimeSpan lifetime)
@@ -253,16 +269,6 @@ public sealed partial class HostedPagesTests
             cookies.Get(MemberAuthentication.CookieScheme).ExpireTimeSpan = lifetime;
         }
 
-        // A cookie of an admin user is renewed every half hour it is used. A member's is renewed past half of its life only, so
-        // here it is as old as the ended one, which a host that shortens the lifetimes asks to sign in again.
-        async Task LiveGoesOnAsync()
-        {
-            if (!members)
-            {
-                (await AskAsync(live, members)).Location.ShouldContain("?code=");
-            }
-        }
-
         // Asked twice, since the first answer may renew the cookie that the second one is given for.
         async Task EndedIsOverAsync()
         {
@@ -270,6 +276,27 @@ public sealed partial class HostedPagesTests
             {
                 (await AskAsync(ended, members)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("error=login_required"), asked => asked.Renewed.ShouldBeFalse());
             }
+        }
+    }
+
+    // A refresh token that is used goes on past the prune of an end of its user, since each use gives a new one.
+    [Fact]
+    public async Task TheRefreshTokensOfASignInThatGoesOnOutliveThePruneOfAnEnd()
+    {
+        await using var host = NewHost(new CapturedEmails());
+        var (ended, live, _) = await EndedAndLiveAsync(host, members: false);
+        using (ended)
+        using (live)
+        {
+            var refresh = Text(await CodeFlowAsync(host, live), "refresh_token");
+            host.Time.Advance(TimeSpan.FromDays(8));
+            refresh = await RotatedAsync(host, refresh);
+            host.Time.Advance(TimeSpan.FromDays(8));
+            await PruneAsync(host);
+            (await EndsAsync(host, members: false)).ShouldHaveSingleItem().ShouldStartWith("old:");
+
+            refresh = await RotatedAsync(host, refresh);
+            (await RotatedAsync(host, refresh)).ShouldNotBeNullOrEmpty();
         }
     }
 
@@ -283,7 +310,7 @@ public sealed partial class HostedPagesTests
             .AddScoped<RenewingEvents>()
             .Configure<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme, cookie => cookie.EventsType = typeof(RenewingEvents))
             .Configure<CookieAuthenticationOptions>(MemberAuthentication.CookieScheme, cookie => cookie.EventsType = typeof(RenewingEvents)));
-        var (ended, live) = await EndedAndLiveAsync(host, members);
+        var (ended, live, _) = await EndedAndLiveAsync(host, members);
         using (ended)
         using (live)
         {
@@ -308,7 +335,7 @@ public sealed partial class HostedPagesTests
     public async Task ARefreshOfTheSignInMakesNoCookieForAnEndedOne(bool members)
     {
         await using var host = NewHost(new CapturedEmails());
-        var (ended, live) = await EndedAndLiveAsync(host, members);
+        var (ended, live, _) = await EndedAndLiveAsync(host, members);
         using (ended)
         using (live)
         {
@@ -340,7 +367,7 @@ public sealed partial class HostedPagesTests
     }
 
     // Two browsers of one user or member, and the sign-in of the first ended by the id of its session.
-    private static async Task<(HostedPagesBrowser Ended, HostedPagesBrowser Live)> EndedAndLiveAsync(FluentCmsTestHost host, bool members)
+    private static async Task<(HostedPagesBrowser Ended, HostedPagesBrowser Live, string Email)> EndedAndLiveAsync(FluentCmsTestHost host, bool members)
     {
         var (id, email) = members
             ? await host.CreateMemberAsync(password: Password, cancellationToken: Token) is var member ? (member.Id, member.Email) : default
@@ -356,7 +383,7 @@ public sealed partial class HostedPagesTests
         await using var scope = host.Services.CreateAsyncScope();
         var sessions = scope.ServiceProvider.GetRequiredService<UserSessions>();
         (await sessions.RevokeAsync(id, (await sessions.ListAsync(id, Token)).ShouldHaveSingleItem().Id, members, Token)).ShouldBeTrue();
-        return (ended, live);
+        return (ended, live, email);
     }
 
     private static async Task<(string Location, bool Renewed)> AskAsync(HostedPagesBrowser browser, bool members)

@@ -17,7 +17,8 @@ namespace FluentCMS.Core.Identity.Oidc;
 // up to a moment. CmsSignInManager.LiveSignInAsync takes no cookie of such a sign-in, and the token endpoint redeems
 // nothing that came from one, whatever the status of the token. A later sign-in over the cookie is newer than the end and
 // counts, so it goes on in the same server session, whose logout still finds what was issued in it.
-// Each end is a row of its own, so two at once never lose one.
+// Each end is a row of its own, so two at once never lose one. A new row is stored before those it replaces go, so that a
+// failure in between leaves too many and never too few.
 //
 // A row may go only when nothing of its sign-ins can be accepted again, then or later. No lifetime tells that: a cookie
 // expires as it was told when it was issued, whatever the host sets since, and a host may lengthen a lifetime again. What
@@ -69,7 +70,6 @@ internal sealed class EndedSignIns(SystemDbContext context, ClientOptions client
     {
         var rows = await ReadAsync<IdentityUserToken<Guid>>(userId, cancellationToken);
         var own = rows.FindAll(row => row.Kind == Issued || (row.Kind != Others && row.ServerSession == kept));
-        await RemoveAsync<IdentityUserToken<Guid>>(userId, rows.FindAll(row => !own.Contains(row)), cancellationToken);
         if (kept is not null && rows.Where(row => row.Kind == Others && row.ServerSession != kept).Max(row => (long?)row.At) is { } before)
         {
             Add<IdentityUserToken<Guid>>(userId, Whole, kept, before);
@@ -77,6 +77,7 @@ internal sealed class EndedSignIns(SystemDbContext context, ClientOptions client
 
         Add<IdentityUserToken<Guid>>(userId, Others, kept ?? "", NextEnd(rows.Max(row => (long?)row.At)));
         await context.SaveChangesAsync(cancellationToken);
+        await RemoveAsync<IdentityUserToken<Guid>>(userId, rows.FindAll(row => !own.Contains(row)), cancellationToken);
     }
 
     // The last moment, a whole second, up to which a sign-in of the server session has ended, or null.
@@ -117,7 +118,6 @@ internal sealed class EndedSignIns(SystemDbContext context, ClientOptions client
         await PruneAsync<CmsMemberToken>(threshold, cancellationToken);
     }
 
-    // The new row is stored before the old ones go, so that a prune that stops halfway leaves too many and never too few.
     private async Task PruneAsync<TToken>(long threshold, CancellationToken cancellationToken)
         where TToken : IdentityUserToken<Guid>, new()
     {
@@ -152,9 +152,9 @@ internal sealed class EndedSignIns(SystemDbContext context, ClientOptions client
         where TToken : IdentityUserToken<Guid>, new()
     {
         var rows = await ReadAsync<TToken>(id, cancellationToken);
-        await RemoveAsync<TToken>(id, rows.FindAll(row => row.Kind == kind && row.ServerSession == serverSession), cancellationToken);
         Add<TToken>(id, kind, serverSession, NextEnd(EndOf(rows, serverSession)));
         await context.SaveChangesAsync(cancellationToken);
+        await RemoveAsync<TToken>(id, rows.FindAll(row => row.Kind == kind && row.ServerSession == serverSession), cancellationToken);
     }
 
     private Task<List<Row>> ReadAsync(bool members, Guid id, CancellationToken cancellationToken) =>
