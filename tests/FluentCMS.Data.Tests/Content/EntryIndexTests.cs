@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Data.SqlTypes;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using FluentCMS.Content;
@@ -881,6 +882,165 @@ public sealed class EntryIndexTests : IDisposable
         }
     }
 
+    // More entries have the text than are asked for a cut one, so the query looks among the cut texts instead, and takes any past
+    // the sixteenth for one in the way.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    [InlineData(16, true)]
+    [InlineData(16, false)]
+    [InlineData(17, true)]
+    public async Task ACutTextSavedWhileAQueryOfACommonTextRunsIsNotTakenForTheOperand(int cutTexts, bool equals)
+    {
+        await _database.ApplyAsync(Note);
+        List<Guid> found = [];
+        for (var i = 0; i < 20; i++)
+        {
+            found.Add(await AddAsync("""{ "title": "a" }""", "note"));
+        }
+
+        List<Guid> others = [];
+        for (var i = 0; i <= cutTexts; i++)
+        {
+            others.Add(await AddAsync("""{ "title": "b" }""", "note"));
+        }
+
+        // The last in the order of SQL Server, so that a seventeenth cut text is the one it saves.
+        others = [.. others.OrderBy(other => new SqlGuid(other))];
+        var id = others[^1];
+        foreach (var other in others[..^1])
+        {
+            await _database.PatchAsync("note", other, $$"""{ "title": "{{new string('x', 600)}}" }""");
+        }
+
+        Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
+        var cut = (equals ? "a" + new string(' ', 500) : new string('y', 500)) + "b";
+        foreach (var statement in new[] { 1, 2 })
+        {
+            _interruption.Before(statement, () => Save(cut));
+            var page = await _trips.CountAsync(() => _database.ContentAsync(content => content.QueryAsync("note", BracketQueryParser.Parse("filter[title][in]=a,c&sort=rank&pageSize=50&status=draft"), Token)));
+
+            _interruption.IsDone.ShouldBeTrue();
+            page.Items.Select(ServiceDatabase.IdOf).ShouldBe(found, ignoreOrder: true);
+            page.Total.ShouldBe(found.Count);
+            if (TestProvider.IsSqlServer)
+            {
+                _trips.Sent.Any(sent => Regex.IsMatch(sent, @"^SELECT.*\bcms__entry\b.* \+ N''", RegexOptions.Singleline)).ShouldBe(cutTexts <= 16);
+            }
+
+            await Save("b");
+        }
+    }
+
+    // As the query above, for each way of reading a page that has statements of its own.
+    [Theory]
+    [InlineData("sort=title")]
+    [InlineData("sort=-title")]
+    [InlineData("sort=rank")]
+    [InlineData("sort=title", true)]
+    [InlineData("sort=-rank", true)]
+    public async Task ACutTextSavedWhileAPageIsReadIsNotTakenForTheOperand(string sort, bool byCursor = false)
+    {
+        await _database.ApplyAsync(Note);
+        List<Guid> found = [];
+        for (var i = 0; i < 4; i++)
+        {
+            found.Add(await AddAsync($$"""{ "title": "a", "rank": {{i}} }""", "note"));
+        }
+
+        var id = await AddAsync("""{ "title": "b", "rank": 1 }""", "note");
+        Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
+        var expected = await FindAsync($"filter[title][eq]=a&{sort}&status=draft", "note");
+        expected.ShouldBe(found, ignoreOrder: true);
+        var query = BracketQueryParser.Parse($"filter[title][eq]=a&{sort}&status=draft") with { Page = new PageRequest { Size = byCursor ? 2 : 10, WithTotal = false } };
+        Task<PagedResult<ContentDocument>> Page(string? cursor) => _database.ContentAsync(content => content.QueryAsync("note", query with { Cursor = cursor }, Token));
+        List<Guid> read = [];
+        string? next = null;
+        if (byCursor)
+        {
+            var first = await Page(null);
+            read.AddRange(first.Items.Select(ServiceDatabase.IdOf));
+            next = first.NextCursor.ShouldNotBeNull();
+        }
+
+        _interruption.Before(1, () => Save($"a{new string(' ', 500)}b"));
+        read.AddRange((await Page(next)).Items.Select(ServiceDatabase.IdOf));
+
+        _interruption.IsDone.ShouldBeTrue();
+        read.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("eq")]
+    [InlineData("ne")]
+    public async Task ACutTextSavedWhileAListOfEveryLocaleIsReadIsNotTakenForTheOperand(string comparison)
+    {
+        await _database.ApplyAsync(Item);
+        var found = await AddAsync("""{ "title": "a" }""");
+        var id = await AddAsync("""{ "title": "b" }""");
+        await _database.ContentAsync(content => content.PatchAsync("item", id, new() { ["title"] = "a" }, 0, Token), "fr");
+        _interruption.Before(1, () => _database.PatchAsync("item", id, $$"""{ "title": "a{{new string(' ', 500)}}b" }"""));
+
+        var query = BracketQueryParser.Parse($"filter[title][{comparison}]=a&locale=all&status=draft");
+        var page = await _database.ContentAsync(content => content.QueryAsync("item", query, Token));
+
+        _interruption.IsDone.ShouldBeTrue();
+        page.Items.Select(ServiceDatabase.IdOf).ShouldBe([comparison == "eq" ? found : id]);
+        page.Total.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("eq")]
+    [InlineData("ne")]
+    public async Task ACutTextOfATargetSavedWhileAQueryRunsIsNotTakenForTheOperand(string comparison)
+    {
+        await _database.ApplyAsync("""
+            { "collections": [
+              { "name": "note", "fields": [ { "name": "title", "type": "text", "required": true, "indexed": true } ] },
+              { "name": "page", "fields": [ { "name": "note", "type": "relation", "target": "note" } ] }
+            ] }
+            """);
+        List<Guid> notes = [];
+        List<Guid> pages = [];
+        foreach (var title in new[] { "a", "b" })
+        {
+            var note = await AddAsync($$"""{ "title": "{{title}}" }""", "note");
+            notes.Add(note);
+            pages.Add(ServiceDatabase.IdOf(await _database.ContentAsync(content => content.CreateAsync("page", new() { ["note"] = note }, Token))));
+        }
+
+        _interruption.Before(1, () => _database.PatchAsync("note", notes[1], $$"""{ "title": "a{{new string(' ', 500)}}b" }"""));
+
+        (await FindAsync($"filter[note.title][{comparison}]=a&status=draft", "page")).ShouldBe([pages[comparison == "eq" ? 0 : 1]]);
+        _interruption.IsDone.ShouldBeTrue();
+    }
+
+    // The first text saved makes the query run again on SQL Server, and the others have one beginning in the index, and there the
+    // order of their ids.
+    [SqlServerFact("a query that runs again")]
+    public async Task AQueryThatRunsAgainSortsTheTextsThatWereCutMeanwhileByAllOfTheirText()
+    {
+        await _database.ApplyAsync(Note);
+        var start = new string('m', EntryIndexRow.TextLength);
+        List<Guid> ids = [];
+        for (var i = 0; i < 3; i++)
+        {
+            ids.Add(await AddAsync("""{ "title": "z" }""", "note"));
+        }
+
+        ids = [.. ids.OrderBy(id => new SqlGuid(id))];
+        _interruption.Before(1, async () =>
+        {
+            foreach (var (id, title) in ids.Zip([$"a{new string(' ', 500)}b", start + "b", start + "a"]))
+            {
+                await _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
+            }
+        });
+
+        (await FindAsync("filter[title][ne]=a&sort=title&status=draft", "note")).ShouldBe([ids[0], ids[2], ids[1]]);
+        _interruption.IsDone.ShouldBeTrue();
+    }
+
     // Bulk by filter acts on what the filter finds, so data decides in each of its statements.
     [Fact]
     public async Task ABulkDeleteByFilterLeavesACutTextSavedWhileItSelects()
@@ -904,19 +1064,22 @@ public sealed class EntryIndexTests : IDisposable
         }
     }
 
-    // Does something else just before a statement that reads entries is sent.
+    // Does something else just before a statement that reads entries, or one that has the pattern, is sent.
     private sealed class Interruption : DbCommandInterceptor
     {
+        private const string ReadsEntries = @"\bcms__entry\b";
+
         private Func<Task>? _work;
         private int _left;
+        private string _pattern = ReadsEntries;
 
         public bool IsDone => _work is null;
 
-        public void Before(int statement, Func<Task> work) => (_left, _work) = (statement, work);
+        public void Before(int statement, Func<Task> work, string pattern = ReadsEntries) => (_left, _work, _pattern) = (statement, work, pattern);
 
         public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
-            if (_work is { } work && Regex.IsMatch(command.CommandText, @"^SELECT.*\bcms__entry\b", RegexOptions.Singleline) && --_left == 0)
+            if (_work is { } work && Regex.IsMatch(command.CommandText, $"^SELECT.*({_pattern})", RegexOptions.Singleline) && --_left == 0)
             {
                 _work = null;
                 await work();
@@ -986,6 +1149,18 @@ public sealed class EntryIndexTests : IDisposable
         await AddAsync("""{ "code": "a" }""", "bare");
         await AddAsync($$"""{ "code": "{{values[2]}}" }""", "bare");
         (await _database.CountedAsync("bare", one => Field(one, "code")["unique"] = true)).ShouldBe(TestProvider.IsSqlServer ? 2 : 0);
+    }
+
+    // The row of the long text equals the short one, until the text is changed after the first look at the rows.
+    [SqlServerFact("SQL Server's comparison of texts")]
+    public async Task ACutTextThatChangesDuringTheUniqueCheckRefusesNothing()
+    {
+        await _database.ApplyAsync(Item);
+        var id = await AddAsync($$"""{ "code": "a{{new string(' ', 500)}}b" }""");
+        _interruption.Before(2, () => _database.PatchAsync("item", id, """{ "code": "z" }"""), @"\[text_value\] = @|\bcms__entry\b");
+
+        await Should.NotThrowAsync(() => AddAsync("""{ "code": "a" }"""));
+        _interruption.IsDone.ShouldBeTrue();
     }
 
     // An empty text is no value for a draft, and SQL Server takes spaces alone for one.

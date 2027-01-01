@@ -1335,7 +1335,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         foreach (var stored in FieldStorage.Of(schema, type).Where(item => item.Field.Unique && item.Kind == FieldStorageKind.Column))
         {
             var value = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));
-            if (value is null || (value is "" && !publishing))
+            if (value is null || (IsEmptyText(value) && !publishing))
             {
                 continue;
             }
@@ -1346,7 +1346,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                 Expression.Equal(QueryExpressions.Column(row, stored.Column, stored.ClrType!), QueryExpressions.Bind(value, stored.ClrType!)),
                 Expression.NotEqual(QueryExpressions.Column(row, StorageNames.DocumentId, typeof(Guid)), QueryExpressions.Bind(id)));
 
-            if (value is "")
+            if (IsEmptyText(value))
             {
                 taken = Expression.AndAlso(taken, Expression.Equal(QueryExpressions.Column(row, StorageNames.State, typeof(short)), QueryExpressions.Bind(ContentState.Published)));
             }
@@ -1370,6 +1370,9 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         }
     }
 
+    // SQL Server takes spaces alone for an empty text.
+    private bool IsEmptyText(object? value) => value is string text && (dialect.IgnoresTrailingSpaces ? text.TrimEnd(' ') : text).Length == 0;
+
     // The same for a document type, by the index rows where they are whole and can tell, and else by data. cms__entry_unique
     // holds what is published against two writes at once.
     private async Task CheckUniqueInDataAsync(SchemaType type, ContentDocument entry, Guid id, SiteId site, string locale, ValidationContext result, bool publishing, CancellationToken cancellationToken)
@@ -1386,7 +1389,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         {
             var stored = field.Stored;
             var written = ToColumn(stored, EntryPaths.ValueAt(entry, stored, type));
-            var value = dialect.IgnoresTrailingSpaces && written is string spaces && spaces.TrimEnd(' ').Length == 0 ? "" : written;
+            var value = IsEmptyText(written) ? "" : written;
 
             if (written is null || value is null || (value is "" && !publishing))
             {
@@ -1402,11 +1405,21 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
             var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
             var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale).Select(row => row.DocumentId) : HeldInData(type, stored, value, id, site, locale);
-            var isHeld = await held.AnyAsync(cancellationToken);
-            if (isHeld && isIndexed && dialect.IgnoresTrailingSpaces && field.MayBeCut && await HeldInIndex(type, field, value, id, site, locale).AnyAsync(row => row.NumberValue != null, cancellationToken))
+            bool isHeld;
+            if (isIndexed && dialect.IgnoresTrailingSpaces && field.MayBeCut)
             {
-                // The beginning of a long text in a row equals a short text when spaces follow that. Data has the rest.
-                held = HeldInData(type, stored, value, id, site, locale);
+                // The beginning of a long text in a row equals a short text when spaces follow that. Data has the rest. One statement
+                // tells both, or a cut row that changes in between would still count.
+                var marks = await HeldInIndex(type, field, value, id, site, locale).Select(row => row.NumberValue).Distinct().ToListAsync(cancellationToken);
+                isHeld = marks.Count > 0;
+                if (marks.Exists(mark => mark is not null))
+                {
+                    held = HeldInData(type, stored, value, id, site, locale);
+                    isHeld = await held.AnyAsync(cancellationToken);
+                }
+            }
+            else
+            {
                 isHeld = await held.AnyAsync(cancellationToken);
             }
 

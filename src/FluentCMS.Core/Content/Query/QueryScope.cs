@@ -11,18 +11,21 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace FluentCMS.Core.Content.Query;
 
 // What a comparison with an indexed text makes of the rows that hold only the beginning of a longer one, where that can equal
-// a short text (SQL Server). Data always tells, but then every entry is read; the other two leave it out, and the query finds
-// nothing while such a row is there.
+// a short text (SQL Server). Data always tells, but then every entry is read; the others leave it out, and the query finds
+// nothing while such a row is there. NoneEqualOfFew looks for it among the cut rows, NoneEqual among those with the text.
 internal enum CutTexts
 {
     ByData,
     NoneThere,
     NoneEqual,
+    NoneEqualOfFew,
 }
 
 // What one compilation shares: the state, locale and site every joined row must have, and the errors found so far.
 internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJsonSqlDialect dialect, IContentQueryAccess access, ContentQueryOptions options, short state, string locale, SiteId? site, bool reachesTrash = false, bool management = false, IndexState? indexes = null)
 {
+    private const int MaxAsked = 17;
+
     private Tally _tally = new();
     private QueryScope? _targets;
 
@@ -114,15 +117,64 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
             equal = Expression.Lambda<Func<EntryIndexRow, bool>>(Expression.OrElse(known.Equal.Body, ReplacingExpressionVisitor.Replace(equal.Parameters[0], row, equal.Body)), row);
         }
 
-        _tally.Comparisons[key] = (CutRows(type, field), equal);
+        _tally.Comparisons[key] = new(AllIndexRows(type, field).Where(row => row.HasValue == EF.Constant((short)1)), CutRows(type, field), equal);
     }
 
     // The cut rows whose presence makes the query wrong as it is compiled, or null when none can.
     public IQueryable<Guid>? CutRowsInTheWay() => _tally.CutTexts == CutTexts.ByData || _tally.Comparisons.Count == 0
         ? null
-        : _tally.Comparisons.Values
-            .Select(item => (_tally.CutTexts == CutTexts.NoneThere ? item.Rows : item.Rows.Where(row => row.TextValue != null).Where(item.Equal)).Select(row => row.DocumentId))
-            .Aggregate((all, one) => all.Concat(one));
+        : EachComparison(item => _tally.CutTexts switch
+        {
+            CutTexts.NoneThere => item.Cut.Select(row => row.DocumentId),
+            CutTexts.NoneEqual => item.Cut.Where(row => row.TextValue != null).Where(item.Equal).Select(row => row.DocumentId),
+            _ => EqualOfFew(item),
+        });
+
+    // Whether a cut text equals an operand, as far as MaxAsked rows tell: null when there are more both of the rows with the
+    // text and of the cut ones. IsFew says that it took the cut ones to know.
+    public async Task<(bool? IsEqual, bool IsFew)> FindEqualCutTextAsync(CancellationToken cancellationToken)
+    {
+        var numbers = await EachComparison(item => item.All.Where(row => row.TextValue != null).Where(item.Equal).Select(row => row.NumberValue)).Take(MaxAsked).ToListAsync(cancellationToken);
+        if (numbers.Exists(number => number is not null))
+        {
+            return (true, false);
+        }
+
+        if (numbers.Count < MaxAsked)
+        {
+            return (false, false);
+        }
+
+        var equal = await EachComparison(item => FirstCut(item, MaxAsked).Select(item.Equal)).ToListAsync(cancellationToken);
+        return equal.Contains(true) ? (true, false) : equal.Count < MaxAsked ? (false, true) : (null, false);
+    }
+
+    // Goes from the marks to the texts, however many rows have the text: the index of the texts does not have the mark. A cut
+    // row more than was seen counts as equal. The text is an expression, or SQL Server would seek it all the same.
+    private static IQueryable<Guid> EqualOfFew(Comparison item)
+    {
+        var row = item.Equal.Parameters[0];
+        Expression<Func<EntryIndexRow, string>> text = row => row.TextValue + "";
+        var asExpression = ReplacingExpressionVisitor.Replace(text.Parameters[0], row, text.Body);
+        var equal = Expression.Lambda<Func<EntryIndexRow, bool>>(new TextReplacer(asExpression).Visit(item.Equal.Body), row);
+        return FirstCut(item, MaxAsked - 1).Where(equal).Select(one => one.DocumentId)
+            .Concat(InOrder(item.Cut).Skip(MaxAsked - 1).Select(one => one.DocumentId));
+    }
+
+    // Found by their number alone and then read by their key, since SQL Server expects many of them, and would read the whole
+    // table for their texts.
+    private static IQueryable<EntryIndexRow> FirstCut(Comparison item, int count) =>
+        InOrder(item.Cut).Take(count).Join(item.All, one => one.DocumentId, one => one.DocumentId, (_, one) => one);
+
+    private static IOrderedQueryable<EntryIndexRow> InOrder(IQueryable<EntryIndexRow> cut) => cut.OrderBy(row => row.NumberValue).ThenBy(row => row.DocumentId);
+
+    private IQueryable<T> EachComparison<T>(Func<Comparison, IQueryable<T>> rows) => _tally.Comparisons.Values.Select(rows).Aggregate((all, one) => all.Concat(one));
+
+    private sealed class TextReplacer(Expression text) : ExpressionVisitor
+    {
+        protected override Expression VisitMember(MemberExpression node) =>
+            node.Member.DeclaringType == typeof(EntryIndexRow) && node.Member.Name == nameof(EntryIndexRow.TextValue) ? text : base.VisitMember(node);
+    }
 
     // The index rows of the text field here that hold the beginning of a longer text, by their number alone: asked for a text
     // too, which the index of the numbers does not have, SQL Server may read the whole table.
@@ -232,11 +284,14 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
         }
     }
 
+    // The index rows of a compared field, those that are cut, and the condition of the comparison.
+    private sealed record Comparison(IQueryable<EntryIndexRow> All, IQueryable<EntryIndexRow> Cut, Expression<Func<EntryIndexRow, bool>> Equal);
+
     private sealed class Tally
     {
         public List<ValidationError> Errors { get; } = [];
 
-        public Dictionary<(string Type, string Field, short State, string Locale), (IQueryable<EntryIndexRow> Rows, Expression<Func<EntryIndexRow, bool>> Equal)> Comparisons { get; } = [];
+        public Dictionary<(string Type, string Field, short State, string Locale), Comparison> Comparisons { get; } = [];
 
         public bool UsesIndex { get; set; }
 
