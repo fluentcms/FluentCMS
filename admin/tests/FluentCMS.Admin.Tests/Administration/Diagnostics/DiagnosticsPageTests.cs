@@ -68,11 +68,8 @@ public sealed class DiagnosticsPageTests : AdminTestContext
 
     private sealed class AdministrationLoader : IAdminAssemblyLoader
     {
-        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
-        {
-            await Task.Yield();
-            return assemblyName == AdministrationAreas.AssemblyName ? typeof(DiagnosticsResources).Assembly
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) =>
+            assemblyName == AdministrationAreas.AssemblyName ? Task.FromResult(typeof(DiagnosticsResources).Assembly)
                 : throw new InvalidOperationException($"{assemblyName} is not an assembly these tests load.");
-        }
     }
 }

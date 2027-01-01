@@ -141,12 +141,9 @@ public abstract class PluginsTestContext : AdminTestContext
     // the app loads a half.
     private sealed class AdministrationLoader : IAdminAssemblyLoader
     {
-        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
-        {
-            await Task.Yield();
-            return assemblyName == AdministrationAreas.AssemblyName ? typeof(PluginsResources).Assembly
-                : assemblyName == typeof(FluentCMS.Admin.Plugins.Sample.ReviewsAdminPlugin).Assembly.GetName().Name ? typeof(FluentCMS.Admin.Plugins.Sample.ReviewsAdminPlugin).Assembly
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) =>
+            assemblyName == AdministrationAreas.AssemblyName ? Task.FromResult(typeof(PluginsResources).Assembly)
+                : assemblyName == typeof(FluentCMS.Admin.Plugins.Sample.ReviewsAdminPlugin).Assembly.GetName().Name ? Task.FromResult(typeof(FluentCMS.Admin.Plugins.Sample.ReviewsAdminPlugin).Assembly)
                 : throw new InvalidOperationException($"{assemblyName} is not an assembly these tests load.");
-        }
     }
 }

@@ -278,11 +278,8 @@ public abstract class SitesTestContext : AdminTestContext
     // The administration assembly is in the test's process already.
     private sealed class AdministrationLoader : IAdminAssemblyLoader
     {
-        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
-        {
-            await Task.Yield();
-            return assemblyName == AdministrationAreas.AssemblyName ? typeof(CommonResources).Assembly
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) =>
+            assemblyName == AdministrationAreas.AssemblyName ? Task.FromResult(typeof(CommonResources).Assembly)
                 : throw new InvalidOperationException($"{assemblyName} is not an assembly of this test.");
-        }
     }
 }
