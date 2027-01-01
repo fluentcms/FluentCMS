@@ -497,5 +497,5 @@ public sealed class RolePageTests : RolesTestContext
         app.FindAll("main form").Single(form => form.QuerySelector("[role=combobox]") is not null);
 
     private IRenderedComponent<FlDialog> LeaveDialog(IRenderedComponent<AdminApp> app) =>
-        OnRenderer(() => app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Leave with unsaved changes?"));
+        OnRenderer(() => app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "role-leave-dialog"));
 }

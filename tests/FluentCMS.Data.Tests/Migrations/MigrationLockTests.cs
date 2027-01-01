@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Threading.Channels;
 using FluentCMS.Core.Commands;
+using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Storage;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Data.Tests.Sqlite;
@@ -139,6 +140,79 @@ public sealed class MigrationLockTests : IDisposable
         await host.StopAsync(Token);
     }
 
+    // The rebuild of a table commits before it makes the table's indexes again, and a host of an earlier version, for which
+    // nothing is pending, looks at the database in between (#4349).
+    [SqliteTheory(Because)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADatabaseInWhichANewerVersionRebuildsATableIsNotRefused(bool endsBeforeTheLockIsRead)
+    {
+        var pause = new RebuildPause();
+        using var upgrading = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services =>
+        {
+            RebuildPlugin.Add(services, _database);
+            services.ConfigureDbContext<RebuildDbContext>(options => options.AddInterceptors(pause));
+        });
+        await MigrateRebuildToAsync(upgrading, RebuildPlugin.InitialId);
+        var logs = new Logs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services =>
+        {
+            EarlierRebuildPlugin.Add(services, _database);
+            services.AddSingleton<ILoggerProvider>(logs);
+        });
+        pause.On = true;
+        var upgrade = Task.Run(() => MigrateRebuildToAsync(upgrading, RebuildPlugin.RequireTitleId), Token);
+        await pause.Reached.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        _database.ReadStrings($"select name from sqlite_master where name = '{RebuildPlugin.TitleIndex}'").ShouldBeEmpty();
+        var catalog = new CatalogReader(host.Services.GetRequiredService<IDataProvider>().SchemaReader, afterFirstRead: async () =>
+        {
+            if (endsBeforeTheLockIsRead)
+            {
+                pause.End();
+                await upgrade;
+            }
+        });
+        var runner = InterceptedProvider.Runner(host.Services, (member, value) =>
+        {
+            if (member == nameof(IDataProvider.ReadMigrationsLockAsync))
+            {
+                pause.End();
+            }
+
+            return member == $"get_{nameof(IDataProvider.SchemaReader)}" ? catalog : value;
+        });
+        using var bound = Bound();
+
+        await runner.RefuseEarlierBaselineAsync(bound.Token);
+
+        await upgrade;
+        logs.Messages(9310).Count.ShouldBe(endsBeforeTheLockIsRead ? 0 : 1);
+        _database.ReadStrings($"select name from sqlite_master where name = '{RebuildPlugin.TitleIndex}'").ShouldHaveSingleItem();
+    }
+
+    // What is missing is not hidden by a row that a stopped process left, only refused later.
+    [SqliteFact(Because)]
+    public async Task ALockRowLeftBehindOnlyDelaysARefusal()
+    {
+        var logs = new Logs();
+        using var host = FastHost(new() { ["FluentCms:Database:MigrateOnStartup"] = "false" }, logs);
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+        _database.Execute("drop table cms_autosave");
+        var written = await LeaveLockAsync(host);
+        using var bound = Bound();
+
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.RefuseEarlierBaselineAsync(bound.Token))).Message.ShouldContain("but lacks cms_autosave; ");
+
+        logs.Messages(9310).ShouldHaveSingleItem().ShouldContain($"the row of __EFMigrationsLock written at {written}.");
+    }
+
+    private static async Task MigrateRebuildToAsync(IHost host, string migration)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<RebuildDbContext>().Database.GetService<IMigrator>().MigrateAsync(migration, Token);
+    }
+
     // The read of the lock leaves a database that does not exist yet to EF, which creates it in WAL mode, also for a host
     // that keeps the rollback journal and so sets no journal mode itself.
     [SqliteFact(Because)]
@@ -206,6 +280,30 @@ public sealed class MigrationLockTests : IDisposable
             }
 
             return ValueTask.FromResult(result);
+        }
+    }
+
+    // Holds a migration just before it makes the unique index of the table again.
+    private sealed class RebuildPause : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool On { get; set; }
+
+        public Task Reached => _reached.Task;
+
+        public void End() => _end.TrySetResult();
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (On && command.CommandText.Contains("CREATE UNIQUE INDEX", StringComparison.Ordinal))
+            {
+                _reached.TrySetResult();
+                await _end.Task.WaitAsync(cancellationToken);
+            }
+
+            return result;
         }
     }
 }

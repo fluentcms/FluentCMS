@@ -288,6 +288,9 @@ public sealed record AdminManifestWidget
     /// <summary>The size the widget asks for.</summary>
     public WidgetSize Size { get; init; }
 
+    /// <summary>The place among the widgets of the home page; see <see cref="DashboardWidgetAttribute.Order"/>.</summary>
+    public int Order { get; init; }
+
     /// <summary>The permission a user needs to see the widget, if it needs one.</summary>
     public string? Permission { get; init; }
 

@@ -41,6 +41,7 @@ public sealed class TypedContentServiceDefaultsTests
         await posts.DiffAsync(Id, 1, 2, locale, token);
         await posts.CountAsync(count, token);
         await posts.BulkAsync(bulk, token);
+        await posts.RequireUpdateAsync(Id, locale, token);
 
         (string Name, object?[] Arguments)[] expected =
         [
@@ -52,6 +53,7 @@ public sealed class TypedContentServiceDefaultsTests
             ("DiffAsync", ["post", Id, 1, 2, locale, token]),
             ("CountAsync", ["post", count, token]),
             ("BulkAsync", ["post", bulk, token]),
+            ("RequireUpdateAsync", ["post", Id, locale, token]),
         ];
         var calls = ((Recorder)(object)documents).Calls;
         calls.Select(call => call.Name).ShouldBe(expected.Select(call => call.Name));
@@ -78,6 +80,15 @@ public sealed class TypedContentServiceDefaultsTests
         shipped.Published.ShouldBe(service.Published);
         await Should.ThrowAsync<NotSupportedException>(async () => await posts.PublishAsync(Id, new PublishOptions { BypassGate = true }, token));
         await Should.ThrowAsync<NotSupportedException>(async () => await documents.PublishAsync("post", Id, new PublishOptions { BypassGate = true }, token));
+    }
+
+    // A service written before the check answers no caller as allowed.
+    [Fact]
+    public async Task AServiceThatDoesNotCheckAnUpdateRefusesTheQuestion()
+    {
+        IContentService documents = new ShippedDocuments();
+
+        await Should.ThrowAsync<NotSupportedException>(() => documents.RequireUpdateAsync("post", Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     // Calls that compiled before the overload was added still mean the shipped one.

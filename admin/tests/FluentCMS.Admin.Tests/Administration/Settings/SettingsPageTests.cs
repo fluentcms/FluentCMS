@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Administration.Common;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
@@ -33,6 +34,8 @@ public sealed class SettingsPageTests : AdminTestContext
         UseNeutralResources();
         Management.Respond = settings.Respond;
     }
+
+    private IFormDraftStore Drafts => Services.GetRequiredService<IFormDraftStore>();
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
@@ -341,6 +344,44 @@ public sealed class SettingsPageTests : AdminTestContext
         Navigation.Uri.ShouldEndWith("/settings/blog");
     }
 
+    [Fact]
+    public void ASavedFormIsLeftWithoutAQuestion()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Add("blog", BlogSchema(), BlogValue());
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        Input(app, "Site name").Input("Shop news");
+        app.Settle();
+        Drafts.HasUnsavedForms.ShouldBeTrue();
+
+        SaveButtons(app)[0].Click();
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The settings are saved."));
+        app.WaitForAssertion(() => Drafts.HasUnsavedForms.ShouldBeFalse());
+        Navigation.NavigateTo("");
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe(Navigation.BaseUri));
+        OnRenderer(() => LeaveDialog(app).Instance.Open).ShouldBeFalse();
+    }
+
+    // The form goes with its page, as when the shell shows something else in its place.
+    [Fact]
+    public async Task AFormThatIsGoneIsNotTrackedAnyMore()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Add("blog", BlogSchema(), BlogValue());
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        Input(app, "Site name").Input("Shop news");
+        app.Settle();
+        Drafts.HasUnsavedForms.ShouldBeTrue();
+
+        var form = app.FindComponent<FluentCMS.Admin.Administration.Settings.SettingsForm>().Instance;
+        await app.InvokeAsync(async () => await form.DisposeAsync());
+
+        Drafts.HasUnsavedForms.ShouldBeFalse();
+    }
+
     // The tabs are the areas the caller manages, each to its scope; the route chooses the area, and an area read from the
     // defaults only opens them without a read of the site's values.
     [Fact]
@@ -447,7 +488,7 @@ public sealed class SettingsPageTests : AdminTestContext
         app.FindAll("main .fl-menu button").Single(item => item.TextContent.Trim() == text);
 
     private static IRenderedComponent<FlDialog> LeaveDialog(IRenderedComponent<AdminApp> app) =>
-        app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "settings-leave-dialog");
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "unsaved-changes-dialog");
 
     private static IElement Input(IRenderedComponent<AdminApp> app, string label)
     {

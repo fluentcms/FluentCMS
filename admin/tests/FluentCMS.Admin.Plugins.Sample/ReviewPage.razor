@@ -2,7 +2,9 @@
 @page "/reviews/new"
 @attribute [AdminPage("/reviews/{Id:guid}", Permission = "reviews.notes.manage")]
 @attribute [AdminPage("/reviews/new", Permission = "reviews.notes.create")]
+@implements IDisposable
 @inject IAdminFormats Formats
+@inject IUnsavedChanges Unsaved
 
 <div class="fl-stack fl-app-shell__page">
     <header class="fl-page-header">
@@ -26,6 +28,7 @@
                 <dd class="review-written"><time datetime="@Written.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Formats.FormatDateTime(Written)</time> @Formats.TimeZoneId</dd>
             </div>
         </dl>
+        <label>Note <textarea class="review-note" value="@note" @oninput="@(e => note = e.Value as string ?? string.Empty)"></textarea></label>
     </FlCard>
 </div>
 
@@ -35,4 +38,23 @@
 
     [Parameter]
     public Guid? Id { get; set; }
+
+    // Kept from one route of the page to the other, as Blazor keeps the page.
+    private string note = string.Empty;
+    private IDisposable? tracking;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (note.Length > 0)
+        {
+            tracking ??= Unsaved.Track(() => note.Length > 0);
+        }
+        else
+        {
+            tracking?.Dispose();
+            tracking = null;
+        }
+    }
+
+    public void Dispose() => tracking?.Dispose();
 }

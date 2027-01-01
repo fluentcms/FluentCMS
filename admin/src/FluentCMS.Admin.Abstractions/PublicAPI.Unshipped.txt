@@ -18,3 +18,9 @@ override FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode() -> int
 override FluentCMS.Admin.Api.RefusedScheduleInfo.ToString() -> string!
 static FluentCMS.Admin.Api.RefusedScheduleInfo.operator !=(FluentCMS.Admin.Api.RefusedScheduleInfo? left, FluentCMS.Admin.Api.RefusedScheduleInfo? right) -> bool
 static FluentCMS.Admin.Api.RefusedScheduleInfo.operator ==(FluentCMS.Admin.Api.RefusedScheduleInfo? left, FluentCMS.Admin.Api.RefusedScheduleInfo? right) -> bool
+FluentCMS.Admin.Forms.IUnsavedChanges
+FluentCMS.Admin.Forms.IUnsavedChanges.Track(System.Func<bool>! isChanged) -> System.IDisposable!
+FluentCMS.Admin.Plugins.AdminManifestWidget.Order.get -> int
+FluentCMS.Admin.Plugins.AdminManifestWidget.Order.init -> void
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order.get -> int
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order.set -> void

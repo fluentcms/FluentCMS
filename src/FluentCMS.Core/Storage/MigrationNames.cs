@@ -110,6 +110,42 @@ internal sealed class MigrationNames
         return false;
     }
 
+    // The first pending operation that drops or renames the index, which fails without it. Null when one makes the index or
+    // drops its table before.
+    public static MigrationOperation? FirstToNeed(IEnumerable<MigrationOperation> pending, SchemaPart index)
+    {
+        var table = index.Table;
+        foreach (var operation in pending)
+        {
+            foreach (var change in NameChange.Of(operation) ?? [])
+            {
+                if (change.Object == NamedObject.Table && Same(change.From, table))
+                {
+                    if (change.To is null)
+                    {
+                        return null;
+                    }
+
+                    table = change.To;
+                }
+                else if (change.Object == NamedObject.Index && (change.Table is null || Same(change.Table, table)))
+                {
+                    if (Same(change.From, index.Name))
+                    {
+                        return operation;
+                    }
+
+                    if (Same(change.To, index.Name))
+                    {
+                        return null;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static bool Same(string? one, string? other) => one is not null && string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 
     private void Apply(NameChange change)

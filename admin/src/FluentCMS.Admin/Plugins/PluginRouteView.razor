@@ -21,6 +21,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 @inject NavigationProgress Progress
+@inject FluentCMS.Admin.Forms.UnsavedChanges Unsaved
 
 @{
     (drawn, shown, var held) = Next();
@@ -54,6 +55,15 @@ else
     {
         Context.Changed += OnContextChanged;
         Progress.ShowPage();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Not while the gate holds the page before.
+        if (ReferenceEquals(drawn, RouteData))
+        {
+            Unsaved.PageDrawn();
+        }
     }
 
     public void Dispose()
