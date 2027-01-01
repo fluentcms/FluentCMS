@@ -12,4 +12,21 @@ await database.SaveChangesAsync(cancellationToken);
 await transaction.CommitAsync(cancellationToken);
 ```
 
+An event that tells of the rows is staged in the same transaction with `StageEventAsync`, which writes it to the outbox there:
+
+```csharp
+await using var transaction = await database.BeginWriteAsync(cancellationToken);
+database.Add(row);
+await database.SaveChangesAsync(cancellationToken);
+await database.StageEventAsync(new RowAdded(row.Id), cancellationToken);
+await transaction.CommitAsync(cancellationToken);
+```
+
+- The event is delivered once the transaction commits, also when the host stops right after, and never if it rolls back. `IEventBus.PublishAsync` is refused inside the transaction (`FCMS2602`) and is still allowed after the commit, but a stop in between loses that event. Do not stage and publish the same event.
+- Any event that may be published may be staged. Outbox handlers (`IOutboxEventHandler<T>`) get it at least once and have to bear a repeat. In-process handlers (`IEventHandler<T>`) run as the commit returns and are not called again after a stop.
+- The payload is stored once for each outbox handler, so let the event hold ids and not content.
+- Commit the transaction that `BeginWriteAsync` gave. One that is committed past the context, as after `Database.UseTransaction`, reaches the outbox handlers alone, within about a minute.
+
+The plugin then needs 1.5.0 or later: `SdkRange = "[1.5.0,2.0.0)"`. [Decision record 0018](https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0018-stage-an-event-in-a-plugins-transaction.md) has the reasons.
+
 A plugin references this package beside `FluentCMS.Sdk`. Like the SDK, it follows semantic versioning from 1.0.0 on. The `dotnet new fluentcms-plugin` template of `FluentCMS.Templates` starts a plugin with both, and [plugin migrations](https://github.com/fluentcms/FluentCMS/blob/main/docs/plugin-migrations.md) describes the migration stream.

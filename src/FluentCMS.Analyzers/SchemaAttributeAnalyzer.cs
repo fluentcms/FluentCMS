@@ -23,7 +23,7 @@ public sealed class SchemaAttributeAnalyzer : DiagnosticAnalyzer
         Rules.KindsCombined, Rules.WrongBase, Rules.PublishPolicyNotPublished, Rules.NoFieldType, Rules.FieldTypesCombined,
         Rules.NotPublic, Rules.EnumWithOptions, Rules.NoOptions, Rules.NotAReference, Rules.NotAComponent, Rules.NoBlockTypes,
         Rules.NotABlock, Rules.TwoMaximumLengths, Rules.ListOfSingleValue, Rules.UniqueWithoutColumn, Rules.ReverseOutsideContentType, Rules.NotAMediaType,
-        Rules.ReservedFieldName, Rules.ReservedTypeName, Rules.TypeNameTooLong, Rules.FieldNameTooLong, Rules.SlugSourceMissing,
+        Rules.ReservedFieldName, Rules.ReservedTypeName, Rules.TypeNameTooLong, Rules.FieldNameTooLong, Rules.TypeNameOfAddress, Rules.SlugSourceMissing,
         Rules.RelationTargetNotContentType, Rules.LocalizableOnUnlocalizedType,
     ];
 
@@ -109,6 +109,11 @@ public sealed class SchemaAttributeAnalyzer : DiagnosticAnalyzer
         if (schema.Name.Length > StorageNames.NameLength)
         {
             report(Rules.TypeNameTooLong, NameLocation(schema), schema.Label, schema.Name, $"has a name of {schema.Name.Length} characters, and a type name has at most {StorageNames.NameLength}");
+        }
+
+        if (StorageNames.TypeAddresses.Contains(schema.Name))
+        {
+            report(Rules.TypeNameOfAddress, NameLocation(schema), schema.Label, schema.Name);
         }
 
         if (!schema.IsContentType || !StorageNames.IsValidTypeName(schema.Name))

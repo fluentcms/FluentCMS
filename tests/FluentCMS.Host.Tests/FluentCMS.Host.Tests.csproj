@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/FluentCMS.Analyzers/FluentCMS.Analyzers.csproj" />
     <ProjectReference Include="../../src/FluentCMS.Host/FluentCMS.Host.csproj" />
   </ItemGroup>
 

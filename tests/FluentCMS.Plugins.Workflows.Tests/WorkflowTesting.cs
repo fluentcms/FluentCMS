@@ -142,9 +142,10 @@ public sealed class WorkflowHost : IAsyncDisposable
         });
     }
 
-    // Runs the jobs of the mail queue that are due, and gives how many ran.
+    // Runs the jobs of the mail queue that are due, and gives how many ran. The outbox is what enqueues them.
     public async Task<int> RunMailAsync()
     {
+        await PumpAsync();
         for (var ran = 0; ; ran++)
         {
             await using var scope = Services.CreateAsyncScope();

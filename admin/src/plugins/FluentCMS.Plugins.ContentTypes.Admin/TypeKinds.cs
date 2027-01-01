@@ -52,7 +52,7 @@ internal static class TypeRoutes
     }
 
     // A component or a block may share its name with another type, so its address says which it is. TypeNames.Address knows.
-    public static string Type(string name, string kind, string? part, bool shared)
+    public static string Type(string name, string kind, string? part, string? field, bool shared)
     {
         List<string> query = [];
         if (shared || !TypeKinds.HoldsEntries(kind) || IsPage(name))
@@ -63,6 +63,11 @@ internal static class TypeRoutes
         if (part is not null)
         {
             query.Add($"part={part}");
+        }
+
+        if (field is not null)
+        {
+            query.Add($"field={Uri.EscapeDataString(field)}");
         }
 
         return query.Count == 0 ? $"types/{Uri.EscapeDataString(name)}" : $"types/{Uri.EscapeDataString(name)}?{string.Join('&', query)}";

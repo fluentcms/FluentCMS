@@ -41,7 +41,7 @@ else if (Kind is null && TypeRoutes.IsPage(Name))
 }
 else
 {
-    <TypeView @key="view" @ref="shown" Name="@Name" Kind="@Kind" Part="@Step" Data="@data" Rights="@rights" CanSeeJobs="@CanSeeJobs" OnChanged="ReadAsync" OnExport="@(() => export!.OpenAsync())"
+    <TypeView @key="view" @ref="shown" Name="@Name" Kind="@Kind" Part="@Step" Field="@Field" Data="@data" Rights="@rights" CanSeeJobs="@CanSeeJobs" OnChanged="ReadAsync" OnExport="@(() => export!.OpenAsync())"
               OnRenamed="Renamed" />
 }
 @if (data is not null)
@@ -71,6 +71,9 @@ else
 
     [SupplyParameterFromQuery(Name = "part")]
     private string? Step { get; set; }
+
+    [SupplyParameterFromQuery(Name = "field")]
+    private string? Field { get; set; }
 
     [SupplyParameterFromQuery(Name = "show")]
     private string? Show { get; set; }
@@ -165,7 +168,7 @@ else
         Navigation.NavigateTo("types/new?part=fields");
     }
 
-    private void Renamed(TypeDetail type) => Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name, Step), replace: true);
+    private void Renamed(TypeDetail type) => Navigation.NavigateTo(data!.Names.Address(type.Kind, type.Name, Step, Field), replace: true);
 
     private void CreatedAsync(TypeDetail type)
     {

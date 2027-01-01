@@ -91,7 +91,7 @@ A user is notified in the admin when
 
 Nobody is notified of what they did themselves, or did with an API key they made, and a move the plugin makes after an edit notifies nobody, with one exception: the draft of an agent that enters the `AgentDraftStage` waits there for a review, so those who may take it further are told, less the user of the agent. That user is not told when the draft is approved or sent back: the move into that stage is no transition, so nobody submitted the entry. A user whose agent took a transition out of the first stage with `workflow_transition` did submit it, and is told. A notification is written with the move, in one transaction. It is shown only while the user may read the entry.
 
-All but `waiting` are sent by email too, by a job on the `mail` queue through the host's `IEmailSender`. Before it sends, the job looks at what holds then: the user is active, has not turned email off, and may read the entry, and an assignment still stands. The email is plain text and names the entry by its type, its label and a link into the admin, and quotes neither another field nor the comment. A send that fails is tried again as any job is; one that was cut off is not, since it may have gone out. A host without an email sender logs event 9335 and sends nothing.
+All but `waiting` are sent by email too, by a job on the `mail` queue through the host's `IEmailSender`. An event staged with the notification queues the job, so a stop of the host right after the move loses no email. Before it sends, the job looks at what holds then: the user is active, has not turned email off, and may read the entry, and an assignment still stands. The email is plain text and names the entry by its type, its label and a link into the admin, and quotes neither another field nor the comment. A send that fails is tried again as any job is; one that was cut off is not, since it may have gone out. A host without an email sender logs event 9335 and sends nothing.
 
 A user turns the email off with `PUT /me/preferences`. The settings area turns it off for a site or the instance:
 
@@ -180,7 +180,7 @@ Host code does the same through `IWorkflowService`, which checks the caller of t
 
 ## Events and data
 
-A move raises `EntryStageChangedEvent` once it is committed, and the activity log has it as `workflows.stage_changed`, without the comment. Its `Transition` is null where the plugin moved the entry, after an edit or because its stage is gone. An assignment raises `EntryAssignedEvent` with the ids of all assignees, and is `workflows.assigned` in the activity log.
+A move raises `EntryStageChangedEvent`, staged in the transaction of the move and delivered once that is committed, and the activity log has it as `workflows.stage_changed`, without the comment. Its `Transition` is null where the plugin moved the entry, after an edit or because its stage is gone. An assignment raises `EntryAssignedEvent` with the ids of all assignees, and is `workflows.assigned` in the activity log.
 
 The [webhooks plugin](https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Webhooks/README.md#the-body) delivers the two events as `content.stage_changed` and `content.assigned`.
 

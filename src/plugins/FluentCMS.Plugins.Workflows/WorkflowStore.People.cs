@@ -1,4 +1,5 @@
 using FluentCMS.Content;
+using FluentCMS.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace FluentCMS.Plugins.Workflows;
@@ -12,8 +13,11 @@ internal sealed record WorkflowNotice(Guid Id, Guid UserId, NotificationKind Kin
     }
 }
 
-// Assigns the entry, at the stage it is at, to exactly these users. ById is who does it.
-internal sealed record WorkflowAssignmentWrite(WorkflowSubject Subject, Workflow Workflow, IReadOnlyList<Guid> Assignees, Principal By, IReadOnlyList<WorkflowNotice> Notices);
+// Assigns the entry, at the stage it is at and the version of its draft, to exactly these users.
+internal sealed record WorkflowAssignmentWrite(WorkflowSubject Subject, int Version, Workflow Workflow, IReadOnlyList<Guid> Assignees, OperationContext Operation, IReadOnlyList<WorkflowNotice> Notices)
+{
+    public Principal By => Operation.AuditPrincipal;
+}
 
 // The rows about people: assignees, notifications and preferences.
 internal sealed partial class WorkflowStore
@@ -62,6 +66,9 @@ internal sealed partial class WorkflowStore
             AddAssignees(assign.Subject, assign.Assignees.Except(there), assign.By.Id, now);
             AddNotices(assign.Subject, assign.Notices, transition: null, now);
             await database.SaveChangesAsync(cancellationToken);
+            var source = EventSource.From(assign.Operation);
+            await StageAssignedAsync(assign.Subject, assign.Version, assign.Workflow, assign.Assignees, source, cancellationToken);
+            await StageMailAsync(assign.Notices, source, cancellationToken);
             await transaction.CommitAsync(CancellationToken.None);
             return true;
         }

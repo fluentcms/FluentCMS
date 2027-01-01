@@ -15,6 +15,10 @@ internal static class StorageNames
         "scheduledPublishAt", "scheduledUnpublishAt", "deletedAt", "deletedBy",
     };
 
+    // The endpoints of the content types plugin that answer a read in the place of GET /types/{name}. A test of the reference
+    // host holds them to its routes.
+    public static readonly HashSet<string> TypeAddresses = new(StringComparer.Ordinal) { "deletions", "export" };
+
     public static readonly HashSet<string> SystemColumns = new(StringComparer.Ordinal) { "id", "document_id", "site_id", "state" };
 
     public static readonly HashSet<string> LocaleTableColumns = new(SystemColumns, StringComparer.Ordinal) { "locale" };

@@ -47,6 +47,52 @@ public sealed class TypeLifeTests : IAsyncDisposable
         read.Ok()["title"]!.GetValue<string>().ShouldBe("Launch");
     }
 
+    // The endpoints of the plugin stand before such a type at /types/{name} alone, where the export and the deletions stay.
+    [Theory]
+    [InlineData("export", "collections")]
+    [InlineData("deletions", "items")]
+    public async Task ATypeInCodeWithTheNameOfAnEndpointWorksAndIsReadAtItsDetail(string name, string answer)
+    {
+        await using var host = new TypesHost(host: new FluentCmsTestHost().WithContentTypes<Shipment>().WithContentTypes<Removal>());
+        using var admin = await host.AdminAsync();
+        await CreateAsync(admin, """{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }""");
+
+        var id = await EntryAsync(admin, name, """{ "title": "First" }""", publish: true);
+        (await GetAsync(admin, $"content/{name}/{id}")).Ok()["title"]!.GetValue<string>().ShouldBe("First");
+        (await GetAsync(admin, $"content/{name}")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!["id"]!.GetValue<Guid>().ShouldBe(id);
+        (await GetAsync(admin, $"schema/types/{name}")).Ok()["name"]!.GetValue<string>().ShouldBe(name);
+        await host.Host.CreateRoleAsync("reader", [$"content.{name}.read"], Token);
+        using var delivery = host.Host.AsKey(await host.Host.CreateApiKeyAsync(ApiKeyClass.Delivery, "reader", cancellationToken: Token));
+        (await ReadAsync(await delivery.GetAsync(new Uri($"/api/delivery/v1/{name}/{id}", UriKind.Relative), Token))).Ok()["title"]!.GetValue<string>().ShouldBe("First");
+
+        var detail = (await GetAsync(admin, $"types/{name}/detail")).Ok();
+        (detail["name"]!.GetValue<string>(), detail["kind"]!.GetValue<string>(), detail["origin"]!.GetValue<string>()).ShouldBe((name, "collection", "host"));
+        Fields(detail).ShouldHaveSingleItem()["name"]!.GetValue<string>().ShouldBe("title");
+        (await GetAsync(admin, "types")).Ok()["items"]!.AsArray().Select(type => type!["name"]!.GetValue<string>()).ShouldContain(name);
+
+        var fixedRoute = (await GetAsync(admin, $"types/{name}")).Ok();
+        fixedRoute["name"].ShouldBeNull();
+        fixedRoute[answer].ShouldNotBeNull();
+    }
+
+    // Both addresses answer the same for any other type, with its kind and its retired state.
+    [Fact]
+    public async Task TheDetailOfATypeIsWhatItsOwnAddressAnswers()
+    {
+        using var admin = await _host.AdminAsync();
+        await CreateAsync(admin, """{ "name": "quote", "fields": [{ "name": "text", "type": "text" }] }""", "blocks");
+        await CreateAsync(admin, """{ "name": "quote", "fields": [{ "name": "text", "type": "text" }] }""", "components");
+
+        (await GetAsync(admin, "types/quote/detail")).Refused(HttpStatusCode.BadRequest, ContentTypesErrorCodes.AmbiguousName);
+        (await PostAsync(admin, "types/quote/retire?kind=block", Version(await VersionAsync(admin)))).Ok();
+        (await GetAsync(admin, "types/quote/detail?kind=block")).Refused(HttpStatusCode.NotFound, ContentTypesErrorCodes.TypeNotFound);
+        foreach (var query in (string[])["?kind=component", "?kind=block&retired=true"])
+        {
+            var detail = (await GetAsync(admin, $"types/quote/detail{query}")).Ok();
+            JsonNode.DeepEquals(detail, (await GetAsync(admin, $"types/quote{query}")).Ok()).ShouldBeTrue();
+        }
+    }
+
     [Fact]
     public async Task ATypeSaysWhatHoldsItHowManyEntriesItHasAndWhatIsLeftOfTheLimits()
     {

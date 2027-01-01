@@ -155,7 +155,7 @@ Two steps, as the maintainer chose.
 `FluentCMS.Plugins.ContentTypes`, plugin name `types`.
 
 - **Management endpoints** under `/api/management/v1/types`, each checked in the plugin's service:
-  - `GET /types` and `GET /types/{name}`: the definitions with ids, origin, retired fields and entry counts;
+  - `GET /types` and `GET /types/{name}`: the definitions with ids, origin, retired fields and entry counts; `GET /types/{name}/detail` answers the same for a type in code whose name is that of an endpoint below;
   - `POST /types`, `PATCH /types/{name}`: create a type, change its own settings;
   - `POST /types/{name}/fields`, `PATCH /types/{name}/fields/{id}`: add and change a field;
   - `POST .../retire`, `POST .../restore` and `DELETE`, on a field and on a type;
