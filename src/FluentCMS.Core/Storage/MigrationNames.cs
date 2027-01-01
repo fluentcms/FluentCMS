@@ -12,10 +12,10 @@ internal enum NamedObject
 }
 
 // A table, or a column or an index of one, written as a refusal names it: an index with its table only where another table has
-// one of its name, which SQL Server allows.
-internal sealed record SchemaPart(NamedObject Object, string Table, string Name, bool SharesName = false)
+// one of its name, which SQL Server allows, or where the table is in another schema. Tables are named as TableNames has them.
+internal sealed record SchemaPart(NamedObject Object, string Table, string Name, bool WithTable = false)
 {
-    public string ShownName => SharesName ? $"{Name} on {Table}" : Name;
+    public string ShownName => WithTable ? $"{Name} on {Table}" : Name;
 
     public override string ToString() => Object switch
     {
@@ -27,30 +27,31 @@ internal sealed record SchemaPart(NamedObject Object, string Table, string Name,
 
 // One change of a name: with no From it is made, with no To it is dropped, and with both it is renamed. Table is the table of a
 // column, and of an index where the migration says it. Columns are those of a table or an index that is made.
+// Tables are named as TableNames has them.
 internal sealed record NameChange(NamedObject Object, string? Table, string? From, string? To, IReadOnlyCollection<string>? Columns = null, string? Filter = null)
 {
     // Null for an operation that is not listed, such as SQL written by hand: it can have changed any name.
-    public static IReadOnlyList<NameChange>? Of(MigrationOperation operation) => operation switch
+    public static IReadOnlyList<NameChange>? Of(MigrationOperation operation, TableNames tables) => operation switch
     {
         // A type derived from a listed one can do something else.
         _ when operation.GetType().Assembly != typeof(MigrationOperation).Assembly => null,
         CreateTableOperation table =>
         [
-            new(NamedObject.Table, null, null, table.Name, [.. table.Columns.Select(column => column.Name)]),
-            .. table.UniqueConstraints.Select(constraint => new NameChange(NamedObject.Index, table.Name, null, constraint.Name, constraint.Columns)),
+            new(NamedObject.Table, null, null, tables.Of(table.Schema, table.Name), [.. table.Columns.Select(column => column.Name)]),
+            .. table.UniqueConstraints.Select(constraint => new NameChange(NamedObject.Index, tables.Of(table.Schema, table.Name), null, constraint.Name, constraint.Columns)),
         ],
 
         // EF gives a move to another schema as a rename to the same name.
-        RenameTableOperation { NewName: { } name } table when table.NewSchema == table.Schema => [new(NamedObject.Table, null, table.Name, name)],
-        DropTableOperation table => [new(NamedObject.Table, null, table.Name, null)],
-        AddColumnOperation column => [new(NamedObject.Column, column.Table, null, column.Name)],
-        RenameColumnOperation column => [new(NamedObject.Column, column.Table, column.Name, column.NewName)],
-        DropColumnOperation column => [new(NamedObject.Column, column.Table, column.Name, null)],
-        CreateIndexOperation index => [new(NamedObject.Index, index.Table, null, index.Name, [.. index.Columns, .. IncludedIn(index)], index.Filter)],
-        RenameIndexOperation index => [new(NamedObject.Index, index.Table, index.Name, index.NewName)],
-        DropIndexOperation index => [new(NamedObject.Index, index.Table, index.Name, null)],
-        AddUniqueConstraintOperation constraint => [new(NamedObject.Index, constraint.Table, null, constraint.Name, constraint.Columns)],
-        DropUniqueConstraintOperation constraint => [new(NamedObject.Index, constraint.Table, constraint.Name, null)],
+        RenameTableOperation { NewName: { } name } table when table.NewSchema == table.Schema => [new(NamedObject.Table, null, tables.Of(table.Schema, table.Name), tables.Of(table.Schema, name))],
+        DropTableOperation table => [new(NamedObject.Table, null, tables.Of(table.Schema, table.Name), null)],
+        AddColumnOperation column => [new(NamedObject.Column, tables.Of(column.Schema, column.Table), null, column.Name)],
+        RenameColumnOperation column => [new(NamedObject.Column, tables.Of(column.Schema, column.Table), column.Name, column.NewName)],
+        DropColumnOperation column => [new(NamedObject.Column, tables.Of(column.Schema, column.Table), column.Name, null)],
+        CreateIndexOperation index => [new(NamedObject.Index, tables.Of(index.Schema, index.Table), null, index.Name, [.. index.Columns, .. IncludedIn(index)], index.Filter)],
+        RenameIndexOperation index => [new(NamedObject.Index, tables.Of(index.Schema, index.Table), index.Name, index.NewName)],
+        DropIndexOperation index => [new(NamedObject.Index, tables.Of(index.Schema, index.Table), index.Name, null)],
+        AddUniqueConstraintOperation constraint => [new(NamedObject.Index, tables.Of(constraint.Schema, constraint.Table), null, constraint.Name, constraint.Columns)],
+        DropUniqueConstraintOperation constraint => [new(NamedObject.Index, tables.Of(constraint.Schema, constraint.Table), constraint.Name, null)],
         AlterDatabaseOperation or AlterTableOperation or AlterColumnOperation => [],
         AddPrimaryKeyOperation or DropPrimaryKeyOperation or AddForeignKeyOperation or DropForeignKeyOperation => [],
         AddCheckConstraintOperation or DropCheckConstraintOperation => [],
@@ -67,14 +68,16 @@ internal sealed record NameChange(NamedObject Object, string? Table, string? Fro
 
 // The names that a stream's applied migrations leave, by a replay of their listed operations in order. A name that none of them
 // is seen to make is not there.
-internal sealed class MigrationNames
+internal sealed partial class MigrationNames
 {
     private readonly Dictionary<string, HashSet<string>> _tables = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Index> _indexes = [];
+    private readonly TableNames _names;
 
-    public MigrationNames(IEnumerable<MigrationOperation> applied)
+    public MigrationNames(IEnumerable<MigrationOperation> applied, TableNames names)
     {
-        foreach (var change in applied.SelectMany(operation => NameChange.Of(operation) ?? []))
+        _names = names;
+        foreach (var change in applied.SelectMany(operation => NameChange.Of(operation, names) ?? []))
         {
             Apply(change);
         }
@@ -91,18 +94,22 @@ internal sealed class MigrationNames
     // target model of a migration from another branch can.
     public bool RenamedAColumnOf(CreateIndexOperation index)
     {
-        var given = NameChange.Of(index)![0];
+        var given = NameChange.Of(index, _names)![0];
+        var filter = given.Filter is null ? "" : Literal().Replace(given.Filter, "''");
         return _indexes
-            .Where(known => Same(known.Name, index.Name) && Same(known.Table, index.Table))
+            .Where(known => Same(known.Name, index.Name) && Same(known.Table, given.Table))
             .SelectMany(known => known.FormerColumns)
             .Any(former => given.Columns!.Contains(former, StringComparer.OrdinalIgnoreCase)
-                || (given.Filter is { } filter && Regex.IsMatch(filter, $@"(?<!\w){Regex.Escape(former)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)));
+                || Regex.IsMatch(filter, $@"(?<!\w){Regex.Escape(former)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
     }
 
+    [GeneratedRegex("'(?:[^']|'')*'")]
+    private static partial Regex Literal();
+
     // Whether a pending migration can make the part. One that drops or renames it first does not, since it would fail on it.
-    public static bool CanBeMadeBy(IEnumerable<MigrationOperation> pending, SchemaPart part)
+    public static bool CanBeMadeBy(IEnumerable<MigrationOperation> pending, SchemaPart part, TableNames names)
     {
-        foreach (var change in pending.SelectMany(operation => NameChange.Of(operation) ?? []))
+        foreach (var change in pending.SelectMany(operation => NameChange.Of(operation, names) ?? []))
         {
             var ofItsKind = change.Object == part.Object && (part.Object == NamedObject.Table || change.Table is null || Same(change.Table, part.Table));
             if (ofItsKind && Same(change.From, part.Name))
@@ -128,12 +135,12 @@ internal sealed class MigrationNames
 
     // The first pending operation that drops or renames the index, which fails without it. Null when one makes the index or
     // drops its table before.
-    public static MigrationOperation? FirstToNeed(IEnumerable<MigrationOperation> pending, SchemaPart index)
+    public static MigrationOperation? FirstToNeed(IEnumerable<MigrationOperation> pending, SchemaPart index, TableNames names)
     {
         var table = index.Table;
         foreach (var operation in pending)
         {
-            foreach (var change in NameChange.Of(operation) ?? [])
+            foreach (var change in NameChange.Of(operation, names) ?? [])
             {
                 if (change.Object == NamedObject.Table && Same(change.From, table))
                 {
