@@ -27,6 +27,7 @@ public sealed class RequestPrincipalTests
             new(CmsClaimTypes.Scope, "preview"),
             new(CmsClaimTypes.Sites, "a b"),
             new(CmsClaimTypes.Session, "0192f2a4-7b1c-7d2e-9f10-2a3b4c5d6e70"),
+            new(CmsClaimTypes.Token, "0192f2a4-7b1c-7d2e-9f10-2a3b4c5d6e71"),
             new("region", "eu")));
 
         principal.Kind.ShouldBe(PrincipalKind.ApiKey);

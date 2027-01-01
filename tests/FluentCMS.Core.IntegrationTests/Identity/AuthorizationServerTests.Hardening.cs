@@ -221,7 +221,7 @@ public sealed partial class AuthorizationServerTests
         {
             var sessions = scope.ServiceProvider.GetRequiredService<UserSessions>();
             var session = (await sessions.ListAsync(editor.Id, Token)).ShouldHaveSingleItem();
-            (await sessions.RevokeAsync(editor.Id, session.Id, Token)).ShouldBeTrue();
+            (await sessions.RevokeAsync(editor.Id, session.Id, members: false, Token)).ShouldBeTrue();
         }
 
         _host.Time.Advance(OidcPruneJob.MinimumAge + TimeSpan.FromDays(1));

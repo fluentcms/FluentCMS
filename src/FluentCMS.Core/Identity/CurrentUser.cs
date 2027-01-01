@@ -35,7 +35,7 @@ internal sealed class CurrentUser(IOperationContextAccessor accessor, CmsUserMan
     {
         if (Caller() is not { Kind: PrincipalKind.AdminUser } principal
             || !await sessionEvents.EndAsync(
-                () => sessions.RevokeAsync(principal.Id, sessionId, cancellationToken),
+                () => sessions.RevokeAsync(principal.Id, sessionId, members: false, cancellationToken),
                 new UserSessionsEndedEvent(principal.Id, principal.Name, SessionEndReasons.Revoked, sessionId),
                 cancellationToken))
         {

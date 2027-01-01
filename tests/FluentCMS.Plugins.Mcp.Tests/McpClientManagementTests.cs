@@ -536,8 +536,11 @@ public sealed class McpClientManagementTests(McpClientFixture fixture) : IClassF
         {
             var sessions = scope.ServiceProvider.GetRequiredService<UserSessions>();
             var session = (await sessions.ListAsync(user.Id, Token)).Single(session => session.ClientId == first);
-            (await sessions.RevokeAsync(user.Id, session.Id, Token)).ShouldBeTrue();
+            (await sessions.RevokeAsync(user.Id, session.Id, members: false, Token)).ShouldBeTrue();
         }
+
+        // The end of the session ended the browser's sign-in too.
+        await agent.SignInAsync(user);
 
         var overTheCap = await agent.AuthorizeAsync(third);
         using var errorPage = await agent.Http.GetAsync(new Uri($"/account/error?error={ClientConsents.LimitReachedError}", UriKind.Relative), Token);

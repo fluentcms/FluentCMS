@@ -47,10 +47,10 @@ internal static class MemberConnect
         }
 
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        if (CmsSignInManager.LiveSignIn(context, cookie.Properties!) is not { } signedInAt || ConnectEndpoints.MustSignInAgain(context, request, signedInAt, now))
+        if (await CmsSignInManager.LiveSignInAsync(context, cookie.Properties!, members: true, member.Id) is not { } signedInAt || ConnectEndpoints.MustSignInAgain(context, request, signedInAt, now))
         {
             return request.HasPromptValue(PromptValues.None)
-                ? ConnectEndpoints.Refuse(Errors.LoginRequired, "The sign-in is older than the client or the server accepts.")
+                ? ConnectEndpoints.Refuse(Errors.LoginRequired, "The sign-in ended, or is older than the client or the server accepts.")
                 : Reauthentication.Challenge(context, request, parameters, CmsSignInManager.SignedInAt(cookie.Properties!), now, MemberAuthentication.CookieScheme);
         }
 
@@ -86,6 +86,12 @@ internal static class MemberConnect
         if (!string.Equals(token.GetClaim(TokenClaims.SecurityStamp), stamp, StringComparison.Ordinal))
         {
             return ConnectEndpoints.Refuse(Errors.InvalidGrant, "The member's credentials changed since the token was issued.");
+        }
+
+        if (await context.RequestServices.GetRequiredService<EndedSignIns>()
+            .EndedAsync(members: true, member.Id, token, request.IsAuthorizationCodeGrantType(), context.RequestAborted))
+        {
+            return ConnectEndpoints.Refuse(Errors.InvalidGrant, "The sign-in the token came from has ended.");
         }
 
         var identity = TokenClaims.Identity(token);

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Security.Claims;
 using System.Text.Json;
 using OpenIddict.Abstractions;
@@ -8,15 +9,27 @@ namespace FluentCMS.Core.Identity.Oidc;
 // A session is one sign-in of a user through a client: an OpenIddict authorization, with the refresh tokens that came from it.
 internal sealed record UserSession(Guid Id, string? ClientId, string? ClientName, DateTimeOffset? CreatedAt, IReadOnlyList<string> Scopes);
 
+// The session a request came with. A consent is shared by every sign-in through its client, so the session is then the
+// consent's tokens that were issued in ServerSession.
+internal sealed record CallersSession(string AuthorizationId, string? ServerSession, bool OfConsent);
+
 // The sessions of a user, for the Management API (#2786): the valid authorizations that still hold a token in use, so one
 // whose tokens have all expired is over even before the prune job removes it. Revoking one revokes its authorization and
 // every token issued under it, so its refresh token is refused at once, and so is an access token on the next request.
-internal sealed class UserSessions(IOpenIddictAuthorizationManager authorizations, IOpenIddictApplicationManager applications, IOpenIddictTokenManager tokens, TimeProvider time)
+// A valid authorization without such a token is no session: it is revoked with the others and never counted. A client with
+// RequireConsent issues its tokens under the user's consent, so it is one session, the consent, for all its sign-ins.
+internal sealed class UserSessions(
+    IOpenIddictAuthorizationManager authorizations,
+    IOpenIddictApplicationManager applications,
+    IOpenIddictTokenManager tokens,
+    EndedSignIns signIns,
+    TimeProvider time)
 {
-    // The property of an authorization that names the server session, the sign-in cookie, it was issued in.
+    // The property of an authorization, or of a token of a consent, that names the server session, the sign-in cookie, it
+    // was issued in.
     public const string ServerSessionProperty = "fcms_server_session";
 
-    // Set on an authorization issued from a sign-in with the second factor (amr=mfa).
+    // Set on an authorization, or a token of a consent, issued from a sign-in with the second factor (amr=mfa).
     public const string MultiFactorProperty = "fcms_mfa";
 
     // The ad-hoc authorization that OpenIddict would make for a code of the client, marked with the server session the
@@ -47,7 +60,7 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
 
     // The end of a server session of the user: every valid authorization of the user issued in it, with its tokens. The
     // user's other sessions, and a consent, which is no session's, stay. Without a session id, as for a sign-in from
-    // before sessions were marked, nothing ends here. Returns how many sessions ended.
+    // before sessions were marked, nothing ends here. Returns how many live sessions ended.
     public Task<int> EndAsync(string? userId, string? serverSession, CancellationToken cancellationToken = default) =>
         EndAsync(userId, serverSession, singleFactorOnly: false, cancellationToken);
 
@@ -55,7 +68,7 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
     // role that has come to require two-factor holds for the session's access tokens from then on, not only once they
     // expire. What was issued with the second factor stays, as do the user's other sessions.
     // A client with RequireConsent has its codes issued under the consent, so the session's tokens of it are found by the
-    // mark SingleFactorTokenHandler gives them and revoked on their own, the consent left. Returns how many sessions and
+    // mark ConsentTokenHandler gives them and revoked on their own, the consent left. Returns how many live sessions and
     // tokens of consents ended.
     public async Task<int> EndSingleFactorAsync(string? userId, string? serverSession, CancellationToken cancellationToken = default)
     {
@@ -76,24 +89,16 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
             }
         }
 
+        List<object> found = [];
         foreach (var consent in consents)
         {
-            List<object> marked = [];
-            await foreach (var token in tokens.FindByAuthorizationIdAsync(consent, cancellationToken))
-            {
-                if (await tokens.HasStatusAsync(token, Statuses.Valid, cancellationToken)
-                    && (await tokens.GetPropertiesAsync(token, cancellationToken)).TryGetValue(ServerSessionProperty, out var value)
-                    && value.ValueKind == JsonValueKind.String
-                    && value.GetString() == serverSession)
-                {
-                    marked.Add(token);
-                }
-            }
+            found.AddRange(await FindTokensAsync(consent, properties => ServerSessionOf(properties) == serverSession && !IsMultiFactor(properties), cancellationToken));
+        }
 
-            foreach (var token in marked)
-            {
-                ended += await tokens.TryRevokeAsync(token, cancellationToken) ? 1 : 0;
-            }
+        if (found.Count > 0)
+        {
+            await signIns.EndSingleFactorAsync(user, serverSession, cancellationToken);
+            ended += await RevokeTokensAsync(found, cancellationToken);
         }
 
         return ended;
@@ -115,10 +120,8 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
             }
 
             var properties = await authorizations.GetPropertiesAsync(authorization, cancellationToken);
-            if (properties.TryGetValue(ServerSessionProperty, out var value)
-                && value.ValueKind == JsonValueKind.String
-                && value.GetString() == serverSession
-                && !(singleFactorOnly && properties.TryGetValue(MultiFactorProperty, out var multiFactor) && multiFactor.ValueKind == JsonValueKind.True)
+            if (ServerSessionOf(properties) == serverSession
+                && !(singleFactorOnly && IsMultiFactor(properties))
                 && await authorizations.GetIdAsync(authorization, cancellationToken) is { } id)
             {
                 ids.Add(id);
@@ -128,7 +131,7 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
         var ended = 0;
         foreach (var id in ids)
         {
-            ended += await RevokeAsync(user, Guid.Parse(id), cancellationToken) ? 1 : 0;
+            ended += await RevokeAuthorizationAsync(id, cancellationToken) ? 1 : 0;
         }
 
         return ended;
@@ -149,10 +152,14 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
         return [.. sessions.OrderByDescending(session => session.CreatedAt)];
     }
 
-    // False when the user has no such session, or it was revoked already.
-    public async Task<bool> RevokeAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken = default)
+    // One session of a user or member by its id, and the browser's sign-in it was issued in, so that the browser gets no new
+    // tokens without a password. Other sessions issued in that sign-in stay, each ended by its own id or with the logout of
+    // the browser. A consent ends with every sign-in its live tokens were issued in. One whose tokens were over since it was
+    // listed ends as well, and counts. False when the user has no such session, or it ended already.
+    public async Task<bool> RevokeAsync(Guid userId, Guid sessionId, bool members, CancellationToken cancellationToken = default)
     {
-        var authorization = await authorizations.FindByIdAsync(sessionId.ToString("D"), cancellationToken);
+        var id = sessionId.ToString("D");
+        var authorization = await authorizations.FindByIdAsync(id, cancellationToken);
         if (authorization is null
             || await authorizations.GetSubjectAsync(authorization, cancellationToken) != userId.ToString("D")
             || !await authorizations.HasStatusAsync(authorization, Statuses.Valid, cancellationToken))
@@ -160,24 +167,101 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
             return false;
         }
 
+        HashSet<string> serverSessions = new(StringComparer.Ordinal);
+        if (ServerSessionOf(await authorizations.GetPropertiesAsync(authorization, cancellationToken)) is { } own)
+        {
+            serverSessions.Add(own);
+        }
+
+        await foreach (var token in tokens.FindByAuthorizationIdAsync(id, cancellationToken))
+        {
+            if (await IsLiveAsync(token, cancellationToken) && ServerSessionOf(await tokens.GetPropertiesAsync(token, cancellationToken)) is { } marked)
+            {
+                serverSessions.Add(marked);
+            }
+        }
+
+        // The sign-ins first, so that none gives a session while the others are revoked.
+        foreach (var serverSession in serverSessions)
+        {
+            await signIns.EndAsync(members, userId, serverSession, cancellationToken);
+        }
+
         var revoked = await authorizations.TryRevokeAsync(authorization, cancellationToken);
-        await tokens.RevokeByAuthorizationIdAsync(sessionId.ToString("D"), cancellationToken);
+        await tokens.RevokeByAuthorizationIdAsync(id, cancellationToken);
         return revoked;
     }
 
-    // Every valid session of the user, with its tokens, so that its access tokens stop at once too. Returns how many ended.
+    // Every valid authorization of the user, with its tokens, so that its access tokens stop at once too. Returns how many of
+    // them were sessions, as the list shows them.
     public Task<int> RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default) =>
         RevokeAllAsync(userId, keep: null, cancellationToken);
 
-    // The same, but for the session keep, as the one the caller's own request came with.
-    public async Task<int> RevokeAllAsync(Guid userId, string? keep, CancellationToken cancellationToken)
+    // The same for an admin user who keeps the session the request came with: every other session ends, and every sign-in on
+    // the hosted pages but the one of that session.
+    public async Task<int> EndOthersAsync(Guid userId, CallersSession keep, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(keep);
+
+        await signIns.EndOthersAsync(userId, keep.ServerSession, cancellationToken);
+        return await RevokeAllAsync(userId, keep, cancellationToken);
+    }
+
+    // The session of a request by the ids of its bearer token and the authorization of it, or null when it cannot be told
+    // from the user's others: no such authorization, or a consent's token from before those were marked.
+    public async Task<CallersSession?> CallersAsync(Guid userId, string? authorizationId, string? tokenId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(authorizationId)
+            || await authorizations.FindByIdAsync(authorizationId, cancellationToken) is not { } authorization
+            || await authorizations.GetSubjectAsync(authorization, cancellationToken) != userId.ToString("D"))
+        {
+            return null;
+        }
+
+        if (!await authorizations.HasTypeAsync(authorization, AuthorizationTypes.Permanent, cancellationToken))
+        {
+            return new CallersSession(authorizationId, ServerSessionOf(await authorizations.GetPropertiesAsync(authorization, cancellationToken)), OfConsent: false);
+        }
+
+        return !string.IsNullOrEmpty(tokenId)
+            && await tokens.FindByIdAsync(tokenId, cancellationToken) is { } token
+            && ServerSessionOf(await tokens.GetPropertiesAsync(token, cancellationToken)) is { } serverSession
+                ? new CallersSession(authorizationId, serverSession, OfConsent: true)
+                : null;
+    }
+
+    // Whether the user holds a session, as the list shows them, or a token of none, as a direct login's are.
+    public async Task<bool> HasLiveAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        List<object> live = [];
+        await foreach (var token in tokens.FindBySubjectAsync(userId.ToString("D"), cancellationToken))
+        {
+            if (await IsLiveAsync(token, cancellationToken))
+            {
+                live.Add(token);
+            }
+        }
+
+        foreach (var token in live)
+        {
+            if (await tokens.GetAuthorizationIdAsync(token, cancellationToken) is not { } id
+                || (await authorizations.FindByIdAsync(id, cancellationToken) is { } authorization
+                    && await authorizations.HasStatusAsync(authorization, Statuses.Valid, cancellationToken)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<int> RevokeAllAsync(Guid userId, CallersSession? keep, CancellationToken cancellationToken)
     {
         List<string> ids = [];
         await foreach (var authorization in authorizations.FindBySubjectAsync(userId.ToString("D"), cancellationToken))
         {
             if (await authorizations.HasStatusAsync(authorization, Statuses.Valid, cancellationToken)
-                && await authorizations.GetIdAsync(authorization, cancellationToken) is { } id
-                && !string.Equals(id, keep, StringComparison.OrdinalIgnoreCase))
+                && await authorizations.GetIdAsync(authorization, cancellationToken) is { } id)
             {
                 ids.Add(id);
             }
@@ -186,7 +270,58 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
         var ended = 0;
         foreach (var id in ids)
         {
-            ended += await RevokeAsync(userId, Guid.Parse(id), cancellationToken) ? 1 : 0;
+            if (keep is null || !string.Equals(id, keep.AuthorizationId, StringComparison.OrdinalIgnoreCase))
+            {
+                ended += await RevokeAuthorizationAsync(id, cancellationToken) ? 1 : 0;
+            }
+            else if (keep.OfConsent)
+            {
+                var others = await FindTokensAsync(id, properties => ServerSessionOf(properties) != keep.ServerSession, cancellationToken);
+                ended += await RevokeTokensAsync(others, cancellationToken) > 0 ? 1 : 0;
+            }
+        }
+
+        return ended;
+    }
+
+    // Whether the authorization was a session, one with a live token, and is revoked now.
+    private async Task<bool> RevokeAuthorizationAsync(string id, CancellationToken cancellationToken)
+    {
+        if (await authorizations.FindByIdAsync(id, cancellationToken) is not { } authorization)
+        {
+            return false;
+        }
+
+        var live = await HasLiveTokenAsync(authorization, cancellationToken);
+        var revoked = await authorizations.TryRevokeAsync(authorization, cancellationToken);
+        await tokens.RevokeByAuthorizationIdAsync(id, cancellationToken);
+        return live && revoked;
+    }
+
+    // The tokens of the authorization whose properties match and that are not revoked yet: a redeemed refresh token is among
+    // them, since OpenIddict takes it again until its reuse leeway is over.
+    private async Task<List<object>> FindTokensAsync(string authorizationId, Func<ImmutableDictionary<string, JsonElement>, bool> matches, CancellationToken cancellationToken)
+    {
+        List<object> found = [];
+        await foreach (var token in tokens.FindByAuthorizationIdAsync(authorizationId, cancellationToken))
+        {
+            if (!await tokens.HasStatusAsync(token, Statuses.Revoked, cancellationToken) && matches(await tokens.GetPropertiesAsync(token, cancellationToken)))
+            {
+                found.Add(token);
+            }
+        }
+
+        return found;
+    }
+
+    // Revokes the tokens and returns how many of them were live.
+    private async Task<int> RevokeTokensAsync(List<object> found, CancellationToken cancellationToken)
+    {
+        var ended = 0;
+        foreach (var token in found)
+        {
+            var live = await IsLiveAsync(token, cancellationToken);
+            ended += await tokens.TryRevokeAsync(token, cancellationToken) && live ? 1 : 0;
         }
 
         return ended;
@@ -195,16 +330,9 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
     private async Task<bool> HasLiveTokenAsync(object authorization, CancellationToken cancellationToken)
     {
         var id = await authorizations.GetIdAsync(authorization, cancellationToken) ?? "";
-        var now = time.GetUtcNow();
         await foreach (var token in tokens.FindByAuthorizationIdAsync(id, cancellationToken))
         {
-            if (!await tokens.HasStatusAsync(token, Statuses.Valid, cancellationToken))
-            {
-                continue;
-            }
-
-            var expires = await tokens.GetExpirationDateAsync(token, cancellationToken);
-            if (expires is null || expires > now)
+            if (await IsLiveAsync(token, cancellationToken))
             {
                 return true;
             }
@@ -212,6 +340,16 @@ internal sealed class UserSessions(IOpenIddictAuthorizationManager authorization
 
         return false;
     }
+
+    private async Task<bool> IsLiveAsync(object token, CancellationToken cancellationToken) =>
+        await tokens.HasStatusAsync(token, Statuses.Valid, cancellationToken)
+        && (await tokens.GetExpirationDateAsync(token, cancellationToken) is not { } expires || expires > time.GetUtcNow());
+
+    private static string? ServerSessionOf(ImmutableDictionary<string, JsonElement> properties) =>
+        properties.TryGetValue(ServerSessionProperty, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static bool IsMultiFactor(ImmutableDictionary<string, JsonElement> properties) =>
+        properties.TryGetValue(MultiFactorProperty, out var value) && value.ValueKind == JsonValueKind.True;
 
     private async Task<UserSession> DescribeAsync(object authorization, CancellationToken cancellationToken)
     {

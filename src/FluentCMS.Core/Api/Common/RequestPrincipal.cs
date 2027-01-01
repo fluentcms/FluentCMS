@@ -4,9 +4,9 @@ using FluentCMS.Core.Authorization;
 
 namespace FluentCMS.Core.Api.Common;
 
-// The request's ClaimsPrincipal as the engine's Principal. Every claim but the three that make the principal and the id of
-// its session is kept, so that a row rule can read one; a claim the handler wrote more than once becomes one space-separated
-// value.
+// The request's ClaimsPrincipal as the engine's Principal. Every claim but the three that make the principal and the ids of
+// its session and token is kept, so that a row rule can read one; a claim the handler wrote more than once becomes one
+// space-separated value.
 internal static class RequestPrincipal
 {
     public static Principal From(ClaimsPrincipal user)
@@ -34,7 +34,7 @@ internal static class RequestPrincipal
         }
 
         var claims = user.Claims
-            .Where(claim => claim.Type is not (CmsClaimTypes.Subject or CmsClaimTypes.Name or CmsClaimTypes.Kind or CmsClaimTypes.Session))
+            .Where(claim => claim.Type is not (CmsClaimTypes.Subject or CmsClaimTypes.Name or CmsClaimTypes.Kind or CmsClaimTypes.Session or CmsClaimTypes.Token))
             .GroupBy(claim => claim.Type, StringComparer.Ordinal)
             .Select(group => KeyValuePair.Create(group.Key, string.Join(' ', group.Select(claim => claim.Value))));
 

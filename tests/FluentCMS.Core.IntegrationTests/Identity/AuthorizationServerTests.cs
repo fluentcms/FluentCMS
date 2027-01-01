@@ -384,8 +384,8 @@ public sealed partial class AuthorizationServerTests(AuthorizationServerFixture 
             session.ClientId.ShouldBe(FluentCmsTestHost.OAuthClientId);
             session.Scopes.ShouldContain(TokenScopes.Management);
 
-            (await sessions.RevokeAsync(Guid.CreateVersion7(), session.Id, Token)).ShouldBeFalse();
-            (await sessions.RevokeAsync(editor.Id, session.Id, Token)).ShouldBeTrue();
+            (await sessions.RevokeAsync(Guid.CreateVersion7(), session.Id, members: false, Token)).ShouldBeFalse();
+            (await sessions.RevokeAsync(editor.Id, session.Id, members: false, Token)).ShouldBeTrue();
             (await sessions.ListAsync(editor.Id, Token)).ShouldBeEmpty();
         }
 

@@ -748,7 +748,7 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
     }
 
     // A caller who ends its own keeps the session its request came with, so the admin it works in stays signed in: its
-    // refresh token carries the security stamp, which therefore stays, and with it the sign-in of a browser.
+    // refresh token carries the security stamp, which therefore stays. The sign-in of every other browser ends (#3997).
     [Fact]
     public async Task ACallerWhoEndsItsOwnSessionsKeepsTheOneItCallsWith()
     {
@@ -780,7 +780,7 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
             ["refresh_token"] = tokens.RefreshToken!,
         });
         refreshed.Status.ShouldBe(HttpStatusCode.OK, refreshed.Body?.ToJsonString());
-        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
     }
 
     // A new security stamp ends every session of the user, and is a row of the administrator with its reason only when a

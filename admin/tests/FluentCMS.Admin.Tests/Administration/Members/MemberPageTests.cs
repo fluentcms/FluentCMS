@@ -210,6 +210,23 @@ public sealed class MemberPageTests : MembersTestContext
     }
 
     [Fact]
+    public void ACallerWhoLostMembersManageIsOfferedNoEndOfASessionOnceItIsRefused()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "shop", ["clientName"] = "Shop", ["createdAt"] = Created });
+        var app = Show(Ada);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll("button").Length.ShouldBe(2));
+
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path.StartsWith($"members/{Ada:D}/sessions", StringComparison.Ordinal) ? Problem(HttpStatusCode.Forbidden, "FCMS3103") : null;
+        Management.Grant(MainSite, ["schema.read", "members.manage"]);
+        app.Settle();
+        Button(Card(app, "Sessions"), "End all sessions").Click();
+        Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
+
+        app.WaitForAssertion(() => app.FindAll("main button").Select(button => button.TextContent.Trim()).ShouldNotContain("End all sessions"));
+        app.Find("main h1").TextContent.ShouldBe("No access");
+    }
+
+    [Fact]
     public void AFailedEndOfAllSessionsIsTheAlertOfTheSessionsCard()
     {
         Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "shop", ["clientName"] = "Shop", ["createdAt"] = Created });

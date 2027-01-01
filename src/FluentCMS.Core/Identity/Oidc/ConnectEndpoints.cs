@@ -108,10 +108,10 @@ internal static class ConnectEndpoints
         // A cookie that is no live sign-in, prompt=login or a max_age the sign-in is older than: the user signs in again over
         // the cookie, as for the second factor below.
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        if (CmsSignInManager.LiveSignIn(context, cookie.Properties!) is not { } signedInAt || MustSignInAgain(context, request, signedInAt, now))
+        if (await CmsSignInManager.LiveSignInAsync(context, cookie.Properties!, members: false, user.Id) is not { } signedInAt || MustSignInAgain(context, request, signedInAt, now))
         {
             return request.HasPromptValue(PromptValues.None)
-                ? Refuse(Errors.LoginRequired, "The sign-in is older than the client or the server accepts.")
+                ? Refuse(Errors.LoginRequired, "The sign-in ended, or is older than the client or the server accepts.")
                 : Reauthentication.Challenge(context, request, parameters, CmsSignInManager.SignedInAt(cookie.Properties!), now, IdentityConstants.ApplicationScheme);
         }
 
@@ -170,7 +170,7 @@ internal static class ConnectEndpoints
 
             identity.SetAuthorizationId(await context.RequestServices.GetRequiredService<IOpenIddictAuthorizationManager>().GetIdAsync(consent, context.RequestAborted));
 
-            // The consent is no session's, so its codes and refresh tokens carry the session for SingleFactorTokenHandler.
+            // The consent is no session's, so its codes and refresh tokens carry the session for ConsentTokenHandler.
             if (CmsSignInManager.ServerSession(cookie.Properties!) is { } consentSession)
             {
                 TokenClaims.ForConsentSession(identity, consentSession);
@@ -217,6 +217,14 @@ internal static class ConnectEndpoints
             if (!string.Equals(result.Principal!.GetClaim(TokenClaims.SecurityStamp), stamp, StringComparison.Ordinal))
             {
                 return Refuse(Errors.InvalidGrant, "The user's credentials changed since the token was issued.");
+            }
+
+            // OpenIddict takes a used refresh token again for a while, and a code or refresh token may be issued while its
+            // sign-in ends, so the end itself is read and not the status of the token alone.
+            if (await context.RequestServices.GetRequiredService<EndedSignIns>()
+                .EndedAsync(members: false, user.Id, result.Principal!, request.IsAuthorizationCodeGrantType(), context.RequestAborted))
+            {
+                return Refuse(Errors.InvalidGrant, "The sign-in the token came from has ended.");
             }
 
             // A session from before the user's role required two-factor ends when it is refreshed.

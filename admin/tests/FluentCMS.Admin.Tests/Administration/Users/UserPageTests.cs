@@ -187,6 +187,24 @@ public sealed class UserPageTests : UsersTestContext
         UserOf(Grace)["deactivatedAt"].ShouldBeNull();
     }
 
+    // Another admin took users.manage from the caller since the shell read its access.
+    [Fact]
+    public void ACallerWhoLostUsersManageIsOfferedNoEndOfASessionOnceItIsRefused()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = Created });
+        var app = Show(Grace);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll("button").Length.ShouldBe(2));
+
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path.StartsWith($"users/{Grace:D}/sessions", StringComparison.Ordinal) ? Problem(HttpStatusCode.Forbidden, "FCMS3103") : null;
+        Management.Grant(MainSite, ["schema.read", "users.manage"]);
+        app.Settle();
+        Button(Card(app, "Sessions"), "End all sessions").Click();
+        Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
+
+        app.WaitForAssertion(() => app.FindAll("main button").Select(button => button.TextContent.Trim()).ShouldNotContain("End all sessions"));
+        app.Find("main h1").TextContent.ShouldBe("No access");
+    }
+
     // The server keeps the session the caller's request came with, so the action shows while another is listed and says so.
     [Fact]
     public void TheCallersOwnUserIsNotOfferedTheEndOfAllSessionsWithThisOneAlone()
@@ -208,7 +226,7 @@ public sealed class UserPageTests : UsersTestContext
 
         app.Settle();
         Button(Card(app, "Sessions"), "End all sessions").Click();
-        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every other session of yours, in every app, ends at its next request. This sign-in stays. A browser where you are still signed in can start a new session without a password; change your password to end that too.");
+        Dialog(app, "sessions-end-all-dialog").Find("dialog").TextContent.ShouldContain("Every other session of yours, in every app, ends at its next request, and every other browser is signed out. This sign-in stays.");
         Button(Dialog(app, "sessions-end-all-dialog").Find("dialog"), "End all sessions").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("Your other sessions were ended."));

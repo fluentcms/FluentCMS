@@ -51,7 +51,7 @@ public sealed class AiHost : IAsyncDisposable
     internal AiHost(bool scripted, Action<AiOptions>? configure = null, LogLevel minimumLevel = LogLevel.Information)
     {
         Host = new FluentCmsTestHost()
-            .WithContentTypes<Article, Notice>()
+            .WithContentTypes<Article, Notice, Brochure>()
             .WithServices(services =>
             {
                 services.AddSingleton(Chat);

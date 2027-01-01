@@ -47,7 +47,8 @@ internal static class AuthorizationServerRegistration
             options.AccessDeniedPath = HostedPagePaths.Error;
         });
         services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
-            .Configure<ClientOptions>((cookie, options) => cookie.ExpireTimeSpan = options.SignInCookieLifetime);
+            .Configure<ClientOptions>((cookie, options) => cookie.ExpireTimeSpan = options.SignInCookieLifetime)
+            .PostConfigure(cookie => SignInCookieEvents.Set(cookie, members: false));
 
         // The stamp check rebuilds the cookie's principal from the user every half hour, which would drop how the user
         // signed in: amr is what a role that requires two-factor reads, and the authentication method names the SSO provider.
@@ -105,7 +106,7 @@ internal static class AuthorizationServerRegistration
                 RefuseUnreadable<OpenIddictServerEvents.ExtractRevocationRequestContext>(server);
                 RefuseUnreadable<OpenIddictServerEvents.ExtractEndSessionRequestContext>(server);
                 RefuseUnreadable<OpenIddictServerEvents.ExtractUserInfoRequestContext>(server);
-                server.AddEventHandler(SingleFactorTokenHandler.Descriptor);
+                server.AddEventHandler(ConsentTokenHandler.Descriptor);
                 server.AddEventHandler(UnreadableKeyHandler.Descriptor);
 
                 // An error of authorize or logout that cannot go back to the client reaches the endpoint, which shows the error page.
@@ -166,6 +167,7 @@ internal static class AuthorizationServerRegistration
             FluentCmsAuthentication.Scheme,
             options => options.BearerScheme ??= OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
+        services.AddScoped<EndedSignIns>();
         services.AddScoped<UserSessions>();
         services.AddScoped<ClientConsents>();
         services.AddScoped<McpClients>();

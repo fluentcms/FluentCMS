@@ -57,7 +57,7 @@ internal static class OAuthFlows
         var time = provider.GetRequiredService<TimeProvider>();
         var now = time.GetUtcNow();
         var properties = new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now + options.ExpireTimeSpan };
-        CmsSignInManager.MarkSignIn(properties, time);
+        await CmsSignInManager.MarkSignInAsync(new DefaultHttpContext { RequestServices = provider }, properties, members: true, member.Id, time);
         var ticket = new AuthenticationTicket(principal, properties, MemberAuthentication.CookieScheme);
         return $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}";
     }
@@ -74,7 +74,7 @@ internal static class OAuthFlows
         var time = provider.GetRequiredService<TimeProvider>();
         var now = time.GetUtcNow();
         var properties = new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now + options.ExpireTimeSpan };
-        CmsSignInManager.MarkSignIn(properties, time);
+        await CmsSignInManager.MarkSignInAsync(new DefaultHttpContext { RequestServices = provider }, properties, members: false, user.Id, time);
         var ticket = new AuthenticationTicket(principal, properties, IdentityConstants.ApplicationScheme);
         return $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}";
     }

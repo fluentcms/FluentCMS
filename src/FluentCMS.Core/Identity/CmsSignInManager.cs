@@ -50,16 +50,34 @@ internal sealed class CmsSignInManager(
     }
 
     // The time of a cookie's sign-in while the authorize endpoints and the hosted pages that need a signed-in user take it,
-    // in both pools: the cookie says when its sign-in was, and that is within AbsoluteSessionLifetime. Otherwise the user
-    // signs in again over the cookie, which writes a new time; the logout pages take any cookie.
-    internal static DateTimeOffset? LiveSignIn(HttpContext context, AuthenticationProperties properties)
+    // in both pools: the cookie says when its sign-in was, that is within AbsoluteSessionLifetime, and nobody ended the
+    // sign-in since (EndedSignIns). Otherwise the user signs in again over the cookie, which writes a new time; the logout
+    // pages take any cookie.
+    internal static async Task<DateTimeOffset?> LiveSignInAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        return SignedInAt(properties) is { } signedInAt && !context.RequestServices.GetRequiredService<ClientOptions>().HasOutlived(signedInAt, now)
-            ? signedInAt
-            : null;
+        return SignedInAt(properties) is { } signedInAt
+            && !context.RequestServices.GetRequiredService<ClientOptions>().HasOutlived(signedInAt, now)
+            && !await HasEndedAsync(context, properties, members, userId, signedInAt)
+                ? signedInAt
+                : null;
+    }
+
+    private static Task<bool> HasEndedAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId, DateTimeOffset signedInAt) =>
+        context.RequestServices.GetRequiredService<EndedSignIns>()
+            .EndedAsync(members, userId, ServerSession(properties), signedInAt, SignInCookieEvents.IssuedAt(context, properties, members), context.RequestAborted);
+
+    // The same of a cookie as its handler reads it, for SignInCookieEvents.
+    internal static async Task<bool> HasEndedAsync(HttpContext context, ClaimsPrincipal? principal, AuthenticationProperties properties, bool members)
+    {
+        var userId = principal is null ? null
+            : members ? context.RequestServices.GetRequiredService<MemberManager>().GetUserId(principal)
+            : context.RequestServices.GetRequiredService<CmsUserManager>().GetUserId(principal);
+        return Guid.TryParse(userId, out var id)
+            && SignedInAt(properties) is { } signedInAt
+            && await HasEndedAsync(context, properties, members, id, signedInAt);
     }
 
     public static string? ServerSession(AuthenticationProperties properties)
@@ -69,13 +87,22 @@ internal sealed class CmsSignInManager(
         return properties.Items.TryGetValue(ServerSessionItem, out var value) && !string.IsNullOrEmpty(value) ? value : null;
     }
 
-    // Marks a new sign-in with its time and the id of its server session, unless the properties are a renewal's.
-    internal static void MarkSignIn(AuthenticationProperties properties, TimeProvider time)
+    // Marks a new sign-in of the user or member with its time and the id of its server session, unless the properties are a
+    // renewal's. The time is after any end of that server session: it is in whole seconds, so a sign-in in the second of the
+    // end would count as ended.
+    internal static async Task MarkSignInAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId, TimeProvider time)
     {
+        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(time);
 
-        properties.Items.TryAdd(SignedInAtItem, time.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+        if (!properties.Items.ContainsKey(SignedInAtItem))
+        {
+            var endedAt = await context.RequestServices.GetRequiredService<EndedSignIns>().EndedAtAsync(members, userId, ServerSession(properties), context.RequestAborted);
+            var signedInAt = Math.Max(time.GetUtcNow().ToUnixTimeSeconds(), (endedAt?.ToUnixTimeSeconds() ?? 0) + 1);
+            properties.Items[SignedInAtItem] = signedInAt.ToString(CultureInfo.InvariantCulture);
+        }
+
         properties.Items.TryAdd(ServerSessionItem, Guid.NewGuid().ToString("N"));
     }
 
@@ -194,7 +221,7 @@ internal sealed class CmsSignInManager(
             await KeepSsoSessionAsync(user, properties, claims);
         }
 
-        MarkSignIn(properties, time);
+        await MarkSignInAsync(Context, properties, members: false, user.Id, time);
         if (claims.Exists(claim => claim.Type == Claims.AuthenticationMethodReference && claim.Value == TokenClaims.MultiFactor))
         {
             if (await Context.RequestServices.GetRequiredService<UserSessions>().EndSingleFactorAsync(user.Id.ToString("D"), ServerSession(properties), CancellationToken.None) > 0)
@@ -221,6 +248,12 @@ internal sealed class CmsSignInManager(
         if (UserManager.GetUserId(auth.Principal) != await UserManager.GetUserIdAsync(user))
         {
             throw new InvalidOperationException("The cookie belongs to another user, so it cannot be renewed for this one.");
+        }
+
+        // A new cookie for a sign-in that ended would be good again once the end is pruned (EndedSignIns).
+        if (await HasEndedAsync(Context, auth.Principal, auth.Properties!, members: false))
+        {
+            return;
         }
 
         List<Claim> methods = [.. auth.Principal.FindAll(claim => claim.Type is Claims.AuthenticationMethodReference or ClaimTypes.AuthenticationMethod)

@@ -135,8 +135,18 @@ internal sealed class MemberSignInManager : SignInManager<CmsMember>
 
         var properties = authenticationProperties ?? new AuthenticationProperties();
         await CmsSignInManager.TakeOverAsync(Context, MemberAuthentication.CookieScheme, user.Id.ToString("D"), properties, _members.GetUserId);
-        CmsSignInManager.MarkSignIn(properties, _time);
+        await CmsSignInManager.MarkSignInAsync(Context, properties, members: true, user.Id, _time);
         await base.SignInWithClaimsAsync(user, properties, additionalClaims);
+    }
+
+    // As for an admin user, the cookie of a sign-in that ended is not made again.
+    public override async Task RefreshSignInAsync(CmsMember user)
+    {
+        var cookie = await Context.AuthenticateAsync(MemberAuthentication.CookieScheme);
+        if (!cookie.Succeeded || !await CmsSignInManager.HasEndedAsync(Context, cookie.Principal, cookie.Properties, members: true))
+        {
+            await base.RefreshSignInAsync(user);
+        }
     }
 
     // The member cookie alone. Identity's sign-out also ends its external and two-factor cookies, which are the admin's.
