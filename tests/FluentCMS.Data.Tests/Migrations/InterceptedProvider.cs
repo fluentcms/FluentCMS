@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Reflection;
 using FluentCMS.Core.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,4 +24,28 @@ internal class InterceptedProvider : DispatchProxy
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
         _returns(targetMethod!.Name, targetMethod.Invoke(_inner, BindingFlags.DoNotWrapExceptions, null, args, null));
+}
+
+// Runs what another process does once, before or after the first read of the catalog.
+internal sealed class CatalogReader(IDatabaseSchemaReader inner, Func<Task>? beforeFirstRead = null, Func<Task>? afterFirstRead = null) : IDatabaseSchemaReader
+{
+    private bool _read;
+
+    public async Task<DatabaseSchema> ReadAsync(DbConnection connection, CancellationToken cancellationToken = default)
+    {
+        var first = !_read;
+        _read = true;
+        if (first && beforeFirstRead is not null)
+        {
+            await beforeFirstRead();
+        }
+
+        var schema = await inner.ReadAsync(connection, cancellationToken);
+        if (first && afterFirstRead is not null)
+        {
+            await afterFirstRead();
+        }
+
+        return schema;
+    }
 }
