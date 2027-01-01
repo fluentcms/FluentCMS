@@ -34,7 +34,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
         app.InvokeAsync(page.Dispose);
         app.InvokeAsync(page.Dispose);
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
 
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Press(app, "Keep editing");
@@ -44,7 +44,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
         app.InvokeAsync(drawer.Dispose);
         GuardsTheTab().ShouldBe(false);
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
         Asks(app).ShouldBeFalse();
@@ -57,7 +57,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
         Track(app, () => true);
         Track(app, () => true);
 
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Press(app, "Leave");
 
@@ -107,7 +107,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
         Track(app, () => throw new InvalidOperationException("The form is gone."));
         Track(app, () => true);
 
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
 
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Navigation.Uri.ShouldBe(Navigation.BaseUri);
@@ -123,7 +123,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
         Track(app, () => changed);
 
         changed = false;
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
         Asks(app).ShouldBeFalse();
@@ -141,7 +141,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
             context.PreventNavigation();
         });
 
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Press(app, "Leave");
         app.WaitForAssertion(() => Asks(app).ShouldBeFalse());
@@ -149,7 +149,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
         // The other question stays open beside this one: a handler that prevents at once closes this one again.
         other = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         IsTracking.ShouldBeTrue();
         Navigation.Uri.ShouldBe(Navigation.BaseUri);
@@ -168,7 +168,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
         dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Switch site").Click();
 
         app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
-        Navigation.NavigateTo("system/plugins");
+        Go(app, "system/plugins");
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
         Asks(app).ShouldBeFalse();
     }
@@ -185,6 +185,9 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
     private IDisposable Track(IRenderedComponent<AdminApp> app, Func<bool> isChanged) =>
         app.InvokeAsync(() => Services.GetRequiredService<IUnsavedChanges>().Track(isChanged)).GetAwaiter().GetResult();
+
+    // On the renderer's dispatcher, where the navigation goes on after the question, as in the browser.
+    private void Go(IRenderedComponent<AdminApp> app, string route) => app.InvokeAsync(() => Navigation.NavigateTo(route)).GetAwaiter().GetResult();
 
     private bool Asks(IRenderedComponent<AdminApp> app) => OnRenderer(() => Dialog(app, "unsaved-changes-dialog").Instance.Open);
 

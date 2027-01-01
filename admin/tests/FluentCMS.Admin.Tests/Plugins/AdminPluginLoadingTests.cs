@@ -454,14 +454,14 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         app.Find("main .review-note").Input("Good");
         GuardsTheTab().ShouldBe(true);
 
-        Navigation.NavigateTo("reviews/0193a1b2-0000-7000-8000-00000000a001");
+        Go(app, "reviews/0193a1b2-0000-7000-8000-00000000a001");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Leave(app);
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Review"));
         app.Find("main .review-note").GetAttribute("value").ShouldBe("Good");
 
         app.WaitForAssertion(() => GuardsTheTab().ShouldBe(true));
-        Navigation.NavigateTo("reviews/new");
+        Go(app, "reviews/new");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Leave(app);
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("New review"));
@@ -486,6 +486,9 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
     private object? GuardsTheTab() => OnRenderer(() => Document.Invocations.Last(call => call.Identifier == "guardUnload").Arguments[0]);
 
     private bool Asks(IRenderedComponent<AdminApp> app) => OnRenderer(() => UnsavedDialog(app).Instance.Open);
+
+    // On the renderer's dispatcher, where the navigation goes on after the question, as in the browser.
+    private void Go(IRenderedComponent<AdminApp> app, string route) => app.InvokeAsync(() => Navigation.NavigateTo(route)).GetAwaiter().GetResult();
 
     private static void Leave(IRenderedComponent<AdminApp> app)
     {
