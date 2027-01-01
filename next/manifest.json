@@ -225,7 +225,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Activity.IActivityLog",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Activity.IActivityLog.yml\" sourcestartlinenumber=\"1\">Writes rows of the activity log. The log is written for the events the CMS raises without anyone calling this, so\nthat a feature cannot forget to; call it for what no event covers. It writes at once on a connection of its own,\nso call it after a write has committed, and not inside a transaction.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Activity.IActivityLog.yml\" sourcestartlinenumber=\"1\">Writes rows of the activity log. The log is written for the events the CMS raises without anyone calling this, so\nthat a feature cannot forget to; call it for what no event covers. It writes at once on a connection of its own,\nso call it after a write has committed, and not inside a transaction. The character U+0000, which PostgreSQL cannot\nstore, is replaced by U+FFFD in every text.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3963,7 +3963,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Events.IOutboxEventHandler<TEvent>",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Events.IOutboxEventHandler-1.yml\" sourcestartlinenumber=\"1\">Hears events of one type and never misses one. The event is recorded in the transaction that raised it and a job\ndelivers it, so a handler runs after a crash too, at least once and possibly more than once: use\n<xref href=\"FluentCMS.Events.EventDelivery.Key\" data-throw-if-not-resolved=\"false\"></xref> to ignore a repeat. Register it with <code>cms.Events.AddOutboxHandler</code>.\nOn one instance, the outbox handlers of one plugin (or all of core's) are delivered one after another in the order the events were recorded, whatever their types; the handlers of different plugins run side by side.\nA failed delivery waits for its retry while later events go on, and another instance may deliver the next events of the same plugin at the same time, so do not depend on order.\nOne order holds across plugins and instances: a handler with a <xref href=\"FluentCMS.Hooks.HookOrderAttribute\" data-throw-if-not-resolved=\"false\"></xref> above 0 gets an event only once the host's eviction of the Delivery API's output cache for that event has been delivered or has run out of attempts, so that it reads the Delivery API without the copy from before the change.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Events.IOutboxEventHandler-1.yml\" sourcestartlinenumber=\"1\">Hears events of one type and never misses one. The event is recorded in the transaction that raised it and a job\ndelivers it, so a handler runs after a crash too, at least once and possibly more than once: use\n<xref href=\"FluentCMS.Events.EventDelivery.Key\" data-throw-if-not-resolved=\"false\"></xref> to ignore a repeat. Register it with <code>cms.Events.AddOutboxHandler</code>.\nOn one instance, the outbox handlers of one plugin (or all of core's) are delivered one after another in the order the events were recorded, whatever their types; the handlers of different plugins run side by side.\nA failed delivery waits for its retry while later events go on, and another instance may deliver the next events of the same plugin at the same time, so do not depend on order.\nOne order holds across plugins and instances: a handler with a <xref href=\"FluentCMS.Hooks.HookOrderAttribute\" data-throw-if-not-resolved=\"false\"></xref> above 0 gets an event only once the host's eviction of the Delivery API's output cache for that event has been delivered or has run out of attempts, so that it reads the Delivery API without the copy from before the change.\nThe event is recorded as JSON, in which the character U+0000, which PostgreSQL cannot store, is replaced by U+FFFD.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -4985,7 +4985,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Jobs.IJobScheduler",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Jobs.IJobScheduler.yml\" sourcestartlinenumber=\"1\">Adds jobs to the queue. A job is written on its own, outside any transaction of the caller, so it can start before\nthe caller's transaction commits.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Jobs.IJobScheduler.yml\" sourcestartlinenumber=\"1\">Adds jobs to the queue. A job is written on its own, outside any transaction of the caller, so it can start before\nthe caller's transaction commits. The payload is stored as JSON, in which the character U+0000, which PostgreSQL cannot\nstore, is replaced by U+FFFD.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7773,11 +7773,11 @@
       "type": "Toc",
       "source_relative_path": "docs/api/toc.yml",
       "output": {
-        ".html": {
-          "relative_path": "api/toc.html"
-        },
         ".json": {
           "relative_path": "api/toc.json"
+        },
+        ".html": {
+          "relative_path": "api/toc.html"
         }
       },
       "version": ""
@@ -8076,11 +8076,11 @@
       "type": "Toc",
       "source_relative_path": "docs/guides/toc.yml",
       "output": {
-        ".html": {
-          "relative_path": "guides/toc.html"
-        },
         ".json": {
           "relative_path": "guides/toc.json"
+        },
+        ".html": {
+          "relative_path": "guides/toc.html"
         }
       },
       "version": ""
@@ -8349,11 +8349,11 @@
       "type": "Toc",
       "source_relative_path": "docs/toc.yml",
       "output": {
-        ".html": {
-          "relative_path": "toc.html"
-        },
         ".json": {
           "relative_path": "toc.json"
+        },
+        ".html": {
+          "relative_path": "toc.html"
         }
       },
       "version": ""

@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Interface IActivityLog | FluentCMS ">
       
-      <meta name="description" content="Writes rows of the activity log. The log is written for the events the CMS raises without anyone calling this, so that a feature cannot forget to; call it for what no event covers. It writes at once on a connection of its own, so call it after a write has committed, and not inside a transaction.">
+      <meta name="description" content="Writes rows of the activity log. The log is written for the events the CMS raises without anyone calling this, so that a feature cannot forget to; call it for what no event covers. It writes at once on a connection of its own, so call it after a write has committed, and not inside a transaction. The character U+0000, which PostgreSQL cannot store, is replaced by U+FFFD in every text.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -106,7 +106,8 @@
 
   <div class="markdown summary"><p>Writes rows of the activity log. The log is written for the events the CMS raises without anyone calling this, so
 that a feature cannot forget to; call it for what no event covers. It writes at once on a connection of its own,
-so call it after a write has committed, and not inside a transaction.</p>
+so call it after a write has committed, and not inside a transaction. The character U+0000, which PostgreSQL cannot
+store, is replaced by U+FFFD in every text.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -139,7 +140,8 @@ so call it after a write has committed, and not inside a transaction.</p>
 
   <div class="markdown level1 summary"><p>Gives the name of an actor as an activity row and the author of a version store it, for a feature that keeps the
 name of a principal in a row of its own: a value shaped like a secret is masked, as in the text of an error, and the
-name is cut to 128 characters, never between the two halves of a surrogate pair. It writes nothing.</p>
+name is cut to 128 characters, never between the two halves of a surrogate pair, and a U+0000 is replaced by U+FFFD.
+It writes nothing.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

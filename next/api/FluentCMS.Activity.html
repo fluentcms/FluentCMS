@@ -124,7 +124,8 @@ Interfaces
       <dt><a class="xref" href="FluentCMS.Activity.IActivityLog.html">IActivityLog</a></dt>
       <dd><p>Writes rows of the activity log. The log is written for the events the CMS raises without anyone calling this, so
 that a feature cannot forget to; call it for what no event covers. It writes at once on a connection of its own,
-so call it after a write has committed, and not inside a transaction.</p>
+so call it after a write has committed, and not inside a transaction. The character U+0000, which PostgreSQL cannot
+store, is replaced by U+FFFD in every text.</p>
 </dd>
     </dl>
     <dl class="jumplist">

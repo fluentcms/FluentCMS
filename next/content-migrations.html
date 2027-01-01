@@ -296,6 +296,28 @@ WHERE l.locktype = 'advisory'
 <p>A run holds the lock on a connection beside the one it reads with, during its checks and, on PostgreSQL, until its last stream, so the connection pool must allow two.</p>
 <p>A release of the lock that fails is logged as a warning (event id 9307) and leaves the outcome of the run as it was. The connection is then closed rather than pooled, which ends the lock with its session.</p>
 <p>A run that waited applies only what the other left pending. After the error, run again once the other process has finished; the lock needs no clearing. A migration that runs longer than 15 minutes makes the processes that wait for it fail, so apply such a migration from one <code>fluentcms migrate</code> before the hosts start.</p>
+<h2 id="removing-the-character-u0000-from-stored-entries">Removing the character U+0000 from stored entries</h2>
+<p>From 1.5.0 an entry cannot be saved or published with the character U+0000 in a text, which SQLite and SQL Server stored before and PostgreSQL cannot hold (<a href="releases/1.5.0.html">1.5.0</a>). A client that may read and write the field sends the text again without it. No client reads or writes a field marked <code>Hidden</code>, so there, or for many entries, a hook of the host removes it on the next save or publish:</p>
+<pre><code class="lang-csharp">using FluentCMS.Content;
+using FluentCMS.Hooks;
+
+public sealed class NullCharacters : IBeforeValidateHook&lt;ContentDocument&gt;
+{
+    public ValueTask BeforeValidateAsync(HookContext&lt;ContentDocument&gt; context, CancellationToken cancellationToken)
+    {
+        foreach (var (name, value) in context.Entry.ToList())
+        {
+            if (value is string text &amp;&amp; text.Contains('\0'))
+            {
+                context.Entry[name] = text.Replace(&quot;\0&quot;, &quot;&quot;);
+            }
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}
+</code></pre>
+<p>Register it with <code>builder.Services.AddSingleton&lt;IBeforeValidateHook&lt;ContentDocument&gt;, NullCharacters&gt;()</code>, then publish each such entry, in each locale of a localized type, as a user who may write every field: a hook may not change a field that the user may not write, unless it is <code>Hidden</code> or <code>ReadOnly</code>. The hook looks at the text fields of the entry itself; a text inside a component, a block, rich text or a json field is changed in the value of that field. It also removes the character from new texts, which are refused without it, so take it out when the entries are repaired.</p>
 <h2 id="startup-validation">Startup validation</h2>
 <p>With <code>MigrateOnStartup</code> set to <code>false</code>, startup stops with <code>FCMS1305</code> if the system or a plugin stream has a pending migration, which is what an upgrade to a new FluentCMS version can bring. A database that lacks a part of what it has applied stops it before that, with <code>FCMS1308</code> or <code>FCMS1309</code> (<a href="system-migrations.html#the-baseline">system migrations</a>):</p>
 <pre><code class="lang-text">FCMS1305: stream system has not applied 20270101000000_AddSites; run 'fluentcms migrate' to apply the pending migrations, or set FluentCms:Database:MigrateOnStartup to true

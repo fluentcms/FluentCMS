@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Interface IJobScheduler | FluentCMS ">
       
-      <meta name="description" content="Adds jobs to the queue. A job is written on its own, outside any transaction of the caller, so it can start before the caller&#39;s transaction commits.">
+      <meta name="description" content="Adds jobs to the queue. A job is written on its own, outside any transaction of the caller, so it can start before the caller&#39;s transaction commits. The payload is stored as JSON, in which the character U+0000, which PostgreSQL cannot store, is replaced by U+FFFD.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -105,7 +105,8 @@
   </div>
 
   <div class="markdown summary"><p>Adds jobs to the queue. A job is written on its own, outside any transaction of the caller, so it can start before
-the caller's transaction commits.</p>
+the caller's transaction commits. The payload is stored as JSON, in which the character U+0000, which PostgreSQL cannot
+store, is replaced by U+FFFD.</p>
 </div>
   <div class="markdown conceptual"></div>
 

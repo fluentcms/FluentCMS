@@ -149,7 +149,8 @@ work to something else, such as Hangfire, together with an <a class="xref" href=
     <dl class="jumplist">
       <dt><a class="xref" href="FluentCMS.Jobs.IJobScheduler.html">IJobScheduler</a></dt>
       <dd><p>Adds jobs to the queue. A job is written on its own, outside any transaction of the caller, so it can start before
-the caller's transaction commits.</p>
+the caller's transaction commits. The payload is stored as JSON, in which the character U+0000, which PostgreSQL cannot
+store, is replaced by U+FFFD.</p>
 </dd>
     </dl>
 
