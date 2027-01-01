@@ -1,5 +1,10 @@
 using System.Globalization;
 using FluentCMS.Client;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
 
@@ -156,6 +161,53 @@ public class ContentRoutesTests
         Should.Throw<OperationCanceledException>(() => cancelled.PathOf(article, "en"));
     }
 
+    // A list page that loses its links says why, and asking again for the same entry does not repeat it for an hour.
+    [Fact]
+    public void LogsWhyAnEntryHasNoPathOnceAnHour()
+    {
+        var clock = new Clock();
+        using var log = new Capture();
+        using var app = App(log, clock, routes => routes.Map("article", ["slug"], entry => $"/{entry["slgu"]}"));
+        var routes = app.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes;
+        var article = new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" };
+
+        routes.PathOf(article, "en").ShouldBeNull();
+        routes.PathOf(article, "en").ShouldBeNull();
+        clock.Now += WarnedFailures.Window;
+        routes.PathOf(article, "en").ShouldBeNull();
+
+        log.Lines.Select(line => line.Level).ShouldBe([LogLevel.Warning, LogLevel.Debug, LogLevel.Warning]);
+        log.Lines.ShouldAllBe(line => line.Exception == null
+            && line.Message.StartsWith($"The route of 'article' reads the field 'slgu', which it does not list, for the entry {Id}, so PathOf gives no path for it"));
+    }
+
+    [Fact]
+    public void LogsTheStackTraceOfARouteThatThrowsWithoutItsMessage()
+    {
+        using var log = new Capture();
+        using var app = App(log, new Clock(), routes => routes.Map("article", ["slug"], RouteFailure.PathOf));
+
+        app.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = RouteFailure.Marker }, "en").ShouldBeNull();
+
+        var (level, message, exception) = log.Lines.ShouldHaveSingleItem();
+        level.ShouldBe(LogLevel.Warning);
+        RouteFailure.ShouldBeLogged(message, exception.ShouldNotBeNull());
+    }
+
+    // No page of the locale is no mistake.
+    [Fact]
+    public void LogsNothingForAnEntryThatIsNoPageOfTheLocale()
+    {
+        using var log = new Capture();
+        using var app = App(log, new Clock(), routes => routes.Map("article", ["slug"], entry => $"/{entry["slug"]}"));
+        var routes = app.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes;
+
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "" }, "en").ShouldBeNull();
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "fr", Slug = "bateaux" }, "en").ShouldBeNull();
+
+        log.Lines.ShouldBeEmpty();
+    }
+
     [Fact]
     public void AnEntryWhoseRouteLeavesTheSiteHasNoPath()
     {
@@ -178,6 +230,21 @@ public class ContentRoutesTests
         routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", PublishedAt = DateTimeOffset.Parse(moment, CultureInfo.InvariantCulture) }, "en").ShouldBe(expected);
     }
 
+    private static ServiceProvider App(Capture log, Clock clock, Action<ContentRoutes> map)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Debug).AddProvider(log));
+        services.AddSingleton<TimeProvider>(clock);
+        services.AddFluentCmsRendering(rendering =>
+        {
+            rendering.Origin = "https://www.example.com";
+            rendering.Locales.Add("en");
+            map(rendering.Routes);
+        });
+        return services.BuildServiceProvider();
+    }
+
     private static ContentRoutes Articles()
     {
         var routes = new RenderingOptions().Routes;
@@ -191,6 +258,32 @@ public class ContentRoutesTests
         public string? Slug { get; set; }
 
         public Dictionary<string, string>? Fallbacks { get; set; }
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class Capture : ILoggerProvider, ILogger
+    {
+        public List<(LogLevel Level, string Message, Exception? Exception)> Lines { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => categoryName == typeof(ContentRoutes).FullName ? this : NullLogger.Instance;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Lines.Add((logLevel, formatter(state, exception), exception));
+
+        public void Dispose()
+        {
+        }
     }
 
     private static RouteEntry Entry(string type, string locale, params (string Name, string? Value)[] fields) =>

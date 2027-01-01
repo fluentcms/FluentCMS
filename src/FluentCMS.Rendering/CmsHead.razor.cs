@@ -156,22 +156,23 @@ public sealed partial class CmsHead
             rows[entry] = row = ContentRoutes.RowOf(entry);
         }
 
-        return route.LocalPathOf(row, entry.Id, language, result => NoPath(type, entry.Id, result));
+        return route.LocalPathOf(row, entry.Id, language, refusal => NoPath(type, entry.Id, refusal));
     }
 
     // A warning for each of a few entries of a type and then a debug line, since a visitor can ask for the page again and
     // again.
-    private void NoPath(string type, Guid id, string result)
+    private void NoPath(string type, Guid id, RouteRefusal refusal)
     {
         if (Services.GetService<ILogger<CmsHead>>() is { } logger)
         {
             var level = Services.GetService<WarnedFailures>()?.LevelOf($"head:{type}", id) ?? LogLevel.Warning;
-            LogNoPath(logger, level, type, result, id);
+            var exception = refusal.ExceptionFor(logger, level);
+            LogNoPath(logger, level, exception, type, refusal.Text, id);
         }
     }
 
     [LoggerMessage("The route of '{Type}' {Result} for the entry {Id}, so the head of its page has no canonical URL or alternate for it; a path of the site starts with a single '/' and has no spaces.")]
-    private static partial void LogNoPath(ILogger logger, LogLevel level, string type, string result, Guid id);
+    private static partial void LogNoPath(ILogger logger, LogLevel level, Exception? exception, string type, string result, Guid id);
 
     // Percent-encoded as the sitemap writes it.
     private static string Absolute(RenderingOptions site, string path) => new Uri(site.Origin + path).AbsoluteUri;

@@ -294,6 +294,33 @@ public class CmsHeadTests
     }
 
     [Fact]
+    public async Task LogsTheStackTraceOfARouteThatThrowsWithoutItsMessage()
+    {
+        using var log = new Capture();
+        var site = Site(null, null);
+        site.Routes.Map("doc", ["seo.slug"], entry => RouteFailure.PathOf(new RouteEntry(entry.Type, entry.Id, entry.Locale, new Dictionary<string, string?> { ["slug"] = entry["seo.slug"] })));
+
+        await Render(new() { ["Entry"] = new Doc { Id = Id, Locale = "en", Seo = new(RouteFailure.Marker) } }, options: site, log: log);
+
+        log.Entries[0].Level.ShouldBe(LogLevel.Warning);
+        RouteFailure.ShouldBeLogged(log.Entries[0].Message, log.Exceptions[0]);
+        log.Exceptions.ShouldAllBe(exception => !exception.ToString().Contains(RouteFailure.Marker));
+    }
+
+    [Fact]
+    public async Task NamesTheFieldThatARouteReadsAndDoesNotList()
+    {
+        using var log = new Capture();
+        var site = Site(null, null);
+        site.Routes.Map("doc", ["seo.slug"], entry => $"/{entry["slug"]}");
+
+        await Render(new() { ["Entry"] = new Doc { Id = Id, Locale = "en", Seo = new("boats") } }, options: site, log: log);
+
+        log.Entries[0].Level.ShouldBe(LogLevel.Warning);
+        log.Entries[0].Message.ShouldStartWith($"The route of 'doc' reads the field 'slug', which it does not list, for the entry {Id},");
+    }
+
+    [Fact]
     public async Task LogsABadPathOnOneLineOfALimitedLength()
     {
         using var log = new Capture();
@@ -508,6 +535,8 @@ public class CmsHeadTests
     {
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
+        public List<Exception> Exceptions { get; } = [];
+
         public ILogger CreateLogger(string categoryName) => categoryName == typeof(CmsHead).FullName ? this : NullLogger.Instance;
 
         public IDisposable? BeginScope<TState>(TState state)
@@ -515,8 +544,14 @@ public class CmsHeadTests
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
             Entries.Add((logLevel, formatter(state, exception)));
+            if (exception is not null)
+            {
+                Exceptions.Add(exception);
+            }
+        }
 
         public void Dispose()
         {

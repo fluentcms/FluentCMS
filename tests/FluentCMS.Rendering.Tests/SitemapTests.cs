@@ -163,6 +163,42 @@ public class SitemapTests
     }
 
     [Fact]
+    public async Task NamesTheFieldThatARouteReadsAndDoesNotList()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["slug"], entry => $"/{entry["slgu"]}").Sitemap = true);
+
+        (await site.UrlsAsync()).ShouldBeEmpty();
+
+        var (level, message) = site.Logs.ShouldHaveSingleItem();
+        level.ShouldBe(LogLevel.Warning);
+        message.ShouldContain($"it reads the field 'slgu', which it does not list, for the entry {First}.");
+    }
+
+    [Fact]
+    public async Task LogsTheStackTraceOfARouteThatThrowsWithoutItsMessage()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, RouteFailure.Marker)]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["slug"], RouteFailure.PathOf).Sitemap = true);
+
+        await site.UrlsAsync();
+
+        site.Logs.ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Warning);
+        RouteFailure.ShouldBeLogged(site.Logs[0].Message, site.Exceptions.ShouldHaveSingleItem());
+    }
+
+    [Fact]
+    public async Task LogsABadPathWithoutTheCharactersThatChangeALine()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "a\r\nfail: b\u2028c\u001b\u202ed")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms);
+
+        await site.UrlsAsync();
+
+        site.Logs.ShouldHaveSingleItem().Message.ShouldContain("it gave '/en/articles/a\uFFFD\uFFFDfail: b\uFFFDc\uFFFD\uFFFDd' for the entry");
+    }
+
+    [Fact]
     public async Task FailsWhenARouteIsCancelled()
     {
         var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
@@ -194,16 +230,18 @@ public class SitemapTests
 
     // A mended route evicts nothing, so an answer without all entries is not kept for long.
     [Theory]
-    [InlineData(null, 5)]
-    [InlineData(1, 1)]
-    public async Task KeepsAnAnswerThatLeavesOutABadEntryForAShortTimeOnly(int? set, int minutes)
+    [InlineData("/sitemap.xml", "urlset", 50_000, null, 5)]
+    [InlineData("/sitemap.xml", "urlset", 50_000, 1, 1)]
+    [InlineData("/sitemap.xml", "sitemapindex", 1, null, 5)]
+    [InlineData("/sitemap-2.xml", "/en/articles/three", 1, null, 5)]
+    public async Task KeepsAnAnswerThatLeavesOutABadEntryForAShortTimeOnly(string path, string text, int limit, int? set, int minutes)
     {
-        var cms = new Delivery().List("article", "en", [Row(First, "two words"), Row(Second, "two")]).List("article", "fr");
+        var cms = new Delivery().List("article", "en", [Row(First, "two words"), Row(Second, "two"), Row(Guid.NewGuid(), "three")]).List("article", "fr");
         using var store = new Recording();
-        await using var site = await Site.StartAsync(cms, store: store, expire: set is { } value ? TimeSpan.FromMinutes(value) : null);
+        await using var site = await Site.StartAsync(cms, limit: limit, store: store, expire: set is { } value ? TimeSpan.FromMinutes(value) : null);
 
-        (await site.UrlsAsync()).ShouldHaveSingleItem();
-        await store.WrittenAsync("/en/articles/two");
+        (await site.StatusAsync(path)).ShouldBe(HttpStatusCode.OK);
+        await store.WrittenAsync(text);
 
         store.Writes[^1].ValidFor.ShouldBeInRange(TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(minutes));
     }
@@ -223,6 +261,59 @@ public class SitemapTests
         await site.StatusAsync("/sitemap-1.xml");
 
         cms.Requests.Count.ShouldBe(reads);
+    }
+
+    // A file the output cache does not hold asks for the list, which is read again once its time is over.
+    [Fact]
+    public async Task KeepsAListThatLeavesOutTheSameEntriesForAsLongAsTheyHaveBeen()
+    {
+        var clock = new Clock();
+        object[] good = [Row(Guid.NewGuid(), "two"), Row(Guid.NewGuid(), "three")];
+        var cms = new Delivery().List("article", "en", [Row(First, "two words"), .. good]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, limit: 1, clock: clock);
+        await site.StatusAsync("/sitemap-9.xml");
+
+        foreach (var minutes in new[] { 5, 5, 10, 20, 40, 80, 160, 320, 360, 360 })
+        {
+            await LastsAsync(minutes);
+        }
+
+        // A new one among them starts over, and so does one that comes back after the list was complete.
+        cms.List("article", "en", [Row(First, "two words"), Row(Second, "three more words"), .. good]);
+        await LastsAsync(360);
+        await LastsAsync(5);
+        cms.List("article", "en", good);
+        await LastsAsync(5);
+        cms.List("article", "en", [Row(First, "two words"), .. good]);
+        await LastsAsync(360);
+        await LastsAsync(5);
+
+        async Task LastsAsync(int minutes)
+        {
+            var reads = cms.Requests.Count;
+            clock.Advance(TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(1));
+            await site.StatusAsync("/sitemap-9.xml");
+            cms.Requests.Count.ShouldBe(reads, $"after {minutes} minutes less a second");
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await site.StatusAsync("/sitemap-9.xml");
+            cms.Requests.Count.ShouldBe(reads + 2, $"after {minutes} minutes");
+        }
+    }
+
+    // The check runs after the answer is sent, so its failure is the server's to log.
+    [Fact]
+    public async Task AStoreThatFailsInTheLastCheckOfTheListIsLoggedOnceAndFailsNoRequest()
+    {
+        var cms = new Delivery().List("article", "en", [Row(First, "one")]).List("article", "fr");
+        using var store = new Recording { FailReadAfter = "/en/articles/one" };
+        await using var site = await Site.StartAsync(cms, store: store);
+
+        (await site.UrlsAsync()).ShouldHaveSingleItem();
+        (await site.ErrorAsync()).ShouldBeOfType<IOException>().Message.ShouldBe(Recording.Failure);
+
+        (await site.UrlsAsync()).ShouldHaveSingleItem();
+        cms.Requests.Count.ShouldBe(2);
+        site.HasError.ShouldBeFalse();
     }
 
     // The eviction comes after the handler's last check of the list and before the output cache stores the answer.
@@ -558,6 +649,22 @@ public class SitemapTests
         site.Logs.ShouldContain(log => log.Level == LogLevel.Error && log.Message.Contains("'artcle'"));
     }
 
+    // Each request reads the list again there.
+    [Fact]
+    public async Task LogsATypeThatNoLocaleAnswersAsAnErrorOnceAnHourWithoutAnOutputCache()
+    {
+        var clock = new Clock();
+        await using var site = await Site.StartAsync(new Delivery(), outputCache: false, clock: clock);
+
+        await site.UrlsAsync();
+        await site.UrlsAsync();
+        clock.Advance(WarnedFailures.Window);
+        await site.UrlsAsync();
+
+        site.Logs.Select(log => log.Level).ShouldBe([LogLevel.Error, LogLevel.Debug, LogLevel.Error]);
+        site.Logs.ShouldAllBe(log => log.Message.Contains("no entry of 'article'"));
+    }
+
     [Fact]
     public async Task HasNoNumberedFileUnderTheLimit()
     {
@@ -782,6 +889,13 @@ public class SitemapTests
         // Evicts the tag once, just before the write of an answer that holds the text.
         public (string Text, string Tag)? EvictBefore { get; set; }
 
+        public const string Failure = "The store is gone.";
+
+        // Fails one read, the first after the write of an answer that holds the text.
+        public string? FailReadAfter { get; set; }
+
+        private bool failRead;
+
         public sealed record Write(string Key, byte[] Value, string[] Tags, TimeSpan ValidFor);
 
         public IReadOnlyList<Write> Writes
@@ -831,7 +945,16 @@ public class SitemapTests
             while (evicted.Reader.TryRead(out var tag) && !tag.StartsWith(start, StringComparison.Ordinal));
         }
 
-        public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken) => inner.GetAsync(key, cancellationToken);
+        public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken)
+        {
+            if (failRead)
+            {
+                failRead = false;
+                throw new IOException(Failure);
+            }
+
+            return inner.GetAsync(key, cancellationToken);
+        }
 
         public async ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken)
         {
@@ -842,6 +965,12 @@ public class SitemapTests
             }
 
             await inner.SetAsync(key, value, tags, validFor, cancellationToken);
+            if (FailReadAfter is { } text && value.AsSpan().IndexOf(Encoding.UTF8.GetBytes(text)) >= 0)
+            {
+                FailReadAfter = null;
+                failRead = true;
+            }
+
             lock (writes)
             {
                 writes.Add(new Write(key, value, tags ?? [], validFor));
@@ -873,9 +1002,9 @@ public class SitemapTests
     }
 
     // The warnings and errors of the package, and its debug messages.
-    private sealed class Capture(List<(LogLevel Level, string Message)> logs) : ILoggerProvider, ILogger
+    private sealed class Capture(List<(LogLevel Level, string Message)> logs, List<Exception> exceptions, ChannelWriter<Exception?> errors) : ILoggerProvider, ILogger
     {
-        public ILogger CreateLogger(string categoryName) => categoryName == "FluentCMS.Rendering.Sitemap" ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        public ILogger CreateLogger(string categoryName) => categoryName == "FluentCMS.Rendering.Sitemap" ? this : new Errors(errors);
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
@@ -887,11 +1016,32 @@ public class SitemapTests
             lock (logs)
             {
                 logs.Add((logLevel, formatter(state, exception)));
+                if (exception is not null)
+                {
+                    exceptions.Add(exception);
+                }
             }
         }
 
         public void Dispose()
         {
+        }
+
+        // The errors of any other category, such as the server's.
+        private sealed class Errors(ChannelWriter<Exception?> errors) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (IsEnabled(logLevel))
+                {
+                    errors.TryWrite(exception);
+                }
+            }
         }
     }
 
@@ -899,17 +1049,29 @@ public class SitemapTests
     private sealed class Site : IAsyncDisposable
     {
         private readonly WebApplication app;
+        private readonly ChannelReader<Exception?> errors;
 
-        private Site(WebApplication app, List<(LogLevel Level, string Message)> logs)
+        private Site(WebApplication app, List<(LogLevel Level, string Message)> logs, List<Exception> exceptions, ChannelReader<Exception?> errors)
         {
             this.app = app;
+            this.errors = errors;
             Logs = logs;
+            Exceptions = exceptions;
             Http = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
         }
 
         public HttpClient Http { get; }
 
         public List<(LogLevel Level, string Message)> Logs { get; }
+
+        // Of the same lines.
+        public List<Exception> Exceptions { get; }
+
+        public bool HasError => errors.TryPeek(out _);
+
+        // Waits for an error that another category than the sitemap's logs.
+        public async Task<Exception?> ErrorAsync() =>
+            await errors.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         public async Task EvictAsync(string tag) =>
             await app.Services.GetRequiredService<IOutputCacheStore>().EvictByTagAsync(tag, TestContext.Current.CancellationToken);
@@ -937,8 +1099,10 @@ public class SitemapTests
             });
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             List<(LogLevel Level, string Message)> logs = [];
+            List<Exception> exceptions = [];
+            var errors = Channel.CreateUnbounded<Exception?>();
             builder.Logging.ClearProviders();
-            builder.Logging.SetMinimumLevel(LogLevel.Debug).AddProvider(new Capture(logs));
+            builder.Logging.SetMinimumLevel(LogLevel.Debug).AddProvider(new Capture(logs, exceptions, errors.Writer));
             builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new Uri("http://cms.test")).ConfigurePrimaryHttpMessageHandler(() => cms);
             builder.Services.AddFluentCmsRendering(rendering =>
             {
@@ -991,7 +1155,7 @@ public class SitemapTests
 
             app.MapFluentCmsRobots();
             await app.StartAsync(TestContext.Current.CancellationToken);
-            return new Site(app, logs);
+            return new Site(app, logs, exceptions, errors.Reader);
         }
 
         public async Task<List<XElement>> UrlsAsync(string path = "/sitemap.xml")
