@@ -14,6 +14,7 @@ using FluentCMS.Plugins.Webhooks;
 using FluentCMS.Plugins.Workflows;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -639,7 +640,10 @@ public sealed partial class BaselineTests : IDisposable
         using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services =>
         {
             IndexesPlugin.Add(services, _database);
-            services.ConfigureDbContext<IndexesDbContext>(options => options.ReplaceService<IMigrationsSqlGenerator, NoIndexStatements>());
+            services.ConfigureDbContext<IndexesDbContext>(options => options
+                .ReplaceService<IMigrationsSqlGenerator, NoIndexStatements>()
+                .EnableServiceProviderCaching(false)
+                .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
         });
         var left = $"(index {index} on {IndexesPlugin.Entries}: no statement, since it could not be generated (NotSupportedException); make it as its migration does)";
 

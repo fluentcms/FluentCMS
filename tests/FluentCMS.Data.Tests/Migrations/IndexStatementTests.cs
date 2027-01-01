@@ -1,5 +1,6 @@
 using FluentCMS.Core.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -47,7 +48,10 @@ public sealed class IndexStatementTests
                 SqlServer => optionsBuilder.UseSqlServer("Server=localhost;Database=never_opened"),
                 _ => optionsBuilder.UseSqlite("Data Source=:memory:"),
             };
-            optionsBuilder.ReplaceService<IModelCacheKeyFactory, KeyBySchema>();
+
+            // EF fails a process that has made twenty service providers of its own, which the tests beside this one come near to. One
+            // that is not kept also has no model of another schema.
+            optionsBuilder.EnableServiceProviderCaching(false).ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity("Item", item =>
@@ -60,12 +64,5 @@ public sealed class IndexStatementTests
             ShapedIndexPlugin.Include(item.HasIndex(["code"], "covering").HasDatabaseName("ix_covering"), provider == PostgreSql, provider == SqlServer, "note");
             item.ToTable("items", schema);
         });
-
-        private (string, string?) Key => (provider, schema);
-
-        private sealed class KeyBySchema : IModelCacheKeyFactory
-        {
-            public object Create(DbContext context, bool designTime) => (((ItemsContext)context).Key, designTime);
-        }
     }
 }
