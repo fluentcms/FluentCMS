@@ -207,6 +207,77 @@ public sealed class MigrationLockTests : IDisposable
         logs.Messages(9310).ShouldHaveSingleItem().ShouldContain($"the row of __EFMigrationsLock written at {written}.");
     }
 
+    // The host's clock says how long the rebuild has gone on (#4373): just short of the 30 seconds the check still waits, and the
+    // row goes; at 30 seconds it refuses the database, which it accepts once the rebuild has ended.
+    [SqliteTheory(Because)]
+    [InlineData(29)]
+    [InlineData(30)]
+    public async Task TheCheckWaitsForARebuildForThirtySeconds(int seconds)
+    {
+        var pause = new RebuildPause();
+        using var upgrading = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services =>
+        {
+            RebuildPlugin.Add(services, _database);
+            services.ConfigureDbContext<RebuildDbContext>(options => options.AddInterceptors(pause));
+        });
+        await MigrateRebuildToAsync(upgrading, RebuildPlugin.InitialId);
+        var clock = new SteppedClock();
+        var logs = new Logs();
+        var reads = new LockReads();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services =>
+        {
+            EarlierRebuildPlugin.Add(services, _database);
+            services.AddSingleton<ILoggerProvider>(logs);
+            services.AddSingleton<TimeProvider>(clock);
+            services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(reads));
+        });
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        pause.On = true;
+        var upgrade = Task.Run(() => MigrateRebuildToAsync(upgrading, RebuildPlugin.RequireTitleId), Token);
+        await pause.Reached.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        using var bound = Bound();
+
+        var check = runner.RefuseEarlierBaselineAsync(bound.Token);
+        await reads.NextAsync(1);
+        clock.Elapsed = TimeSpan.FromSeconds(seconds);
+        if (seconds < 30)
+        {
+            await reads.NextAsync(3);
+            check.IsCompleted.ShouldBeFalse();
+        }
+        else
+        {
+            (await Should.ThrowAsync<FluentCmsConfigurationException>(() => check)).Message.ShouldContain($"but lacks index {RebuildPlugin.TitleIndex}; ");
+        }
+
+        pause.End();
+        await upgrade;
+        await (seconds < 30 ? check : runner.RefuseEarlierBaselineAsync(bound.Token));
+
+        logs.Messages(9310).ShouldHaveSingleItem();
+    }
+
+    // The log says it too, at a level that a host can leave out (#4373). The report stays alone on the output.
+    [SqliteFact(Because)]
+    public async Task DoctorSaysThatItWaitsForTheLock()
+    {
+        using var host = FastHost(new() { ["FluentCms:Database:MigrateOnStartup"] = "false" }, new Logs());
+        await host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token);
+        _database.Execute("drop table cms_autosave");
+        var written = await LeaveLockAsync(host);
+        using var bound = Bound();
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exitCode = await CommandRunner.RunAsync(host.Services, [CommandRunner.Prefix, "doctor", "--json"], output, error, bound.Token);
+
+        exitCode.ShouldBe(1);
+        error.ToString().ShouldStartWith("Something seems to be missing from the database, but another process may be applying a migration: waiting up to 30 seconds " +
+            $"for EF Core's migrations lock, the row of __EFMigrationsLock written at {written}.{Environment.NewLine}FCMS3325: the host would not start: FCMS1309: ");
+        output.ToString().Trim().ShouldStartWith("{");
+        output.ToString().Trim().ShouldNotContain("\n");
+    }
+
     private static async Task MigrateRebuildToAsync(IHost host, string migration)
     {
         await using var scope = host.Services.CreateAsyncScope();
@@ -225,6 +296,21 @@ public sealed class MigrationLockTests : IDisposable
 
         database.ReadStrings("PRAGMA journal_mode").ShouldBe(["wal"]);
         await host.StopAsync(Token);
+    }
+
+    // A monotonic clock that stands still until the test moves it. Timers and the wall clock stay real.
+    private sealed class SteppedClock : TimeProvider
+    {
+        private long _ticks;
+
+        public TimeSpan Elapsed
+        {
+            set => Interlocked.Exchange(ref _ticks, value.Ticks);
+        }
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => Interlocked.Read(ref _ticks);
     }
 
     private sealed class Logs : ILoggerProvider, ILogger

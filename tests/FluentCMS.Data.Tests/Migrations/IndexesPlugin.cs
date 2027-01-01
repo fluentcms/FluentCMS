@@ -53,8 +53,16 @@ internal sealed class IndexesDbContext(DbContextOptions<IndexesDbContext> option
 [Migration(IndexesPlugin.InitialId)]
 internal sealed class InitialIndexes : NotesMigration
 {
+    // Set by one test of BaselineTests, whose tests run one at a time.
+    public static bool TargetModelFails { get; set; }
+
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
+        if (TargetModelFails)
+        {
+            throw new InvalidOperationException("The target model cannot be built.");
+        }
+
         NameTheProvider(modelBuilder);
         IndexesPlugin.Map(modelBuilder, IndexesPlugin.Items, "title", ("title", IndexesPlugin.TitleIndex), ("code", IndexesPlugin.CodeIndex), ("note", IndexesPlugin.NoteIndex));
     }
