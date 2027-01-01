@@ -2,6 +2,7 @@
    day it was moved there, the day it is removed for good, and "Restore", which the form shows only once a lookup in the
    trash found the entry for this user, and only with the restore access. A restore that fails stays on the page; one the
    server refuses to the user is not offered again, and focus goes from its button to the heading. *@
+@implements IDisposable
 @inject ManagementClient Client
 @inject FormatService Format
 @inject IFlToastService Toasts
@@ -50,6 +51,7 @@
     private bool restoring;
     private bool failed;
     private bool refused;
+    private bool disposed;
     private ApiProblem? problem;
     private ElementReference heading;
 
@@ -86,7 +88,10 @@
 
     private string Day(DateTimeOffset at) => DashboardTime.FullDay(Format, DateOnly.FromDateTime(Format.Local(at)));
 
-    // A press while the restore runs is ignored.
+    public void Dispose() => disposed = true;
+
+    // A press while the restore runs is ignored. An answer that comes after the user left this page says so in its toast alone:
+    // the heading is gone, and the form may show another entry by then, whose unsaved changes a read would drop.
     private async Task RestoreAsync()
     {
         if (restoring)
@@ -115,9 +120,12 @@
         if (!failed)
         {
             Toasts.Show(new FlToastMessage { Title = L["Content.Form.InTrash.Restored"], Tone = FlTone.Success });
-            await OnRestored.InvokeAsync();
+            if (!disposed)
+            {
+                await OnRestored.InvokeAsync();
+            }
         }
-        else if (refused)
+        else if (refused && !disposed)
         {
             await heading.FocusAsync();
         }

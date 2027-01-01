@@ -223,6 +223,16 @@
   }
 }
 
+/* Blocks and repeated components on a narrow screen: the fields of an item use
+   its whole width and do not start under its name. That inset is taken again
+   at each level, and a field in a block of a block was left with less width
+   than its own button has. */
+@media (max-width: 30rem) {
+  .fl-sortable-list--wrap > .fl-sortable-list__item > .fl-sortable-list__content > .fl-disclosure > .fl-disclosure__content:has(> .admin-fields) {
+    padding-inline: 0;
+  }
+}
+
 /* Entry editor: below 48rem the form keeps a bar with Save at the foot of the
    screen (the bar of the shell), and a toast would cover it. The library puts
    the toasts in the corner at the end and knows nothing of that bar, so the
@@ -871,6 +881,14 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   font-weight: var(--fl-font-weight-semibold);
   line-height: 1;
   white-space: nowrap;
+}
+
+/* The card of the fields: its actions go under its title where both do not
+   fit, which the library would cut short. */
+@media (max-width: 30rem) {
+  .admin-type-fields > .fl-card__header {
+    flex-wrap: wrap;
+  }
 }
 
 /* The fields of a type (types-type.html): the parts of the entry form in

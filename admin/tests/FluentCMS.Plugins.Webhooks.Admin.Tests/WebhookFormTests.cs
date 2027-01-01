@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Testing;
+using FluentCMS.Components;
 using FluentCMS.Plugins.Webhooks.Admin.Api;
 using Shouldly;
 using Xunit;
@@ -310,6 +311,25 @@ public sealed class WebhookFormTests : WebhooksTestContext
         Act(cut, () => cut.Find("#webhook-form").Submit());
         cut.WaitForAssertion(() => asked.ShouldBe(false));
         cut.WaitForAssertion(() => Unsaved.Count.ShouldBe(0));
+    }
+
+    // Escape and a press beside the drawer close it while nothing is typed; Cancel and its close button do at any time.
+    [Fact]
+    public void ADrawerWithAChangeAsksForAButtonToCloseIt()
+    {
+        var closed = 0;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.OnClose, () => closed++));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        cut.Settle();
+        cut.FindComponent<FlDrawer>().Instance.RequireAction.ShouldBeFalse();
+
+        Act(cut, () => Input(cut, "webhook-form-name").Input("Website rebuild"));
+        cut.FindComponent<FlDrawer>().Instance.RequireAction.ShouldBeTrue();
+        Act(cut, () => Button(cut, "Cancel").Click());
+        closed.ShouldBe(1);
+
+        Act(cut, () => Input(cut, "webhook-form-name").Input(""));
+        cut.FindComponent<FlDrawer>().Instance.RequireAction.ShouldBeFalse();
     }
 
     [Fact]

@@ -124,7 +124,7 @@
     // The grid of content types by operation (A12): the row of every type and the column of every action are cells of their own,
     // since content.*.{operation}, content.{type}.* and content.*.* are grants and not "tick all"; a cell the catalogue does not
     // offer and the role does not grant has no box. They stay rows and columns, not the grid's head boxes with a value of their
-    // own: such a head has no box that ticks its row or column (FluentCMS.Components 1.0.0).
+    // own: such a head has no box that ticks its row or column.
     private RenderFragment Grid() => __builder =>
     {
         var boxes = Boxes;

@@ -746,6 +746,10 @@
             // The dialog gives focus back to its opener on a timer once it closed, which would take it from the problem.
             focusAfterDialog = false;
             await Task.Delay(DocumentInterop.DialogFocusDelay);
+            if (disposed || saveFailure is null)
+            {
+                return;
+            }
         }
 
         if (saveFailure.Kind == SaveFailureKind.Invalid)

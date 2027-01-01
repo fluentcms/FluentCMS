@@ -59,7 +59,11 @@
                     <FlTable TRow="EntryVersionInfo" Label="@Caption" Rows="@([.. versions.Take(showing)])" RowId="@(version => Key(version.Number))" Columns="@Columns" />
                     @if (versions.Count > showing)
                     {
-                        <div class="fl-cluster"><FlButton OnClick="@(() => showing += PageSize)">@L["Content.Versions.More", Math.Min(PageSize, versions.Count - showing)]</FlButton></div>
+                        <div class="fl-cluster"><FlButton OnClick="ShowMore">@L["Content.Versions.More", Math.Min(PageSize, versions.Count - showing)]</FlButton></div>
+                    }
+                    else if (versions.Count > PageSize)
+                    {
+                        <p @ref="end" class="admin-text fl-help" tabindex="-1">@L["Content.Versions.All", versions.Count]</p>
                     }
                 }
             </div>
@@ -106,6 +110,8 @@
     private int comparisons;
     private FlButton? compareButton;
     private bool focusCompare;
+    private ElementReference end;
+    private bool focusEnd;
 
     // The read of the panel while it is open on one entry and locale, cancelled as it closes or moves on.
     private CancellationTokenSource? session;
@@ -263,6 +269,12 @@
         }
     }
 
+    private void ShowMore()
+    {
+        showing += PageSize;
+        focusEnd = versions?.Count <= showing;
+    }
+
     private static bool IsFailure(Exception exception) =>
         exception is ApiProblemException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException;
 
@@ -285,6 +297,13 @@
         {
             focusCompare = false;
             await compareButton.FocusAsync();
+        }
+
+        // The pressed button is gone with the last page, so focus goes to the line in its place, and the new rows stay in view.
+        if (focusEnd)
+        {
+            focusEnd = false;
+            await end.FocusAsync(preventScroll: true);
         }
     }
 

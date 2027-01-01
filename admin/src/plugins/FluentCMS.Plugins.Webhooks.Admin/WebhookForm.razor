@@ -15,7 +15,7 @@
 @inject IStringLocalizer<WebhooksResources> L
 
 <FlDrawer id="webhook-drawer" Size="FlSize.Large" Title="@(Webhook is { } stored ? L["Webhooks.Form.EditHeading", stored.Name].Value : L["Webhooks.Form.NewHeading"].Value)"
-          Open="@Open" RequireAction="@busy" OpenChanged="@(open => open || busy ? Task.CompletedTask : OnClose.InvokeAsync())" Footer="@Buttons">
+          Open="@Open" RequireAction="@(busy || IsChanged)" OpenChanged="@(open => open || busy ? Task.CompletedTask : OnClose.InvokeAsync())" Footer="@Buttons">
     <form id="webhook-form" class="fl-stack fl-stack--gap-6" novalidate @onsubmit="SaveAsync">
         @if (formError is { } refusal)
         {

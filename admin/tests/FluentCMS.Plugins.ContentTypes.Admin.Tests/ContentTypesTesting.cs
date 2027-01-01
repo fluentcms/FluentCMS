@@ -336,6 +336,9 @@ internal sealed class FakeTypes : IManagementApi
     // Holds the answers of writes until it is set.
     public TaskCompletionSource? Holds { get; set; }
 
+    // Holds the answers of plans until it is set.
+    public TaskCompletionSource? HoldsPlan { get; set; }
+
     // Entries that hold a value of a field, by its id.
     public Dictionary<string, long> Values { get; } = [];
 
@@ -372,6 +375,11 @@ internal sealed class FakeTypes : IManagementApi
         if (Holds is { } held && request.Method != HttpMethod.Get && request.Path != "types/plan")
         {
             await held.Task;
+        }
+
+        if (HoldsPlan is { } plan && request.Path == "types/plan")
+        {
+            await plan.Task;
         }
 
         lock (_lock)
