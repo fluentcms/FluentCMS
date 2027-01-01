@@ -39,6 +39,9 @@ public sealed class ClientOptions
 
     public IDictionary<string, ClientRegistration> Applications { get; } = new Dictionary<string, ClientRegistration>(StringComparer.Ordinal);
 
+    // How long a sign-in cookie or a refresh token is good for without a renewal, whichever is longer.
+    internal TimeSpan LongestSignInLifetime => SignInCookieLifetime > RefreshTokenLifetime ? SignInCookieLifetime : RefreshTokenLifetime;
+
     internal bool HasOutlived(DateTimeOffset signedInAt, DateTimeOffset now) => AbsoluteSessionLifetime is { } cap && now - signedInAt > cap;
 
     internal void Validate()

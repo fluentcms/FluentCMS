@@ -5,6 +5,7 @@ using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.Identity.Sso;
 using FluentCMS.Events;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,19 +53,52 @@ internal sealed class CmsSignInManager(
     // The time of a cookie's sign-in while the authorize endpoints and the hosted pages that need a signed-in user take it,
     // in both pools: the cookie says when its sign-in was, that is within AbsoluteSessionLifetime, and nobody ended the
     // sign-in since (EndedSignIns). Otherwise the user signs in again over the cookie, which writes a new time; the logout
-    // pages take any cookie.
+    // pages take any cookie. One issued longer ago than the lifetimes allow, which a host that shortened them may still
+    // meet, is none either: the row of its end may be pruned.
     internal static async Task<DateTimeOffset?> LiveSignInAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        if (SignedInAt(properties) is not { } signedInAt || context.RequestServices.GetRequiredService<ClientOptions>().HasOutlived(signedInAt, now))
-        {
-            return null;
-        }
+        var clients = context.RequestServices.GetRequiredService<ClientOptions>();
+        return SignedInAt(properties) is { } signedInAt
+            && !clients.HasOutlived(signedInAt, now)
+            && !(now - properties.IssuedUtc > clients.LongestSignInLifetime)
+            && !await HasEndedAsync(context, properties, members, userId, signedInAt)
+                ? signedInAt
+                : null;
+    }
 
-        var endedAt = await context.RequestServices.GetRequiredService<EndedSignIns>().EndedAtAsync(members, userId, ServerSession(properties), context.RequestAborted);
-        return endedAt is null || signedInAt > endedAt ? signedInAt : null;
+    private static async Task<bool> HasEndedAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId, DateTimeOffset signedInAt) =>
+        signedInAt <= await context.RequestServices.GetRequiredService<EndedSignIns>().EndedAtAsync(members, userId, ServerSession(properties), context.RequestAborted);
+
+    // Keeps the cookie of an ended sign-in from being renewed, by its use or by the check of the security stamp, so that it
+    // expires and the row of the end can go. The row is read only when the cookie is due for a renewal.
+    internal static void RenewNoEnded(CookieAuthenticationOptions options, bool members)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        var (validate, check) = (options.Events.OnValidatePrincipal, options.Events.OnCheckSlidingExpiration);
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            await validate(context);
+            context.ShouldRenew = context.ShouldRenew && !await HasEndedAsync(context.HttpContext, context.Principal, context.Properties, members);
+        };
+        options.Events.OnCheckSlidingExpiration = async context =>
+        {
+            await check(context);
+            context.ShouldRenew = context.ShouldRenew && !await HasEndedAsync(context.HttpContext, context.Principal, context.Properties, members);
+        };
+    }
+
+    private static async Task<bool> HasEndedAsync(HttpContext context, ClaimsPrincipal? principal, AuthenticationProperties properties, bool members)
+    {
+        var userId = principal is null ? null
+            : members ? context.RequestServices.GetRequiredService<MemberManager>().GetUserId(principal)
+            : context.RequestServices.GetRequiredService<CmsUserManager>().GetUserId(principal);
+        return Guid.TryParse(userId, out var id)
+            && SignedInAt(properties) is { } signedInAt
+            && await HasEndedAsync(context, properties, members, id, signedInAt);
     }
 
     public static string? ServerSession(AuthenticationProperties properties)

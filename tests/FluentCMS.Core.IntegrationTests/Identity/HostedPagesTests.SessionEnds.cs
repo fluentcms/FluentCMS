@@ -1,10 +1,21 @@
 using System.Net;
 using System.Text.Json;
+using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Identity.Members;
+using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.IntegrationTests.Management;
+using FluentCMS.Core.IntegrationTests.Members;
+using FluentCMS.Core.Storage;
+using FluentCMS.Core.Sites;
+using FluentCMS.Jobs;
+using FluentCMS.Sites;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
+using OpenIddict.EntityFrameworkCore.Models;
 using Shouldly;
 using Xunit;
 
@@ -102,6 +113,8 @@ public sealed partial class HostedPagesTests
 
         (await MeAsync(_host, Text(other, "access_token"))).ShouldBe(HttpStatusCode.Unauthorized);
         (await MeAsync(_host, Text(otherRenewed, "access_token"))).ShouldBe(HttpStatusCode.Unauthorized);
+        // The refresh token used before the end, which OpenIddict takes again for half a minute, gets nothing either.
+        (await ThirdPartyRefreshRefusedAsync(Text(other, "refresh_token"))).ShouldBe("invalid_grant");
         (await ThirdPartyRefreshRefusedAsync(Text(otherRenewed, "refresh_token"))).ShouldBe("invalid_grant");
         (await SilentlyAsync(otherDevice)).ShouldContain("error=login_required");
         (await SilentlyAsync(browser)).ShouldContain("?code=");
@@ -109,6 +122,132 @@ public sealed partial class HostedPagesTests
         (await ThirdPartyRefreshAsync(Text(tokens, "refresh_token"))).TryGetProperty("access_token", out _).ShouldBeTrue();
         (await SessionIdsAsync(self, user)).ShouldContain(consent);
         (await ActivityAsync(_host, "user.sessions_ended", count: 1, of: row => row.TargetId == user.Id.ToString("D"))).ShouldHaveSingleItem();
+
+        // A token issued while the end was under way is not revoked, and is refused by the end itself.
+        await UpdateTokensAsync(user, tokens => tokens.Where(token => token.Type == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken)
+            .ExecuteUpdateAsync(set => set.SetProperty(token => token.Status, OpenIddictConstants.Statuses.Valid), Token));
+        (await ThirdPartyRefreshRefusedAsync(Text(otherRenewed, "refresh_token"))).ShouldBe("invalid_grant");
+    }
+
+    // A token of a consent client from before its entry named the server session does not say which sign-in is the caller's,
+    // so every one ends.
+    [Fact]
+    public async Task AUserWhoseConsentTokenNamesNoSessionEndsItsOwnWithTheOthers()
+    {
+        var user = await CreateUserAsync(_host, BuiltInRoles.SuperAdminName);
+        using var browser = new HostedPagesBrowser(_host, "10.10.0.14");
+        await SignInAsync(browser, user.Email);
+        var tokens = await ConsentFlowAsync(browser);
+        await UpdateTokensAsync(user, rows => rows.ExecuteUpdateAsync(set => set.SetProperty(token => token.Properties, (string?)null), Token));
+
+        using var self = WithToken(_host, Text(tokens, "access_token"));
+        (await AdminFixture.SendAsync(self, HttpMethod.Delete, $"users/{user.Id:D}/sessions")).Status.ShouldBe(HttpStatusCode.NoContent);
+
+        (await MeAsync(_host, Text(tokens, "access_token"))).ShouldBe(HttpStatusCode.Unauthorized);
+        (await ThirdPartyRefreshRefusedAsync(Text(tokens, "refresh_token"))).ShouldBe("invalid_grant");
+        (await SilentlyAsync(browser)).ShouldContain("error=login_required");
+    }
+
+    // A code that was on its way when its sign-in ended has an authorization the end did not see, and redeems nothing.
+    [Fact]
+    public async Task ACodeOfAnEndedSignInRedeemsNothing()
+    {
+        using var admin = await _host.AsUserAsync(await _host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+        var editor = await CreateUserAsync(_host);
+        using var browser = new HostedPagesBrowser(_host, "10.10.0.15");
+        await SignInAsync(browser, editor.Email);
+        await CodeFlowAsync(_host, browser);
+        var session = (await SessionIdsAsync(admin, editor)).ShouldHaveSingleItem();
+        var request = AuthorizeRequest.For(FluentCmsTestHost.OAuthClientId, FluentCmsTestHost.OAuthRedirectUri);
+        using var code = await browser.GetAsync(request.Url);
+
+        (await AdminFixture.SendAsync(admin, HttpMethod.Delete, $"users/{editor.Id:D}/sessions/{session}")).Status.ShouldBe(HttpStatusCode.NoContent);
+
+        (await Assert.ThrowsAsync<ShouldAssertException>(() => request.ExchangeAsync(_host, code))).Message.ShouldContain("invalid_grant");
+    }
+
+    // A session whose tokens ran out after the list was read still ends, with its browser's sign-in, and says so.
+    [Fact]
+    public async Task EndingASessionWhoseTokensAreOverEndsItsSignInAndIsARow()
+    {
+        using var admin = await _host.AsUserAsync(await _host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+        var editor = await CreateUserAsync(_host);
+        using var browser = new HostedPagesBrowser(_host, "10.10.0.16");
+        await SignInAsync(browser, editor.Email);
+        await CodeFlowAsync(_host, browser);
+        var path = $"users/{editor.Id:D}/sessions/{(await SessionIdsAsync(admin, editor)).ShouldHaveSingleItem()}";
+        await UpdateTokensAsync(editor, tokens => tokens.ExecuteUpdateAsync(set => set.SetProperty(token => token.Status, OpenIddictConstants.Statuses.Revoked), Token));
+
+        (await AdminFixture.SendAsync(admin, HttpMethod.Delete, path)).Status.ShouldBe(HttpStatusCode.NoContent);
+
+        (await SilentlyAsync(browser)).ShouldContain("error=login_required");
+        (await AdminFixture.SendAsync(admin, HttpMethod.Delete, path)).Status.ShouldBe(HttpStatusCode.NotFound);
+        (await ActivityAsync(_host, "user.sessions_ended", count: 1, of: row => row.TargetId == editor.Id.ToString("D"))).ShouldHaveSingleItem();
+    }
+
+    // The cookie of an ended sign-in is not renewed, neither by the check of the security stamp nor by its use, so it is over
+    // when the prune job removes the row of the end.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheCookieOfAnEndedSignInIsNotRenewedAndItsRowIsPruned(bool members)
+    {
+        await using var host = NewHost(new CapturedEmails());
+        var (id, email) = members
+            ? await host.CreateMemberAsync(password: Password, cancellationToken: Token) is var member ? (member.Id, member.Email) : default
+            : await CreateUserAsync(host) is var user ? (user.Id, user.Email) : default;
+        var cookie = members ? MemberAuthentication.CookieName : ".AspNetCore.Identity.Application";
+        using var ended = new HostedPagesBrowser(host, "10.10.1.1");
+        using var live = new HostedPagesBrowser(host, "10.10.1.2");
+        foreach (var browser in (HostedPagesBrowser[])[ended, live])
+        {
+            using var signedIn = await browser.SubmitAsync(members ? "/account/members/login" : "/account/login", members ? MemberTokenTests.Credentials(email, Password) : Credentials(email, Password));
+            signedIn.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        }
+
+        (await AskAsync(ended)).Location.ShouldContain("?code=");
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var sessions = scope.ServiceProvider.GetRequiredService<UserSessions>();
+            var session = (await sessions.ListAsync(id, Token)).ShouldHaveSingleItem();
+            (await sessions.RevokeAsync(id, session.Id, members, Token)).ShouldBeTrue();
+        }
+
+        // Past half of the cookie's life, and past the interval of the stamp check.
+        host.Time.Advance(TimeSpan.FromDays(8));
+        (await AskAsync(live)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("?code="), asked => asked.Renewed.ShouldBeTrue());
+        (await AskAsync(ended)).ShouldSatisfyAllConditions(asked => asked.Location.ShouldContain("error=login_required"), asked => asked.Renewed.ShouldBeFalse());
+        await PruneAsync();
+        (await RowsAsync()).ShouldBe(1);
+
+        host.Time.Advance(TimeSpan.FromDays(8));
+        (await AskAsync(live)).Location.ShouldContain("?code=");
+        await PruneAsync();
+        (await RowsAsync()).ShouldBe(0);
+        (await AskAsync(ended)).Location.ShouldContain("error=login_required");
+
+        async Task<(string Location, bool Renewed)> AskAsync(HostedPagesBrowser browser)
+        {
+            using var response = await browser.GetAsync(AuthorizeRequest.For(members ? FluentCmsTestHost.OAuthMemberClientId : FluentCmsTestHost.OAuthClientId, FluentCmsTestHost.OAuthRedirectUri, "openid", "none").Url);
+            var set = response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [];
+            return (response.Headers.Location!.OriginalString, set.Any(value => value.StartsWith(cookie + "=", StringComparison.Ordinal) && !value.StartsWith(cookie + "=;", StringComparison.Ordinal)));
+        }
+
+        async Task PruneAsync()
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var operation = new OperationContext(Principal.System, Origin.Job, new SiteId(DefaultSite.Id), DefaultSite.Locale, null, "prune", host.Time.GetUtcNow());
+            await scope.ServiceProvider.GetRequiredService<OidcPruneJob>().ExecuteAsync(new OidcPrunePayload(), new JobContext(Guid.CreateVersion7(), OidcPruneJob.Type, "default", 1, 3, operation, Token));
+        }
+
+        async Task<int> RowsAsync()
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+            return members
+                ? await context.Set<CmsMemberToken>().CountAsync(row => row.LoginProvider == EndedSignIns.Provider, Token)
+                : await context.Set<IdentityUserToken<Guid>>().CountAsync(row => row.LoginProvider == EndedSignIns.Provider, Token);
+        }
     }
 
     // Ending that session by its id ends the consent with every sign-in it was used in, so the client asks again.
@@ -177,6 +316,13 @@ public sealed partial class HostedPagesTests
         var left = await ValidAuthorizationsAsync(user);
         left.Count.ShouldBe(own ? 1 : 0);
         left.ShouldNotContain(id => hidden.Contains(id));
+    }
+
+    private async Task UpdateTokensAsync(TestUser user, Func<IQueryable<OpenIddictEntityFrameworkCoreToken<Guid>>, Task<int>> update)
+    {
+        await using var scope = _host.Services.CreateAsyncScope();
+        var subject = user.Id.ToString("D");
+        (await update(scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<OpenIddictEntityFrameworkCoreToken<Guid>>().Where(token => token.Subject == subject))).ShouldBeGreaterThan(0);
     }
 
     private async Task<List<string>> ValidAuthorizationsAsync(TestUser user)

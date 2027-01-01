@@ -219,6 +219,14 @@ internal static class ConnectEndpoints
                 return Refuse(Errors.InvalidGrant, "The user's credentials changed since the token was issued.");
             }
 
+            // OpenIddict takes a used refresh token again for a while, and a code or refresh token may be issued while its
+            // sign-in ends, so the end itself is read and not the status of the token alone.
+            if (await context.RequestServices.GetRequiredService<EndedSignIns>()
+                .EndedAsync(members: false, user.Id, result.Principal!, request.IsAuthorizationCodeGrantType(), context.RequestAborted))
+            {
+                return Refuse(Errors.InvalidGrant, "The sign-in the token came from has ended.");
+            }
+
             // A session from before the user's role required two-factor ends when it is refreshed.
             if (!result.Principal!.HasClaim(Claims.AuthenticationMethodReference, TokenClaims.MultiFactor)
                 && await context.RequestServices.GetRequiredService<TwoFactorService>().IsRequiredAsync(user.Id, context.RequestAborted))

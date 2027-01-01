@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Data.Tests.Identity.IdentityFixture;
@@ -69,6 +71,67 @@ public sealed class EndedSignInsTests : IDisposable
         await EndAsync(signIns => signIns.EndOthersAsync(ann, null, Token));
         (await EndedAtAsync(members: false, ann, Phone)).ShouldBe(Start.AddHours(2).AddSeconds(1));
         Rows(members: false, ann).ShouldBe(1);
+    }
+
+    // The cookie and the refresh token last 14 days here, and a day is added for what was under way at the end.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePruneRemovesTheEndsNoCookieOrTokenCanMeet(bool members)
+    {
+        var ann = await PersonAsync(members, "ann");
+        await EndAsync(signIns => signIns.EndAsync(members, ann, Laptop, Token));
+        _fixture.Clock.Advance(TimeSpan.FromDays(1));
+        await EndAsync(signIns => signIns.EndAsync(members, ann, Phone, Token));
+
+        _fixture.Clock.Advance(TimeSpan.FromDays(14));
+        await EndAsync(signIns => signIns.PruneAsync(Token));
+        Rows(members, ann).ShouldBe(2);
+
+        _fixture.Clock.Advance(TimeSpan.FromSeconds(1));
+        await EndAsync(signIns => signIns.PruneAsync(Token));
+        Rows(members, ann).ShouldBe(1);
+        (await EndedAtAsync(members, ann, Laptop)).ShouldBeNull();
+        (await EndedAtAsync(members, ann, Phone)).ShouldBe(Start.AddDays(1));
+    }
+
+    // What the token endpoint asks. The end of one server session by its id leaves the refresh tokens of other apps, and the
+    // end of the others keeps an earlier end of the session it keeps.
+    [Fact]
+    public async Task ATokenIsOverWithTheSignInItCameFrom()
+    {
+        var ann = await PersonAsync(members: false, "ann");
+
+        await EndAsync(signIns => signIns.EndAsync(members: false, ann, Laptop, Token));
+        (await OverAsync(Laptop, Start, isCode: true)).ShouldBeTrue();
+        (await OverAsync(Laptop, Start, isCode: false)).ShouldBeFalse();
+        (await OverAsync(Laptop, Start.AddSeconds(1), isCode: true)).ShouldBeFalse();
+        (await OverAsync(Phone, Start, isCode: true)).ShouldBeFalse();
+
+        await EndAsync(signIns => signIns.EndSingleFactorAsync(ann, Phone, Token));
+        (await OverAsync(Phone, Start, isCode: false)).ShouldBeTrue();
+        (await OverAsync(Phone, Start, isCode: false, "mfa")).ShouldBeFalse();
+        (await EndedAtAsync(members: false, ann, Phone)).ShouldBeNull();
+
+        await EndAsync(signIns => signIns.EndOthersAsync(ann, Laptop, Token));
+        (await OverAsync(Phone, Start, isCode: false, "mfa")).ShouldBeTrue();
+        (await OverAsync(null, Start, isCode: false)).ShouldBeTrue();
+        (await OverAsync(Laptop, Start, isCode: false)).ShouldBeFalse();
+
+        _fixture.Clock.Advance(TimeSpan.FromHours(1));
+        await EndAsync(signIns => signIns.EndOthersAsync(ann, Phone, Token));
+        (await OverAsync(Phone, Start, isCode: false, "mfa")).ShouldBeTrue();
+        (await OverAsync(Phone, Start.AddMinutes(1), isCode: false)).ShouldBeFalse();
+        (await OverAsync(Laptop, Start.AddHours(1), isCode: false)).ShouldBeTrue();
+
+        Task<bool> OverAsync(string? serverSession, DateTimeOffset signedInAt, bool isCode, string method = "pwd")
+        {
+            var identity = new ClaimsIdentity()
+                .SetClaim(TokenClaims.ConsentSession, serverSession)
+                .SetClaim(TokenClaims.SessionStart, signedInAt.ToUnixTimeSeconds())
+                .SetClaims(OpenIddictConstants.Claims.AuthenticationMethodReference, [method]);
+            return _fixture.WithAsync(services => services.GetRequiredService<EndedSignIns>().EndedAsync(members: false, ann, new ClaimsPrincipal(identity), isCode, Token));
+        }
     }
 
     private async Task<Guid> PersonAsync(bool members, string name)

@@ -388,9 +388,13 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
         var path = $"members/{member.Id:D}/sessions";
         var session = (await fixture.ManageAsync(HttpMethod.Get, path)).Json["items"]!.AsArray().ShouldHaveSingleItem()!["id"]!.GetValue<string>();
         await SignInAsync(otherDevice, member.Email);
+        var request = MemberPagesTests.AuthorizeRequest.For(FluentCmsTestHost.OAuthMemberClientId, "openid");
+        using var code = await browser.GetAsync(request.Url);
 
         (await fixture.ManageAsync(HttpMethod.Delete, $"{path}/{session}")).Status.ShouldBe(HttpStatusCode.NoContent);
 
+        // Nor does a code that was on its way redeem anything.
+        (await Assert.ThrowsAsync<ShouldAssertException>(() => request.ExchangeAsync(fixture.Host, code))).Message.ShouldContain("invalid_grant");
         (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
         (await AuthorizeSilentlyAsync(otherDevice)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
         await SignInAsync(browser, member.Email);

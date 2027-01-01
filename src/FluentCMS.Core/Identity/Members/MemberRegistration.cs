@@ -44,7 +44,8 @@ internal static class MemberRegistration
                 cookie.SlidingExpiration = false;
             });
         services.AddOptions<CookieAuthenticationOptions>(MemberAuthentication.CookieScheme)
-            .Configure<ClientOptions>((cookie, clients) => cookie.ExpireTimeSpan = clients.SignInCookieLifetime);
+            .Configure<ClientOptions>((cookie, clients) => cookie.ExpireTimeSpan = clients.SignInCookieLifetime)
+            .PostConfigure(cookie => CmsSignInManager.RenewNoEnded(cookie, members: true));
 
         // The hasher of the admin pool, PBKDF2 behind the replaceable interface (Q3).
         services.TryAddScoped<IPasswordHasher<CmsMember>, PasswordHasher<CmsMember>>();

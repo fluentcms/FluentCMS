@@ -171,7 +171,8 @@ public sealed partial class HostedPagesTests
         }
 
         // A role that requires two-factor makes the next sign-in ask for it whatever the device.
-        (await AdminFixture.SendAsync(admin, HttpMethod.Put, $"users/{editor.Id:D}/roles/{await GuardedRoleAsync(admin)}")).Status.ShouldBe(HttpStatusCode.OK);
+        var role = await GuardedRoleAsync(admin);
+        (await AdminFixture.SendAsync(admin, HttpMethod.Put, $"users/{editor.Id:D}/roles/{role}")).Status.ShouldBe(HttpStatusCode.OK);
         var twoFactor = await PasswordStepAsync(browser, editor.Email);
         using (var passed = await browser.SubmitAsync(twoFactor, new Dictionary<string, string> { ["Input.Code"] = Totp(_host, key) }))
         {
@@ -185,6 +186,12 @@ public sealed partial class HostedPagesTests
         var next = AuthorizeRequest.For(ThirdPartyClientId, ThirdPartyRedirectUri, "openid offline_access management");
         using var again = await browser.GetAsync(next.Url);
         again.Headers.Location!.AbsoluteUri.ShouldStartWith(ThirdPartyRedirectUri + "?code=");
+
+        // Nor does a used refresh token of theirs come back once the role asks for no second factor, while OpenIddict would
+        // take it again.
+        (await AdminFixture.SendAsync(admin, HttpMethod.Delete, $"users/{editor.Id:D}/roles/{role}")).Status.ShouldBe(HttpStatusCode.OK);
+        (await ThirdPartyRefreshRefusedAsync(Text(withPassword, "refresh_token"))).ShouldBe("invalid_grant");
+        (await ThirdPartyRefreshAsync(Text(withSecondFactor, "refresh_token"))).TryGetProperty("access_token", out _).ShouldBeTrue();
     }
 
     [Fact]

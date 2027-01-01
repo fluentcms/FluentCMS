@@ -89,12 +89,16 @@ internal sealed class UserSessions(
             }
         }
 
+        List<object> found = [];
         foreach (var consent in consents)
         {
-            ended += await RevokeTokensAsync(
-                consent,
-                properties => ServerSessionOf(properties) == serverSession && !IsMultiFactor(properties),
-                cancellationToken);
+            found.AddRange(await FindTokensAsync(consent, properties => ServerSessionOf(properties) == serverSession && !IsMultiFactor(properties), cancellationToken));
+        }
+
+        if (found.Count > 0)
+        {
+            await signIns.EndSingleFactorAsync(user, serverSession, cancellationToken);
+            ended += await RevokeTokensAsync(found, cancellationToken);
         }
 
         return ended;
@@ -150,8 +154,8 @@ internal sealed class UserSessions(
 
     // One session of a user or member by its id, and the browser's sign-in it was issued in, so that the browser gets no new
     // tokens without a password. Other sessions issued in that sign-in stay, each ended by its own id or with the logout of
-    // the browser. A consent ends with every sign-in its live tokens were issued in. False when the list has no such session,
-    // or it ended already.
+    // the browser. A consent ends with every sign-in its live tokens were issued in. One whose tokens were over since it was
+    // listed ends as well, and counts. False when the user has no such session, or it ended already.
     public async Task<bool> RevokeAsync(Guid userId, Guid sessionId, bool members, CancellationToken cancellationToken = default)
     {
         var id = sessionId.ToString("D");
@@ -183,7 +187,9 @@ internal sealed class UserSessions(
             await signIns.EndAsync(members, userId, serverSession, cancellationToken);
         }
 
-        return await RevokeAuthorizationAsync(id, cancellationToken);
+        var revoked = await authorizations.TryRevokeAsync(authorization, cancellationToken);
+        await tokens.RevokeByAuthorizationIdAsync(id, cancellationToken);
+        return revoked;
     }
 
     // Every valid authorization of the user, with its tokens, so that its access tokens stop at once too. Returns how many of
@@ -270,7 +276,8 @@ internal sealed class UserSessions(
             }
             else if (keep.OfConsent)
             {
-                ended += await RevokeTokensAsync(id, properties => ServerSessionOf(properties) != keep.ServerSession, cancellationToken) > 0 ? 1 : 0;
+                var others = await FindTokensAsync(id, properties => ServerSessionOf(properties) != keep.ServerSession, cancellationToken);
+                ended += await RevokeTokensAsync(others, cancellationToken) > 0 ? 1 : 0;
             }
         }
 
@@ -291,21 +298,29 @@ internal sealed class UserSessions(
         return live && revoked;
     }
 
-    // Revokes the valid tokens of the authorization whose properties match, and returns how many of them were live.
-    private async Task<int> RevokeTokensAsync(string authorizationId, Func<ImmutableDictionary<string, JsonElement>, bool> matches, CancellationToken cancellationToken)
+    // The tokens of the authorization whose properties match and that are not revoked yet: a redeemed refresh token is among
+    // them, since OpenIddict takes it again until its reuse leeway is over.
+    private async Task<List<object>> FindTokensAsync(string authorizationId, Func<ImmutableDictionary<string, JsonElement>, bool> matches, CancellationToken cancellationToken)
     {
-        List<(object Token, bool Live)> found = [];
+        List<object> found = [];
         await foreach (var token in tokens.FindByAuthorizationIdAsync(authorizationId, cancellationToken))
         {
-            if (await tokens.HasStatusAsync(token, Statuses.Valid, cancellationToken) && matches(await tokens.GetPropertiesAsync(token, cancellationToken)))
+            if (!await tokens.HasStatusAsync(token, Statuses.Revoked, cancellationToken) && matches(await tokens.GetPropertiesAsync(token, cancellationToken)))
             {
-                found.Add((token, await IsLiveAsync(token, cancellationToken)));
+                found.Add(token);
             }
         }
 
+        return found;
+    }
+
+    // Revokes the tokens and returns how many of them were live.
+    private async Task<int> RevokeTokensAsync(List<object> found, CancellationToken cancellationToken)
+    {
         var ended = 0;
-        foreach (var (token, live) in found)
+        foreach (var token in found)
         {
+            var live = await IsLiveAsync(token, cancellationToken);
             ended += await tokens.TryRevokeAsync(token, cancellationToken) && live ? 1 : 0;
         }
 

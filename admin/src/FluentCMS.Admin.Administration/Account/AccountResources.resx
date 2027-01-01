@@ -25,7 +25,7 @@
     <value>Sessions</value>
   </data>
   <data name="Account.Sessions.Explained" xml:space="preserve">
-    <value>Each row is one sign-in of an app with your account. Ending one stops that app's sign-in at its next request. It also signs out the browser the sign-in started in, so that browser asks for your password the next time an app signs in there; what other apps started in it stays until you end it too. If you end the sign-in of this tab, you sign in to the admin again.</value>
+    <value>Each row is one sign-in of an app with your account. Ending one stops that app's sign-in at its next request. It also signs out the browser the sign-in started in, so you sign in again the next time an app needs it there, though an external provider you are still signed in with may let you in without asking; what other apps started in it stays until you end it too. If you end the sign-in of this tab, you sign in to the admin again.</value>
     <comment>What ending a session does and does not end.</comment>
   </data>
   <data name="Account.Sessions.None" xml:space="preserve">

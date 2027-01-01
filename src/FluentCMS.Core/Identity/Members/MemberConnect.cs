@@ -88,6 +88,12 @@ internal static class MemberConnect
             return ConnectEndpoints.Refuse(Errors.InvalidGrant, "The member's credentials changed since the token was issued.");
         }
 
+        if (await context.RequestServices.GetRequiredService<EndedSignIns>()
+            .EndedAsync(members: true, member.Id, token, request.IsAuthorizationCodeGrantType(), context.RequestAborted))
+        {
+            return ConnectEndpoints.Refuse(Errors.InvalidGrant, "The sign-in the token came from has ended.");
+        }
+
         var identity = TokenClaims.Identity(token);
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
         if (!long.TryParse(identity.GetClaim(TokenClaims.SessionStart), NumberStyles.None, CultureInfo.InvariantCulture, out var started))

@@ -10,8 +10,9 @@ internal sealed record OidcPrunePayload;
 
 // Removes the tokens and authorizations that can no longer be used: expired, redeemed or revoked tokens, and authorizations
 // that are revoked or were made for one sign-in and have no valid token left. OpenIddict prunes only rows created before the
-// threshold, so an ended session stays a while for whoever looks into it.
-internal sealed class OidcPruneJob(IOpenIddictTokenManager tokens, IOpenIddictAuthorizationManager authorizations, TimeProvider time) : IJob<OidcPrunePayload>, IResumableJob
+// threshold, so an ended session stays a while for whoever looks into it. The rows of ended sign-ins go once no cookie or
+// token they refuse can be left.
+internal sealed class OidcPruneJob(IOpenIddictTokenManager tokens, IOpenIddictAuthorizationManager authorizations, EndedSignIns signIns, TimeProvider time) : IJob<OidcPrunePayload>, IResumableJob
 {
     public const string Type = "oidc.prune";
 
@@ -31,6 +32,7 @@ internal sealed class OidcPruneJob(IOpenIddictTokenManager tokens, IOpenIddictAu
         var threshold = time.GetUtcNow() - MinimumAge;
         await tokens.PruneAsync(threshold, jobContext.CancellationToken);
         await authorizations.PruneAsync(threshold, jobContext.CancellationToken);
+        await signIns.PruneAsync(jobContext.CancellationToken);
     }
 }
 
