@@ -172,7 +172,7 @@ internal static class IndexedValues
             bool flag => flag ? "true" : "false",
             var other => Convert.ToString(other, CultureInfo.InvariantCulture)!,
         };
-        _ = ignoresTrailingSpaces;
+        text = ignoresTrailingSpaces ? text.TrimEnd(' ') : text;
         return text.Length <= EntryUniqueRow.ValueLength
             ? text
             : $"{Start(text, EntryUniqueRow.ValueLength - HashLength - 1)}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))}";
