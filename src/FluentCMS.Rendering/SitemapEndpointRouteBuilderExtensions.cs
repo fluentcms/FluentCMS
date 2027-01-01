@@ -12,7 +12,7 @@ public static class SitemapEndpointRouteBuilderExtensions
 {
     // /sitemap.xml lists the entries of the types whose route has Sitemap set, read with the app's FluentCmsClient; past
     // 50,000 URLs it is an index of /sitemap-1.xml and on. The answers are in the output cache for six hours, or for what
-    // the app sets on the endpoints, and for at most five minutes while an entry is left out for what its route made of it.
+    // the app sets on the endpoints, and for five minutes at first while an entry is left out for what its route made of it.
     // They are tagged "sitemap" and with the name of each listed type.
     public static IEndpointConventionBuilder MapFluentCmsSitemap(this IEndpointRouteBuilder endpoints)
     {
