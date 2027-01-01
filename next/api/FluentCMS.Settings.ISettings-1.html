@@ -136,6 +136,46 @@ settings to a person must check <code>settings.{area}.manage</code> first.</p>
 
 
 
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Settings_ISettings_1_CacheDuration_" data-uid="FluentCMS.Settings.ISettings`1.CacheDuration*" data-overload></a>
+
+  <h3 id="FluentCMS_Settings_ISettings_1_CacheDuration" data-uid="FluentCMS.Settings.ISettings`1.CacheDuration">
+    <span dir="auto">CacheDuration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Settings/ISettings.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>How long a read may be answered from the cache, which is <code>cms.Settings.CacheDuration</code> of the host: the same for
+every area, and fixed when the host starts. A write drops the cache of the instance that makes it at once, and another
+instance may read the settings from before the write for this long after it. Code that holds something made from the
+settings, where several instances may put it, waits this long before it counts on all of them having read the change.
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan.zero">Zero</a>, the default of an implementation that does not say, is no cache.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">TimeSpan CacheDuration { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 

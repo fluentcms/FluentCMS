@@ -20406,6 +20406,21 @@ references:
   commentId: Overload:FluentCMS.Content.IContentService.QueryTrashAsync
   fullName: FluentCMS.Content.IContentService.QueryTrashAsync
   nameWithType: IContentService.QueryTrashAsync
+- uid: FluentCMS.Content.IContentService.RequireUpdateAsync(System.String,System.Guid,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)
+  name: RequireUpdateAsync(string, Guid, LocaleOptions?, CancellationToken)
+  href: api/FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_RequireUpdateAsync_System_String_System_Guid_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Content.IContentService.RequireUpdateAsync(System.String,System.Guid,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)
+  name.vb: RequireUpdateAsync(String, Guid, LocaleOptions, CancellationToken)
+  fullName: FluentCMS.Content.IContentService.RequireUpdateAsync(string, System.Guid, FluentCMS.Content.LocaleOptions?, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Content.IContentService.RequireUpdateAsync(String, System.Guid, FluentCMS.Content.LocaleOptions, System.Threading.CancellationToken)
+  nameWithType: IContentService.RequireUpdateAsync(string, Guid, LocaleOptions?, CancellationToken)
+  nameWithType.vb: IContentService.RequireUpdateAsync(String, Guid, LocaleOptions, CancellationToken)
+- uid: FluentCMS.Content.IContentService.RequireUpdateAsync*
+  name: RequireUpdateAsync
+  href: api/FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_RequireUpdateAsync_
+  commentId: Overload:FluentCMS.Content.IContentService.RequireUpdateAsync
+  fullName: FluentCMS.Content.IContentService.RequireUpdateAsync
+  nameWithType: IContentService.RequireUpdateAsync
 - uid: FluentCMS.Content.IContentService.RestoreAsync(System.String,System.Guid,System.Threading.CancellationToken)
   name: RestoreAsync(string, Guid, CancellationToken)
   href: api/FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_RestoreAsync_System_String_System_Guid_System_Threading_CancellationToken_
@@ -20772,6 +20787,23 @@ references:
   fullName.vb: FluentCMS.Content.IContentService(Of T).QueryTrashAsync
   nameWithType: IContentService<T>.QueryTrashAsync
   nameWithType.vb: IContentService(Of T).QueryTrashAsync
+- uid: FluentCMS.Content.IContentService`1.RequireUpdateAsync(System.Guid,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)
+  name: RequireUpdateAsync(Guid, LocaleOptions?, CancellationToken)
+  href: api/FluentCMS.Content.IContentService-1.html#FluentCMS_Content_IContentService_1_RequireUpdateAsync_System_Guid_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Content.IContentService`1.RequireUpdateAsync(System.Guid,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)
+  name.vb: RequireUpdateAsync(Guid, LocaleOptions, CancellationToken)
+  fullName: FluentCMS.Content.IContentService<T>.RequireUpdateAsync(System.Guid, FluentCMS.Content.LocaleOptions?, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Content.IContentService(Of T).RequireUpdateAsync(System.Guid, FluentCMS.Content.LocaleOptions, System.Threading.CancellationToken)
+  nameWithType: IContentService<T>.RequireUpdateAsync(Guid, LocaleOptions?, CancellationToken)
+  nameWithType.vb: IContentService(Of T).RequireUpdateAsync(Guid, LocaleOptions, CancellationToken)
+- uid: FluentCMS.Content.IContentService`1.RequireUpdateAsync*
+  name: RequireUpdateAsync
+  href: api/FluentCMS.Content.IContentService-1.html#FluentCMS_Content_IContentService_1_RequireUpdateAsync_
+  commentId: Overload:FluentCMS.Content.IContentService`1.RequireUpdateAsync
+  fullName: FluentCMS.Content.IContentService<T>.RequireUpdateAsync
+  fullName.vb: FluentCMS.Content.IContentService(Of T).RequireUpdateAsync
+  nameWithType: IContentService<T>.RequireUpdateAsync
+  nameWithType.vb: IContentService(Of T).RequireUpdateAsync
 - uid: FluentCMS.Content.IContentService`1.RestoreAsync(System.Guid,System.Threading.CancellationToken)
   name: RestoreAsync(Guid, CancellationToken)
   href: api/FluentCMS.Content.IContentService-1.html#FluentCMS_Content_IContentService_1_RestoreAsync_System_Guid_System_Threading_CancellationToken_
@@ -56402,6 +56434,22 @@ references:
   fullName.vb: FluentCMS.Settings.ISettings(Of T)
   nameWithType: ISettings<T>
   nameWithType.vb: ISettings(Of T)
+- uid: FluentCMS.Settings.ISettings`1.CacheDuration
+  name: CacheDuration
+  href: api/FluentCMS.Settings.ISettings-1.html#FluentCMS_Settings_ISettings_1_CacheDuration
+  commentId: P:FluentCMS.Settings.ISettings`1.CacheDuration
+  fullName: FluentCMS.Settings.ISettings<T>.CacheDuration
+  fullName.vb: FluentCMS.Settings.ISettings(Of T).CacheDuration
+  nameWithType: ISettings<T>.CacheDuration
+  nameWithType.vb: ISettings(Of T).CacheDuration
+- uid: FluentCMS.Settings.ISettings`1.CacheDuration*
+  name: CacheDuration
+  href: api/FluentCMS.Settings.ISettings-1.html#FluentCMS_Settings_ISettings_1_CacheDuration_
+  commentId: Overload:FluentCMS.Settings.ISettings`1.CacheDuration
+  fullName: FluentCMS.Settings.ISettings<T>.CacheDuration
+  fullName.vb: FluentCMS.Settings.ISettings(Of T).CacheDuration
+  nameWithType: ISettings<T>.CacheDuration
+  nameWithType.vb: ISettings(Of T).CacheDuration
 - uid: FluentCMS.Settings.ISettings`1.GetAsync(FluentCMS.Sites.SiteId,System.Threading.CancellationToken)
   name: GetAsync(SiteId, CancellationToken)
   href: api/FluentCMS.Settings.ISettings-1.html#FluentCMS_Settings_ISettings_1_GetAsync_FluentCMS_Sites_SiteId_System_Threading_CancellationToken_
