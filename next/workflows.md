@@ -80,7 +80,7 @@ Core asks the plugin before it publishes, so the rule holds on every way to publ
 | a scheduled publish, asked again at its time | code that runs as the system, such as a seeder or a job of a plugin |
 
 - **What is published stays.** Adding the plugin, or giving a type a workflow, unpublishes nothing and changes no read of the Delivery API. Every entry starts at the first stage, and its next publish needs the review.
-- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
+- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The entry itself says so too, in its status card, to everyone who may update it: when it was refused, what did not happen and the codes, until the entry is scheduled again, published or unpublished. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
 - **An approval is of one version of the draft.** Any later save needs a new one ([Stages and versions](#stages-and-versions)).
 - **A publish of the system is recorded.** It passes the closed gate, and the activity log has it as `content.publish_gate_bypassed`, as it has a bypass by a person.
 - **A gate decides about the publish only.** Who may read, edit or publish an entry is still decided by the permissions of a role. An approval gives nobody the permission to publish.
@@ -363,6 +363,34 @@ GET /api/management/v1/content/article/{id}
 
 (Some fields are left out here.) A list does not have it, nor does a read of the published version, of every locale, or with `fields`.
 
+When the last schedule of the entry was refused at its time, the same read has `refusedSchedule`, for a caller who may update the entry in that locale. Without a refusal the member is not there:
+
+```json
+"refusedSchedule": {
+  "action": "publish",
+  "at": "2027-01-04T08:00:05+00:00",
+  "codes": ["FCMS2413", "FCMS1820"]
+}
+```
+
+The codes are those of the refusal and name no field. Each locale has its own, and of a refused publish and a refused unpublish only the latest is told. It ends without a call of its own, and does not come back:
+
+- once the entry is published or unpublished in that locale
+- once the locale is scheduled again, also when that schedule is cancelled later
+- once another schedule of the locale has run
+
+A discard of the draft hides it, since nothing is left to publish. The next edit brings it back, since the refused draft was never published.
+
+Where the history of the entry cannot tell whether the refusal is over, the member is left out, so these refusals may be missing:
+
+- **A publish of a version that was published and withdrawn before** is told only until the entry next changes.
+- **A publish of a draft over a published version** is told until that version is withdrawn. When it was withdrawn already as the publish was scheduled, it is told until the entry next changes.
+- **A publish of a draft that differs from the published version only in fields that the locales share** is told until another locale is published or unpublished, which may have made the change live. When another locale had been withdrawn before, it is told until that one next changes. A draft that changes a localized field too is not affected.
+- **A publish of a version that is no longer kept** is not told. The versions beyond `MaxVersions`, 50 unless the type says otherwise, are removed as the entry is saved.
+- **An unpublish** is told only while the entry was last published more than a minute before the refusal.
+
+A refusal can still be told wrongly in two cases, both with a publish after it whose request began more than a minute before it, such as a very long import, or ran on a host whose clock is that far behind: an entry whose unpublish was refused and that was unpublished in between, and a draft that differs only in shared fields and went live with that publish of another locale.
+
 The stage and the steps are the plugin's own endpoints, under `/api/management/v1/workflows`:
 
 ```http
@@ -384,7 +412,7 @@ The answer has the new stage, the transitions the caller may take now, the assig
 
 To publish past the gate, a caller who may do so asks for it: `bypassGate=true` in the query of a publish, or `"bypassGate": true` in the body of a schedule or a bulk publish. A scheduled bypass is checked again at its time, with the permissions the scheduler has then.
 
-The [C# client](src/FluentCMS.Client/README.md) and the [TypeScript client](clients/typescript/README.md) read `publishGate` with `GetDraftAsync` and `getDraft`, and publish with `bypassGate`. They have no calls for the stages and steps, which are plain requests as above.
+The [C# client](src/FluentCMS.Client/README.md) and the [TypeScript client](clients/typescript/README.md) read `publishGate` and `refusedSchedule` with `GetDraftAsync` and `getDraft`, and publish with `bypassGate`. They have no calls for the stages and steps, which are plain requests as above.
 
 ### Webhooks
 

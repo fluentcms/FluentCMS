@@ -108,7 +108,8 @@ if (draft.publishGate?.open === false &amp;&amp; draft.publishGate.canBypass) {
   await cms.article.publish(id, { bypassGate: true });
 }
 </code></pre>
-<p>A content type with a field of its own called <code>publishGate</code> has that field there instead.</p>
+<p>Its <code>refusedSchedule</code> is there when the last schedule of the entry was refused at its time, for a caller who may update the entry: <code>action</code> is <code>publish</code> or <code>unpublish</code>, <code>at</code> when it was refused, and <code>codes</code> why, such as <code>FCMS2413</code> and the code of the gate.</p>
+<p>A content type with a field of its own called <code>publishGate</code> or <code>refusedSchedule</code> has that field there instead.</p>
 <p>A content type <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md">defined at run time</a> is reached by its name, without generated code; run <code>generate</code> again to get its types:</p>
 <pre><code class="lang-ts">import { FluentCmsClient, type Entry } from &quot;@fluentcms/client&quot;;
 

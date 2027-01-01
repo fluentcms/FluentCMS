@@ -2522,6 +2522,18 @@ references:
   commentId: Overload:FluentCMS.Admin.Api.ContentEntry.PublishedAt
   fullName: FluentCMS.Admin.Api.ContentEntry.PublishedAt
   nameWithType: ContentEntry.PublishedAt
+- uid: FluentCMS.Admin.Api.ContentEntry.RefusedSchedule
+  name: RefusedSchedule
+  href: api/FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_RefusedSchedule
+  commentId: P:FluentCMS.Admin.Api.ContentEntry.RefusedSchedule
+  fullName: FluentCMS.Admin.Api.ContentEntry.RefusedSchedule
+  nameWithType: ContentEntry.RefusedSchedule
+- uid: FluentCMS.Admin.Api.ContentEntry.RefusedSchedule*
+  name: RefusedSchedule
+  href: api/FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_RefusedSchedule_
+  commentId: Overload:FluentCMS.Admin.Api.ContentEntry.RefusedSchedule
+  fullName: FluentCMS.Admin.Api.ContentEntry.RefusedSchedule
+  nameWithType: ContentEntry.RefusedSchedule
 - uid: FluentCMS.Admin.Api.ContentEntry.ScheduledPublishAt
   name: ScheduledPublishAt
   href: api/FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_ScheduledPublishAt
@@ -5101,6 +5113,150 @@ references:
   fullName.vb: FluentCMS.Admin.Api.PublishGateInfo.<>
   nameWithType: PublishGateInfo.operator !=
   nameWithType.vb: PublishGateInfo.<>
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo
+  name: RefusedScheduleInfo
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html
+  commentId: T:FluentCMS.Admin.Api.RefusedScheduleInfo
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo
+  nameWithType: RefusedScheduleInfo
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.#ctor
+  name: RefusedScheduleInfo()
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo__ctor
+  commentId: M:FluentCMS.Admin.Api.RefusedScheduleInfo.#ctor
+  name.vb: New()
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.RefusedScheduleInfo()
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.New()
+  nameWithType: RefusedScheduleInfo.RefusedScheduleInfo()
+  nameWithType.vb: RefusedScheduleInfo.New()
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.#ctor*
+  name: RefusedScheduleInfo
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo__ctor_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.#ctor
+  name.vb: New
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.RefusedScheduleInfo
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.New
+  nameWithType: RefusedScheduleInfo.RefusedScheduleInfo
+  nameWithType.vb: RefusedScheduleInfo.New
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.Action
+  name: Action
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_Action
+  commentId: P:FluentCMS.Admin.Api.RefusedScheduleInfo.Action
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.Action
+  nameWithType: RefusedScheduleInfo.Action
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.Action*
+  name: Action
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_Action_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.Action
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.Action
+  nameWithType: RefusedScheduleInfo.Action
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.At
+  name: At
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_At
+  commentId: P:FluentCMS.Admin.Api.RefusedScheduleInfo.At
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.At
+  nameWithType: RefusedScheduleInfo.At
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.At*
+  name: At
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_At_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.At
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.At
+  nameWithType: RefusedScheduleInfo.At
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.Codes
+  name: Codes
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_Codes
+  commentId: P:FluentCMS.Admin.Api.RefusedScheduleInfo.Codes
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.Codes
+  nameWithType: RefusedScheduleInfo.Codes
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.Codes*
+  name: Codes
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_Codes_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.Codes
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.Codes
+  nameWithType: RefusedScheduleInfo.Codes
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(FluentCMS.Admin.Api.RefusedScheduleInfo)
+  name: Equals(RefusedScheduleInfo?)
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_Equals_FluentCMS_Admin_Api_RefusedScheduleInfo_
+  commentId: M:FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(FluentCMS.Admin.Api.RefusedScheduleInfo)
+  name.vb: Equals(RefusedScheduleInfo)
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(FluentCMS.Admin.Api.RefusedScheduleInfo?)
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(FluentCMS.Admin.Api.RefusedScheduleInfo)
+  nameWithType: RefusedScheduleInfo.Equals(RefusedScheduleInfo?)
+  nameWithType.vb: RefusedScheduleInfo.Equals(RefusedScheduleInfo)
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(System.Object)
+  name: Equals(object?)
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_Equals_System_Object_
+  commentId: M:FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(object?)
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(Object)
+  nameWithType: RefusedScheduleInfo.Equals(object?)
+  nameWithType.vb: RefusedScheduleInfo.Equals(Object)
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals*
+  name: Equals
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_Equals_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.Equals
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.Equals
+  nameWithType: RefusedScheduleInfo.Equals
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode
+  name: GetHashCode()
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_GetHashCode
+  commentId: M:FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode()
+  nameWithType: RefusedScheduleInfo.GetHashCode()
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode*
+  name: GetHashCode
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_GetHashCode_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode
+  nameWithType: RefusedScheduleInfo.GetHashCode
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.ToString
+  name: ToString()
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_ToString
+  commentId: M:FluentCMS.Admin.Api.RefusedScheduleInfo.ToString
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.ToString()
+  nameWithType: RefusedScheduleInfo.ToString()
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.ToString*
+  name: ToString
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_ToString_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.ToString
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.ToString
+  nameWithType: RefusedScheduleInfo.ToString
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.op_Equality(FluentCMS.Admin.Api.RefusedScheduleInfo,FluentCMS.Admin.Api.RefusedScheduleInfo)
+  name: operator ==(RefusedScheduleInfo?, RefusedScheduleInfo?)
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_op_Equality_FluentCMS_Admin_Api_RefusedScheduleInfo_FluentCMS_Admin_Api_RefusedScheduleInfo_
+  commentId: M:FluentCMS.Admin.Api.RefusedScheduleInfo.op_Equality(FluentCMS.Admin.Api.RefusedScheduleInfo,FluentCMS.Admin.Api.RefusedScheduleInfo)
+  name.vb: =(RefusedScheduleInfo, RefusedScheduleInfo)
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.operator ==(FluentCMS.Admin.Api.RefusedScheduleInfo?, FluentCMS.Admin.Api.RefusedScheduleInfo?)
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.=(FluentCMS.Admin.Api.RefusedScheduleInfo, FluentCMS.Admin.Api.RefusedScheduleInfo)
+  nameWithType: RefusedScheduleInfo.operator ==(RefusedScheduleInfo?, RefusedScheduleInfo?)
+  nameWithType.vb: RefusedScheduleInfo.=(RefusedScheduleInfo, RefusedScheduleInfo)
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.op_Equality*
+  name: operator ==
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_op_Equality_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.op_Equality
+  name.vb: =
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.operator ==
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.=
+  nameWithType: RefusedScheduleInfo.operator ==
+  nameWithType.vb: RefusedScheduleInfo.=
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.op_Inequality(FluentCMS.Admin.Api.RefusedScheduleInfo,FluentCMS.Admin.Api.RefusedScheduleInfo)
+  name: operator !=(RefusedScheduleInfo?, RefusedScheduleInfo?)
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_op_Inequality_FluentCMS_Admin_Api_RefusedScheduleInfo_FluentCMS_Admin_Api_RefusedScheduleInfo_
+  commentId: M:FluentCMS.Admin.Api.RefusedScheduleInfo.op_Inequality(FluentCMS.Admin.Api.RefusedScheduleInfo,FluentCMS.Admin.Api.RefusedScheduleInfo)
+  name.vb: <>(RefusedScheduleInfo, RefusedScheduleInfo)
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.operator !=(FluentCMS.Admin.Api.RefusedScheduleInfo?, FluentCMS.Admin.Api.RefusedScheduleInfo?)
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.<>(FluentCMS.Admin.Api.RefusedScheduleInfo, FluentCMS.Admin.Api.RefusedScheduleInfo)
+  nameWithType: RefusedScheduleInfo.operator !=(RefusedScheduleInfo?, RefusedScheduleInfo?)
+  nameWithType.vb: RefusedScheduleInfo.<>(RefusedScheduleInfo, RefusedScheduleInfo)
+- uid: FluentCMS.Admin.Api.RefusedScheduleInfo.op_Inequality*
+  name: operator !=
+  href: api/FluentCMS.Admin.Api.RefusedScheduleInfo.html#FluentCMS_Admin_Api_RefusedScheduleInfo_op_Inequality_
+  commentId: Overload:FluentCMS.Admin.Api.RefusedScheduleInfo.op_Inequality
+  name.vb: <>
+  fullName: FluentCMS.Admin.Api.RefusedScheduleInfo.operator !=
+  fullName.vb: FluentCMS.Admin.Api.RefusedScheduleInfo.<>
+  nameWithType: RefusedScheduleInfo.operator !=
+  nameWithType.vb: RefusedScheduleInfo.<>
 - uid: FluentCMS.Admin.Api.ReverseRelationDescription
   name: ReverseRelationDescription
   href: api/FluentCMS.Admin.Api.ReverseRelationDescription.html

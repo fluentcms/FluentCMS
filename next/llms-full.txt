@@ -581,7 +581,7 @@ Core asks the plugin before it publishes, so the rule holds on every way to publ
 | a scheduled publish, asked again at its time | code that runs as the system, such as a seeder or a job of a plugin |
 
 - **What is published stays.** Adding the plugin, or giving a type a workflow, unpublishes nothing and changes no read of the Delivery API. Every entry starts at the first stage, and its next publish needs the review.
-- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
+- **A schedule made before the workflow fails at its time**, with `FCMS2413`, unless its draft was approved by then. The entry stays as it was. The activity log has it as `content.schedule_refused`, in the name of whoever scheduled it, with the codes of the refusal and no field, and the home page of the admin shows it under "Recent activity" to whoever may read that log. The entry itself says so too, in its status card, to everyone who may update it: when it was refused, what did not happen and the codes, until the entry is scheduled again, published or unpublished. The log of the host has event 9412. A schedule that uses its last attempt on a failure that is not a refusal, such as a hook that times out, writes no such row.
 - **An approval is of one version of the draft.** Any later save needs a new one ([Stages and versions](workflows.md#stages-and-versions)).
 - **A publish of the system is recorded.** It passes the closed gate, and the activity log has it as `content.publish_gate_bypassed`, as it has a bypass by a person.
 - **A gate decides about the publish only.** Who may read, edit or publish an entry is still decided by the permissions of a role. An approval gives nobody the permission to publish.
@@ -864,6 +864,34 @@ GET /api/management/v1/content/article/{id}
 
 (Some fields are left out here.) A list does not have it, nor does a read of the published version, of every locale, or with `fields`.
 
+When the last schedule of the entry was refused at its time, the same read has `refusedSchedule`, for a caller who may update the entry in that locale. Without a refusal the member is not there:
+
+```json
+"refusedSchedule": {
+  "action": "publish",
+  "at": "2027-01-04T08:00:05+00:00",
+  "codes": ["FCMS2413", "FCMS1820"]
+}
+```
+
+The codes are those of the refusal and name no field. Each locale has its own, and of a refused publish and a refused unpublish only the latest is told. It ends without a call of its own, and does not come back:
+
+- once the entry is published or unpublished in that locale
+- once the locale is scheduled again, also when that schedule is cancelled later
+- once another schedule of the locale has run
+
+A discard of the draft hides it, since nothing is left to publish. The next edit brings it back, since the refused draft was never published.
+
+Where the history of the entry cannot tell whether the refusal is over, the member is left out, so these refusals may be missing:
+
+- **A publish of a version that was published and withdrawn before** is told only until the entry next changes.
+- **A publish of a draft over a published version** is told until that version is withdrawn. When it was withdrawn already as the publish was scheduled, it is told until the entry next changes.
+- **A publish of a draft that differs from the published version only in fields that the locales share** is told until another locale is published or unpublished, which may have made the change live. When another locale had been withdrawn before, it is told until that one next changes. A draft that changes a localized field too is not affected.
+- **A publish of a version that is no longer kept** is not told. The versions beyond `MaxVersions`, 50 unless the type says otherwise, are removed as the entry is saved.
+- **An unpublish** is told only while the entry was last published more than a minute before the refusal.
+
+A refusal can still be told wrongly in two cases, both with a publish after it whose request began more than a minute before it, such as a very long import, or ran on a host whose clock is that far behind: an entry whose unpublish was refused and that was unpublished in between, and a draft that differs only in shared fields and went live with that publish of another locale.
+
 The stage and the steps are the plugin's own endpoints, under `/api/management/v1/workflows`:
 
 ```http
@@ -885,7 +913,7 @@ The answer has the new stage, the transitions the caller may take now, the assig
 
 To publish past the gate, a caller who may do so asks for it: `bypassGate=true` in the query of a publish, or `"bypassGate": true` in the body of a schedule or a bulk publish. A scheduled bypass is checked again at its time, with the permissions the scheduler has then.
 
-The [C# client](src/FluentCMS.Client/README.md) and the [TypeScript client](clients/typescript/README.md) read `publishGate` with `GetDraftAsync` and `getDraft`, and publish with `bypassGate`. They have no calls for the stages and steps, which are plain requests as above.
+The [C# client](src/FluentCMS.Client/README.md) and the [TypeScript client](clients/typescript/README.md) read `publishGate` and `refusedSchedule` with `GetDraftAsync` and `getDraft`, and publish with `bypassGate`. They have no calls for the stages and steps, which are plain requests as above.
 
 ### Webhooks
 
@@ -1568,7 +1596,9 @@ if (draft.publishGate?.open === false && draft.publishGate.canBypass) {
 }
 ```
 
-A content type with a field of its own called `publishGate` has that field there instead.
+Its `refusedSchedule` is there when the last schedule of the entry was refused at its time, for a caller who may update the entry: `action` is `publish` or `unpublish`, `at` when it was refused, and `codes` why, such as `FCMS2413` and the code of the gate.
+
+A content type with a field of its own called `publishGate` or `refusedSchedule` has that field there instead.
 
 A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is reached by its name, without generated code; run `generate` again to get its types:
 
@@ -1602,7 +1632,9 @@ if (draft.PublishGate is { Open: false, CanBypass: true })
 }
 ```
 
-A content type may have a field of its own called `publishGate`. Its generated class then has the field in place of this member.
+Its `RefusedSchedule` is there when the last schedule of the entry was refused at its time, for a caller who may update the entry: `Action` is `publish` or `unpublish`, `At` when it was refused, and `Codes` why, such as `FCMS2413` and the code of the gate. It is null otherwise, and where `PublishGate` is.
+
+A content type may have a field of its own called `publishGate` or `refusedSchedule`. Its generated class then has the field in place of this member.
 
 A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is read and written by its name, with a class of your own derived from `Entry`, such as `GetAsync<Talk>("talk", id)`. No new build of the host is needed, and a client generated earlier keeps working after a change that only adds. To get typed classes for it, run `generate` again.
 
@@ -3147,7 +3179,7 @@ Add `// <auto-generated />` as the first line of each new migration file (`<time
   ```
 
   `database` is the `PluginDbContext<ReviewsPlugin>`, and the member needs `SdkRange = "[1.5.0,2.0.0)"` on the plugin. A handler that must not miss an event implements `IOutboxEventHandler<T>`, is registered with `plugin.AddOutboxHandler<ReviewsNoteAdded, ...>("reviews.note-added")` and may get the event more than once. `IEventBus.PublishAsync` is for an event without a write of the plugin: it is refused inside the transaction, and after the commit a stop of the host can lose it.
-- **A publish gate**: implement `IPublishGate` of `FluentCMS.Publishing` to decide whether a draft may be published, and register it with `plugin.Services.AddScoped<IPublishGate, ...>()`. Answer `PublishGateResult.Open`, or `Closed` with a code of your own, a message for the editor and the permission that may bypass it.
+- **A publish gate**: implement `IPublishGate` of `FluentCMS.Publishing` to decide whether a draft may be published, and register it with `plugin.Services.AddScoped<IPublishGate, ...>()`. Answer `PublishGateResult.Open`, or `Closed` with a code of your own (letters, digits, `_`, `.` and `-`, at most 64 characters, and never a value or a field name), a message for the editor and the permission that may bypass it.
 
 Add a test for each to `tests/Acme.Reviews.Tests/ReviewsPluginTests.cs`, which shows how a test makes a role with a permission, a key for it, and calls the endpoints.
 
@@ -7908,7 +7940,7 @@ These notes name the changes since 1.4.0: what to do when upgrading first, then 
 
 ## Upgrading from 1.4.0
 
-No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client`, `FluentCMS.Rendering` or `FluentCMS.Admin.Abstractions` was removed or changed since 1.4.0, so plugins and hosts built on these compile without a change. A public interface of `FluentCMS.Core` changed, and some behaviour changed that no compiler reports; [the points below](releases/1.5.0.md#hosts-and-plugins) name it. A host that does not add the new plugin defines its types as before.
+No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client`, `FluentCMS.Rendering` or `FluentCMS.Admin.Abstractions` was removed or changed since 1.4.0, so plugins and hosts built on these compile without a change, but for a warning on a C# class of a content type with a field `refusedSchedule`. A public interface of `FluentCMS.Core` changed, and some behaviour changed that no compiler reports; [the points below](releases/1.5.0.md#hosts-and-plugins) name it. A host that does not add the new plugin defines its types as before.
 
 ### Database
 
@@ -7956,6 +7988,9 @@ No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCM
 - **Workflows.** A type that is not in the schema, such as one removed from the code, now keeps the stages of its entries.
 - **The events of the workflows plugin** are now written in the transaction of the move or the assignment, and so is the order to send its emails. A host that stops right after a move loses neither the activity row nor the webhook nor the email. The new outbox handler `workflows.mail` queues the emails, event 9334 is no longer logged, and the plugin needs 1.5.0 of the SDK ([#4361](https://github.com/fluentcms/FluentCMS/issues/4361)).
 - **A schedule that is refused at its time**, by a closed publish gate or because the scheduler lost the permission, is now a row of the activity log, `content.schedule_refused`, with the codes of the refusal, and shows under "Recent activity" on the home page of the admin. Until now only the log of the host said so ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
+- **The entry says that its schedule was refused.** The Management read of one draft has `refusedSchedule`, `{ "action", "at", "codes" }`, when the last schedule of that locale was refused at its time and the caller may update the entry. The status card of the form in the admin shows it until the entry is scheduled again, published or unpublished. It is left out where the history of the entry cannot tell whether that happened ([guide](workflows.md#over-http)). A schedule refused before the upgrade is not shown. Every other read, the MCP tools and the Delivery API do not have it, and a write ignores it. A content type with a field of its own named `refusedSchedule` keeps that field in its place ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
+- **C# classes with a field `refusedSchedule`**: the base class `Entry` of the client has a member `RefusedSchedule`, which such a class hides, and the compiler warns until it is generated again or the property has `new`. Where warnings are errors, the build fails until then ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
+- **A code of a plugin that is not a short token** is recorded as `INVALID_CODE` in the activity log, in `content.schedule_refused` and `content.publish_gate_bypassed`, and event 9702 names the class that gave it. A short token has letters, digits, `_`, `.` and `-`, at most 64 characters. The permission that bypasses a gate is held to the same, with at most 128. The answer to the caller keeps the code as it was given ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
 - **`workflow_transition` in a locale the agent may not read** names the locales where the step can work: for a step out of the first stage those the agent may update, and no longer all it may read ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
 - **Reading the workflow of an entry on SQLite** at its first stage and listing who may be assigned it no longer take the write lock, so a long write no longer makes them answer 503 (`FCMS2411`). Choosing the locale of an assignment's email no longer takes it either; the job still takes it to record that it sends the email ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
 - **A decorator of `IContentService`** has to pass on the new `RequireUpdateAsync`. Its default refuses every call with `NotSupportedException`, and the workflows plugin asks it. With a decorator built against 1.4.0, a transition out of the first stage fails with that exception for everyone, and for a caller or an assignee whose role may update only some entries of the type, by a row rule or a locale, so do reading the workflow of an entry at the first stage, the `assignable` list and the queue ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
@@ -7976,7 +8011,7 @@ No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCM
 
 ### For plugins and host code
 
-`FluentCMS.Sdk` gains `ISchemaAccessor`, `IRuntimeSchema` (with `CountEntriesByTypeAsync` and `ListPurgesAsync`, among others) and its records, such as `RuntimeSchemaPurgeResult` and `RuntimeSchemaState` with `Building`, `ISiteDirectory`, `SchemaType.Origin`, `Storage`, `Id`, `Retired` and `RetiredFields`, `SchemaField.Id` and `Retired`, `SchemaModel.RetiredTypes`, and the matching members of the introspection records. `FluentCMS.Admin.Abstractions` gains `SchemaTypeDescription.Origin`. The Management API gains `GET /schema/field-types`, the field types the host registers with their settings, what a value of each is stored as, and whether it supports `unique`, `indexed` and a length.
+`FluentCMS.Sdk` gains `ISchemaAccessor`, `IRuntimeSchema` (with `CountEntriesByTypeAsync` and `ListPurgesAsync`, among others) and its records, such as `RuntimeSchemaPurgeResult` and `RuntimeSchemaState` with `Building`, `ISiteDirectory`, `SchemaType.Origin`, `Storage`, `Id`, `Retired` and `RetiredFields`, `SchemaField.Id` and `Retired`, `SchemaModel.RetiredTypes`, and the matching members of the introspection records. `FluentCMS.Admin.Abstractions` gains `SchemaTypeDescription.Origin` and `ContentEntry.RefusedSchedule`, and the read of one draft of `FluentCMS.Client` and `@fluentcms/client` gains the same member. The Management API gains `GET /schema/field-types`, the field types the host registers with their settings, what a value of each is stored as, and whether it supports `unique`, `indexed` and a length.
 
 For an admin half ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)):
 

@@ -103,7 +103,8 @@ if (draft.PublishGate is { Open: false, CanBypass: true })
     await client.PublishAsync&lt;Article&gt;(id, new PublishOptions(BypassGate: true));
 }
 </code></pre>
-<p>A content type may have a field of its own called <code>publishGate</code>. Its generated class then has the field in place of this member.</p>
+<p>Its <code>RefusedSchedule</code> is there when the last schedule of the entry was refused at its time, for a caller who may update the entry: <code>Action</code> is <code>publish</code> or <code>unpublish</code>, <code>At</code> when it was refused, and <code>Codes</code> why, such as <code>FCMS2413</code> and the code of the gate. It is null otherwise, and where <code>PublishGate</code> is.</p>
+<p>A content type may have a field of its own called <code>publishGate</code> or <code>refusedSchedule</code>. Its generated class then has the field in place of this member.</p>
 <p>A content type <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md">defined at run time</a> is read and written by its name, with a class of your own derived from <code>Entry</code>, such as <code>GetAsync&lt;Talk&gt;(&quot;talk&quot;, id)</code>. No new build of the host is needed, and a client generated earlier keeps working after a change that only adds. To get typed classes for it, run <code>generate</code> again.</p>
 <p><code>fluentcms generate csharp --url https://cms.example.com</code> writes the entry classes and field builders of an instance's schema, and that code compiles against this package. <code>@fluentcms/client</code> is the same client for TypeScript.</p>
 

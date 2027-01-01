@@ -508,6 +508,39 @@ it, so it is <a href="https://learn.microsoft.com/dotnet/csharp/language-referen
 
 
 
+  <a id="FluentCMS_Admin_Api_ContentEntry_RefusedSchedule_" data-uid="FluentCMS.Admin.Api.ContentEntry.RefusedSchedule*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Api_ContentEntry_RefusedSchedule" data-uid="FluentCMS.Admin.Api.ContentEntry.RefusedSchedule">
+    <span dir="auto">RefusedSchedule</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Api/ContentEntry.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The last schedule of this locale, when it was refused at its time and nothing came after it. Only the read of one draft
+in one locale says it, to a user who may update the entry.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public RefusedScheduleInfo? RefusedSchedule { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Api.RefusedScheduleInfo.html">RefusedScheduleInfo</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="FluentCMS_Admin_Api_ContentEntry_ScheduledPublishAt_" data-uid="FluentCMS.Admin.Api.ContentEntry.ScheduledPublishAt*" data-overload></a>
 
   <h3 id="FluentCMS_Admin_Api_ContentEntry_ScheduledPublishAt" data-uid="FluentCMS.Admin.Api.ContentEntry.ScheduledPublishAt">
@@ -612,8 +645,8 @@ it, so it is <a href="https://learn.microsoft.com/dotnet/csharp/language-referen
   </h3>
 
   <div class="markdown level1 summary"><p>The names of the system members; they are never part of <a class="xref" href="FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_Fields">Fields</a> and a save leaves them out. No field may
-have one of them but <code>publishGate</code>, which a type of an earlier version may have as a field, and which is then in
-<a class="xref" href="FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_Fields">Fields</a>.</p>
+have one of them but <code>publishGate</code> and <code>refusedSchedule</code>, which a type of an earlier version may have as a
+field, and which is then in <a class="xref" href="FluentCMS.Admin.Api.ContentEntry.html#FluentCMS_Admin_Api_ContentEntry_Fields">Fields</a>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

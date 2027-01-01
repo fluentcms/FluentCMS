@@ -789,6 +789,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "docs/api/FluentCMS.Admin.Api.RefusedScheduleInfo.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/FluentCMS.Admin.Api.RefusedScheduleInfo.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "FluentCMS.Admin.Api.RefusedScheduleInfo",
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Admin.Api.RefusedScheduleInfo.yml\" sourcestartlinenumber=\"1\">A schedule of an entry that was refused at its time, as the read of one draft says it.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "docs/api/FluentCMS.Admin.Api.ReverseRelationDescription.yml",
       "output": {
         ".html": {
