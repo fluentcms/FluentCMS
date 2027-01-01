@@ -169,11 +169,13 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             (latest, decided) => Compile(inLocale, typeName, query, everySystemField, trashed, rule, budget: budget, state: latest, longest: longest, cutTexts: decided),
             compiled => RunAsync(compiled, cancellationToken, known),
             cancellationToken,
-            cutTexts);
+            cutTexts,
+            async () => longest = await LongestAsync(typeName, query, inLocale, state, cancellationToken));
     }
 
-    // Runs the query, and again by data when a cut text was in the way of the first answer.
-    private async Task<T> AnswerAsync<T>(IndexState state, Func<IndexState, CutTexts, CompiledQuery> compile, Func<CompiledQuery, Task<(bool Stands, T Answer)>> run, CancellationToken cancellationToken, CutTexts cutTexts = CutTexts.NoneThere)
+    // Runs the query, and again by data when a cut text was in the way of the first answer. That one came since the query was
+    // compiled, and so may others that a sort goes by, which beforeAgain is for.
+    private async Task<T> AnswerAsync<T>(IndexState state, Func<IndexState, CutTexts, CompiledQuery> compile, Func<CompiledQuery, Task<(bool Stands, T Answer)>> run, CancellationToken cancellationToken, CutTexts cutTexts = CutTexts.NoneThere, Func<Task>? beforeAgain = null)
     {
         var compiled = await CompileAsync(state, compile, cutTexts, cancellationToken);
         return await TimedAsync(compiled, async () =>
@@ -183,6 +185,11 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             if (stands)
             {
                 return answer;
+            }
+
+            if (beforeAgain is not null)
+            {
+                await beforeAgain();
             }
 
             var byData = compile(state, CutTexts.ByData);
@@ -210,8 +217,8 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         compiled.CutRows is not { } cut || !await cut.Concat(compiled.Page.Select(row => row.Document.DocumentId)).AnyAsync(cancellationToken);
 
     // A query that goes by the index rows asks first whether what this instance knows of them still holds, and reads data
-    // when it does not. It also asks whether a compared field has a cut text, and only then whether one equals an operand, which
-    // reads every row with the value; data decides when one does. The query holds the last question too (CutTexts).
+    // when it does not. It also asks whether a compared field has a cut text, and only then whether one equals an operand; data
+    // decides when one does. The query holds the last question too (CutTexts), and settles it where a few rows do not.
     private async Task<CompiledQuery> CompileAsync(IndexState state, Func<IndexState, CutTexts, CompiledQuery> compile, CutTexts cutTexts, CancellationToken cancellationToken)
     {
         var compiled = compile(state, cutTexts);
@@ -230,8 +237,8 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             return compiled;
         }
 
-        compiled = compile(state, CutTexts.NoneEqual);
-        return await compiled.CutRows!.AnyAsync(cancellationToken) ? compile(state, CutTexts.ByData) : compiled;
+        var (isEqual, isFew) = await compiled.Scope.FindEqualCutTextAsync(cancellationToken);
+        return compile(state, isEqual == true ? CutTexts.ByData : isFew ? CutTexts.NoneEqualOfFew : CutTexts.NoneEqual);
     }
 
     // Whether an index row the query sorts by holds the beginning of a longer text. Without one the order is that of the index
