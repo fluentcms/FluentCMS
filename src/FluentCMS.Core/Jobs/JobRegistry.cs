@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Jobs;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,9 +59,9 @@ internal static class JobJson
 
     // SQL Server's ISJSON check takes an object or an array, so a payload whose type writes a scalar, such as the int of an
     // IJob<int>, is stored in an object of its own: {"value":12}. The type decides, so a reader unwraps what a writer wrapped.
-    public static string Serialize<TPayload>(TPayload payload) => IsScalar<TPayload>()
+    public static string Serialize<TPayload>(TPayload payload) => NulText.ReplaceInJson(IsScalar<TPayload>()
         ? JsonSerializer.Serialize(new Scalar<TPayload> { Value = payload }, Options)
-        : JsonSerializer.Serialize(payload, Options);
+        : JsonSerializer.Serialize(payload, Options));
 
     public static object? Deserialize<TPayload>(string json) => IsScalar<TPayload>()
         ? JsonSerializer.Deserialize<Scalar<TPayload>>(json, Options) is { } scalar ? scalar.Value : null

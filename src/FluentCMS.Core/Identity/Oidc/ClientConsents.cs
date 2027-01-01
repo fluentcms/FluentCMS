@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using FluentCMS.Agents;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Providers;
 using Microsoft.EntityFrameworkCore;
@@ -69,7 +70,7 @@ internal sealed class ClientConsents(
         ArgumentNullException.ThrowIfNull(clientId);
         ArgumentNullException.ThrowIfNull(scopes);
 
-        var application = await applications.FindByClientIdAsync(clientId, cancellationToken);
+        var application = NulText.In(clientId) ? null : await applications.FindByClientIdAsync(clientId, cancellationToken);
         if (application is null
             || !await applications.HasConsentTypeAsync(application, ConsentTypes.Explicit, cancellationToken))
         {

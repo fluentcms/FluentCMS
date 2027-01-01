@@ -122,6 +122,13 @@ public sealed class MediaMetadataTests(MediaHost media) : IClassFixture<MediaHos
         (await JsonAsync(saved, HttpStatusCode.UnprocessableEntity))["errors"]!.AsArray().Select(error => (error!["path"]!.GetValue<string>(), error["code"]!.GetValue<string>()))
             .ShouldBe([("title", MediaErrorCodes.InvalidField), ("alt", MediaErrorCodes.InvalidField), ("caption", MediaErrorCodes.InvalidField), ("credit", MediaErrorCodes.InvalidField)]);
         (await JsonAsync(searched, HttpStatusCode.UnprocessableEntity))["errors"]![0]!["path"]!.GetValue<string>().ShouldBe("search");
+
+        foreach (var type in new[] { "a%00/b", "image/%00", "a%00/*" })
+        {
+            using var filtered = await client.GetAsync(new Uri($"{Root}?type={type}", UriKind.Relative), Token);
+            var error = (await JsonAsync(filtered, HttpStatusCode.UnprocessableEntity))["errors"]!.AsArray().ShouldHaveSingleItem()!;
+            (error["path"]!.GetValue<string>(), error["code"]!.GetValue<string>()).ShouldBe(("type", MediaErrorCodes.InvalidField));
+        }
     }
 
     [Fact]

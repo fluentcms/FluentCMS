@@ -403,7 +403,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var plan = new EntryPlan(scope, type, select, Population(scope, type, query), level: 0, isRoot: true, row);
 
         var keys = SortKeys.Build(scope, type, query.Sort, row);
-        var after = query.Cursor is null ? null : SortKeys.Decode(query.Cursor, keys);
+        var after = query.Cursor is null ? null : SortKeys.Decode(query.Cursor, keys, scope.Dialect.HoldsNul);
 
         // The rows of every locale have one index row for each, so those are sorted by data. So is the page after a text that a
         // row holds the beginning of, when no row is marked as cut: an entry that has just that beginning lies before the text.

@@ -1,3 +1,5 @@
+using FluentCMS.Agents;
+using FluentCMS.Authorization;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content.Query;
@@ -5,6 +7,7 @@ using FluentCMS.Core.Events;
 using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.ApiKeys;
 using FluentCMS.Core.Identity.Members;
+using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Sites;
 using FluentCMS.Data.Tests.Content;
@@ -66,6 +69,43 @@ public sealed class NulNameTests : IDisposable
 
         (error.Path, error.Code).ShouldBe((path, code));
         error.Message.ShouldContain("U+0000");
+    }
+
+    [Theory]
+    [InlineData("fields")]
+    [InlineData("resources")]
+    public async Task AGrantWithItIsRefusedHoweverItIsWritten(string constraint)
+    {
+        var grant = constraint == "fields"
+            ? new PermissionGrant("content.article.read", new PermissionConstraints { Fields = ["title", Text] })
+            : new PermissionGrant("content.article.read", new PermissionConstraints { Resources = ["a", Text] });
+        var role = await _fixture.WithAsync(services => services.GetRequiredService<RoleService>().CreateAsync(new RoleRequest("Desk", null, []), Token));
+
+        foreach (var write in new Func<RoleService, Task>[]
+        {
+            roles => roles.CreateAsync(new RoleRequest("Other", null, [grant]), Token),
+            roles => roles.UpdateAsync(role.Id, new RoleRequest("Desk", null, [grant]), Token),
+            roles => roles.ImportAsync(new RoleInfo(Guid.NewGuid(), ServiceDatabase.SiteA.Value, "Imported", null, false, false, [grant]), ServiceDatabase.SiteA.Value, false, Caller, Token),
+        })
+        {
+            var error = await RefusedAsync(services => write(services.GetRequiredService<RoleService>()));
+            (error.Path, error.Code).ShouldBe(($"grants[0].constraints.{constraint}", RoleErrorCodes.InvalidGrant));
+            error.Message.ShouldContain("U+0000");
+        }
+    }
+
+    private static OperationContext Caller { get; } = new(Principal.System, Origin.Cli, ServiceDatabase.SiteA, "en", null, "c", Start);
+
+    // The address of the consent page names the client, and the approval of an MCP client its role.
+    [Fact]
+    public async Task ItNamesNoClientAndNoRole()
+    {
+        await _fixture.WithAsync(async services =>
+        {
+            (await services.GetRequiredService<ClientConsents>().DescribeAsync(Text, [], cancellationToken: Token)).ShouldBeNull();
+            (await services.GetRequiredService<IMcpClients>().RegisterAsync(new McpClientRegistration("Agent", ["https://agent.example/callback"], Text), Token)).Outcome.ShouldBe(McpClientChangeOutcome.UnknownRole);
+            return true;
+        });
     }
 
     [Fact]

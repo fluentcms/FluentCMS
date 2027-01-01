@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FluentCMS.Activity;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Events;
 
 namespace FluentCMS.Core.ActivityLog;
@@ -26,7 +27,7 @@ internal static class ActivityText
     public static string Action(string action)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
-        var lower = action.ToLowerInvariant();
+        var lower = NulText.Replace(action.ToLowerInvariant());
         ArgumentOutOfRangeException.ThrowIfGreaterThan(lower.Length, ActionMaxLength, nameof(action));
         return lower;
     }
@@ -78,6 +79,7 @@ internal static class ActivityText
     // Not through the middle of a surrogate pair, which would leave a character that cannot be encoded.
     private static string Cut(string text, int maxLength)
     {
+        text = NulText.Replace(text);
         if (text.Length <= maxLength)
         {
             return text;

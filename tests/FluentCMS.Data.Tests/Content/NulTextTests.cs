@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
+using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Schema;
 using Shouldly;
 using Xunit;
@@ -112,8 +113,10 @@ public sealed class NulTextTests : IDisposable
         (error.Path, error.Code).ShouldBe((path, QueryErrorCodes.InvalidValue));
     }
 
+    // Only PostgreSQL would fail on it. Elsewhere it is the cursor of an entry stored before #4356, whose tests are in
+    // StoredNulTextTests (#4362).
     [Fact]
-    public async Task ACursorOfATypeDefinedAtRunTimeIsRefused()
+    public async Task ACursorOfATypeDefinedAtRunTimeIsRefusedWhereNoTextCanHoldTheCharacter()
     {
         using var database = await RunTimeAsync();
         await database.CreateAsync("page", """{ "title": "a" }""");
@@ -124,8 +127,14 @@ public sealed class NulTextTests : IDisposable
         json.ShouldContain("\"a\"");
         var changed = System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"a\"", "\"a\\u0000\"", StringComparison.Ordinal)));
 
-        var refused = await Should.ThrowAsync<ValidationException>(() => database.ContentAsync(content => content.QueryAsync("page", query with { Cursor = changed }, Token)));
+        var page = database.ContentAsync(content => content.QueryAsync("page", query with { Cursor = changed }, Token));
+        if (!TestProvider.IsPostgreSql)
+        {
+            (await page).Items.ShouldHaveSingleItem()["title"].ShouldBe("b");
+            return;
+        }
 
+        var refused = await Should.ThrowAsync<ValidationException>(() => page);
         refused.Errors.ShouldHaveSingleItem().Code.ShouldBe(QueryErrorCodes.InvalidCursor);
     }
 

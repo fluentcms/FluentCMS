@@ -3,6 +3,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Data.Tests.Content;
+using FluentCMS.Data.Tests.Providers;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -289,12 +290,20 @@ public class BadInputTests : IDisposable
     public async Task AFilterOnAnUnknownFieldSaysSoWhateverItsValue() =>
         (await RejectedFilter("nothing", FilterOperator.Equal, "a\0b")).Code.ShouldBe(QueryErrorCodes.UnknownField);
 
+    // Only PostgreSQL would fail on it. Elsewhere it is the cursor of an entry stored before #4356 (#4362).
     [Fact]
-    public async Task ACursorWithTheCharacterU0000IsRejected()
+    public async Task ACursorWithTheCharacterU0000IsRejectedWhereNoTextCanHoldIt()
     {
         var cursor = Base64Url.EncodeToString("""{"title":"a\u0000b","id":"0192f2a4-7b1c-7d2e-9f10-2a3b4c5d6e7f"}"""u8);
 
-        (await Rejected($"sort=title&cursor={cursor}")).Code.ShouldBe(QueryErrorCodes.InvalidCursor);
+        if (TestProvider.IsPostgreSql)
+        {
+            (await Rejected($"sort=title&cursor={cursor}")).Code.ShouldBe(QueryErrorCodes.InvalidCursor);
+            return;
+        }
+
+        _database.AddArticle("beta");
+        (await _database.RunAsync($"locale=en&sort=title&cursor={cursor}")).Items.ShouldHaveSingleItem();
     }
 
     [Fact]
