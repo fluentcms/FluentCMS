@@ -82,4 +82,7 @@ internal static partial class EventLog
 
     [LoggerMessage(EventId = 9628, Level = LogLevel.Warning, Message = "The outbox drain returned at the end of its stop with lanes still ending; until they have, a drain of this instance only signals and ends, and once they have it drains again at the next kick or sweep.")]
     public static partial void DrainLeftLanes(ILogger logger);
+
+    [LoggerMessage(EventId = 9629, Level = LogLevel.Debug, Message = "A savepoint of a plugin's transaction was rolled back, as after a save that failed: the in-process handlers are not told of {Count} events staged in it, which were undone or have no outbox handler to tell that they were not.")]
+    public static partial void StagedEventsDropped(ILogger logger, int count);
 }

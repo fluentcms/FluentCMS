@@ -133,6 +133,14 @@ internal sealed record Ping(string Note) : CmsEvent;
 
 internal sealed record Ping2(string Note) : CmsEvent;
 
+// An event that no outbox handler is registered for.
+internal sealed record Aside(string Note) : CmsEvent;
+
+internal sealed class AsideHandler(Seen seen) : IEventHandler<Aside>
+{
+    public ValueTask HandleAsync(Aside message, CancellationToken cancellationToken) => seen.HeardAsync("aside", message, null, cancellationToken);
+}
+
 internal sealed class Ping2Handler(Seen seen) : IEventHandler<Ping2>
 {
     public ValueTask HandleAsync(Ping2 message, CancellationToken cancellationToken) => seen.HeardAsync("ping2", message, null, cancellationToken);
@@ -173,14 +181,14 @@ internal sealed class StopAtCommit(JobFaults faults) : DbTransactionInterceptor
 {
     public bool Armed { get; set; }
 
-    public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+    public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
     {
         if (Armed)
         {
             faults.FailEverything();
         }
 
-        return ValueTask.FromResult(result);
+        return Task.CompletedTask;
     }
 }
 

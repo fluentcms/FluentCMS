@@ -97,9 +97,13 @@ public sealed class PluginDbContext<TPlugin> : DbContext, IPluginModelKey
     /// <see cref="IOutboxEventHandler{TEvent}"/>. In-process handlers run as the commit returns and are not called again after
     /// a stop of the host. They are told where the transaction is committed through this context; for one that is committed
     /// elsewhere, as after <c>Database.UseTransaction</c>, the outbox handlers alone get the event, within about a minute.
-    /// A savepoint that is rolled back takes the events staged since with it, and then an event that no outbox handler is
-    /// registered for is not told to the in-process handlers either. Staging an event twice in a transaction records it once. An
-    /// event that is staged is not to be published too. The call saves nothing that the context tracks.
+    /// A <c>SaveChanges</c> that fails in the transaction, and any savepoint that is rolled back, takes the events staged since
+    /// the savepoint with it. Where the transaction goes on and commits after that, an event staged before it that no outbox
+    /// handler is registered for is not told to the in-process handlers either, and one staged after a savepoint that is rolled
+    /// back by SQL of your own, past the context, may be told to them though it was undone, if it has no outbox handler. The commit
+    /// reads the outbox once to check the events that were staged, and throws where the database has given the transaction up,
+    /// as PostgreSQL does after any statement that failed outside a savepoint. Staging an event twice in a transaction records
+    /// it once. An event that is staged is not to be published too. The call saves nothing that the context tracks.
     /// </remarks>
     public Task StageEventAsync(CmsEvent message, CancellationToken cancellationToken = default)
     {

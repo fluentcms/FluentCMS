@@ -1,4 +1,5 @@
 using FluentCMS.Content;
+using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
@@ -9,10 +10,12 @@ using FluentCMS.Data.Tests.Migrations;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Events;
 using FluentCMS.Plugins;
+using FluentCMS.Plugins.Webhooks;
 using FluentCMS.Plugins.Workflows;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shouldly;
@@ -218,6 +221,7 @@ public sealed class PluginEventStagingTests : IAsyncLifetime
             database.Add(row);
             await database.SaveChangesAsync(Token);
             await database.StageEventAsync(new Ping("staged"), Token);
+            await database.StageEventAsync(new Aside("nobody knows whether it was undone"), Token);
             database.ChangeTracker.Clear();
             database.Add(new WorkflowPreference { UserId = row.UserId });
             await Should.ThrowAsync<DbUpdateException>(() => database.SaveChangesAsync(Token));
@@ -227,6 +231,73 @@ public sealed class PluginEventStagingTests : IAsyncLifetime
         (await DrainAsync(_host)).ShouldBe(1);
         _seen.Calls.ShouldBe(["ping", "ping-outbox"]);
         (await RowsAsync()).ShouldBe(1);
+    }
+
+    // EF sets no savepoint for raw SQL. PostgreSQL gives the transaction up when such a statement fails and answers a commit
+    // with a rollback and no error, and the other databases go on.
+    [Fact]
+    public async Task AStatementThatFailedLeavesNoEventToldOfThatTheCommitDoesNotKeep()
+    {
+        var row = Row();
+        Exception? refused = null;
+        await WriteAsync(async database =>
+        {
+            await using var transaction = await database.BeginWriteAsync(Token);
+            database.Add(row);
+            await database.SaveChangesAsync(Token);
+            await database.StageEventAsync(new Ping("staged"), Token);
+            await database.StageEventAsync(new Aside("staged"), Token);
+            (await Record.ExceptionAsync(() => database.Database.ExecuteSqlRawAsync("INSERT INTO cms_workflows_preference (user_id) SELECT user_id FROM cms_workflows_preference", Token))).ShouldNotBeNull();
+            refused = await Record.ExceptionAsync(() => transaction.CommitAsync(Token));
+        });
+
+        var kept = await RowsAsync() == 1;
+        kept.ShouldBe(!TestProvider.IsPostgreSql);
+        (await OutboxAsync()).Count.ShouldBe(kept ? 1 : 0);
+        _seen.Calls.ShouldBe(kept ? ["ping", "aside"] : []);
+        (refused is null).ShouldBe(kept);
+    }
+
+    [Fact]
+    public async Task AnEventUndoneBySavepointsPastTheContextIsNotToldOf()
+    {
+        await WriteAsync(async database =>
+        {
+            await using var transaction = await database.BeginWriteAsync(Token);
+            await database.StageEventAsync(new Ping("kept"), Token);
+            var inner = database.Database.CurrentTransaction!.GetDbTransaction();
+            await inner.SaveAsync("past", Token);
+            var again = new Ping("staged again");
+            await database.StageEventAsync(new Ping("undone"), Token);
+            await database.StageEventAsync(again, Token);
+            await inner.RollbackAsync("past", Token);
+            await database.StageEventAsync(again, Token);
+            await transaction.CommitAsync(Token);
+        });
+
+        (await DrainAsync(_host)).ShouldBe(2);
+        _seen.Of<Ping>().Select(ping => ping.Note).ShouldBe(["kept", "staged again", "kept", "staged again"]);
+    }
+
+    // The event of the slower transaction was staged first, so its row comes before one that is delivered already.
+    [Fact]
+    public async Task AnEventThatCommitsAfterALaterOneWasDeliveredIsDeliveredToo()
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("two writes at once"));
+
+        await WriteAsync(async database =>
+        {
+            await using var transaction = await database.BeginWriteAsync(Token);
+            await database.StageEventAsync(new Ping("slow"), Token);
+            await StageAsync(new Ping("quick"));
+            (await DrainAsync(_host)).ShouldBe(1);
+            _seen.Of<Ping>().ShouldAllBe(ping => ping.Note == "quick");
+            await transaction.CommitAsync(Token);
+        });
+
+        (await DrainAsync(_host)).ShouldBe(1);
+        (await OutboxAsync()).Select(row => row.Payload.Contains("slow", StringComparison.Ordinal)).ShouldBe([true, false]);
+        _seen.Of<Ping>().Count(ping => ping.Note == "slow").ShouldBe(2);
     }
 
     [Fact]
@@ -286,6 +357,28 @@ public sealed class PluginEventStagingTests : IAsyncLifetime
         _seen.Calls.ShouldBe(["ping-outbox"]);
     }
 
+    // The workers of the queue of the webhooks plugin are read from the configuration, which this provider does not have, so
+    // it can ask nobody to drain the outbox. What commits is told here and delivered by the next sweep of a host.
+    [Fact]
+    public async Task AnEventIsStagedWhereTheServicesOfAHostAreMissing()
+    {
+        await using (var services = _database.CreateServices(ArticleSchemas.Titled, Configure(cms => cms.AddPlugin<WebhooksPlugin>())))
+        {
+            services.GetService<IConfiguration>().ShouldBeNull();
+            await using var scope = services.CreateAsyncScope();
+            using var system = Begin(scope.ServiceProvider);
+            var database = scope.ServiceProvider.GetRequiredService<PluginDbContext<WorkflowsPlugin>>();
+            await using var transaction = await database.BeginWriteAsync(Token);
+            await database.StageEventAsync(new Ping("no host"), Token);
+            await transaction.CommitAsync(Token);
+        }
+
+        _seen.Calls.ShouldBe(["ping"]);
+        (await _host.Services.GetRequiredService<OutboxDrainer>().SweepAsync(Token)).ShouldBeTrue();
+        (await DrainAsync(_host)).ShouldBe(1);
+        _seen.Calls.ShouldBe(["ping", "ping-outbox"]);
+    }
+
     [Fact]
     public async Task AnEventIsStagedInATransactionAloneAndPublishedOutsideOneAlone()
     {
@@ -325,17 +418,21 @@ public sealed class PluginEventStagingTests : IAsyncLifetime
         ArticleSchemas.Titled,
         "Production",
         GeneratedMigrations.CompileFirst(ArticleSchemas.Titled),
-        configure: EventRegistrations.Outbox(_seen, cms =>
-        {
-            cms.AddPlugin<WorkflowsPlugin>();
-            cms.Events.Handlers.Timeout = TimeSpan.FromMinutes(1);
-            cms.Events.AddHandler<Ping, PingHandler>();
-            cms.Events.AddHandler<Ping2, Ping2Handler>();
-            cms.Events.AddOutboxHandler<Ping, PingOutbox>("ping");
-            cms.Events.AddOutboxHandler<Ping2, Ping2Outbox>("ping2");
-            cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_faults));
-            cms.Services.ConfigureDbContext<PluginDbContext<WorkflowsPlugin>>(options => options.AddInterceptors(_stop));
-        }));
+        configure: Configure());
+
+    private Action<FluentCmsBuilder> Configure(Action<FluentCmsBuilder>? more = null) => EventRegistrations.Outbox(_seen, cms =>
+    {
+        cms.AddPlugin<WorkflowsPlugin>();
+        cms.Events.Handlers.Timeout = TimeSpan.FromMinutes(1);
+        cms.Events.AddHandler<Ping, PingHandler>();
+        cms.Events.AddHandler<Ping2, Ping2Handler>();
+        cms.Events.AddHandler<Aside, AsideHandler>();
+        cms.Events.AddOutboxHandler<Ping, PingOutbox>("ping");
+        cms.Events.AddOutboxHandler<Ping2, Ping2Outbox>("ping2");
+        cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_faults));
+        cms.Services.ConfigureDbContext<PluginDbContext<WorkflowsPlugin>>(options => options.AddInterceptors(_stop));
+        more?.Invoke(cms);
+    });
 
     // A row of the plugin and the events, in one transaction.
     private Task StageAsync(params CmsEvent[] events) => WriteAsync(async database =>
