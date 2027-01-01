@@ -39,7 +39,8 @@ internal sealed class MediaPermissions : IPermissionProvider
 // and only when every file of a request passes are they written to the storage, then recorded; a file written for a
 // request that fails is deleted again. A replace writes its file under a key of its own, so that the old file serves until
 // the row names the new one; the old file and the variants are deleted after, when the instance wrote the old file, and only
-// the variant rows go when a line of an import named it (ReplacedFiles). New files go to the storage in the slot.
+// the variant rows go when a line of an import named it (ReplacedFiles). New files go to the storage in the slot. The event
+// of a write is staged in its transaction (ADR 0018), so a stop right after the commit loses none.
 internal sealed class MediaService(
     PluginDbContext<MediaPlugin> database,
     IPermissionChecker permissions,
@@ -47,7 +48,6 @@ internal sealed class MediaService(
     MediaLibraries libraries,
     ISettings<MediaSettings> settings,
     MediaStorage storages,
-    IEventBus events,
     IOptions<MediaOptions> options,
     IImageProcessor processor,
     MediaSigning signing,
@@ -139,13 +139,8 @@ internal sealed class MediaService(
             }
 
             database.AddRange(assets);
-            await SaveHeldAsync(database, library.Value, upload.FolderId, cancellationToken);
+            await SaveAsync(database, library.Value, added: true, upload.FolderId, [.. assets.Select(asset => new MediaAssetUploadedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size))], cancellationToken);
             written.Clear();
-
-            foreach (var asset in assets)
-            {
-                await events.PublishAsync(new MediaAssetUploadedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size), cancellationToken);
-            }
 
             var locale = Operation().Locale;
             return [.. assets.Select(asset => Info(asset, locale))];
@@ -342,7 +337,7 @@ internal sealed class MediaService(
 
         var operation = Operation();
         var (library, reach) = await UpdateReachAsync(operation, cancellationToken);
-        var asset = await WriteAssetAsync(library, id, reach, expectedVersion, asset =>
+        var asset = await WriteAssetAsync(library, id, reach, expectedVersion, holdFolder: null, asset =>
         {
             if (changes == new MediaAssetChanges())
             {
@@ -388,12 +383,7 @@ internal sealed class MediaService(
             asset.UpdatedAt = time.GetUtcNow();
             asset.UpdatedBy = operation.AuditPrincipal.Id;
             return Task.FromResult(true);
-        }, cancellationToken);
-
-        if (changes != new MediaAssetChanges())
-        {
-            await events.PublishAsync(new MediaAssetUpdatedEvent(asset.Id, asset.FolderId, asset.FileName), cancellationToken);
-        }
+        }, asset => new MediaAssetUpdatedEvent(asset.Id, asset.FolderId, asset.FileName), cancellationToken);
 
         return Versioned(asset, operation.Locale);
     }
@@ -445,7 +435,6 @@ internal sealed class MediaService(
         var (site, library) = await ScopeAsync(operation, cancellationToken);
         var reach = await ReachAsync(MediaPermissions.Update, site, library, cancellationToken);
         Guid? previous = null;
-        var moved = false;
         var asset = await WriteAssetAsync(library, id, reach, expectedVersion, folderId, async asset =>
         {
             if (folderId is { } target)
@@ -458,8 +447,7 @@ internal sealed class MediaService(
             }
 
             previous = asset.FolderId;
-            moved = previous != folderId;
-            if (!moved)
+            if (previous == folderId)
             {
                 return false;
             }
@@ -468,12 +456,7 @@ internal sealed class MediaService(
             asset.UpdatedAt = time.GetUtcNow();
             asset.UpdatedBy = operation.AuditPrincipal.Id;
             return true;
-        }, cancellationToken);
-
-        if (moved)
-        {
-            await events.PublishAsync(new MediaAssetMovedEvent(asset.Id, asset.FolderId, asset.FileName, previous), cancellationToken);
-        }
+        }, asset => new MediaAssetMovedEvent(asset.Id, asset.FolderId, asset.FileName, previous), cancellationToken);
 
         return Versioned(asset, operation.Locale);
     }
@@ -492,8 +475,7 @@ internal sealed class MediaService(
         var operation = Operation();
         var (site, library) = await ScopeAsync(operation, cancellationToken);
         var reach = await ReachAsync(MediaPermissions.Delete, site, library, cancellationToken);
-        var asset = await FindAssetAsync(library, id, reach, tracked: false, cancellationToken);
-        Expect(asset, expectedVersion);
+        Expect(await FindAssetAsync(library, id, reach, tracked: false, cancellationToken), expectedVersion);
 
         if (force)
         {
@@ -503,7 +485,7 @@ internal sealed class MediaService(
             }
 
             await references.RemoveAsync(ReferenceTarget, id, cancellationToken);
-            asset = await MarkDeletedAsync(id, null, operation.AuditPrincipal.Id, cancellationToken);
+            await MarkDeletedAsync(id, null, operation.AuditPrincipal.Id, cancellationToken);
         }
         else if (await references.CountAsync(ReferenceTarget, id, cancellationToken) > 0)
         {
@@ -512,10 +494,8 @@ internal sealed class MediaService(
         }
         else
         {
-            asset = await MarkDeletedAsync(id, expectedVersion, operation.AuditPrincipal.Id, cancellationToken);
+            await MarkDeletedAsync(id, expectedVersion, operation.AuditPrincipal.Id, cancellationToken);
         }
-
-        await events.PublishAsync(new MediaAssetDeletedEvent(asset.Id, asset.FolderId, asset.FileName), cancellationToken);
     }
 
     public async Task<MediaAsset> ReplaceAsync(Guid id, MediaUploadFile file, CancellationToken cancellationToken = default) =>
@@ -562,7 +542,7 @@ internal sealed class MediaService(
             written = key;
 
             ReplacedFiles? replaced = null;
-            var asset = await WriteAssetAsync(library, id, reach, expectedVersion, async asset =>
+            var asset = await WriteAssetAsync(library, id, reach, expectedVersion, holdFolder: null, async asset =>
             {
                 replaced = await ReplacedFiles.TakeAsync(database, asset, asset.OwnsFile, time.GetUtcNow(), cancellationToken);
                 asset.FileName = prepared.FileName;
@@ -579,13 +559,10 @@ internal sealed class MediaService(
                 asset.UpdatedAt = time.GetUtcNow();
                 asset.UpdatedBy = operation.AuditPrincipal.Id;
                 return true;
-            }, cancellationToken);
+            }, asset => new MediaAssetReplacedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size), cancellationToken);
             written = null;
 
             await replaced!.DeleteAsync(database, asset, storages, logger);
-
-            // Not cancelled: the row is saved, and a run of sanitize-svg would skip the asset next time without its event.
-            await events.PublishAsync(new MediaAssetReplacedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size), CancellationToken.None);
             return asset;
         }
         finally
@@ -828,21 +805,17 @@ internal sealed class MediaService(
 
         try
         {
-            if (preset is null)
-            {
-                await SaveHeldAsync(database, library.Value, cancellationToken);
-            }
-            else
-            {
-                await database.SaveChangesAsync(cancellationToken);
-            }
+            await SaveAsync(database, library.Value, added: preset is null, folder: null, [new MediaPresetsChanged(library.Value)], cancellationToken);
         }
-        catch (DbUpdateException) when (preset is null)
+        catch (DbUpdateException exception) when (preset is null && exception.Entries.Any(entry => entry.Entity is Preset))
         {
             // Another writer created it first; this write replaces its parameters, as a second PUT would.
             database.ChangeTracker.Clear();
+            await using var transaction = await database.BeginWriteAsync(CancellationToken.None);
             await database.Set<Preset>().Where(item => item.SiteId == library.Value && item.Name == name)
                 .ExecuteUpdateAsync(item => item.SetProperty(row => row.Params, parameters), CancellationToken.None);
+            await database.StageEventAsync(new MediaPresetsChanged(library.Value), CancellationToken.None);
+            await transaction.CommitAsync(CancellationToken.None);
         }
 
         await cache.EvictAsync([MediaCache.Presets(library.Value)], CancellationToken.None);
@@ -853,11 +826,14 @@ internal sealed class MediaService(
     {
         var (site, library) = await ScopeAsync(Operation(), cancellationToken);
         await ManagePresetsAsync(site, library, cancellationToken);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         if (await database.Set<Preset>().Where(preset => preset.SiteId == library.Value && preset.Name == name).ExecuteDeleteAsync(cancellationToken) == 0)
         {
             throw new PluginException(MediaErrorCodes.PresetNotFound, $"The site has no media preset '{name}'.");
         }
 
+        await database.StageEventAsync(new MediaPresetsChanged(library.Value), cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
         await cache.EvictAsync([MediaCache.Presets(library.Value)], CancellationToken.None);
     }
 
@@ -908,12 +884,9 @@ internal sealed class MediaService(
     // Applies a write to the row as stored and saves it at the next version. The version is the row's concurrency token, so
     // the save changes nothing when another write came in after the read. The write is then applied again to the row as it
     // is now, where an expected version that moved on is a conflict; one that keeps losing is refused as a conflict too. The
-    // write runs on a fresh row each time, so it never puts back what it read before the other write.
-    private Task<Asset> WriteAssetAsync(SiteId library, Guid id, FolderReach reach, int? expectedVersion, Func<Asset, Task<bool>> apply, CancellationToken cancellationToken) =>
-        WriteAssetAsync(library, id, reach, expectedVersion, holdFolder: null, apply, cancellationToken);
-
-    // With holdFolder, the save holds that folder, as an upload into it does.
-    private async Task<Asset> WriteAssetAsync(SiteId library, Guid id, FolderReach reach, int? expectedVersion, Guid? holdFolder, Func<Asset, Task<bool>> apply, CancellationToken cancellationToken)
+    // write runs on a fresh row each time, so it never puts back what it read before the other write. With holdFolder, the
+    // save holds that folder, as an upload into it does. Raised gives the event of the row as saved, for a write that applied.
+    private async Task<Asset> WriteAssetAsync(SiteId library, Guid id, FolderReach reach, int? expectedVersion, Guid? holdFolder, Func<Asset, Task<bool>> apply, Func<Asset, MediaAssetEvent> raised, CancellationToken cancellationToken)
     {
         const int Attempts = 5;
         for (var attempt = 1; ; attempt++)
@@ -928,22 +901,7 @@ internal sealed class MediaService(
             asset.Version++;
             try
             {
-                if (holdFolder is { } folder)
-                {
-                    await using var transaction = await database.BeginWriteAsync(cancellationToken);
-                    if (!await HoldFolderAsync(database, library.Value, folder, cancellationToken))
-                    {
-                        throw FolderNotFound(folder);
-                    }
-
-                    await database.SaveChangesAsync(cancellationToken);
-                    await transaction.CommitAsync(CancellationToken.None);
-                }
-                else
-                {
-                    await database.SaveChangesAsync(cancellationToken);
-                }
-
+                await SaveAsync(database, library.Value, added: false, holdFolder, [raised(asset)], cancellationToken);
                 return asset;
             }
             catch (DbUpdateConcurrencyException)
@@ -970,8 +928,8 @@ internal sealed class MediaService(
     }
 
     // Marks the asset deleted at the next version in one update, which only an expected version that moved on, or a delete
-    // that came first, makes miss, and answers the row as deleted, for the event to name its folder and file as they were.
-    private async Task<Asset> MarkDeletedAsync(Guid id, int? expected, Guid principal, CancellationToken cancellationToken)
+    // that came first, makes miss. The event names the folder and the file of the row as it was deleted.
+    private async Task MarkDeletedAsync(Guid id, int? expected, Guid principal, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         var rows = database.Set<Asset>().Where(row => row.Id == id && row.DeletedAt == null);
@@ -980,6 +938,7 @@ internal sealed class MediaService(
             rows = rows.Where(row => row.Version == version);
         }
 
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         var deleted = await rows.ExecuteUpdateAsync(
             set => set.SetProperty(row => row.DeletedAt, now).SetProperty(row => row.UpdatedAt, now).SetProperty(row => row.UpdatedBy, principal).SetProperty(row => row.Version, row => row.Version + 1),
             cancellationToken);
@@ -988,7 +947,9 @@ internal sealed class MediaService(
             throw expected is { } stale ? await RefusalAsync(id, stale, cancellationToken) : AssetNotFound(id);
         }
 
-        return await database.Set<Asset>().AsNoTracking().SingleAsync(row => row.Id == id, cancellationToken);
+        var asset = await database.Set<Asset>().AsNoTracking().SingleAsync(row => row.Id == id, cancellationToken);
+        await database.StageEventAsync(new MediaAssetDeletedEvent(asset.Id, asset.FolderId, asset.FileName), cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
     }
 
     private async Task<PluginException> RefusalAsync(Guid id, int expected, CancellationToken cancellationToken)
@@ -1097,7 +1058,7 @@ internal sealed class MediaService(
         {
             if (added)
             {
-                await SaveHeldAsync(database, folder.SiteId, cancellationToken);
+                await SaveAsync(database, folder.SiteId, added: true, folder: null, [], cancellationToken);
             }
             else
             {
@@ -1117,33 +1078,27 @@ internal sealed class MediaService(
 
     // A save that adds rows of the library's site holds the site to its commit, so that the site's deletion waits for it and
     // its rows go with DeletedSiteMedia, or it finds the site gone and is refused with FCMS2301 (#3586). A row that changes
-    // stays in its site and goes with the cleanup as it is, so it is not held.
-    internal static Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, CancellationToken cancellationToken) =>
-        SaveHeldAsync(database, site, folder: null, cancellationToken);
-
-    internal static async Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid? folder, CancellationToken cancellationToken)
+    // stays in its site and goes with the cleanup as it is, so it is not held. A folder that assets are put in is held too, and
+    // the events of the rows commit with them.
+    internal static async Task SaveAsync(PluginDbContext<MediaPlugin> database, Guid site, bool added, Guid? folder, IReadOnlyList<CmsEvent> raised, CancellationToken cancellationToken)
     {
         await using var transaction = await database.BeginWriteAsync(cancellationToken);
-        await database.HoldSiteAsync(new SiteId(site), cancellationToken);
+        if (added)
+        {
+            await database.HoldSiteAsync(new SiteId(site), cancellationToken);
+        }
+
         if (folder is { } id && !await HoldFolderAsync(database, site, id, cancellationToken))
         {
             throw FolderNotFound(id);
         }
 
         await database.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(CancellationToken.None);
-    }
-
-    // A save of rows that stay in their site, holding the folder they are put in.
-    internal static async Task SaveInFolderAsync(PluginDbContext<MediaPlugin> database, Guid site, Guid folder, CancellationToken cancellationToken)
-    {
-        await using var transaction = await database.BeginWriteAsync(cancellationToken);
-        if (!await HoldFolderAsync(database, site, folder, cancellationToken))
+        foreach (var message in raised)
         {
-            throw FolderNotFound(folder);
+            await database.StageEventAsync(message, cancellationToken);
         }
 
-        await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(CancellationToken.None);
     }
 

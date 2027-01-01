@@ -30,7 +30,6 @@ internal sealed class MediaTransfer(
     MediaLibraries libraries,
     MediaStorage storages,
     ISettings<MediaSettings> settings,
-    IEventBus events,
     IImageProcessor processor,
     TimeProvider time,
     ILogger<MediaTransfer> logger) : ITransferContributor
@@ -274,7 +273,7 @@ internal sealed class MediaTransfer(
                 existing.Path = path;
             }
 
-            await (existing is null ? SaveHeldAsync(library, cancellationToken) : SaveAsync(cancellationToken));
+            await SaveAsync(library, added: existing is null, folder: null, [], cancellationToken);
         }
 
         Move(folders, line.Id, oldPath, path);
@@ -399,9 +398,14 @@ internal sealed class MediaTransfer(
             Hold(owner);
         }
 
+        MediaAssetEvent raised = existing is null
+            ? new MediaAssetUploadedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size)
+            : replacesFile
+                ? new MediaAssetReplacedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size)
+                : new MediaAssetUpdatedEvent(asset.Id, asset.FolderId, asset.FileName);
         try
         {
-            await (existing is null ? SaveHeldAsync(library, asset.FolderId, cancellationToken) : SaveInFolderAsync(library, asset.FolderId, cancellationToken));
+            await SaveAsync(library, added: existing is null, asset.FolderId, [raised], cancellationToken);
         }
         catch (DbUpdateConcurrencyException exception) when (stored.Owner is { } held && exception.Entries.Any(entry => entry.Entity is Asset other && other.Id == held.Id))
         {
@@ -422,12 +426,6 @@ internal sealed class MediaTransfer(
             await replaced.DeleteAsync(database, asset, storages, logger);
         }
 
-        MediaAssetEvent raised = existing is null
-            ? new MediaAssetUploadedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size)
-            : replacesFile
-                ? new MediaAssetReplacedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size)
-                : new MediaAssetUpdatedEvent(asset.Id, asset.FolderId, asset.FileName);
-        await events.PublishAsync(raised, cancellationToken);
         return existing is null ? TransferOutcome.Created : TransferOutcome.Updated;
     }
 
@@ -460,30 +458,16 @@ internal sealed class MediaTransfer(
         }
     }
 
-    private Task<int> SaveAsync(CancellationToken cancellationToken) => DatabaseAsync(() => database.SaveChangesAsync(cancellationToken));
-
-    // An asset put in a folder holds the folder as an upload and a move do (#4056), so that a deletion of the folder since
-    // the line was checked refuses the line with FCMS1586.
-    private Task<int> SaveInFolderAsync(Guid library, Guid? folder, CancellationToken cancellationToken) =>
-        folder is { } id
-            ? DatabaseAsync(async () =>
-            {
-                await MediaService.SaveInFolderAsync(database, library, id, cancellationToken);
-                return 0;
-            })
-            : SaveAsync(cancellationToken);
-
-    private Task<int> SaveHeldAsync(Guid library, CancellationToken cancellationToken) => SaveHeldAsync(library, folder: null, cancellationToken);
-
-    // A line that adds a row to the library holds its site as an upload does (MediaService.SaveHeldAsync), and its folder;
-    // a site that is gone refuses the line with FCMS2301.
-    private async Task<int> SaveHeldAsync(Guid library, Guid? folder, CancellationToken cancellationToken)
+    // A line that adds a row to the library holds its site as an upload does (MediaService.SaveAsync); a site that is gone
+    // refuses the line with FCMS2301. An asset put in a folder holds the folder as an upload and a move do (#4056), so that a
+    // deletion of the folder since the line was checked refuses the line with FCMS1586.
+    private async Task SaveAsync(Guid library, bool added, Guid? folder, IReadOnlyList<CmsEvent> raised, CancellationToken cancellationToken)
     {
         try
         {
-            return await DatabaseAsync(async () =>
+            await DatabaseAsync(async () =>
             {
-                await MediaService.SaveHeldAsync(database, library, folder, cancellationToken);
+                await MediaService.SaveAsync(database, library, added, folder, raised, cancellationToken);
                 return 0;
             });
         }

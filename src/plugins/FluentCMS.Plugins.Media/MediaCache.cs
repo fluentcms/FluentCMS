@@ -16,16 +16,22 @@ using Microsoft.Net.Http.Headers;
 
 namespace FluentCMS.Plugins.Media;
 
+// A preset of the library was written or deleted, staged in that transaction. Of this plugin alone.
+internal sealed record MediaPresetsChanged(Guid LibraryId) : CmsEvent;
+
 // The output cache tags of GET /api/delivery/v1/media/{id}: one per asset, which the events that change what the route
 // answers evict through the outbox, and one per library for its presets and sources, whose URLs the answers carry,
 // which a change to a preset or to the media settings evicts (MediaSettingsEviction). Each eviction raises
-// CacheInvalidatedEvent with its tags, as core's does, for a CDN to purge the same. An upload evicts nothing, since
+// CacheInvalidatedEvent with its tags, as core's does, for a CDN to purge the same. That event is published and not staged,
+// since it follows an eviction and no write. A change to a preset evicts before its request is answered, and again through
+// the outbox, so that a stop right after the change leaves no old copy. An upload evicts nothing, since
 // only a 200 is kept. Site is core's tag of the site, which core's policy adds to the stored copy.
 internal sealed class MediaCache(IOutputCacheStore store, IEventBus events, IOptions<DeliveryCacheControl> delivery)
     : IOutboxEventHandler<MediaAssetUpdatedEvent>,
       IOutboxEventHandler<MediaAssetMovedEvent>,
       IOutboxEventHandler<MediaAssetReplacedEvent>,
-      IOutboxEventHandler<MediaAssetDeletedEvent>
+      IOutboxEventHandler<MediaAssetDeletedEvent>,
+      IOutboxEventHandler<MediaPresetsChanged>
 {
     public static string Asset(Guid id) => $"media:{id:D}";
 
@@ -40,6 +46,8 @@ internal sealed class MediaCache(IOutputCacheStore store, IEventBus events, IOpt
     public ValueTask HandleAsync(MediaAssetReplacedEvent message, EventDelivery delivery, CancellationToken cancellationToken) => EvictAsync(message, cancellationToken);
 
     public ValueTask HandleAsync(MediaAssetDeletedEvent message, EventDelivery delivery, CancellationToken cancellationToken) => EvictAsync(message, cancellationToken);
+
+    public ValueTask HandleAsync(MediaPresetsChanged message, EventDelivery delivery, CancellationToken cancellationToken) => EvictAsync([Presets(message.LibraryId)], cancellationToken);
 
     public bool Evicts => delivery.Value.Invalidates;
 
