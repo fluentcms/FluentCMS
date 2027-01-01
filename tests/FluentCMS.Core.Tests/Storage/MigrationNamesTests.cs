@@ -9,6 +9,7 @@ namespace FluentCMS.Core.Tests.Storage;
 // What a replay of applied migrations leaves, and what a pending one can make. Whatever is not known is not sure.
 public sealed class MigrationNamesTests
 {
+    private static readonly TableNames Tables = new(true, "current");
     private static readonly SchemaPart TableT = new(NamedObject.Table, "t", "t");
     private static readonly SchemaPart NoteOfT = Column("t", "note");
     private static readonly string[] TitleAlone = ["title"];
@@ -87,10 +88,10 @@ public sealed class MigrationNamesTests
     [Fact]
     public void AnOperationThatIsNotListedCanHaveChangedAnyName()
     {
-        NameChange.Of(new SqlOperation { Sql = "UPDATE t SET note = 'a'" }).ShouldBeNull();
-        NameChange.Of(new CustomOperation()).ShouldBeNull();
-        NameChange.Of(new CustomColumnOperation { Table = "t", Name = "note" }).ShouldBeNull("it is derived from a listed one");
-        NameChange.Of(new RenameTableOperation { Name = "t", NewName = "t", NewSchema = "other" }).ShouldBeNull("the table is no longer in its schema");
+        NameChange.Of(new SqlOperation { Sql = "UPDATE t SET note = 'a'" }, Tables).ShouldBeNull();
+        NameChange.Of(new CustomOperation(), Tables).ShouldBeNull();
+        NameChange.Of(new CustomColumnOperation { Table = "t", Name = "note" }, Tables).ShouldBeNull("it is derived from a listed one");
+        NameChange.Of(new RenameTableOperation { Name = "t", NewName = "t", NewSchema = "other" }, Tables).ShouldBeNull("the table is no longer in its schema");
     }
 
     // A new operation of EF Core fails here, to be listed or left out on purpose.
@@ -99,7 +100,7 @@ public sealed class MigrationNamesTests
     {
         var unlisted = typeof(MigrationOperation).Assembly.GetTypes()
             .Where(type => type.IsSubclassOf(typeof(MigrationOperation)) && !type.IsAbstract && type.GetConstructor([]) is not null)
-            .Where(type => NameChange.Of(Example(type)) is null)
+            .Where(type => NameChange.Of(Example(type), Tables) is null)
             .Select(type => type.Name);
 
         unlisted.ShouldBe([nameof(SqlOperation), "CreateDatabaseOperation"], ignoreOrder: true);
@@ -174,6 +175,8 @@ public sealed class MigrationNamesTests
         names.RenamedAColumnOf(Given("ux_title", "heading")).ShouldBeFalse();
         names.RenamedAColumnOf(Given("ux_note", "id", "note IS NOT NULL")).ShouldBeTrue("its filter has the column");
         names.RenamedAColumnOf(Given("ux_note", "id", "note_text IS NOT NULL")).ShouldBeFalse();
+        names.RenamedAColumnOf(Given("ux_note", "id", "note_text <> 'note' AND note_text <> 'the ''note'' of it'")).ShouldBeFalse("a text is not a column");
+        names.RenamedAColumnOf(Given("ux_note", "id", "note_text <> 'it''s' AND note <> 'a'")).ShouldBeTrue();
         names.RenamedAColumnOf(Given("ix_size", "id", included: "title")).ShouldBeTrue();
         names.RenamedAColumnOf(Given("ix_size", "id", included: "heading")).ShouldBeFalse();
         names.RenamedAColumnOf(Given("ix_other", "title")).ShouldBeFalse("no applied migration is seen to make it");
@@ -192,6 +195,44 @@ public sealed class MigrationNamesTests
 
         names.RenamedAColumnOf(Given("ux_title", "title")).ShouldBeFalse();
         names.RenamedAColumnOf(Given("ux_title", "heading")).ShouldBeTrue();
+    }
+
+    // Two tables of one name in two schemas are two tables (#4381), and the current schema is the same with its name and without.
+    [Fact]
+    public void ATableIsThatOfItsSchema()
+    {
+        static void Up(MigrationBuilder migration)
+        {
+            migration.CreateTable("t", columns => new { id = columns.Column<int>() }, schema: "current");
+            migration.CreateTable("t", columns => new { id = columns.Column<int>(), note = columns.Column<string>() }, schema: "other");
+            migration.CreateIndex("ux_note", "t", "note", schema: "other", unique: true);
+            migration.RenameTable("t", schema: "other", newName: "u", newSchema: "other");
+            migration.AddColumn<int>("size", "u", schema: "other");
+        }
+
+        var names = Replay(Up);
+        names.Has(TableT).ShouldBeTrue();
+        names.Has(NoteOfT).ShouldBeFalse();
+        names.Has(new(NamedObject.Table, "other.t", "other.t")).ShouldBeFalse();
+        names.Has(Column("other.u", "note")).ShouldBeTrue();
+        names.Has(Column("other.u", "size")).ShouldBeTrue();
+        names.Has(Index("other.u", "ux_note")).ShouldBeTrue();
+        names.Has(Index("u", "ux_note")).ShouldBeFalse();
+
+        CanBeMade(Column("other.t", "note"), migration => migration.AddColumn<int>("note", "t")).ShouldBeFalse();
+        CanBeMade(Column("other.t", "note"), migration => migration.AddColumn<int>("note", "t", schema: "other")).ShouldBeTrue();
+        CanBeMade(NoteOfT, migration => migration.AddColumn<int>("note", "t", schema: "current")).ShouldBeTrue();
+    }
+
+    // EF leaves the schema out on SQLite, whatever a model or a migration says.
+    [Fact]
+    public void WithoutSchemasATableIsThatOfItsName()
+    {
+        var names = Replay(migration => migration.CreateTable("t", columns => new { note = columns.Column<string>() }, schema: "other"), TableNames.WithoutSchemas);
+
+        names.Has(TableT).ShouldBeTrue();
+        names.Has(NoteOfT).ShouldBeTrue();
+        CanBeMade(NoteOfT, migration => migration.AddColumn<int>("note", "t", schema: "other"), TableNames.WithoutSchemas).ShouldBeTrue();
     }
 
     private static CreateIndexOperation Given(string name, string column, string? filter = null, string? included = null)
@@ -217,11 +258,11 @@ public sealed class MigrationNamesTests
         migration.CreateIndex("ux_note", "t", "id", unique: true, filter: "note IS NOT NULL");
     }
 
-    private static bool CanBeMade(SchemaPart part, Action<MigrationBuilder> pending) => MigrationNames.CanBeMadeBy(Operations(pending), part);
+    private static bool CanBeMade(SchemaPart part, Action<MigrationBuilder> pending, TableNames? tables = null) => MigrationNames.CanBeMadeBy(Operations(pending), part, tables ?? Tables);
 
-    private static MigrationOperation? Needs(SchemaPart index, Action<MigrationBuilder> pending) => MigrationNames.FirstToNeed(Operations(pending), index);
+    private static MigrationOperation? Needs(SchemaPart index, Action<MigrationBuilder> pending) => MigrationNames.FirstToNeed(Operations(pending), index, Tables);
 
-    private static MigrationNames Replay(Action<MigrationBuilder> up) => new(Operations(up));
+    private static MigrationNames Replay(Action<MigrationBuilder> up, TableNames? tables = null) => new(Operations(up), tables ?? Tables);
 
     private static List<MigrationOperation> Operations(Action<MigrationBuilder> up)
     {

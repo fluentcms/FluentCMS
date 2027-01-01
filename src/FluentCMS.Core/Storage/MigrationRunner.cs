@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text;
 using FluentCMS.Core.Caching;
 using FluentCMS.Core.DependencyInjection;
@@ -529,10 +530,11 @@ public sealed class MigrationRunner(
         var slow = new List<(string Stream, string Migrations, string Indexes, string Statements)>();
         foreach (var (stream, baseline, applied, model) in atBaseline)
         {
+            var found = model is null ? database : await WithSchemasOfAsync(database, model, cancellationToken);
             var (missing, indexes) = model is null
                 ? await SurelyLostAsync(stream, baseline, applied, database, cancellationToken)
-                : (MissingFrom(database, model), []);
-            foreach (var (migrations, _, names) in await MakersOfAsync(stream, baseline, applied, missing.Select(part => ((part with { SharesName = false }).ToString(), part.ToString()))))
+                : (MissingFrom(found, model), []);
+            foreach (var (migrations, _, names) in await MakersOfAsync(stream, baseline, applied, database.Names, missing.Select(part => ((part with { WithTable = false }).ToString(), part.ToString()))))
             {
                 var ofPreview = migrations == baseline && MayBeOfAPreview(baseline);
                 removed |= !ofPreview;
@@ -542,7 +544,7 @@ public sealed class MigrationRunner(
 
             foreach (var needs in indexes.GroupBy(index => index.Migration, StringComparer.Ordinal))
             {
-                foreach (var (migrations, made, names) in await MakersOfAsync(stream, baseline, applied, needs.Select(index => (index.Part.Name, index.Part.ShownName))))
+                foreach (var (migrations, made, names) in await MakersOfAsync(stream, baseline, applied, database.Names, needs.Select(index => (index.Part.Name, index.Part.ShownName))))
                 {
                     needed.Add((
                         $"{Applied(migrations)} but lacks index {names}",
@@ -551,7 +553,7 @@ public sealed class MigrationRunner(
                 }
             }
 
-            if (model is null || IndexesMissingFrom(database, model).FindAll(index => !index.IsUnique) is not { Count: > 0 } notUnique)
+            if (model is null || IndexesMissingFrom(found, model).FindAll(index => !index.IsUnique) is not { Count: > 0 } notUnique)
             {
                 continue;
             }
@@ -561,18 +563,18 @@ public sealed class MigrationRunner(
             List<(string Migrations, List<string> Made, string Names)> makers;
             try
             {
-                makers = await MakersOfAsync(stream, baseline, applied, notUnique.Select(index => (index.Part.Name, index.Part.ShownName)));
+                makers = await MakersOfAsync(stream, baseline, applied, database.Names, notUnique.Select(index => (index.Part.Name, index.Part.ShownName)));
             }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 // Only the text of a warning needs them, which must not stop the start.
                 List<string> all = [.. notUnique.Select(index => index.Part.ShownName)];
-                makers = [(applied.Max(StringComparer.Ordinal)!, all, string.Join(", ", all))];
+                makers = [($"its migrations (which of them made the indexes is unknown: {exception.GetType().Name})", all, string.Join(", ", all))];
             }
 
             foreach (var (migrations, made, names) in makers)
             {
-                slow.Add((stream.Name, migrations, names, string.Join(" ", notUnique.Where(index => made.Contains(index.Part.ShownName)).Select(index => CreateStatementOf(context, model, index.Part)))));
+                slow.Add((stream.Name, migrations, names, string.Join(" ", notUnique.Where(index => made.Contains(index.Part.ShownName)).Select(index => CreateStatementOf(context, model, database.Names, index.Part)))));
             }
 
             string Applied(string migrations) => $"stream {stream.Name} has applied {(migrations == baseline ? "its baseline " : "")}{migrations}";
@@ -616,12 +618,12 @@ public sealed class MigrationRunner(
     // whose table or column one renamed, can be made under the old name only. It is the text of a message, so a statement that
     // cannot be given is said to be left out, and neither stops a start nor changes what is refused. The names, for a model
     // that may not know every applied migration, tell a column that it has by an old name.
-    internal static string CreateStatementOf(DbContext context, IReadOnlyModel model, SchemaPart index, MigrationNames? names = null)
+    internal static string CreateStatementOf(DbContext context, IReadOnlyModel model, TableNames tables, SchemaPart index, MigrationNames? names = null)
     {
         try
         {
             var initialized = context.GetService<IModelRuntimeInitializer>().Initialize((IModel)model);
-            var found = initialized.GetRelationalModel().Tables.Where(table => table.Name == index.Table).SelectMany(table => table.Indexes).First(candidate => candidate.Name == index.Name);
+            var found = initialized.GetRelationalModel().Tables.Where(table => tables.Of(table.Schema, table.Name) == index.Table).SelectMany(table => table.Indexes).First(candidate => candidate.Name == index.Name);
             var operation = CreateIndexOperation.CreateFrom(found);
             if (names?.RenamedAColumnOf(operation) == true)
             {
@@ -659,7 +661,7 @@ public sealed class MigrationRunner(
     // came from another branch, and no pending one can make. Whatever is not sure leaves the stream until nothing is pending.
     // An index that is not unique is not refused for being gone, since an operator may have dropped it, but only when a pending
     // migration drops or renames it, which fails.
-    private async Task<(List<SchemaPart> Lost, List<NeededIndex> Needed)> SurelyLostAsync(Stream stream, string baseline, List<string> applied, DatabaseSchema database, CancellationToken cancellationToken)
+    private async Task<(List<SchemaPart> Lost, List<NeededIndex> Needed)> SurelyLostAsync(Stream stream, string baseline, List<string> applied, FoundTables database, CancellationToken cancellationToken)
     {
         try
         {
@@ -670,6 +672,7 @@ public sealed class MigrationRunner(
                 return ([], []);
             }
 
+            database = await WithSchemasOfAsync(database, model, cancellationToken);
             var notUnique = IndexesMissingFrom(database, model).Where(index => !index.IsUnique).Select(index => index.Part).ToList();
             List<SchemaPart> missing = [.. MissingFrom(database, model), .. notUnique];
             if (missing.Count == 0)
@@ -693,7 +696,7 @@ public sealed class MigrationRunner(
                 var operations = migration.UpOperations;
 
                 // Every later target model descends from the baseline's, so what is not listed there cannot hide a later drop.
-                if (id != baseline && operations.FirstOrDefault(operation => NameChange.Of(operation) is null) is { } unknown)
+                if (id != baseline && operations.FirstOrDefault(operation => NameChange.Of(operation, database.Names) is null) is { } unknown)
                 {
                     return Leave(missing, id, $"holds an operation the check does not follow ({unknown.GetType().Name}), which can have removed them or can still make them");
                 }
@@ -708,12 +711,12 @@ public sealed class MigrationRunner(
                 }
             }
 
-            var names = new MigrationNames(ran);
+            var names = new MigrationNames(ran, database.Names);
             var made = pending.SelectMany(waiting => waiting.Migration.UpOperations).ToList();
-            var lost = missing.Where(part => !notUnique.Contains(part) && names.Has(part) && !MigrationNames.CanBeMadeBy(made, part)).ToList();
+            var lost = missing.Where(part => !notUnique.Contains(part) && names.Has(part) && !MigrationNames.CanBeMadeBy(made, part, database.Names)).ToList();
             var needed = notUnique
                 .Where(names.Has)
-                .Select(part => (Part: part, First: MigrationNames.FirstToNeed(made, part)))
+                .Select(part => (Part: part, First: MigrationNames.FirstToNeed(made, part, database.Names)))
                 .Where(index => index.First is not null)
                 .ToList();
             if (lost.Count + needed.Count > 0 && pending.Find(waiting => CommitsInParts(context, waiting.Migration)) is { Id: { } inParts })
@@ -729,7 +732,7 @@ public sealed class MigrationRunner(
             return ([], [.. needed.Select(index => new NeededIndex(
                 index.Part,
                 pending.First(waiting => waiting.Migration.UpOperations.Contains(index.First!)).Id,
-                CreateStatementOf(context, model, index.Part, names)))]);
+                CreateStatementOf(context, model, database.Names, index.Part, names)))]);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -757,7 +760,7 @@ public sealed class MigrationRunner(
     // the name before one whose target model lacks it. A migration written by hand without a target model does not say what it
     // made, so those between the two count too. What no migration can have made counts as the baseline's. Each comes as
     // NamesOf has it, without the table of an index, which a later migration can have renamed, and as a message shows it.
-    private async Task<List<(string Migrations, List<string> Made, string Names)>> MakersOfAsync(Stream stream, string baseline, List<string> applied, IEnumerable<(string Known, string Shown)> names)
+    private async Task<List<(string Migrations, List<string> Made, string Names)>> MakersOfAsync(Stream stream, string baseline, List<string> applied, TableNames tables, IEnumerable<(string Known, string Shown)> names)
     {
         var missing = names.Distinct().ToList();
         if (missing.Count == 0)
@@ -771,7 +774,7 @@ public sealed class MigrationRunner(
         var newestFirst = assembly.Migrations
             .Where(migration => applied.Contains(migration.Key, StringComparer.Ordinal))
             .Select(migration => (Id: migration.Key, Model: (IReadOnlyModel)assembly.CreateMigration(migration.Value, context.Database.ProviderName!).TargetModel))
-            .Select(migration => (migration.Id, Names: migration.Model.GetEntityTypes().Any() ? NamesOf(migration.Model) : null))
+            .Select(migration => (migration.Id, Names: migration.Model.GetEntityTypes().Any() ? NamesOf(migration.Model, tables) : null))
             .Reverse()
             .ToList();
 
@@ -805,17 +808,18 @@ public sealed class MigrationRunner(
 
     // As the refusal and the warning name them, which differs for a unique index, so the migration that made an index unique
     // under the same name counts as its maker.
-    private static HashSet<string> NamesOf(IReadOnlyModel model)
+    private static HashSet<string> NamesOf(IReadOnlyModel model, TableNames tables)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entity in model.GetEntityTypes())
         {
-            if (entity.GetTableName() is not { } table)
+            if (entity.GetTableName() is not { } name)
             {
                 continue;
             }
 
-            var store = StoreObjectIdentifier.Table(table, entity.GetSchema());
+            var store = StoreObjectIdentifier.Table(name, entity.GetSchema());
+            var table = tables.Of(entity.GetSchema(), name);
             names.Add(table);
             names.UnionWith(entity.GetProperties().Select(property => property.GetColumnName(store)).OfType<string>().Select(column => $"{table}.{column}"));
             names.UnionWith(entity.GetIndexes().Where(index => index.GetDatabaseName(store) is not null).Select(index => index.IsUnique ? $"index {index.GetDatabaseName(store)}" : index.GetDatabaseName(store)!));
@@ -827,27 +831,25 @@ public sealed class MigrationRunner(
     // An index of the model the database lacks on a table it has. A missing unique index would let rows in that the model
     // refuses, so it is refused with the columns; any other only makes what it serves read more rows, so the host starts with
     // a warning rather than be refused for it (#3407).
-    private static List<(SchemaPart Part, bool IsUnique)> IndexesMissingFrom(DatabaseSchema database, IReadOnlyModel model)
+    private static List<(SchemaPart Part, bool IsUnique)> IndexesMissingFrom(FoundTables database, IReadOnlyModel model)
     {
-        var missing = new List<(string Table, string Name, bool IsUnique)>();
-        var tables = model.GetEntityTypes()
-            .Where(entity => entity.GetViewName() is null && !entity.IsTableExcludedFromMigrations() && entity.GetTableName() is not null)
-            .GroupBy(entity => entity.GetTableName()!, StringComparer.Ordinal);
-        foreach (var table in tables)
+        var missing = new List<(string Table, string Name, bool IsUnique, bool InAnotherSchema)>();
+        foreach (var table in TablesOf(model, database))
         {
             if (table.Key == StorageNames.SchemaHistory || !database.Tables.TryGetValue(table.Key, out var found))
             {
                 continue;
             }
 
-            var store = StoreObjectIdentifier.Table(table.Key, table.First().GetSchema());
+            var schema = table.First().GetSchema();
+            var store = StoreObjectIdentifier.Table(table.First().GetTableName()!, schema);
             foreach (var index in table.SelectMany(entity => entity.GetIndexes()))
             {
                 if (index.GetDatabaseName(store) is { } name
                     && !found.Indexes.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))
                     && !missing.Any(other => other.Table == table.Key && other.Name == name))
                 {
-                    missing.Add((table.Key, name, index.IsUnique));
+                    missing.Add((table.Key, name, index.IsUnique, !database.Names.IsCurrent(schema)));
                 }
             }
         }
@@ -855,7 +857,7 @@ public sealed class MigrationRunner(
         return [.. missing
             .OrderBy(index => index.Name, StringComparer.Ordinal)
             .ThenBy(index => index.Table, StringComparer.Ordinal)
-            .Select(index => (new SchemaPart(NamedObject.Index, index.Table, index.Name, SharesName(index.Table, index.Name)), index.IsUnique))];
+            .Select(index => (new SchemaPart(NamedObject.Index, index.Table, index.Name, index.InAnotherSchema || SharesName(index.Table, index.Name)), index.IsUnique))];
 
         bool SharesName(string table, string name) =>
             missing.Any(other => other.Table != table && other.Name == name)
@@ -866,13 +868,10 @@ public sealed class MigrationRunner(
     // A table of the model the database lacks, or a column or a unique index of one it has. The columns of the schema history
     // are not asked for: a history that cannot be read or written is logged and the start goes on, so a column folded into
     // that table later is not refused here.
-    private static List<SchemaPart> MissingFrom(DatabaseSchema database, IReadOnlyModel model)
+    private static List<SchemaPart> MissingFrom(FoundTables database, IReadOnlyModel model)
     {
         var missing = new List<SchemaPart>();
-        var tables = model.GetEntityTypes()
-            .Where(entity => entity.GetViewName() is null && !entity.IsTableExcludedFromMigrations() && entity.GetTableName() is not null)
-            .GroupBy(entity => entity.GetTableName()!, StringComparer.Ordinal);
-        foreach (var table in tables)
+        foreach (var table in TablesOf(model, database))
         {
             if (!database.Tables.TryGetValue(table.Key, out var found))
             {
@@ -886,7 +885,7 @@ public sealed class MigrationRunner(
             }
 
             var columns = found.Columns.Select(column => column.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var store = StoreObjectIdentifier.Table(table.Key, table.First().GetSchema());
+            var store = StoreObjectIdentifier.Table(table.First().GetTableName()!, table.First().GetSchema());
             missing.AddRange(table
                 .SelectMany(entity => entity.GetProperties())
                 .Select(property => property.GetColumnName(store))
@@ -903,14 +902,59 @@ public sealed class MigrationRunner(
         ];
     }
 
-    private async Task<DatabaseSchema> ReadDatabaseAsync(CancellationToken cancellationToken)
+    // The tables of a model that the database is asked for, by the name the check has for them.
+    private static IEnumerable<IGrouping<string, IReadOnlyEntityType>> TablesOf(IReadOnlyModel model, FoundTables database) =>
+        model.GetEntityTypes()
+            .Where(entity => entity.GetViewName() is null && !entity.IsTableExcludedFromMigrations() && entity.GetTableName() is not null)
+            .Where(entity => database.ReadsOtherSchemas || entity.GetSchema() is null)
+            .GroupBy(entity => database.Names.Of(entity.GetSchema(), entity.GetTableName()!), StringComparer.Ordinal);
+
+    // With the tables of each other schema that the model names, which a plugin's can (#4381).
+    private async Task<FoundTables> WithSchemasOfAsync(FoundTables database, IReadOnlyModel model, CancellationToken cancellationToken)
+    {
+        var others = TablesOf(model, database)
+            .Select(table => table.First().GetSchema())
+            .Where(schema => !database.Names.IsCurrent(schema))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (others.Count == 0)
+        {
+            return database;
+        }
+
+        return await OnSystemConnectionAsync(async connection =>
+        {
+            var tables = new Dictionary<string, DatabaseTable>(database.Tables, StringComparer.OrdinalIgnoreCase);
+            foreach (var schema in others)
+            {
+                var found = await ((IOtherSchemaReader)provider.SchemaReader).ReadSchemaAsync(connection, schema!, cancellationToken);
+                foreach (var table in found.Tables.Values)
+                {
+                    var name = database.Names.Of(schema, table.Name);
+                    tables[name] = table with { Name = name };
+                }
+            }
+
+            return database with { Tables = tables };
+        }, cancellationToken);
+    }
+
+    private Task<FoundTables> ReadDatabaseAsync(CancellationToken cancellationToken) =>
+        OnSystemConnectionAsync(async connection =>
+        {
+            var current = await provider.SchemaReader.ReadAsync(connection, cancellationToken);
+            var names = provider.SchemaReader is IOtherSchemaReader reader ? await reader.ReadTableNamesAsync(connection, cancellationToken) : null;
+            return new FoundTables(current.Tables, names ?? TableNames.WithoutSchemas, names is not null);
+        }, cancellationToken);
+
+    private async Task<FoundTables> OnSystemConnectionAsync(Func<DbConnection, Task<FoundTables>> read, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var context = System.ResolveContext(scope.ServiceProvider);
         await context.Database.OpenConnectionAsync(cancellationToken);
         try
         {
-            return await provider.SchemaReader.ReadAsync(context.Database.GetDbConnection(), cancellationToken);
+            return await read(context.Database.GetDbConnection());
         }
         finally
         {
@@ -1142,6 +1186,10 @@ public sealed class MigrationRunner(
 
     // An index that is not unique, with the pending migration that drops or renames it and the statement that makes it again.
     private sealed record NeededIndex(SchemaPart Part, string Migration, string Statement);
+
+    // What the check found in the database. A reader that reads the current schema alone leaves every table that a model puts in
+    // a schema it names out of the check.
+    private sealed record FoundTables(IReadOnlyDictionary<string, DatabaseTable> Tables, TableNames Names, bool ReadsOtherSchemas);
 
     private sealed record Stream(string Name, Func<IServiceProvider, DbContext> ResolveContext);
 }

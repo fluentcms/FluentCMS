@@ -681,7 +681,7 @@ public sealed partial class BaselineTests : IDisposable
         }
 
         logs.Messages.Where(LacksIndexes).ShouldHaveSingleItem()
-            .ShouldStartWith($"The indexes stream has applied {IndexesPlugin.TidyId} but lacks the indexes {IndexesPlugin.HeadingIndex}. {MakeTheIndexes}CREATE INDEX ");
+            .ShouldStartWith($"The indexes stream has applied its migrations (which of them made the indexes is unknown: InvalidOperationException) but lacks the indexes {IndexesPlugin.HeadingIndex}. {MakeTheIndexes}CREATE INDEX ");
     }
 
     // The target model of AddEntries has the index on the note, which the applied Tidy of another branch renamed (#4373), so a
