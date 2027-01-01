@@ -347,8 +347,7 @@ public class LayeringRulesTests
     }
 
     // ADR 0014: the workflows plugin gates a publish through the contract of the SDK, and reads entries as the caller, or as the
-    // user it assigns one to or emails about it. The one write it names is asked with a version no entry has, to learn whether
-    // the caller may write.
+    // user it assigns one to or emails about it. It names no write: whether the caller may update an entry is a question.
     [Fact]
     public void TheWorkflowsPluginReferencesTheSdkAndThePluginAbstractionsOnly()
     {
@@ -366,7 +365,7 @@ public class LayeringRulesTests
                 "FluentCMS.Content.IContentService.GetAsync",
                 "FluentCMS.Content.IContentService.GetVersionsAsync",
                 "FluentCMS.Content.IContentService.QueryAsync",
-                "FluentCMS.Content.IContentService.RestoreVersionAsync",
+                "FluentCMS.Content.IContentService.RequireUpdateAsync",
             ],
             ignoreOrder: true);
     }

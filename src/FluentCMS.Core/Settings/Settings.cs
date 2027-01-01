@@ -9,6 +9,8 @@ internal sealed class Settings<T>(SettingsService service, SettingsRegistry regi
 {
     private readonly SettingsDescriptor _descriptor = registry.For(typeof(T));
 
+    public TimeSpan CacheDuration => registry.CacheDuration;
+
     public async ValueTask<T> GetAsync(SiteId site, CancellationToken cancellationToken = default) =>
         (T)_descriptor.Read((await service.ResolveAsync(_descriptor, site, cancellationToken)).Json);
 
