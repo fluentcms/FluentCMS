@@ -53,6 +53,19 @@ public sealed class PreviewTests : IDisposable
         request.Authorization.ShouldBe($"Preview {token}");
     }
 
+    // A system field, which the client reads into a member, and a field of the type: both as the host writes them.
+    [Theory]
+    [InlineData("dated")]
+    [InlineData("meeting")]
+    public async Task TheRedirectWritesAMomentAsTheHostDoes(string type)
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, publishedAt = "2026-12-31T10:00:00Z", startsAt = "2026-12-31T10:00:00Z" });
+
+        var context = await StartAsync($"type={type}&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        context.Response.Headers.Location.ToString().ShouldBe($"/{type}/2026-12-31T10:00:00Z");
+    }
+
     [Fact]
     public async Task ARouteReadsTheIdOfARelationOfTheDraft()
     {
@@ -236,7 +249,7 @@ public sealed class PreviewTests : IDisposable
     [Theory]
     [InlineData("my-site", HttpStatusCode.Forbidden, "FCMS3121", "403 (FCMS3121). The draft was read in the site 'my-site' of FluentCms:Rendering:Preview:Site: the token is of another site, or no site has this slug or id.")]
     [InlineData("my-site", HttpStatusCode.Unauthorized, "FCMS3029", "401 (FCMS3029). The draft was read in the site 'my-site' of FluentCms:Rendering:Preview:Site.")]
-    [InlineData(null, HttpStatusCode.Forbidden, "FCMS3121", "403 (FCMS3121). The token is not of the site that the app's client names in X-Cms-Site.")]
+    [InlineData(null, HttpStatusCode.Forbidden, "FCMS3121", "403 (FCMS3121). The token is not of the site that the app's client names in X-Cms-Site, or no site has that slug or id.")]
     [InlineData(null, HttpStatusCode.Unauthorized, "FCMS3029", "401 (FCMS3029).")]
     public async Task ARefusedTokenIsLoggedWithTheCodeOfTheHostAndTheStatedSite(string? site, HttpStatusCode status, string code, string expected)
     {
@@ -247,6 +260,26 @@ public sealed class PreviewTests : IDisposable
 
         context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
         log.Messages.ShouldHaveSingleItem().ShouldBe($"Preview: the FluentCMS host refused the token for the draft of 'article': the host answered {expected}");
+    }
+
+    // Anyone can send a made-up token, so the same refusal is no warning at each start, and one for another reason is.
+    [Fact]
+    public async Task ARefusalThatRepeatsIsAWarningOnce()
+    {
+        var code = "FCMS3029";
+        host.Answer = _ => Problem(HttpStatusCode.Unauthorized, code);
+        using var services = Services();
+
+        await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(11))}", services: services);
+        log.Messages.ShouldHaveSingleItem().ShouldContain("FCMS3029");
+
+        await StartAsync($"type=page&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        code = "FCMS3121";
+        await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        log.Messages.Count.ShouldBe(3);
+        log.Messages[1].ShouldContain("'page'");
+        log.Messages[2].ShouldContain("FCMS3121");
     }
 
     [Fact]
@@ -777,6 +810,36 @@ public sealed class PreviewTests : IDisposable
         host.Requests.ShouldHaveSingleItem().Sites.ShouldBe(expected is null ? [] : [expected]);
     }
 
+    // The draft is read on a client of the package's own, so a handler of the app's client names no site there, and one that
+    // runs on every client of the app has the last word.
+    [Theory]
+    [InlineData(false, null, null)]
+    [InlineData(false, "my-site", "my-site")]
+    [InlineData(true, null, "handler-site")]
+    [InlineData(true, "my-site", "handler-site")]
+    public async Task AHandlerNamesTheSiteOfTheDraftOnlyWhereItRunsOnEveryClient(bool everyClient, string? stated, string? expected)
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, status = "draft", locale = "en", slug = "draft-slug" });
+        using var services = Services(rendering => rendering.Preview.Site = stated, more: services =>
+        {
+            if (everyClient)
+            {
+                services.ConfigureHttpClientDefaults(http => http.AddHttpMessageHandler(() => new SiteHandler("handler-site")));
+            }
+            else
+            {
+                services.AddHttpClient<FluentCmsClient>().AddHttpMessageHandler(() => new SiteHandler("handler-site"));
+            }
+        });
+
+        await StartAsync($"type=article&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        host.Requests.ShouldHaveSingleItem().Sites.ShouldBe(expected is null ? [] : [expected]);
+
+        // The app's own reads go through the handler either way.
+        await PreviewEndpointRouteBuilderExtensions.ExitAsync(HttpContextWith(null, "/fluentcms/preview/exit", $"type=article&id={Id}&locale=en", services: services));
+        host.Requests[^1].Sites.ShouldBe(["handler-site"]);
+    }
+
     // Published reads go through the app's own client.
     [Fact]
     public async Task ThePublishedReadOfTheExitDoesNotTakeTheStatedSite()
@@ -869,7 +932,7 @@ public sealed class PreviewTests : IDisposable
         patterns.ShouldBe(["/fluentcms/preview/", "/fluentcms/preview/", "/fluentcms/preview/exit"], ignoreOrder: true);
     }
 
-    private ServiceProvider Services(Action<RenderingOptions>? configure = null, string? clientSite = null)
+    private ServiceProvider Services(Action<RenderingOptions>? configure = null, string? clientSite = null, Action<IServiceCollection>? more = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
@@ -884,6 +947,8 @@ public sealed class PreviewTests : IDisposable
             rendering.Routes.Map("page", ["slug"], entry => entry["slug"]!);
             rendering.Routes.Map("root", ["slug"], entry => $"/{entry["slug"]}");
             rendering.Routes.Map("bylined", ["author"], entry => $"/by/{entry["author"]}");
+            rendering.Routes.Map("dated", ["publishedAt"], entry => $"/dated/{entry["publishedAt"]}");
+            rendering.Routes.Map("meeting", ["startsAt"], entry => $"/meeting/{entry["startsAt"]}");
             rendering.Routes.Map("broken", ["slug"], entry => throw new FormatException(entry["slug"]));
             rendering.Preview.AdminOrigin = AdminOrigin;
             configure?.Invoke(rendering);
@@ -898,6 +963,7 @@ public sealed class PreviewTests : IDisposable
             }
         }).ConfigurePrimaryHttpMessageHandler(() => host);
         services.AddHttpClient(PreviewReader.ClientName).ConfigurePrimaryHttpMessageHandler(() => host);
+        more?.Invoke(services);
         return services.BuildServiceProvider();
     }
 
@@ -1075,6 +1141,16 @@ public sealed class PreviewTests : IDisposable
                 request.Headers.Authorization?.ToString(),
                 request.Headers.TryGetValues("X-Cms-Site", out var sites) ? [.. sites] : []));
             return Task.FromResult(Answer(request));
+        }
+    }
+
+    private sealed class SiteHandler(string site) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            request.Headers.Remove("X-Cms-Site");
+            request.Headers.Add("X-Cms-Site", site);
+            return base.SendAsync(request, cancellationToken);
         }
     }
 
