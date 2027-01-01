@@ -51,6 +51,15 @@ internal sealed class FormDrafts(ISessionStorage storage)
     // secret, and no form would restore it (#3511). It is left out of the drafts written and removed.
     public IDisposable TrackUnsaved() => Track(new WithoutDraft());
 
+    // False once a tracking was given up, as by a confirmed site switch or sign-out.
+    public bool Holds(IDisposable tracking)
+    {
+        lock (_gate)
+        {
+            return tracking is Tracking { Form: var form } && _forms.Contains(form);
+        }
+    }
+
     // The user chose to leave the unsaved forms, as at a confirmed site switch or sign-out, or they are kept as drafts:
     // nothing asks about them any more.
     public void ReleaseAll()
@@ -220,6 +229,8 @@ internal sealed class FormDrafts(ISessionStorage storage)
     private sealed class Tracking(FormDrafts drafts, IUnsavedForm form) : IDisposable
     {
         private int _disposed;
+
+        public IUnsavedForm Form => form;
 
         public void Dispose()
         {

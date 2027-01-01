@@ -14,7 +14,7 @@ using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 namespace FluentCMS.Admin.Tests.Dashboard;
 
 // The widgets of the home page, with the sample half as the app's admin half under manifests of the test's own: those the
-// user may see, by plugin name and then in the order of the manifest, each placed by its size and loading its half when it
+// user may see, by their order, then by plugin name and then in the order of the manifest, each placed by its size and loading its half when it
 // shows, and each failing on its own. The site has no content type, so the widgets are the page's only cards.
 public sealed class DashboardWidgetTests : AdminTestContext
 {
@@ -52,6 +52,20 @@ public sealed class DashboardWidgetTests : AdminTestContext
         app.FindAll("main .fl-columns ~ .fl-card, main .fl-columns .fl-card").Count.ShouldBe(3);
         loader.Loads.ShouldBe(["FluentCMS.Admin.Plugins.Sample", "FluentCMS.Admin.Plugins.Sample"], ignoreOrder: true);
         app.FindAll("main .fl-empty-state").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AWidgetWithAnOrderStandsByItAndThoseWithNoneByPluginName()
+    {
+        var reviews = Half(
+            "reviews",
+            Widget("LatestReviewsWidget", WidgetSize.Small) with { Order = 10 },
+            Widget("ReviewsSettingsPage", WidgetSize.Small),
+            Widget("ReviewPage", WidgetSize.Small) with { Order = -100 });
+
+        var app = Load([reviews, Half("alpha", Widget("ReviewsSettingsPage", WidgetSize.Small))], enabled: ["reviews", "alpha"]);
+
+        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Review", "Widget of alpha unavailable", "Moderation", "Latest reviews"]));
     }
 
     [Fact]

@@ -25,6 +25,6 @@
     { "type": "FluentCMS.Plugins.Workflows.Admin.ReviewPanel", "name": "review" }
   ],
   "widgets": [
-    { "type": "FluentCMS.Plugins.Workflows.Admin.MyReviewsWidget", "title": "Workflows.Widget.Title", "size": "small" }
+    { "type": "FluentCMS.Plugins.Workflows.Admin.MyReviewsWidget", "title": "Workflows.Widget.Title", "size": "small", "order": -100 }
   ]
 }

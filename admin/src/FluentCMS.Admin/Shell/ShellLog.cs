@@ -5,6 +5,9 @@ namespace FluentCMS.Admin.Shell;
 // What the browser's console shows of the shell.
 internal static partial class ShellLog
 {
+    [LoggerMessage(EventId = 42, EventName = "UnsavedChangesNotRead", Level = LogLevel.Error, Message = "A form could not say whether it has unsaved changes; it is asked about as if it had.")]
+    public static partial void UnsavedChangesNotRead(ILogger logger, Exception exception);
+
     [LoggerMessage(EventId = 20, EventName = "ShellStartFailed", Level = LogLevel.Error, Message = "The shell could not read the user, its sites or what it may do in the site.")]
     public static partial void StartFailed(ILogger logger, Exception exception);
 

@@ -1,3 +1,9 @@
 #nullable enable
 FluentCMS.Admin.Api.SchemaTypeDescription.Origin.get -> string?
 FluentCMS.Admin.Api.SchemaTypeDescription.Origin.init -> void
+FluentCMS.Admin.Forms.IUnsavedChanges
+FluentCMS.Admin.Forms.IUnsavedChanges.Track(System.Func<bool>! isChanged) -> System.IDisposable!
+FluentCMS.Admin.Plugins.AdminManifestWidget.Order.get -> int
+FluentCMS.Admin.Plugins.AdminManifestWidget.Order.init -> void
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order.get -> int
+FluentCMS.Admin.Plugins.DashboardWidgetAttribute.Order.set -> void

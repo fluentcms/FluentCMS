@@ -255,7 +255,4 @@
   <data name="Settings.Reset.DefaultsTitle" xml:space="preserve">
     <value>Reset the defaults of the instance of {0}?</value>
   </data>
-  <data name="Settings.Leave.Text" xml:space="preserve">
-    <value>These settings have changes that are not saved. They are lost when you leave.</value>
-  </data>
 </root>

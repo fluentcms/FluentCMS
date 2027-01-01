@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Plugins.Webhooks.Admin.Api;
 using Shouldly;
 using Xunit;
@@ -283,6 +284,54 @@ public sealed class WebhookFormTests : WebhooksTestContext
         cut.Find(".fl-problem-summary").TextContent.ShouldContain("The webhook was not saved. The fields say why.");
         cut.Find(".fl-problem-summary").QuerySelectorAll("a").ShouldBeEmpty();
     }
+
+    // The question is off before OnSaved, whose page goes to the webhook just made.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LeavingAsksWhileAChangeIsNotSaved(bool stored)
+    {
+        var webhook = stored ? Read(Server.Add("Search sync", "https://search.example.com/in", ["content.published"])) : null;
+        bool? asked = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, webhook).Add(form => form.OnSaved, (WebhookSaved _) => asked = Unsaved.Asks));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        cut.Settle();
+        Unsaved.Count.ShouldBe(0);
+
+        Act(cut, () => Input(cut, "webhook-form-name").Input("Website rebuild"));
+        Unsaved.Asks.ShouldBeTrue();
+
+        if (!stored)
+        {
+            Act(cut, () => Input(cut, "webhook-form-url").Input("https://deploy.example.com/hooks"));
+            Act(cut, () => Box(cut, "Published").Change(true));
+        }
+
+        Act(cut, () => cut.Find("#webhook-form").Submit());
+        cut.WaitForAssertion(() => asked.ShouldBe(false));
+        cut.WaitForAssertion(() => Unsaved.Count.ShouldBe(0));
+    }
+
+    [Fact]
+    public async Task AFormThatIsClosedOrGoneIsNotAskedAbout()
+    {
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        cut.Settle();
+        Act(cut, () => Input(cut, "webhook-form-name").Input("Website rebuild"));
+        Unsaved.Asks.ShouldBeTrue();
+
+        cut.Render(parameters => parameters.Add(form => form.Open, false));
+        Unsaved.Count.ShouldBe(0);
+
+        cut.Render(parameters => parameters.Add(form => form.Open, true));
+        Act(cut, () => Input(cut, "webhook-form-name").Input("Website rebuild"));
+        Unsaved.Asks.ShouldBeTrue();
+        await DisposeComponentsAsync();
+        Unsaved.Count.ShouldBe(0);
+    }
+
+    private static void Act(IRenderedComponent<WebhookForm> cut, Action act) => cut.InvokeAsync(act).GetAwaiter().GetResult();
 
     private static AngleSharp.Dom.IElement SaveButton(IRenderedComponent<WebhookForm> cut) => Button(cut, "Save");
 

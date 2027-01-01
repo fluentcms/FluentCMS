@@ -1,6 +1,8 @@
 @attribute [SettingsPage(StarterAdminPlugin.Name, AllResources = true)]
+@implements IDisposable
 @inject IAdminPluginServices Plugins
 @inject IFlToastService Toasts
+@inject IUnsavedChanges Unsaved
 @inject IStringLocalizer<StarterAdminResources> Text
 
 @* Replaces the generated settings page of the area starter-plugin, which the server half registers. The admin draws the
@@ -38,6 +40,7 @@
     private string? readFailure;
     private string? saveFailure;
     private bool saving;
+    private IDisposable? tracking;
 
     private StarterApi Api => Plugins.ProviderOf(GetType()).GetRequiredService<StarterApi>();
 
@@ -56,6 +59,22 @@
             readFailure = StarterApi.Describe(problem) ?? Text["Starter.Settings.Failed"];
         }
     }
+
+    // While the value is not saved, leaving the page, switching the site and closing the tab ask first.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (maxNotes != savedMaxNotes)
+        {
+            tracking ??= Unsaved.Track(() => maxNotes != savedMaxNotes);
+        }
+        else
+        {
+            tracking?.Dispose();
+            tracking = null;
+        }
+    }
+
+    public void Dispose() => tracking?.Dispose();
 
     private async Task SaveAsync()
     {
