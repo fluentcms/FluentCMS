@@ -1,7 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentCMS.Client;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
 
@@ -48,6 +52,44 @@ public sealed class RichTextLoaderTests(RealHost host)
         frontend.Logs.ShouldBeEmpty();
     }
 
+    // A loader of the app's own, which reads the entries and the asset itself and builds the references from them.
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    public async Task ReferencesBuiltByTheAppResolveAsThoseOfTheLoader(string locale)
+    {
+        await using var frontend = await host.StartFrontendAsync();
+        var cms = frontend.Services.GetRequiredService<FluentCmsClient>();
+        var routes = frontend.Services.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes;
+        var body = (await cms.GetAsync<Row>("article", host.Harbour, new ContentQuery { Locale = "en" }, RealHost.Token)).Values!["body"];
+        var loaded = await LoadAsync(frontend, RichTextReferences.Find(body), locale);
+
+        var query = new ContentQuery { Locale = locale };
+        Dictionary<(string Type, Guid Id), string> paths = [];
+        foreach (var article in (await cms.ListAsync<ArticleRead>(query, RealHost.Token)).Items)
+        {
+            if (routes.PathOf(article, locale) is { } path)
+            {
+                paths[("article", article.Id)] = path;
+            }
+        }
+
+        paths[("about", host.AboutId)] = routes.PathOf(await cms.GetSingletonAsync<AboutRead>(query, RealHost.Token), locale)!;
+        var media = await cms.GetAsync<MediaRead>("media", host.Image, null, RealHost.Token);
+        var image = new ImageAsset { Urls = media.Urls!, Width = media.Width, Height = media.Height, Alt = media.Alt };
+        var built = new ResolvedReferences(paths, new Dictionary<Guid, ImageAsset> { [host.Image] = image });
+
+        foreach (var (type, id) in new[] { ("article", host.Boats), ("article", host.Harbour), ("article", host.Quay), ("about", host.AboutId), ("page", host.Contact) })
+        {
+            built.PathOf(type, id).ShouldBe(loaded.PathOf(type, id));
+        }
+
+        var html = await RenderAsync(frontend, body, built);
+        html.ShouldContain("href=\"/about-us\"");
+        html.ShouldContain("<img");
+        html.ShouldBe(await RenderAsync(frontend, body, loaded));
+    }
+
     // The route's fields are all the loader asks of a linked entry; the read must keep the id and the fallbacks.
     [Fact]
     public async Task TheHostAnswersTheIdAndTheFallbacksOfARowReadWithFields()
@@ -74,6 +116,14 @@ public sealed class RichTextLoaderTests(RealHost host)
     {
         await using var scope = frontend.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<RichTextLoader>().LoadAsync(references, locale, RealHost.Token);
+    }
+
+    private static async Task<string> RenderAsync(Frontend frontend, JsonElement body, ResolvedReferences references)
+    {
+        await using var scope = frontend.Services.CreateAsyncScope();
+        await using var renderer = new HtmlRenderer(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { ["Value"] = body, ["References"] = references });
+        return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<CmsRichText>(parameters)).ToHtmlString());
     }
 
     private sealed class Row : Entry

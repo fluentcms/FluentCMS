@@ -352,6 +352,17 @@ public class CmsHeadTests
         html.ShouldContain($"<link rel=\"canonical\" href=\"{urls[0].Location}\" />");
     }
 
+    [Fact]
+    public async Task WritesAMomentOfTheRouteAsTheSitemapDoes()
+    {
+        var options = Site();
+        options.Routes.Map("unrouted", ["publishedAt"], entry => $"/{entry["publishedAt"]}");
+
+        var html = await Render(new() { ["Entry"] = new Unrouted { Id = Id, Locale = "en", PublishedAt = new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero) } }, options: options);
+
+        html.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/2026-12-31T10:00:00Z\" />");
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

@@ -1,6 +1,4 @@
-using System.Reflection;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using FluentCMS.Client;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,12 +10,6 @@ namespace FluentCMS.Rendering;
 public sealed partial class CmsHead
 {
     private const int ImageWidth = 1200;
-
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        MaxDepth = 256,
-    };
 
     // Each entry is serialised once for a render, however many locales and reads it has.
     private readonly Dictionary<Entry, JsonElement> rows = new(ReferenceEqualityComparer.Instance);
@@ -152,14 +144,14 @@ public sealed partial class CmsHead
     // The path the entry's route gives in a locale; null when a field the route reads is empty or fell back to another one.
     private string? PathOf(RenderingOptions site, Entry entry, string language)
     {
-        var type = entry.GetType().GetCustomAttribute<ContentTypeAttribute>()?.Name
+        var type = ContentRoutes.TypeOf(entry)
             ?? throw new InvalidOperationException($"{entry.GetType().Name} has no [ContentType] attribute, so CmsHead cannot tell its route.");
         var route = site.Routes.Find(type)
             ?? throw new InvalidOperationException($"The type '{type}' has no route; map one, or give CmsHead a Path and no Entry.");
 
         if (!rows.TryGetValue(entry, out var row))
         {
-            rows[entry] = row = JsonSerializer.SerializeToElement(entry, entry.GetType(), Json);
+            rows[entry] = row = ContentRoutes.RowOf(entry);
         }
 
         return route.PathOf(row, entry.Id, language);
