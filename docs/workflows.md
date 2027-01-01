@@ -216,6 +216,8 @@ public sealed class ApprovedHandler(ILogger<ApprovedHandler> logger) : IEventHan
 
 Register it with `cms.Events.AddHandler<EntryStageChangedEvent, ApprovedHandler>()`. `Transition` is null where nobody took a step: the draft changed, an agent saved it, or its stage is gone. Neither event holds the comment.
 
+Both are written with the move or the assignment, in one transaction, so a host that stops right after it still writes the activity log, calls the webhooks and sends the emails once it runs again. An `IEventHandler<T>` such as the one above is not called again after a stop. What must not be missed goes into an `IOutboxEventHandler<T>`, registered with `cms.Events.AddOutboxHandler` under a name of its own, which may get the event more than once.
+
 ### Test a workflow
 
 `FluentCmsTestHost` of [`FluentCMS.Testing`](../src/FluentCMS.Testing/README.md) runs a workflow on SQLite, with a user for each role:
@@ -407,6 +409,5 @@ With `AgentDraftStage("review")`, a draft that an agent saves goes to that stage
 - **An agent with a key of its own on the Management API** is a caller like any other there. `AllowAgents()` and `AgentDraftStage` are about MCP. Four eyes still counts the key as the person who made it.
 - **`OnEdit` on a stage of the review.** With `OnEdit("review")`, a save of an entry in review keeps it there and starts no new round. Whoever submitted the version before may then approve the text that somebody else saved over it. Leave `OnEdit` at the first stage where that matters.
 - **Stages are not in transfer packages.** An imported entry keeps the states of its package and starts at the first stage. One exception: an entry that was purged while the plugin was disabled leaves its rows behind, and an import that creates it again under the same id finds them. It has its old stage back if the version of the draft is the same too.
-- **A crash right after a move can lose its event.** The move, its history and its notifications are written together. The event follows the commit, so a host that stops in between can leave no row in the activity log, no webhook and no email for that move.
 - **Former workflows.** A move or a notification from a workflow that a type no longer uses shows the stage by its name in the code, such as `review`. In the review history such a move also names the workflow, and one that the system made does not say why, since a save and a stage that is gone cannot be told apart there.
 - **What it does not have.** Approval by a group, an external check, a stage that waits for a time, due dates and roles as assignees are not in this version. Other kinds of tasks come later (row 6.13 of the [specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/06-publishing-workflow-versioning.md)).
