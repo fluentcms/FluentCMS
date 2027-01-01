@@ -3,7 +3,7 @@ using FluentCMS.Core.Storage;
 
 namespace FluentCMS.Data.Sqlite;
 
-internal sealed class SqliteSchemaReader : IDatabaseSchemaReader
+internal sealed class SqliteSchemaReader : IDatabaseSchemaReader, IOtherSchemaReader
 {
     private const string ColumnsSql = """
         select m.name, c.name, c.type, c."notnull"
@@ -50,6 +50,12 @@ internal sealed class SqliteSchemaReader : IDatabaseSchemaReader
                 table => new DatabaseTable(table.Key, [.. table.Select(column => column.Column)], [.. indexes[table.Key]]),
                 StringComparer.OrdinalIgnoreCase));
     }
+
+    Task<TableNames?> IOtherSchemaReader.ReadTableNamesAsync(DbConnection connection, CancellationToken cancellationToken) =>
+        Task.FromResult<TableNames?>(TableNames.WithoutSchemas);
+
+    Task<DatabaseSchema> IOtherSchemaReader.ReadSchemaAsync(DbConnection connection, string schema, CancellationToken cancellationToken) =>
+        ReadAsync(connection, cancellationToken);
 
     private static async Task<List<T>> ReadRowsAsync<T>(DbConnection connection, string sql, Func<DbDataReader, T> read, CancellationToken cancellationToken)
     {

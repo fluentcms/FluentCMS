@@ -32,10 +32,12 @@ public sealed class IndexStatementTests
     public void TheStatementHasTheIncludedColumns(string provider, string statement) =>
         StatementOf(provider, null, "ix_covering").ShouldBe(statement);
 
+    private static readonly TableNames Tables = new(true, "current");
+
     private static string StatementOf(string provider, string? schema, string index)
     {
         using var context = new ItemsContext(provider, schema);
-        return MigrationRunner.CreateStatementOf(context, context.GetService<IDesignTimeModel>().Model, new SchemaPart(NamedObject.Index, "items", index));
+        return MigrationRunner.CreateStatementOf(context, context.GetService<IDesignTimeModel>().Model, Tables, new SchemaPart(NamedObject.Index, Tables.Of(schema, "items"), index));
     }
 
     private sealed class ItemsContext(string provider, string? schema) : DbContext

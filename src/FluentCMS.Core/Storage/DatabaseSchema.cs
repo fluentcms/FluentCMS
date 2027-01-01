@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 
 namespace FluentCMS.Core.Storage;
 
@@ -27,4 +28,28 @@ public interface IDatabaseSchemaReader
 {
     // The connection is open and stays open.
     Task<DatabaseSchema> ReadAsync(DbConnection connection, CancellationToken cancellationToken = default);
+}
+
+// What the check of the applied migrations asks of a reader for a table that a plugin maps to another schema than the
+// connection's current one, which is all that ReadAsync above reads (#4381). Internal, so a provider written elsewhere has none
+// of it, and its tables in another schema are not checked.
+internal interface IOtherSchemaReader
+{
+    // Null when the reader cannot read another schema.
+    Task<TableNames?> ReadTableNamesAsync(DbConnection connection, CancellationToken cancellationToken);
+
+    Task<DatabaseSchema> ReadSchemaAsync(DbConnection connection, string schema, CancellationToken cancellationToken);
+}
+
+// How the check names a table, which is by its name alone in the connection's current schema and with the schema in another, as a
+// message shows it, so that two tables of one name in two schemas are told apart. Current is null where that is not known.
+internal sealed record TableNames(bool HasSchemas, string? Current)
+{
+    // SQLite has no schemas, and EF leaves out there what a model or a migration says of one.
+    public static TableNames WithoutSchemas { get; } = new(false, null);
+
+    public bool IsCurrent(string? schema) => !HasSchemas || schema is null || schema == Current;
+
+    [return: NotNullIfNotNull(nameof(table))]
+    public string? Of(string? schema, string? table) => table is null || IsCurrent(schema) ? table : $"{schema}.{table}";
 }
