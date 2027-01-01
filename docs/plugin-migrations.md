@@ -95,7 +95,22 @@ Do not edit a migration that has shipped. The PostgreSQL and SQL Server sets are
 
 A set can add, by hand, SQL that only its provider has and that EF cannot model, as the search plugin adds an FTS5 table and its triggers on SQLite and a GIN index on PostgreSQL. Add it with `migrationBuilder.Sql` after the scaffolded steps, and drop what its table does not take with it in `Down`. The sets then differ by that SQL, so the plugin's test compares them with `MatchesTheSqliteSet(context, sqlite, exceptSql: true)` and checks the SQL of each set with `PluginMigrationSetChecks.Sql`, and a data test checks on the provider of the run that the objects exist and work.
 
-SQL in a migration after the first one, such as an `UPDATE` that fills a new column, has one more effect. FluentCMS does not read that SQL, so while the plugin's stream has pending migrations, a database that lacks a table, a column or a unique index is not refused before they are applied, but once nothing is pending ([system migrations](system-migrations.md#the-baseline)). SQL in the first migration does not have this effect.
+## What is checked before migrations are applied
+
+At start, in `fluentcms migrate` and in `fluentcms doctor`, FluentCMS looks for what the applied migrations of each plugin made and the database no longer has, and refuses the database before anything is applied ([system migrations](system-migrations.md#the-baseline) has the details and what an operator does):
+
+- A missing table, column or unique index is refused with `FCMS1308` or `FCMS1309`.
+- A missing index that is not unique is only logged (event id 9306, warning), with the statement that makes it again. While a pending migration drops or renames that index, the database is refused with `FCMS1309`, since the migration would fail.
+
+With migrations pending, the check has to know what each migration does to the names of tables, columns and indexes. It follows the operations of EF Core, such as `CreateTable`, `RenameColumn` and `DropIndex`. It does not read SQL. **So one of these in any migration after the first, applied or pending, switches the check of the plugin off while migrations are pending:**
+
+- `migrationBuilder.Sql`, also for a statement that changes no table, such as an `UPDATE` that fills a new column;
+- an operation that EF Core does not have, such as one of another package;
+- a move of a table to another schema.
+
+The pending migrations are then applied, or fail on what is missing with the error of the database, and the plugin is checked at the next start or run, when nothing is pending. None of this is an error, and a whole database is never refused for it. SQL in the first migration does not have this effect, so put there what every new database needs. A later migration that needs SQL should have it: a repair or a backfill is worth more than the earlier refusal ([#4349](https://github.com/fluentcms/FluentCMS/issues/4349)).
+
+Event id 9309 (information) says that this happened and mattered: something seems to be missing, but the check was left until nothing is pending. It names the stream, what seems to be missing, the migration and the reason, which is one of the operations above, or a migration that commits in parts, as the rebuild of a table on SQLite does. Look at what it names: where a later migration removed it on purpose in SQL, nothing is wrong, and otherwise the next start refuses the database.
 
 ## Applying the sets on every provider
 

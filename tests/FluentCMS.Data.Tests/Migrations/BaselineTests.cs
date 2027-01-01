@@ -465,13 +465,13 @@ public sealed partial class BaselineTests : IDisposable
         await host.StartAsync(Token);
         await host.StopAsync(Token);
 
-        logs.Messages.ShouldContain($"The system stream has applied {BaselineOf<SystemDbContext>(host.Services)} but lacks the indexes {index}. {MakeTheIndexes("system")}");
+        logs.Messages.ShouldContain(message => message.StartsWith($"The system stream has applied {BaselineOf<SystemDbContext>(host.Services)} but lacks the indexes {index}. {MakeTheIndexes}", StringComparison.Ordinal));
     }
 
-    // An index of a later migration was removed after it ran (#4344): the warning names that migration, and what it says to do
-    // brings back an index of a baseline and one of a later migration alike.
+    // An index of a later migration was removed after it ran (#4344): the warning names that migration, and the statement it
+    // gives brings back an index of a baseline and one of a later migration alike.
     [Fact]
-    public async Task ADroppedIndexIsNamedWithItsMigrationAndTheScriptOfItsStreamMakesItAgain()
+    public async Task ADroppedIndexIsNamedWithItsMigrationAndTheStatementThatMakesItAgain()
     {
         using (var built = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.AddPlugin<WorkflowsPlugin>()))
         {
@@ -495,23 +495,99 @@ public sealed partial class BaselineTests : IDisposable
 
         await runner.RunAtStartupAsync(Token);
 
-        logs.Messages.Where(LacksIndexes).ShouldBe(
-        [
-            $"The system stream has applied {BaselineOf<SystemDbContext>(host.Services)} but lacks the indexes {dropped[0].Index}. {MakeTheIndexes("system")}",
-            $"The workflows stream has applied {MigrationOf<PluginDbContext<WorkflowsPlugin>>(host.Services, "AddAssigneesAndNotifications")} but lacks the indexes {dropped[1].Index}. {MakeTheIndexes("workflows")}",
-        ]);
+        var warnings = logs.Messages.Where(LacksIndexes).ToList();
+        warnings.Count.ShouldBe(2);
+        warnings[0].ShouldStartWith($"The system stream has applied {BaselineOf<SystemDbContext>(host.Services)} but lacks the indexes {dropped[0].Index}. {MakeTheIndexes}");
+        warnings[1].ShouldStartWith($"The workflows stream has applied {MigrationOf<PluginDbContext<WorkflowsPlugin>>(host.Services, "AddAssigneesAndNotifications")} but lacks the indexes {dropped[1].Index}. {MakeTheIndexes}");
 
         foreach (var (stream, _, index) in dropped)
         {
-            var (exitCode, script, _) = await RunAsync(host, "migrations", "script", "--stream", stream);
-            exitCode.ShouldBe(0);
-            _database.Execute(Regex.Match(script, $@"CREATE INDEX \W?{index}\W[^;]*;").Value);
+            _database.Execute(StatementIn(warnings.Single(message => message.StartsWith($"The {stream} stream", StringComparison.Ordinal)), index));
         }
 
         logs.Messages.Clear();
         await runner.RunAtStartupAsync(Token);
 
         logs.Messages.ShouldNotContain(message => LacksIndexes(message));
+    }
+
+    // A later migration renamed the index, its table and its column (#4349), so on the servers the script of the stream makes it
+    // only under the old names. The statement of the warning is that of the model.
+    [Fact]
+    public async Task ADroppedIndexThatALaterMigrationRenamedIsMadeAgainByTheStatementOfTheWarning()
+    {
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services => IndexesPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+        var before = DatabaseCatalog.Of(_database, historyRows: true);
+        DropIndex(IndexesPlugin.HeadingIndex, IndexesPlugin.Entries);
+
+        await runner.RefuseEarlierBaselineAsync(Token);
+
+        var warning = logs.Messages.Where(LacksIndexes).ShouldHaveSingleItem();
+        warning.ShouldStartWith($"The indexes stream has applied {IndexesPlugin.RenameId} but lacks the indexes {IndexesPlugin.HeadingIndex}. {MakeTheIndexes}");
+        _database.Execute(StatementIn(warning, IndexesPlugin.HeadingIndex));
+        DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
+
+        logs.Messages.Clear();
+        await runner.RefuseEarlierBaselineAsync(Token);
+        logs.Messages.ShouldNotContain(message => LacksIndexes(message));
+    }
+
+    // Tidy drops one of the indexes and renames another, so it fails without them (#4349). The third is missing too, which no
+    // pending migration minds, so it only gets its warning once nothing is pending.
+    [Fact]
+    public async Task AMissingIndexThatAPendingMigrationDropsOrRenamesIsRefusedWithTheStatementThatMakesIt()
+    {
+        var logs = new CapturedLogs();
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, configure: cms => cms.Services.AddSingleton<ILoggerProvider>(logs), services: services => IndexesPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await MigrateToAsync<IndexesDbContext>(host.Services, IndexesPlugin.RenameId);
+        Array.ForEach([IndexesPlugin.HeadingIndex, IndexesPlugin.CodeIndex, IndexesPlugin.NoteIndex], index => DropIndex(index, IndexesPlugin.Entries));
+        var before = DatabaseCatalog.Of(_database, historyRows: true);
+
+        var exception = await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token));
+
+        exception.Code.ShouldBe("FCMS1309");
+        exception.Message.ShouldStartWith($"FCMS1309: stream indexes has applied its baseline {IndexesPlugin.InitialId} but lacks index {IndexesPlugin.CodeIndex}, {IndexesPlugin.NoteIndex}, " +
+            $"and its pending migration {IndexesPlugin.TidyId} drops or renames {IndexesPlugin.CodeIndex}, {IndexesPlugin.NoteIndex}, which fails without it; nothing was applied: " +
+            "the content is whole, so do not restore or delete the database, but make what is missing again and then apply the migrations: CREATE INDEX ");
+        exception.Message.ShouldNotContain(IndexesPlugin.HeadingIndex);
+        DatabaseCatalog.Of(_database, historyRows: true).ShouldBe(before);
+
+        _database.Execute(StatementIn(exception.Message, IndexesPlugin.CodeIndex));
+        _database.Execute(StatementIn(exception.Message, IndexesPlugin.NoteIndex));
+        await runner.MigrateAsync(Token);
+        logs.Messages.ShouldNotContain(message => LacksIndexes(message));
+        await runner.MigrateAsync(Token);
+
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
+        logs.Messages.Where(LacksIndexes).ShouldHaveSingleItem().ShouldContain($"lacks the indexes {IndexesPlugin.HeadingIndex}. ");
+    }
+
+    // The target model of AddMovedEntries has the index on the first table, where Move of another branch dropped it, and the
+    // database has one of that name on the second (#4349). On SQL Server the third has its own, which something removed.
+    [Fact]
+    public async Task AnIndexOfTheSameNameOnAnotherTableIsNotTakenForTheOneThatIsMissing()
+    {
+        using var host = _database.CreateHost(ArticleSchemas.NoTypes, Production, services: services => MovedIndexPlugin.Add(services, _database));
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await MigrateToAsync<MovedIndexDbContext>(host.Services, MovedIndexPlugin.AddEntriesId);
+
+        await runner.RefuseEarlierBaselineAsync(Token);
+
+        if (TestProvider.IsSqlServer)
+        {
+            DropIndex(MovedIndexPlugin.CodeIndex, MovedIndexPlugin.Third);
+            (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.MigrateAsync(Token))).Message
+                .ShouldBe($"FCMS1308: stream moved has applied its baseline {MovedIndexPlugin.InitialId} but lacks index {MovedIndexPlugin.CodeIndex}; {RestoreOrRecreate}");
+            _database.Execute($"create unique index {MovedIndexPlugin.CodeIndex} on {MovedIndexPlugin.Third} (code)");
+        }
+
+        await runner.MigrateAsync(Token);
+
+        (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
     }
 
     // A unique index that is missing would let in rows the model refuses, so it is refused with the columns.
@@ -985,9 +1061,10 @@ public sealed partial class BaselineTests : IDisposable
 
     private static bool LacksIndexes(string message) => message.Contains("but lacks the indexes", StringComparison.Ordinal);
 
-    private static string MakeTheIndexes(string stream) =>
-        "The host starts and its content is whole, but what they serve reads more rows. An applied migration does not run again, so run their CREATE INDEX statements on the database to get them back; " +
-        $"'fluentcms migrations script --stream {stream}' writes them.";
+    private const string MakeTheIndexes =
+        "The host starts and its content is whole, but what they serve reads more rows. An applied migration does not run again, so to get them back, run on the database: CREATE INDEX ";
+
+    private static string StatementIn(string message, string index) => Regex.Match(message, $@"CREATE INDEX \W?{index}\W[^;]*;").Value;
 
     private static readonly Dictionary<string, string?> NoMigrationOnStartup = new() { ["FluentCms:Database:MigrateOnStartup"] = "false" };
 
@@ -1122,30 +1199,6 @@ public sealed partial class BaselineTests : IDisposable
         using var command = connection.CreateCommand();
         command.CommandText = $"IF (SELECT is_read_committed_snapshot_on FROM sys.databases WHERE database_id = DB_ID()) <> {(on ? 1 : 0)} ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT {(on ? "ON" : "OFF")} WITH ROLLBACK IMMEDIATE";
         command.ExecuteNonQuery();
-    }
-
-    // Runs what another process does once, before or after the first read of the catalog.
-    private sealed class CatalogReader(IDatabaseSchemaReader inner, Func<Task>? beforeFirstRead = null, Func<Task>? afterFirstRead = null) : IDatabaseSchemaReader
-    {
-        private bool _read;
-
-        public async Task<DatabaseSchema> ReadAsync(System.Data.Common.DbConnection connection, CancellationToken cancellationToken = default)
-        {
-            var first = !_read;
-            _read = true;
-            if (first && beforeFirstRead is not null)
-            {
-                await beforeFirstRead();
-            }
-
-            var schema = await inner.ReadAsync(connection, cancellationToken);
-            if (first && afterFirstRead is not null)
-            {
-                await afterFirstRead();
-            }
-
-            return schema;
-        }
     }
 
     [GeneratedRegex(@"^\s*GO\s*$", RegexOptions.Multiline)]
