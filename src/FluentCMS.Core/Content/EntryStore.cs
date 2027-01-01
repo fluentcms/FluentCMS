@@ -1414,30 +1414,31 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
             var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
             var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale).Select(row => row.DocumentId) : HeldInData(type, stored, value, id, site, locale);
-            bool isHeld;
-            if (isIndexed && dialect.IgnoresTrailingSpaces && field.MayBeCut)
+            async Task<bool> IsHeldAsync()
             {
-                // The beginning of a long text in a row equals a short text when spaces follow that. Data has the rest. One statement
-                // tells both, or a cut row that changes in between would still count.
-                var marks = await HeldInIndex(type, field, value, id, site, locale).Select(row => row.NumberValue).Distinct().ToListAsync(cancellationToken);
-                isHeld = marks.Count > 0;
-                if (marks.Exists(mark => mark is not null))
+                if (isIndexed && dialect.IgnoresTrailingSpaces && field.MayBeCut)
                 {
+                    // The beginning of a long text in a row equals a short text when spaces follow that. Data has the rest. One
+                    // statement tells both, or a cut row that changes in between would still count.
+                    var marks = await HeldInIndex(type, field, value, id, site, locale).Select(row => row.NumberValue).Distinct().ToListAsync(cancellationToken);
+                    if (!marks.Exists(mark => mark is not null))
+                    {
+                        return marks.Count > 0;
+                    }
+
                     held = HeldInData(type, stored, value, id, site, locale);
-                    isHeld = await held.AnyAsync(cancellationToken);
                 }
-            }
-            else
-            {
-                isHeld = await held.AnyAsync(cancellationToken);
+
+                return await held.AnyAsync(cancellationToken);
             }
 
+            var isHeld = await IsHeldAsync();
             if (!isHeld && stale.Count > 0)
             {
                 await HeldInUnique(type, field, written, id, site, locale).Where(row => stale.Contains(row.DocumentId)).ExecuteDeleteAsync(cancellationToken);
 
                 // The delete may have waited for a publish of the same entry and taken the row it wrote. The refusal brings it back.
-                isHeld = await held.AnyAsync(cancellationToken);
+                isHeld = await IsHeldAsync();
             }
 
             if (!isHeld)

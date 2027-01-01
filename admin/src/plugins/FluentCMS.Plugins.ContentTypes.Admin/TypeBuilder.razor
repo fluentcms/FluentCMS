@@ -237,6 +237,7 @@ else
     private string? given;
     private string? addressed;
     private bool follows;
+    private bool returning;
     private bool loaded;
     private IAsyncDisposable? shortcut;
     private bool disposed;
@@ -399,8 +400,21 @@ else
         if (Field != given)
         {
             given = Field;
-            follows |= Field != addressed;
-            addressed = Field;
+            if (returning)
+            {
+                // The form that was opened on the way back gets its entry now.
+                returning = false;
+                if (addressed is { } next)
+                {
+                    addressed = null;
+                    Address(next);
+                }
+            }
+            else
+            {
+                follows |= Field != addressed;
+                addressed = Field;
+            }
         }
     }
 
@@ -578,15 +592,24 @@ else
         await save!.OpenAsync();
     }
 
-    // A click on a field makes an entry in the history, so that Back closes the form. The entry of a form that was closed is used
-    // again, so that going through many fields leaves one.
+    // A click on a field makes an entry in the history, so that Back closes the form, and closing the form goes back over it, so
+    // that going through many fields leaves none.
     private void EditField(FieldDraft field)
     {
         OpenField(field);
-        var name = saved?.Field(field.Key)?.Name ?? field.Name;
-        if (FieldHref is not null && addressed != name)
+        Address(saved?.Field(field.Key)?.Name ?? field.Name);
+    }
+
+    private void Address(string name)
+    {
+        if (FieldHref is null || addressed == name)
         {
-            addressed = name;
+            return;
+        }
+
+        addressed = name;
+        if (!returning)
+        {
             Navigation.NavigateTo(FieldHref(name), new NavigationOptions { ReplaceHistoryEntry = Navigation.HistoryEntryState == FormEntry, HistoryEntryState = FormEntry });
         }
     }
@@ -608,15 +631,30 @@ else
         if (addressed is not null && FieldHref is not null)
         {
             addressed = null;
-            Navigation.NavigateTo(FieldHref(null), new NavigationOptions { ReplaceHistoryEntry = true, HistoryEntryState = Navigation.HistoryEntryState });
+            if (returning)
+            {
+                return;
+            }
+
+            // An entry no click made, such as that of a link, may have another page before it.
+            if (Navigation.HistoryEntryState == FormEntry)
+            {
+                returning = true;
+                _ = Interop.BackAsync();
+            }
+            else
+            {
+                Navigation.NavigateTo(FieldHref(null), replace: true);
+            }
         }
     }
 
-    // A link, Back and Forward open and close the form as a click does: one with something typed in it stays, as with Escape.
+    // A link, Back and Forward open and close the form as a click does: one with something typed in it stays, as with Escape,
+    // and none opens over a save on its way.
     // The address has the name of the field that is saved, and one the type does not have opens nothing.
     private void FollowAddress()
     {
-        if (OpenForm is { IsDirty: true } or { IsAdding: true, Opened: not null })
+        if (OpenForm is { IsDirty: true } or { IsAdding: true, Opened: not null } || save?.IsBusy == true)
         {
             return;
         }
@@ -626,8 +664,7 @@ else
         {
             if ((CanEdit ? form?.Opened : view?.Opened)?.Key != field.Key)
             {
-                retireDialog?.Close();
-                deleteDialog?.Close();
+                CloseDialogs();
                 OpenField(field);
             }
         }
@@ -636,6 +673,19 @@ else
             OpenForm?.Close();
             view?.Close();
         }
+    }
+
+    // The form would open over them, or under them.
+    private void CloseDialogs()
+    {
+        retireDialog?.Close();
+        deleteDialog?.Close();
+        palette?.Close();
+        move?.Close();
+        rename?.Close();
+        save?.Close();
+        discarding = false;
+        StateHasChanged();
     }
 
     private void EditFromPlan(string key)

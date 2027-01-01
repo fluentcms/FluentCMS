@@ -30,7 +30,7 @@ Open `index.html` from the file system. No server, no build, no network: every p
 
 | File | What it is |
 | --- | --- |
-| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 1.0.0, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.1.0.0.nupkg` from nuget.org (279,055 bytes, SHA-256 `e8647a7767419b8f5938fde2a31ad77512f3867ad7534fcd2b0203b32708c557`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
+| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 1.2.0, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.1.2.0.nupkg` from nuget.org (279,739 bytes, SHA-256 `ce1f3166aec10f6dd3db3074973dd8bd8b33c24e9dea9fd1db7c18b6df88e6f1`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
 | `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor), for slice S4 under [Rules of design.css for S4](#rules-of-designcss-for-s4), and for its media screens under [Rules of design.css for the media screens](#rules-of-designcss-for-the-media-screens), for the workflows half under [Stand-ins of the workflows half](#stand-ins-of-the-workflows-half), and for the content type builder in [types-decisions.md](types-decisions.md#rules-of-designcss). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
 | `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
 | `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
@@ -42,7 +42,7 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 
 ## The stylesheet of the library
 
-The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, to 0.1.0-preview.7 with issue #3916, to 0.1.0-preview.8 with issue #3978, and to 1.0.0 with issue #4010. The copy in `assets/` is never edited.
+The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, to 0.1.0-preview.7 with issue #3916, to 0.1.0-preview.8 with issue #3978, to 1.0.0 with issue #4010, and to 1.2.0 with issue #3986. The copy in `assets/` is never edited.
 
 To replace it at the next version:
 
@@ -91,6 +91,10 @@ With 0.1.0-preview.8:
 With 1.0.0:
 
 - The stylesheet only gives the count of the files of a choice beyond `MaxBatch` (`fl-file-drop-zone__more`) the place and look of the hint of a drop zone. No page draws it, so no screen looks different.
+
+With 1.2.0:
+
+- The stylesheet only adds rules: `fl-table__wrap` and its least width, and the lock and the reason of a box that ticks all, which stay hidden with the box where no script runs. No page draws either, so no screen looks different.
 
 ## The screens
 
@@ -2064,4 +2068,4 @@ Choices for the maintainer:
 - **"Review queue" and "My reviews".** The page holds what the caller may act on, the widget what is assigned to them, so they are named differently.
 - **The first stage "Draft"** of the sample reads like the status Draft of an entry. The names are the host's; the guide of the plugin could suggest "Writing".
 - **The tasks of a stage** are not drawn: the plugin has one built-in kind, and the panel shows the assignees instead.
-- **The stylesheet** of this folder is the library's 1.0.0, and the admin pins 1.2.0; the screens use nothing a later version adds, and the build checks the parts named under the stand-ins against 1.2.0.
+- **The stylesheet** of this folder was the library's 1.0.0 when the screens were drawn, and is the 1.2.0 the admin pins since issue #3986; no screen looks different.

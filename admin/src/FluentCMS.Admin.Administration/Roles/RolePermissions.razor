@@ -206,17 +206,6 @@
         List<(string Row, string Column)> added = [.. cells.Where(cell => after.Contains(Value(cell)) && !before.Contains(Value(cell)))];
         List<(string Row, string Column)> taken = [.. cells.Where(cell => before.Contains(Value(cell)) && !after.Contains(Value(cell)))];
 
-        // More than one value is a row or a column, which never changes a box ticked alone.
-        if (added.Count > 1)
-        {
-            added = [.. added.Where(cell => InSelectAll(cell.Row, cell.Column))];
-        }
-
-        if (taken.Count > 1)
-        {
-            taken = [.. taken.Where(cell => InSelectAll(cell.Row, cell.Column))];
-        }
-
         var changed = false;
         foreach (var cell in added)
         {

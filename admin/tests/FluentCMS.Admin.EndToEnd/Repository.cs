@@ -11,6 +11,8 @@ internal static class Repository
 
     public static string HostProject => Path.Combine(Root, "src", "FluentCMS.Host", "FluentCMS.Host.csproj");
 
+    public static string SampleAppProject => Path.Combine(Root, "admin", "tests", "FluentCMS.Admin.SampleApp", "FluentCMS.Admin.SampleApp.csproj");
+
     // The configuration this test assembly was built in, which the host was built in too, as its project reference asks.
     public static string Configuration { get; } =
         typeof(Repository).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration ?? "Debug";
