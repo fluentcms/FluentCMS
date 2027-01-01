@@ -189,6 +189,12 @@
 </li>
 <li><p><strong><code>X-Cms-Schema</code>.</strong> Every response of a Management endpoint to a caller with the management scope has this header, which names the schema the host serves. CORS exposes it to the Management origins (<a href="https://github.com/fluentcms/FluentCMS/issues/4312">#4312</a>).</p>
 </li>
+<li><p><strong>Ending a session signs its browser out.</strong> The end of one session by its id, of a user or a member, now also ends the sign-in to the hosted pages in the browser the session was started in, where an app got a new sign-in without a password before. What other apps were given in that browser before goes on, as sessions of their own in the list. After a host shortens the sign-in lifetimes, a user or member who had a session ended may have to sign in again in other browsers too, a member also in one used every day. A user who ends its own other sessions signs out every other browser, and keeps the browser it works in. A refresh token of an ended session is refused with <code>invalid_grant</code>, also a used one within the 30 seconds in which it is otherwise taken again, and so is a code of the ended sign-in (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>, <a href="../host-configuration.html">sessions</a>).</p>
+</li>
+<li><p><strong>Sessions of a client with <code>RequireConsent</code>.</strong> Its sign-ins are one session in the list. A user who ends the other sessions from such a client now keeps the tokens of that sign-in alone, where all sign-ins through the client stayed. A token issued before the upgrade to a sign-in with the second factor does not say which sign-in it is from: with such an access token, the call ends every session of the user, its own included (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</p>
+</li>
+<li><p><strong><code>user.sessions_ended</code> and <code>member.sessions_ended</code></strong> of the end of every session are written only when a session that the list shows, or a member's direct login, was live. An authorization with no token in use is revoked with the others and writes no row (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>).</p>
+</li>
 </ul>
 <h2 id="additions">Additions</h2>
 <h3 id="content-types-defined-at-run-time">Content types defined at run time</h3>
@@ -209,6 +215,10 @@
 </ul>
 <p><code>IContentService.RequireUpdateAsync</code>, also on <code>IContentService&lt;T&gt;</code>, checks that the caller may update an entry, by the rules of the update itself, and writes nothing. <code>ISettings&lt;T&gt;.CacheDuration</code> is <code>cms.Settings.CacheDuration</code> of the host: how long another instance may still read the settings from before a change (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4262">#4262</a>).</p>
 <p><code>PluginDbContext&lt;TPlugin&gt;.StageEventAsync</code> records an event in the transaction of a plugin's own write: it is delivered once that commits, also when the host stops right after, and never if it rolls back. <code>IEventBus.PublishAsync</code> after the commit works as before (<a href="https://github.com/fluentcms/FluentCMS/issues/4361">#4361</a>, <a href="../decisions/0018-stage-an-event-in-a-plugins-transaction.html">decision record 0018</a>, <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Plugins.Abstractions/README.md">README</a>).</p>
+<h3 id="ai-assist">AI assist</h3>
+<ul>
+<li><strong><code>altText</code> for a field</strong> also takes an image in a media field or rich text of a component, a block or an inline block of the entry, at any depth, where it was refused with <code>FCMS1680</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a>, <a href="../src/plugins/FluentCMS.Plugins.AiAssist/README.html">README</a>).</li>
+</ul>
 <h3 id="the-admin">The admin</h3>
 <ul>
 <li><strong>&quot;Load more&quot; of the relation picker</strong> that fails keeps the entries already listed and the choice, and can be pressed again. Before, the list was replaced by the error (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
