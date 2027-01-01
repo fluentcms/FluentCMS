@@ -225,6 +225,7 @@ public sealed class DashboardTests : AdminTestContext
     [InlineData("publish", "FCMS2413,FCMS1820", "not published, since the publish gate was closed")]
     [InlineData("publish", "FCMS2101", "not published")]
     [InlineData("unpublish", "FCMS3103", "not unpublished")]
+    [InlineData("unpublish", "FCMS2413,FCMS1820", "not unpublished, since a publish gate was closed")]
     public void AScheduleThatWasRefusedIsToldWithWhatDidNotHappen(string schedule, string codes, string text)
     {
         AnswerOperations(action: "content.schedule_refused", details: new JsonObject { ["version"] = "1", ["schedule"] = schedule, ["codes"] = codes });

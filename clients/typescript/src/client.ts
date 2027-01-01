@@ -31,7 +31,7 @@ const delivery = "api/delivery/v1/";
 const management = "api/management/v1/content/";
 // The longest delay setTimeout keeps; a longer one would fire at once.
 const maxTimeoutMs = 2_147_483_647;
-const systemFields = ["id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "scheduledPublishAt", "scheduledUnpublishAt", "fallbacks", "publishGate"];
+const systemFields = ["id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "scheduledPublishAt", "scheduledUnpublishAt", "fallbacks", "publishGate", "refusedSchedule"];
 
 // The Delivery reads and the content group of the Management API over fetch. An answer that is not a success throws
 // FluentCmsProblem.
@@ -76,7 +76,7 @@ export class FluentCmsClient {
     return await this.#result<T>("GET", delivery + segment(type), query, options);
   }
 
-  // The draft as the Management API answers it, with publishGate unless the query names fields.
+  // The draft as the Management API answers it, with publishGate and refusedSchedule unless the query names fields.
   async getDraft<T extends Entry>(type: string, id: string, query?: Query, options?: RequestOptions): Promise<Draft<T>> {
     return await this.#result<Draft<T>>("GET", `${management}${segment(type)}/${segment(id)}`, query, options);
   }
@@ -279,12 +279,12 @@ function locale(options: WriteOptions | undefined): Query | undefined {
   return options?.locale === undefined ? undefined : { locale: options.locale };
 }
 
-// The fields of the entry; the system fields are the server's. The name publishGate is not kept, so a value that is not a
-// gate as the server answers it is a field of the content type.
+// The fields of the entry; the system fields are the server's. The names publishGate and refusedSchedule are not kept, so a
+// value that is not what the server answers under them is a field of the content type.
 function body(entry: object): Record<string, unknown> {
   const fields: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
   for (const name of systemFields) {
-    if (name !== "publishGate" || isPublishGate(fields[name])) {
+    if (name === "publishGate" ? isPublishGate(fields[name]) : name !== "refusedSchedule" || isRefusedSchedule(fields[name])) {
       delete fields[name];
     }
   }
@@ -294,6 +294,10 @@ function body(entry: object): Record<string, unknown> {
 
 function isPublishGate(value: unknown): boolean {
   return typeof value === "object" && value !== null && "open" in value && "canBypass" in value && typeof value.open === "boolean" && typeof value.canBypass === "boolean";
+}
+
+function isRefusedSchedule(value: unknown): boolean {
+  return typeof value === "object" && value !== null && "action" in value && "at" in value && "codes" in value && Array.isArray(value.codes);
 }
 
 // Seconds as the API sends them, or a date, which is read against the Date of the same answer so that no clock of this

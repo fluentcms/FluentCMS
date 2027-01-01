@@ -13,15 +13,17 @@ public sealed record ContentEntry
 {
     internal const string PublishGateMember = "publishGate";
 
+    internal const string RefusedScheduleMember = "refusedSchedule";
+
     /// <summary>
     /// The names of the system members; they are never part of <see cref="Fields"/> and a save leaves them out. No field may
-    /// have one of them but <c>publishGate</c>, which a type of an earlier version may have as a field, and which is then in
-    /// <see cref="Fields"/>.
+    /// have one of them but <c>publishGate</c> and <c>refusedSchedule</c>, which a type of an earlier version may have as a
+    /// field, and which is then in <see cref="Fields"/>.
     /// </summary>
     public static IReadOnlySet<string> SystemMembers { get; } = new[]
     {
         "id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "fallbacks",
-        "scheduledPublishAt", "scheduledUnpublishAt", "deletedAt", "deletedBy", PublishGateMember,
+        "scheduledPublishAt", "scheduledUnpublishAt", "deletedAt", "deletedBy", PublishGateMember, RefusedScheduleMember,
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The id of the entry.</summary>
@@ -63,6 +65,12 @@ public sealed record ContentEntry
     /// </summary>
     public PublishGateInfo? PublishGate { get; init; }
 
+    /// <summary>
+    /// The last schedule of this locale, when it was refused at its time and nothing came after it. Only the read of one draft
+    /// in one locale says it, to a user who may update the entry.
+    /// </summary>
+    public RefusedScheduleInfo? RefusedSchedule { get; init; }
+
     /// <summary>When the entry was moved to the trash, on a read of the trash.</summary>
     public DateTimeOffset? DeletedAt { get; init; }
 
@@ -78,9 +86,12 @@ public sealed record ContentEntry
     /// <summary>The fields of the entry's type, keyed by their names, without the system members; a save sends them back.</summary>
     public JsonObject Fields { get; init; } = [];
 
-    // The server answers a field of a type under the name publishGate in place of the gate, so the value tells the two apart.
+    // The server answers a field of a type under the name publishGate or refusedSchedule in place of its own, so the value
+    // tells the two apart.
     internal static bool IsSystemMember(string name, JsonNode? value) =>
         SystemMembers.Contains(name)
-        && (!string.Equals(name, PublishGateMember, StringComparison.OrdinalIgnoreCase)
-            || (value is JsonObject gate && gate["open"] is JsonValue open && open.TryGetValue<bool>(out _) && gate.ContainsKey("canBypass")));
+        && (string.Equals(name, PublishGateMember, StringComparison.OrdinalIgnoreCase)
+            ? value is JsonObject gate && gate["open"] is JsonValue open && open.TryGetValue<bool>(out _) && gate.ContainsKey("canBypass")
+            : !string.Equals(name, RefusedScheduleMember, StringComparison.OrdinalIgnoreCase)
+                || (value is JsonObject refused && refused["codes"] is JsonArray && refused.ContainsKey("action") && refused.ContainsKey("at")));
 }

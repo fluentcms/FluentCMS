@@ -39,6 +39,7 @@ export type {
   PublishResult,
   PublishWarning,
   Reference,
+  RefusedSchedule,
   Relation,
   RichText,
   RichTextMark,

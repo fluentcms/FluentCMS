@@ -337,6 +337,14 @@ check_admin() {
     || fail "/admin/config.json does not name $origin and the client fluentcms-admin: $config"
 }
 
+# The admin's files of the package get a time later than the one the host's manifest holds, as a restore usually gives them:
+# only a file whose time differs from the manifest's can show the fault check_brotli looks for.
+age_manifest() {
+  local files="$NUGET_PACKAGES/fluentcms.admin.hosting/$version/staticwebassets"
+  [ -d "$files" ] || fail "the packages hold no $files"
+  find "$files" -type f -exec touch {} +
+}
+
 # #3941: the package's files, asked for with Accept-Encoding: br, come as Brotli. A host run from its build in Development, as
 # here, sent stored gzip under Content-Encoding: br; curl decodes by the label and fails on a body that does not match it.
 check_brotli() {
@@ -360,6 +368,7 @@ port=${FLUENTCMS_TEMPLATES_PORT:-5443}
 for sample in none blog; do
   host="HostSqlite${sample^}"
   step "$host starts on SQLite in Development and serves its sample type through the Delivery API and the admin at /admin"
+  age_manifest
   start "$host" "$port"
   check_delivery "$sample"
   check_admin

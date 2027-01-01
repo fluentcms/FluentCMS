@@ -121,7 +121,7 @@ internal sealed class ServiceDatabase : IDisposable
     {
         using var _ = scope;
         var accessor = scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>();
-        accessor.Current = new OperationContext(principal, origin, site ?? SiteA, locale, "client", "correlation", DateTimeOffset.UtcNow);
+        accessor.Current = new OperationContext(principal, origin, site ?? SiteA, locale, "client", "correlation", scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow());
         try
         {
             return await work(scope.ServiceProvider);

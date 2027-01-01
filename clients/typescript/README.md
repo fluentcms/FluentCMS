@@ -25,7 +25,9 @@ if (draft.publishGate?.open === false && draft.publishGate.canBypass) {
 }
 ```
 
-A content type with a field of its own called `publishGate` has that field there instead.
+Its `refusedSchedule` is there when the last schedule of the entry was refused at its time, for a caller who may update the entry: `action` is `publish` or `unpublish`, `at` when it was refused, and `codes` why, such as `FCMS2413` and the code of the gate.
+
+A content type with a field of its own called `publishGate` or `refusedSchedule` has that field there instead.
 
 A content type [defined at run time](https://github.com/fluentcms/FluentCMS/blob/main/docs/runtime-content-types.md) is reached by its name, without generated code; run `generate` again to get its types:
 

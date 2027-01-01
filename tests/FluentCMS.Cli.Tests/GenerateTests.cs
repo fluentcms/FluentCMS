@@ -322,23 +322,25 @@ public sealed class GenerateTests(BlogInstance blog) : IClassFixture<BlogInstanc
         csharp.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == "FCMS3376" && diagnostic.Message.Contains("'article-fields'", StringComparison.Ordinal));
     }
 
-    // The one system member whose name a field may have.
-    [Fact]
-    public void AFieldCalledPublishGateHidesTheMemberOfAnEntry()
+    // The system members whose names a field may have.
+    [Theory]
+    [InlineData("publishGate", "PublishGate")]
+    [InlineData("refusedSchedule", "RefusedSchedule")]
+    public void AFieldNamedAsWhatTheReadOfADraftAddsHidesTheMemberOfAnEntry(string field, string member)
     {
-        var schema = BlogInstance.Schema("""
+        var schema = BlogInstance.Schema($$"""
             {
-              "collections": [ { "name": "venue", "fields": [ { "name": "publishGate", "type": "text" } ] } ],
-              "components": [ { "name": "stand", "fields": [ { "name": "publishGate", "type": "text" } ] } ]
+              "collections": [ { "name": "venue", "fields": [ { "name": "{{field}}", "type": "text" } ] } ],
+              "components": [ { "name": "stand", "fields": [ { "name": "{{field}}", "type": "text" } ] } ]
             }
             """);
 
         var csharp = CSharpEmitter.Emit(schema, "Cases");
 
         csharp.Diagnostics.ShouldBeEmpty();
-        csharp.Files.Single(file => file.Name == "Venue.g.cs").Text.ShouldContain("public new string? PublishGate { get; set; }");
-        csharp.Files.Single(file => file.Name == "StandComponent.g.cs").Text.ShouldContain("public string? PublishGate { get; set; }");
-        TypeScriptEmitter.Emit(schema).Files.Single().Text.ShouldContain("publishGate?: string | null;");
+        csharp.Files.Single(file => file.Name == "Venue.g.cs").Text.ShouldContain($"public new string? {member} {{ get; set; }}");
+        csharp.Files.Single(file => file.Name == "StandComponent.g.cs").Text.ShouldContain($"public string? {member} {{ get; set; }}");
+        TypeScriptEmitter.Emit(schema).Files.Single().Text.ShouldContain($"{field}?: string | null;");
     }
 
     [Fact]

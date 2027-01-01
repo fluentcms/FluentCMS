@@ -812,6 +812,15 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             .ExecuteUpdateAsync(set => set.SetProperty(document => document.Status, status), cancellationToken);
     }
 
+    public Task<Dictionary<int, EntryStatus>> VersionStatusesFromAsync(Guid id, string locale, int number, CancellationToken cancellationToken) =>
+        context.Versions.AsNoTracking()
+            .Where(version => version.DocumentId == id && version.Locale == locale && version.Number >= number)
+            .Select(version => new { version.Number, version.StatusAfter })
+            .ToDictionaryAsync(version => version.Number, version => version.StatusAfter, cancellationToken);
+
+    public Task<bool> VersionSavedSinceAsync(Guid id, string locale, int number, DateTimeOffset since, CancellationToken cancellationToken) =>
+        context.Versions.AnyAsync(version => version.DocumentId == id && version.Locale == locale && version.Number == number && version.CreatedAt >= since, cancellationToken);
+
     // Without the snapshot, the large column of cms_version.
     public Task<List<VersionInfo>> VersionsAsync(Guid id, string locale, int? limit, CancellationToken cancellationToken)
     {
