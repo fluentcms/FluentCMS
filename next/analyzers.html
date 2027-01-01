@@ -146,6 +146,8 @@
 <p>Error, for <code>FCMS1218</code>. A type name has more than 64 characters, or the table of a collection or singleton (<code>cms_{type}</code>, <code>cms_{type}_i18n</code> when it is localized) has more than 63.</p>
 <h3 id="fcms0023">FCMS0023</h3>
 <p>Error, for <code>FCMS1218</code>. A field name has more than 64 characters, its column has more than 63 (a field of a single component is a column named after the field that holds it, as <code>seo_meta_title</code>), or the path of a relation field (<code>seo.author</code>) has more than 64. A media field is left to the host, since the analyzers cannot tell whether the media plugin registers its type.</p>
+<h3 id="fcms0024">FCMS0024</h3>
+<p>Warning. A collection, singleton, component or block is named <code>deletions</code> or <code>export</code>. The type works: its entries, its schema and its place in the admin are those of any other type. But the <a href="runtime-content-types.html">content types plugin</a> has endpoints of its own at <code>GET /types/deletions</code> and <code>GET /types/export</code> of the Management API, so a client that reads types by name gets the wrong answer there, and has to read such a type at <code>GET /types/{name}/detail</code>, as the admin does for every type. Use another name for a new type. For one that exists, or in a host without the plugin, turn the rule off for the class.</p>
 <h2 id="slugs">Slugs</h2>
 <h3 id="fcms0030">FCMS0030</h3>
 <p>Error, for <code>FCMS1205</code>. The <code>Source</code> of <code>[Slug]</code> is not another field of the type. Name a field, as in <code>[Slug(Source = nameof(Title))]</code>.</p>

@@ -35,6 +35,7 @@ Under `/api/management/v1/types`:
 | --- | --- |
 | `GET /types` | the types with their origin, the entries of each content type and the limits; `?retired=true` adds the retired ones |
 | `GET /types/{name}` | one type with its definition, its entries, what refers to it and how much of the limits it uses; `?retired=true` for a retired type and retired fields |
+| `GET /types/{name}/detail` | the same, for every name: a type of the host's code named `deletions` or `export` is read here only, since `GET /types/deletions` and `GET /types/export` are endpoints of their own |
 | `GET /types/{name}/entries` | how many entries a delete for good would take |
 | `GET /types/{name}/fields/{id}/entries` | how many entries hold a value of the field |
 | `POST /types` | create a type with its fields |
@@ -154,7 +155,7 @@ A refusal of core keeps its own code (`FCMS1201` to `FCMS1236`).
 | `FCMS1905` | 404 | no such field |
 | `FCMS1906` | 409 | the type is defined in code |
 | `FCMS1907` | 409 | the name is taken |
-| `FCMS1908` | 400 | the name is reserved: `deletions`, `export`, `import`, `new`, `plan` |
+| `FCMS1908` | 400 | the name is reserved for a type defined at run time: `deletions`, `export`, `import`, `new`, `plan`. A type in code may have it |
 | `FCMS1909` | 400 | an id that the server did not give |
 | `FCMS1910` | 400 | a save that would retire or restore |
 | `FCMS1911` | 409 | the type is retired |

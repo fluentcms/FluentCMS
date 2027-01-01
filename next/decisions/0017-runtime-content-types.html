@@ -290,7 +290,7 @@
 <ul>
 <li><strong>Management endpoints</strong> under <code>/api/management/v1/types</code>, each checked in the plugin's service:
 <ul>
-<li><code>GET /types</code> and <code>GET /types/{name}</code>: the definitions with ids, origin, retired fields and entry counts;</li>
+<li><code>GET /types</code> and <code>GET /types/{name}</code>: the definitions with ids, origin, retired fields and entry counts; <code>GET /types/{name}/detail</code> answers the same for a type in code whose name is that of an endpoint below;</li>
 <li><code>POST /types</code>, <code>PATCH /types/{name}</code>: create a type, change its own settings;</li>
 <li><code>POST /types/{name}/fields</code>, <code>PATCH /types/{name}/fields/{id}</code>: add and change a field;</li>
 <li><code>POST .../retire</code>, <code>POST .../restore</code> and <code>DELETE</code>, on a field and on a type;</li>

@@ -150,6 +150,10 @@
 <td>one type with its definition, its entries, what refers to it and how much of the limits it uses; <code>?retired=true</code> for a retired type and retired fields</td>
 </tr>
 <tr>
+<td><code>GET /types/{name}/detail</code></td>
+<td>the same, for every name: a type of the host's code named <code>deletions</code> or <code>export</code> is read here only, since <code>GET /types/deletions</code> and <code>GET /types/export</code> are endpoints of their own</td>
+</tr>
+<tr>
 <td><code>GET /types/{name}/entries</code></td>
 <td>how many entries a delete for good would take</td>
 </tr>
@@ -347,7 +351,7 @@ Content-Type: application/json
 <tr>
 <td><code>FCMS1908</code></td>
 <td>400</td>
-<td>the name is reserved: <code>deletions</code>, <code>export</code>, <code>import</code>, <code>new</code>, <code>plan</code></td>
+<td>the name is reserved for a type defined at run time: <code>deletions</code>, <code>export</code>, <code>import</code>, <code>new</code>, <code>plan</code>. A type in code may have it</td>
 </tr>
 <tr>
 <td><code>FCMS1909</code></td>

@@ -988,6 +988,7 @@ These permissions are about definitions. Entries need the content permissions of
 
 - **A new type** takes two steps. Under **New type**, choose the kind, the names, the locales and who shares the entries, and go on with **Add the fields**. **Review and create** then shows what will be created, and **Create the type** creates it, fields included. Nothing is saved before that.
 - **A change** to the fields and settings of a type is kept in the page until **Review and save**. It shows the plan, with anything that would be refused, and saves all the changes together. Every save shows its plan first.
+- **The form of a field** has an address, `/admin/types/{name}?field={field}`, which the links to the places a type is used at lead to. Back closes the form, and closing it takes `field` out of the address without a new entry in the history. Back leaves a form with something typed in it open, as Escape does. A name that no saved field in use has opens the type alone.
 - **Someone else's change** made meanwhile is put together with yours, field by field and setting by setting. Where both changed the same thing, you choose. The same happens when you retire, restore or delete something while you have changes not saved.
 - **The kind of a saved type and the type of a saved field** cannot be changed here. The API allows both while the type has no entries.
 - **Retire and restore** are saved at once. **Retire the type** is off while there are changes not saved. Retired fields have a tab of their own on the page of the type.
@@ -1008,7 +1009,7 @@ There are four kinds:
 | component | `components` | a group of fields that a field of another type holds, once or repeated |
 | block | `blocks` | a group of fields that a blocks field holds in a list, mixed with other blocks |
 
-A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved, and the name of a Delivery route of a plugin is refused (`FCMS1230`).
+A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved for types defined at run time (`FCMS1908`), and the name of a Delivery route of a plugin is refused (`FCMS1230`). A type of the host's code may have one of the five and opens in the admin like any other. Over the API, read one named `deletions` or `export` at `GET /types/{name}/detail` of the Management API, which takes every name: `/types/export` is the export. The build warns of these two names ([`FCMS0024`](analyzers.md#fcms0024)).
 
 ## Make a type over the API
 
@@ -1309,7 +1310,7 @@ Cases to know about:
 - **Search.** An entry that was brought back from the trash just before its type was retired can stay out of search after the type is restored, until it is edited or published.
 - **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
 - **GraphQL.** If the GraphQL schema cannot be built again after a change, an error is logged (event 9323) and the schema before it is served until the next change. If it cannot be built with the runtime types at start, the host starts with a GraphQL schema without them, logs an error, and tries again at the next change of the content types.
-- **Names.** A type of the host named `export`, `import`, `plan` or `deletions` cannot be read at `/types/{name}`. The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
+- **Names.** The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
 - **Activity.** A change and its activity row are not saved together. A host that fails between the two has the change without the row; the schema history (`cms_schema_history`) has every version.
 
 ---
@@ -3024,6 +3025,10 @@ Error, for `FCMS1218`. A type name has more than 64 characters, or the table of 
 ### FCMS0023
 
 Error, for `FCMS1218`. A field name has more than 64 characters, its column has more than 63 (a field of a single component is a column named after the field that holds it, as `seo_meta_title`), or the path of a relation field (`seo.author`) has more than 64. A media field is left to the host, since the analyzers cannot tell whether the media plugin registers its type.
+
+### FCMS0024
+
+Warning. A collection, singleton, component or block is named `deletions` or `export`. The type works: its entries, its schema and its place in the admin are those of any other type. But the [content types plugin](runtime-content-types.md) has endpoints of its own at `GET /types/deletions` and `GET /types/export` of the Management API, so a client that reads types by name gets the wrong answer there, and has to read such a type at `GET /types/{name}/detail`, as the admin does for every type. Use another name for a new type. For one that exists, or in a host without the plugin, turn the rule off for the class.
 
 ## Slugs
 
@@ -5346,6 +5351,7 @@ Under `/api/management/v1/types`:
 | --- | --- |
 | `GET /types` | the types with their origin, the entries of each content type and the limits; `?retired=true` adds the retired ones |
 | `GET /types/{name}` | one type with its definition, its entries, what refers to it and how much of the limits it uses; `?retired=true` for a retired type and retired fields |
+| `GET /types/{name}/detail` | the same, for every name: a type of the host's code named `deletions` or `export` is read here only, since `GET /types/deletions` and `GET /types/export` are endpoints of their own |
 | `GET /types/{name}/entries` | how many entries a delete for good would take |
 | `GET /types/{name}/fields/{id}/entries` | how many entries hold a value of the field |
 | `POST /types` | create a type with its fields |
@@ -5465,7 +5471,7 @@ A refusal of core keeps its own code (`FCMS1201` to `FCMS1236`).
 | `FCMS1905` | 404 | no such field |
 | `FCMS1906` | 409 | the type is defined in code |
 | `FCMS1907` | 409 | the name is taken |
-| `FCMS1908` | 400 | the name is reserved: `deletions`, `export`, `import`, `new`, `plan` |
+| `FCMS1908` | 400 | the name is reserved for a type defined at run time: `deletions`, `export`, `import`, `new`, `plan`. A type in code may have it |
 | `FCMS1909` | 400 | an id that the server did not give |
 | `FCMS1910` | 400 | a save that would retire or restore |
 | `FCMS1911` | 409 | the type is retired |
@@ -7945,6 +7951,7 @@ No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCM
 - **The sitemap of `FluentCMS.Rendering`** on several instances that share an output cache: a numbered file that the cached index names no longer answers 404 on an instance whose own list is shorter, and may have no URL there. It can answer so for up to one cache lifetime after the index no longer names it, or until an eviction ([#4262](https://github.com/fluentcms/FluentCMS/issues/4262)).
 - **A numbered sitemap file of `FluentCMS.Rendering`** answers only at the address the index gives it. `/sitemap-01.xml`, which answered as `/sitemap-1.xml` does, is now a 404 ([#4262](https://github.com/fluentcms/FluentCMS/issues/4262)).
 - **A route of `FluentCMS.Rendering` that writes a whole date and time**, such as `publishedAt`, into its path: `CmsHead` wrote it as `...T10:00:00+00:00`, as did the preview's redirect for a system field and the sitemap for a singleton. They now write it as the Delivery API does, `...T10:00:00Z`, which is what the sitemap lists for a collection ([#4262](https://github.com/fluentcms/FluentCMS/issues/4262)).
+- **A type named `deletions` or `export`** in code works as before, and the build now warns of its name ([`FCMS0024`](analyzers.md#fcms0024)): the new plugin has endpoints at `GET /types/deletions` and `GET /types/export`, so it gives such a type at `GET /types/{name}/detail`. A build that treats warnings as errors has to turn the rule off for the class ([#4330](https://github.com/fluentcms/FluentCMS/issues/4330)).
 - **MCP `ExposedTypes`.** A name that the schema does not have no longer stops the host. It is left out and logged once (event 9287) until a type of that name is there, so look for the warning after a rename.
 - **Workflows.** A type that is not in the schema, such as one removed from the code, now keeps the stages of its entries.
 - **The events of the workflows plugin** are now written in the transaction of the move or the assignment, and so is the order to send its emails. A host that stops right after a move loses neither the activity row nor the webhook nor the email. The new outbox handler `workflows.mail` queues the emails, event 9334 is no longer logged, and the plugin needs 1.5.0 of the SDK ([#4361](https://github.com/fluentcms/FluentCMS/issues/4361)).
@@ -7962,6 +7969,7 @@ No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCM
 
 - **The plugin.** Add `FluentCMS.Plugins.ContentTypes` with `cms.AddPlugin<ContentTypesPlugin>()`; the reference host has it. It serves `/api/management/v1/types`, with the permissions `types.read`, `types.manage`, `types.delete` and `types.import`, which no built-in role but Super Admin has ([#4310](https://github.com/fluentcms/FluentCMS/issues/4310), [README](src/plugins/FluentCMS.Plugins.ContentTypes/README.md)).
 - **The builder in the admin**, under **Administration**, **Content types**, with the new package `FluentCMS.Plugins.ContentTypes.Admin`: make types and fields, see the plan of a change before it is saved, retire, restore and delete for good, export and import. The reference host and the `fluentcms-admin` template have it ([#4314](https://github.com/fluentcms/FluentCMS/issues/4314)).
+- **The form of a field has an address**, `/admin/types/{name}?field={field}`. The links to where a type is used open the field that uses it ([#4330](https://github.com/fluentcms/FluentCMS/issues/4330)).
 - **Entries** of such a type are kept as JSON documents in shared tables, so no table is created or altered while the host runs. They are filtered and sorted with the query syntax of any type, and fields can be indexed or unique ([#4307](https://github.com/fluentcms/FluentCMS/issues/4307), [#4309](https://github.com/fluentcms/FluentCMS/issues/4309)).
 - **Every surface follows a change** without a restart: the Delivery and Management APIs, OpenAPI, permissions, API keys, GraphQL, MCP, search, webhooks, workflows and the admin ([#4311](https://github.com/fluentcms/FluentCMS/issues/4311), [#4312](https://github.com/fluentcms/FluentCMS/issues/4312)).
 - [Decision record 0017](decisions/0017-runtime-content-types.md) has the design.
