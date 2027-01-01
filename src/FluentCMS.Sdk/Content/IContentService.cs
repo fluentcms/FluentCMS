@@ -91,17 +91,17 @@ public interface IContentService
     /// <see cref="UpdateAsync(string, Guid, ContentDocument, int, UpdateOptions?, CancellationToken)"/> checks before it writes,
     /// and refuses as it refuses. It is a read: it opens no transaction and changes nothing. It says nothing of a single
     /// field, which a grant may still withhold, nor of a value or a hook, which only the update sees. An entry whose draft
-    /// the principal may not read is not found here, even where an update of it would be let through, so that this tells no
-    /// more than a read does. The default refuses every call, so that a service that does not make the check answers no caller as
+    /// the principal may read in none of its locales is not found here, even where an update of it would be let through, so
+    /// that this tells nobody of an entry that a read does not. The default refuses every call, so that a service that does not make the check answers no caller as
     /// allowed; a decorator passes it on.
     /// </summary>
     /// <param name="type">The name of the content type.</param>
     /// <param name="id">The id of the entry.</param>
-    /// <param name="options">The locale the update would be in, or <see langword="null"/> for that of the operation. It may be one the entry does not have yet, which an update adds; the principal must then be able to read the draft in a locale the entry has.</param>
+    /// <param name="options">The locale the update would be in, or <see langword="null"/> for that of the operation. It may be one the entry does not have yet, which an update adds, or one the principal may not read: where the principal may read the draft in another locale of the entry, both are answered as the update is.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task that completes when the principal may update the entry.</returns>
     /// <exception cref="ContentAccessDeniedException">The principal may not update entries of the type in the locale, whether or not the entry exists.</exception>
-    /// <exception cref="EntryNotFoundException">The entry does not exist, or the principal may not read its draft or may not update it.</exception>
+    /// <exception cref="EntryNotFoundException">The entry does not exist, or the principal may read its draft in no locale or may not update it.</exception>
     /// <exception cref="ValidationException">The type does not exist, or the locale is not one of the site.</exception>
     /// <exception cref="NotSupportedException">The service does not make the check.</exception>
     Task RequireUpdateAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>

@@ -634,7 +634,7 @@ Rows 2.3 to 2.8, 2.14, 2.15, 2.19, 1.7, 1.8.
 | `CreateAsync(entry)` | creates the draft; returns the entry with system fields |
 | `UpdateAsync(id, entry, expectedVersion)` | full update of the draft: a field left out is cleared, except one the principal cannot read or write, which keeps its value. Conflict throws `VersionConflictException` with the current version. `expectedVersion: 0` adds a locale the entry does not have yet, and needs `update`, not `create` |
 | `PatchAsync(id, patch, expectedVersion)` | partial update of the draft with a JSON merge patch; a null removes a field. Its own method, because a class cannot express absence |
-| `RequireUpdateAsync(id, LocaleOptions?)` | whether the principal may update the entry: refuses as `UpdateAsync` refuses, by the same code (`ReachForSaveAsync`), as a read with no transaction. An entry whose draft the principal may not read is not found; in a locale the entry lacks, which an update adds, the principal must read the draft in a locale it has |
+| `RequireUpdateAsync(id, LocaleOptions?)` | whether the principal may update the entry: refuses as `UpdateAsync` refuses, by the same code (`ReachForSaveAsync`), as a read with no transaction. An entry whose draft the principal may read in none of its locales is not found. A read in one of them is enough for every locale, so that a locale the principal may not read is answered alike whether or not the entry has it |
 | `DeleteAsync(id)` | trash, in every locale |
 | `RestoreAsync(id)` | from trash, in every locale |
 | `QueryTrashAsync(ContentQuery)`, `PurgeAsync(id)` | list the trash; delete an entry in it for good (4.5) |

@@ -348,11 +348,11 @@ Where the history of the entry cannot tell whether the refusal is over, there is
 - **A draft over a published version, when another locale was published or unpublished after the refusal**, from the next edit of the draft. The publish of another locale takes the shared fields along and may have made the refused draft live. Until that edit the note is right: it is there only while the draft is not live. An edit of a shared field in another locale edits this draft too. A locale that was published once and is not now counts as well, whenever it was withdrawn, and so does one published up to a minute before the refusal.
 - **A version that is no longer kept.** The versions beyond `MaxVersions`, 50 unless the type says otherwise, are removed as the entry is saved.
 - **An unpublish**, when the entry was last published less than a minute before the refusal or after it.
-- **A draft that was discarded**, until the next edit, which brings the note back: the refused draft was never published.
+- **A draft that was discarded**, until the next edit, which brings the note back unless another locale was published since: the refused draft was never published.
 - **The older of two refusals**, when a publish and an unpublish of one locale were both refused.
 - **A schedule refused before 1.5.0.**
 
-The note can be wrong in one case: a publish after the refusal has the time at which its request began, and that was more than a minute before the refusal. A bulk publish gives every entry the time at which it began, so a long one can do this, and so can a very long import or a host whose clock is that far behind. The note then stays, or comes back, for:
+The note can be wrong in one case: a publish after the refusal has the time at which its request began, and that was more than a minute before the refusal. A bulk publish gives every entry the time at which it began, so a long one can do this, and so can a very long import, seed or job of a plugin, or a host whose clock is that far behind. The note then stays, or comes back, for:
 
 - an entry whose unpublish was refused and that was unpublished in between
 - a draft that differed only in shared fields, went live with that publish of another locale and was edited since
