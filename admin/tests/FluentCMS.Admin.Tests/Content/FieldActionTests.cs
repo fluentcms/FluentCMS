@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
+using Bunit.TestDoubles;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Editor;
@@ -285,6 +286,33 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=en");
         Input(app, "body").GetAttribute("value").ShouldBe("Mine");
         Input(app, "title").GetAttribute("value").ShouldBe("great");
+    }
+
+    // A confirmed leave gives the change up in the locale it was typed in, and the other locale shows as it is stored. bUnit ends
+    // the navigation the question held off the renderer's thread, so the router does not draw it (NavigationEnd); the same
+    // address again, which nothing holds now, draws it.
+    [Fact]
+    public async Task AConfirmedLeaveShowsTheOtherLocaleWithoutTheChange()
+    {
+        var app = LoadTwoLocales();
+        var body = Input(app, "body").GetAttribute("value");
+        Input(app, "body").Input("Mine");
+
+        var pages = Services.GetRequiredService<BunitNavigationManager>();
+        var ended = pages.Records().Length;
+        Navigation.NavigateTo($"content/review/{review:D}?locale=fr");
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open).ShouldBeTrue());
+        Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Confirm"));
+        await pages.EndedAsync(ended, NavigationState.Succeeded);
+        Navigation.NavigateTo($"content/review/{review:D}?locale=fr");
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("génial"));
+        Input(app, "body").GetAttribute("value").ShouldBe("Un bel endroit.");
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
+        Navigation.NavigateTo($"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("great"));
+        Input(app, "body").GetAttribute("value").ShouldBe(body);
+        Content.Writes.ShouldBeEmpty();
     }
 
     // Two menus' values that come in before French has loaded, while the shell still reads its schema: the second replaces

@@ -64,6 +64,8 @@ internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
         }
     }
 
+    public ValueTask BackAsync() => js.InvokeVoidAsync("history.back");
+
     // The inputs of these ids whose text the browser cannot read. Null when the module does not load, or not in time.
     public async Task<IReadOnlyList<string>?> UnreadableAsync(string[] ids)
     {

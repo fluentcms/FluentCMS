@@ -2,7 +2,7 @@
 
 `FluentCMS.Analyzers` reports in the editor and the build what schema validation would refuse when the host starts. Each rule below is the error reference of its code, and the help link of the diagnostic points here. A rule reports a schema declared with the attributes; a schema from the fluent builder or a schema file is checked by `fluentcms schema validate` and at start.
 
-The codes `FCMS0001` to `FCMS0099` belong to the analyzers, and `FCMS0100` to `FCMS0119` to the source generator, whose diagnostics are at the end of this page. Every analyzer rule but `FCMS0060` stands for a code of schema validation (`FCMS12xx`, or `FCMS1596` of the media plugin), which its message names: fixing what the rule reports removes that error at start.
+The codes `FCMS0001` to `FCMS0099` belong to the analyzers, and `FCMS0100` to `FCMS0119` to the source generator, whose diagnostics are at the end of this page. Every analyzer rule but `FCMS0024` and `FCMS0060` stands for a code of schema validation (`FCMS12xx`, or `FCMS1596` of the media plugin), which its message names: fixing what the rule reports removes that error at start. The host starts with what those two report.
 
 ## Referencing the analyzers
 
@@ -106,7 +106,23 @@ Error, for `FCMS1218`. A field name has more than 64 characters, its column has 
 
 ### FCMS0024
 
-Warning. A collection, singleton, component or block is named `deletions` or `export`. The type works: its entries, its schema and its place in the admin are those of any other type. But the [content types plugin](runtime-content-types.md) has endpoints of its own at `GET /types/deletions` and `GET /types/export` of the Management API, so a client that reads types by name gets the wrong answer there, and has to read such a type at `GET /types/{name}/detail`, as the admin does for every type. Use another name for a new type. For one that exists, or in a host without the plugin, turn the rule off for the class.
+Warning. A collection, singleton, component or block is named `deletions` or `export`. The type works: its entries, its schema and its place in the admin are those of any other type. But the [content types plugin](runtime-content-types.md) has endpoints of its own at `GET /types/deletions` and `GET /types/export` of the Management API, so a client that reads types by name gets the wrong answer there, and has to read such a type at `GET /types/{name}/detail`, as the admin does for every type. Use another name for a new type. For one that exists, or in a host without the plugin, turn the rule off for the class, from before its attribute:
+
+```csharp
+#pragma warning disable FCMS0024
+[Collection("export")]
+public sealed class Shipment : ContentItem
+#pragma warning restore FCMS0024
+{
+}
+```
+
+or for its file, in `.editorconfig`:
+
+```ini
+[Shipment.cs]
+dotnet_diagnostic.FCMS0024.severity = none
+```
 
 ## Slugs
 
