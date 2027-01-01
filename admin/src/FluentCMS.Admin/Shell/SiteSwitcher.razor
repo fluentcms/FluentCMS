@@ -10,6 +10,7 @@
 @using FluentCMS.Admin.Forms
 @inject AdminContext Context
 @inject FormDrafts Drafts
+@inject UnsavedChanges Unsaved
 @inject IAdminSession Session
 @inject NavigationManager Navigation
 @inject IAnnouncer Announcer
@@ -104,6 +105,7 @@
         pending = null;
         await Drafts.DiscardTrackedAsync(Session.User?.Subject);
         await SwitchToAsync(id);
+        Unsaved.SiteSwitched();
     }
 
     private async Task SwitchToAsync(Guid id)

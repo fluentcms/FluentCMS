@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "name": "starter-plugin",
   "version": "1.0.0",
-  "adminRange": "[1.0.0,2.0.0)",
+  "adminRange": "[1.5.0,2.0.0)",
   "assembly": "FluentCms-Plugin1.Admin",
   "pages": [
     { "type": "FluentCms_Plugin1.Admin.StarterPage", "route": "/starter-plugin", "permission": "starter-plugin.notes.manage", "allResources": true }

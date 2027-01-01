@@ -4,6 +4,7 @@
 @implements IDisposable
 @using FluentCMS.Admin.Authentication
 @using FluentCMS.Admin.Configuration
+@using FluentCMS.Admin.Forms
 @using FluentCMS.Admin.Plugins
 @using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Logging
@@ -51,12 +52,15 @@ else
     private string previousRoute = string.Empty;
     private string currentPath = string.Empty;
     private AdminPlugins? plugins;
+    private UnsavedChanges? unsaved;
 
     // Without a receiver, so that a navigation does not render this component again, which would move the heading's focus.
     private readonly EventCallback<NavigationContext> navigate;
 
     // Registered only with a valid configuration, as the router is shown only then.
     private AdminPlugins Plugins => plugins ??= Services.GetRequiredService<AdminPlugins>();
+
+    private UnsavedChanges Unsaved => unsaved ??= Services.GetRequiredService<UnsavedChanges>();
 
     // This assembly is trimmed and nothing references its pages, so each page is kept here or Router does not find it. A test
     // checks that every routable page of the assembly is listed.
@@ -68,7 +72,14 @@ else
     [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ContentEntryPage))]
     public AdminApp()
     {
-        navigate = new(null, (Func<NavigationContext, Task>)(context => Plugins.NavigateAsync(context.Path, context.CancellationToken)));
+        navigate = new(null, (Func<NavigationContext, Task>)(async context =>
+        {
+            await Plugins.NavigateAsync(context.Path, context.CancellationToken);
+            if (!context.CancellationToken.IsCancellationRequested)
+            {
+                Unsaved.PageReady();
+            }
+        }));
     }
 
     protected override async Task OnInitializedAsync()
@@ -133,6 +144,10 @@ else
         currentPath = PathOf(previousRoute);
         var keep = NavigationFocus.TakeKeep();
         focusHeading = !from.StartsWith("authentication/", StringComparison.OrdinalIgnoreCase) && !keep;
+        if (Startup.Configuration is not null)
+        {
+            Unsaved.Moved();
+        }
     }
 
     private static string PathOf(string route)

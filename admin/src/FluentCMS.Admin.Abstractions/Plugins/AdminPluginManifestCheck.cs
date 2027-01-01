@@ -395,7 +395,7 @@ public static class AdminPluginManifestCheck
             {
                 Require<IComponent>(type, $"widget '{widget.Title}'", problems);
                 RequirePermission(widget.AllResources, widget.Permission, $"widget '{widget.Title}' of {name}", problems);
-                widgets.Add(new AdminManifestWidget { Type = name, Title = widget.Title, Size = widget.Size, Permission = widget.Permission, AllResources = widget.AllResources, Role = widget.Role });
+                widgets.Add(new AdminManifestWidget { Type = name, Title = widget.Title, Size = widget.Size, Order = widget.Order, Permission = widget.Permission, AllResources = widget.AllResources, Role = widget.Role });
             }
 
             foreach (var service in type.GetCustomAttributes<AdminServiceAttribute>())
@@ -678,7 +678,7 @@ public static class AdminPluginManifestCheck
         .. Present(manifest.EntryPanels).Select(panel => new Item("entry panel", panel.Type, "name", panel.Name,
             [("contentTypes", Text(panel.ContentTypes)), ("permission", panel.Permission), ("allResources", Flag(panel.AllResources))])),
         .. Present(manifest.Widgets).Select(widget => new Item("widget", widget.Type, "title", widget.Title,
-            [("size", ManifestNames.Of(widget.Size)), ("permission", widget.Permission), ("allResources", Flag(widget.AllResources)), ("role", widget.Role)])),
+            [("size", ManifestNames.Of(widget.Size)), ("order", Text(widget.Order)), ("permission", widget.Permission), ("allResources", Flag(widget.AllResources)), ("role", widget.Role)])),
         .. Present(manifest.Services).Select(service => new Item("service", service.Type, "service", service.Service, [])),
     ];
 
