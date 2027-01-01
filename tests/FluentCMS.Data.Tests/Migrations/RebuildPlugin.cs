@@ -43,7 +43,7 @@ internal sealed class RebuildDbContext(DbContextOptions<RebuildDbContext> option
 
 [DbContext(typeof(RebuildDbContext))]
 [Migration(RebuildPlugin.InitialId)]
-internal sealed class InitialRebuild : NotesMigration
+internal class InitialRebuild : NotesMigration
 {
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
@@ -74,3 +74,26 @@ internal sealed class RequireTitle : NotesMigration
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.AlterColumn<string>(
         name: "title", table: RebuildPlugin.Rows, maxLength: 100, nullable: false, defaultValue: "", oldClrType: typeof(string), oldMaxLength: 100, oldNullable: true);
 }
+
+// The same stream as an earlier version of the plugin has it, without RequireTitle.
+internal sealed class EarlierRebuildPlugin : IPluginMigrations
+{
+    public string Name => RebuildPlugin.PluginName;
+
+    public static void Add(IServiceCollection services, TestDatabase database)
+    {
+        services.AddDbContext<EarlierRebuildDbContext>(options => database.UseDriver(options, typeof(EarlierRebuildDbContext).Assembly, "cms_rebuild__migrations"));
+        services.AddSingleton<IPluginMigrations, EarlierRebuildPlugin>();
+    }
+
+    public DbContext ResolveContext(IServiceProvider scopedServices) => scopedServices.GetRequiredService<EarlierRebuildDbContext>();
+}
+
+internal sealed class EarlierRebuildDbContext(DbContextOptions<EarlierRebuildDbContext> options) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => RebuildPlugin.MapRows(modelBuilder, required: false);
+}
+
+[DbContext(typeof(EarlierRebuildDbContext))]
+[Migration(RebuildPlugin.InitialId)]
+internal sealed class EarlierInitialRebuild : InitialRebuild;

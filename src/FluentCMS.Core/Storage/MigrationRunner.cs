@@ -57,6 +57,10 @@ public sealed class MigrationRunner(
 
     private static readonly TimeSpan MigrationsLockWaitLogged = TimeSpan.FromSeconds(30);
 
+    // For another process to end a migration that commits in parts, before what it left out so far is taken for lost. Short,
+    // since a process that stopped leaves its lock behind and the refusal is then right.
+    private static readonly TimeSpan PartlyAppliedWait = TimeSpan.FromSeconds(30);
+
     private static readonly TimeSpan FirstMigrationsLockPoll = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan LongestMigrationsLockPoll = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ReportedMigrationsLockPoll = TimeSpan.FromSeconds(5);
@@ -428,6 +432,65 @@ public sealed class MigrationRunner(
     // which build applied it, so the refusal names both (#4344).
     internal async Task RefuseEarlierBaselineAsync(CancellationToken cancellationToken = default)
     {
+        long? started = null;
+        while (await FindEarlierBaselineAsync(cancellationToken) is { } found)
+        {
+            started ??= _time.GetTimestamp();
+            if (_time.GetElapsedTime(started.Value) >= PartlyAppliedWait || !await AnotherRunMigratedAsync(found.Histories, started.Value, cancellationToken))
+            {
+                throw found.Refusal;
+            }
+        }
+    }
+
+    // On SQLite no lock keeps the check out while another process migrates, and the rebuild of a table commits before it makes
+    // the table's indexes again. A newer version can rebuild one while nothing is pending for this one (#4349). Its lock is
+    // read before the histories, since it writes the history before it lets the lock go.
+    private async Task<bool> AnotherRunMigratedAsync(IReadOnlyList<(Stream Stream, List<string> Applied)> histories, long started, CancellationToken cancellationToken)
+    {
+        var held = false;
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            var context = System.ResolveContext(scope.ServiceProvider);
+            var poll = FirstMigrationsLockPoll;
+            while (await provider.ReadMigrationsLockAsync(context, cancellationToken) is { } written)
+            {
+                if (!held)
+                {
+                    MigrationLog.CheckWaitsForMigration(logger, written, PartlyAppliedWait.TotalSeconds);
+                    held = true;
+                }
+
+                if (_time.GetElapsedTime(started) >= PartlyAppliedWait)
+                {
+                    break;
+                }
+
+                await Task.Delay(poll, _time, cancellationToken);
+                poll = poll * 2 < LongestMigrationsLockPoll ? poll * 2 : LongestMigrationsLockPoll;
+            }
+        }
+
+        if (held)
+        {
+            return true;
+        }
+
+        foreach (var (stream, applied) in histories)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            if (!(await stream.ResolveContext(scope.ServiceProvider).Database.GetAppliedMigrationsAsync(cancellationToken)).SequenceEqual(applied, StringComparer.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Null when the database is whole.
+    private async Task<(FluentCmsConfigurationException Refusal, IReadOnlyList<(Stream Stream, List<string> Applied)> Histories)?> FindEarlierBaselineAsync(CancellationToken cancellationToken)
+    {
         var atBaseline = new List<(Stream Stream, string Baseline, List<string> Applied, IReadOnlyModel? Model)>();
         foreach (var stream in SystemAndPlugins)
         {
@@ -445,7 +508,7 @@ public sealed class MigrationRunner(
 
         if (atBaseline.Count == 0)
         {
-            return;
+            return null;
         }
 
         // After every history: another process may be creating the database, and commits a stream's tables with or before
@@ -454,50 +517,89 @@ public sealed class MigrationRunner(
         var refused = new List<string>();
         var removed = false;
         var unknown = false;
-        var slow = new List<(string Stream, string Migrations, string Indexes)>();
+        var needed = new List<(string Lacks, string Needs, string Statements)>();
+        var slow = new List<(string Stream, string Migrations, string Indexes, string Statements)>();
         foreach (var (stream, baseline, applied, model) in atBaseline)
         {
-            var missing = model is null ? await SurelyLostAsync(stream, baseline, applied, database, cancellationToken) : MissingFrom(database, model);
-            foreach (var (migrations, names) in await MakersOfAsync(stream, baseline, applied, [.. missing.Select(part => part.ToString())]))
+            var (missing, indexes) = model is null
+                ? await SurelyLostAsync(stream, baseline, applied, database, cancellationToken)
+                : (MissingFrom(database, model), []);
+            foreach (var (migrations, _, names) in await MakersOfAsync(stream, baseline, applied, missing.Select(part => part.ToString())))
             {
-                var ofBaseline = migrations == baseline;
-                var ofPreview = ofBaseline && MayBeOfAPreview(baseline);
+                var ofPreview = migrations == baseline && MayBeOfAPreview(baseline);
                 removed |= !ofPreview;
                 unknown |= ofPreview;
-                refused.Add($"stream {stream.Name} has applied {(ofBaseline ? "its baseline " : "")}{migrations} but lacks {names}");
+                refused.Add($"{Applied(migrations)} but lacks {names}");
             }
 
-            // A pending migration may drop the index or make it again, so the next check names it.
-            if (model is null)
+            foreach (var needs in indexes.GroupBy(index => index.Migration, StringComparer.Ordinal))
+            {
+                foreach (var (migrations, made, names) in await MakersOfAsync(stream, baseline, applied, needs.Select(index => index.Name)))
+                {
+                    needed.Add((
+                        $"{Applied(migrations)} but lacks index {names}",
+                        $"its pending migration {needs.Key} drops or renames {string.Join(", ", made)}",
+                        string.Join(" ", needs.Where(index => made.Contains(index.Name)).Select(index => index.Statement))));
+                }
+            }
+
+            if (model is null || IndexesMissingFrom(database, model).FindAll(index => !index.IsUnique) is not { Count: > 0 } notUnique)
             {
                 continue;
             }
 
-            foreach (var (migrations, names) in await MakersOfAsync(stream, baseline, applied, [.. IndexesMissingFrom(database, model).Where(index => !index.IsUnique).Select(index => index.Name)]))
+            await using var scope = scopes.CreateAsyncScope();
+            var context = stream.ResolveContext(scope.ServiceProvider);
+            foreach (var (migrations, made, names) in await MakersOfAsync(stream, baseline, applied, notUnique.Select(index => index.Name)))
             {
-                slow.Add((stream.Name, migrations, names));
+                slow.Add((stream.Name, migrations, names, string.Join(" ", notUnique.Where(index => made.Contains(index.Name)).Select(index => CreateStatementOf(context, model, index.Table, index.Name)))));
             }
+
+            string Applied(string migrations) => $"stream {stream.Name} has applied {(migrations == baseline ? "its baseline " : "")}{migrations}";
         }
 
         // Also when an older baseline lacks something too: recreating the database would lose the content.
         if (removed)
         {
-            throw new FluentCmsConfigurationException(
+            return Refused(
                 StorageErrorCodes.RemovedAfterMigration,
                 $"{string.Join("; ", refused)}; nothing was applied: {(unknown ? "at least part of " : "")}what is missing was removed after the migration that made it had run, and an applied migration does not run again, so restore the database from a backup made before the removal");
         }
 
         if (refused.Count > 0)
         {
-            throw new FluentCmsConfigurationException(
+            return Refused(
                 StorageErrorCodes.EarlierBaseline,
                 $"{string.Join("; ", refused)}; nothing was applied: if what is missing was removed after the baseline had run, restore the database from a backup made before the removal, and do not delete it, since the content in its other tables is still there; only if the database was made by an earlier build of the baseline, such as that of a preview of 1.0.0, which does not upgrade, recreate it (on SQLite, delete its file) and apply the migrations again");
         }
 
-        foreach (var (name, migrations, indexes) in slow)
+        // Only when nothing else is missing: a backup would bring the index back too.
+        if (needed.Count > 0)
         {
-            MigrationLog.IndexesMissing(logger, name, migrations, indexes);
+            return Refused(
+                StorageErrorCodes.RemovedAfterMigration,
+                $"{string.Join("; ", needed.Select(index => $"{index.Lacks}, and {index.Needs}, which fails without it"))}; nothing was applied: the content is whole, so do not restore or delete the database, but make what is missing again and then apply the migrations: {string.Join(" ", needed.Select(index => index.Statements))}");
         }
+
+        foreach (var (name, migrations, indexes, statements) in slow)
+        {
+            MigrationLog.IndexesMissing(logger, name, migrations, indexes, statements);
+        }
+
+        return null;
+
+        (FluentCmsConfigurationException, IReadOnlyList<(Stream, List<string>)>) Refused(string code, string message) =>
+            (new FluentCmsConfigurationException(code, message), [.. atBaseline.Select(stream => (stream.Stream, stream.Applied))]);
+    }
+
+    // Written from the model and not taken from the script of the stream, where an index that a later migration renamed, or
+    // whose table or column one renamed, can be made under the old name only.
+    private static string CreateStatementOf(DbContext context, IReadOnlyModel model, string table, string name)
+    {
+        var initialized = context.GetService<IModelRuntimeInitializer>().Initialize((IModel)model);
+        var index = initialized.GetRelationalModel().Tables.Where(candidate => candidate.Name == table).SelectMany(candidate => candidate.Indexes).First(candidate => candidate.Name == name);
+        var commands = context.GetService<IMigrationsSqlGenerator>().Generate([CreateIndexOperation.CreateFrom(index)], initialized);
+        return string.Join(" ", commands.Select(command => command.CommandText.Trim()));
     }
 
     // An id starts with the time, in UTC, at which its migration was scaffolded.
@@ -520,22 +622,31 @@ public sealed class MigrationRunner(
     // What a stream with pending migrations has surely lost, since a refusal says to restore a backup: what the target model of
     // its last applied migration has, a replay of the applied ones leaves too, which that target model may not know when one
     // came from another branch, and no pending one can make. Whatever is not sure leaves the stream until nothing is pending.
-    private async Task<List<SchemaPart>> SurelyLostAsync(Stream stream, string baseline, List<string> applied, DatabaseSchema database, CancellationToken cancellationToken)
+    // An index that is not unique is not refused for being gone, since an operator may have dropped it, but only when a pending
+    // migration drops or renames it, which fails.
+    private async Task<(List<SchemaPart> Lost, List<NeededIndex> Needed)> SurelyLostAsync(Stream stream, string baseline, List<string> applied, DatabaseSchema database, CancellationToken cancellationToken)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var context = stream.ResolveContext(scope.ServiceProvider);
-            if (TargetModelOf(context, applied) is not { } model || MissingFrom(database, model) is not { Count: > 0 } missing)
+            if (TargetModelOf(context, applied) is not { } model)
             {
-                return [];
+                return ([], []);
+            }
+
+            var notUnique = IndexesMissingFrom(database, model).Where(index => !index.IsUnique).Select(index => new SchemaPart(NamedObject.Index, index.Table, index.Name)).ToList();
+            List<SchemaPart> missing = [.. MissingFrom(database, model), .. notUnique];
+            if (missing.Count == 0)
+            {
+                return ([], []);
             }
 
             // Another process can have applied a migration that drops something between the reads of the history and the catalog,
             // on SQLite also in a run that migrates.
             if (!(await context.Database.GetAppliedMigrationsAsync(cancellationToken)).SequenceEqual(applied, StringComparer.Ordinal))
             {
-                return [];
+                return ([], []);
             }
 
             var assembly = context.GetService<IMigrationsAssembly>();
@@ -564,25 +675,38 @@ public sealed class MigrationRunner(
 
             var names = new MigrationNames(ran);
             var made = pending.SelectMany(waiting => waiting.Migration.UpOperations).ToList();
-            var lost = missing.Where(part => names.Has(part) && !MigrationNames.CanBeMadeBy(made, part)).ToList();
-            if (lost.Count > 0 && pending.Find(waiting => CommitsInParts(context, waiting.Migration)) is { Id: { } inParts })
+            var lost = missing.Where(part => !notUnique.Contains(part) && names.Has(part) && !MigrationNames.CanBeMadeBy(made, part)).ToList();
+            var needed = notUnique
+                .Where(names.Has)
+                .Select(part => (Part: part, First: MigrationNames.FirstToNeed(made, part)))
+                .Where(index => index.First is not null)
+                .ToList();
+            if (lost.Count + needed.Count > 0 && pending.Find(waiting => CommitsInParts(context, waiting.Migration)) is { Id: { } inParts })
             {
-                return Leave(lost, inParts, "commits in parts, so a run of it that was stopped can have left them out");
+                return Leave([.. lost, .. needed.Select(index => index.Part)], inParts, "commits in parts, so a run of it that was stopped can have left them out");
             }
 
-            return lost;
+            if (lost.Count > 0)
+            {
+                return (lost, []);
+            }
+
+            return ([], [.. needed.Select(index => new NeededIndex(
+                index.Part.Name,
+                pending.First(waiting => waiting.Migration.UpOperations.Contains(index.First!)).Id,
+                CreateStatementOf(context, model, index.Part.Table, index.Part.Name)))]);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             MigrationLog.PendingStreamCheckFailed(logger, stream.Name, exception.GetType().Name, exception);
-            return [];
+            return ([], []);
         }
 
-        List<SchemaPart> Leave(List<SchemaPart> parts, string migration, string reason)
+        (List<SchemaPart>, List<NeededIndex>) Leave(List<SchemaPart> parts, string migration, string reason)
         {
             var listed = string.Join(", ", parts);
             MigrationLog.PendingStreamLeft(logger, stream.Name, listed, migration, reason);
-            return [];
+            return ([], []);
         }
     }
 
@@ -597,8 +721,10 @@ public sealed class MigrationRunner(
     // What is missing, by the applied migrations that can have made it: from the newest back, the last whose target model has
     // the name before one whose target model lacks it. A migration written by hand without a target model does not say what it
     // made, so those between the two count too. What no migration can have made counts as the baseline's.
-    private async Task<List<(string Migrations, string Names)>> MakersOfAsync(Stream stream, string baseline, List<string> applied, List<string> missing)
+    private async Task<List<(string Migrations, List<string> Made, string Names)>> MakersOfAsync(Stream stream, string baseline, List<string> applied, IEnumerable<string> names)
     {
+        // Two tables can each have an index of one name on SQL Server.
+        var missing = names.Distinct(StringComparer.Ordinal).ToList();
         if (missing.Count == 0)
         {
             return [];
@@ -617,18 +743,18 @@ public sealed class MigrationRunner(
         return [.. missing
             .GroupBy(MakersOf)
             .OrderBy(made => made.Key.Migrations, StringComparer.Ordinal)
-            .Select(made => (made.Key.Migrations, string.Join(", ", made) + (made.Key.Several ? " (made by one of these migrations)" : "")))];
+            .Select(made => (made.Key.Migrations, made.ToList(), string.Join(", ", made) + (made.Key.Several ? " (made by one of these migrations)" : "")))];
 
         (string Migrations, bool Several) MakersOf(string name)
         {
             var makers = new List<string>();
-            foreach (var (id, names) in newestFirst)
+            foreach (var (id, known) in newestFirst)
             {
-                if (names is null)
+                if (known is null)
                 {
                     makers.Insert(0, id);
                 }
-                else if (names.Contains(name))
+                else if (known.Contains(name))
                 {
                     makers = [id];
                 }
@@ -684,7 +810,7 @@ public sealed class MigrationRunner(
             {
                 if (index.GetDatabaseName(store) is { } name
                     && !found.Indexes.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))
-                    && !missing.Any(other => other.Name == name))
+                    && !missing.Any(other => other.Table == table.Key && other.Name == name))
                 {
                     missing.Add((table.Key, name, index.IsUnique));
                 }
@@ -970,6 +1096,9 @@ public sealed class MigrationRunner(
         CreateIndexOperation index => $"create index {index.Name} on table {index.Table}",
         _ => throw new ArgumentOutOfRangeException(nameof(operation), operation.GetType().Name, null),
     };
+
+    // An index that is not unique, with the pending migration that drops or renames it and the statement that makes it again.
+    private sealed record NeededIndex(string Name, string Migration, string Statement);
 
     private sealed record Stream(string Name, Func<IServiceProvider, DbContext> ResolveContext);
 }

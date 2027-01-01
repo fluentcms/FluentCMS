@@ -134,6 +134,28 @@ public sealed class MigrationNamesTests
         CanBeMade(NoteOfT, migration => migration.CreateTable("t", columns => new { id = columns.Column<int>() })).ShouldBeFalse();
     }
 
+    [Fact]
+    public void AnOperationThatDropsOrRenamesAnIndexNeedsItUnlessAnotherMakesItOrDropsItsTableFirst()
+    {
+        var index = Index("t", "ix");
+
+        Needs(index, migration => migration.DropIndex("ix", "t")).ShouldBeOfType<DropIndexOperation>();
+        Needs(index, migration => migration.DropIndex("ix")).ShouldBeOfType<DropIndexOperation>("its table is not said");
+        Needs(index, migration =>
+        {
+            migration.RenameTable("t", newName: "u");
+            migration.RenameIndex("ix", "ix_new", "u");
+        }).ShouldBeOfType<RenameIndexOperation>();
+        Needs(index, migration => migration.DropIndex("ix", "s")).ShouldBeNull("it is that of another table");
+        Needs(index, migration => migration.AddColumn<int>("size", "t")).ShouldBeNull();
+        Needs(index, migration => migration.DropTable("t")).ShouldBeNull();
+        Needs(index, migration =>
+        {
+            migration.CreateIndex("ix", "t", "id");
+            migration.DropIndex("ix", "t");
+        }).ShouldBeNull();
+    }
+
     private static SchemaPart Column(string table, string name) => new(NamedObject.Column, table, name);
 
     private static SchemaPart Index(string table, string name) => new(NamedObject.Index, table, name);
@@ -147,6 +169,8 @@ public sealed class MigrationNamesTests
     }
 
     private static bool CanBeMade(SchemaPart part, Action<MigrationBuilder> pending) => MigrationNames.CanBeMadeBy(Operations(pending), part);
+
+    private static MigrationOperation? Needs(SchemaPart index, Action<MigrationBuilder> pending) => MigrationNames.FirstToNeed(Operations(pending), index);
 
     private static MigrationNames Replay(Action<MigrationBuilder> up) => new(Operations(up));
 

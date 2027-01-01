@@ -154,6 +154,36 @@ public sealed class WorkflowsSettingsPageTests : WorkflowsTestContext
         page.Find("[role=alert]").TextContent.ShouldNotContain("schema.read");
     }
 
+    [Fact]
+    public async Task LeavingAsksWhileAChangeIsNotSaved()
+    {
+        Server.Answers["PUT " + Site] = _ => Read("site", "{}", version: 1);
+        var page = Show();
+        Unsaved.Count.ShouldBe(0);
+
+        await page.InvokeAsync(() => page.FindAll("select")[0].Change("legal"));
+        Unsaved.Asks.ShouldBeTrue();
+        await page.InvokeAsync(() => page.FindAll("select")[0].Change(""));
+        Unsaved.Count.ShouldBe(0);
+
+        await page.InvokeAsync(() => page.FindAll("select")[0].Change("legal"));
+        await page.InvokeAsync(() => Save(page));
+        page.WaitForAssertion(() => Toasts.Shown.ShouldHaveSingleItem().Title.ShouldBe("The settings are saved."));
+        page.WaitForAssertion(() => Unsaved.Count.ShouldBe(0));
+    }
+
+    [Fact]
+    public async Task ASettingsPageThatIsGoneIsNotAskedAbout()
+    {
+        var page = Show();
+        await page.InvokeAsync(() => page.FindAll("select")[0].Change("legal"));
+        Unsaved.Asks.ShouldBeTrue();
+
+        await DisposeComponentsAsync();
+
+        Unsaved.Count.ShouldBe(0);
+    }
+
     private IRenderedComponent<WorkflowsSettingsPage> Show()
     {
         var page = Render<WorkflowsSettingsPage>();

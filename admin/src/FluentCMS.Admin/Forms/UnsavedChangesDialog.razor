@@ -1,0 +1,24 @@
+@* The question of IUnsavedChanges, asked once for every form a navigation would leave. *@
+@implements IDisposable
+@inject UnsavedChanges Changes
+@inject IStringLocalizer<AdminResources> L
+
+<FlDialog id="unsaved-changes-dialog" Alert Size="FlSize.Small" Title="@L["Shell.UnsavedChanges.Title"]" Description="@L["Shell.UnsavedChanges.Text"]"
+          Open="@Changes.Asking" OpenChanged="@(open => { if (!open) Changes.Answer(false); })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => Changes.Answer(false))">@L["Shell.UnsavedChanges.Stay"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => Changes.Answer(true))">@L["Shell.UnsavedChanges.Leave"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    protected override void OnInitialized() => Changes.AskingChanged += OnAskingChanged;
+
+    public void Dispose()
+    {
+        Changes.AskingChanged -= OnAskingChanged;
+        Changes.Answer(false);
+    }
+
+    private void OnAskingChanged() => _ = InvokeAsync(StateHasChanged);
+}

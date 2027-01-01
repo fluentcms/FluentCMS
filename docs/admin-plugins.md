@@ -49,7 +49,7 @@ The half's project does not set `IsTrimmable`: the app's partial trimming then k
 
 namespace FluentCms_Plugin1.Admin;
 
-[FluentCmsAdminPlugin(Name, Version = "1.0.0", AdminRange = "[1.0.0,2.0.0)")]
+[FluentCmsAdminPlugin(Name, Version = "1.0.0", AdminRange = "[1.5.0,2.0.0)")]
 public sealed class StarterAdminPlugin : IAdminPlugin
 {
     public const string Name = "starter-plugin";
@@ -74,7 +74,7 @@ public sealed class StarterAdminPlugin : IAdminPlugin
   "manifestVersion": 1,
   "name": "starter-plugin",
   "version": "1.0.0",
-  "adminRange": "[1.0.0,2.0.0)",
+  "adminRange": "[1.5.0,2.0.0)",
   "assembly": "FluentCms-Plugin1.Admin",
   "pages": [
     { "type": "FluentCms_Plugin1.Admin.StarterPage", "route": "/starter-plugin", "permission": "starter-plugin.notes.manage", "allResources": true }
@@ -155,6 +155,41 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 ### Settings pages
 
 `StarterSettingsPage.razor` declares `[SettingsPage(StarterAdminPlugin.Name, AllResources = true)]`: the settings area the server half registers, `starter-plugin`. The settings page of that area, at `/settings/starter-plugin`, then shows the half's page in place of the form the admin generates from the area's schema, while the plugin is enabled and the user holds `settings.starter-plugin.manage`, with no limit to resources since `AllResources` is set: the Management API's settings refuse a grant limited to some. Only the area's own plugin replaces its page. The page reads and saves the area through the Management API with the version as `If-Match`, as `StarterApi.SaveSettingsAsync` does.
+
+### Unsaved changes
+
+A page or a drawer that holds a form tells the admin while its changes are not saved, through `IUnsavedChanges`, as `StarterSettingsPage.razor` does:
+
+```razor
+@implements IDisposable
+@inject IUnsavedChanges Unsaved
+
+@code {
+    private IDisposable? tracking;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (maxNotes != savedMaxNotes)
+        {
+            tracking ??= Unsaved.Track(() => maxNotes != savedMaxNotes);
+        }
+        else
+        {
+            tracking?.Dispose();
+            tracking = null;
+        }
+    }
+
+    public void Dispose() => tracking?.Dispose();
+}
+```
+
+While a form is tracked, a navigation to another page of the admin asks in the admin's own dialog, a site switch and a sign-out ask in theirs, and closing or reloading the tab asks in the browser's words. A change of the query string alone does not ask. Several forms may be tracked at once, such as a drawer over a page: each counts until its own handle is disposed, and one question is asked for all of them. `Track` takes a function because it is read again when the user is about to leave, so a page that saves and then navigates is not asked about; one that throws counts as changed.
+
+- **Track from the first change on, not as the page starts.** Only a navigation inside the admin reads the function: a site switch, a sign-out and a closed tab ask for every tracked form, changed or not. Back also takes a detour through the handler while a form is tracked.
+- **Dispose the handle with the component**, or the admin goes on asking about a form that is gone. A page with several routes may stay as the user moves between them: after "Leave" its form is asked about again from the next page on, while the handle is held. So is a form of an overlay that stays through a site switch.
+- **The service is new in 1.5.0.** A half that uses it starts its `AdminRange` there, as the template's half does, and needs an app whose admin packages are all of 1.5.0 or later: the range does not see an older `FluentCMS.Admin` ([versions](#versions)).
+- The admin draws the dialog and its texts, so a half has neither. It keeps nothing of the form; `IFormDraftStore` does, for a form that is to come back after the session ended.
 
 ### Field editors and list cells
 
@@ -239,7 +274,18 @@ A server half that closes the publish of a draft, with an `IPublishGate`, needs 
 @attribute [DashboardWidget("Starter.Widget.Title", Size = WidgetSize.Small, Permission = StarterAdminPlugin.NotesManage, AllResources = true)]
 ```
 
-The home page shows the widgets of the enabled halves after its own tiles, by the plugin's name and then in the order of the manifest. `Size` is `Small`, `Medium` or `Wide`: one column, two, or the whole row. A widget shows to a user who holds its `Permission`, with no limit to resources when it sets `AllResources` as the template's does, and has its `Role`, for each that is set, as `LatestReviewsWidget.razor` of the sample sets both. Only a widget that shows loads its half. The widget draws its own title, an `FlCard` with its `Title` from the half's resources, and keeps a failure in its tile, as the template's does.
+The home page shows the widgets of the enabled halves after its own tiles, by their `Order`, then by the plugin's name and then in the order of the manifest. `Size` is `Small`, `Medium` or `Wide`: one column, two, or the whole row. A widget shows to a user who holds its `Permission`, with no limit to resources when it sets `AllResources` as the template's does, and has its `Role`, for each that is set, as `LatestReviewsWidget.razor` of the sample sets both. Only a widget that shows loads its half. The widget draws its own title, an `FlCard` with its `Title` from the half's resources, and keeps a failure in its tile, as the template's does.
+
+`Order` is optional, and `order` in the manifest: the lowest comes first, and a widget that states none has 0. It places a widget among those of its size, since the wide, the medium and the small ones each have a place of their own on the page. By convention:
+
+| `Order` | For |
+| --- | --- |
+| below -100 | a widget of your own that has to stand before those of the first-party halves |
+| -100 to -1 | the first-party halves, for work that waits for the user: "My reviews" of the workflows plugin is -100 |
+| 0, or none | every other widget, by the plugin's name |
+| above 0 | a widget that may stand last |
+
+An admin before 1.5.0 ignores the order.
 
 ### Services for other halves
 
@@ -268,6 +314,7 @@ A component of a half injects these services of the admin, all in `FluentCMS.Adm
 | `IAdminOverlays` | a dialog or another overlay shown over the page |
 | `IBulkProgressService` | the progress of a long task of a page; `Start` throws while another run reads or sends, and an item's `BulkItemResult.Label` names it in the results |
 | `IRelationPicker` | the admin's picker of entries |
+| `IUnsavedChanges` | the question before a form's unsaved changes are lost ([unsaved changes](#unsaved-changes)) |
 | `IFormDraftStore` | the unsaved forms, kept across the end of a session. An entry form is among them only while the server does not keep all of its changes (autosave) |
 | `IAdminPluginServices` | the provider of a loaded half, and the services of other halves |
 | `AdminConfiguration` | the admin's `config.json` ([admin configuration](admin-configuration.md#configjson)) |
@@ -299,7 +346,7 @@ A half that fails to load gives an error state with a retry. A component that th
 
 ## Versions
 
-The half's package has a version of its own, the `Version` of `[FluentCmsAdminPlugin]` and `version` of the manifest. `AdminRange` says which versions of the contract it runs on: `FluentCMS.Admin.Abstractions` follows semantic versioning from 1.0.0 on, so a range of one major version, such as `[1.0.0,2.0.0)`, holds every admin of that major version. A preview of the packages may break the contract between previews, and every preview of 1.0.0 has the assembly version 1.0.0, which the range is compared with, so an admin loads a half built against another preview: build the half again for each preview. The other admin packages are a preview without that promise ([releasing](releasing.md#the-admin-packages)), and `FluentCMS.Components` has versions of its own, which `AdminRange` does not cover.
+The half's package has a version of its own, the `Version` of `[FluentCmsAdminPlugin]` and `version` of the manifest. `AdminRange` says which versions of the contract it runs on: `FluentCMS.Admin.Abstractions` follows semantic versioning from 1.0.0 on, so a range of one major version, such as `[1.0.0,2.0.0)`, holds every admin of that major version. A half that uses something a later minor version added starts its range there, as the template's `[1.5.0,2.0.0)` does for `IUnsavedChanges`. The range is compared with the `FluentCMS.Admin.Abstractions` the app runs, not with its `FluentCMS.Admin`, and a half's package brings the `FluentCMS.Admin.Abstractions` it was built with. So an app that adds a half built with 1.5.0 and keeps `FluentCMS.Admin` at 1.4.0 loads the half whatever its range, without the service behind the contract: a page, a settings page or a widget that injects the service shows an error in its place, such as "This page could not be shown", and the browser's console names the service. Update the admin packages of the app together with such a half. A preview of the packages may break the contract between previews, and every preview of 1.0.0 has the assembly version 1.0.0, which the range is compared with, so an admin loads a half built against another preview: build the half again for each preview. The other admin packages are a preview without that promise ([releasing](releasing.md#the-admin-packages)), and `FluentCMS.Components` has versions of its own, which `AdminRange` does not cover.
 
 ## The half's records and the OpenAPI document
 

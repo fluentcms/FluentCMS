@@ -15,12 +15,11 @@
 @inject IManagementApi Api
 @inject ICurrentSite CurrentSite
 @inject FieldEditorRegistry Editors
-@inject NavigationManager Navigation
 @inject DocumentInterop Document
-@inject FormDrafts Drafts
+@inject IUnsavedChanges Unsaved
+@inject LeaveQuestion Leave
 @inject IFlToastService Toasts
 @inject IStringLocalizer<SettingsResources> L
-@inject IStringLocalizer<CommonResources> CommonL
 
 @if (read is null)
 {
@@ -127,13 +126,6 @@ else
         </Footer>
     </FlDialog>
 }
-<FlDialog id="settings-leave-dialog" Alert Size="FlSize.Small" Title="@CommonL["Common.Leave.Title"]" Description="@L["Settings.Leave.Text"]"
-          Open="@(leaveAnswer is not null)" OpenChanged="@(open => { if (!open) AnswerLeave(false); })">
-    <Footer>
-        <FlButton autofocus OnClick="@(() => AnswerLeave(false))">@CommonL["Common.Leave.Cancel"]</FlButton>
-        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => AnswerLeave(true))">@CommonL["Common.Leave.Confirm"]</FlButton>
-    </Footer>
-</FlDialog>
 
 @code {
     private const string SiteTab = "site";
@@ -158,8 +150,6 @@ else
     private ElementReference problemElement;
     private FlProblemSummary? summary;
     private IDisposable? tracking;
-    private IDisposable? leaveGuard;
-    private TaskCompletionSource<bool>? leaveAnswer;
     private IAsyncDisposable? shortcuts;
     private bool disposed;
 
@@ -237,8 +227,6 @@ else
         cancellation.Cancel();
         cancellation.Dispose();
         Release();
-        leaveAnswer?.TrySetResult(false);
-        leaveGuard?.Dispose();
         if (shortcuts is not null)
         {
             await shortcuts.DisposeAsync();
@@ -270,7 +258,7 @@ else
 
     private Task RunShortcutAsync(FormShortcut shortcut) => InvokeAsync(async () =>
     {
-        if (shortcut != FormShortcut.Save || resetting || conflict is not null || leaveAnswer is not null)
+        if (shortcut != FormShortcut.Save || resetting || conflict is not null || Leave.Asking is { IsCompleted: false })
         {
             return;
         }
@@ -616,20 +604,17 @@ else
         builder.CloseComponent();
     };
 
-    // The question before unsaved changes are left (#3511), as the editors of administration ask it: tracked from the first
-    // change, so the site switch, sign-out and a closed tab ask first, and registered then, not as the page starts, since
-    // while a handler is registered Blazor takes each Back back, asks and goes again (#3395). It keeps no draft: a secret
-    // may be typed, and no form would restore it.
+    // Leaving unsaved changes asks first (#3511), from the first change on. No draft is kept: a secret may be typed, and no
+    // form would restore it.
     private void Track()
     {
         if (!Changed)
         {
             Release();
         }
-        else if (tracking is null)
+        else
         {
-            tracking = Drafts.TrackUnsaved();
-            leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+            tracking ??= Unsaved.Track(() => Changed);
         }
     }
 
@@ -638,50 +623,4 @@ else
         tracking?.Dispose();
         tracking = null;
     }
-
-    // A confirmed site switch or sign-out gives the tracking up, which then stays given up until the form is saved or
-    // changed back.
-    private bool Asks => tracking is not null && Drafts.HasTracked && Changed;
-
-    private async ValueTask OnLocationChanging(LocationChangingContext context)
-    {
-        if (!Asks || SamePage(context.TargetLocation))
-        {
-            return;
-        }
-
-        leaveAnswer?.TrySetResult(false);
-        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        leaveAnswer = answer;
-        await InvokeAsync(StateHasChanged);
-        bool leave;
-        using (context.CancellationToken.Register(() => answer.TrySetResult(false)))
-        {
-            leave = await answer.Task;
-        }
-
-        if (leaveAnswer == answer)
-        {
-            leaveAnswer = null;
-            await InvokeAsync(StateHasChanged);
-        }
-
-        if (context.CancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-
-        if (!leave)
-        {
-            context.PreventNavigation();
-            return;
-        }
-
-        Release();
-    }
-
-    private void AnswerLeave(bool leave) => leaveAnswer?.TrySetResult(leave);
-
-    private bool SamePage(string target) =>
-        string.Equals(Navigation.ToAbsoluteUri(target).GetLeftPart(UriPartial.Path), new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path), StringComparison.Ordinal);
 }
