@@ -1,4 +1,5 @@
 using System.Transactions;
+using FluentCMS.Events;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -9,7 +10,8 @@ namespace FluentCMS.Plugins;
 /// The context of a plugin's tables: the one its migrations name in <c>[DbContext(typeof(PluginDbContext&lt;MyPlugin&gt;))]</c>,
 /// with the history table <c>cms_{plugin}__migrations</c>, and the one its code queries them through. Core configures it with
 /// the host's database and the plugin's model contributors; a plugin resolves it from the services of a scope. Core sees its
-/// transactions: <c>IEventBus.PublishAsync</c> inside one that is open is refused, so a plugin publishes after it commits.
+/// transactions: <c>IEventBus.PublishAsync</c> inside one that is open is refused, so a plugin stages an event in it with
+/// <see cref="StageEventAsync"/>, or publishes after it commits.
 /// </summary>
 /// <typeparam name="TPlugin">The plugin the context belongs to.</typeparam>
 public sealed class PluginDbContext<TPlugin> : DbContext, IPluginModelKey
@@ -76,6 +78,40 @@ public sealed class PluginDbContext<TPlugin> : DbContext, IPluginModelKey
 
         var hold = _model?.SiteHold ?? throw new InvalidOperationException("The context was not configured by FluentCMS, so it cannot hold a site.");
         return hold.HoldAsync(this, site.Value, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records an event in the context's current transaction, so that it is delivered if the transaction commits, also when
+    /// the host stops right after the commit, and never if it rolls back. Call it in place of <c>IEventBus.PublishAsync</c>
+    /// for what the transaction writes, as late in the transaction as you can.
+    /// </summary>
+    /// <param name="message">
+    /// The event, of any type that <c>IEventBus.PublishAsync</c> takes. One without a source gets that of the current operation.
+    /// It is written once for each outbox handler, so let it name rows by their ids rather than hold their content.
+    /// </param>
+    /// <param name="cancellationToken">Cancels recording the event.</param>
+    /// <returns>A task that completes once the event is recorded.</returns>
+    /// <exception cref="InvalidOperationException">The context has no transaction open, or core did not configure it.</exception>
+    /// <remarks>
+    /// Outbox handlers get the event at least once and may get it again, as they get any event: see
+    /// <see cref="IOutboxEventHandler{TEvent}"/>. In-process handlers run as the commit returns and are not called again after
+    /// a stop of the host. They are told where the transaction is committed through this context; for one that is committed
+    /// elsewhere, as after <c>Database.UseTransaction</c>, the outbox handlers alone get the event, within about a minute.
+    /// A savepoint that is rolled back takes the events staged since with it, and then an event that no outbox handler is
+    /// registered for is not told to the in-process handlers either. Staging an event twice in a transaction records it once. An
+    /// event that is staged is not to be published too. The call saves nothing that the context tracks.
+    /// </remarks>
+    public Task StageEventAsync(CmsEvent message, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+
+        if (Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("An event is staged in a transaction: begin one on the context (BeginWriteAsync) before StageEventAsync, or publish the event with IEventBus.PublishAsync.");
+        }
+
+        var staging = _model?.EventStaging ?? throw new InvalidOperationException("The context was not configured by FluentCMS, so it cannot stage an event.");
+        return staging.StageAsync(this, message, cancellationToken);
     }
 
     /// <inheritdoc />

@@ -1,9 +1,12 @@
 using System.Collections.Concurrent;
+using System.Data.Common;
 using FluentCMS.Core.Content.Hooks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Content;
+using FluentCMS.Data.Tests.Jobs;
 using FluentCMS.Events;
 using FluentCMS.Hooks;
 using Microsoft.Extensions.DependencyInjection;
@@ -158,6 +161,27 @@ internal sealed class PingHandler(Seen seen) : IEventHandler<Ping>
 internal sealed class PingOutbox(Seen seen) : IOutboxEventHandler<Ping>
 {
     public ValueTask HandleAsync(Ping message, EventDelivery delivery, CancellationToken cancellationToken) => seen.HeardAsync("ping-outbox", message, delivery, cancellationToken);
+}
+
+internal sealed class Ping2Outbox(Seen seen) : IOutboxEventHandler<Ping2>
+{
+    public ValueTask HandleAsync(Ping2 message, EventDelivery delivery, CancellationToken cancellationToken) => seen.HeardAsync("ping2-outbox", message, delivery, cancellationToken);
+}
+
+// A process that stops with the commit of a plugin's transaction: from then on it reaches the system tables no more.
+internal sealed class StopAtCommit(JobFaults faults) : DbTransactionInterceptor
+{
+    public bool Armed { get; set; }
+
+    public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+    {
+        if (Armed)
+        {
+            faults.FailEverything();
+        }
+
+        return ValueTask.FromResult(result);
+    }
 }
 
 internal static class EventRegistrations
