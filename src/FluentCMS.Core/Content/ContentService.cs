@@ -237,6 +237,20 @@ internal sealed partial class ContentService(
         return SaveAsync(type, id, patch, expectedVersion, isPatch: true, echoes: false, cancellationToken);
     }
 
+    public async Task RequireUpdateAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        using var span = Span("require-update", type);
+
+        ArgumentNullException.ThrowIfNull(type);
+
+        var write = await BeginAsync(type, ContentOperation.Update, cancellationToken, options?.Locale);
+        var (_, _, target) = await ReachForSaveAsync(write, id, cancellationToken);
+        if (!await evaluator.CanAccessEntryAsync(write.Operation, write.Type, ContentOperation.Read, id, target, QueryStatus.Draft, cancellationToken))
+        {
+            throw new EntryNotFoundException(write.Type.Name, id);
+        }
+    }
+
     public async Task DeleteAsync(string type, Guid id, CancellationToken cancellationToken = default)
     {
         using var span = Span("delete", type);
@@ -792,6 +806,23 @@ internal sealed partial class ContentService(
             Found = true,
         };
 
+    // The rows of an entry as a save finds them, once BeginAsync let the principal update the type: what a save, its autosave
+    // and RequireUpdateAsync refuse, they refuse here. Existing is null for a locale that the save would add.
+    private async Task<(List<Document> Documents, Document? Existing, AccessTarget Target)> ReachForSaveAsync(WriteScope write, Guid id, CancellationToken cancellationToken)
+    {
+        var documents = await store.DocumentsAsync(write.Type, id, write.Site, trashed: false, cancellationToken);
+        if (documents.Count == 0)
+        {
+            throw new EntryNotFoundException(write.Type.Name, id);
+        }
+
+        var existing = documents.Find(item => item.Locale == write.DocumentLocale);
+        var target = SaveTarget(write, documents, existing);
+        return await evaluator.CanAccessEntryAsync(write.Operation, write.Type, ContentOperation.Update, id, target, QueryStatus.Draft, cancellationToken)
+            ? (documents, existing, target)
+            : throw new EntryNotFoundException(write.Type.Name, id);
+    }
+
     private async Task<ContentDocument> SaveAsync(string typeName, Guid id, ContentDocument changes, int expectedVersion, bool isPatch, bool echoes, CancellationToken cancellationToken)
     {
         using var span = Span(isPatch ? "patch" : "update", typeName);
@@ -805,20 +836,8 @@ internal sealed partial class ContentService(
             {
                 known = new KnownEntry();
                 writes = _writes;
-                var documents = await store.DocumentsAsync(type, id, write.Site, trashed: false, cancellationToken);
-                if (documents.Count == 0)
-                {
-                    throw new EntryNotFoundException(type.Name, id);
-                }
-
-                var existing = documents.Find(item => item.Locale == write.DocumentLocale);
+                var (documents, existing, target) = await ReachForSaveAsync(write, id, cancellationToken);
                 var addsLocale = existing is null;
-                var target = SaveTarget(write, documents, existing);
-
-                if (!await evaluator.CanAccessEntryAsync(write.Operation, type, ContentOperation.Update, id, target, QueryStatus.Draft, cancellationToken))
-                {
-                    throw new EntryNotFoundException(type.Name, id);
-                }
 
                 var document = existing ?? new Document
                 {

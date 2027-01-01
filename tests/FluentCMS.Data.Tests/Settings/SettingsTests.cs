@@ -224,6 +224,17 @@ public sealed class SettingsTests
         (await OtherReadsAsync()).ShouldBe(40);
     }
 
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData(0, 0)]
+    [InlineData(600, 600)]
+    public async Task TheCacheDurationOfTheHostIsReadThroughTheSettings(int? configured, int expected)
+    {
+        using var database = new SettingsDatabase(cms => cms.Settings.CacheDuration = configured is { } seconds ? TimeSpan.FromSeconds(seconds) : cms.Settings.CacheDuration);
+
+        (await database.AsAsync(Admin, media => Task.FromResult(media.CacheDuration))).ShouldBe(TimeSpan.FromSeconds(expected));
+    }
+
     [Fact]
     public async Task ACacheDurationOfZeroReadsTheDatabaseEveryTime()
     {

@@ -1,4 +1,6 @@
 #nullable enable
+FluentCMS.Content.IContentService.RequireUpdateAsync(string! type, System.Guid id, FluentCMS.Content.LocaleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+FluentCMS.Content.IContentService<T>.RequireUpdateAsync(System.Guid id, FluentCMS.Content.LocaleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 FluentCMS.Schema.IRuntimeSchema
 FluentCMS.Schema.IRuntimeSchema.ApplyAsync(string! definitions, long expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Schema.RuntimeSchemaResult!>!
 FluentCMS.Schema.IRuntimeSchema.CountEntriesAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
@@ -162,6 +164,7 @@ FluentCMS.Schema.SchemaTypeDescription.Origin.get -> FluentCMS.Schema.SchemaOrig
 FluentCMS.Schema.SchemaTypeDescription.Origin.init -> void
 FluentCMS.Schema.SchemaTypeDescription.Storage.get -> FluentCMS.Schema.SchemaStorage
 FluentCMS.Schema.SchemaTypeDescription.Storage.init -> void
+FluentCMS.Settings.ISettings<T>.CacheDuration.get -> System.TimeSpan
 FluentCMS.Sites.ISiteDirectory
 FluentCMS.Sites.ISiteDirectory.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Sites.SiteId>!>!
 override FluentCMS.Schema.RuntimeSchemaChange.Equals(object? obj) -> bool
