@@ -32,6 +32,35 @@ builder.Services.AddFluentCmsRendering(rendering =>
 
 `AddFluentCmsRendering` binds the section `FluentCms:Rendering` and then applies the code, and the app does not start when `Origin` is missing or not an origin, or `Locales` is empty, malformed or lists a locale twice; the error names each key.
 
+### The path of an entry
+
+`ContentRoutes.PathOf(entry, locale)` gives the path the route of an entry's type gives it, for a list page, a menu or a link of the app's own. It is computed as the sitemap computes its paths, but it does not ask whether the sitemap lists the entry: a type without `Sitemap = true` has paths too, and so does a locale that is not one of `Locales`, which the caller checks.
+
+```razor
+@inject FluentCmsClient Cms
+@inject IOptions<RenderingOptions> Site
+
+@foreach (var item in items)
+{
+    <li><a href="@Site.Value.Routes.PathOf(item, Locale)">@item.Title</a></li>
+}
+
+@code {
+    [Parameter] public string Locale { get; set; } = "";
+    private IReadOnlyList<Article> items = [];
+
+    protected override async Task OnInitializedAsync() =>
+        items = (await Cms.ListAsync<Article>(new ContentQuery { Locale = Locale, Fields = ["title", "slug"] })).Items;
+}
+```
+
+- **The type** is the `[ContentType]` of the entry's class, as for `CmsHead`. A class without one throws `InvalidOperationException`.
+- **The locale** goes to the route as `entry.Locale`. The package adds no prefix of its own, so the path has the locale where the route writes it. A malformed locale throws `ArgumentException`.
+- **It is null**, and Blazor then writes no `href`, for a type with no route and for an entry that is no page of the locale: a field of the route is empty or was read from a fallback locale, or the entry was read in another locale, whose slug would make a wrong link. Read the entry in the locale of the link. An entry of a type that is not localized has a path in every locale.
+- **A bad value of one entry**, such as a slug with a space, for which the route gives no path that is local to the site, gives null as well, so that a list still shows the others. The sitemap and `CmsHead` fail on such an entry.
+- **Fallbacks** are told by the entry's member `Fallbacks`, which the classes of `fluentcms generate csharp` have. A class written by hand without one can get a path where the sitemap lists none.
+- **The fields of the route** have to be in the `Fields` of the read. One that is left out counts as empty. For a list of many entries, name in `Fields` only what the page shows and the route reads: each call serialises the whole entry.
+
 ## Draft preview
 
 The admin shows a draft in a frame of the site. The site maps the preview endpoints, and the type's preview template in the admin's settings area `preview` points to the start endpoint:
@@ -57,13 +86,19 @@ With `{token:post}` the admin, from 1.4.0 on, posts the token to the start in a 
 
 - **`Preview:AdminOrigin`** is the origin of the admin, which `MapFluentCmsPreview` needs and throws without; the app does not start when it is not an `http` or `https` origin or is the site's own `Origin`, since the admin keeps its refresh token on its origin. **`Preview:Path`** is where the endpoints are mapped, `/fluentcms/preview` by default; the admin's `PreviewOrigins` lists the site's origin.
 - **Start**, `{Path}`, takes the token of a `GET` from the query and that of a `POST` from the field `token` of a form (`application/x-www-form-urlencoded`, at most 16 KB), where no access log records it. It answers only a navigation of a frame (`Sec-Fetch-Dest: iframe`), since the admin opens it in its preview pane; any other gets 403. It reads the draft with the token, on a client of its own at the address of the app's `FluentCmsClient` that carries the token and never the app's key, which proves the token for that entry and locale. It then sets the cookie `__Host-fluentcms-preview` (`HttpOnly`, `Secure`, `SameSite=None`, `Partitioned`, `Path=/`, for the token's remaining life and at most a day) with the token, type, id and locale, and redirects with 303 to the path the type's route builds from the draft's own fields, never from the query, below the request's `PathBase`. A malformed link, a type without a route or a locale outside the site's answers 400, a token that has ended or that the host refuses 401, a host that does not answer or fails 502, a 400 without an API code, as from a proxy, included, and a route that throws or does not give a local path 400. A 400 of the API for the app's own read, such as a field of the route that the type does not have, is not the token's: it answers 500 and is logged as an error that names the type. A `POST` without a token answers 400, and so does a `GET` with `token=posted`, in a frame or not, which a 301 or 302 in front of the site makes of a `POST`. The template without its token, as the admin opens the published page, ends the preview as exit does.
-- **Several sites on one CMS.** A token reads the site it was minted in. The host refuses a token of another site, and the start answers 401, only where the app names its own site in the default headers of its client, by slug or id:
+- **Several sites on one CMS.** A token reads the site it was minted in. The host refuses a token of another site, and the start answers 401, only where the app names its own site, by slug or id. There are two ways:
+
+  ```json
+  { "FluentCms": { "Rendering": { "Preview": { "Site": "my-site" } } } }
+  ```
 
   ```csharp
   builder.Services.AddHttpClient<FluentCmsClient>(http => http.DefaultRequestHeaders.Add("X-Cms-Site", "my-site"));
   ```
 
-  - A header that a handler (`AddHttpMessageHandler`) sets is not seen, since the draft is read without the app's handlers. An app that chooses the site per request does it in the callback instead, which runs each time the client is made. That is also outside a request, as when `MapFluentCmsPreview` checks the client at start, so `HttpContext` can be null there:
+  - **`Preview:Site`** is for an app whose client does not name the site in its default headers: one that relies on the binding of its key or on the host name it calls, or that sets the header in a handler. It is sent as `X-Cms-Site` with the reads of a draft only. The app's other reads, of its pages, its rich text and the sitemap, go through its client as before, so the option does not choose their site. Where the default headers of the client name another site, `Preview:Site` wins, and only it is sent. An empty value counts as not set, as a variable without a value does.
+  - The app does not start when `Preview:Site` is neither a slug nor an id. A name that no site has is not found at start: the host then refuses every token, and each start answers 401. The app logs a warning for each start whose token the host refuses, with the host's code and the site of `Preview:Site`: `FCMS3121` says that the token is of another site, or that no site has that name.
+  - A header that a handler (`AddHttpMessageHandler`) sets on the app's client is not seen, since the draft is read on a client of the package's own, without the handlers of the app's. A handler that `ConfigureHttpClientDefaults` adds runs on every client of the app, that one included, so one that sets `X-Cms-Site` there can replace `Preview:Site`. An app that chooses the site per request does it in the callback instead, without `Preview:Site`, which is one for the whole app. The callback runs each time the client is made. That is also outside a request, as when `MapFluentCmsPreview` checks the client at start, so `HttpContext` can be null there:
 
     ```csharp
     builder.Services.AddHttpClient<FluentCmsClient>((services, http) =>
@@ -78,7 +113,7 @@ With `{token:post}` the admin, from 1.4.0 on, posts the token to the start in a 
 
   - The package still renders one site in an app: one `Origin`, one list of locales and one sitemap. In an app that chooses the site per request, the sitemap of the site that is asked first is served for every site until it expires or is evicted, so do not map `MapFluentCmsSitemap` there.
   - Do not name one site in the default headers and another in a handler: the draft is then read in the first, and the tokens of the other are refused.
-  - An app that names its site in a handler only, or by nothing but the binding of its key or the host name it calls, is not covered: a token of another site starts a preview there when its type and locale are routed, in the frame of the editor who opened it only.
+  - An app that names its site in neither way is not covered: a token of another site starts a preview there when its type and locale are routed, in the frame of the editor who opened it only.
 - **Exit**, `GET {Path}/exit`, ends the cookie and goes to the published page of the entry the query or the cookie names, read with the app's key, or to the site's root below the `PathBase` when there is none.
 - **Pages.** `IPreviewContext` is scoped: `IsActive` and `Entry` come from the cookie, and `ReadDraftAsync<T>` reads the draft with the token only at the path of the draft's route and for a `T` of its type, and is null otherwise or when the host refuses the token; a 400 of the host for the page's own query is thrown, as for a published read. A cookie of that name that is not of the shape the start sets is no preview, and neither is any cookie on a site that does not call `MapFluentCmsPreview`. Every other read stays published, with the key. A token reads no media route, so the media of a draft's rich text is read with the key, and only public assets show.
 
@@ -181,6 +216,19 @@ builder.Services.AddHttpClient<FluentCmsClient>(http => http.BaseAddress = new U
 - **Query length.** A batch of 99 ids makes a query string of about 3.7 KB. A server or proxy between the app and the CMS must take it: IIS allows 2,048 characters by default (`requestFiltering/requestLimits/@maxQueryString`), so raise that limit where the CMS runs behind IIS.
 - **Media nodes** are read from the Delivery media route, `GET /api/delivery/v1/media/{id}`, one read per asset. A node whose asset is private, is not an image or cannot be read renders nothing. Images need `MediaUrl`, as `CmsImage` does.
 - `ResolvedReferences.PathOf(type, id)` gives the path of a linked entry and `ImageOf(id)` its image, for markup of the app's own.
+
+### References of your own
+
+An app that reads the linked entries and media itself, or a test of its components, builds a `ResolvedReferences` from the path of each entry and the image of each asset:
+
+```csharp
+var references = new ResolvedReferences(
+    paths: new Dictionary<(string Type, Guid Id), string> { [("article", article.Id)] = "/en/articles/boats" },
+    images: new Dictionary<Guid, ImageAsset> { [imageId] = new ImageAsset { Urls = urls, Width = 1600, Height = 900 } });
+```
+
+- Either may be left out. [`ContentRoutes.PathOf`](#the-path-of-an-entry) gives the path of an entry and `ImageAsset.From` the image of a populated media field. Leave out an entry or an asset for which they give null: its link then keeps its text and its media node renders nothing, as with the loader.
+- A path that does not start with a single `/`, an empty type and a null image throw `ArgumentException`. The dictionaries are copied, so a later change to them does not reach the references.
 
 ## Images
 

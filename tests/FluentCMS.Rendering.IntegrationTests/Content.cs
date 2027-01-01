@@ -42,6 +42,14 @@ public sealed class PageSeo
     public string? Slug { get; set; }
 }
 
+// Its route in a test reads a whole moment.
+[Collection("meeting")]
+public sealed class Meeting : ContentItem
+{
+    [DateTime, Required]
+    public DateTimeOffset StartsAt { get; set; }
+}
+
 [Collection("note")]
 public sealed class Note : ContentItem
 {

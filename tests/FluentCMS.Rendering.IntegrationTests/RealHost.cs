@@ -50,7 +50,7 @@ public sealed class RealHost : IAsyncLifetime
     internal RealHost(bool multiSite)
     {
         Cms = new FluentCmsTestHost()
-            .WithContentTypes(typeof(Article), typeof(About), typeof(Page), typeof(Note))
+            .WithContentTypes(typeof(Article), typeof(About), typeof(Page), typeof(Meeting), typeof(Note))
             .Configure(cms =>
             {
                 if (multiSite)
@@ -131,6 +131,12 @@ public sealed class RealHost : IAsyncLifetime
         var noSlug = (await pages.CreateAsync(new Page { Title = "No address" }, Token)).Id;
         await pages.PublishAsync(noSlug, cancellationToken: Token);
 
+        var meetings = admin.Content<Meeting>();
+        foreach (var startsAt in new[] { new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 31, 10, 0, 0, 250, TimeSpan.FromHours(2)) })
+        {
+            await meetings.PublishAsync((await meetings.CreateAsync(new Meeting { StartsAt = startsAt }, Token)).Id, cancellationToken: Token);
+        }
+
         var notes = admin.Content<Note>();
         NoteId = (await notes.CreateAsync(new Note { Title = "Published hours", Slug = NoteSlug }, Token)).Id;
         await notes.PublishAsync(NoteId, cancellationToken: Token);
@@ -148,7 +154,7 @@ public sealed class RealHost : IAsyncLifetime
 
     // A frontend that reads the host through its FluentCmsClient with the delivery key. Every client of the app, the one
     // preview reads drafts with included, reaches the host's test server.
-    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null)
+    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null, string? previewSite = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -178,6 +184,7 @@ public sealed class RealHost : IAsyncLifetime
             rendering.Locales.Add("en");
             rendering.Locales.Add("fr");
             rendering.Preview.AdminOrigin = AdminOrigin;
+            rendering.Preview.Site = previewSite;
             if (routes is not null)
             {
                 routes(rendering.Routes);
