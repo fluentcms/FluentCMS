@@ -149,13 +149,19 @@
     private DateOnly? DefaultDate
     {
         get => DateOnly.TryParseExact(Field.Text(DefaultKey), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
-        set => Field.SetText(DefaultKey, value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        set => SetDate(value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private DateTime? DefaultMoment
     {
         get => DateTimeOffset.TryParse(Field.Text(DefaultKey), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var moment) ? moment.UtcDateTime : null;
-        set => Field.SetText(DefaultKey, value?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture));
+        set => SetDate(value?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private void SetDate(string? text)
+    {
+        Edit.DateBox!.State = BoxState.Read;
+        Field.SetText(DefaultKey, text);
     }
 
     private IReadOnlyList<FlSelectOption> OptionsWithDefault =>

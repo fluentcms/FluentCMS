@@ -137,7 +137,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
             text => text.ShouldContain("Retire that field first, or choose another one in it."),
             text => text.ShouldContain("Something else is wrong."),
             text => text.ShouldNotContain("The field event.sections names it."));
-        cut.Find("#retire a").GetAttribute("href").ShouldBe("types/event");
+        cut.Find("#retire a").GetAttribute("href").ShouldBe("types/event?field=sections");
         HasButton(cut, "Retire the type").ShouldBeFalse();
     }
 
@@ -232,7 +232,7 @@ public sealed class TypesPageTests : ContentTypesTestContext
 
         cut.WaitForAssertion(() => cut.Find("#delete-type").TextContent.ShouldContain("Events, in its field Sections"));
         cut.Settle();
-        cut.Find("#delete-type a").GetAttribute("href").ShouldBe("types/event");
+        cut.Find("#delete-type a").GetAttribute("href").ShouldBe("types/event?field=sections");
         HasButton(cut, "Delete for good").ShouldBeFalse();
     }
 

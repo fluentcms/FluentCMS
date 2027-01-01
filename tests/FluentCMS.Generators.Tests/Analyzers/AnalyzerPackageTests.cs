@@ -65,7 +65,7 @@ public sealed partial class AnalyzerPackageTests
         {
             var expected = rule.Id switch
             {
-                "FCMS0050" => DiagnosticSeverity.Warning,
+                "FCMS0024" or "FCMS0050" => DiagnosticSeverity.Warning,
                 "FCMS0060" => DiagnosticSeverity.Info,
                 _ => DiagnosticSeverity.Error,
             };
@@ -74,9 +74,9 @@ public sealed partial class AnalyzerPackageTests
     }
 
     [Fact]
-    public void EachMessageNamesTheCodeOfSchemaValidation()
+    public void EachMessageOfWhatTheHostRefusesNamesTheCodeOfSchemaValidation()
     {
-        foreach (var rule in Rules.Where(rule => rule.Id != "FCMS0060"))
+        foreach (var rule in Rules.Where(rule => rule.Id is not ("FCMS0024" or "FCMS0060")))
         {
             SchemaCode().IsMatch(rule.MessageFormat.ToString(System.Globalization.CultureInfo.InvariantCulture)).ShouldBeTrue(rule.Id);
         }

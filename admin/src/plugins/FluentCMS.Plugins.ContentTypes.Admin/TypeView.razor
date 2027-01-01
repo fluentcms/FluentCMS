@@ -5,7 +5,7 @@
 
 @if (detail is { } read)
 {
-    <TypeBuilder @key="number" @ref="builder" Detail="@read" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs" Fixed="@held.Any" Holder="@held.Holder" Part="@Part" PartHref="@Address" Keeps="Shows"
+    <TypeBuilder @key="number" @ref="builder" Detail="@read" Data="@Data" Rights="@Rights" CanSeeJobs="@CanSeeJobs" Fixed="@held.Any" Holder="@held.Holder" Part="@Part" PartHref="@Address" Field="@Field" FieldHref="@FieldAddress" Keeps="Shows"
                  OnRead="AdoptedAsync" OnReload="ReloadAsync" OnExport="OnExport" />
 }
 else
@@ -34,7 +34,7 @@ else
                         <Actions>
                             @foreach (var type in Data.List.Items.Where(type => type.Name == Name))
                             {
-                                <FlButton @key="type.Kind" Href="@Data.Names.Address(type.Kind, type.Name, Part)">@L[$"Types.Kind.{type.Kind}"]</FlButton>
+                                <FlButton @key="type.Kind" Href="@Data.Names.Address(type.Kind, type.Name, Part, Field)">@L[$"Types.Kind.{type.Kind}"]</FlButton>
                             }
                         </Actions>
                     </FlEmptyState>
@@ -68,6 +68,9 @@ else
 
     [Parameter]
     public string? Part { get; set; }
+
+    [Parameter]
+    public string? Field { get; set; }
 
     [Parameter, EditorRequired]
     public TypesData Data { get; set; } = null!;
@@ -105,6 +108,8 @@ else
         && (kind == type.Kind || kind is null && !Data.Names.IsShared(type.Kind, name) && !TypeRoutes.IsPage(name));
 
     private string Address(string? part) => Data.Names.Address(detail!.Kind, detail.Name, part);
+
+    private string FieldAddress(string? field) => Data.Names.Address(detail!.Kind, detail.Name, Part, field);
 
     private async Task ReadAsync()
     {

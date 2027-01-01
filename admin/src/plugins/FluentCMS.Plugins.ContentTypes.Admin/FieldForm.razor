@@ -182,6 +182,9 @@
     [Parameter]
     public EventCallback OnDirtyChanged { get; set; }
 
+    [Parameter]
+    public Action? OnClosed { get; set; }
+
     // Something is typed that Done has not put into the type.
     public bool IsDirty => edit is { } open && (typing || open.IsChanged);
 
@@ -368,9 +371,15 @@
 
     public void Close()
     {
+        if (edit is null)
+        {
+            return;
+        }
+
         Stop();
         edit = null;
         StateHasChanged();
+        OnClosed?.Invoke();
     }
 
     private async Task DoneAsync()

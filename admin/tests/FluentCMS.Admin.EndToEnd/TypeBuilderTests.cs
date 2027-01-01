@@ -69,6 +69,28 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         // The same name in another kind is another page, which is asked before.
         await page.GotoAsync(new Uri(Host.Admin, $"types/{Name}").AbsoluteUri);
 
+        // The form of a field has an address, which Back leaves and Forward and a reload lead to. Closing it takes the address away.
+        await Row(page, "Seats").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}\\?field=seats$"));
+        await page.GoBackAsync();
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
+        await page.GoForwardAsync();
+        await Expect(page.Locator("#field-label")).ToHaveValueAsync("Seats");
+        await page.ReloadAsync();
+        await Expect(page.Locator("#field-label")).ToHaveValueAsync("Seats");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#field-label")).ToBeHiddenAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
+
+        // Back leaves a form with something typed in it as it is.
+        await Row(page, "Price").ClickAsync();
+        await page.Locator("#field-label").FillAsync("Fare");
+        await page.GoBackAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
+        await Expect(page.Locator("#field-label")).ToHaveValueAsync("Fare");
+        await CancelAsync(page);
+
         // Escape closes the form of a field only while nothing is typed in it, in whichever input.
         await EscapeClosesAsync(page, "Seats");
         foreach (var (part, input, typed) in ((string, string, string)[])[("Types.Field.General", "#field-help", "How many"), ("Types.Field.Rules", "#field-minimum", "-5"), ("Types.Field.General", "#field-label", "Chairs")])

@@ -42,6 +42,14 @@ internal static partial class Analysis
         SchemaErrors(source).Select(error => error.Code).ShouldContain(schemaCode);
     }
 
+    // The marked spans are reported, and the schema builds all the same.
+    public static async Task Warns(string markup)
+    {
+        await Verify<SchemaAttributeAnalyzer>(Usings + markup);
+
+        SchemaErrors(Unmark(Usings + markup)).ShouldBeEmpty();
+    }
+
     // Nothing is reported and the schema builds.
     public static async Task Accepts(string source)
     {

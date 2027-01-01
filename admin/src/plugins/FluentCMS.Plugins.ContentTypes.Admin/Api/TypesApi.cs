@@ -12,9 +12,9 @@ internal static class TypesApi
     public static Task<TypeList> GetTypesAsync(this IManagementApi api, bool retired, CancellationToken cancellationToken) =>
         Send(api, HttpMethod.Get, retired ? "types?retired=true" : "types", null, TypesJsonContext.Default.TypeList, cancellationToken);
 
-    // Retired types and retired fields are in the answer too.
+    // Retired types and retired fields are in the answer too. "types/export" is the export, whatever a type in code is named.
     public static Task<TypeDetail> GetTypeAsync(this IManagementApi api, string name, string? kind, CancellationToken cancellationToken) =>
-        Send(api, HttpMethod.Get, Path(name, kind, "", "retired=true"), null, TypesJsonContext.Default.TypeDetail, cancellationToken);
+        Send(api, HttpMethod.Get, Path(name, kind, "/detail", "retired=true"), null, TypesJsonContext.Default.TypeDetail, cancellationToken);
 
     // The type as it is now, under the name it has now, or null when it is gone.
     public static async Task<TypeDetail?> FindTypeAsync(this IManagementApi api, TypeDetail known, CancellationToken cancellationToken) =>

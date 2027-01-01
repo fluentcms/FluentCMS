@@ -12,6 +12,9 @@ internal static class ContentTypesEndpoints
 {
     public static RouteGroupBuilder MapContentTypesEndpoints(this RouteGroupBuilder group)
     {
+        async Task<IResult> ReadAsync(string name, string? kind, bool? retired, ContentTypesService types, CancellationToken cancellationToken) =>
+            Results.Ok(await types.GetAsync(name, KindOf(kind), retired ?? false, cancellationToken));
+
         group.MapGet("", async (bool? retired, ContentTypesService types, CancellationToken cancellationToken) =>
             Results.Ok(await types.ListAsync(retired ?? false, cancellationToken))).Produces<TypeList>();
 
@@ -33,8 +36,10 @@ internal static class ContentTypesEndpoints
         group.MapGet("/deletions", async (ContentTypesService types, CancellationToken cancellationToken) =>
             Results.Ok(await types.DeletionsAsync(cancellationToken))).Produces<DeletionList>();
 
-        group.MapGet("/{name}", async (string name, string? kind, bool? retired, ContentTypesService types, CancellationToken cancellationToken) =>
-            Results.Ok(await types.GetAsync(name, KindOf(kind), retired ?? false, cancellationToken))).Produces<TypeDetail>();
+        group.MapGet("/{name}", ReadAsync).Produces<TypeDetail>();
+
+        // The same for every name: /export and /deletions stand before a type of the host's code that has their name.
+        group.MapGet("/{name}/detail", ReadAsync).Produces<TypeDetail>();
 
         group.MapPatch("/{name}", async (string name, string? kind, TypeRequest request, ContentTypesService types, CancellationToken cancellationToken) =>
             Results.Ok(await types.UpdateAsync(name, KindOf(kind), request, cancellationToken))).Produces<TypeChanged>();

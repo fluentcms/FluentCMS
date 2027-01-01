@@ -13,7 +13,8 @@ public sealed class NumberEntry(FieldDraft edited, string key, string part, stri
 
     public decimal? Value { get; private set; } = edited.Number(key);
 
-    // What the input shows when it is no number the field can have, which Done does not take. The field has the one before it.
+    // What the input shows when it is no number the field can have, which Done does not take. The field then has the last one it
+    // could, which may be a part of this text.
     public string? Wrong { get; private set; }
 
     public override bool IsWrong => base.IsWrong || Wrong is not null;

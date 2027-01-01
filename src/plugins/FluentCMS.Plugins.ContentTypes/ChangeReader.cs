@@ -25,8 +25,9 @@ internal sealed record PreparedChange(JsonObject Json, IReadOnlyList<RuntimeSche
 // protect stored entries are core's.
 internal sealed class ChangeReader(IOptions<ContentTypesOptions> options, UsedNames names)
 {
-    // The last segments of the plugin's own routes, which a type of the name could not be read behind.
-    private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal) { "deletions", "export", "import", "new", "plan" };
+    // The last segments of the plugin's own routes and the admin's page of a new type. A type of the host's code may have such a
+    // name, and is then read at /types/{name}/detail.
+    internal static readonly HashSet<string> Reserved = new(StringComparer.Ordinal) { "deletions", "export", "import", "new", "plan" };
 
     // current is the type an update is for.
     public async Task<PreparedChange> ReadAsync(ChangeUse use, Catalogue catalogue, IReadOnlyList<TypeNode> sent, TypeNode? current, IReadOnlyList<string>? reuse, CancellationToken cancellationToken)

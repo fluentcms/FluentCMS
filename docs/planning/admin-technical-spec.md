@@ -978,7 +978,7 @@ All need `sites.manage` for the instance. Contract tests need #3104 for three of
 | --- | --- | --- |
 | Page `/types` and its menu item | the types of the instance by kind, the retired ones, and the export | `GET /types`, `GET /types/export`, `GET /types/deletions` |
 | Page `/types/new` | a new type in two steps, saved in one request | `POST /types/plan`, `POST /types` |
-| Page `/types/{name}` | one type: its fields, its settings and its retired fields | `GET` and `PATCH /types/{name}`, `POST /types/plan`, `retire`, `restore` and `DELETE` of the type and of a field |
+| Page `/types/{name}` | one type: its fields, its settings and its retired fields | `GET /types/{name}/detail`, `PATCH /types/{name}`, `POST /types/plan`, `retire`, `restore` and `DELETE` of the type and of a field |
 | Page `/types/import` | an import, with what it does before it is done | `POST /types/plan`, `POST /types/import` |
 
 All need `types.read` for the instance; the other actions need `types.manage`, `types.delete` or `types.import` beside it, and are not there without it.
