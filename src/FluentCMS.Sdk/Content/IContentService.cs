@@ -97,7 +97,7 @@ public interface IContentService
     /// </summary>
     /// <param name="type">The name of the content type.</param>
     /// <param name="id">The id of the entry.</param>
-    /// <param name="options">The locale the update would be in, or <see langword="null"/> for that of the operation. It may be one the entry does not have yet, which an update adds; the principal must then be able to read the type in it, and the draft in a locale the entry has.</param>
+    /// <param name="options">The locale the update would be in, or <see langword="null"/> for that of the operation. It may be one the entry does not have yet, which an update adds; the principal must then be able to read the draft in a locale the entry has.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task that completes when the principal may update the entry.</returns>
     /// <exception cref="ContentAccessDeniedException">The principal may not update entries of the type in the locale, whether or not the entry exists.</exception>

@@ -146,7 +146,8 @@ public sealed class UpdateCheckTests
 
         (await CheckAsync(database, counter, id)).ShouldBe(Allowed);
 
-        (await AnswerAsync(() => database.PatchAsync(counter, id, Titled("Changed"), 1))).ShouldNotBe(Allowed);
+        var refused = await Should.ThrowAsync<ValidationException>(() => database.PatchAsync(counter, id, Titled("Changed"), 1));
+        refused.Errors.ShouldHaveSingleItem().Path.ShouldBe("title");
         (await AnswerAsync(() => database.PatchAsync(counter, id, new ContentDocument { ["views"] = 5L }, 1))).ShouldBe(Allowed);
     }
 
@@ -168,22 +169,44 @@ public sealed class UpdateCheckTests
         (await AnswerAsync(() => database.PatchAsync(french, id, new ContentDocument { ["name"] = "Anna" }, 1, "author", "fr"))).ShouldBe(Allowed);
     }
 
-    // The update would add the locale, by the rule on the row the entry has, which the principal may not read.
-    [Fact]
-    public async Task AnEntryWithRowsOnlyInLocalesThePrincipalMayNotReadIsNotFoundInOneItLacks()
+    // An update adds the locale, by its rule on the row the entry has. The question also needs a read of such a row, by the
+    // grants of the row's own locale, and not one of the locale added.
+    [Theory]
+    [InlineData(true, NotFound, "fr")]
+    [InlineData(true, Allowed, "en")]
+    [InlineData(true, Allowed, "en", "fr")]
+    [InlineData(false, NotFound, "fr")]
+    [InlineData(false, Allowed, "en")]
+    [InlineData(false, Allowed, "en", "fr")]
+    public async Task ALocaleTheEntryLacksIsAskedAboutByTheReadOfOneItHas(bool ownEntries, string expected, params string[] reads)
     {
         using var database = new ServiceDatabase();
         var id = IdOf(await database.CreateAsync(Editor, Titled("Hello")));
-        Principal Reads(string name, params string[] locales) =>
-            WithRole(database.Database.AddRoleForTest(name, ("content.article.read", new PermissionConstraints { RowRule = BuiltInRoles.OwnEntriesRule, Locales = locales }), ("content.article.update", French)), Editor.Id);
-        var (readsFrench, readsEnglish, readsBoth) = (Reads("Reads French", "fr"), Reads("Reads English", "en"), Reads("Reads both", "en", "fr"));
+        var read = new PermissionConstraints { RowRule = ownEntries ? BuiltInRoles.OwnEntriesRule : null, Locales = reads };
+        var principal = WithRole(database.Database.AddRoleForTest("Translator", ("content.article.read", read), ("content.article.update", French)), Editor.Id);
 
-        (await database.GetAsync(readsFrench, id, locale: "fr")).ShouldBeNull();
-        (await CheckAsync(database, readsFrench, id, locale: "fr")).ShouldBe(NotFound);
-        (await CheckAsync(database, readsEnglish, id, locale: "fr")).ShouldBe(NotFound);
-        (await CheckAsync(database, readsBoth, id, locale: "fr")).ShouldBe(Allowed);
+        (await AnswerAsync(() => database.GetAsync(principal, id))).ShouldBe(expected == Allowed ? Allowed : nameof(ValidationException));
+        (await CheckAsync(database, principal, id, locale: "fr")).ShouldBe(expected);
+        (await CheckAsync(database, principal, Guid.CreateVersion7(), locale: "fr")).ShouldBe(NotFound);
 
-        (await AnswerAsync(() => database.PatchAsync(readsFrench, id, Titled("Bonjour"), 0, locale: "fr"))).ShouldBe(Allowed);
+        // An update that the question refuses would pass all the same: the question tells no more than a read.
+        (await AnswerAsync(() => database.PatchAsync(principal, id, Titled("Bonjour"), 0, locale: "fr"))).ShouldBe(Allowed);
+    }
+
+    // A row in a locale the principal reads is not its own, so neither the question nor a read finds the entry.
+    [Fact]
+    public async Task ALocaleTheEntryLacksIsNotFoundWhereTheReadOfTheOneItHasExcludesTheEntry()
+    {
+        using var database = new ServiceDatabase();
+        var id = IdOf(await database.CreateAsync(Editor, Titled("Hello")));
+        var read = new PermissionConstraints { RowRule = BuiltInRoles.OwnEntriesRule, Locales = ["en"] };
+        var other = WithRole(database.Database.AddRoleForTest("Other", ("content.article.read", read), ("content.article.update", French)));
+        var ownUpdate = WithRole(database.Database.AddRoleForTest("Own update", ("content.article.read", null), ("content.article.update", new PermissionConstraints { RowRule = BuiltInRoles.OwnEntriesRule, Locales = ["fr"] })));
+
+        (await database.GetAsync(other, id)).ShouldBeNull();
+        (await CheckAsync(database, other, id, locale: "fr")).ShouldBe(NotFound);
+        (await CheckAsync(database, ownUpdate, id, locale: "fr")).ShouldBe(NotFound);
+        (await AnswerAsync(() => database.PatchAsync(ownUpdate, id, Titled("Bonjour"), 0, locale: "fr"))).ShouldBe(NotFound);
     }
 
     // Both could be written blind, and the version conflict of a wrong guess would say that they are there; the question does not.
