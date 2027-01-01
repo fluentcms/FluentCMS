@@ -131,7 +131,7 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
         });
 
     // Whether a cut text equals an operand, as far as MaxAsked rows tell: null when there are more both of the rows with the
-    // text and of the cut ones. IsFew says that it took the cut ones to know.
+    // text and of the cut ones of one field. IsFew says that it took the cut ones to know.
     public async Task<(bool? IsEqual, bool IsFew)> FindEqualCutTextAsync(CancellationToken cancellationToken)
     {
         var numbers = await EachComparison(item => item.All.Where(row => row.TextValue != null).Where(item.Equal).Select(row => row.NumberValue)).Take(MaxAsked).ToListAsync(cancellationToken);
@@ -145,8 +145,12 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
             return (false, false);
         }
 
-        var equal = await EachComparison(item => FirstCut(item, MaxAsked).Select(item.Equal)).ToListAsync(cancellationToken);
-        return equal.Contains(true) ? (true, false) : equal.Count < MaxAsked ? (false, true) : (null, false);
+        // Twice the place of the comparison, and one more when the text is equal.
+        var asked = await _tally.Comparisons.Values.Select((item, place) => FirstCut(item, MaxAsked).Select(Marked(item, 2 * place))).Aggregate((all, one) => all.Concat(one)).ToListAsync(cancellationToken);
+        return asked.Exists(mark => mark % 2 == 1) ? (true, false) : asked.CountBy(mark => mark).All(one => one.Value < MaxAsked) ? (false, true) : (null, false);
+
+        static Expression<Func<EntryIndexRow, int>> Marked(Comparison item, int mark) =>
+            Expression.Lambda<Func<EntryIndexRow, int>>(Expression.Condition(item.Equal.Body, Expression.Constant(mark + 1), Expression.Constant(mark)), item.Equal.Parameters);
     }
 
     // Goes from the marks to the texts, however many rows have the text: the index of the texts does not have the mark. A cut
