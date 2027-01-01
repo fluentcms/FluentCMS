@@ -27,7 +27,7 @@ internal static class TokenClaims
     public const string ServerSession = "sid";
 
     // The server session a token of a consent was issued in, with no destination: a consent is no session's, so no token a
-    // client reads names it, and its codes and refresh tokens keep it for SingleFactorTokenHandler.
+    // client reads names it, and its codes and refresh tokens keep it for ConsentTokenHandler.
     public const string ConsentSession = "fcms_session";
 
     // The authentication method reference Identity gives a sign-in with a second factor.
@@ -116,6 +116,7 @@ internal static class TokenClaims
         Add(identity, CmsClaimTypes.ClientRole, token.GetClaim(CmsClaimTypes.ClientRole));
         Add(identity, CmsClaimTypes.AuthenticationTime, token.GetClaim(Claims.AuthenticationTime));
         Add(identity, CmsClaimTypes.Session, token.GetAuthorizationId());
+        Add(identity, CmsClaimTypes.Token, token.GetTokenId());
 
         var scopes = token.GetScopes();
         Add(identity, CmsClaimTypes.Scope, scopes.IsDefaultOrEmpty ? null : string.Join(' ', scopes));

@@ -8,6 +8,7 @@ using FluentCMS.Core.Storage;
 using FluentCMS.Events;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using Shouldly;
 using Xunit;
 
@@ -375,6 +376,52 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
         (await fixture.ManageAsync(HttpMethod.Delete, $"members/{Guid.NewGuid():D}/sessions")).Status.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    // The end of one session ends the sign-in of the browser it was issued in, and no other browser's (#3997).
+    [Fact]
+    public async Task EndingOneSessionOfAMemberEndsTheSignInOfItsBrowserOnly()
+    {
+        var member = await fixture.Host.CreateMemberAsync(password: Password, cancellationToken: Token);
+        using var browser = new HostedPagesBrowser(fixture.Host, "10.9.1.2");
+        using var otherDevice = new HostedPagesBrowser(fixture.Host, "10.9.1.3");
+        await SignInAsync(browser, member.Email);
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
+        var path = $"members/{member.Id:D}/sessions";
+        var session = (await fixture.ManageAsync(HttpMethod.Get, path)).Json["items"]!.AsArray().ShouldHaveSingleItem()!["id"]!.GetValue<string>();
+        await SignInAsync(otherDevice, member.Email);
+
+        (await fixture.ManageAsync(HttpMethod.Delete, $"{path}/{session}")).Status.ShouldBe(HttpStatusCode.NoContent);
+
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
+        (await AuthorizeSilentlyAsync(otherDevice)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
+        await SignInAsync(browser, member.Email);
+        (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
+    }
+
+    // An authorization whose tokens are all over is in no list: it is revoked with the others, and its end is no row (#3997).
+    [Fact]
+    public async Task EndingEverySessionOfAMemberWithNoneListedRevokesWhatIsLeftAndWritesNoRow()
+    {
+        var member = await fixture.Host.CreateMemberAsync(cancellationToken: Token);
+        await fixture.Host.SignInAsync(member);
+        await using var scope = fixture.Host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>().RevokeBySubjectAsync(member.Id.ToString("D"), Token);
+        var path = $"members/{member.Id:D}/sessions";
+        (await fixture.ManageAsync(HttpMethod.Get, path)).Json["items"]!.AsArray().ShouldBeEmpty();
+
+        (await fixture.ManageAsync(HttpMethod.Delete, path)).Status.ShouldBe(HttpStatusCode.NoContent);
+
+        (await fixture.ActivityAsync("member.sessions_ended", member.Id.ToString("D"))).ShouldBeEmpty();
+        var authorizations = scope.ServiceProvider.GetRequiredService<IOpenIddictAuthorizationManager>();
+        var left = 0;
+        await foreach (var authorization in authorizations.FindBySubjectAsync(member.Id.ToString("D"), Token))
+        {
+            left++;
+            (await authorizations.HasStatusAsync(authorization, OpenIddictConstants.Statuses.Revoked, Token)).ShouldBeTrue();
+        }
+
+        left.ShouldBe(1);
+    }
+
     // The browser's sign-in to the member pages ends with the sessions, and so does a reset link that was mailed. The end is
     // the one row, with its own reason (#4231).
     [Fact]
@@ -382,7 +429,7 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
     {
         var member = await fixture.Host.CreateMemberAsync(password: Password, cancellationToken: Token);
         using var browser = new HostedPagesBrowser(fixture.Host, "10.9.1.1");
-        await SignInAsync(browser);
+        await SignInAsync(browser, member.Email);
         (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?code=");
 
         await using (var scope = fixture.Host.Services.CreateAsyncScope())
@@ -401,23 +448,23 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
         Details(ended.Details)["reason"].ShouldBe(SessionEndReasons.Revoked);
 
         // With nothing live, a sign-in in a browser still ends, and writes no row.
-        await SignInAsync(browser);
+        await SignInAsync(browser, member.Email);
         (await fixture.ManageAsync(HttpMethod.Delete, $"members/{member.Id:D}/sessions")).Status.ShouldBe(HttpStatusCode.NoContent);
         (await AuthorizeSilentlyAsync(browser)).ShouldStartWith(FluentCmsTestHost.OAuthRedirectUri + "?error=login_required");
         (await fixture.ActivityAsync("member.sessions_ended", member.Id.ToString("D"))).ShouldHaveSingleItem();
+    }
 
-        async Task SignInAsync(HostedPagesBrowser at)
-        {
-            using var response = await at.SubmitAsync("/account/members/login", MemberTokenTests.Credentials(member.Email, Password));
-            response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        }
+    private static async Task SignInAsync(HostedPagesBrowser at, string email)
+    {
+        using var response = await at.SubmitAsync("/account/members/login", MemberTokenTests.Credentials(email, Password));
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    }
 
-        static async Task<string> AuthorizeSilentlyAsync(HostedPagesBrowser at)
-        {
-            using var response = await at.GetAsync("/connect/authorize" + MemberPagesTests.AuthorizeRequest.Query(FluentCmsTestHost.OAuthMemberClientId, "openid") + "&prompt=none");
-            response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-            return response.Headers.Location!.OriginalString;
-        }
+    private static async Task<string> AuthorizeSilentlyAsync(HostedPagesBrowser at)
+    {
+        using var response = await at.GetAsync("/connect/authorize" + MemberPagesTests.AuthorizeRequest.Query(FluentCmsTestHost.OAuthMemberClientId, "openid") + "&prompt=none");
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        return response.Headers.Location!.OriginalString;
     }
 
     // The end of every session of a member is a row of the administrator with its reason only when a session was live

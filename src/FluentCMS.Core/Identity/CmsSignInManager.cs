@@ -50,16 +50,21 @@ internal sealed class CmsSignInManager(
     }
 
     // The time of a cookie's sign-in while the authorize endpoints and the hosted pages that need a signed-in user take it,
-    // in both pools: the cookie says when its sign-in was, and that is within AbsoluteSessionLifetime. Otherwise the user
-    // signs in again over the cookie, which writes a new time; the logout pages take any cookie.
-    internal static DateTimeOffset? LiveSignIn(HttpContext context, AuthenticationProperties properties)
+    // in both pools: the cookie says when its sign-in was, that is within AbsoluteSessionLifetime, and nobody ended the
+    // sign-in since (EndedSignIns). Otherwise the user signs in again over the cookie, which writes a new time; the logout
+    // pages take any cookie.
+    internal static async Task<DateTimeOffset?> LiveSignInAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        return SignedInAt(properties) is { } signedInAt && !context.RequestServices.GetRequiredService<ClientOptions>().HasOutlived(signedInAt, now)
-            ? signedInAt
-            : null;
+        if (SignedInAt(properties) is not { } signedInAt || context.RequestServices.GetRequiredService<ClientOptions>().HasOutlived(signedInAt, now))
+        {
+            return null;
+        }
+
+        var endedAt = await context.RequestServices.GetRequiredService<EndedSignIns>().EndedAtAsync(members, userId, ServerSession(properties), context.RequestAborted);
+        return endedAt is null || signedInAt > endedAt ? signedInAt : null;
     }
 
     public static string? ServerSession(AuthenticationProperties properties)
@@ -69,13 +74,22 @@ internal sealed class CmsSignInManager(
         return properties.Items.TryGetValue(ServerSessionItem, out var value) && !string.IsNullOrEmpty(value) ? value : null;
     }
 
-    // Marks a new sign-in with its time and the id of its server session, unless the properties are a renewal's.
-    internal static void MarkSignIn(AuthenticationProperties properties, TimeProvider time)
+    // Marks a new sign-in of the user or member with its time and the id of its server session, unless the properties are a
+    // renewal's. The time is after any end of that server session: it is in whole seconds, so a sign-in in the second of the
+    // end would count as ended.
+    internal static async Task MarkSignInAsync(HttpContext context, AuthenticationProperties properties, bool members, Guid userId, TimeProvider time)
     {
+        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(time);
 
-        properties.Items.TryAdd(SignedInAtItem, time.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+        if (!properties.Items.ContainsKey(SignedInAtItem))
+        {
+            var endedAt = await context.RequestServices.GetRequiredService<EndedSignIns>().EndedAtAsync(members, userId, ServerSession(properties), context.RequestAborted);
+            var signedInAt = Math.Max(time.GetUtcNow().ToUnixTimeSeconds(), (endedAt?.ToUnixTimeSeconds() ?? 0) + 1);
+            properties.Items[SignedInAtItem] = signedInAt.ToString(CultureInfo.InvariantCulture);
+        }
+
         properties.Items.TryAdd(ServerSessionItem, Guid.NewGuid().ToString("N"));
     }
 
@@ -194,7 +208,7 @@ internal sealed class CmsSignInManager(
             await KeepSsoSessionAsync(user, properties, claims);
         }
 
-        MarkSignIn(properties, time);
+        await MarkSignInAsync(Context, properties, members: false, user.Id, time);
         if (claims.Exists(claim => claim.Type == Claims.AuthenticationMethodReference && claim.Value == TokenClaims.MultiFactor))
         {
             if (await Context.RequestServices.GetRequiredService<UserSessions>().EndSingleFactorAsync(user.Id.ToString("D"), ServerSession(properties), CancellationToken.None) > 0)

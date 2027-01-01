@@ -1,6 +1,6 @@
 @* The user's sessions from GET /me/sessions (spec 4.3; admin/design/account-sessions.html), on the shared card: each row is
    one authorization, a sign-in through a client, ended after the question, which stops that sign-in at its next request and
-   leaves the browser's own sign-in alive. The API does not say which row is this tab's; ending that one makes the next read a
+   ends the sign-in of the browser it started in. The API does not say which row is this tab's; ending that one makes the next read a
    401, and then the card says so in place of the rows while the session's own path signs the tab in again. The page counts
    the rows for its tab, and has no count once this tab's sign-in has ended. *@
 @inject ManagementClient Client

@@ -148,8 +148,8 @@ else
                 @* A deactivate and a removed login end every session of the member on the server, so the card reads them again
                    after one. *@
                 <SessionsCard @key="@($"sessions-{Id}")" @ref="sessions" Texts="@L" Prefix="Members.Sessions" Owner="@L["Members.Detail.Owner"]"
-                              Read="@ReadSessionsAsync" End="@((session, token) => Api.RevokeMemberSessionAsync(Id, session, token))"
-                              EndAll="@(token => Api.EndMemberSessionsAsync(Id, token))" Person="@MemberTexts.Named(member, L)"
+                              Read="@ReadSessionsAsync" End="@((session, token) => EndingAsync(Api.RevokeMemberSessionAsync(Id, session, token)))"
+                              EndAll="@(token => EndingAsync(Api.EndMemberSessionsAsync(Id, token)))" Person="@MemberTexts.Named(member, L)"
                               Refusal="@SessionRefusal" ReadsAgain="@(failure => MemberProblems.Has(failure, MemberProblems.SessionNotFound))" />
                 <LoginsCard @key="@($"logins-{Id}")" Texts="@L" Prefix="Members.Logins" Owner="@L["Members.Detail.Owner"]"
                             Read="@ReadLoginsAsync" Remove="@((provider, token) => Api.RemoveMemberLoginAsync(Id, provider, token))"
@@ -520,6 +520,21 @@ else
         [.. (await Api.GetMemberLoginsAsync(Id, token)).Select(login => new LoginItem(login.Provider, login.DisplayName))];
 
     private Task ReadSessionsAgainAsync() => sessions?.ReloadAsync() ?? Task.CompletedTask;
+
+    // The page needs members.manage for the instance, as the end of a session does. A refusal may mean that the caller lost it since
+    // the shell read its access, so that is read again, and the shell then shows no access in place of the page (#3997).
+    private async Task EndingAsync(Task ending)
+    {
+        try
+        {
+            await ending;
+        }
+        catch (Exception failure) when (MemberProblems.IsAboveReach(failure))
+        {
+            await Context.ReadAccessAsync();
+            throw;
+        }
+    }
 
     private string? SessionRefusal(Exception failure) =>
         MemberProblems.Has(failure, MemberProblems.SessionNotFound) ? L["Members.Sessions.AlreadyEnded"].Value : null;

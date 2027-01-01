@@ -22,12 +22,14 @@ public abstract class AccountPageModel : PageModel
         !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
 
     // The user of the sign-in cookie, if it is still good: the security stamp holds, the user may sign in, and the cookie is a
-    // live sign-in (CmsSignInManager.LiveSignIn). Otherwise the page sends the user to the login page, with the cookie left.
+    // live sign-in (CmsSignInManager.LiveSignInAsync). Otherwise the page sends the user to the login page, with the cookie left.
     private protected async Task<CmsUser?> SignedInUserAsync()
     {
         var cookie = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-        var user = cookie.Succeeded && CmsSignInManager.LiveSignIn(HttpContext, cookie.Properties!) is not null ? await SignInManager.ValidateSecurityStampAsync(cookie.Principal) : null;
-        return user is not null && await SignInManager.CanSignInAsync(user) ? user : null;
+        var user = cookie.Succeeded ? await SignInManager.ValidateSecurityStampAsync(cookie.Principal) : null;
+        return user is not null
+            && await CmsSignInManager.LiveSignInAsync(HttpContext, cookie.Properties!, members: false, user.Id) is not null
+            && await SignInManager.CanSignInAsync(user) ? user : null;
     }
 
     private protected IActionResult RedirectToLogin(string? returnUrl) =>

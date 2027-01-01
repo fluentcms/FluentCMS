@@ -132,8 +132,8 @@ else
             <div class="fl-stack fl-columns__side">
                 @* A new security stamp ends every session of the user, so the card reads them again after one. *@
                 <SessionsCard @key="@($"sessions-{Id}")" @ref="sessions" Texts="@L" Prefix="Users.Sessions" Owner="@user.UserName"
-                              Read="@ReadSessionsAsync" End="@((session, token) => Api.RevokeSessionAsync(Id, session, token))"
-                              EndAll="@(token => Api.EndSessionsAsync(Id, token))" KeepsCurrent="@Self"
+                              Read="@ReadSessionsAsync" End="@((session, token) => EndingAsync(Api.RevokeSessionAsync(Id, session, token)))"
+                              EndAll="@(token => EndingAsync(Api.EndSessionsAsync(Id, token)))" KeepsCurrent="@Self"
                               Refusal="@SessionRefusal" ReadsAgain="@(failure => UserProblems.Has(failure, UserProblems.SessionNotFound))" />
                 <LoginsCard @key="@($"logins-{Id}")" Texts="@L" Prefix="Users.Logins" Owner="@user.UserName"
                             Read="@ReadLoginsAsync" Remove="@((provider, token) => Api.RemoveLoginAsync(Id, provider, token))"
@@ -427,6 +427,21 @@ else
         [.. (await Api.GetLoginsAsync(Id, token)).Select(login => new LoginItem(login.Provider, login.DisplayName))];
 
     private Task ReadSessionsAgainAsync() => sessions?.ReloadAsync() ?? Task.CompletedTask;
+
+    // The page needs users.manage for the instance, as the end of a session does. A refusal may mean that the caller lost it since
+    // the shell read its access, so that is read again, and the shell then shows no access in place of the page (#3997).
+    private async Task EndingAsync(Task ending)
+    {
+        try
+        {
+            await ending;
+        }
+        catch (Exception failure) when (UserProblems.IsAboveReach(failure))
+        {
+            await Context.ReadAccessAsync();
+            throw;
+        }
+    }
 
     private string? SessionRefusal(Exception failure) =>
         UserProblems.Has(failure, UserProblems.SessionNotFound) ? L["Users.Sessions.AlreadyEnded"].Value

@@ -135,7 +135,7 @@ internal sealed class MemberSignInManager : SignInManager<CmsMember>
 
         var properties = authenticationProperties ?? new AuthenticationProperties();
         await CmsSignInManager.TakeOverAsync(Context, MemberAuthentication.CookieScheme, user.Id.ToString("D"), properties, _members.GetUserId);
-        CmsSignInManager.MarkSignIn(properties, _time);
+        await CmsSignInManager.MarkSignInAsync(Context, properties, members: true, user.Id, _time);
         await base.SignInWithClaimsAsync(user, properties, additionalClaims);
     }
 

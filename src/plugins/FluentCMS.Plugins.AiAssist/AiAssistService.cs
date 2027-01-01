@@ -93,15 +93,7 @@ internal sealed class AiAssistService(
     public const string TimedOut = "timeout";
     public const string Cancelled = "cancelled";
 
-    private static readonly string[] TextFieldTypes = ["text", "longText", RichTextFieldType];
-
-    private const string RichTextFieldType = "richText";
-
-    // The media plugin's field type, and the type of a rich text node that shows an asset.
-    private const string MediaFieldType = "media";
-
-    // Core stores rich text up to 128 levels deep, past the reader's default of 64; its constant is internal to core.
-    private static readonly JsonDocumentOptions RichTextJson = new() { MaxDepth = 128 };
+    private static readonly string[] TextFieldTypes = ["text", "longText", AiEntryImages.RichTextField];
 
     private const string MediaRead = "media.read";
     private const string MediaUpdate = "media.update";
@@ -265,7 +257,7 @@ internal sealed class AiAssistService(
             // Before the draft is read, a call is reckoned at the most text it may send; one that reads none sends only the
             // text it was given, if any. altText's documentId names the entry of the image, and its field is not read.
             var image = action == AiActions.AltText;
-            var richText = field?.FieldType == RichTextFieldType;
+            var richText = field?.FieldType == AiEntryImages.RichTextField;
             var draft = type is not null && field is not null && !image ? request.DocumentId : null;
             var instructions = AiActions.Instructions(action, type?.Name, field?.Name, richText, field?.MaxLength, locale, targetLocale);
             var sent = AiBudgets.Tokens(instructions) + (image ? AiBudgets.ImageTokens : 0);
@@ -568,13 +560,12 @@ internal sealed class AiAssistService(
     }
 
     // altText for a field describes an image of its own entry: one that the draft refers to in the locale of the suggestion,
-    // by a media field or a media node of a rich text field, among the fields the caller may read. The draft is read as the
-    // caller, so an entry it may not read is not found, and an image in a field it may not read counts as none.
+    // in the fields the caller may read (AiEntryImages). The draft is read as the caller, so an entry it may not read is not
+    // found, and an image in a field it may not read counts as none.
     private async Task RequireReferencedAsync(ContentAccess held, SchemaType type, Guid id, string locale, Guid mediaId, CancellationToken cancellationToken)
     {
-        var fields = held.Schema.FindContentType(type.Name)?.Fields
-            .Where(field => !field.Hidden && field.FieldType is MediaFieldType or RichTextFieldType)
-            .ToList() ?? [];
+        var shown = held.Schema.FindContentType(type.Name);
+        List<SchemaField> fields = shown is null ? [] : [.. AiEntryImages.FieldsOf(shown)];
         var read = new GetOptions
         {
             Status = QueryStatus.Draft,
@@ -583,32 +574,10 @@ internal sealed class AiAssistService(
             Select = fields.Count > 0 ? [.. fields.Select(field => field.Name)] : ["id"],
         };
         var entry = await content.GetAsync(type.Name, id, read, cancellationToken) ?? throw new EntryNotFoundException(type.Name, id);
-        if (!fields.Any(field => entry.TryGetValue(field.Name, out var value) && RefersTo(value, mediaId)))
+        if (shown is null || !new AiEntryImages(held.Schema, mediaId).In(shown, entry))
         {
-            throw new ValidationException([Invalid("options.mediaId", "altText for a field describes an image that the entry's draft refers to in the locale of the suggestion, by a media field or a media node of a rich text field.")]);
+            throw new ValidationException([Invalid("options.mediaId", "altText for a field describes an image that the entry's draft refers to in the locale of the suggestion, by a media field or a media node of rich text, its own or one of a component or a block.")]);
         }
-    }
-
-    // A media field reads as { "id", "type" }, or a list of them, and rich text as its JSON document.
-    private static bool RefersTo(object? value, Guid mediaId) => value switch
-    {
-        ContentDocument media => media.TryGetValue("id", out var held) && held is Guid found && found == mediaId,
-        IEnumerable<ContentDocument> many => many.Any(media => RefersTo(media, mediaId)),
-        RichText document => ShowsMedia(document, mediaId),
-        _ => false,
-    };
-
-    private static bool ShowsMedia(RichText document, Guid mediaId)
-    {
-        using var json = JsonDocument.Parse(document.Json, RichTextJson);
-        return Shows(json.RootElement);
-
-        bool Shows(JsonElement node) =>
-            node.ValueKind == JsonValueKind.Object
-            && ((node.TryGetProperty("type", out var kind) && kind.ValueKind == JsonValueKind.String && kind.GetString() == MediaFieldType
-                    && node.TryGetProperty("attrs", out var attrs) && attrs.ValueKind == JsonValueKind.Object
-                    && attrs.TryGetProperty("mediaId", out var named) && named.ValueKind == JsonValueKind.String && Guid.TryParse(named.GetString(), out var found) && found == mediaId)
-                || (node.TryGetProperty("content", out var children) && children.ValueKind == JsonValueKind.Array && children.EnumerateArray().Any(Shows)));
     }
 
     private async Task<IMediaService> MediaAsync(SiteId site, CancellationToken cancellationToken)

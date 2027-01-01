@@ -105,7 +105,7 @@ internal static class AuthorizationServerRegistration
                 RefuseUnreadable<OpenIddictServerEvents.ExtractRevocationRequestContext>(server);
                 RefuseUnreadable<OpenIddictServerEvents.ExtractEndSessionRequestContext>(server);
                 RefuseUnreadable<OpenIddictServerEvents.ExtractUserInfoRequestContext>(server);
-                server.AddEventHandler(SingleFactorTokenHandler.Descriptor);
+                server.AddEventHandler(ConsentTokenHandler.Descriptor);
                 server.AddEventHandler(UnreadableKeyHandler.Descriptor);
 
                 // An error of authorize or logout that cannot go back to the client reaches the endpoint, which shows the error page.
@@ -166,6 +166,7 @@ internal static class AuthorizationServerRegistration
             FluentCmsAuthentication.Scheme,
             options => options.BearerScheme ??= OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
+        services.AddScoped<EndedSignIns>();
         services.AddScoped<UserSessions>();
         services.AddScoped<ClientConsents>();
         services.AddScoped<McpClients>();

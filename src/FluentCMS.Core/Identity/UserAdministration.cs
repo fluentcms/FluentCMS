@@ -259,7 +259,7 @@ internal sealed class UserAdministration(
     {
         var user = await TargetAsync(id, cancellationToken);
         if (!await sessionEvents.EndAsync(
-            () => sessions.RevokeAsync(user.Id, sessionId, cancellationToken),
+            () => sessions.RevokeAsync(user.Id, sessionId, members: false, cancellationToken),
             new UserSessionsEndedEvent(user.Id, user.UserName ?? "", SessionEndReasons.Revoked, sessionId),
             cancellationToken))
         {
@@ -268,20 +268,21 @@ internal sealed class UserAdministration(
     }
 
     // Every session of the user and its sign-in in every browser, as one row, and none when no session was live. The user
-    // stays active. A caller who ends its own keeps callersSession, the one its request came with, so that the admin it works
-    // in stays signed in; the refresh token of that session carries the security stamp, which stays, and with it the
-    // caller's sign-in in a browser.
-    public async Task EndSessionsAsync(Guid id, string? callersSession, CancellationToken cancellationToken)
+    // stays active. A caller who ends its own keeps the session its request came with, named by the ids of the bearer token
+    // and its authorization, and the sign-in of the browser it was issued in, so that the admin it works in stays signed in.
+    // The refresh token of that session carries the security stamp, which stays, so the other browsers' sign-ins end by
+    // EndedSignIns. A session that cannot be told from the caller's others ends with them.
+    public async Task EndSessionsAsync(Guid id, string? authorizationId, string? tokenId, CancellationToken cancellationToken)
     {
         var user = await TargetAsync(id, cancellationToken);
-        if (!IsCaller(user.Id))
+        if (!IsCaller(user.Id) || await sessions.CallersAsync(user.Id, authorizationId, tokenId, cancellationToken) is not { } own)
         {
             UserViews.Check(await users.EndSessionsAsync(user));
             return;
         }
 
         await sessionEvents.EndAsync(
-            async () => await sessions.RevokeAllAsync(user.Id, callersSession, cancellationToken) > 0,
+            async () => await sessions.EndOthersAsync(user.Id, own, cancellationToken) > 0,
             new UserSessionsEndedEvent(user.Id, user.UserName ?? "", SessionEndReasons.Revoked, null),
             cancellationToken);
     }

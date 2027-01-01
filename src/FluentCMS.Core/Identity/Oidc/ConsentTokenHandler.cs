@@ -9,16 +9,18 @@ using static OpenIddict.Server.OpenIddictServerEvents;
 
 namespace FluentCMS.Core.Identity.Oidc;
 
-// Marks the entries of the tokens of a consent issued to an admin user without the second factor with the server session
-// they were issued in. A code of a client with RequireConsent is issued under the user's consent, which belongs to no
-// session, so a sign-in with the second factor finds that session's tokens by this mark rather than by their authorization
-// (#3228). The session is read from the sign-in's principal, where it has no destination, so no token the client or a
-// resource server reads carries it; codes and refresh tokens, which only the server reads, keep it for their redemption.
-internal sealed class SingleFactorTokenHandler(IOpenIddictTokenManager tokens) : IOpenIddictServerHandler<ProcessSignInContext>
+// Marks the entries of the tokens of a consent issued to an admin user with the server session they were issued in, and with
+// whether that sign-in had the second factor. A code of a client with RequireConsent is issued under the user's consent,
+// which belongs to no session, so the tokens of one sign-in are found by this mark rather than by their authorization: a
+// sign-in with the second factor ends those of its session issued without it (#3228), a user who ends the other sessions
+// keeps those of the calling one, and the end of the consent ends the sign-ins it was used in. The session is read from the
+// sign-in's principal, where it has no destination, so no token the client or a resource server reads carries it; codes and
+// refresh tokens, which only the server reads, keep it for their redemption.
+internal sealed class ConsentTokenHandler(IOpenIddictTokenManager tokens) : IOpenIddictServerHandler<ProcessSignInContext>
 {
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } =
         OpenIddictServerHandlerDescriptor.CreateBuilder<ProcessSignInContext>()
-            .UseScopedHandler<SingleFactorTokenHandler>()
+            .UseScopedHandler<ConsentTokenHandler>()
             .SetOrder(OpenIddictServerHandlers.BeautifyGeneratedTokens.Descriptor.Order + 100)
             .SetType(OpenIddictServerHandlerType.Custom)
             .Build();
@@ -30,13 +32,13 @@ internal sealed class SingleFactorTokenHandler(IOpenIddictTokenManager tokens) :
         var principal = context.Principal;
         if (principal is null
             || principal.GetClaim(CmsClaimTypes.Kind) != nameof(PrincipalKind.AdminUser)
-            || principal.HasClaim(Claims.AuthenticationMethodReference, TokenClaims.MultiFactor)
             || principal.GetClaim(TokenClaims.ConsentSession) is not { Length: > 0 } serverSession)
         {
             return;
         }
 
-        foreach (var issued in new ClaimsPrincipal?[] { context.AuthorizationCodePrincipal, context.AccessTokenPrincipal, context.RefreshTokenPrincipal })
+        var multiFactor = principal.HasClaim(Claims.AuthenticationMethodReference, TokenClaims.MultiFactor);
+        foreach (var issued in new ClaimsPrincipal?[] { context.AuthorizationCodePrincipal, context.AccessTokenPrincipal, context.RefreshTokenPrincipal, context.IdentityTokenPrincipal })
         {
             if (issued?.GetTokenId() is not { } id || await tokens.FindByIdAsync(id, context.CancellationToken) is not { } token)
             {
@@ -46,6 +48,11 @@ internal sealed class SingleFactorTokenHandler(IOpenIddictTokenManager tokens) :
             var descriptor = new OpenIddictTokenDescriptor();
             await tokens.PopulateAsync(descriptor, token, context.CancellationToken);
             descriptor.Properties[UserSessions.ServerSessionProperty] = JsonSerializer.SerializeToElement(serverSession);
+            if (multiFactor)
+            {
+                descriptor.Properties[UserSessions.MultiFactorProperty] = JsonSerializer.SerializeToElement(true);
+            }
+
             await tokens.UpdateAsync(token, descriptor, context.CancellationToken);
         }
     }

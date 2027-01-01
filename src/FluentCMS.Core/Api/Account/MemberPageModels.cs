@@ -478,12 +478,12 @@ public sealed class MemberLoginsModel : MemberPageModel
         return RedirectToPage(new { Status = "removed" });
     }
 
-    // The member of the cookie, if it is a live sign-in (CmsSignInManager.LiveSignIn); otherwise the page sends the member to
+    // The member of the cookie, if it is a live sign-in (CmsSignInManager.LiveSignInAsync); otherwise the page sends the member to
     // the login page, with the cookie left.
     private async Task<CmsMember?> MemberAsync()
     {
         var (member, cookie) = await Service<MemberSignInManager>().SignedInAsync();
-        return member is not null && CmsSignInManager.LiveSignIn(HttpContext, cookie.Properties!) is not null ? member : null;
+        return member is not null && await CmsSignInManager.LiveSignInAsync(HttpContext, cookie.Properties!, members: true, member.Id) is not null ? member : null;
     }
 
     private RedirectResult RedirectToLogin() =>

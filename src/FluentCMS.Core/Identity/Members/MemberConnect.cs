@@ -47,10 +47,10 @@ internal static class MemberConnect
         }
 
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        if (CmsSignInManager.LiveSignIn(context, cookie.Properties!) is not { } signedInAt || ConnectEndpoints.MustSignInAgain(context, request, signedInAt, now))
+        if (await CmsSignInManager.LiveSignInAsync(context, cookie.Properties!, members: true, member.Id) is not { } signedInAt || ConnectEndpoints.MustSignInAgain(context, request, signedInAt, now))
         {
             return request.HasPromptValue(PromptValues.None)
-                ? ConnectEndpoints.Refuse(Errors.LoginRequired, "The sign-in is older than the client or the server accepts.")
+                ? ConnectEndpoints.Refuse(Errors.LoginRequired, "The sign-in ended, or is older than the client or the server accepts.")
                 : Reauthentication.Challenge(context, request, parameters, CmsSignInManager.SignedInAt(cookie.Properties!), now, MemberAuthentication.CookieScheme);
         }
 

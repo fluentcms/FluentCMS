@@ -32,4 +32,8 @@ internal static class CmsClaimTypes
     // The session, the OpenIddict authorization, a user's bearer token was issued under; it names no token. It stays on the
     // request's ClaimsPrincipal and is not in the Principal, which row rules and plugins read and a scheduled job stores.
     public const string Session = "fcms_session_id";
+
+    // The id of the entry a user's bearer token has in the store, kept out of the Principal in the same way: it tells the
+    // tokens of one sign-in from the others of a consent.
+    public const string Token = "fcms_token_id";
 }
