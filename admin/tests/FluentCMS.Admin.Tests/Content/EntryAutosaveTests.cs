@@ -23,6 +23,7 @@ public sealed class EntryAutosaveTests : ContentFormTestContext
     private const string SignedInUser = "0193a1b2-0000-7000-8000-000000000001";
     private const string Leave = "Leave with unsaved changes?";
     private const string DiscardQuestion = "Discard your unsaved changes?";
+    private const string Conflict = "Someone saved this entry first";
     private const string Restored = "Your unsaved changes are back";
     private const string Elsewhere = "You have this form open somewhere else";
     private const string TwoSets = "There are two sets of unsaved changes";
@@ -363,6 +364,34 @@ public sealed class EntryAutosaveTests : ContentFormTestContext
         app.WaitForAssertion(() => Kept(other).ShouldBe("Bee"));
         Kept(id).ShouldBe("Mine");
         Content.AutosaveWrites.Count.ShouldBe(2);
+    }
+
+    // Reload after a conflict gives up the guard of the form, so the user goes on to another entry unasked while the server
+    // still removes what it kept of the first.
+    [Fact]
+    public void AReloadAnsweredAfterTheFormMovedOnLeavesTheChangesOfTheNextEntry()
+    {
+        var id = Entry();
+        var other = Content.Add("link", new JsonObject { ["title"] = "Other" });
+        var app = Load($"content/link/{id:D}");
+        EnterAndKeep(app, "Mine");
+        Content.ChangeElsewhere(id, "summary", "Theirs");
+        Save(app);
+        app.WaitForAssertion(() => IsOpen(app, Conflict).ShouldBeTrue());
+        var held = HoldAutosaves(id);
+        Press(app, Conflict, "Reload the entry");
+
+        Navigation.NavigateTo($"content/link/{other:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
+        Enter(app, "Bee");
+        var (reads, focuses) = (Management.Count($"content/link/{other:D}"), HeadingFocuses());
+        held.SetResult();
+
+        app.WaitForAssertion(() => Kept(id).ShouldBeNull());
+        app.Settle();
+        Input(app, "title").GetAttribute("value").ShouldBe("Bee");
+        HasUnsavedForms.ShouldBeTrue();
+        (Management.Count($"content/link/{other:D}"), HeadingFocuses()).ShouldBe((reads, focuses));
     }
 
     // The save sends the body of the create that did not arrive, so what was typed since is unsaved again, and asked about

@@ -5,8 +5,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Admin.EndToEnd;
 
-// The question about unsaved changes (IUnsavedChanges) in a real browser, on a form in a drawer of an admin half: Escape
-// leaves the drawer, a closed tab and a link ask, and the question stands over the drawer and gives focus back to it.
+// The questions about unsaved changes in a real browser, on a form in a drawer of an admin half: each way to close the
+// drawer asks, a closed tab and a link ask (IUnsavedChanges), and the question stands over the drawer, which stays.
 public sealed class UnsavedChangesTests(EndToEndHost host) : BrowserTest(host)
 {
     [Fact]
@@ -22,9 +22,23 @@ public sealed class UnsavedChangesTests(EndToEndHost host) : BrowserTest(host)
         var name = page.Locator("#webhook-form-name");
         await Ui.FocusAsync(name);
         await name.PressSequentiallyAsync("Rebuild");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(name).ToHaveValueAsync("Rebuild");
-        await Expect(name).ToBeVisibleAsync();
+        var (drawer, discard) = (page.Locator("#webhook-drawer"), page.Locator("#webhook-discard-dialog"));
+        var cancel = new LocatorGetByRoleOptions { Name = Text("Webhooks.Form.Cancel"), Exact = true };
+        Func<Task>[] ways =
+        [
+            () => page.Keyboard.PressAsync("Escape"),
+            () => drawer.Locator(".fl-drawer__close").ClickAsync(),
+            () => drawer.GetByRole(AriaRole.Button, cancel).ClickAsync(),
+        ];
+        foreach (var close in ways)
+        {
+            await close();
+            await Expect(discard).ToBeVisibleAsync();
+            await discard.GetByRole(AriaRole.Button, cancel).ClickAsync();
+            await Expect(discard).ToBeHiddenAsync();
+            await Expect(name).ToBeVisibleAsync();
+            await Expect(name).ToHaveValueAsync("Rebuild");
+        }
 
         string? asked = null;
         page.Dialog += async (_, dialog) =>
@@ -37,6 +51,7 @@ public sealed class UnsavedChangesTests(EndToEndHost host) : BrowserTest(host)
         asked.ShouldBe("beforeunload");
 
         var question = page.Locator("#unsaved-changes-dialog");
+        await Ui.FocusAsync(name);
         await page.GoForwardAsync();
         await Expect(question).ToBeVisibleAsync();
         await Expect(Button(question, "Shell.UnsavedChanges.Stay")).ToBeFocusedAsync();

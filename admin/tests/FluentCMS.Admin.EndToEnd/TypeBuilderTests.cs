@@ -253,37 +253,42 @@ public sealed class TypeBuilderTests(EndToEndHost host) : BrowserTest(host)
         var token = TestContext.Current.CancellationToken;
         using var api = await Host.ManagementClientAsync();
         await RuntimeTypes.MakeAsync(api, Name, token);
-        var browser = await OpenBrowserAsync();
-        var page = (await SignedInTabAsync(browser, "types", await Host.CreateEditorAsync("Super Admin"))).Page;
-        string[] reloads = await page.EvaluateAsync<bool>("() => 'navigation' in window") ? ["", "before", "open"] : ["", "before"];
-        foreach (var reload in reloads)
+        try
         {
-            await page.Locator($"#type-collection-{Name}").ClickAsync();
-            await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
-            if (reload == "before")
+            var browser = await OpenBrowserAsync();
+            var page = (await SignedInTabAsync(browser, "types", await Host.CreateEditorAsync("Super Admin"))).Page;
+            string[] reloads = await page.EvaluateAsync<bool>("() => 'navigation' in window") ? ["", "before", "open"] : ["", "before"];
+            foreach (var reload in reloads)
             {
-                await page.ReloadAsync();
-            }
+                await page.Locator($"#type-collection-{Name}").ClickAsync();
+                await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
+                if (reload == "before")
+                {
+                    await page.ReloadAsync();
+                }
 
-            await EscapeClosesAsync(page, "Title");
-            await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
-            await Row(page, "Title").ClickAsync();
-            await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}\\?field=title$"));
-            await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
-            if (reload == "open")
-            {
-                await page.ReloadAsync();
+                await EscapeClosesAsync(page, "Title");
+                await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
+                await Row(page, "Title").ClickAsync();
+                await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}\\?field=title$"));
                 await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
+                if (reload == "open")
+                {
+                    await page.ReloadAsync();
+                    await Expect(page.Locator("#field-label")).ToBeVisibleAsync();
+                }
+
+                await CancelAsync(page);
+                await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
+
+                await page.GoBackAsync();
+                await Expect(page).ToHaveURLAsync(new Regex("/admin/types$"));
             }
-
-            await CancelAsync(page);
-            await Expect(page).ToHaveURLAsync(new Regex($"/types/{Name}$"));
-
-            await page.GoBackAsync();
-            await Expect(page).ToHaveURLAsync(new Regex("/admin/types$"));
         }
-
-        await RuntimeTypes.DeleteAsync(api, Name, token);
+        finally
+        {
+            await RuntimeTypes.DeleteAsync(api, Name, CancellationToken.None);
+        }
     }
 
     // The job of a deletion starts within a minute, so either may show.

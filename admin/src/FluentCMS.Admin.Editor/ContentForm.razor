@@ -1158,6 +1158,11 @@
         if (draft is not null && held is not null && JsonNode.DeepEquals(Differing(draft.Fields, changeableOnly: false), kept))
         {
             await Drafts.RemoveAsync(Key, CancellationToken.None);
+            if (current != generation)
+            {
+                return;
+            }
+
             draft = null;
         }
         else if (held is not null && (draft is not null || entryId is null))
@@ -1409,15 +1414,27 @@
     {
         if (state == FormState.Ready)
         {
+            var (current, keeper) = (generation, autosave);
             await Drafts.RemoveAsync(Key, CancellationToken.None);
-            if (autosave is not null)
+            if (keeper is not null)
             {
-                await autosave.DiscardAsync();
+                await keeper.DiscardAsync();
+            }
+
+            // The form shows another entry by now, whose changes a load would drop.
+            if (current != generation)
+            {
+                return;
             }
         }
 
-        await LoadAsync();
-        await Document.FocusHeadingAsync();
+        var loading = LoadAsync();
+        var loaded = generation;
+        await loading;
+        if (loaded == generation)
+        {
+            await Document.FocusHeadingAsync();
+        }
     }
 
     // A field the schema marks readOnly is the server's; one the caller may read but not change is read-only for it. A field
@@ -1519,8 +1536,9 @@
 
     private async Task SaveDraftAsync()
     {
+        var current = generation;
         await FlushEditorsAsync();
-        if (Busy || type is null || !MaySave)
+        if (current != generation || Busy || type is null || !MaySave)
         {
             return;
         }
@@ -1534,7 +1552,6 @@
         saving = true;
         rereads++;
         saveFailure = null;
-        var current = generation;
         var (draftKey, keeper, done) = (Key, autosave, false);
 
         // Taken before the save waits for the autosave: the form may show another entry when it goes on.
@@ -1663,8 +1680,10 @@
 
     private async Task PublishAsync(FocusAfter focus, bool bypassGate)
     {
+        // The flush or the save may end after the form left for another entry, which must not be published in its place.
+        var current = generation;
         await FlushEditorsAsync();
-        if (Busy || type is null || !MayPublish)
+        if (current != generation || Busy || type is null || !MayPublish)
         {
             return;
         }
@@ -1682,8 +1701,6 @@
             return;
         }
 
-        // The save may end after the form left for another entry, which must not be published in its place.
-        var current = generation;
         if (NeedsSave)
         {
             await SaveDraftAsync();
@@ -2023,11 +2040,20 @@
             }
 
             await OnSaved.InvokeAsync(answer.Entry);
+            if (current != generation)
+            {
+                return;
+            }
+
             if (action is EntryAction.Discard or EntryAction.Restore || !IsDirty)
             {
                 ClearErrors();
                 fields = answer.Entry!.Fields.DeepClone().AsObject();
                 await DropChangesAsync();
+                if (current != generation)
+                {
+                    return;
+                }
             }
             else
             {
@@ -2230,7 +2256,7 @@
             return;
         }
 
-        var reopened = conflictReopened;
+        var (current, reopened) = (generation, conflictReopened);
         var merged = open.Current.Entry!.Fields.DeepClone().AsObject();
         var kept = open.Rows.Where(row => keepMine.GetValueOrDefault(row.Field.Name)).ToList();
         foreach (var row in kept)
@@ -2242,6 +2268,11 @@
         if (kept.Count == 0)
         {
             await DropChangesAsync();
+            if (current != generation)
+            {
+                return;
+            }
+
             AfterWrite();
             Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.NothingToSave"], FlTone.Info);
         }
@@ -2250,6 +2281,11 @@
             // The kept values are unsaved until the save goes through, also on a form that was clean before a refused publish.
             MarkUnsaved();
             await SaveAsync();
+            if (current != generation)
+            {
+                return;
+            }
+
             if (open.Publishing && saveFailure is null)
             {
                 Tell(L["Content.Form.Conflict.SavedNotPublished"], FlTone.Info);
@@ -2277,9 +2313,14 @@
             return;
         }
 
-        var reopened = conflictReopened;
+        var (current, reopened) = (generation, conflictReopened);
         Rebase(open.Current, open.Current.Entry!.Fields.DeepClone().AsObject());
         await DropChangesAsync();
+        if (current != generation)
+        {
+            return;
+        }
+
         AfterWrite();
         Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.TookTheirs"], FlTone.Info);
         await FocusAfterConflictAsync(reopened);
@@ -2398,6 +2439,13 @@
                 await InvokeAsync(StateHasChanged);
             }
 
+            return;
+        }
+
+        if (LeaveQuestion.LeavesTheAdmin(Navigation, context.TargetLocation))
+        {
+            // A download leaves the form here with its changes, so they stay unsaved.
+            await Document.PassUnloadAsync();
             return;
         }
 
@@ -2921,6 +2969,11 @@
             }
 
             await LeaveChangesAsync();
+            if (current != generation)
+            {
+                return;
+            }
+
             Tell(L["Content.Form.Trashed", name], FlTone.Success);
             NavigateAway(ListRoute);
             return;

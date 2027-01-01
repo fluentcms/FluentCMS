@@ -170,6 +170,41 @@ public sealed class EntryTrashTests : ContentFormTestContext
         app.FindAll(".fl-alert--danger").ShouldBeEmpty();
     }
 
+    [Fact]
+    public void ARestoredEntryReadAfterThePageWasLeftTakesNoFocusFromTheNextOne()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var other = Content.Add("article", new JsonObject { ["title"] = "Other" });
+        Content.MoveToTrash(id, MovedOn);
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
+        app.Settle();
+        var (held, reading) = (new TaskCompletionSource(), new TaskCompletionSource());
+        Management.HoldPath = path =>
+        {
+            if (!path.Contains($"content/article/{id:D}", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            reading.TrySetResult();
+            return held.Task;
+        };
+        app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Restored from the trash."));
+        app.WaitForAssertion(() => reading.Task.IsCompleted.ShouldBeTrue());
+
+        Navigation.NavigateTo($"content/article/{other:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Other"));
+        app.Settle();
+        var focuses = HeadingFocuses();
+        held.SetResult();
+
+        app.Settle();
+        HeadingFocuses().ShouldBe(focuses);
+        app.Find("main h1").TextContent.ShouldBe("Other");
+    }
+
     // The unsaved changes go with the entry, so the question says so, and only when there are some.
     [Fact]
     public void MoveToTrashSaysUnsavedChangesAreNotKeptOnlyWhenThereAreSome()

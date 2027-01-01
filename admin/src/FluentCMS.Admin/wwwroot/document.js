@@ -113,8 +113,14 @@ export function focusInDialog(dialogId, elementId) {
 // The browser asks before the tab closes or reloads while a form has unsaved changes; the admin's own redirects turn it off
 // first, once the forms are kept or given up.
 let unloadGuarded = false;
+let unloadPassed = false;
 
 function askBeforeUnload(event) {
+    if (unloadPassed) {
+        unloadPassed = false;
+        return;
+    }
+
     event.preventDefault();
     event.returnValue = "";
 }
@@ -130,6 +136,13 @@ export function guardUnload(on) {
     } else {
         window.removeEventListener("beforeunload", askBeforeUnload);
     }
+}
+
+// The next unload is not asked about, once. The browser raises it before it requests the address, so a download uses it up
+// too; the limit is for a navigation that another handler prevented.
+export function passUnload() {
+    unloadPassed = true;
+    setTimeout(() => unloadPassed = false, 1000);
 }
 
 // The browser refuses a write it does not allow, as outside a secure context or without the page's focus.

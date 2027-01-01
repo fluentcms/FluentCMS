@@ -15,7 +15,7 @@
 @inject IStringLocalizer<WebhooksResources> L
 
 <FlDrawer id="webhook-drawer" Size="FlSize.Large" Title="@(Webhook is { } stored ? L["Webhooks.Form.EditHeading", stored.Name].Value : L["Webhooks.Form.NewHeading"].Value)"
-          Open="@Open" RequireAction="@(busy || IsChanged)" OpenChanged="@(open => open || busy ? Task.CompletedTask : OnClose.InvokeAsync())" Footer="@Buttons">
+          Open="@Open" RequireAction="@busy" OpenChanged="@(open => open ? Task.CompletedTask : AskCloseAsync())" Footer="@Buttons">
     <form id="webhook-form" class="fl-stack fl-stack--gap-6" novalidate @onsubmit="SaveAsync">
         @if (formError is { } refusal)
         {
@@ -125,6 +125,16 @@
     </form>
 </FlDrawer>
 
+@* After the drawer, which shows again when it is refused a close, so that the question stands over it. *@
+<FlDialog id="webhook-discard-dialog" Title="@L["Webhooks.Form.DiscardTitle"]" Size="FlSize.Small" Alert
+          Description="@(Webhook is { } edited ? L["Webhooks.Form.DiscardText", edited.Name].Value : L["Webhooks.Form.DiscardNewText"].Value)"
+          Open="@discarding" OpenChanged="@(open => { if (!open) discarding = false; })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => discarding = false)">@L["Webhooks.Form.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Undo2" OnClick="DiscardAsync">@L["Webhooks.Form.Discard"]</FlButton>
+    </Footer>
+</FlDialog>
+
 @code {
     private const int MaxHeaders = 20;
 
@@ -154,6 +164,7 @@
     private ApiProblem? problem;
     private bool sentNoHeaders;
     private bool busy;
+    private bool discarding;
     private FlProblemSummary? summary;
     private bool focusSummary;
     private IDisposable? tracking;
@@ -205,7 +216,7 @@
         : L[sentNoHeaders ? "Webhooks.Form.HeadersUnreadable" : "Webhooks.Form.HeadersTooMany"].Value;
 
     private RenderFragment Buttons => @<text>
-        <FlButton Disabled="@busy" OnClick="OnClose">@L["Webhooks.Form.Cancel"]</FlButton>
+        <FlButton Disabled="@busy" OnClick="AskCloseAsync">@L["Webhooks.Form.Cancel"]</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="webhook-form" Busy="@busy" Disabled="@(!CanSave)">
             @L[Webhook is null ? "Webhooks.Form.Create" : "Webhooks.Form.Save"]
         </FlButton>
@@ -236,6 +247,29 @@
         }
 
         wasOpen = Open;
+        discarding &= Open;
+    }
+
+    private Task AskCloseAsync()
+    {
+        if (busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (IsChanged)
+        {
+            discarding = true;
+            return Task.CompletedTask;
+        }
+
+        return OnClose.InvokeAsync();
+    }
+
+    private Task DiscardAsync()
+    {
+        discarding = false;
+        return OnClose.InvokeAsync();
     }
 
     // The summary is heard as it takes focus, after each refused save.
