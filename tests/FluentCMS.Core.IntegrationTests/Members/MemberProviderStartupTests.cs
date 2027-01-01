@@ -1,5 +1,6 @@
 using AspNet.Security.OAuth.GitHub;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.Members;
 using FluentCMS.Core.IntegrationTests.Hosting;
 using Microsoft.AspNetCore.Authentication;
@@ -110,7 +111,7 @@ public sealed class MemberProviderStartupTests : IAsyncDisposable
             ["member-google"] = typeof(MemberGoogleHandler),
             ["member-ms"] = typeof(MemberMicrosoftHandler),
             ["member-github"] = typeof(MemberGitHubHandler),
-            ["member-corp"] = typeof(OpenIdConnectHandler),
+            ["member-corp"] = typeof(ProviderOpenIdConnectHandler),
         };
         foreach (var (name, handler) in expected)
         {

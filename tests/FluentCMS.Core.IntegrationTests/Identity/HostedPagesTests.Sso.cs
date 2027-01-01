@@ -224,7 +224,7 @@ public sealed partial class HostedPagesTests
         foreach (var (name, (displayName, authority)) in expected)
         {
             var scheme = (await schemes.GetSchemeAsync(name)).ShouldNotBeNull();
-            scheme.HandlerType.ShouldBe(typeof(OpenIdConnectHandler));
+            scheme.HandlerType.ShouldBe(typeof(ProviderOpenIdConnectHandler));
             scheme.DisplayName.ShouldBe(displayName);
 
             var handler = options.Get(name);
@@ -237,7 +237,7 @@ public sealed partial class HostedPagesTests
         }
 
         options.Get("keycloak").Scope.ShouldBe(["openid", "profile", "email", "groups"]);
-        (await schemes.GetAllSchemesAsync()).Count(scheme => scheme.HandlerType == typeof(OpenIdConnectHandler)).ShouldBe(4);
+        (await schemes.GetAllSchemesAsync()).Count(scheme => scheme.HandlerType == typeof(ProviderOpenIdConnectHandler)).ShouldBe(4);
     }
 
     [Fact]

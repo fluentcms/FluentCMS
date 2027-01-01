@@ -152,8 +152,9 @@ internal static class SortKeys
         return Base64Url.EncodeToString(buffer.WrittenSpan);
     }
 
-    // Null when the cursor is not one this query produced: bad text, or another order.
-    public static object?[]? Decode(string cursor, IReadOnlyList<SortKey> keys)
+    // Null when the cursor is not one this query produced: bad text, or another order. So is a text with a U+0000 where the
+    // database holds none, since it would fail on the parameter.
+    public static object?[]? Decode(string cursor, IReadOnlyList<SortKey> keys, bool holdsNul)
     {
         try
         {
@@ -172,7 +173,7 @@ internal static class SortKeys
             var values = new object?[keys.Count];
             for (var index = 0; index < keys.Count; index++)
             {
-                if (properties[index].Name != keys[index].Token || !TryReadValue(properties[index].Value, keys[index], out values[index]))
+                if (properties[index].Name != keys[index].Token || !TryReadValue(properties[index].Value, keys[index], holdsNul, out values[index]))
                 {
                     return null;
                 }
@@ -305,7 +306,7 @@ internal static class SortKeys
         }
     }
 
-    private static bool TryReadValue(JsonElement element, SortKey key, out object? value)
+    private static bool TryReadValue(JsonElement element, SortKey key, bool holdsNul, out object? value)
     {
         value = null;
         var type = Nullable.GetUnderlyingType(key.Value.Type) ?? key.Value.Type;
@@ -318,7 +319,7 @@ internal static class SortKeys
                 return true;
             case JsonValueKind.String:
                 var text = element.GetString()!;
-                return TryReadText(text, type, out value) && (type != typeof(string) || (!NulText.In(text) && key.IsText?.Invoke(text) != false));
+                return TryReadText(text, type, out value) && (type != typeof(string) || ((holdsNul || !NulText.In(text)) && key.IsText?.Invoke(text) != false));
             default:
                 return false;
         }

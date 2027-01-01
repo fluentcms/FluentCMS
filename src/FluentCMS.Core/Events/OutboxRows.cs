@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Events;
@@ -29,7 +30,7 @@ internal sealed class OutboxRows(OutboxRegistry registry, PluginState plugins, T
             }
 
             var disabled = await plugins.DisabledAsync(@event.Source.SiteId, cancellationToken);
-            var payload = JsonSerializer.Serialize(@event, type, EventJson.Options);
+            var payload = NulText.ReplaceInJson(JsonSerializer.Serialize(@event, type, EventJson.Options));
             foreach (var handler in handlers)
             {
                 if (!seen.Add((@event.EventId, handler.Name))

@@ -133,6 +133,16 @@ public class ContentRoutesTests
     public void AnEntryWhoseValueGivesNoPathOfTheSiteHasNone(string slug) =>
         Articles().PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = slug }, "en").ShouldBeNull();
 
+    // A route that forgets the '/' gives a path to no entry at all, which looks the same as a bad value of each.
+    [Fact]
+    public void ARouteThatGivesNoPathOfTheSiteGivesNoEntryOne()
+    {
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["slug"], entry => $"articles/{entry["slug"]}");
+
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" }, "en").ShouldBeNull();
+    }
+
     [Fact]
     public void AnEntryWhoseRouteLeavesTheSiteHasNoPath()
     {

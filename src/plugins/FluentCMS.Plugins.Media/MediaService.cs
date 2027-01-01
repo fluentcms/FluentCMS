@@ -240,7 +240,7 @@ internal sealed class MediaService(
 
         if (query.MimeType is { } mimeType)
         {
-            if (mimeType.Length is 0 or > MediaModel.MimeTypeMaxLength || mimeType.Count(character => character == '/') != 1)
+            if (mimeType.Length is 0 or > MediaModel.MimeTypeMaxLength || mimeType.Count(character => character == '/') != 1 || HoldsNul(mimeType))
             {
                 throw Invalid("type", "A type is a MIME type such as image/png, or a family such as image/*.");
             }

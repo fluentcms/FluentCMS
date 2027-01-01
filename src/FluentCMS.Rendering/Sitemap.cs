@@ -34,12 +34,13 @@ internal static partial class Sitemap
         {
             Dictionary<Guid, List<Translation>> entries = [];
             List<(string Locale, FluentCmsProblemException Problem)> notFound = [];
+            Dictionary<Guid, string?> refused = [];
             foreach (var locale in options.Locales)
             {
                 await foreach (var row in RowsAsync(client, route, locale, problem => notFound.Add((locale, problem)), cancellationToken))
                 {
                     var id = row.GetProperty("id").GetGuid();
-                    if (TranslationOf(route, id, locale, row, options.Origin!) is not { } translation)
+                    if (TranslationOf(route, id, locale, row, options.Origin!, path => refused.TryAdd(id, path)) is not { } translation)
                     {
                         continue;
                     }
@@ -69,6 +70,12 @@ internal static partial class Sitemap
                 {
                     LogNotFound(logger, problem, route.Type, locale);
                 }
+            }
+
+            if (refused.Count > 0)
+            {
+                var (id, path) = refused.First();
+                LogNoPath(logger, route.Type, refused.Count, path, id);
             }
 
             urls.AddRange(entries.Values.SelectMany(translations => UrlsOf(translations, options.Locales[0])));
@@ -147,10 +154,10 @@ internal static partial class Sitemap
         return locations.Select(location => new Url(location.Key, location.Max(translation => translation.LastModified), alternates));
     }
 
-    // Null for a row that is no page of the locale.
-    private static Translation? TranslationOf(ContentRoute route, Guid id, string locale, JsonElement row, string origin)
+    // Null for a row that is no page of the locale, or whose values give no path of the site.
+    private static Translation? TranslationOf(ContentRoute route, Guid id, string locale, JsonElement row, string origin, Action<string?> refused)
     {
-        if (route.PathOf(row, id, locale) is not { } path)
+        if (route.LocalPathOf(row, id, locale, refused) is not { } path)
         {
             return null;
         }
@@ -217,6 +224,9 @@ internal static partial class Sitemap
 
     [LoggerMessage(LogLevel.Debug, "The sitemap has no entry of '{Type}' in the locale '{Locale}'.")]
     private static partial void LogNotFound(ILogger logger, Exception exception, string type, string locale);
+
+    [LoggerMessage(LogLevel.Warning, "The route of '{Type}' gives no path of the site for {Count} of its entries, such as '{Path}' for the entry {Id}, so the sitemap leaves those addresses out; a path starts with a single '/' and has no spaces.")]
+    private static partial void LogNoPath(ILogger logger, string type, int count, string? path, Guid id);
 
     // The client reads an answer into an Entry: the entry of a singleton, or a page, whose members are all extension data.
     private sealed class Read : Entry

@@ -22,11 +22,13 @@ public static class RenderingServiceCollectionExtensions
             options.BindConfiguration(RenderingOptions.Section).PostConfigure(RenderingOptionsValidator.Normalize).ValidateOnStart();
             services.AddSingleton<IValidateOptions<RenderingOptions>>(new RenderingOptionsValidator());
             services.AddSingleton<RichTextLoaderState>();
+            services.AddSingleton<WarnedFailures>();
             services.AddSingleton<SitemapMapped>();
             services.AddTransient(provider => new RichTextLoader(
                 provider,
                 provider.GetRequiredService<IOptions<RenderingOptions>>(),
                 provider.GetRequiredService<RichTextLoaderState>(),
+                provider.GetRequiredService<WarnedFailures>(),
                 provider.GetRequiredService<ILogger<RichTextLoader>>()));
             AddPreview(services);
             services.AddSingleton<WebhookMapped>();

@@ -52,6 +52,22 @@ public sealed class RichTextLoaderTests(RealHost host)
         frontend.Logs.ShouldBeEmpty();
     }
 
+    // The client reads the moment of a singleton into a member, so the text of the host's answer is read without it.
+    [Fact]
+    public async Task TheLinkToASingletonHasAWholeMomentAsTheHostWritesIt()
+    {
+        await using var frontend = await host.StartFrontendAsync(routes => routes.Map("about", ["publishedAt"], entry => $"/about/{entry["publishedAt"]}"));
+        using var http = host.Cms.CreateClient();
+        http.DefaultRequestHeaders.Add("Authorization", $"ApiKey {host.DeliveryKey}");
+        using var answer = JsonDocument.Parse(await http.GetStringAsync(new Uri("/api/delivery/v1/about", UriKind.Relative), RealHost.Token));
+        var written = answer.RootElement.GetProperty("publishedAt").GetString()!;
+
+        var resolved = await LoadAsync(frontend, await ReferencesAsync(frontend), "en");
+
+        written.ShouldEndWith("Z");
+        resolved.PathOf("about", host.AboutId).ShouldBe($"/about/{written}");
+    }
+
     // A loader of the app's own, which reads the entries and the asset itself and builds the references from them.
     [Theory]
     [InlineData("en")]

@@ -1,6 +1,8 @@
 using System.Net;
+using FluentCMS.Client;
 using FluentCMS.Core.Sites;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
 
@@ -75,6 +77,24 @@ public sealed class PreviewTests(RealHost host)
         draft.Headers.CacheControl!.NoStore.ShouldBeTrue();
     }
 
+    // The host writes a moment with a Z: the redirect, the path of the draft the page compares its own with, and PathOf agree.
+    [Fact]
+    public async Task ADraftAtAPathWithAWholeMomentShowsThere()
+    {
+        await using var frontend = await host.StartFrontendAsync(routes => routes.Map("note", ["createdAt"], entry => $"/notes/{entry["createdAt"]}"));
+        using var http = frontend.CreateClient();
+        var published = await frontend.Services.GetRequiredService<FluentCmsClient>().GetAsync<NoteRead>("note", host.NoteId, null, RealHost.Token);
+        var token = await host.MintPreviewTokenAsync("note", host.NoteId);
+
+        using var start = await StartAsync(http, $"type=note&id={host.NoteId}&token={token}");
+
+        start.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await start.Content.ReadAsStringAsync(RealHost.Token));
+        var location = start.Headers.Location!.ToString();
+        location.ShouldEndWith("Z");
+        location.ShouldBe(frontend.Services.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes.PathOf(published, "en"));
+        (await PageAsync(http, location, CookieOf(start))).ShouldStartWith("Draft hours|<fluentcms-preview ");
+    }
+
     // Under [StreamRendering] the bridge and its script reach the page in a streamed update, which blazor.web.js puts into
     // the document node by node, so the module runs.
     [Fact]
@@ -135,6 +155,15 @@ public sealed class PreviewTests(RealHost host)
 
         start.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         start.Headers.Contains("Set-Cookie").ShouldBeFalse();
+    }
+
+    // InitializeAsync can fail before it has made a client.
+    [Fact]
+    public async Task AHostThatWasNotInitializedIsDisposedWithoutAnError()
+    {
+        var single = new RealHost(multiSite: false);
+
+        await Should.NotThrowAsync(async () => await single.DisposeAsync());
     }
 
     // Every other test has the multi-site plugin in its host.
@@ -215,6 +244,31 @@ public sealed class PreviewTests(RealHost host)
         misspelled.Logs.ShouldHaveSingleItem().ShouldContain("403 (FCMS3121). The draft was read in the site 'no-such-site' of FluentCms:Rendering:Preview:Site");
     }
 
+    // The app names no site on its client: its key reads one site only, whose published pages it gets, and the option states
+    // the same site for the draft, which is read with the token and never with the key.
+    [Fact]
+    public async Task AnAppWithAKeyOfOneSiteStatesTheSameSiteForItsPreview()
+    {
+        var (site, note) = await host.CreateSiteWithNoteAsync("a-note-of-the-bound-key");
+        var token = await host.MintPreviewTokenAsync("note", note, site);
+        var otherToken = await host.MintPreviewTokenAsync("note", host.NoteId);
+        await using var frontend = await host.StartFrontendAsync(previewSite: site, key: await host.CreateDeliveryKeyAsync(site));
+        using var http = frontend.CreateClient();
+
+        using var started = await StartAsync(http, $"type=note&id={note}&token={token}");
+        using var refused = await StartAsync(http, $"type=note&id={host.NoteId}&token={otherToken}");
+
+        started.StatusCode.ShouldBe(HttpStatusCode.SeeOther, await started.Content.ReadAsStringAsync(RealHost.Token));
+        (await PageAsync(http, "/notes/a-note-of-the-bound-key", CookieOf(started))).ShouldStartWith("Another draft|");
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        frontend.Logs.ShouldHaveSingleItem().ShouldContain("403 (FCMS3121)");
+
+        // The exit goes to a published page of the key's site, and the note of the other site is none.
+        await host.PublishAsync("note", note, site);
+        (await ExitLocationAsync(http, note)).ShouldBe("/notes/a-note-of-the-bound-key");
+        (await ExitLocationAsync(http, host.NoteId)).ShouldBe("/");
+    }
+
     // The callback of the app's client runs for each request, so an app that serves several sites names the one of the request.
     [Fact]
     public async Task ATokenIsHeldToTheSiteTheAppNamesForTheRequest()
@@ -257,6 +311,12 @@ public sealed class PreviewTests(RealHost host)
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/fluentcms/preview?{query}");
         request.Headers.Add("Sec-Fetch-Dest", "iframe");
         return await http.SendAsync(request, RealHost.Token);
+    }
+
+    private static async Task<string> ExitLocationAsync(HttpClient http, Guid note)
+    {
+        using var response = await http.GetAsync(new Uri($"/fluentcms/preview/exit?type=note&id={note}", UriKind.Relative), RealHost.Token);
+        return response.Headers.Location!.ToString();
     }
 
     private static async Task<string> PageAsync(HttpClient http, string path, string? cookie)

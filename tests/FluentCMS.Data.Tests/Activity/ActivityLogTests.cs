@@ -316,6 +316,36 @@ public sealed class ActivityLogTests
         database.ActivityRows().ShouldHaveSingleItem();
     }
 
+    // PostgreSQL would fail the write, and the log is not worth the work of its caller (#4362). The event goes through the
+    // outbox, whose payload is replaced as well.
+    [Fact]
+    public async Task TheCharacterU0000IsReplaced()
+    {
+        using var database = new ServiceDatabase(On());
+        await database.AsAsync(Editor, async services =>
+        {
+            await services.GetRequiredService<IActivityLog>().WriteAsync(
+                new ActivityEntry("plugin.ran")
+                {
+                    TargetType = "plugin",
+                    TargetId = "a\0b",
+                    TargetLabel = "a\0b",
+                    Details = new Dictionary<string, string?> { ["no\0te"] = "a\0b", ["escape"] = @"a\u0000b" },
+                },
+                Token);
+            return true;
+        });
+        await PublishAsync(database, Editor, new SiteCreatedEvent(SiteB.Value, "a\0b"));
+        await database.DrainAsync();
+
+        var rows = database.ActivityRows();
+        rows.Count.ShouldBe(2);
+        var written = rows.Single(row => row.Action == "plugin.ran");
+        (written.TargetId, written.TargetLabel).ShouldBe(("a\uFFFDb", "a\uFFFDb"));
+        ActivityText.ReadDetails(written.Details).ShouldBe(new Dictionary<string, string?> { ["no\uFFFDte"] = "a\uFFFDb", ["escape"] = @"a\u0000b" }, ignoreOrder: true);
+        rows.Single(row => row.Action != "plugin.ran").TargetLabel.ShouldBe("a\uFFFDb");
+    }
+
     [Fact]
     public async Task AWriteInsideATransactionIsRefused()
     {
