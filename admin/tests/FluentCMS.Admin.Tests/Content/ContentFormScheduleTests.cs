@@ -279,6 +279,61 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         app.FindAll("#card-status .fl-popover").ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("publish", new[] { "FCMS2413", "ACME_REVIEW" }, "Not published, since the publish gate was closed. Reason: ACME_REVIEW")]
+    [InlineData("publish", new[] { "FCMS2413" }, "Not published, since the publish gate was closed.")]
+    [InlineData("publish", new[] { "FCMS2101", "ACME_X" }, "Not published. Reason: FCMS2101, ACME_X")]
+    [InlineData("unpublish", new[] { "FCMS3103" }, "Not unpublished. Reason: FCMS3103")]
+    [InlineData("unpublish", new[] { "FCMS2413", "ACME_REVIEW" }, "Not unpublished, since a publish gate was closed. Reason: ACME_REVIEW")]
+    public void AScheduleThatWasRefusedIsToldFirstWithWhatDidNotHappenAndItsCodes(string action, string[] codes, string text)
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        Content.Refuse(id, action, _time.Now.AddHours(-1), codes);
+
+        var app = Load($"content/post/{id:D}");
+
+        Notices(app)[0].ShouldBe($"Schedule refused {Full(_time.Now.AddHours(-1))} {Formats.ZoneId} · In the locale EN. {text}");
+    }
+
+    // One who may only edit has no other notice in the card. The answer of a save says nothing of the refusal, so the form reads
+    // the entry again: here somebody scheduled it anew before the second save.
+    [Fact]
+    public void ARefusedScheduleStaysAfterASaveOfACallerWhoMayOnlyEditUntilTheServerSaysItNoMore()
+    {
+        Management.Access[MainSite]["types"]!["post"]!["publish"] = false;
+        Management.Access[MainSite]["types"]!["post"]!["unpublish"] = false;
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        Content.Refuse(id, "publish", _time.Now.AddHours(-1), ["FCMS2101"]);
+        var app = Load($"content/post/{id:D}");
+
+        Input(app, "title").Input("Changed");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Body.Select(member => member.Key).ShouldBe(["title"]));
+        Notices(app).ShouldHaveSingleItem().ShouldContain("Not published. Reason: FCMS2101");
+
+        Content.EndRefusal(id);
+        app.Settle();
+        Input(app, "title").Input("Changed again");
+        Save(app);
+
+        app.WaitForAssertion(() => Notices(app).ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void ANewScheduleTakesTheRefusedOneAway()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        Content.Refuse(id, "publish", _time.Now.AddHours(-1), ["FCMS2101"]);
+        var app = Load($"content/post/{id:D}");
+
+        var popover = Open(app, NewTitle);
+        Enter(popover, new DateTime(2030, 7, 1, 9, 0, 0));
+        Submit(popover, "Schedule");
+
+        app.WaitForAssertion(() => Notices(app)[0].ShouldStartWith("Publishes"));
+    }
+
     // Unpublish alone: the popover offers no choice of action, and a pending publish has no controls.
     [Fact]
     public void ACallerWhoMayOnlyUnpublishSchedulesAnUnpublishAndLeavesAPendingPublishAlone()

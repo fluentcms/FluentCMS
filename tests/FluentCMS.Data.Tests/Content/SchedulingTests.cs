@@ -1280,9 +1280,13 @@ public sealed class SchedulingTests : IDisposable
 
             var row = await RefusedAsync(id, user);
 
+            var stored = _fixture.Database.Database.Services.GetRequiredService<SystemDbContext>().Set<OutboxMessage>().AsNoTracking()
+                .Where(message => message.Handler == "activity.content.schedule_refused").ToList().ShouldHaveSingleItem();
+            StoredJson.Parse(stored.Payload)["codes"]!.ToJsonString().ShouldBe("""["FCMS2101"]""");
+            stored.Payload.ShouldNotContain("title");
             row.Details.ShouldBeJson("""{ "version": "1", "schedule": "publish", "codes": "FCMS2101" }""");
             row.Details!.ShouldNotContain("title");
-            _fixture.Schedules(id).Single().Error.ShouldBe("FCMS2101 title");
+            _fixture.Schedules(id).Single().Error.ShouldBe("[FCMS2101] FCMS2101 title");
         }
 
         [Fact]

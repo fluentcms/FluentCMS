@@ -53,7 +53,7 @@
             @if (Entry is { } saved && SchedulesShown)
             {
                 <EntrySchedule Type="@Type.Name" Entry="@saved" Site="@Site" Locale="@Locale" LocaleCode="@(Type.Localized ? LocaleCode : null)"
-                               MayPublish="@MaySchedulePublish" MayUnpublish="@MayScheduleUnpublish" ClosedGate="@ClosedGate" Unsaved="@Unsaved" OnChanged="OnScheduleChanged" />
+                               MayPublish="@MaySchedulePublish" MayUnpublish="@MayScheduleUnpublish" ClosedGate="@ClosedGate" Refused="@Refused" Unsaved="@Unsaved" OnChanged="OnScheduleChanged" />
             }
             @if (MayCompare)
             {
@@ -114,6 +114,10 @@
     [Parameter]
     public string? ClosedGate { get; set; }
 
+    // The last schedule of the form's locale, when it was refused.
+    [Parameter]
+    public RefusedScheduleInfo? Refused { get; set; }
+
     [Parameter]
     public bool Unsaved { get; set; }
 
@@ -155,7 +159,7 @@
 
     private bool MayScheduleUnpublish => Access?.Unpublish == true;
 
-    private bool SchedulesShown => Entry is { } entry && EntrySchedule.Shows(entry, MaySchedulePublish, MayScheduleUnpublish);
+    private bool SchedulesShown => Entry is { } entry && EntrySchedule.Shows(entry, Refused, MaySchedulePublish, MayScheduleUnpublish);
 
     private bool MayCompare => !InPanel && HasLocales && Others.Count > 0;
 

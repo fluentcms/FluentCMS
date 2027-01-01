@@ -79,6 +79,17 @@ internal sealed class ContentSchemas(SchemaModel schema, OpenApiDocumentOptions 
                 },
                 ["description"] = "What a publish of the draft would meet at the publish gates. Only on the Management read of one entry as its draft, in a locale the entry has and without fields=.",
             }),
+            ["refusedSchedule"] = System(new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject
+                {
+                    ["action"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("publish", "unpublish"), ["description"] = "What was scheduled." },
+                    ["at"] = new JsonObject { ["type"] = "string", ["format"] = "date-time", ["description"] = "When it was refused." },
+                    ["codes"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" }, ["description"] = "The codes of the refusal, such as FCMS2413 and the code of the closed gate. They name no field." },
+                },
+                ["description"] = "The last schedule of this locale, when it was refused at its time. Only on the Management read of one entry as its draft, in a locale the entry has and without fields=, to a caller that may update the entry, and until the locale is scheduled again or published.",
+            }),
             ["deletedAt"] = System(new JsonObject
             {
                 ["type"] = "string",

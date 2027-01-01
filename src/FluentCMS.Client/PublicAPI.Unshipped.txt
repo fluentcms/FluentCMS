@@ -1,1 +1,19 @@
 #nullable enable
+FluentCMS.Client.Entry.RefusedSchedule.get -> FluentCMS.Client.RefusedSchedule?
+FluentCMS.Client.Entry.RefusedSchedule.set -> void
+FluentCMS.Client.RefusedSchedule
+FluentCMS.Client.RefusedSchedule.<Clone>$() -> FluentCMS.Client.RefusedSchedule!
+FluentCMS.Client.RefusedSchedule.Action.get -> string!
+FluentCMS.Client.RefusedSchedule.Action.init -> void
+FluentCMS.Client.RefusedSchedule.At.get -> System.DateTimeOffset
+FluentCMS.Client.RefusedSchedule.At.init -> void
+FluentCMS.Client.RefusedSchedule.Codes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Client.RefusedSchedule.Codes.init -> void
+FluentCMS.Client.RefusedSchedule.Deconstruct(out string! Action, out System.DateTimeOffset At, out System.Collections.Generic.IReadOnlyList<string!>! Codes) -> void
+FluentCMS.Client.RefusedSchedule.Equals(FluentCMS.Client.RefusedSchedule? other) -> bool
+FluentCMS.Client.RefusedSchedule.RefusedSchedule(string! Action, System.DateTimeOffset At, System.Collections.Generic.IReadOnlyList<string!>! Codes) -> void
+override FluentCMS.Client.RefusedSchedule.Equals(object? obj) -> bool
+override FluentCMS.Client.RefusedSchedule.GetHashCode() -> int
+override FluentCMS.Client.RefusedSchedule.ToString() -> string!
+static FluentCMS.Client.RefusedSchedule.operator !=(FluentCMS.Client.RefusedSchedule? left, FluentCMS.Client.RefusedSchedule? right) -> bool
+static FluentCMS.Client.RefusedSchedule.operator ==(FluentCMS.Client.RefusedSchedule? left, FluentCMS.Client.RefusedSchedule? right) -> bool

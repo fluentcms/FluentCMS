@@ -98,12 +98,14 @@ public sealed class ManagementFixture : IAsyncLifetime
     }
 
     // Rounds of the job runner on the default queue until nothing is due; the number of jobs that ran.
-    public async Task<int> RunDueJobsAsync()
+    public Task<int> RunDueJobsAsync() => RunDueJobsAsync(Host);
+
+    public static async Task<int> RunDueJobsAsync(FluentCmsTestHost host)
     {
         var ran = 0;
         while (true)
         {
-            await using var scope = Host.Services.CreateAsyncScope();
+            await using var scope = host.Services.CreateAsyncScope();
             if (!await scope.ServiceProvider.GetRequiredService<JobExecutor>().RunNextAsync(JobRunnerOptions.DefaultQueue, "test", TestContext.Current.CancellationToken))
             {
                 return ran;

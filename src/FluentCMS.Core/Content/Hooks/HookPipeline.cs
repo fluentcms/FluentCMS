@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using FluentCMS.Content;
+using FluentCMS.Core.ActivityLog;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Telemetry;
@@ -164,6 +165,11 @@ public sealed class HookPipeline(IServiceProvider services)
             _guard.MarkLeftRunning(name);
             ContentLog.HookTimedOut(_logger, kind, name, type, _options.HookTimeout);
             throw new HookRejectedException(ContentErrorCodes.HookTimedOut, $"The {kind} hook {name} did not end within {_options.HookTimeout}; the write was refused and nothing of it was saved.");
+        }
+        catch (Exception exception) when (exception is HookRejectedException or ValidationException or PublishGateClosedException)
+        {
+            ActivityCode.SetSource(exception, implementation);
+            throw;
         }
         finally
         {

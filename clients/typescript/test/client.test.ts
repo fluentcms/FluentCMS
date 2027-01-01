@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FluentCmsClient, FluentCmsProblem, type Draft, type Entry, type PublishGate } from "@fluentcms/client";
+import { FluentCmsClient, FluentCmsProblem, type Draft, type Entry, type PublishGate, type RefusedSchedule } from "@fluentcms/client";
 import { ArticleFields, createClient, type Article, type HeroBlock } from "./blog/fluentcms.js";
 
 interface Sent {
@@ -94,6 +94,35 @@ test("a field of the type called publishGate is read and written", async () => {
 
   assert.equal(gate, "north");
   assert.deepEqual(JSON.parse(sent[1]?.body ?? "{}"), { publishGate: "north" });
+});
+
+test("a draft is read with its refused schedule, which no write sends back", async () => {
+  const refusal = { action: "publish", at: "2027-01-04T08:00:00+00:00", codes: ["FCMS2413", "ACME_REVIEW"] };
+  const { fetch, sent } = answering(200, { id: "1", version: 2, title: "Hello", refusedSchedule: refusal });
+  const notes = new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch }).collection<Entry & { title?: string | null }>("note");
+
+  const draft = await notes.getDraft("1");
+  await notes.update("1", draft, 2);
+
+  const refused: RefusedSchedule | null | undefined = draft.refusedSchedule;
+  assert.deepEqual(refused, refusal);
+  assert.deepEqual(JSON.parse(sent[1]?.body ?? "{}"), { title: "Hello" });
+});
+
+test("a field of the type called refusedSchedule is read and written", async () => {
+  interface Venue extends Entry {
+    refusedSchedule?: string | null;
+  }
+
+  const { fetch, sent } = answering(200, { id: "1", version: 2, refusedSchedule: "north" });
+  const client = new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch });
+
+  const venue: Draft<Venue> = await client.getDraft<Venue>("venue", "1");
+  const own: string | null | undefined = venue.refusedSchedule;
+  await client.update<Venue>("venue", "1", { refusedSchedule: own ?? null }, 2);
+
+  assert.equal(own, "north");
+  assert.deepEqual(JSON.parse(sent[1]?.body ?? "{}"), { refusedSchedule: "north" });
 });
 
 test("a publish asks for the bypass only when it is told to", async () => {

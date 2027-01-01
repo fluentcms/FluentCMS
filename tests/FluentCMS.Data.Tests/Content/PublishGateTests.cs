@@ -257,7 +257,7 @@ public sealed class PublishGateTests : IDisposable
         await RunAtAsync(Start.AddHours(1));
 
         var row = _fixture.Schedules(id).ShouldHaveSingleItem();
-        (row.Status, row.Error).ShouldBe((ScheduleRow.Failed, "FCMS2413 ACME_REVIEW"));
+        (row.Status, row.Error).ShouldBe((ScheduleRow.Failed, "[FCMS2413,ACME_REVIEW] FCMS2413 ACME_REVIEW"));
         _fixture.Jobs().ShouldHaveSingleItem().Status.ShouldBe(JobStatus.Succeeded);
         var document = Database.Document(id);
         (document.Status, document.SchedulePublishAt).ShouldBe((EntryStatus.Draft, null));
@@ -296,7 +296,7 @@ public sealed class PublishGateTests : IDisposable
         await RunAtAsync(Start.AddHours(1));
 
         var row = _fixture.Schedules(id).ShouldHaveSingleItem();
-        (row.Status, row.Error).ShouldBe((ScheduleRow.Failed, "FCMS2413 ACME_REVIEW"));
+        (row.Status, row.Error).ShouldBe((ScheduleRow.Failed, "[FCMS2413,ACME_REVIEW] FCMS2413 ACME_REVIEW"));
         Database.Document(id).Status.ShouldBe(EntryStatus.Draft);
     }
 

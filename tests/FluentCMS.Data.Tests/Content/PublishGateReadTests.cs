@@ -178,7 +178,7 @@ public sealed class PublishGateReadTests : IDisposable
     }
 
     // Fails to load the permissions of the editor, or to ask whether it may publish the entry.
-    private sealed class BrokenPermissions(AuthorizationEvaluator inner, bool resolving) : IAuthorizationEvaluator
+    internal sealed class BrokenPermissions(AuthorizationEvaluator inner, bool resolving, ContentOperation broken = ContentOperation.Publish) : IAuthorizationEvaluator
     {
         public const string Message = "The role store is gone.";
 
@@ -186,7 +186,7 @@ public sealed class PublishGateReadTests : IDisposable
             resolving && !context.Principal.IsSystem ? throw new InvalidOperationException(Message) : inner.ResolveAsync(context, cancellationToken);
 
         public ValueTask<bool> CanAccessEntryAsync(OperationContext context, SchemaType type, ContentOperation operation, Guid entry, AccessTarget target, QueryStatus status = QueryStatus.Published, CancellationToken cancellationToken = default) =>
-            operation == ContentOperation.Publish ? throw new InvalidOperationException(Message) : inner.CanAccessEntryAsync(context, type, operation, entry, target, status, cancellationToken);
+            operation == broken ? throw new InvalidOperationException(Message) : inner.CanAccessEntryAsync(context, type, operation, entry, target, status, cancellationToken);
 
         public ValueTask<WritableFields> WritableFieldsAsync(OperationContext context, SchemaType type, ContentOperation operation, Guid? entry, AccessTarget target, CancellationToken cancellationToken = default) =>
             inner.WritableFieldsAsync(context, type, operation, entry, target, cancellationToken);

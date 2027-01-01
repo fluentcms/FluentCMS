@@ -1,6 +1,23 @@
 #nullable enable
 FluentCMS.Admin.Api.SchemaTypeDescription.Origin.get -> string?
 FluentCMS.Admin.Api.SchemaTypeDescription.Origin.init -> void
+FluentCMS.Admin.Api.ContentEntry.RefusedSchedule.get -> FluentCMS.Admin.Api.RefusedScheduleInfo?
+FluentCMS.Admin.Api.ContentEntry.RefusedSchedule.init -> void
+FluentCMS.Admin.Api.RefusedScheduleInfo
+FluentCMS.Admin.Api.RefusedScheduleInfo.<Clone>$() -> FluentCMS.Admin.Api.RefusedScheduleInfo!
+FluentCMS.Admin.Api.RefusedScheduleInfo.Action.get -> string?
+FluentCMS.Admin.Api.RefusedScheduleInfo.Action.init -> void
+FluentCMS.Admin.Api.RefusedScheduleInfo.At.get -> System.DateTimeOffset?
+FluentCMS.Admin.Api.RefusedScheduleInfo.At.init -> void
+FluentCMS.Admin.Api.RefusedScheduleInfo.Codes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Admin.Api.RefusedScheduleInfo.Codes.init -> void
+FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(FluentCMS.Admin.Api.RefusedScheduleInfo? other) -> bool
+FluentCMS.Admin.Api.RefusedScheduleInfo.RefusedScheduleInfo() -> void
+override FluentCMS.Admin.Api.RefusedScheduleInfo.Equals(object? obj) -> bool
+override FluentCMS.Admin.Api.RefusedScheduleInfo.GetHashCode() -> int
+override FluentCMS.Admin.Api.RefusedScheduleInfo.ToString() -> string!
+static FluentCMS.Admin.Api.RefusedScheduleInfo.operator !=(FluentCMS.Admin.Api.RefusedScheduleInfo? left, FluentCMS.Admin.Api.RefusedScheduleInfo? right) -> bool
+static FluentCMS.Admin.Api.RefusedScheduleInfo.operator ==(FluentCMS.Admin.Api.RefusedScheduleInfo? left, FluentCMS.Admin.Api.RefusedScheduleInfo? right) -> bool
 FluentCMS.Admin.Forms.IUnsavedChanges
 FluentCMS.Admin.Forms.IUnsavedChanges.Track(System.Func<bool>! isChanged) -> System.IDisposable!
 FluentCMS.Admin.Plugins.AdminManifestWidget.Order.get -> int

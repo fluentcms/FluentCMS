@@ -368,7 +368,26 @@ public sealed class ManagementApiTests
         JsonSerializer.Deserialize(written.ToJsonString(), ManagementJsonContext.Default.ContentEntry)!.Fields.Select(field => field.Key).ShouldBe(["title"]);
     }
 
+    // A type may have a field of that name, whose value is not what the server says of a schedule.
+    [Fact]
+    public void ARefusedScheduleIsReadAndWrittenApartFromAFieldOfItsName()
+    {
+        const string read = """{"id":"01a1e1fa-4db2-7614-9c93-b8a7f6254fa5","version":1,"refusedSchedule":{"action":"publish","at":"2027-01-04T08:00:00+00:00","codes":["FCMS2413","ACME_REVIEW"]},"title":"Bonjour"}""";
+        var entry = JsonSerializer.Deserialize(read, ManagementJsonContext.Default.ContentEntry)!;
+
+        var refused = entry.RefusedSchedule.ShouldNotBeNull();
+        (refused.Action, refused.At).ShouldBe(("publish", new DateTimeOffset(2027, 1, 4, 8, 0, 0, TimeSpan.Zero)));
+        refused.Codes.ShouldBe(["FCMS2413", "ACME_REVIEW"]);
+        entry.Fields.Select(field => field.Key).ShouldBe(["title"]);
+        JsonNode.DeepEquals(JsonNode.Parse(JsonSerializer.Serialize(entry, ManagementJsonContext.Default.ContentEntry))!["refusedSchedule"], JsonNode.Parse(read)!["refusedSchedule"]).ShouldBeTrue();
+
+        var own = JsonSerializer.Deserialize("""{"id":"01a1e1fa-4db2-7614-9c93-b8a7f6254fa5","refusedSchedule":"north"}""", ManagementJsonContext.Default.ContentEntry)!;
+        own.RefusedSchedule.ShouldBeNull();
+        own.Fields["refusedSchedule"]!.GetValue<string>().ShouldBe("north");
+    }
+
     [Theory]
+    [InlineData("""{"id":"01a1e1fa-4db2-7614-9c93-b8a7f6254fa5","refusedSchedule":{"action":"publish","at":null,"codes":[1]}}""")]
     [InlineData("""{"id":42}""")]
     [InlineData("""{"version":"three"}""")]
     [InlineData("""{"createdAt":true}""")]

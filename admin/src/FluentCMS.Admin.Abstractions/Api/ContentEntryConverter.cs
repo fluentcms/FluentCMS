@@ -37,6 +37,7 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
             ScheduledPublishAt = Value<DateTimeOffset>(system, "scheduledPublishAt"),
             ScheduledUnpublishAt = Value<DateTimeOffset>(system, "scheduledUnpublishAt"),
             PublishGate = Gate(system),
+            RefusedSchedule = Refused(system),
             DeletedAt = Value<DateTimeOffset>(system, "deletedAt"),
             DeletedBy = Value<Guid>(system, "deletedBy"),
             Fallbacks = Fallbacks(system),
@@ -68,6 +69,21 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
             Write(writer, "code", gate.Code);
             Write(writer, "message", gate.Message);
             writer.WriteBoolean("canBypass", gate.CanBypass);
+            writer.WriteEndObject();
+        }
+
+        if (value.RefusedSchedule is { } refused)
+        {
+            writer.WriteStartObject(ContentEntry.RefusedScheduleMember);
+            Write(writer, "action", refused.Action);
+            Write(writer, "at", refused.At);
+            writer.WriteStartArray("codes");
+            foreach (var code in refused.Codes)
+            {
+                writer.WriteStringValue(code);
+            }
+
+            writer.WriteEndArray();
             writer.WriteEndObject();
         }
 
@@ -139,6 +155,28 @@ public sealed class ContentEntryConverter : JsonConverter<ContentEntry>
             CanBypass = Value<bool>(gate, "canBypass") ?? false,
         }
         : null;
+
+    private static RefusedScheduleInfo? Refused(JsonObject system)
+    {
+        if (system[ContentEntry.RefusedScheduleMember] is not JsonObject refused)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new RefusedScheduleInfo
+            {
+                Action = Text(refused, "action"),
+                At = Value<DateTimeOffset>(refused, "at"),
+                Codes = [.. refused["codes"]!.AsArray().Select(code => code!.GetValue<string>())],
+            };
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NullReferenceException)
+        {
+            throw new JsonException($"The entry member '{ContentEntry.RefusedScheduleMember}' has a code that is not a string.", exception);
+        }
+    }
 
     private static Dictionary<string, string>? Fallbacks(JsonObject system) => system["fallbacks"] switch
     {

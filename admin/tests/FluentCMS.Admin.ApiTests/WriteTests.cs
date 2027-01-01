@@ -146,11 +146,11 @@ public sealed class WriteTests
     }
 
     // Every name the server reserves is a system member of the admin's entry, so none of them stays in Fields; the publish gate
-    // is one the server adds to a read of a draft and does not reserve.
+    // and a refused schedule are what the server adds to a read of a draft and does not reserve.
     [Fact]
     public void TheSystemMembersAreTheNamesTheServerReserves()
     {
-        ContentEntry.SystemMembers.ShouldBe([.. ContentItem.ReservedFieldNames, "publishGate"], ignoreOrder: true);
+        ContentEntry.SystemMembers.ShouldBe([.. ContentItem.ReservedFieldNames, "publishGate", "refusedSchedule"], ignoreOrder: true);
         var everyName = new JsonObject(ContentItem.ReservedFieldNames.Select(name => KeyValuePair.Create<string, JsonNode?>(name, null)));
         everyName["title"] = "kept";
 

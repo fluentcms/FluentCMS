@@ -59,7 +59,7 @@ public sealed class FluentCmsClient(HttpClient http)
         where T : Entry =>
         await SendAsync<T>(HttpMethod.Get, Delivery + Segment(type), query, null, null, cancellationToken);
 
-    // The draft as the Management API answers it, with PublishGate unless the query names fields.
+    // The draft as the Management API answers it, with PublishGate and RefusedSchedule unless the query names fields.
     public Task<T> GetDraftAsync<T>(Guid id, ContentQuery? query = null, CancellationToken cancellationToken = default)
         where T : Entry => GetDraftAsync<T>(TypeOf<T>(), id, query, cancellationToken);
 
@@ -187,15 +187,15 @@ public sealed class FluentCmsClient(HttpClient http)
             _ => null,
         };
 
-    // The fields of the entry; the system fields are the server's. A publishGate that is not the gate the server answered is a
-    // field of the content type.
+    // The fields of the entry; the system fields are the server's. A publishGate or a refusedSchedule that is not what the
+    // server answered of its own is a field of the content type.
     private static JsonObject Body<T>(T entry)
         where T : Entry
     {
         ArgumentNullException.ThrowIfNull(entry);
 
         var body = JsonSerializer.SerializeToNode(entry, entry.GetType(), Json) as JsonObject ?? [];
-        foreach (var name in Entry.SystemFields.Where(name => name != Entry.PublishGateName || entry.PublishGate is not null))
+        foreach (var name in Entry.SystemFields.Where(name => name switch { Entry.PublishGateName => entry.PublishGate is not null, Entry.RefusedScheduleName => entry.RefusedSchedule is not null, _ => true }))
         {
             body.Remove(name);
         }

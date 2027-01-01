@@ -39,4 +39,7 @@ internal static partial class ContentLog
     // 9411 and 9412 are those of ScheduledJobs.
     [LoggerMessage(EventId = 9413, Level = LogLevel.Error, Message = "The permissions of the caller could not be read for the publish gates of the draft of {Type} {Id} in locale '{Locale}'; no gate was asked, and the read answers that the draft could not be checked.")]
     public static partial void PublishGatePermissionsNotRead(ILogger logger, Exception exception, string type, Guid id, string locale);
+
+    [LoggerMessage(EventId = 9414, Level = LogLevel.Error, Message = "Whether the last schedule of {Type} {Id} in locale '{Locale}' was refused could not be read; the read of the draft answers without it.")]
+    public static partial void RefusedScheduleNotRead(ILogger logger, Exception exception, string type, Guid id, string locale);
 }
