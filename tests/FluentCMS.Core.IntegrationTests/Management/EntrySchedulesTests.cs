@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Jobs;
+using FluentCMS.Core.Sites;
 using FluentCMS.Publishing;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -158,15 +159,7 @@ public sealed class EntrySchedulesTests(ManagementFixture fixture) : IClassFixtu
     [Fact]
     public async Task ARefusedScheduleIsOnTheReadOfTheDraftForWhoMayUpdateItAlone()
     {
-        await using var host = new FluentCmsTestHost()
-            .WithContentTypes<Page, Person>()
-            .WithServices(services => services.AddSingleton<Gate>().AddScoped<IPublishGate>(provider => provider.GetRequiredService<Gate>()))
-            .Configure(cms =>
-            {
-                cms.Jobs.Options.PollInterval = TimeSpan.FromDays(1);
-                cms.Jobs.Options.Queues[JobRunnerOptions.DefaultQueue] = 0;
-                cms.Jobs.Options.Queues[OutboxDrainJob.Queue] = 0;
-            });
+        await using var host = GatedHost();
         using var editor = await host.AsUserAsync(await host.CreateUserAsync("Editor", cancellationToken: TestContext.Current.CancellationToken));
         await host.CreateRoleAsync("Reviewer", ["content.page.read", "content.page.publish"], TestContext.Current.CancellationToken);
         using var reviewer = await host.AsUserAsync(await host.CreateUserAsync("Reviewer", cancellationToken: TestContext.Current.CancellationToken));
@@ -174,11 +167,7 @@ public sealed class EntrySchedulesTests(ManagementFixture fixture) : IClassFixtu
         var id = created.Json["id"]!.GetValue<string>();
         (await SendAsync(editor, HttpMethod.Post, $"page/{id}/publish")).Status.ShouldBe(HttpStatusCode.OK);
         (await SendAsync(editor, HttpMethod.Patch, $"page/{id}", """{ "title": "Changed" }""", "\"1\"")).Status.ShouldBe(HttpStatusCode.OK);
-        var at = host.Time.GetUtcNow().AddMinutes(10);
-        (await SendAsync(editor, HttpMethod.Post, $"page/{id}/schedule", $$"""{ "action": "publish", "at": "{{at:yyyy-MM-ddTHH:mm:ssZ}}" }""")).Status.ShouldBe(HttpStatusCode.OK);
-        host.Services.GetRequiredService<Gate>().Closed = true;
-        host.Time.Advance(TimeSpan.FromMinutes(11));
-        await RunDueJobsAsync(host);
+        var at = await RefuseAsync(host, editor, id);
 
         var read = await SendAsync(editor, HttpMethod.Get, $"page/{id}");
 
@@ -212,6 +201,94 @@ public sealed class EntrySchedulesTests(ManagementFixture fixture) : IClassFixtu
         echoed.Status.ShouldBe(HttpStatusCode.OK, echoed.Body?.ToJsonString());
         echoed.Json.ToJsonString().ShouldNotContain("refusedSchedule");
         (await SendAsync(editor, HttpMethod.Get, $"page/{id}")).Json["refusedSchedule"].ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task ARefusedScheduleIsGoneForGoodOnceTheEntryWasPublishedAgain()
+    {
+        await using var host = GatedHost();
+        using var editor = await host.AsUserAsync(await host.CreateUserAsync("Editor", cancellationToken: TestContext.Current.CancellationToken));
+        var id = (await SendAsync(editor, HttpMethod.Post, "page", """{ "title": "One" }""")).Json["id"]!.GetValue<string>();
+        await OkAsync(editor, HttpMethod.Post, $"page/{id}/publish");
+        await EditAsync(editor, id, "en", "title", "Two");
+        await RefuseAsync(host, editor, id);
+        (await ToldAsync(editor, id, "en")).ShouldBeTrue();
+
+        await OkAsync(editor, HttpMethod.Post, $"page/{id}/publish");
+        (await ToldAsync(editor, id, "en")).ShouldBeFalse();
+        await OkAsync(editor, HttpMethod.Post, $"page/{id}/unpublish");
+        (await ToldAsync(editor, id, "en")).ShouldBeFalse();
+        await EditAsync(editor, id, "en", "title", "Three");
+        (await ToldAsync(editor, id, "en")).ShouldBeFalse();
+    }
+
+    // The section is shared by the locales, so the publish of en makes the refused draft of fr live.
+    [Fact]
+    public async Task ARefusedDraftThatWentLiveThroughAnotherLocaleDoesNotComeBack()
+    {
+        await using var host = GatedHost();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<SiteManager>().EnsureLocaleAsync(DefaultSite.Id, "fr", TestContext.Current.CancellationToken);
+        }
+
+        using var editor = await host.AsUserAsync(await host.CreateUserAsync("Editor", cancellationToken: TestContext.Current.CancellationToken));
+        var id = (await SendAsync(editor, HttpMethod.Post, "page", """{ "title": "One", "section": "north" }""")).Json["id"]!.GetValue<string>();
+        await OkAsync(editor, HttpMethod.Put, $"page/{id}?locale=fr", """{ "title": "Un", "section": "north" }""", "\"0\"");
+        await OkAsync(editor, HttpMethod.Post, $"page/{id}/publish");
+        await OkAsync(editor, HttpMethod.Post, $"page/{id}/publish?locale=fr");
+        await EditAsync(editor, id, "en", "section", "south");
+        await RefuseAsync(host, editor, id, "?locale=fr");
+        (await ToldAsync(editor, id, "fr")).ShouldBeTrue();
+
+        await OkAsync(editor, HttpMethod.Post, $"page/{id}/publish");
+        (await ToldAsync(editor, id, "fr")).ShouldBeFalse();
+        await EditAsync(editor, id, "fr", "title", "Deux");
+        (await ToldAsync(editor, id, "fr")).ShouldBeFalse();
+    }
+
+    // The job runner does not poll on its own, as in the fixture.
+    private static FluentCmsTestHost GatedHost() => new FluentCmsTestHost()
+        .WithContentTypes<Page, Person>()
+        .WithServices(services => services.AddSingleton<Gate>().AddScoped<IPublishGate>(provider => provider.GetRequiredService<Gate>()))
+        .Configure(cms =>
+        {
+            cms.Jobs.Options.PollInterval = TimeSpan.FromDays(1);
+            cms.Jobs.Options.Queues[JobRunnerOptions.DefaultQueue] = 0;
+            cms.Jobs.Options.Queues[OutboxDrainJob.Queue] = 0;
+        });
+
+    // Schedules a publish that the gate refuses at its time, and opens the gate again; the time that was asked for.
+    private static async Task<DateTimeOffset> RefuseAsync(FluentCmsTestHost host, HttpClient editor, string id, string query = "")
+    {
+        var at = host.Time.GetUtcNow().AddMinutes(10);
+        await OkAsync(editor, HttpMethod.Post, $"page/{id}/schedule{query}", $$"""{ "action": "publish", "at": "{{at:yyyy-MM-ddTHH:mm:ssZ}}" }""");
+        var gate = host.Services.GetRequiredService<Gate>();
+        gate.Closed = true;
+        host.Time.Advance(TimeSpan.FromMinutes(11));
+        await RunDueJobsAsync(host);
+        gate.Closed = false;
+        host.Time.Advance(TimeSpan.FromMinutes(1));
+        return at;
+    }
+
+    private static async Task OkAsync(HttpClient editor, HttpMethod method, string path, string? json = null, string? ifMatch = null)
+    {
+        var answer = await SendAsync(editor, method, path, json, ifMatch);
+        ((int)answer.Status).ShouldBeInRange(200, 299, $"{method} {path}: {answer.Body?.ToJsonString()}");
+    }
+
+    private static async Task EditAsync(HttpClient editor, string id, string locale, string field, string value)
+    {
+        var read = await SendAsync(editor, HttpMethod.Get, $"page/{id}?locale={locale}");
+        await OkAsync(editor, HttpMethod.Patch, $"page/{id}?locale={locale}", new JsonObject { [field] = value }.ToJsonString(), read.ETag);
+    }
+
+    private static async Task<bool> ToldAsync(HttpClient editor, string id, string locale)
+    {
+        var read = await SendAsync(editor, HttpMethod.Get, $"page/{id}?locale={locale}");
+        read.Status.ShouldBe(HttpStatusCode.OK);
+        return read.Json.AsObject().ContainsKey("refusedSchedule");
     }
 
     private sealed class Gate : IPublishGate

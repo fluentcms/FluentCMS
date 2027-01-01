@@ -189,7 +189,7 @@ public sealed class RefusedScheduleTests : IDisposable
     }
 
     [Fact]
-    public async Task ADiscardOfTheDraftThatWasScheduledEndsIt()
+    public async Task ADiscardHidesItUntilTheNextEditSinceNothingWasPublished()
     {
         var id = await _fixture.PublishedAsync();
         await Database.PatchAsync(Editor, id, new() { ["title"] = "Two" }, 1);
@@ -199,6 +199,8 @@ public sealed class RefusedScheduleTests : IDisposable
         await Database.DiscardAsync(Editor, id);
 
         (await ReadAsync(Editor, id)).ShouldBeNull();
+        await PatchAsync(id, "en", "title", "Three");
+        (await ReadAsync(Editor, id)).ShouldNotBeNull();
         await Database.UnpublishAsync(Editor, id);
         (await ReadAsync(Editor, id)).ShouldBeNull();
     }
@@ -346,6 +348,128 @@ public sealed class RefusedScheduleTests : IDisposable
         (await ReadAsync(Editor, id, "en")).ShouldBeNull();
         await Database.PublishAsync(Editor, id);
         (await ReadAsync(Editor, id, "fr")).ShouldNotBeNull();
+    }
+
+    // Both locales published, then the shared field changed, and the title of fr too when asked, and the publish of fr refused.
+    private async Task<Guid> RefusedInFrenchAsync(bool titleToo)
+    {
+        var id = IdOf(await Database.CreateAsync(Editor, new() { ["title"] = "One", ["region"] = "north" }));
+        await Database.UpdateAsync(Editor, id, new() { ["title"] = "Un", ["region"] = "north" }, 0, locale: "fr");
+        await Database.PublishAsync(Editor, id);
+        await Database.PublishAsync(Editor, id, locale: "fr");
+        await PatchAsync(id, "en", "region", "south");
+        if (titleToo)
+        {
+            await PatchAsync(id, "fr", "title", "Deux");
+        }
+
+        await RefuseAsync(id, "fr");
+        (await ReadAsync(Editor, id, "fr")).ShouldNotBeNull();
+        return id;
+    }
+
+    private Task<ContentDocument> PatchAsync(Guid id, string locale, string field, string value) =>
+        Database.PatchAsync(Editor, id, new() { [field] = value }, Database.Document(id, locale).DraftVersion, locale: locale);
+
+    // The publish of en copies the shared field, which is all that the refused draft of fr had to publish.
+    [Theory]
+    [InlineData("fr", "title", false)]
+    [InlineData("en", "region", false)]
+    [InlineData("fr", "title", true)]
+    public async Task ADraftThatWentLiveThroughAnotherLocaleIsNotToldOfAfterTheNextEdit(string locale, string field, bool withdrawn)
+    {
+        var id = await RefusedInFrenchAsync(titleToo: false);
+
+        await Database.PublishAsync(Editor, id);
+        Database.Document(id, "fr").Status.ShouldBe(EntryStatus.Published);
+        (await ReadAsync(Editor, id, "fr")).ShouldBeNull();
+        if (withdrawn)
+        {
+            await Database.UnpublishAsync(Editor, id);
+        }
+
+        await PatchAsync(id, locale, field, "Next");
+
+        Database.Document(id, "fr").Status.ShouldBe(EntryStatus.Modified);
+        (await ReadAsync(Editor, id, "fr")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ADraftWithAnotherTitleIsNotLiveThroughAnotherLocaleAndIsStillToldOf()
+    {
+        var id = await RefusedInFrenchAsync(titleToo: true);
+
+        await Database.PublishAsync(Editor, id);
+        await PatchAsync(id, "fr", "title", "Trois");
+
+        (await ReadAsync(Editor, id, "fr")).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task ADraftOfASharedFieldIsToldOfWhileNoOtherLocaleIsPublished()
+    {
+        var id = await RefusedInFrenchAsync(titleToo: false);
+
+        await PatchAsync(id, "fr", "title", "Deux");
+        await PatchAsync(id, "en", "region", "west");
+
+        (await ReadAsync(Editor, id, "fr")).ShouldNotBeNull();
+    }
+
+    // A locale that is not published does not go live through another one.
+    [Fact]
+    public async Task ADraftOverAWithdrawnVersionIsStillToldOfAfterAnotherLocaleIsPublished()
+    {
+        var id = IdOf(await Database.CreateAsync(Editor, new() { ["title"] = "One", ["region"] = "north" }));
+        await Database.UpdateAsync(Editor, id, new() { ["title"] = "Un", ["region"] = "north" }, 0, locale: "fr");
+        await Database.PublishAsync(Editor, id);
+        await Database.PublishAsync(Editor, id, locale: "fr");
+        await PatchAsync(id, "en", "region", "south");
+        await Database.UnpublishAsync(Editor, id, locale: "fr");
+        await RefuseAsync(id, "fr");
+
+        await Database.PublishAsync(Editor, id);
+
+        (await ReadAsync(Editor, id, "fr")).ShouldNotBeNull();
+        _warnings.Failures.ShouldBeEmpty();
+    }
+
+    // Two versions are kept besides those that were published, so the refused one is gone after the edits that follow.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARefusedVersionThatWasPrunedIsNotToldOf(bool withdrawn)
+    {
+        using var fixture = new SchedulingFixture(SampleSchema.NewBuilder()
+            .AddCollection("article", type => type
+                .PublishPolicy(new PublishPolicyOptions { MaxVersions = 2 })
+                .Field("title", "text", field => field.Required())
+                .Field("code", "integer", field => field.Required()))
+            .Build());
+        var database = fixture.Database;
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "One", ["code"] = 1 }));
+        await database.PublishAsync(Editor, id);
+        await database.PatchAsync(Editor, id, new() { ["title"] = "Two", ["code"] = null }, 1);
+        await fixture.ScheduleAsync(Editor, id, At(Start.AddHours(1)));
+        fixture.AdvanceTo(Start.AddHours(1));
+        (await fixture.RunDueAsync()).ShouldBeTrue();
+        fixture.AdvanceTo(Start.AddHours(2));
+        (await ReadAsync()).ShouldNotBeNull();
+        if (withdrawn)
+        {
+            await database.UnpublishAsync(Editor, id);
+        }
+
+        foreach (var version in Enumerable.Range(2, 3))
+        {
+            await database.PatchAsync(Editor, id, new() { ["title"] = $"Edit {version}" }, version);
+        }
+
+        database.Versions(id).ShouldNotContain(version => version.Number == 2);
+        (await ReadAsync()).ShouldBeNull();
+
+        Task<ContentDocument?> ReadAsync() =>
+            database.AsAsync(Editor, services => services.GetRequiredService<ContentService>().ReadRefusedScheduleAsync("article", id, null, Token));
     }
 
     // A failure that is no refusal, and a refusal that an earlier version stored, hold no codes that are safe to tell.

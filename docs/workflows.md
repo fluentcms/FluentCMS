@@ -371,9 +371,23 @@ When the last schedule of the entry was refused at its time, the same read has `
 }
 ```
 
-The codes are those of the refusal and name no field. It goes away for good, without a call of its own, once the entry is published or unpublished in that locale, once the locale is scheduled again, also when that schedule is cancelled later, and once another of its schedules has run. It is not told either while nothing is left to do, such as after the draft was discarded.
+The codes are those of the refusal and name no field. Each locale has its own, and of a refused publish and a refused unpublish only the latest is told. It ends without a call of its own, and does not come back:
 
-Where the history of the entry cannot tell whether that happened, the member is left out. So a refused publish of a version that had been published and withdrawn before is told only until the entry is next changed, and a refused unpublish only while the entry was last published more than a minute before the refusal.
+- once the entry is published or unpublished in that locale
+- once the locale is scheduled again, also when that schedule is cancelled later
+- once another schedule of the locale has run
+
+A discard of the draft hides it, since nothing is left to publish. The next edit brings it back, since the refused draft was never published.
+
+Where the history of the entry cannot tell whether the refusal is over, the member is left out, so these refusals may be missing:
+
+- **A publish of a version that was published and withdrawn before** is told only until the entry next changes.
+- **A publish of a draft over a published version** is told until that version is withdrawn. When it was withdrawn already as the publish was scheduled, it is told until the entry next changes.
+- **A publish of a draft that differs from the published version only in fields that the locales share** is told until another locale is published or unpublished, which may have made the change live. When another locale had been withdrawn before, it is told until that one next changes. A draft that changes a localized field too is not affected.
+- **A publish of a version that is no longer kept** is not told. The versions beyond `MaxVersions`, 50 unless the type says otherwise, are removed as the entry is saved.
+- **An unpublish** is told only while the entry was last published more than a minute before the refusal.
+
+A refusal can still be told wrongly in two cases, both with a publish after it whose request began more than a minute before it, such as a very long import, or ran on a host whose clock is that far behind: an entry whose unpublish was refused and that was unpublished in between, and a draft that differs only in shared fields and went live with that publish of another locale.
 
 The stage and the steps are the plugin's own endpoints, under `/api/management/v1/workflows`:
 
