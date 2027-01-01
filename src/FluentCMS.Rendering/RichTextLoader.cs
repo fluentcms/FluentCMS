@@ -216,28 +216,21 @@ public sealed partial class RichTextLoader
 
     private static bool Names(FluentCmsProblemException problem, string path) => problem.Errors.Any(error => error.Path == path);
 
-    // A type the key cannot read or that is gone fails on every page, so it is a warning once and then a debug line.
+    // A type the key cannot read or that is gone fails on every page, so it is a warning once an hour and a debug line between.
     private void NotRead(Exception exception, string type)
     {
         var level = warned.LevelOf($"entries:{type}");
         LogEntriesNotRead(logger, level, exception, type);
     }
 
-    // Null for a row that is no page of the locale, as in the sitemap. A route that gives a path outside the site leaves
-    // the link without one.
-    private string? PathOf(ContentRoute route, Guid id, string locale, JsonElement row)
-    {
-        try
+    // Null for a row that is no page of the locale, as in the sitemap. A route that throws or gives a path outside the site
+    // leaves the link without one.
+    private string? PathOf(ContentRoute route, Guid id, string locale, JsonElement row) =>
+        route.LocalPathOf(row, id, locale, result =>
         {
-            return route.PathOf(row, id, locale);
-        }
-        catch (InvalidOperationException exception)
-        {
-            var level = warned.LevelOf($"path:{route.Type}");
-            LogNoPath(logger, level, exception, route.Type, id);
-            return null;
-        }
-    }
+            var level = warned.LevelOf($"path:{route.Type}", id);
+            LogNoPath(logger, level, route.Type, result, id);
+        });
 
     private async Task<ImageAsset?> ImageAsync(FluentCmsClient cms, Guid id, CancellationToken cancellationToken)
     {
@@ -273,8 +266,8 @@ public sealed partial class RichTextLoader
     [LoggerMessage("The media asset {Id} of rich text could not be read; its node renders nothing.")]
     private static partial void LogMediaNotRead(ILogger logger, LogLevel level, Exception exception, Guid id);
 
-    [LoggerMessage("The route of '{Type}' gave no path of the site for the entry {Id}; links to it have no href.")]
-    private static partial void LogNoPath(ILogger logger, LogLevel level, Exception exception, string type, Guid id);
+    [LoggerMessage("The route of '{Type}' {Result} for the entry {Id}, so links to it have no href.")]
+    private static partial void LogNoPath(ILogger logger, LogLevel level, string type, string result, Guid id);
 
     // The client reads an answer into an Entry: the entry of a singleton, or a page, whose members are all extension data.
     private sealed class Read : Entry

@@ -34,24 +34,34 @@ public sealed class ContentRoute
     }
 
     // The path of a row the Delivery API answered, or of an entry serialised as one: null when a field the route reads is
-    // empty, or was read from a fallback locale, since the row is then no page of its locale.
-    internal string? PathOf(JsonElement row, Guid id, string locale) => EntryOf(row, id, locale) is { } entry ? PathOf(entry) : null;
-
-    // The same, and null for a path that is not local, which one bad value of an entry can give; refused is told of it.
-    internal string? LocalPathOf(JsonElement row, Guid id, string locale, Action<string?>? refused = null)
+    // empty, or was read from a fallback locale, since the row is then no page of its locale. Null too where the route
+    // throws or gives a path that is not local, which one bad value of an entry can cause; refused is told which, as text
+    // for a log.
+    internal string? LocalPathOf(JsonElement row, Guid id, string locale, Action<string>? refused = null)
     {
         if (EntryOf(row, id, locale) is not { } entry)
         {
             return null;
         }
 
-        var result = path(entry);
+        string? result;
+        try
+        {
+            result = path(entry);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Not its message, which may quote the entry.
+            refused?.Invoke($"threw {exception.GetType().Name}");
+            return null;
+        }
+
         if (IsLocalPath(result))
         {
             return result;
         }
 
-        refused?.Invoke(result);
+        refused?.Invoke($"gave '{LogText.Of(result)}'");
         return null;
     }
 

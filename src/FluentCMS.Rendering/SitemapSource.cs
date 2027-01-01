@@ -8,21 +8,30 @@ using Microsoft.Extensions.Options;
 namespace FluentCMS.Rendering;
 
 // One list of URLs for the index and every numbered file, so that a file the output cache does not hold reads nothing of
-// its own. It is current as long as a small marker, put in the output cache store under the sitemap's tags, is there: the
-// marker goes when the app evicts one of the tags or when its time ends. With no output cache, only the requests that
+// its own. It is current until its time ends, as long as a small marker, put in the output cache store under the sitemap's
+// tags, is there: the marker goes when the app evicts one of the tags. With no output cache, only the requests that
 // arrive while a list is read share it.
 internal sealed class SitemapSource(IServiceProvider services)
 {
     // Long, since eviction by tag is what refreshes a sitemap.
     public static readonly TimeSpan DefaultLifetime = TimeSpan.FromHours(6);
 
+    // For a list that leaves out an entry for what its route made of it. The mend may be a new version of the app, which
+    // evicts nothing.
+    public static readonly TimeSpan IncompleteLifetime = TimeSpan.FromMinutes(5);
+
     public const string Tag = "sitemap";
 
     private readonly string key = $"FluentCMS.Rendering.Sitemap:{Guid.NewGuid():N}";
+    private readonly TimeProvider clock = services.GetRequiredService<TimeProvider>();
     private readonly Lock sync = new();
     private Task<Snapshot>? latest;
 
-    internal sealed record Snapshot(IReadOnlyList<Sitemap.Url> Urls, byte[] Marker, DateTimeOffset Expires);
+    internal sealed record Snapshot(IReadOnlyList<Sitemap.Url> Urls, byte[] Marker, DateTimeOffset Expires)
+    {
+        // Carried by the answers made from this list and by nothing else.
+        public string Tag { get; } = $"{SitemapSource.Tag}:{Convert.ToHexStringLower(Marker)}";
+    }
 
     public static string[] Tags(RenderingOptions options) => [Tag, .. options.Routes.All.Where(route => route.Sitemap).Select(route => route.Type)];
 
@@ -50,10 +59,22 @@ internal sealed class SitemapSource(IServiceProvider services)
         return await task.WaitAsync(cancellationToken);
     }
 
+    public TimeSpan Remaining(Snapshot snapshot) => snapshot.Expires - clock.GetUtcNow();
+
     public async ValueTask<bool> IsCurrentAsync(Snapshot snapshot, CancellationToken cancellationToken) =>
-        services.GetService<IOutputCacheStore>() is { } store
+        Remaining(snapshot) > TimeSpan.Zero
+        && services.GetService<IOutputCacheStore>() is { } store
         && await store.GetAsync(key, cancellationToken) is { } marker
         && marker.AsSpan().SequenceEqual(snapshot.Marker);
+
+    // The output cache stores an answer after the last check of its list, so an eviction between the two misses it.
+    public async Task EvictIfStaleAsync(Snapshot snapshot)
+    {
+        if (services.GetService<IOutputCacheStore>() is { } store && !await IsCurrentAsync(snapshot, CancellationToken.None))
+        {
+            await store.EvictByTagAsync(snapshot.Tag, CancellationToken.None);
+        }
+    }
 
     // Instances that share an output cache each read a list of their own, so one can have fewer files than the index another
     // of them put in the cache. Each file an index names is kept beside it, under the same tags, in an entry of its own and
@@ -82,7 +103,7 @@ internal sealed class SitemapSource(IServiceProvider services)
         var provider = scope.ServiceProvider;
         var options = provider.GetRequiredService<IOptions<RenderingOptions>>().Value;
         var marker = Guid.NewGuid().ToByteArray();
-        var expires = DateTimeOffset.UtcNow + lifetime;
+        var expires = clock.GetUtcNow() + lifetime;
 
         // Put before the read, so that an eviction during it leaves the list stale.
         if (provider.GetService<IOutputCacheStore>() is { } store)
@@ -91,7 +112,9 @@ internal sealed class SitemapSource(IServiceProvider services)
         }
 
         var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Sitemap));
-        var urls = await Sitemap.ReadAsync(provider.GetRequiredService<FluentCmsClient>(), options, logger, CancellationToken.None);
-        return new Snapshot(urls, marker, expires);
+        var (urls, isComplete) = await Sitemap.ReadAsync(
+            provider.GetRequiredService<FluentCmsClient>(), options, provider.GetRequiredService<WarnedFailures>(), logger, CancellationToken.None);
+        var soon = clock.GetUtcNow() + IncompleteLifetime;
+        return new Snapshot(urls, marker, isComplete || expires < soon ? expires : soon);
     }
 }

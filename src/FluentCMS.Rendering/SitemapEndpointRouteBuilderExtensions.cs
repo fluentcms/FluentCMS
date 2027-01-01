@@ -12,7 +12,8 @@ public static class SitemapEndpointRouteBuilderExtensions
 {
     // /sitemap.xml lists the entries of the types whose route has Sitemap set, read with the app's FluentCmsClient; past
     // 50,000 URLs it is an index of /sitemap-1.xml and on. The answers are in the output cache for six hours, or for what
-    // the app sets on the endpoints, tagged "sitemap" and with the name of each listed type.
+    // the app sets on the endpoints, and for at most five minutes while an entry is left out for what its route made of it.
+    // They are tagged "sitemap" and with the name of each listed type.
     public static IEndpointConventionBuilder MapFluentCmsSitemap(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -94,10 +95,12 @@ public static class SitemapEndpointRouteBuilderExtensions
         // file without a URL, which the next index may fill.
         if (cache is not null)
         {
-            var remaining = snapshot.Expires - DateTimeOffset.UtcNow;
+            var remaining = source.Remaining(snapshot);
             if (!isEmptyFile && remaining > TimeSpan.Zero && await source.IsCurrentAsync(snapshot, context.RequestAborted))
             {
                 cache.ResponseExpirationTimeSpan = remaining;
+                cache.Tags.Add(snapshot.Tag);
+                context.Response.OnCompleted(() => source.EvictIfStaleAsync(snapshot));
 
                 // The answer to a preview is not stored either, but the policy that refuses it runs after this.
                 if (file is null && cache.AllowCacheStorage && !PreviewCachePolicy.IsPreview(context))

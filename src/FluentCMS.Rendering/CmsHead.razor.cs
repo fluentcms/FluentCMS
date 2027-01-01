@@ -143,7 +143,7 @@ public sealed partial class CmsHead
     }
 
     // The path the entry's route gives in a locale; null when a field the route reads is empty or fell back to another one,
-    // or when its values give no path of the site, which is no reason to fail the page.
+    // or when its values give no path of the site or make the route throw, which is no reason to fail the page.
     private string? PathOf(RenderingOptions site, Entry entry, string language)
     {
         var type = ContentRoutes.TypeOf(entry)
@@ -156,21 +156,22 @@ public sealed partial class CmsHead
             rows[entry] = row = ContentRoutes.RowOf(entry);
         }
 
-        return route.LocalPathOf(row, entry.Id, language, path => NoPath(type, entry.Id, path));
+        return route.LocalPathOf(row, entry.Id, language, result => NoPath(type, entry.Id, result));
     }
 
-    // A warning the first time for a type and then a debug line, since a visitor can ask for the page again and again.
-    private void NoPath(string type, Guid id, string? path)
+    // A warning for each of a few entries of a type and then a debug line, since a visitor can ask for the page again and
+    // again.
+    private void NoPath(string type, Guid id, string result)
     {
         if (Services.GetService<ILogger<CmsHead>>() is { } logger)
         {
-            var level = Services.GetService<WarnedFailures>()?.LevelOf($"head:{type}") ?? LogLevel.Warning;
-            LogNoPath(logger, level, type, id, path);
+            var level = Services.GetService<WarnedFailures>()?.LevelOf($"head:{type}", id) ?? LogLevel.Warning;
+            LogNoPath(logger, level, type, result, id);
         }
     }
 
-    [LoggerMessage("The route of '{Type}' gave '{Path}' for the entry {Id}, which is no path of the site, so the head of its page has no canonical URL or alternate for it; a path starts with a single '/' and has no spaces.")]
-    private static partial void LogNoPath(ILogger logger, LogLevel level, string type, Guid id, string? path);
+    [LoggerMessage("The route of '{Type}' {Result} for the entry {Id}, so the head of its page has no canonical URL or alternate for it; a path of the site starts with a single '/' and has no spaces.")]
+    private static partial void LogNoPath(ILogger logger, LogLevel level, string type, string result, Guid id);
 
     // Percent-encoded as the sitemap writes it.
     private static string Absolute(RenderingOptions site, string path) => new Uri(site.Origin + path).AbsoluteUri;

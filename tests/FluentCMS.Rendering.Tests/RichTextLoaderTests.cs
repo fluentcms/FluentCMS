@@ -242,6 +242,20 @@ public class RichTextLoaderTests
     }
 
     [Fact]
+    public async Task ALinkToAnEntryWhoseRouteThrowsHasNoPath()
+    {
+        var server = new Server(_ => Page([Row(First, ("slug", "x")), Row(Second, ("slug", "1"))]));
+        var log = new Log();
+
+        await using var provider = Provider(server, log);
+        var resolved = await LoadAsync(provider, References(("numbered", [First, Second])));
+
+        resolved.PathOf("numbered", First).ShouldBeNull();
+        resolved.PathOf("numbered", Second).ShouldBe("/1");
+        log.Entries.ShouldBe([(LogLevel.Warning, "numbered")]);
+    }
+
+    [Fact]
     public async Task ReadsEachMediaNodeFromTheDeliveryMediaRoute()
     {
         Guid hidden = Guid.NewGuid(), document = Guid.NewGuid(), gone = Guid.NewGuid();
@@ -355,6 +369,7 @@ public class RichTextLoaderTests
             rendering.Routes.Map("page", ["seo.slug"], entry => $"/{entry.Locale}/{entry["seo.slug"]}");
             rendering.Routes.Map("broken", ["slug"], entry => $"/broken/{entry["slug"]}");
             rendering.Routes.Map("odd", ["slug"], entry => $"/odd/{entry["slug"]}");
+            rendering.Routes.Map("numbered", ["slug"], entry => $"/{int.Parse(entry["slug"]!, System.Globalization.CultureInfo.InvariantCulture)}");
             rendering.Routes.Map("dated", ["publishedAt"], entry => $"/dated/{entry["publishedAt"]}");
         });
 
