@@ -5,6 +5,7 @@ using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Identity;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Plugins.Tests;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
 using Microsoft.AspNetCore.Identity;
@@ -83,10 +84,10 @@ public sealed class AiUsageTests : IClassFixture<AiHost>
         using var gone = CancellationTokenSource.CreateLinkedTokenSource(Token);
 
         var call = ActAsync(admin, "rewrite", new { type = "article", field = "summary", text = $"Ships are big boats, {Marker}." }, cancellationToken: gone.Token);
-        await _ai.Chat.Entered.WaitAsync(Token);
+        await _ai.Chat.Entered.DuringAsync(call, Token);
         await gone.CancelAsync();
         await Should.ThrowAsync<OperationCanceledException>(() => call);
-        await recorded.WaitAsync(Token);
+        await recorded.WithinPatienceAsync(Token);
 
         var row = (await _ai.UsageAsync(site)).ShouldHaveSingleItem();
         (row.Action, row.Succeeded).ShouldBe(("rewrite", false));
@@ -110,7 +111,7 @@ public sealed class AiUsageTests : IClassFixture<AiHost>
             (await reader.ReadLineAsync(Token)).ShouldBe("event: delta");
         }
 
-        await recorded.WaitAsync(Token);
+        await recorded.WithinPatienceAsync(Token);
 
         var row = (await _ai.UsageAsync(site)).ShouldHaveSingleItem();
         row.Succeeded.ShouldBeFalse();
