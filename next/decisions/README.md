@@ -25,6 +25,7 @@ Write an ADR only for a choice that is not already settled in the [decisions log
 | [0015 Keep an autosave per user beside the entry](0015-autosave.md) | Accepted |
 | [0016 Post the preview token to the site instead of putting it in the address](0016-preview-token-out-of-the-address.md) | Accepted |
 | [0017 Let a plugin define content types at run time, kept as JSON documents in shared tables](0017-runtime-content-types.md) | Accepted |
+| [0018 Let a plugin stage an event in the transaction of its own write](0018-stage-an-event-in-a-plugins-transaction.md) | Accepted |
 
 ## Proposing a decision
 

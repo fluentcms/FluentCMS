@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0018 Let a plugin stage an event in the transaction of its own write | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0018 Let a plugin stage an event in the transaction of its own write | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0018-stage-an-event-in-a-plugins-transaction.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0018-let-a-plugin-stage-an-event-in-the-transaction-of-its-own-write">0018 Let a plugin stage an event in the transaction of its own write</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted, 31 Dec 2026. It settles <a href="https://github.com/fluentcms/FluentCMS/issues/4361">#4361</a> and replaces the line of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a> that declined such a member before 1.0.</p>
+<h2 id="date">Date</h2>
+<p>2026-12-31</p>
+<h2 id="context">Context</h2>
+<p>Core writes the outbox rows of an event in the transaction of the content write, so a stop of the host loses neither or both. A plugin could not do so. <code>IEventBus.PublishAsync</code> is refused with <code>FCMS2602</code> inside the transaction of a <code>PluginDbContext&lt;TPlugin&gt;</code>, since its end cannot be seen there, so a plugin commits first and publishes then. A stop in between keeps the write and loses the event for good. In the workflows plugin that was the activity row, the webhook and the email of a move.</p>
+<p>What limits the answer:</p>
+<ul>
+<li><code>cms_outbox</code> is a table of core, and a plugin sees neither core nor its contexts. <code>FluentCMS.Sdk</code> references no EF Core, <code>FluentCMS.Plugins.Abstractions</code> does.</li>
+<li>A plugin's context has a connection and a transaction of its own. On SQLite there is one writer: a second connection that wrote the outbox would wait for the transaction of its own caller, and give up with <code>FCMS2411</code>.</li>
+<li>An event of a transaction that did not commit must never be delivered, and one of a transaction that did must not be lost.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p><strong>The member.</strong> <code>PluginDbContext&lt;TPlugin&gt;</code> in <code>FluentCMS.Plugins.Abstractions</code> gains</p>
+<pre><code class="lang-csharp">public Task StageEventAsync(CmsEvent message, CancellationToken cancellationToken = default);
+</code></pre>
+<p>beside <code>BeginWriteAsync</code> and <code>HoldSiteAsync</code>. It needs an open transaction on the context and throws <code>InvalidOperationException</code> without one. It saves nothing that the context tracks.</p>
+<p><strong>How it is atomic.</strong> Core adds the rows through its own <code>SystemDbContext</code>, which joins the plugin's connection and transaction (<code>SetDbConnection</code> and <code>UseTransaction</code>). The rows of the plugin and those of the outbox are in one database transaction, so this holds in the same way on the three providers:</p>
+<ul>
+<li>SQLite: the staging writes on the connection that has the write lock already, so it waits for nobody.</li>
+<li>PostgreSQL and SQL Server: the rows are uncommitted rows of the plugin's transaction, which no drain sees before the commit. A statement that fails goes back to a savepoint and leaves the transaction to the plugin.</li>
+</ul>
+<p>It needs no migration: the rows are those a published event has.</p>
+<p><strong>What may be staged.</strong> Any event that may be published, of the plugin or of core, as <code>EntryStageChangedEvent</code> is. An event without a source gets that of the current operation.</p>
+<p><strong>The payload.</strong> It has no limit of its own, as a published event has none. It is serialized before a row is written and stored once for each outbox handler, so an event names rows by their ids rather than hold their content. A payload that the database refuses fails the call, not the transaction.</p>
+<p><strong>Names.</strong> A row names its handler, and the registration of the handler has the type to read the payload as. So the plugin that staged an event need not be loaded when it is delivered. A row whose handler is not registered any more waits and is a failed delivery after <code>OrphanAfter</code>, as before.</p>
+<p><strong>Delivery.</strong></p>
+<ul>
+<li>At least once, and in the order the events were staged, among those of core and for the handlers of one plugin. Two transactions that overlap may commit in the other order, as those of core may. A handler bears a repeat, and <code>EventDelivery.Key</code> is the same for each.</li>
+<li>In-process handlers (<code>IEventHandler&lt;T&gt;</code>) run as the commit of the context returns, once. What they miss by a stop is not repeated, as with a published event.</li>
+<li>A transaction that rolls back delivers nothing, to either kind of handler.</li>
+<li>Before the commit core reads, in the transaction, which staged events the outbox has. On PostgreSQL a statement that fails outside a savepoint, such as an <code>ExecuteUpdate</code>, aborts the transaction, and a commit then rolls back without an error, which EF reports as a commit. The read fails there, so the commit throws and no handler is told. It costs one read by an index for each commit of a transaction that staged something, on every provider.</li>
+<li>A savepoint that is rolled back takes the events staged since with it. The common case is a <code>SaveChanges</code> that fails in the transaction, since EF sets a savepoint before it. Core then asks the outbox which events are left. One that no outbox handler is registered for has no row to tell, so the in-process handlers do not hear of it, also when it was staged before the savepoint (event 9629, debug).</li>
+<li>A savepoint that is rolled back past EF, by SQL or on the <code>DbTransaction</code>, is not seen. The read before the commit still finds the events it took, except those without an outbox handler, which the in-process handlers then hear of.</li>
+<li>A commit that the context does not make, as of a transaction given with <code>UseTransaction</code>, is not seen. The rows are delivered by the sweep, within about a minute, and the in-process handlers are not told.</li>
+<li>An event staged twice in a transaction is one event.</li>
+</ul>
+<p><strong>What stays.</strong> A plugin may publish after its commit as before, with the gap as before, and <code>PublishAsync</code> inside its transaction is still refused. An event is staged or published, not both.</p>
+<p><strong>The workflows plugin</strong> stages <code>EntryStageChangedEvent</code> and <code>EntryAssignedEvent</code> with the move or the assignment. Its emails had the same gap, so it stages an event of its own, too, whose outbox handler queues them.</p>
+<h2 id="not-taken">Not taken</h2>
+<ul>
+<li><strong>The outbox mapped into the context of each plugin.</strong> It is as atomic, but puts a table of core into the model and the migration snapshot of every plugin, and a later change of the table into all of them.</li>
+<li><strong>A staging table for each plugin,</strong> which core moves to the outbox. It is a migration for each plugin and a second queue to drain.</li>
+<li><strong><code>IEventBus.StageAsync(DbContext, ...)</code>.</strong> It brings EF Core into the SDK, and takes a context that core may not have configured.</li>
+<li><strong>Holding the events in memory and writing them after the commit.</strong> That is the gap itself.</li>
+<li><strong>A distributed transaction.</strong> SQLite has none, and it needs a coordinator on the others.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The transaction of a plugin is longer by an insert for each outbox handler of an event and the read before the commit. Stage late in it.</li>
+<li>Staging asks which plugins are disabled. Where the cached answer is older than 30 seconds, one read for the whole instance gets it on a second connection, as for a published event. It reads <code>cms_plugin_site</code>, which no plugin writes, so it does not wait for the plugin's own locks, nor for the write lock of SQLite. On a server whose connection pool is used up by transactions that all stage at that moment, it waits for a connection as they wait for it, until the pool's timeout fails them. A pool that small is a risk for any write that reads on another connection. Core could not warm the cache before without a read at the start of every transaction of every plugin.</li>
+<li>The other first-party plugins that publish after a write keep their gap until they move to the member.</li>
+<li>A plugin that calls it needs 1.5.0 or later, which its <code>SdkRange</code> says.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0018-stage-an-event-in-a-plugins-transaction.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

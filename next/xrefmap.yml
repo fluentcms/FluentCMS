@@ -45423,6 +45423,22 @@ references:
   fullName.vb: FluentCMS.Plugins.PluginDbContext(Of TPlugin).OnModelCreating
   nameWithType: PluginDbContext<TPlugin>.OnModelCreating
   nameWithType.vb: PluginDbContext(Of TPlugin).OnModelCreating
+- uid: FluentCMS.Plugins.PluginDbContext`1.StageEventAsync(FluentCMS.Events.CmsEvent,System.Threading.CancellationToken)
+  name: StageEventAsync(CmsEvent, CancellationToken)
+  href: api/FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_StageEventAsync_FluentCMS_Events_CmsEvent_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Plugins.PluginDbContext`1.StageEventAsync(FluentCMS.Events.CmsEvent,System.Threading.CancellationToken)
+  fullName: FluentCMS.Plugins.PluginDbContext<TPlugin>.StageEventAsync(FluentCMS.Events.CmsEvent, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Plugins.PluginDbContext(Of TPlugin).StageEventAsync(FluentCMS.Events.CmsEvent, System.Threading.CancellationToken)
+  nameWithType: PluginDbContext<TPlugin>.StageEventAsync(CmsEvent, CancellationToken)
+  nameWithType.vb: PluginDbContext(Of TPlugin).StageEventAsync(CmsEvent, CancellationToken)
+- uid: FluentCMS.Plugins.PluginDbContext`1.StageEventAsync*
+  name: StageEventAsync
+  href: api/FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_StageEventAsync_
+  commentId: Overload:FluentCMS.Plugins.PluginDbContext`1.StageEventAsync
+  fullName: FluentCMS.Plugins.PluginDbContext<TPlugin>.StageEventAsync
+  fullName.vb: FluentCMS.Plugins.PluginDbContext(Of TPlugin).StageEventAsync
+  nameWithType: PluginDbContext<TPlugin>.StageEventAsync
+  nameWithType.vb: PluginDbContext(Of TPlugin).StageEventAsync
 - uid: FluentCMS.Plugins.PluginException
   name: PluginException
   href: api/FluentCMS.Plugins.PluginException.html

@@ -125,7 +125,8 @@ when the assembly is referenced; an assembly may name several.</p>
       <dd><p>The context of a plugin's tables: the one its migrations name in <code>[DbContext(typeof(PluginDbContext&lt;MyPlugin&gt;))]</code>,
 with the history table <code>cms_{plugin}__migrations</code>, and the one its code queries them through. Core configures it with
 the host's database and the plugin's model contributors; a plugin resolves it from the services of a scope. Core sees its
-transactions: <code>IEventBus.PublishAsync</code> inside one that is open is refused, so a plugin publishes after it commits.</p>
+transactions: <code>IEventBus.PublishAsync</code> inside one that is open is refused, so a plugin stages an event in it with
+<a class="xref" href="FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_StageEventAsync_FluentCMS_Events_CmsEvent_System_Threading_CancellationToken_">StageEventAsync(CmsEvent, CancellationToken)</a>, or publishes after it commits.</p>
 </dd>
     </dl>
     <dl class="jumplist">

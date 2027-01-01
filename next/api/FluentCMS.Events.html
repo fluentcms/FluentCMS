@@ -481,8 +481,9 @@ Interfaces
       <dd><p>Raises events. Inside a transaction of the content service an event is held back until the outermost commit and
 never delivered if that rolls back; outside any transaction it is delivered at once. Inside any other open transaction,
 on a context of core or on a plugin's <code>PluginDbContext&lt;TPlugin&gt;</code>, the publish is refused with <code>FCMS2602</code>,
-because the end of that transaction cannot be seen: a plugin publishes after its own transaction commits. A handler that
-throws is logged and does not affect the caller.</p>
+because the end of that transaction cannot be seen: a plugin records the event in its own transaction with
+<code>PluginDbContext&lt;TPlugin&gt;.StageEventAsync</code>, or publishes after that commits, when a stop of the host in between
+loses the event. A handler that throws is logged and does not affect the caller.</p>
 </dd>
     </dl>
     <dl class="jumplist">

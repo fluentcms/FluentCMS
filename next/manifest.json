@@ -3907,7 +3907,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Events.IEventBus",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Events.IEventBus.yml\" sourcestartlinenumber=\"1\">Raises events. Inside a transaction of the content service an event is held back until the outermost commit and\nnever delivered if that rolls back; outside any transaction it is delivered at once. Inside any other open transaction,\non a context of core or on a plugin's <code>PluginDbContext&lt;TPlugin&gt;</code>, the publish is refused with <code>FCMS2602</code>,\nbecause the end of that transaction cannot be seen: a plugin publishes after its own transaction commits. A handler that\nthrows is logged and does not affect the caller.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Events.IEventBus.yml\" sourcestartlinenumber=\"1\">Raises events. Inside a transaction of the content service an event is held back until the outermost commit and\nnever delivered if that rolls back; outside any transaction it is delivered at once. Inside any other open transaction,\non a context of core or on a plugin's <code>PluginDbContext&lt;TPlugin&gt;</code>, the publish is refused with <code>FCMS2602</code>,\nbecause the end of that transaction cannot be seen: a plugin records the event in its own transaction with\n<code>PluginDbContext&lt;TPlugin&gt;.StageEventAsync</code>, or publishes after that commits, when a stop of the host in between\nloses the event. A handler that throws is logged and does not affect the caller.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -5601,7 +5601,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "FluentCMS.Plugins.PluginDbContext<TPlugin>",
-      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Plugins.PluginDbContext-1.yml\" sourcestartlinenumber=\"1\">The context of a plugin's tables: the one its migrations name in <code>[DbContext(typeof(PluginDbContext&lt;MyPlugin&gt;))]</code>,\nwith the history table <code>cms_{plugin}__migrations</code>, and the one its code queries them through. Core configures it with\nthe host's database and the plugin's model contributors; a plugin resolves it from the services of a scope. Core sees its\ntransactions: <code>IEventBus.PublishAsync</code> inside one that is open is refused, so a plugin publishes after it commits.</p>\n"
+      "Summary": "<p sourcefile=\"docs/api/FluentCMS.Plugins.PluginDbContext-1.yml\" sourcestartlinenumber=\"1\">The context of a plugin's tables: the one its migrations name in <code>[DbContext(typeof(PluginDbContext&lt;MyPlugin&gt;))]</code>,\nwith the history table <code>cms_{plugin}__migrations</code>, and the one its code queries them through. Core configures it with\nthe host's database and the plugin's model contributors; a plugin resolves it from the services of a scope. Core sees its\ntransactions: <code>IEventBus.PublishAsync</code> inside one that is open is refused, so a plugin stages an event in it with\n<xref href=\"FluentCMS.Plugins.PluginDbContext%601.StageEventAsync(FluentCMS.Events.CmsEvent%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref>, or publishes after it commits.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7759,11 +7759,11 @@
       "type": "Toc",
       "source_relative_path": "docs/api/toc.yml",
       "output": {
-        ".json": {
-          "relative_path": "api/toc.json"
-        },
         ".html": {
           "relative_path": "api/toc.html"
+        },
+        ".json": {
+          "relative_path": "api/toc.json"
         }
       },
       "version": ""
@@ -7990,6 +7990,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/decisions/0018-stage-an-event-in-a-plugins-transaction.md",
+      "output": {
+        ".html": {
+          "relative_path": "decisions/0018-stage-an-event-in-a-plugins-transaction.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/decisions/README.md",
       "output": {
         ".html": {
@@ -8052,11 +8062,11 @@
       "type": "Toc",
       "source_relative_path": "docs/guides/toc.yml",
       "output": {
-        ".json": {
-          "relative_path": "guides/toc.json"
-        },
         ".html": {
           "relative_path": "guides/toc.html"
+        },
+        ".json": {
+          "relative_path": "guides/toc.json"
         }
       },
       "version": ""
@@ -8325,11 +8335,11 @@
       "type": "Toc",
       "source_relative_path": "docs/toc.yml",
       "output": {
-        ".json": {
-          "relative_path": "toc.json"
-        },
         ".html": {
           "relative_path": "toc.html"
+        },
+        ".json": {
+          "relative_path": "toc.json"
         }
       },
       "version": ""

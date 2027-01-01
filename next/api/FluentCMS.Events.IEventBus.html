@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Interface IEventBus | FluentCMS ">
       
-      <meta name="description" content="Raises events. Inside a transaction of the content service an event is held back until the outermost commit and never delivered if that rolls back; outside any transaction it is delivered at once. Inside any other open transaction, on a context of core or on a plugin&#39;s PluginDbContext&amp;lt;TPlugin&amp;gt;, the publish is refused with FCMS2602, because the end of that transaction cannot be seen: a plugin publishes after its own transaction commits. A handler that throws is logged and does not affect the caller.">
+      <meta name="description" content="Raises events. Inside a transaction of the content service an event is held back until the outermost commit and never delivered if that rolls back; outside any transaction it is delivered at once. Inside any other open transaction, on a context of core or on a plugin&#39;s PluginDbContext&amp;lt;TPlugin&amp;gt;, the publish is refused with FCMS2602, because the end of that transaction cannot be seen: a plugin records the event in its own transaction with PluginDbContext&amp;lt;TPlugin&amp;gt;.StageEventAsync, or publishes after that commits, when a stop of the host in between loses the event. A handler that throws is logged and does not affect the caller.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -107,8 +107,9 @@
   <div class="markdown summary"><p>Raises events. Inside a transaction of the content service an event is held back until the outermost commit and
 never delivered if that rolls back; outside any transaction it is delivered at once. Inside any other open transaction,
 on a context of core or on a plugin's <code>PluginDbContext&lt;TPlugin&gt;</code>, the publish is refused with <code>FCMS2602</code>,
-because the end of that transaction cannot be seen: a plugin publishes after its own transaction commits. A handler that
-throws is logged and does not affect the caller.</p>
+because the end of that transaction cannot be seen: a plugin records the event in its own transaction with
+<code>PluginDbContext&lt;TPlugin&gt;.StageEventAsync</code>, or publishes after that commits, when a stop of the host in between
+loses the event. A handler that throws is logged and does not affect the caller.</p>
 </div>
   <div class="markdown conceptual"></div>
 
