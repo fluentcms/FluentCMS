@@ -174,7 +174,7 @@ app.Run();
 &lt;/body&gt;
 &lt;/html&gt;
 </code></pre>
-<p>Add <code>@using FluentCMS.Client</code> and <code>@using FluentCMS.Rendering</code> to <code>_Imports.razor</code>.</p>
+<p>Add <code>@using FluentCMS.Client</code>, <code>@using FluentCMS.Rendering</code> and <code>@using Microsoft.Extensions.Options</code> to <code>_Imports.razor</code>.</p>
 <h2 id="routes">Routes</h2>
 <p>A route says once how an entry of a type becomes a path of the site, with the fields the path reads. Entry links in rich text, the canonical URL, the <code>hreflang</code> alternates, the preview redirect and the sitemap all use it. It is not routing: the app keeps its own <code>@page</code> routes, which must answer the paths the routes give.</p>
 <ul>
@@ -183,21 +183,15 @@ app.Run();
 <li><code>Sitemap = true</code> lists the type's entries in the sitemap.</li>
 <li>A site under a base path, such as <code>/shop</code>, puts it in the paths its routes give, since <code>Origin</code> has no path.</li>
 </ul>
-<p>The package has no public helper that gives the path of an entry a list page shows. Keep the path in one method that the route and the list both call:</p>
-<pre><code class="lang-csharp">public static class Paths
-{
-    public static string Article(string locale, string? slug) =&gt; $&quot;/{locale}/articles/{slug}&quot;;
-}
-</code></pre>
-<pre><code class="lang-csharp">rendering.Routes.Map(&quot;article&quot;, [&quot;slug&quot;], entry =&gt; Paths.Article(entry.Locale, entry[&quot;slug&quot;])).Sitemap = true;
-</code></pre>
+<p>A list page, a menu or a link of the app's own takes the path of an entry from its route with <code>PathOf</code>, new in 1.5.0:</p>
 <pre><code class="lang-razor">@page &quot;/{Locale}/articles&quot;
 @inject FluentCmsClient Cms
+@inject IOptions&lt;RenderingOptions&gt; Site
 
 &lt;ul&gt;
     @foreach (var item in items)
     {
-        &lt;li&gt;&lt;a href=&quot;@Paths.Article(Locale, item.Slug)&quot;&gt;@item.Title&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;@Site.Value.Routes.PathOf(item, Locale)&quot;&gt;@item.Title&lt;/a&gt;&lt;/li&gt;
     }
 &lt;/ul&gt;
 
@@ -209,6 +203,7 @@ app.Run();
         items = (await Cms.ListAsync&lt;Article&gt;(new ContentQuery { Locale = Locale, Fields = [&quot;title&quot;, &quot;slug&quot;] })).Items;
 }
 </code></pre>
+<p>It is computed as the sitemap computes its paths. It is null, which writes no <code>href</code>, for a type with no route and for an entry whose route field is empty, was not read or came from a fallback locale, whose value gives no path of the site, or that was read in another locale than the one asked for. Read a long list with <code>Fields</code>, as here, since each call serialises the entry. The <a href="src/FluentCMS.Rendering/README.html#the-path-of-an-entry">package README</a> has the details.</p>
 <h2 id="a-page">A page</h2>
 <p>The page of an article reads the draft when the admin previews it and the published entry otherwise, loads the references of its rich text, reads its translations for <code>hreflang</code>, and renders the head, the image and the body:</p>
 <pre><code class="lang-razor">@page &quot;/{Locale}/articles/{Slug}&quot;
@@ -281,13 +276,13 @@ else
     }
 }
 </code></pre>
-<p><code>fluentcms generate csharp</code> types a rich text field as <code>JsonElement?</code>, which <code>CmsRichText</code> and <code>RichTextReferences.Find</code> take as it is; an empty field renders nothing. The page uses <code>@inject IOptions&lt;RenderingOptions&gt;</code>, so <code>_Imports.razor</code> also has <code>@using Microsoft.Extensions.Options</code>.</p>
+<p><code>fluentcms generate csharp</code> types a rich text field as <code>JsonElement?</code>, which <code>CmsRichText</code> and <code>RichTextReferences.Find</code> take as it is; an empty field renders nothing.</p>
 <h2 id="rich-text">Rich text</h2>
 <p><code>CmsRichText</code> renders a rich text value from the JSON the Delivery API returns, with the elements FluentCMS's own renderer writes: paragraphs, headings, lists, block quotes, code blocks, rules, line breaks, images, and the marks bold, italic, underline, strike, code and links. Nothing the document holds is written as markup: text and attributes are encoded, and a link's URL passes the host's rule, with the schemes of <code>FluentCms:Rendering:RichText:LinkSchemes</code> (<code>http</code>, <code>https</code>, <code>mailto</code> and <code>tel</code> by default). A link that fails keeps its text, and a link that opens a new tab gets <code>rel=&quot;noopener noreferrer&quot;</code>. A node of a type this version does not know renders its children, so content of a newer host still renders.</p>
 <p>The app shapes the output with components and classes:</p>
 <pre><code class="lang-csharp">builder.Services.AddFluentCmsRendering(rendering =&gt;
 {
-    rendering.Routes.Map(&quot;article&quot;, [&quot;slug&quot;], entry =&gt; Paths.Article(entry.Locale, entry[&quot;slug&quot;])).Sitemap = true;
+    rendering.Routes.Map(&quot;article&quot;, [&quot;slug&quot;], entry =&gt; $&quot;/{entry.Locale}/articles/{entry[&quot;slug&quot;]}&quot;).Sitemap = true;
     rendering.RichText.Block&lt;CalloutBlock&gt;(&quot;callout&quot;);
     rendering.RichText.Node&lt;Figure&gt;(&quot;media&quot;);
     rendering.RichText.Classes[&quot;p&quot;] = &quot;leading-7&quot;;
@@ -330,6 +325,7 @@ else
 <li><strong>Images</strong> are read from the Delivery media route, one read for each asset, and drawn by <code>CmsImage</code>. A private asset, or a file that is not an image, renders nothing.</li>
 <li>A batch of 99 ids makes a query string of about 3.7 KB. A server or proxy between the app and the CMS must take it: IIS allows 2,048 characters by default, so raise <code>maxQueryString</code> where the CMS runs behind IIS.</li>
 <li><code>ResolvedReferences.PathOf(type, id)</code> and <code>ImageOf(id)</code> give the same paths and images to markup of the app's own.</li>
+<li>A loader of the app's own, or a test of its components, builds the references with <code>new ResolvedReferences(paths, images)</code>, new in 1.5.0 (<a href="src/FluentCMS.Rendering/README.html#references-of-your-own">an example</a>).</li>
 </ul>
 <h2 id="images-and-srcset">Images and <code>srcset</code></h2>
 <p>The media plugin signs a ladder of widths for each image, the site's media setting <code>responsiveWidths</code> (320, 640, 960, 1280 and 1920 pixels by default, below the image's own width, and the image's own), and answers them as <code>urls.sources</code> (<a href="src/plugins/FluentCMS.Plugins.Media/README.html">media plugin</a>). A frontend so builds a <code>srcset</code> without the signing key. The ladder is a setting of each site, in the settings area <code>media</code>.</p>
@@ -385,7 +381,7 @@ else
 <li>An answer to a request with a well-formed preview cookie has <code>Cache-Control: no-store</code>, <code>Referrer-Policy: no-referrer</code>, <code>X-Robots-Tag: noindex</code> and <code>Content-Security-Policy: frame-ancestors</code> with the admin's origin, and the output cache never stores it or serves it a stored page. A CDN in front of the site must pass a request with the cookie to the app, and a cache of the app's own, such as <code>HybridCache</code> or the <code>&lt;cache&gt;</code> tag helper, must not keep a draft.</li>
 <li>On a site that does not call <code>MapFluentCmsPreview</code> the cookie means nothing: the answer keeps its headers and comes from the output cache as any other, and the token in the cookie is not sent to the host.</li>
 <li>The token is never written to a page, a readable cookie or a log of the package. The body of a posted start holds it, which only a log of request bodies records, such as <code>HttpLogging</code> with <code>RequestBody</code>. With <code>{token}</code> in the template the start URL holds it in its query, so whatever records request URLs records it too: keep <code>Microsoft.AspNetCore.Hosting</code> at <code>Warning</code> in production, and check the access logs of a reverse proxy or CDN. The token is short-lived and reads one entry only.</li>
-<li>On a CMS with several sites, name the app's site in the default headers of its <code>FluentCmsClient</code>, as <code>http.DefaultRequestHeaders.Add(&quot;X-Cms-Site&quot;, &quot;my-site&quot;)</code>, and a token minted in another site is refused. A header set by a handler (<code>AddHttpMessageHandler</code>) is not seen, and a default header that a handler overrides refuses the tokens of the site the handler names, so an app that chooses the site per request does it in the callback, <code>AddHttpClient&lt;FluentCmsClient&gt;((services, http) =&gt; ...)</code>. The callback also runs outside a request, as when the app starts, where <code>HttpContext</code> is null (<a href="src/FluentCMS.Rendering/README.html#draft-preview">an example</a>), and such an app must not map the sitemap, which is one for the whole app (<a href="#limits">one site</a>). An app that names its site in a handler only, or by nothing but the binding of its key or the host name it calls, is not covered: a token of another site starts a preview there when its type and locale are routed, in the frame of the editor who opened it only.</li>
+<li>On a CMS with several sites, name the app's site, by slug or id, and a token minted in another site is refused. Name it in the default headers of its <code>FluentCmsClient</code>, as <code>http.DefaultRequestHeaders.Add(&quot;X-Cms-Site&quot;, &quot;my-site&quot;)</code>, or in <code>FluentCms:Rendering:Preview:Site</code> where the client does not name it, as when the app relies on the binding of its key or on the host name it calls. <code>Preview:Site</code> is sent with the reads of a draft only, and wins over the default header; an empty value counts as not set. When the host refuses a token, the app logs a warning with the host's code, <code>FCMS3121</code> for a token of another site or a site name that does not exist. A header set by a handler of the client (<code>AddHttpMessageHandler</code>) is not seen, unlike one that a handler of <code>ConfigureHttpClientDefaults</code> sets, and a default header that a handler overrides refuses the tokens of the site the handler names, so an app that chooses the site per request does it in the callback, without <code>Preview:Site</code>, <code>AddHttpClient&lt;FluentCmsClient&gt;((services, http) =&gt; ...)</code>. The callback also runs outside a request, as when the app starts, where <code>HttpContext</code> is null (<a href="src/FluentCMS.Rendering/README.html#draft-preview">an example</a>), and such an app must not map the sitemap, which is one for the whole app (<a href="#limits">one site</a>). An app that names its site in neither way is not covered: a token of another site starts a preview there when its type and locale are routed, in the frame of the editor who opened it only.</li>
 <li>A draft's rich text images are read with the delivery key, since a token reads no media route, so only public assets show; its entry links go to published entries.</li>
 </ul>
 <h3 id="without-the-package">Without the package</h3>
@@ -515,7 +511,6 @@ app.MapFluentCmsWebhook();
 <li><strong>Preview.</strong> No live preview of unsaved changes. The token is in the start URL, so it can reach access logs for its short life. A save that changes the route's fields reloads the old path, where no draft shows; the pane's Reload opens the new one. Only public images of a draft's rich text show.</li>
 <li><strong>Head.</strong> <code>og:locale</code> and its alternates need a locale with a region, such as <code>en-US</code>; none is written for a bare <code>en</code>, which consumers such as Facebook ignore, nor any alternate on a page in such a locale. An entry whose route field was read from a fallback locale has no canonical URL, as the sitemap leaves it out.</li>
 <li><strong>Sitemap.</strong> Files are split by URL count only, not by the 50 MB limit of the protocol.</li>
-<li><strong>References.</strong> <code>ResolvedReferences</code> has no public constructor, so a test or a loader of the app's own cannot build one.</li>
 <li><strong>Tag helpers.</strong> <code>alt=&quot;@x&quot;</code> with a null <code>x</code> marks the image decorative (above).</li>
 <li><strong>Cache.</strong> The webhook endpoint takes one secret, and has no hook for the app's own handling of an event; an app that needs one maps an endpoint of its own.</li>
 </ul>
