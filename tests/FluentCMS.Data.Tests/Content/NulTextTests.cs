@@ -125,7 +125,7 @@ public sealed class NulTextTests : IDisposable
         var cursor = (await database.ContentAsync(content => content.QueryAsync("page", query, Token))).NextCursor.ShouldNotBeNull();
         var json = System.Text.Encoding.UTF8.GetString(System.Buffers.Text.Base64Url.DecodeFromChars(cursor));
         json.ShouldContain("\"a\"");
-        var changed = System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"a\"", "\"a\\u0000\"", StringComparison.Ordinal)));
+        var changed = System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"a\"", "\"aa\\u0000\"", StringComparison.Ordinal)));
 
         var page = database.ContentAsync(content => content.QueryAsync("page", query with { Cursor = changed }, Token));
         if (!TestProvider.IsPostgreSql)
