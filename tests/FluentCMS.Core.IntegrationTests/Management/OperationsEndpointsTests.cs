@@ -116,6 +116,7 @@ public sealed class OperationsEndpointsTests(AdminFixture fixture) : IClassFixtu
     [InlineData("activity?action=a%00*", "action")]
     [InlineData("activity?targetType=%00", "targetType")]
     [InlineData("activity?targetId=%00", "targetId")]
+    [InlineData("jobs?status=%00", "status")]
     [InlineData("jobs?type=%00", "type")]
     [InlineData("jobs?queue=%00", "queue")]
     public async Task ATextWithTheCharacterU0000IsRefused(string list, string path)
@@ -124,6 +125,15 @@ public sealed class OperationsEndpointsTests(AdminFixture fixture) : IClassFixtu
         refused.Status.ShouldBe(HttpStatusCode.BadRequest, refused.Body?.ToJsonString());
         refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS2204");
         refused.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe(path);
+    }
+
+    [Fact]
+    public async Task AHandlerWithTheCharacterU0000IsRefusedByThePurge()
+    {
+        var refused = await fixture.DeleteAsync("events/dead-letter?handler=a%00b");
+        refused.Status.ShouldBe(HttpStatusCode.BadRequest, refused.Body?.ToJsonString());
+        refused.Json["code"]!.GetValue<string>().ShouldBe("FCMS2204");
+        refused.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("handler");
     }
 
     [Fact]

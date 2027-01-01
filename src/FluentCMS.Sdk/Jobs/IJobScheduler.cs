@@ -2,7 +2,8 @@ namespace FluentCMS.Jobs;
 
 /// <summary>
 /// Adds jobs to the queue. A job is written on its own, outside any transaction of the caller, so it can start before
-/// the caller's transaction commits.
+/// the caller's transaction commits. The payload is stored as JSON, in which the character U+0000, which PostgreSQL cannot
+/// store, is replaced by U+FFFD.
 /// </summary>
 public interface IJobScheduler
 {

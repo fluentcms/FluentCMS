@@ -192,6 +192,33 @@ A release of the lock that fails is logged as a warning (event id 9307) and leav
 
 A run that waited applies only what the other left pending. After the error, run again once the other process has finished; the lock needs no clearing. A migration that runs longer than 15 minutes makes the processes that wait for it fail, so apply such a migration from one `fluentcms migrate` before the hosts start.
 
+## Removing the character U+0000 from stored entries
+
+From 1.5.0 an entry cannot be saved or published with the character U+0000 in a text, which SQLite and SQL Server stored before and PostgreSQL cannot hold ([1.5.0](releases/1.5.0.md)). A client that may read and write the field sends the text again without it. No client reads or writes a field marked `Hidden`, so there, or for many entries, a hook of the host removes it on the next save or publish:
+
+```csharp
+using FluentCMS.Content;
+using FluentCMS.Hooks;
+
+public sealed class NullCharacters : IBeforeValidateHook<ContentDocument>
+{
+    public ValueTask BeforeValidateAsync(HookContext<ContentDocument> context, CancellationToken cancellationToken)
+    {
+        foreach (var (name, value) in context.Entry.ToList())
+        {
+            if (value is string text && text.Contains('\0'))
+            {
+                context.Entry[name] = text.Replace("\0", "");
+            }
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+Register it with `builder.Services.AddSingleton<IBeforeValidateHook<ContentDocument>, NullCharacters>()`, then publish each such entry, in each locale of a localized type, as a user who may write every field: a hook may not change a field that the user may not write, unless it is `Hidden` or `ReadOnly`. The hook looks at the text fields of the entry itself; a text inside a component, a block, rich text or a json field is changed in the value of that field. It also removes the character from new texts, which are refused without it, so take it out when the entries are repaired.
+
 ## Startup validation
 
 With `MigrateOnStartup` set to `false`, startup stops with `FCMS1305` if the system or a plugin stream has a pending migration, which is what an upgrade to a new FluentCMS version can bring. A database that lacks a part of what it has applied stops it before that, with `FCMS1308` or `FCMS1309` ([system migrations](system-migrations.md#the-baseline)):

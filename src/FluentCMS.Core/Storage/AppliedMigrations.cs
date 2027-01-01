@@ -17,6 +17,7 @@ internal sealed class AppliedMigrations : IObserver<DiagnosticListener>, IObserv
     private readonly List<IDisposable> _subscriptions = [];
     private readonly List<string> _ids = [];
     private readonly Lock _gate = new();
+    private bool _ended;
 
     private AppliedMigrations(IMigrator migrator) => _migrator = migrator;
 
@@ -68,14 +69,19 @@ internal sealed class AppliedMigrations : IObserver<DiagnosticListener>, IObserv
 
     public void Dispose()
     {
+        IDisposable[] subscriptions;
         lock (_gate)
         {
-            foreach (var subscription in _subscriptions)
-            {
-                subscription.Dispose();
-            }
-
+            _ended = true;
+            subscriptions = [.. _subscriptions];
             _subscriptions.Clear();
+        }
+
+        // Outside the lock: ending one waits for the runtime's lock on all listeners, which a thread that makes a listener
+        // holds while it calls OnNext, and that waits for this one.
+        foreach (var subscription in subscriptions)
+        {
+            subscription.Dispose();
         }
     }
 
@@ -83,7 +89,13 @@ internal sealed class AppliedMigrations : IObserver<DiagnosticListener>, IObserv
     {
         lock (_gate)
         {
-            _subscriptions.Add(subscription);
+            if (!_ended)
+            {
+                _subscriptions.Add(subscription);
+                return;
+            }
         }
+
+        subscription.Dispose();
     }
 }

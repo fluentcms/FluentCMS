@@ -39,6 +39,7 @@ internal sealed class FakeContent
     private readonly Dictionary<Guid, DateTimeOffset> _trash = [];
 
     private readonly Dictionary<(Guid Id, string Locale), JsonObject> _gates = [];
+    private readonly Dictionary<(Guid Id, string Locale), JsonObject> _refused = [];
 
     public FakeContent(FakeManagementServer server)
     {
@@ -123,6 +124,16 @@ internal sealed class FakeContent
         ["message"] = message,
         ["canBypass"] = canBypass,
     };
+
+    // The last schedule of the entry was refused, which the read of its draft says until it is scheduled again or published.
+    public void Refuse(Guid id, string action, DateTimeOffset at, string[] codes, string locale = DefaultLocale) => _refused[(id, locale)] = new JsonObject
+    {
+        ["action"] = action,
+        ["at"] = at.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+        ["codes"] = new JsonArray([.. codes.Select(code => (JsonNode)code)]),
+    };
+
+    public void EndRefusal(Guid id, string locale = DefaultLocale) => _refused.Remove((id, locale));
 
     public bool Has(Guid id, string locale) => _entries.ContainsKey((id, locale));
 
@@ -258,7 +269,7 @@ internal sealed class FakeContent
                     ["id"] = key,
                     ["locales"] = new JsonObject(Locales(key).Select(code => KeyValuePair.Create<string, JsonNode?>(code, Document(key, code)))),
                 }),
-                [var id] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => Entry(key, locale, HttpStatusCode.OK, _gates.GetValueOrDefault((key, locale))),
+                [var id] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => Entry(key, locale, HttpStatusCode.OK, _gates.GetValueOrDefault((key, locale)), _refused.GetValueOrDefault((key, locale))),
                 [var id, "versions"] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => FakeManagementServer.Json(new JsonObject
                 {
                     ["items"] = new JsonArray([.. VersionsOf(key, locale).AsEnumerable().Reverse().Take(Limit(request) ?? int.MaxValue).Select(version => (JsonNode)version.Item.DeepClone())]),
@@ -547,6 +558,7 @@ internal sealed class FakeContent
         }
 
         _schedules[(id, locale, name)] = runAt;
+        _refused.Remove((id, locale));
         return FakeManagementServer.Json(new JsonObject { ["action"] = name, ["locale"] = locale, ["runAt"] = runAt.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture), ["timeZone"] = zoneId, ["version"] = _entries[(id, locale)].Version });
     }
 
@@ -606,12 +618,17 @@ internal sealed class FakeContent
         return document;
     }
 
-    private HttpResponseMessage Entry(Guid id, string locale, HttpStatusCode status, JsonObject? gate = null)
+    private HttpResponseMessage Entry(Guid id, string locale, HttpStatusCode status, JsonObject? gate = null, JsonObject? refused = null)
     {
         var document = Document(id, locale);
         if (gate is not null)
         {
             document["publishGate"] = gate.DeepClone();
+        }
+
+        if (refused is not null)
+        {
+            document["refusedSchedule"] = refused.DeepClone();
         }
 
         var response = new HttpResponseMessage(status) { Content = new StringContent(document.ToJsonString(), Encoding.UTF8, "application/json") };

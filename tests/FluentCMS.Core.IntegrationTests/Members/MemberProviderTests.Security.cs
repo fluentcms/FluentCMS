@@ -69,7 +69,7 @@ public sealed partial class MemberProviderTests
         // The two schemes of the one name are apart, and only the admin's has a name the admin login page lists.
         var schemes = host.Services.GetRequiredService<IAuthenticationSchemeProvider>();
         var staffScheme = (await schemes.GetSchemeAsync(Google)).ShouldNotBeNull();
-        staffScheme.HandlerType.ShouldBe(typeof(OpenIdConnectHandler));
+        staffScheme.HandlerType.ShouldBe(typeof(ProviderOpenIdConnectHandler));
         var memberScheme = (await schemes.GetSchemeAsync("member-google")).ShouldNotBeNull();
         memberScheme.HandlerType.ShouldBe(typeof(MemberGoogleHandler));
         memberScheme.DisplayName.ShouldBeNull();

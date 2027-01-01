@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using FluentCMS.Content;
+using FluentCMS.Core.ActivityLog;
 using FluentCMS.Schema;
 
 namespace FluentCMS.Core.Content.Validation;
@@ -12,6 +13,10 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
         services.GetService(typeof(ContentEntryMapper)) as ContentEntryMapper ?? new ContentEntryMapper(model),
         (services.GetService(typeof(ContentWriteOptions)) as ContentWriteOptions)?.MaxItems ?? ContentWriteOptions.DefaultMaxItems);
     private readonly ConcurrentDictionary<(Type Owner, string Field), Type?> _propertyTypes = new();
+    private readonly ConcurrentDictionary<string, Type> _invalidCodes = new(StringComparer.Ordinal);
+
+    // The validator of this scope that gave a code that is no short token, for the warning that names it.
+    internal Type? SourceOf(string code) => _invalidCodes.GetValueOrDefault(code);
 
     public async ValueTask<ValidationResult> ValidateAsync(
         SchemaType type,
@@ -59,10 +64,10 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
 
         if (fieldType is not null && fieldType != typeof(object))
         {
-            await FieldValidatorInvoker.For(fieldType).InvokeAsync(services, visit.Value, context, cancellationToken);
+            await FieldValidatorInvoker.For(fieldType).InvokeAsync(services, visit.Value, context, _invalidCodes, cancellationToken);
         }
 
-        await FieldValidatorInvoker.For(typeof(object)).InvokeAsync(services, visit.Value, context, cancellationToken);
+        await FieldValidatorInvoker.For(typeof(object)).InvokeAsync(services, visit.Value, context, _invalidCodes, cancellationToken);
     }
 
     private async ValueTask RunEntryValidatorsAsync(object entry, ValidationContext root, CancellationToken cancellationToken)
@@ -70,7 +75,7 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
         var context = root.ForEntry();
         for (var type = entry.GetType(); type is not null && type != typeof(object); type = type.BaseType)
         {
-            await EntryValidatorInvoker.For(type).InvokeAsync(services, entry, context, cancellationToken);
+            await EntryValidatorInvoker.For(type).InvokeAsync(services, entry, context, _invalidCodes, cancellationToken);
         }
     }
 
@@ -92,6 +97,14 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
         return property is null ? null : Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
     }
 
+    private static void NoteInvalidCodes(Type validator, ValidationContext context, int before, ConcurrentDictionary<string, Type> invalidCodes)
+    {
+        foreach (var error in context.Errors.Skip(before).Where(error => !ActivityCode.IsToken(error.Code)))
+        {
+            invalidCodes.TryAdd(error.Code, validator);
+        }
+    }
+
     private abstract class FieldValidatorInvoker
     {
         private static readonly ConcurrentDictionary<Type, FieldValidatorInvoker> Cache = new();
@@ -99,12 +112,12 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
         public static FieldValidatorInvoker For(Type fieldType) =>
             Cache.GetOrAdd(fieldType, static type => (FieldValidatorInvoker)Activator.CreateInstance(typeof(FieldValidatorInvoker<>).MakeGenericType(type))!);
 
-        public abstract ValueTask InvokeAsync(IServiceProvider services, object? value, ValidationContext context, CancellationToken cancellationToken);
+        public abstract ValueTask InvokeAsync(IServiceProvider services, object? value, ValidationContext context, ConcurrentDictionary<string, Type> invalidCodes, CancellationToken cancellationToken);
     }
 
     private sealed class FieldValidatorInvoker<T> : FieldValidatorInvoker
     {
-        public override async ValueTask InvokeAsync(IServiceProvider services, object? value, ValidationContext context, CancellationToken cancellationToken)
+        public override async ValueTask InvokeAsync(IServiceProvider services, object? value, ValidationContext context, ConcurrentDictionary<string, Type> invalidCodes, CancellationToken cancellationToken)
         {
             // A null cannot be given to a validator of a value type.
             if (services.GetService(typeof(IEnumerable<IFieldValidator<T>>)) is not IEnumerable<IFieldValidator<T>> validators
@@ -117,7 +130,9 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
             foreach (var validator in validators)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var before = context.Errors.Count;
                 await validator.ValidateAsync((T?)value, context, cancellationToken);
+                NoteInvalidCodes(validator.GetType(), context, before, invalidCodes);
             }
         }
     }
@@ -129,12 +144,12 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
         public static EntryValidatorInvoker For(Type entryType) =>
             Cache.GetOrAdd(entryType, static type => (EntryValidatorInvoker)Activator.CreateInstance(typeof(EntryValidatorInvoker<>).MakeGenericType(type))!);
 
-        public abstract ValueTask InvokeAsync(IServiceProvider services, object entry, ValidationContext context, CancellationToken cancellationToken);
+        public abstract ValueTask InvokeAsync(IServiceProvider services, object entry, ValidationContext context, ConcurrentDictionary<string, Type> invalidCodes, CancellationToken cancellationToken);
     }
 
     private sealed class EntryValidatorInvoker<T> : EntryValidatorInvoker
     {
-        public override async ValueTask InvokeAsync(IServiceProvider services, object entry, ValidationContext context, CancellationToken cancellationToken)
+        public override async ValueTask InvokeAsync(IServiceProvider services, object entry, ValidationContext context, ConcurrentDictionary<string, Type> invalidCodes, CancellationToken cancellationToken)
         {
             if (services.GetService(typeof(IEnumerable<IEntryValidator<T>>)) is not IEnumerable<IEntryValidator<T>> validators)
             {
@@ -144,7 +159,9 @@ public sealed class ValidationPipeline(SchemaModel model, IServiceProvider servi
             foreach (var validator in validators)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var before = context.Errors.Count;
                 await validator.ValidateAsync((T)entry, context, cancellationToken);
+                NoteInvalidCodes(validator.GetType(), context, before, invalidCodes);
             }
         }
     }

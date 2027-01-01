@@ -1,13 +1,23 @@
 @* The schedules of the form's locale in the status card (spec 4.10, A-27; admin/design/entry.html, entry-inspector.html): each
    pending moment as a notice, with "Move" and "Cancel" for a caller who may change it, and a notice with "Schedule" while an
    action is free to schedule. A caller who may not publish, or not unpublish, sees the pending moment and has no control.
-   While the publish gate is closed no publish is scheduled or moved, with the gate's message; one pending can be cancelled. *@
+   While the publish gate is closed no publish is scheduled or moved, with the gate's message; one pending can be cancelled.
+   A schedule that was refused at its time comes first, with what did not happen and the codes of the refusal. *@
 @inject ManagementClient Client
 @inject FormatService Formats
 @inject IFlToastService Toasts
 @inject IStringLocalizer<EditorResources> L
 @inject IStringLocalizer<AdminResources> Admin
 
+@if (Refused is { Action: Publish or Unpublish, At: { } refusedAt } refused)
+{
+    var gated = refused.Codes.Contains(PublishGateClosed);
+    var codes = string.Join(", ", refused.Codes.Where(code => code != PublishGateClosed));
+    <FlAlert Tone="FlTone.Warning" Announce="false" Title="@L["Content.Schedule.Refused", DashboardTime.FullDayAndTime(Formats, Admin, refusedAt)]">
+        <p>@Where</p>
+        <p>@L[$"Content.Schedule.Refused.{refused.Action}{(gated ? ".gate" : "")}"] @(codes.Length > 0 ? L["Content.Schedule.Refused.Codes", codes].Value : "")</p>
+    </FlAlert>
+}
 @foreach (var (pending, moment) in Pending)
 {
     var may = pending == Publish ? MayPublish : MayUnpublish;
@@ -52,6 +62,9 @@
     private const string Publish = "publish";
     private const string Unpublish = "unpublish";
 
+    // The code of a refusal by a publish gate, which the text says in words.
+    private const string PublishGateClosed = "FCMS2413";
+
     private bool busy;
 
     [CascadingParameter]
@@ -91,13 +104,17 @@
     [Parameter]
     public bool Unsaved { get; set; }
 
+    // The last schedule, when it was refused, as the form's last read of the draft said it.
+    [Parameter]
+    public RefusedScheduleInfo? Refused { get; set; }
+
     // Raised with the entry as it is once a schedule is set, moved or cancelled.
     [Parameter]
     public EventCallback<ContentEntry> OnChanged { get; set; }
 
-    // Whether the card has a notice to show at all: a pending moment, or an action the caller may schedule.
-    internal static bool Shows(ContentEntry entry, bool mayPublish, bool mayUnpublish) =>
-        entry.ScheduledPublishAt is not null || entry.ScheduledUnpublishAt is not null || mayPublish || mayUnpublish;
+    // Whether the card has a notice to show at all: a refused or a pending moment, or an action the caller may schedule.
+    internal static bool Shows(ContentEntry entry, RefusedScheduleInfo? refused, bool mayPublish, bool mayUnpublish) =>
+        refused is not null || entry.ScheduledPublishAt is not null || entry.ScheduledUnpublishAt is not null || mayPublish || mayUnpublish;
 
     private IEnumerable<(string Action, DateTimeOffset At)> Pending
     {

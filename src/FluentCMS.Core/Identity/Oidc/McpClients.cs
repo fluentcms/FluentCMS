@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using FluentCMS.Agents;
 using FluentCMS.Content;
 using FluentCMS.Core.Api.Common;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Events;
@@ -834,6 +835,11 @@ internal sealed class McpClients(
     private async Task<Role?> FindRoleAsync(string reference, CancellationToken cancellationToken)
     {
         var trimmed = reference.Trim();
+        if (NulText.In(trimmed))
+        {
+            return null;
+        }
+
         return Guid.TryParse(trimmed, out var id)
             ? await context.Set<Role>().AsNoTracking().FirstOrDefaultAsync(role => role.Id == id, cancellationToken)
             : await context.Set<Role>().AsNoTracking().FirstOrDefaultAsync(role => role.SiteId == null && role.Name == trimmed, cancellationToken);

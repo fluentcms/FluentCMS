@@ -64,6 +64,34 @@ internal sealed class ScheduleStore(CmsDbContext context, IDataProvider provider
         }
     }
 
+    // The refusal of the last schedule of a locale, with its codes. Null when none was refused, and once another schedule was
+    // made or ran after it.
+    public async Task<(ScheduleRow Row, IReadOnlyList<string> Codes)?> LastRefusedAsync(Guid documentId, string locale, CancellationToken cancellationToken)
+    {
+        var rows = context.Set<ScheduleRow>().AsNoTracking().Where(row => row.DocumentId == documentId && row.Locale == locale);
+        var failed = await rows
+            .Where(row => row.Status == ScheduleRow.Failed)
+            .OrderByDescending(row => row.CompletedAt)
+            .ThenByDescending(row => row.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (failed is not { CompletedAt: { } at } || RefusedSchedule.CodesOf(failed) is not { } codes)
+        {
+            return null;
+        }
+
+        // Of one action only one is pending, so another that is, or that ended after the refusal, was made after it, also when its
+        // request began before.
+        var action = failed.Action;
+        return await rows.AnyAsync(
+            row => row.Id != failed.Id
+                && (row.CreatedAt >= at
+                    || (row.CompletedAt >= at && (row.Status == ScheduleRow.Executed || row.Action == action))
+                    || (row.Status == ScheduleRow.Pending && row.Action == action)),
+            cancellationToken)
+            ? null
+            : (failed, codes);
+    }
+
     public Task<ScheduleRow?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Set<ScheduleRow>().AsNoTracking().FirstOrDefaultAsync(row => row.Id == id, cancellationToken);
 

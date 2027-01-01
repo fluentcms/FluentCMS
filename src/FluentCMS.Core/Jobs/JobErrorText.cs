@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Schema;
 
@@ -49,6 +50,7 @@ internal static class JobErrorText
 
     public static string Cap(string text)
     {
+        text = NulText.Replace(text);
         if (text.Length <= Job.LastErrorMaxLength)
         {
             return text;

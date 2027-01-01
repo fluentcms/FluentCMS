@@ -17,6 +17,11 @@
     <Compile Include="../FluentCMS.Plugins.Tests/PluginMigrationSetChecks.cs" Link="PluginMigrationSetChecks.cs" />
   </ItemGroup>
 
+  <!-- The bounded waits of the tests, shared with the webhook tests. -->
+  <ItemGroup>
+    <Compile Include="../FluentCMS.Plugins.Webhooks.Tests/Waiting.cs" Link="Waiting.cs" />
+  </ItemGroup>
+
   <!-- A clock that fires timers, for the bound of a usage write. -->
   <ItemGroup>
     <Compile Include="../FluentCMS.Data.Tests/Jobs/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />

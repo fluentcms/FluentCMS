@@ -191,6 +191,23 @@ public class RichTextLoaderTests
         again.PathOf("article", First).ShouldBeNull();
     }
 
+    // The host writes a moment with a Z, and the client reads a system field of a singleton into a member. A host refuses the
+    // filter on a singleton, and one that ignored it would answer the entry at once.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WritesAMomentInThePathOfASingletonAsTheHostDoes(bool refusesTheFilter)
+    {
+        var server = new Server(request => refusesTheFilter && request.RequestUri!.Query.Contains("filter[", StringComparison.Ordinal)
+            ? Problem(HttpStatusCode.BadRequest, """{"code":"FCMS2201","errors":[{"path":"filter[id][in]","code":"FCMS2201","message":"'filter[id][in]' does not apply to a single entry."}]}""")
+            : Json200(Row(First, ("publishedAt", "2026-12-31T10:00:00.25Z")).ToJsonString()));
+
+        var resolved = await LoadAsync(server, References(("dated", [First])));
+
+        server.Requests.Count.ShouldBe(refusesTheFilter ? 2 : 1);
+        resolved.PathOf("dated", First).ShouldBe("/dated/2026-12-31T10:00:00.25Z");
+    }
+
     [Fact]
     public async Task KeepsRenderingWhenATypeCannotBeRead()
     {
@@ -338,6 +355,7 @@ public class RichTextLoaderTests
             rendering.Routes.Map("page", ["seo.slug"], entry => $"/{entry.Locale}/{entry["seo.slug"]}");
             rendering.Routes.Map("broken", ["slug"], entry => $"/broken/{entry["slug"]}");
             rendering.Routes.Map("odd", ["slug"], entry => $"/odd/{entry["slug"]}");
+            rendering.Routes.Map("dated", ["publishedAt"], entry => $"/dated/{entry["publishedAt"]}");
         });
 
         if (server is not null)

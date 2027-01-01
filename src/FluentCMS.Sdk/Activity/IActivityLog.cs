@@ -5,7 +5,8 @@ namespace FluentCMS.Activity;
 /// <summary>
 /// Writes rows of the activity log. The log is written for the events the CMS raises without anyone calling this, so
 /// that a feature cannot forget to; call it for what no event covers. It writes at once on a connection of its own,
-/// so call it after a write has committed, and not inside a transaction.
+/// so call it after a write has committed, and not inside a transaction. The character U+0000, which PostgreSQL cannot
+/// store, is replaced by U+FFFD in every text.
 /// </summary>
 public interface IActivityLog
 {
@@ -27,7 +28,8 @@ public interface IActivityLog
     /// <summary>
     /// Gives the name of an actor as an activity row and the author of a version store it, for a feature that keeps the
     /// name of a principal in a row of its own: a value shaped like a secret is masked, as in the text of an error, and the
-    /// name is cut to 128 characters, never between the two halves of a surrogate pair. It writes nothing.
+    /// name is cut to 128 characters, never between the two halves of a surrogate pair, and a U+0000 is replaced by U+FFFD.
+    /// It writes nothing.
     /// </summary>
     /// <param name="name">The name, such as <see cref="FluentCMS.Content.Principal.Name"/>. <see langword="null"/> is the empty name.</param>
     /// <returns>The name as the CMS stores it.</returns>

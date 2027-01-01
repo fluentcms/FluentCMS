@@ -381,7 +381,7 @@ public sealed class PublishGuardTests
         (await fixture.RunAsync(row.Id, row.JobId!.Value, user)).ShouldBe(ScheduleOutcome.Failed);
 
         var failed = fixture.Schedules(id).Single();
-        (failed.Status, failed.Error).ShouldBe((ScheduleRow.Failed, $"HookRejectedException {ContentErrorCodes.DraftMovedByHook}"));
+        (failed.Status, failed.Error).ShouldBe((ScheduleRow.Failed, $"[{ContentErrorCodes.DraftMovedByHook}] HookRejectedException {ContentErrorCodes.DraftMovedByHook}"));
         fixture.Database.Document(id).DraftVersion.ShouldBe(1);
     }
 

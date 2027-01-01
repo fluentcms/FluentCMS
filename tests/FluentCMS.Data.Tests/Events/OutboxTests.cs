@@ -173,6 +173,19 @@ public sealed class OutboxTests
         row.EventType.ShouldBe(typeof(EntryDraftSavedEvent).FullName);
     }
 
+    // PostgreSQL stores no such text, and the write would fail with the row (#4362). The second one only reads like it.
+    [Fact]
+    public async Task TheCharacterU0000IsReplacedInTheRow()
+    {
+        var seen = new Seen();
+        using var database = new ServiceDatabase(EventRegistrations.Outbox(seen));
+        await database.CreateAsync(new Principal(Editor.Kind, Editor.Id, "a\0b\\u0000", Editor.Claims), Titled("T"));
+
+        (await DrainAsync(database.Database.Services)).ShouldBe(1);
+
+        seen.Of<EntryDraftSavedEvent>().ShouldHaveSingleItem().Source.ActorName.ShouldBe("a\uFFFDb\\u0000");
+    }
+
     [Fact]
     public async Task TheDrainDeliversTheEventOnceAndMarksTheRow()
     {

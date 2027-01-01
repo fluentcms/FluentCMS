@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Identity.Oidc;
 using FluentCMS.Events;
@@ -36,7 +37,7 @@ internal static class SsoRegistration
                     $"{nameof(SsoOptions.Providers)}:{name}: '{name}' is the name of another authentication scheme.");
                 authentication.AddScheme(name, scheme =>
                 {
-                    scheme.HandlerType = typeof(OpenIdConnectHandler);
+                    scheme.HandlerType = typeof(ProviderOpenIdConnectHandler);
                     scheme.DisplayName = provider.Name(name);
                 });
             }
@@ -149,6 +150,12 @@ internal static class SsoRegistration
         public override async Task TokenValidated(TokenValidatedContext context)
         {
             await KeepSubjectAndSession(context);
+            if (NulText.In(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier)))
+            {
+                context.Fail($"The subject of the token {NulText.Problem}.");
+                return;
+            }
+
             await base.TokenValidated(context);
         }
 

@@ -150,7 +150,12 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         }
         catch (FluentCmsProblemException problem) when (PreviewReader.IsRefused(problem))
         {
-            TokenRefused(Logger(context), session.Entry.Type, CauseOf(problem), SiteHint(problem, options.Preview.Site));
+            // Anyone can send a made-up token, so the same refusal is a warning once.
+            var cause = CauseOf(problem);
+            var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"preview:{session.Entry.Type}:{cause}");
+            var logger = Logger(context);
+            var hint = SiteHint(problem, options.Preview.Site);
+            TokenRefused(logger, level, session.Entry.Type, cause, hint);
             await RefuseAsync(context, StatusCodes.Status401Unauthorized, "The preview token was refused for this entry and locale. Open the preview again from the admin.");
             return false;
         }
@@ -241,13 +246,13 @@ public static partial class PreviewEndpointRouteBuilderExtensions
     [LoggerMessage(Level = LogLevel.Error, Message = "Preview: the FluentCMS host refused the app's read of the draft of '{Type}', not the token: {Cause}. Check the fields of the type's route.")]
     private static partial void QueryRefused(ILogger logger, string type, string cause);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Preview: the FluentCMS host refused the token for the draft of '{Type}': {Cause}.{SiteHint}")]
-    private static partial void TokenRefused(ILogger logger, string type, string cause, string siteHint);
+    [LoggerMessage("Preview: the FluentCMS host refused the token for the draft of '{Type}': {Cause}.{SiteHint}")]
+    private static partial void TokenRefused(ILogger logger, LogLevel level, string type, string cause, string siteHint);
 
     // A site that is misspelled refuses every token, as one of another site is refused.
     private static string SiteHint(FluentCmsProblemException problem, string? site) =>
         site is not null ? $" The draft was read in the site '{site}' of {RenderingOptions.Section}:Preview:Site{(problem.Code == SiteOutsideTokenCode ? ": the token is of another site, or no site has this slug or id" : "")}."
-        : problem.Code == SiteOutsideTokenCode ? " The token is not of the site that the app's client names in X-Cms-Site."
+        : problem.Code == SiteOutsideTokenCode ? " The token is not of the site that the app's client names in X-Cms-Site, or no site has that slug or id."
         : "";
 
     // What went wrong, for the log: never the token and never the request's query.

@@ -4,6 +4,8 @@ using FluentCMS.Sites;
 
 namespace FluentCMS.Core.Content.Hooks;
 
+internal sealed record ClosedGate(Type Gate, PublishGateResult Result);
+
 // Asks the publish gates of the host and its plugins. They are resolved when first asked and not with the content service,
 // since a gate may take the content service itself. A gate of a plugin disabled in the site is not asked, and one asked runs
 // under the time limit of a hook, since it too holds the transaction of the write.
@@ -15,15 +17,15 @@ internal sealed class PublishGates(IServiceProvider services, HookPipeline hooks
         (await EnabledAsync(site, cancellationToken)).Count > 0;
 
     // The answers of the closed gates, in the order of registration.
-    public async ValueTask<List<PublishGateResult>> ClosedAsync(PublishGateContext context, CancellationToken cancellationToken)
+    public async ValueTask<List<ClosedGate>> ClosedAsync(PublishGateContext context, CancellationToken cancellationToken)
     {
-        List<PublishGateResult> closed = [];
+        List<ClosedGate> closed = [];
         foreach (var gate in await EnabledAsync(context.Site, cancellationToken))
         {
             var result = await hooks.AskAsync(gate, context, cancellationToken);
             if (!result.IsOpen)
             {
-                closed.Add(result);
+                closed.Add(new ClosedGate(gate.GetType(), result));
             }
         }
 

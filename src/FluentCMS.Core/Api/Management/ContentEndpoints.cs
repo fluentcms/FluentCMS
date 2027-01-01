@@ -106,17 +106,26 @@ internal static class ContentEndpoints
         ReadAsync(httpContext, type, async () =>
             Results.Json(ContentJson.List(await content.QueryAsync(type, Query(httpContext, single: false), httpContext.RequestAborted))));
 
-    // A draft read says whether its publish would be let through; a list does not, which would ask for every entry, and nor does
-    // a read that names its fields, which answers those alone.
+    // A draft read says whether its publish would be let through, and whether its last schedule was refused; a list does not,
+    // which would ask for every entry, and nor does a read that names its fields, which answers those alone. The gates come
+    // last: one that runs past its time is left running, and may still use the services of the request.
     private static Task<IResult> GetAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content, [FromServices] ContentService core) =>
         ReadAsync(httpContext, type, async () =>
         {
             var options = RequestQuery.Options(Query(httpContext, single: true));
             var entryId = EntryId(id);
             var entry = await content.GetAsync(type, entryId, options, httpContext.RequestAborted) ?? throw new EntryNotFoundException(type, entryId);
-            if (options is { Status: QueryStatus.Draft, Select.Count: 0 } && await core.ReadPublishGateAsync(type, entryId, options.Locale, httpContext.RequestAborted) is { } gate)
+            if (options is { Status: QueryStatus.Draft, Select.Count: 0 })
             {
-                entry[ContentService.PublishGateKey] = gate;
+                if (await core.ReadRefusedScheduleAsync(type, entryId, options.Locale, httpContext.RequestAborted) is { } refused)
+                {
+                    entry[ContentService.RefusedScheduleKey] = refused;
+                }
+
+                if (await core.ReadPublishGateAsync(type, entryId, options.Locale, httpContext.RequestAborted) is { } gate)
+                {
+                    entry[ContentService.PublishGateKey] = gate;
+                }
             }
 
             return Entry(httpContext, entry, versioned: options.Status == QueryStatus.Draft);

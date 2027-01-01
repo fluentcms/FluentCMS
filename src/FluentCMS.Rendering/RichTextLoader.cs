@@ -24,13 +24,15 @@ public sealed partial class RichTextLoader
     private readonly IServiceProvider services;
     private readonly RenderingOptions options;
     private readonly RichTextLoaderState state;
+    private readonly WarnedFailures warned;
     private readonly ILogger logger;
 
-    internal RichTextLoader(IServiceProvider services, IOptions<RenderingOptions> options, RichTextLoaderState state, ILogger<RichTextLoader> logger)
+    internal RichTextLoader(IServiceProvider services, IOptions<RenderingOptions> options, RichTextLoaderState state, WarnedFailures warned, ILogger<RichTextLoader> logger)
     {
         this.services = services;
         this.options = options.Value;
         this.state = state;
+        this.warned = warned;
         this.logger = logger;
     }
 
@@ -217,11 +219,9 @@ public sealed partial class RichTextLoader
     // A type the key cannot read or that is gone fails on every page, so it is a warning once and then a debug line.
     private void NotRead(Exception exception, string type)
     {
-        var level = LevelOf($"entries:{type}");
+        var level = warned.LevelOf($"entries:{type}");
         LogEntriesNotRead(logger, level, exception, type);
     }
-
-    private LogLevel LevelOf(string key) => state.Warned.TryAdd(key, 0) ? LogLevel.Warning : LogLevel.Debug;
 
     // Null for a row that is no page of the locale, as in the sitemap. A route that gives a path outside the site leaves
     // the link without one.
@@ -233,7 +233,7 @@ public sealed partial class RichTextLoader
         }
         catch (InvalidOperationException exception)
         {
-            var level = LevelOf($"path:{route.Type}");
+            var level = warned.LevelOf($"path:{route.Type}");
             LogNoPath(logger, level, exception, route.Type, id);
             return null;
         }
@@ -250,7 +250,7 @@ public sealed partial class RichTextLoader
         {
             if (exception is not FluentCmsProblemException { Status: HttpStatusCode.NotFound })
             {
-                var level = LevelOf("media");
+                var level = warned.LevelOf("media");
                 LogMediaNotRead(logger, level, exception, id);
             }
 

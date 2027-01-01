@@ -181,11 +181,10 @@ public sealed class DashboardWidgetTests : AdminTestContext
     {
         public List<string> Loads { get; } = [];
 
-        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
         {
             Loads.Add(assemblyName);
-            await Task.Yield();
-            return typeof(ReviewsAdminPlugin).Assembly;
+            return Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
         }
     }
 }

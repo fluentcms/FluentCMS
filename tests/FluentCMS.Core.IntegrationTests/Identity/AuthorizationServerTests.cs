@@ -183,6 +183,33 @@ public sealed partial class AuthorizationServerTests(AuthorizationServerFixture 
         (await ErrorAsync(response)).ShouldBe("invalid_request");
     }
 
+    // A browser is sent to these two, so they answer on the error page.
+    [Theory]
+    [InlineData("authorize")]
+    [InlineData("logout")]
+    public async Task AFormOfABrowserThatCannotBeReadIsRefusedOnTheErrorPage(string endpoint)
+    {
+        using var client = _host.CreateSecureClient();
+        using var content = new StringContent("client_id=a%00b&id_token_hint=a", null, "application/x-www-form-urlencoded");
+
+        using var response = await client.PostAsync($"/connect/{endpoint}", content, Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.ShouldStartWith("/account/error?error=invalid_request&");
+    }
+
+    [Fact]
+    public async Task AFormOfUserinfoThatCannotBeReadIsRefused()
+    {
+        using var client = _host.CreateSecureClient();
+        using var content = new StringContent("access_token=a%00b", null, "application/x-www-form-urlencoded");
+
+        using var response = await client.PostAsync("/connect/userinfo", content, Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.Headers.WwwAuthenticate.ToString().ShouldContain("invalid_request");
+    }
+
     [Fact]
     public async Task ABasicCredentialWithTheCharacterU0000IsRefused()
     {

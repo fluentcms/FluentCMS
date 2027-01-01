@@ -419,6 +419,9 @@ public sealed class McpClientManagementTests(McpClientFixture fixture) : IClassF
         var host = fixture.Host;
         using var agent = new McpAgent(host, "10.3.0.10");
         using var admin = await KeyAsync(host);
+        // The cap is at least one, and the shared host may have no client yet.
+        using var first = await RegisterAsync(admin, Registration("First agent", BuiltInRoles.EditorName, McpAgent.RedirectUri));
+        first.StatusCode.ShouldBe(HttpStatusCode.Created);
         var clients = (await ListAsync(admin)).Count;
         await SetPolicyAsync(host, McpClientRegistrationMode.Open, BuiltInRoles.EditorName, maxClients: clients);
 
