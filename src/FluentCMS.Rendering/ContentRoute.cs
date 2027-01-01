@@ -37,9 +37,23 @@ public sealed class ContentRoute
     // empty, or was read from a fallback locale, since the row is then no page of its locale.
     internal string? PathOf(JsonElement row, Guid id, string locale) => EntryOf(row, id, locale) is { } entry ? PathOf(entry) : null;
 
-    // The same, and null for a path that is not local, which one bad value of an entry can give.
-    internal string? LocalPathOf(JsonElement row, Guid id, string locale) =>
-        EntryOf(row, id, locale) is { } entry && path(entry) is var result && IsLocalPath(result) ? result : null;
+    // The same, and null for a path that is not local, which one bad value of an entry can give; refused is told of it.
+    internal string? LocalPathOf(JsonElement row, Guid id, string locale, Action<string?>? refused = null)
+    {
+        if (EntryOf(row, id, locale) is not { } entry)
+        {
+            return null;
+        }
+
+        var result = path(entry);
+        if (IsLocalPath(result))
+        {
+            return result;
+        }
+
+        refused?.Invoke(result);
+        return null;
+    }
 
     private RouteEntry? EntryOf(JsonElement row, Guid id, string locale)
     {

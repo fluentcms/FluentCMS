@@ -234,6 +234,30 @@ public class CmsHeadTests
         html.ShouldNotContain("og:url");
     }
 
+    // A slug an author saved with a space must not fail the page of the entry, nor take a translation with a good one along.
+    [Fact]
+    public async Task WritesNoAddressForAnEntryWhoseValuesGiveNoPathOfTheSite()
+    {
+        string[] locales = ["en", "fr-CA", "de"];
+        var bad = new ArticleEntry { Id = Id, Locale = "en", Slug = "two words" };
+        var french = new ArticleEntry { Id = Id, Locale = "fr-CA", Slug = "bateaux" };
+        var german = new ArticleEntry { Id = Id, Locale = "de", Slug = "boote" };
+        using var log = new Capture();
+
+        var ofBad = await Render(new() { ["Title"] = "Boats", ["Entry"] = bad, ["Translations"] = new[] { french, german } }, locales: locales, log: log);
+        var ofFrench = await Render(new() { ["Entry"] = french, ["Translations"] = new[] { bad, german } }, locales: locales);
+
+        ofBad.ShouldContain("<title>Boats</title>");
+        ofBad.ShouldNotContain("canonical");
+        Alternates(ofBad).ShouldBe([("fr-CA", $"{Origin}/fr-CA/articles/bateaux"), ("de", $"{Origin}/de/articles/boote")]);
+        ofFrench.ShouldContain($"<link rel=\"canonical\" href=\"{Origin}/fr-CA/articles/bateaux\" />");
+        Alternates(ofFrench).ShouldBe(Alternates(ofBad));
+
+        // One render asks for the path twice, for the canonical URL and for the alternates.
+        log.Entries.Select(entry => entry.Level).ShouldBe([LogLevel.Warning, LogLevel.Debug]);
+        log.Entries[0].Message.ShouldContain($"The route of 'article' gave '/en/articles/two words' for the entry {Id}");
+    }
+
     [Fact]
     public async Task ReadsADottedFieldAndTheIdOfAReference()
     {
@@ -406,11 +430,18 @@ public class CmsHeadTests
     }
 
     private static async Task<string> Render(
-        Dictionary<string, object?> parameters, string? suffix = null, string[]? locales = null, RenderingOptions? options = null, IPreviewContext? preview = null)
+        Dictionary<string, object?> parameters, string? suffix = null, string[]? locales = null, RenderingOptions? options = null, IPreviewContext? preview = null, Capture? log = null)
     {
         options ??= Site(suffix, locales);
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging =>
+        {
+            if (log is not null)
+            {
+                logging.SetMinimumLevel(LogLevel.Debug).AddProvider(log);
+            }
+        });
+        services.AddSingleton<WarnedFailures>();
         services.AddSingleton<IOptions<RenderingOptions>>(Microsoft.Extensions.Options.Options.Create(options));
         services.AddSingleton<IJSRuntime, NoScript>();
         if (preview is not null)
@@ -423,6 +454,25 @@ public class CmsHeadTests
 
         return await renderer.Dispatcher.InvokeAsync(async () =>
             (await renderer.RenderComponentAsync<Host>(ParameterView.FromDictionary(new Dictionary<string, object?> { ["Head"] = parameters }))).ToHtmlString());
+    }
+
+    private sealed class Capture : ILoggerProvider, ILogger
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => categoryName == typeof(CmsHead).FullName ? this : NullLogger.Instance;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
+
+        public void Dispose()
+        {
+        }
     }
 
     // The head of a page as the app's root writes it.

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Client;
 using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Sites;
 using FluentCMS.Media;
 using FluentCMS.Plugins.Media;
@@ -145,16 +146,17 @@ public sealed class RealHost : IAsyncLifetime
         await notes.UpdateAsync(NoteId, note, note.Version, Token);
     }
 
+    // Management is null when InitializeAsync failed before it, whose error a failure here would hide.
     public async ValueTask DisposeAsync()
     {
-        Management.Dispose();
+        Management?.Dispose();
         await Cms.DisposeAsync();
         media.Delete(recursive: true);
     }
 
     // A frontend that reads the host through its FluentCmsClient with the delivery key. Every client of the app, the one
     // preview reads drafts with included, reaches the host's test server.
-    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null, string? previewSite = null)
+    public async Task<Frontend> StartFrontendAsync(Action<ContentRoutes>? routes = null, Func<HttpContext?, string?>? site = null, string? previewSite = null, string? key = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -171,7 +173,7 @@ public sealed class RealHost : IAsyncLifetime
         builder.Services.AddHttpClient<FluentCmsClient>((services, http) =>
         {
             http.BaseAddress = server.BaseAddress;
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("ApiKey", DeliveryKey);
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("ApiKey", key ?? DeliveryKey);
             if (site?.Invoke(services.GetRequiredService<IHttpContextAccessor>().HttpContext) is { } name)
             {
                 http.DefaultRequestHeaders.Add("X-Cms-Site", name);
@@ -235,6 +237,17 @@ public sealed class RealHost : IAsyncLifetime
         var note = await PostAsync("content/note", new { title = "Another draft", slug = noteSlug }, site, HttpStatusCode.Created);
         return (site, note["id"]!.GetValue<Guid>());
     }
+
+    // A delivery key that reads one site only, given by its slug.
+    public async Task<string> CreateDeliveryKeyAsync(string site)
+    {
+        var sites = await Management.GetFromJsonAsync<JsonNode>(new Uri("/api/management/v1/sites", UriKind.Relative), Token);
+        var id = sites!["items"]!.AsArray().Single(row => row!["slug"]!.GetValue<string>() == site)!["id"]!.GetValue<Guid>();
+        var created = await PostAsync("api-keys", new { name = $"Key of {site}", @class = "delivery", roleId = BuiltInRoles.SuperAdmin, siteIds = new[] { id } }, null, HttpStatusCode.Created);
+        return created["secret"]!.GetValue<string>();
+    }
+
+    public async Task PublishAsync(string type, Guid id, string site) => await PostAsync($"content/{type}/{id}/publish", null, site, HttpStatusCode.OK);
 
     private async Task<JsonNode> PostAsync(string path, object? body, string? site, HttpStatusCode status)
     {

@@ -121,6 +121,29 @@ public class SitemapTests
         cms.Requests.ShouldBeEmpty();
     }
 
+    // One slug that an author saved with a space must not take the sitemap of the whole site down.
+    [Fact]
+    public async Task LeavesOutAnEntryWhoseValuesGiveNoPathOfTheSite()
+    {
+        var bad = Guid.NewGuid();
+        var cms = new Delivery()
+            .List("article", "en", [Row(bad, "two words"), Row(First, "hello"), Row(Second, "tab\there")])
+            .List("article", "fr", [Row(bad, "deux mots"), Row(First, "bonjour"), Row(Second, "bien")]);
+        await using var site = await Site.StartAsync(cms);
+
+        var urls = await site.UrlsAsync();
+
+        urls.Select(url => url.Element(Ns + "loc")!.Value).ShouldBe(
+        [
+            "https://www.example.com/en/articles/hello",
+            "https://www.example.com/fr/articles/bonjour",
+            "https://www.example.com/fr/articles/bien",
+        ]);
+        var (level, message) = site.Logs.ShouldHaveSingleItem();
+        level.ShouldBe(LogLevel.Warning);
+        message.ShouldContain($"The route of 'article' gives no path of the site for 2 of its entries, such as '/en/articles/two words' for the entry {bad}");
+    }
+
     [Fact]
     public async Task EscapesTheAddresses()
     {
@@ -300,6 +323,37 @@ public class SitemapTests
 
         (await other.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken)).ShouldContain("/sitemap-3.xml");
         (await other.UrlsAsync("/sitemap-3.xml")).ShouldBeEmpty();
+    }
+
+    // Whichever index the output cache ends with, each file it names is there on both instances.
+    [Fact]
+    public async Task TwoIndexesBuiltAtTheSameMomentForgetNoFileOfEither()
+    {
+        using var store = new Recording();
+        var more = new Delivery { Gate = new() }.List("article", "en", [Row(First, "one"), Row(Second, "two"), Row(Guid.NewGuid(), "three")]).List("article", "fr");
+        var fewer = new Delivery { Gate = new() }.List("article", "en", [Row(First, "one"), Row(Second, "two")]).List("article", "fr");
+        await using var one = await Site.StartAsync(more, limit: 1, store: store);
+        await using var other = await Site.StartAsync(fewer, limit: 1, store: store);
+
+        var indexes = Task.WhenAll(
+            one.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken),
+            other.Http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken));
+        await Task.WhenAll(more.Started.Task, fewer.Started.Task);
+        more.Gate!.SetResult();
+        fewer.Gate!.SetResult();
+        var written = await indexes;
+
+        written[0].ShouldContain("/sitemap-3.xml");
+        written[1].ShouldNotContain("/sitemap-3.xml");
+
+        // The one with the shorter list first, since the other's answers are kept for both.
+        foreach (var site in new[] { other, one })
+        {
+            (await site.StatusAsync("/sitemap-1.xml")).ShouldBe(HttpStatusCode.OK);
+            (await site.StatusAsync("/sitemap-2.xml")).ShouldBe(HttpStatusCode.OK);
+            (await site.StatusAsync("/sitemap-3.xml")).ShouldBe(HttpStatusCode.OK);
+            (await site.StatusAsync("/sitemap-4.xml")).ShouldBe(HttpStatusCode.NotFound);
+        }
     }
 
     [Fact]
