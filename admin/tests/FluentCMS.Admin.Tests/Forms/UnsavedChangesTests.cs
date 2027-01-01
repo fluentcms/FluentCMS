@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Bunit;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Shell;
@@ -5,6 +6,7 @@ using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 
@@ -60,8 +62,56 @@ public sealed class UnsavedChangesTests : AdminTestContext
         Press(app, "Leave");
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
-        app.WaitForAssertion(() => IsTracking.ShouldBeFalse());
-        Asks(app).ShouldBeFalse();
+        app.WaitForAssertion(() => OnRenderer(() => Document.Invocations.Count(call => call.Identifier == "guardUnload" && call.Arguments[0] is false)).ShouldBe(1));
+        app.WaitForAssertion(() => Asks(app).ShouldBeFalse());
+    }
+
+    // A page that redirects as it starts does so before it is drawn, which is part of the leave the user confirmed; the
+    // page before may be drawn again meanwhile.
+    [Fact]
+    public async Task AFormTheUserLeftIsAskedAboutAgainOnlyOnceTheNextPageIsDrawn()
+    {
+        Start();
+        var changes = Services.GetRequiredService<UnsavedChanges>();
+        using var form = changes.Track(() => true);
+        var moved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Navigation.LocationChanged += (_, _) =>
+        {
+            changes.Moved();
+            moved.TrySetResult();
+        };
+        Navigation.NavigateTo("system/plugins");
+        changes.Asking.ShouldBeTrue();
+        changes.Answer(true);
+        await moved.Task.WaitAsync(TimeSpan.FromSeconds(30), Xunit.TestContext.Current.CancellationToken);
+
+        changes.PageDrawn();
+        IsTracking.ShouldBeFalse();
+        Navigation.NavigateTo("users");
+        changes.Asking.ShouldBeFalse();
+        Navigation.Uri.ShouldEndWith("/users");
+
+        changes.PageReady();
+        changes.PageDrawn();
+        IsTracking.ShouldBeTrue();
+        Navigation.NavigateTo("roles");
+        changes.Asking.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void AFormThatCannotSayWhetherItIsChangedIsAskedAboutAndLogged()
+    {
+        var log = new CapturingLogger();
+        Services.AddSingleton<ILogger<UnsavedChanges>>(log);
+        var app = Load();
+        Track(app, () => throw new InvalidOperationException("The form is gone."));
+        Track(app, () => true);
+
+        Navigation.NavigateTo("system/plugins");
+
+        app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
+        Navigation.Uri.ShouldBe(Navigation.BaseUri);
+        log.Events.ShouldBe(["UnsavedChangesNotRead"]);
     }
 
     // A page that saves and goes on in one step has not been drawn since, so its handle is still held.
@@ -97,6 +147,8 @@ public sealed class UnsavedChangesTests : AdminTestContext
         app.WaitForAssertion(() => Asks(app).ShouldBeFalse());
         other.SetResult();
 
+        // The other question stays open beside this one: a handler that prevents at once closes this one again.
+        other = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Navigation.NavigateTo("system/plugins");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         IsTracking.ShouldBeTrue();
@@ -146,4 +198,15 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
     private static IRenderedComponent<FlDialog> Dialog(IRenderedComponent<AdminApp> app, string id) =>
         app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == id);
+
+    private sealed class CapturingLogger : ILogger<UnsavedChanges>
+    {
+        public ConcurrentQueue<string?> Events { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Events.Enqueue(eventId.Name);
+    }
 }

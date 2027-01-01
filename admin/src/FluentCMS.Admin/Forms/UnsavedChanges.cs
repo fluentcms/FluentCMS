@@ -1,12 +1,15 @@
+using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Admin.Forms;
 
 // The forms behind IUnsavedChanges and the question UnsavedChangesDialog shows for them. Each is also an unsaved form of
 // the tab without a draft, for the site switch, the sign-out and the closed tab. The handler is registered only while a
-// form is tracked: while there is one, Blazor takes each Back back, asks and goes again (#3395).
-internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, NavigationManager navigation) : IUnsavedChanges
+// form is tracked: while there is one, Blazor takes each Back back, asks and goes again (#3395). A form the user left is
+// given up until the next page is drawn; one that is still tracked then is of a component Blazor kept, and counts again.
+internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, NavigationManager navigation, ILogger<UnsavedChanges> logger) : IUnsavedChanges
 {
     private IReadOnlyList<Tracked> _tracked = [];
     private IDisposable? _handler;
@@ -14,6 +17,10 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
 
     // The forms the user chose to leave, until the navigation has happened: another handler may still prevent it.
     private IReadOnlyList<Tracked> _left = [];
+
+    // The forms left and given up, until the next page is drawn.
+    private IReadOnlyList<Tracked> _givenUp = [];
+    private bool _pageReady;
 
     public event Action? AskingChanged;
 
@@ -24,23 +31,45 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
         ArgumentNullException.ThrowIfNull(isChanged);
         var tracked = new Tracked(this, isChanged, drafts.TrackUnsaved());
         _tracked = [.. _tracked, tracked];
-        if (_handler is null)
-        {
-            _handler = navigation.RegisterLocationChangingHandler(OnLocationChanging);
-            navigation.LocationChanged += OnLocationChanged;
-        }
-
+        _handler ??= navigation.RegisterLocationChangingHandler(OnLocationChanging);
         return tracked;
     }
 
     public void Answer(bool leave) => _answer?.TrySetResult(leave);
+
+    // The address has changed. Called before anything is drawn for it, so that a page which redirects as it starts is not
+    // asked about the forms the user just left.
+    public void Moved()
+    {
+        _pageReady = false;
+        GiveUpLeft();
+    }
+
+    // The router draws the page of the address next; what is drawn before this is still the page before.
+    public void PageReady() => _pageReady = true;
+
+    public void PageDrawn()
+    {
+        if (!_pageReady)
+        {
+            return;
+        }
+
+        _pageReady = false;
+        var kept = _givenUp.Where(_tracked.Contains).ToList();
+        _givenUp = [];
+        foreach (var form in kept)
+        {
+            form.Tracking = drafts.TrackUnsaved();
+        }
+    }
 
     private async ValueTask OnLocationChanging(LocationChangingContext context)
     {
         _left = [];
 
         // A confirmed site switch or sign-out gives the tracking up, so nothing asks about the form any more.
-        List<Tracked> changed = [.. _tracked.Where(form => drafts.Holds(form.Tracking) && form.IsChanged())];
+        List<Tracked> changed = [.. _tracked.Where(form => drafts.Holds(form.Tracking) && IsChanged(form))];
         if (changed.Count == 0 || SamePage(context.TargetLocation))
         {
             return;
@@ -91,7 +120,19 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
         }
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => GiveUpLeft();
+    // Blazor goes on with a navigation whose handler throws, which would lose the changes of every form.
+    private bool IsChanged(Tracked form)
+    {
+        try
+        {
+            return form.IsChanged();
+        }
+        catch (Exception exception)
+        {
+            ShellLog.UnsavedChangesNotRead(logger, exception);
+            return true;
+        }
+    }
 
     private void GiveUpLeft()
     {
@@ -100,6 +141,7 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
             form.Tracking.Dispose();
         }
 
+        _givenUp = [.. _givenUp, .. _left];
         _left = [];
     }
 
@@ -113,11 +155,10 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
     // A question that is open keeps the handler, which its navigation waits for.
     private void ReleaseHandler()
     {
-        if (_tracked.Count == 0 && _answer is null && _handler is not null)
+        if (_tracked.Count == 0 && _answer is null)
         {
-            _handler.Dispose();
+            _handler?.Dispose();
             _handler = null;
-            navigation.LocationChanged -= OnLocationChanged;
         }
     }
 
@@ -128,7 +169,7 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
     {
         public Func<bool> IsChanged => isChanged;
 
-        public IDisposable Tracking => tracking;
+        public IDisposable Tracking { get; set; } = tracking;
 
         public void Dispose() => owner.Untrack(this);
     }

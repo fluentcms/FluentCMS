@@ -364,6 +364,7 @@ override FluentCMS.Admin.Forms.UnsavedChangesDialog.OnInitialized() -> void
 override FluentCMS.Admin.Pages.HomePage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnParametersSet() -> void
+override FluentCMS.Admin.Plugins.PluginRouteView.OnAfterRender(bool firstRender) -> void
 override FluentCMS.Admin.Plugins.PluginRouteView.OnInitialized() -> void
 override FluentCMS.Admin.Plugins.PluginWidgetTile.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminCommandPalette.OnInitialized() -> void

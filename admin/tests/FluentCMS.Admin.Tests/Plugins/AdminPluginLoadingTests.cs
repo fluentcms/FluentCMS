@@ -12,6 +12,7 @@ using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Shell;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -444,6 +445,32 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         app.Find("main .review-written").TextContent.ShouldEndWith("Pacific/Kiritimati");
     }
 
+    // Blazor keeps the page from one of its routes to the other, with its handle of IUnsavedChanges and its changes.
+    [Fact]
+    public void AFormThatSurvivesALeaveIsAskedAboutAgain()
+    {
+        var app = Load(enabled: true, route: "reviews/new", also: ["reviews.notes.create"]);
+        app.WaitForAssertion(() => app.Find("main .review-note"));
+        app.Find("main .review-note").Input("Good");
+        GuardsTheTab().ShouldBe(true);
+
+        Navigation.NavigateTo("reviews/0193a1b2-0000-7000-8000-00000000a001");
+        app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
+        Leave(app);
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Review"));
+        app.Find("main .review-note").GetAttribute("value").ShouldBe("Good");
+
+        app.WaitForAssertion(() => GuardsTheTab().ShouldBe(true));
+        Navigation.NavigateTo("reviews/new");
+        app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
+        Leave(app);
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("New review"));
+
+        app.WaitForAssertion(() => GuardsTheTab().ShouldBe(true));
+        app.Find("main .review-note").Input("");
+        GuardsTheTab().ShouldBe(false);
+    }
+
     [Theory]
     [InlineData("reviews", "FluentCMS.Admin.Plugins.Sample.ReviewsPage")]
     [InlineData("reviews/new", "FluentCMS.Admin.Plugins.Sample.ReviewPage")]
@@ -455,6 +482,19 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
     [Fact]
     public void TheMoreLiteralTemplateWins() =>
         AdminPluginRoutes.Match(Sample.Pages, "reviews/new")!.Permission.ShouldBe("reviews.notes.create");
+
+    private object? GuardsTheTab() => OnRenderer(() => Document.Invocations.Last(call => call.Identifier == "guardUnload").Arguments[0]);
+
+    private bool Asks(IRenderedComponent<AdminApp> app) => OnRenderer(() => UnsavedDialog(app).Instance.Open);
+
+    private static void Leave(IRenderedComponent<AdminApp> app)
+    {
+        app.Settle();
+        app.InvokeAsync(() => UnsavedDialog(app).FindAll("footer button").Single(button => button.TextContent.Trim() == "Leave").Click()).GetAwaiter().GetResult();
+    }
+
+    private static IRenderedComponent<FlDialog> UnsavedDialog(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "unsaved-changes-dialog");
 
     // The property each logged problem of a class the renderer cannot create names, once it points to ProviderOf.
     private List<string> NotCreated() =>

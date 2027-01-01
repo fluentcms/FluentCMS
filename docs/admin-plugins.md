@@ -49,7 +49,7 @@ The half's project does not set `IsTrimmable`: the app's partial trimming then k
 
 namespace FluentCms_Plugin1.Admin;
 
-[FluentCmsAdminPlugin(Name, Version = "1.0.0", AdminRange = "[1.0.0,2.0.0)")]
+[FluentCmsAdminPlugin(Name, Version = "1.0.0", AdminRange = "[1.5.0,2.0.0)")]
 public sealed class StarterAdminPlugin : IAdminPlugin
 {
     public const string Name = "starter-plugin";
@@ -74,7 +74,7 @@ public sealed class StarterAdminPlugin : IAdminPlugin
   "manifestVersion": 1,
   "name": "starter-plugin",
   "version": "1.0.0",
-  "adminRange": "[1.0.0,2.0.0)",
+  "adminRange": "[1.5.0,2.0.0)",
   "assembly": "FluentCms-Plugin1.Admin",
   "pages": [
     { "type": "FluentCms_Plugin1.Admin.StarterPage", "route": "/starter-plugin", "permission": "starter-plugin.notes.manage", "allResources": true }
@@ -184,12 +184,12 @@ A page or a drawer that holds a form tells the admin while its changes are not s
 }
 ```
 
-While a form is tracked, a navigation to another page of the admin asks in the admin's own dialog, a site switch and a sign-out ask in theirs, and closing or reloading the tab asks in the browser's words. A change of the query string alone does not ask. Several forms may be tracked at once, such as a drawer over a page: each counts until its own handle is disposed, and one question is asked for all of them. `Track` takes a function because it is read again when the user is about to leave, so a page that saves and then navigates is not asked about.
+While a form is tracked, a navigation to another page of the admin asks in the admin's own dialog, a site switch and a sign-out ask in theirs, and closing or reloading the tab asks in the browser's words. A change of the query string alone does not ask. Several forms may be tracked at once, such as a drawer over a page: each counts until its own handle is disposed, and one question is asked for all of them. `Track` takes a function because it is read again when the user is about to leave, so a page that saves and then navigates is not asked about; one that throws counts as changed.
 
-- **Track from the first change on, not as the page starts.** While a form is tracked, a closed tab asks whether or not the form has a change, and Back takes a detour through the question.
-- **Dispose the handle with the component**, or the admin goes on asking about a form that is gone.
+- **Track from the first change on, not as the page starts.** Only a navigation inside the admin reads the function: a site switch, a sign-out and a closed tab ask for every tracked form, changed or not. Back also takes a detour through the handler while a form is tracked.
+- **Dispose the handle with the component**, or the admin goes on asking about a form that is gone. A page with several routes may stay as the user moves between them: after "Leave" its form is asked about again from the next page on, while the handle is held.
+- **Raise the half's `AdminRange`** to start at `1.5.0`, as the template's half does: the service is new in 1.5, and an older admin would load the half and fail to create its page ([versions](#versions)).
 - The admin draws the dialog and its texts, so a half has neither. It keeps nothing of the form; `IFormDraftStore` does, for a form that is to come back after the session ended.
-- `IUnsavedChanges` came with version 1.5.0 of the contract, so a half that uses it needs an admin of 1.5.0 or later.
 
 ### Field editors and list cells
 
@@ -346,7 +346,7 @@ A half that fails to load gives an error state with a retry. A component that th
 
 ## Versions
 
-The half's package has a version of its own, the `Version` of `[FluentCmsAdminPlugin]` and `version` of the manifest. `AdminRange` says which versions of the contract it runs on: `FluentCMS.Admin.Abstractions` follows semantic versioning from 1.0.0 on, so a range of one major version, such as `[1.0.0,2.0.0)`, holds every admin of that major version. A preview of the packages may break the contract between previews, and every preview of 1.0.0 has the assembly version 1.0.0, which the range is compared with, so an admin loads a half built against another preview: build the half again for each preview. The other admin packages are a preview without that promise ([releasing](releasing.md#the-admin-packages)), and `FluentCMS.Components` has versions of its own, which `AdminRange` does not cover.
+The half's package has a version of its own, the `Version` of `[FluentCmsAdminPlugin]` and `version` of the manifest. `AdminRange` says which versions of the contract it runs on: `FluentCMS.Admin.Abstractions` follows semantic versioning from 1.0.0 on, so a range of one major version, such as `[1.0.0,2.0.0)`, holds every admin of that major version. A half that uses something a later minor version added starts its range there, as the template's `[1.5.0,2.0.0)` does for `IUnsavedChanges`, and an older admin then leaves it out and says so. A preview of the packages may break the contract between previews, and every preview of 1.0.0 has the assembly version 1.0.0, which the range is compared with, so an admin loads a half built against another preview: build the half again for each preview. The other admin packages are a preview without that promise ([releasing](releasing.md#the-admin-packages)), and `FluentCMS.Components` has versions of its own, which `AdminRange` does not cover.
 
 ## The half's records and the OpenAPI document
 
