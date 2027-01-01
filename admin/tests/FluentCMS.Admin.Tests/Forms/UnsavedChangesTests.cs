@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Bunit;
+using Bunit.TestDoubles;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Testing;
@@ -34,7 +35,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
         app.InvokeAsync(page.Dispose);
         app.InvokeAsync(page.Dispose);
-        Go(app, "system/plugins");
+        Navigation.NavigateTo("system/plugins");
 
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Press(app, "Keep editing");
@@ -44,24 +45,24 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
         app.InvokeAsync(drawer.Dispose);
         GuardsTheTab().ShouldBe(false);
-        Go(app, "system/plugins");
+        Navigation.NavigateTo("system/plugins");
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
         Asks(app).ShouldBeFalse();
     }
 
     [Fact]
-    public void AConfirmedLeaveGoesOnAndGivesEveryFormUp()
+    public async Task AConfirmedLeaveGoesOnAndGivesEveryFormUp()
     {
         var app = Load();
         Track(app, () => true);
         Track(app, () => true);
 
-        Go(app, "system/plugins");
+        Navigation.NavigateTo("system/plugins");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
-        Press(app, "Leave");
+        await Services.GetRequiredService<BunitNavigationManager>().EndedByAsync(() => Press(app, "Leave"));
 
-        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
+        Navigation.Uri.ShouldEndWith("/system/plugins");
         app.WaitForAssertion(() => OnRenderer(() => Document.Invocations.Count(call => call.Identifier == "guardUnload" && call.Arguments[0] is false)).ShouldBe(1));
         app.WaitForAssertion(() => Asks(app).ShouldBeFalse());
     }
@@ -107,7 +108,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
         Track(app, () => throw new InvalidOperationException("The form is gone."));
         Track(app, () => true);
 
-        Go(app, "system/plugins");
+        Navigation.NavigateTo("system/plugins");
 
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Navigation.Uri.ShouldBe(Navigation.BaseUri);
@@ -123,7 +124,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
         Track(app, () => changed);
 
         changed = false;
-        Go(app, "system/plugins");
+        Navigation.NavigateTo("system/plugins");
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
         Asks(app).ShouldBeFalse();
@@ -141,7 +142,7 @@ public sealed class UnsavedChangesTests : AdminTestContext
             context.PreventNavigation();
         });
 
-        Go(app, "system/plugins");
+        Navigation.NavigateTo("system/plugins");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         Press(app, "Leave");
         app.WaitForAssertion(() => Asks(app).ShouldBeFalse());
@@ -149,28 +150,54 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
         // The other question stays open beside this one: a handler that prevents at once closes this one again.
         other = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Go(app, "system/plugins");
+        Navigation.NavigateTo("system/plugins");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
         IsTracking.ShouldBeTrue();
         Navigation.Uri.ShouldBe(Navigation.BaseUri);
     }
 
     [Fact]
-    public void ASiteSwitchAsksAndAConfirmedOneGivesTheFormsUp()
+    public void ASiteSwitchAsksAndGivesUpAFormThatGoesWithThePage()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+        var page = Track(app, () => true);
+        // As the page of the form is dropped while the new site loads.
+        Context.Changed += () => page.Dispose();
+
+        SwitchToShop(app);
+
+        IsTracking.ShouldBeFalse();
+        Navigation.NavigateTo("system/plugins");
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
+        Asks(app).ShouldBeFalse();
+    }
+
+    // A form of an overlay, which a site switch does not drop: its handle is held all along.
+    [Fact]
+    public void AFormThatSurvivesASiteSwitchIsAskedAboutAgain()
     {
         Management.AddSite(Shop, "Shop", "shop");
         var app = Load();
         Track(app, () => true);
 
+        SwitchToShop(app);
+
+        app.WaitForAssertion(() => IsTracking.ShouldBeTrue());
+        Asks(app).ShouldBeFalse();
+        Navigation.NavigateTo("system/plugins");
+        app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
+    }
+
+    private void SwitchToShop(IRenderedComponent<AdminApp> app)
+    {
         app.FindAll("#site-menu [role=menuitemradio]").Single(item => item.TextContent.Contains("Shop", StringComparison.Ordinal)).Click();
         var dialog = Dialog(app, "switch-site-dialog");
         OnRenderer(() => dialog.Instance.Open).ShouldBeTrue();
         dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Switch site").Click();
 
         app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
-        Go(app, "system/plugins");
-        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/system/plugins"));
-        Asks(app).ShouldBeFalse();
+        app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
     }
 
     private IRenderedComponent<AdminApp> Load()
@@ -185,9 +212,6 @@ public sealed class UnsavedChangesTests : AdminTestContext
 
     private IDisposable Track(IRenderedComponent<AdminApp> app, Func<bool> isChanged) =>
         app.InvokeAsync(() => Services.GetRequiredService<IUnsavedChanges>().Track(isChanged)).GetAwaiter().GetResult();
-
-    // On the renderer's dispatcher, where the navigation goes on after the question, as in the browser.
-    private void Go(IRenderedComponent<AdminApp> app, string route) => app.InvokeAsync(() => Navigation.NavigateTo(route)).GetAwaiter().GetResult();
 
     private bool Asks(IRenderedComponent<AdminApp> app) => OnRenderer(() => Dialog(app, "unsaved-changes-dialog").Instance.Open);
 

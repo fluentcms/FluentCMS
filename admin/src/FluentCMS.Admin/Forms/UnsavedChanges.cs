@@ -56,9 +56,17 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
         }
 
         _pageReady = false;
-        var kept = _givenUp.Where(_tracked.Contains).ToList();
+        TrackKept(_givenUp);
         _givenUp = [];
-        foreach (var form in kept)
+    }
+
+    // A confirmed site switch gives every form up and drops the page; what is still tracked once it has ended stayed, as a
+    // form of an overlay does. Not before the end: the switch navigates itself.
+    public void SiteSwitched() => TrackKept(_tracked);
+
+    private void TrackKept(IReadOnlyList<Tracked> forms)
+    {
+        foreach (var form in forms.Where(form => _tracked.Contains(form) && !drafts.Holds(form.Tracking)))
         {
             form.Tracking = drafts.TrackUnsaved();
         }

@@ -447,23 +447,29 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
     // Blazor keeps the page from one of its routes to the other, with its handle of IUnsavedChanges and its changes.
     [Fact]
-    public void AFormThatSurvivesALeaveIsAskedAboutAgain()
+    public async Task AFormThatSurvivesALeaveIsAskedAboutAgain()
     {
         var app = Load(enabled: true, route: "reviews/new", also: ["reviews.notes.create"]);
         app.WaitForAssertion(() => app.Find("main .review-note"));
         app.Find("main .review-note").Input("Good");
         GuardsTheTab().ShouldBe(true);
 
-        Go(app, "reviews/0193a1b2-0000-7000-8000-00000000a001");
+        var pages = Services.GetRequiredService<BunitNavigationManager>();
+        Navigation.NavigateTo("reviews/0193a1b2-0000-7000-8000-00000000a001");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
-        Leave(app);
+        await pages.EndedByAsync(() => Leave(app));
+
+        // bUnit ends the navigation the question held off the renderer's thread, so the router does not draw it (NavigationEnd);
+        // the same address again, which nothing asks about, draws the page.
+        Navigation.NavigateTo("reviews/0193a1b2-0000-7000-8000-00000000a001");
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Review"));
         app.Find("main .review-note").GetAttribute("value").ShouldBe("Good");
 
         app.WaitForAssertion(() => GuardsTheTab().ShouldBe(true));
-        Go(app, "reviews/new");
+        Navigation.NavigateTo("reviews/new");
         app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
-        Leave(app);
+        await pages.EndedByAsync(() => Leave(app));
+        Navigation.NavigateTo("reviews/new");
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("New review"));
 
         app.WaitForAssertion(() => GuardsTheTab().ShouldBe(true));
@@ -486,9 +492,6 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
     private object? GuardsTheTab() => OnRenderer(() => Document.Invocations.Last(call => call.Identifier == "guardUnload").Arguments[0]);
 
     private bool Asks(IRenderedComponent<AdminApp> app) => OnRenderer(() => UnsavedDialog(app).Instance.Open);
-
-    // On the renderer's dispatcher, where the navigation goes on after the question, as in the browser.
-    private void Go(IRenderedComponent<AdminApp> app, string route) => app.InvokeAsync(() => Navigation.NavigateTo(route)).GetAwaiter().GetResult();
 
     private static void Leave(IRenderedComponent<AdminApp> app)
     {

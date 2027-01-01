@@ -10,7 +10,7 @@ namespace FluentCMS.Admin.Forms;
 /// change any more and when the component is disposed. Only a navigation inside the admin reads whether a tracked form is
 /// changed: a site switch, a sign-out and a closed or reloaded tab ask for every tracked form, changed or not. A form of a
 /// component that stays after the user left its page, as one with several routes may, is asked about again from the next
-/// page on, while its handle is held.
+/// page on, while its handle is held; so is a form of an overlay that stays through a site switch.
 /// </remarks>
 public interface IUnsavedChanges
 {
