@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FluentCMS.Content;
+using FluentCMS.Core.Content;
 using FluentCMS.Events;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -62,7 +63,7 @@ internal sealed class MemberExternalSignIn(
 
         var principal = cookie.Principal;
         var key = principal.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(key) || key.Length > MaxKeyLength)
+        if (string.IsNullOrEmpty(key) || key.Length > MaxKeyLength || NulText.In(key))
         {
             return null;
         }

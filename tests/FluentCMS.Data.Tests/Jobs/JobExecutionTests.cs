@@ -54,6 +54,23 @@ public sealed class JobExecutionTests : IDisposable
         _fixture.Events.Failed.ShouldBeEmpty();
     }
 
+    // PostgreSQL holds no U+0000 in the payload or in the error, and would fail the caller's write or leave the attempt open (#4362).
+    [Fact]
+    public async Task TheCharacterU0000IsReplacedInThePayloadAndInTheError()
+    {
+        _fixture.Probe.Behavior = (_, _) => throw new InvalidOperationException("It\0broke.");
+        var id = await _fixture.EnqueueAsync("a\0b", new JobOptions { MaxAttempts = 1 }, secret: @"a\u0000b\");
+
+        (await RunNextAsync()).ShouldBeTrue();
+
+        var payload = _fixture.Probe.Runs.ShouldHaveSingleItem().Payload;
+        (payload.Key, payload.Secret).ShouldBe(("a\uFFFDb", @"a\u0000b\"));
+        var job = _fixture.Job(id);
+        job.Status.ShouldBe(JobStatus.DeadLettered);
+        job.LastError.ShouldNotBeNull().ShouldContain("It\uFFFDbroke.");
+        _fixture.Attempts(id).ShouldHaveSingleItem().Error.ShouldNotBeNull().ShouldContain("It\uFFFDbroke.");
+    }
+
     [Fact]
     public async Task RetriesBackOffThenDeadLetterWithEveryAttemptRecorded()
     {
