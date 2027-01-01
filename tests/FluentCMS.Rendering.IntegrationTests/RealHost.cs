@@ -50,7 +50,7 @@ public sealed class RealHost : IAsyncLifetime
     internal RealHost(bool multiSite)
     {
         Cms = new FluentCmsTestHost()
-            .WithContentTypes(typeof(Article), typeof(About), typeof(Page), typeof(Note))
+            .WithContentTypes(typeof(Article), typeof(About), typeof(Page), typeof(Meeting), typeof(Note))
             .Configure(cms =>
             {
                 if (multiSite)
@@ -130,6 +130,12 @@ public sealed class RealHost : IAsyncLifetime
         await pages.PublishAsync(Contact, cancellationToken: Token);
         var noSlug = (await pages.CreateAsync(new Page { Title = "No address" }, Token)).Id;
         await pages.PublishAsync(noSlug, cancellationToken: Token);
+
+        var meetings = admin.Content<Meeting>();
+        foreach (var startsAt in new[] { new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 31, 10, 0, 0, 250, TimeSpan.FromHours(2)) })
+        {
+            await meetings.PublishAsync((await meetings.CreateAsync(new Meeting { StartsAt = startsAt }, Token)).Id, cancellationToken: Token);
+        }
 
         var notes = admin.Content<Note>();
         NoteId = (await notes.CreateAsync(new Note { Title = "Published hours", Slug = NoteSlug }, Token)).Id;

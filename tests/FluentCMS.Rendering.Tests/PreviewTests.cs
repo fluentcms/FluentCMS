@@ -233,6 +233,22 @@ public sealed class PreviewTests : IDisposable
         message.ShouldNotContain(token);
     }
 
+    [Theory]
+    [InlineData("my-site", HttpStatusCode.Forbidden, "FCMS3121", "403 (FCMS3121). The draft was read in the site 'my-site' of FluentCms:Rendering:Preview:Site: the token is of another site, or no site has this slug or id.")]
+    [InlineData("my-site", HttpStatusCode.Unauthorized, "FCMS3029", "401 (FCMS3029). The draft was read in the site 'my-site' of FluentCms:Rendering:Preview:Site.")]
+    [InlineData(null, HttpStatusCode.Forbidden, "FCMS3121", "403 (FCMS3121). The token is not of the site that the app's client names in X-Cms-Site.")]
+    [InlineData(null, HttpStatusCode.Unauthorized, "FCMS3029", "401 (FCMS3029).")]
+    public async Task ARefusedTokenIsLoggedWithTheCodeOfTheHostAndTheStatedSite(string? site, HttpStatusCode status, string code, string expected)
+    {
+        host.Answer = _ => Problem(status, code);
+        var token = Token(Now.AddMinutes(10));
+
+        var context = await StartAsync($"type=article&id={Id}&locale=en&token={token}", services: Services(rendering => rendering.Preview.Site = site));
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
+        log.Messages.ShouldHaveSingleItem().ShouldBe($"Preview: the FluentCMS host refused the token for the draft of 'article': the host answered {expected}");
+    }
+
     [Fact]
     public async Task AQueryTheHostRefusesFailsTheDraftReadRatherThanHidingTheDraft()
     {

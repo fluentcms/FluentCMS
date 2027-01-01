@@ -35,7 +35,13 @@ public sealed class ContentRoute
 
     // The path of a row the Delivery API answered, or of an entry serialised as one: null when a field the route reads is
     // empty, or was read from a fallback locale, since the row is then no page of its locale.
-    internal string? PathOf(JsonElement row, Guid id, string locale)
+    internal string? PathOf(JsonElement row, Guid id, string locale) => EntryOf(row, id, locale) is { } entry ? PathOf(entry) : null;
+
+    // The same, and null for a path that is not local, which one bad value of an entry can give.
+    internal string? LocalPathOf(JsonElement row, Guid id, string locale) =>
+        EntryOf(row, id, locale) is { } entry && path(entry) is var result && IsLocalPath(result) ? result : null;
+
+    private RouteEntry? EntryOf(JsonElement row, Guid id, string locale)
     {
         var hasFallbacks = row.TryGetProperty("fallbacks", out var fallbacks) && fallbacks.ValueKind == JsonValueKind.Object;
         Dictionary<string, string?> values = new(StringComparer.Ordinal);
@@ -50,7 +56,7 @@ public sealed class ContentRoute
             values[field] = value;
         }
 
-        return PathOf(new RouteEntry(Type, id, locale, values));
+        return new RouteEntry(Type, id, locale, values);
     }
 
     // A field of a row by its path, such as slug or seo.slug; a relation or a media field is read as its id.

@@ -24,6 +24,13 @@ public sealed class ArticleRead : Entry
     public Dictionary<string, string>? Fallbacks { get; set; }
 }
 
+[ContentType("meeting")]
+public sealed class MeetingRead : Entry
+{
+    [JsonPropertyName("startsAt")]
+    public DateTimeOffset? StartsAt { get; set; }
+}
+
 [ContentType("about")]
 public sealed class AboutRead : Entry
 {

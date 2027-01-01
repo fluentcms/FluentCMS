@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentCMS.Client;
 using Shouldly;
 using Xunit;
@@ -118,11 +119,40 @@ public class ContentRoutesTests
     [Fact]
     public void RefusesWhatIsAMistakeOfTheApp()
     {
-        var article = new ArticleEntry { Id = Id, Locale = "en", Slug = "two words" };
+        var article = new ArticleEntry { Id = Id, Locale = "en", Slug = "boats" };
 
         Should.Throw<ArgumentException>(() => Articles().PathOf(article, "en_US")).Message.ShouldStartWith("'en_US' is not a well-formed BCP 47 language tag.");
         Should.Throw<InvalidOperationException>(() => Articles().PathOf(new Entry { Id = Id }, "en")).Message.ShouldStartWith("Entry has no [ContentType] attribute");
-        Should.Throw<InvalidOperationException>(() => Articles().PathOf(article, "en")).Message.ShouldContain("a path starts with a single '/'");
+    }
+
+    // A bad value of one entry, so that a list page still shows the others.
+    [Theory]
+    [InlineData("two words")]
+    [InlineData("tab\there")]
+    [InlineData("line\nbreak")]
+    public void AnEntryWhoseValueGivesNoPathOfTheSiteHasNone(string slug) =>
+        Articles().PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = slug }, "en").ShouldBeNull();
+
+    [Fact]
+    public void AnEntryWhoseRouteLeavesTheSiteHasNoPath()
+    {
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["slug"], entry => $"/{entry["slug"]}");
+
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "/elsewhere.example.com" }, "en").ShouldBeNull();
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = "here" }, "en").ShouldBe("/here");
+    }
+
+    [Theory]
+    [InlineData("2026-12-31T10:00:00+00:00", "/2026-12-31T10:00:00Z")]
+    [InlineData("2026-12-31T10:00:00.2500000+02:00", "/2026-12-31T08:00:00.25Z")]
+    [InlineData("2026-12-31T10:00:00.1234567+00:00", "/2026-12-31T10:00:00.1234567Z")]
+    public void AMomentIsWrittenAsTheHostWritesIt(string moment, string expected)
+    {
+        var routes = new RenderingOptions().Routes;
+        routes.Map("article", ["publishedAt"], entry => $"/{entry["publishedAt"]}");
+
+        routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", PublishedAt = DateTimeOffset.Parse(moment, CultureInfo.InvariantCulture) }, "en").ShouldBe(expected);
     }
 
     private static ContentRoutes Articles()

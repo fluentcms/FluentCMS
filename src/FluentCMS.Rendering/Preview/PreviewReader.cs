@@ -11,7 +11,8 @@ namespace FluentCMS.Rendering;
 // The reads of the preview. A draft is read on a client of its own that carries the token and never the app's key, at the
 // address of the app's FluentCmsClient (AddHttpClient<FluentCmsClient>): the host refuses a request with both. It names the
 // site of Preview:Site, else that of the default headers of the app's client, so that the host refuses a token of another
-// one. The app's own handlers are left out: one may add the key, keep the draft as a published answer or log the token.
+// one. The handlers of the app's client are left out: one may add the key, keep the draft as a published answer or log
+// the token. Those of ConfigureHttpClientDefaults run here too.
 internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider services, IOptions<RenderingOptions> options)
 {
     public const string ClientName = "FluentCMS.Rendering.Preview";
@@ -56,18 +57,9 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         }
     }
 
-    // The path of the draft, built by the route from the draft's own fields. Null when the host refuses the token.
-    public async Task<string?> DraftPathAsync(PreviewSession session, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await PathAsync(DraftClient(session.Token), session.Entry, QueryStatus.Draft, cancellationToken);
-        }
-        catch (FluentCmsProblemException problem) when (IsRefused(problem))
-        {
-            return null;
-        }
-    }
+    // The path of the draft, built by the route from the draft's own fields.
+    public Task<string> DraftPathAsync(PreviewSession session, CancellationToken cancellationToken) =>
+        PathAsync(DraftClient(session.Token), session.Entry, QueryStatus.Draft, cancellationToken);
 
     // The path of the published entry, read with the app's key. Null when it is not published, cannot be read or its route
     // gives no local path.
@@ -111,7 +103,7 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
             throw new FluentCmsProblemException(HttpStatusCode.NotFound, "entry", null, "The host answered another entry.", [], null);
         }
 
-        var values = JsonSerializer.SerializeToElement(row, JsonSerializerOptions.Web);
+        var values = ContentRoutes.RowOf(row);
         var fields = route.Fields.ToDictionary(field => field, field => ContentRoute.ValueOf(values, field), StringComparer.Ordinal);
         try
         {

@@ -34,7 +34,7 @@ builder.Services.AddFluentCmsRendering(rendering =>
 
 ### The path of an entry
 
-`ContentRoutes.PathOf(entry, locale)` gives the path the route of an entry's type gives it, for a list page, a menu or a link of the app's own. It is the path the sitemap lists:
+`ContentRoutes.PathOf(entry, locale)` gives the path the route of an entry's type gives it, for a list page, a menu or a link of the app's own. It is computed as the sitemap computes its paths, but it does not ask whether the sitemap lists the entry: a type without `Sitemap = true` has paths too, and so does a locale that is not one of `Locales`, which the caller checks.
 
 ```razor
 @inject FluentCmsClient Cms
@@ -56,9 +56,10 @@ builder.Services.AddFluentCmsRendering(rendering =>
 
 - **The type** is the `[ContentType]` of the entry's class, as for `CmsHead`. A class without one throws `InvalidOperationException`.
 - **The locale** goes to the route as `entry.Locale`. The package adds no prefix of its own, so the path has the locale where the route writes it. A malformed locale throws `ArgumentException`.
-- **It is null**, and Blazor then writes no `href`, for a type with no route and for an entry that is no page of the locale: a field of the route is empty or was read from a fallback locale, which the classes of `fluentcms generate csharp` tell by their `Fallbacks`, or the entry was read in another locale, whose slug would make a wrong link. Read the entry in the locale of the link. An entry of a type that is not localized has a path in every locale.
-- **The fields of the route** have to be in the `Fields` of the read. One that is left out counts as empty.
-- A route that gives a path that is not local to the site throws, as it fails the sitemap.
+- **It is null**, and Blazor then writes no `href`, for a type with no route and for an entry that is no page of the locale: a field of the route is empty or was read from a fallback locale, or the entry was read in another locale, whose slug would make a wrong link. Read the entry in the locale of the link. An entry of a type that is not localized has a path in every locale.
+- **A bad value of one entry**, such as a slug with a space, for which the route gives no path that is local to the site, gives null as well, so that a list still shows the others. The sitemap and `CmsHead` fail on such an entry.
+- **Fallbacks** are told by the entry's member `Fallbacks`, which the classes of `fluentcms generate csharp` have. A class written by hand without one can get a path where the sitemap lists none.
+- **The fields of the route** have to be in the `Fields` of the read. One that is left out counts as empty. For a list of many entries, name in `Fields` only what the page shows and the route reads: each call serialises the whole entry.
 
 ## Draft preview
 
@@ -95,9 +96,9 @@ With `{token:post}` the admin, from 1.4.0 on, posts the token to the start in a 
   builder.Services.AddHttpClient<FluentCmsClient>(http => http.DefaultRequestHeaders.Add("X-Cms-Site", "my-site"));
   ```
 
-  - **`Preview:Site`** is for an app whose client does not name the site in its default headers: one that relies on the binding of its key or on the host name it calls, or that sets the header in a handler. It is sent as `X-Cms-Site` with the reads of a draft only. The app's other reads, of its pages, its rich text and the sitemap, go through its client as before, so the option does not choose their site. Where the default headers of the client name another site, `Preview:Site` wins, and only it is sent.
-  - The app does not start when `Preview:Site` is neither a slug nor an id. A name that no site has is not found at start: the host then refuses every token, and each start answers 401.
-  - A header that a handler (`AddHttpMessageHandler`) sets is not seen, since the draft is read without the app's handlers. An app that chooses the site per request does it in the callback instead, without `Preview:Site`, which is one for the whole app. The callback runs each time the client is made. That is also outside a request, as when `MapFluentCmsPreview` checks the client at start, so `HttpContext` can be null there:
+  - **`Preview:Site`** is for an app whose client does not name the site in its default headers: one that relies on the binding of its key or on the host name it calls, or that sets the header in a handler. It is sent as `X-Cms-Site` with the reads of a draft only. The app's other reads, of its pages, its rich text and the sitemap, go through its client as before, so the option does not choose their site. Where the default headers of the client name another site, `Preview:Site` wins, and only it is sent. An empty value counts as not set, as a variable without a value does.
+  - The app does not start when `Preview:Site` is neither a slug nor an id. A name that no site has is not found at start: the host then refuses every token, and each start answers 401. The app logs a warning for each start whose token the host refuses, with the host's code and the site of `Preview:Site`: `FCMS3121` says that the token is of another site, or that no site has that name.
+  - A header that a handler (`AddHttpMessageHandler`) sets on the app's client is not seen, since the draft is read on a client of the package's own, without the handlers of the app's. A handler that `ConfigureHttpClientDefaults` adds runs on every client of the app, that one included, so one that sets `X-Cms-Site` there can replace `Preview:Site`. An app that chooses the site per request does it in the callback instead, without `Preview:Site`, which is one for the whole app. The callback runs each time the client is made. That is also outside a request, as when `MapFluentCmsPreview` checks the client at start, so `HttpContext` can be null there:
 
     ```csharp
     builder.Services.AddHttpClient<FluentCmsClient>((services, http) =>

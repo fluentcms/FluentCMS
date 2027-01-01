@@ -211,6 +211,8 @@ public sealed class PreviewTests(RealHost host)
             refused.Headers.Contains("Set-Cookie").ShouldBeFalse();
             (await PageAsync(http, "/notes/a-note-of-the-stated-site", CookieOf(started))).ShouldBe("published|");
         }
+
+        misspelled.Logs.ShouldHaveSingleItem().ShouldContain("403 (FCMS3121). The draft was read in the site 'no-such-site' of FluentCms:Rendering:Preview:Site");
     }
 
     // The callback of the app's client runs for each request, so an app that serves several sites names the one of the request.

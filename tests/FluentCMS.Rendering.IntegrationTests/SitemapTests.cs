@@ -75,6 +75,32 @@ public sealed class SitemapTests(RealHost host)
         paths.Values.SelectMany(path => path).OfType<string>().Distinct().Select(path => RealHost.Origin + path).ShouldBe(listed, ignoreOrder: true);
     }
 
+    // A field of the entry, and a system field, which the client also reads into a member for a singleton.
+    [Fact]
+    public async Task ThePathOfAWholeMomentIsTheOneTheSitemapLists()
+    {
+        await using var frontend = await host.StartFrontendAsync(routes =>
+        {
+            routes.Map("meeting", ["startsAt"], entry => $"/meetings/{entry["startsAt"]}").Sitemap = true;
+            routes.Map("page", ["publishedAt"], entry => $"/pages/{entry["publishedAt"]}/{entry.Id}").Sitemap = true;
+            routes.Map("about", ["publishedAt"], entry => $"/about/{entry["publishedAt"]}").Sitemap = true;
+        });
+        using var http = frontend.CreateClient();
+        var cms = frontend.Services.GetRequiredService<FluentCmsClient>();
+        var routes = frontend.Services.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes;
+
+        var meetings = (await cms.ListAsync<MeetingRead>(cancellationToken: RealHost.Token)).Items;
+        var pages = (await cms.ListAsync<PageRead>(cancellationToken: RealHost.Token)).Items;
+        Entry[] entries = [.. meetings, .. pages, await cms.GetSingletonAsync<AboutRead>(cancellationToken: RealHost.Token)];
+        var paths = entries.Select(entry => routes.PathOf(entry, "en").ShouldNotBeNull()).ToList();
+
+        paths.ShouldContain("/meetings/2026-12-31T10:00:00Z");
+        paths.ShouldContain("/meetings/2026-12-31T08:00:00.25Z");
+        var listed = XDocument.Parse(await http.GetStringAsync(new Uri("/sitemap.xml", UriKind.Relative), RealHost.Token)).Root!
+            .Elements(Ns + "url").Select(url => url.Element(Ns + "loc")!.Value);
+        paths.Select(path => RealHost.Origin + path).ShouldBe(listed, ignoreOrder: true);
+    }
+
     [Fact]
     public async Task RobotsNamesTheMappedSitemap()
     {
