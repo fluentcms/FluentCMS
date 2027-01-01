@@ -1055,16 +1055,18 @@ public sealed class EntryIndexTests : IDisposable
             await _database.PatchAsync("note", found[i], $$"""{ "title": "a", "rank": {{i}} }""");
         }
 
-        if (sort.EndsWith("title", StringComparison.Ordinal))
+        var byTitle = sort.EndsWith("title", StringComparison.Ordinal);
+        if (byTitle)
         {
             // With a cut text in the field already, the order holds for the one saved below, and only the comparison can find it.
+            // It comes after the others then, so the second page has room for it.
             await AddAsync($$"""{ "title": "{{new string('x', 600)}}" }""", "note");
         }
 
         Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
         var expected = await FindAsync($"filter[title][eq]=a&{sort}&status=draft", "note");
         expected.ShouldBe(found, ignoreOrder: true);
-        var query = BracketQueryParser.Parse($"filter[title][eq]=a&{sort}&status=draft") with { Page = new PageRequest { Size = byCursor ? 2 : 10, WithTotal = false } };
+        var query = BracketQueryParser.Parse($"filter[title][eq]=a&{sort}&status=draft") with { Page = new PageRequest { Size = !byCursor ? 10 : byTitle ? 3 : 2, WithTotal = false } };
         Task<PagedResult<ContentDocument>> Page(string? cursor) => _database.ContentAsync(content => content.QueryAsync("note", query with { Cursor = cursor }, Token));
         List<Guid> read = [];
         string? next = null;
