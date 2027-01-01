@@ -154,7 +154,7 @@ A refusal of core keeps its own code (`FCMS1201` to `FCMS1236`).
 | `FCMS1905` | 404 | no such field |
 | `FCMS1906` | 409 | the type is defined in code |
 | `FCMS1907` | 409 | the name is taken |
-| `FCMS1908` | 400 | the name is reserved: `deletions`, `export`, `import`, `new`, `plan` |
+| `FCMS1908` | 400 | the name is reserved for types made here: `import`, `new`, `plan`; `deletions` and `export` are refused with `FCMS1206`, as for a type in code |
 | `FCMS1909` | 400 | an id that the server did not give |
 | `FCMS1910` | 400 | a save that would retire or restore |
 | `FCMS1911` | 409 | the type is retired |

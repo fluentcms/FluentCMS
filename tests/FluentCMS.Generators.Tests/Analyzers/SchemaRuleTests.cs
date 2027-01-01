@@ -114,6 +114,36 @@ public sealed class ReservedTypeNameTests
         """);
 }
 
+public sealed class TypeNameOfRouteTests
+{
+    [Fact]
+    public Task ACollectionWithTheNameOfARouteIsReported() => Analysis.Reports("""
+        [Collection({|FCMS0024:"export"|})]
+        public sealed class Shipment : ContentItem
+        {
+            [Text] public string Title { get; set; } = "";
+        }
+        """, "FCMS1206");
+
+    [Fact]
+    public Task ANameTakenFromTheClassIsReportedAtTheClass() => Analysis.Reports("""
+        [Component]
+        public sealed class {|FCMS0024:Deletions|}
+        {
+            [Text] public string Title { get; set; } = "";
+        }
+        """, "FCMS1206");
+
+    [Fact]
+    public Task TheNameOfARouteThatTakesNoReadIsAccepted() => Analysis.Accepts("""
+        [Collection("plan")]
+        public sealed class Plan : ContentItem
+        {
+            [Text] public string Title { get; set; } = "";
+        }
+        """);
+}
+
 public sealed class TypeNameTooLongTests
 {
     [Fact]

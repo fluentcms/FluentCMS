@@ -157,6 +157,27 @@ public class SchemaValidationTests
         model.FindComponent("seo")!.FindField("status").ShouldNotBeNull();
     }
 
+    [Theory]
+    [InlineData("deletions")]
+    [InlineData("export")]
+    public void ATypeOfAnyKindWithTheNameOfARouteIsFCMS1206(string name)
+    {
+        var reserved = $"has the reserved name '{name}', that of the route /types/{name} of the Management API";
+
+        ShouldReportOnly(new SchemaBuilder().AddCollection(name, type => type.Field("title", "text")), "FCMS1206", $"collection '{name}' {reserved}");
+        ShouldReportOnly(new SchemaBuilder().AddSingleton(name, type => type.Field("title", "text")), "FCMS1206", $"singleton '{name}' {reserved}");
+        ShouldReportOnly(new SchemaBuilder().AddComponent(name, type => type.Field("title", "text")), "FCMS1206", $"component '{name}' {reserved}");
+        ShouldReportOnly(new SchemaBuilder().AddBlock(name, type => type.Field("title", "text")), "FCMS1206", $"block '{name}' {reserved}");
+    }
+
+    // A read of /types/{name} reaches these, since the routes of the names take a POST.
+    [Theory]
+    [InlineData("import")]
+    [InlineData("new")]
+    [InlineData("plan")]
+    public void TheNameOfARouteThatTakesNoReadIsFree(string name) =>
+        new SchemaBuilder().AddCollection(name, type => type.Field("title", "text")).Build().FindContentType(name).ShouldNotBeNull();
+
     [Fact]
     public void NestingOfThreeLevelsIsAllowed()
     {

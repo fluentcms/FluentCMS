@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentCMS.Core.Diagnostics;
@@ -18,6 +19,9 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
 
     // A decimal holds 28 digits.
     private const int MaxDecimalDigits = 28;
+
+    // The fixed routes that answer a read in place of /types/{name}, so that a type of the name cannot be read there.
+    internal static readonly FrozenSet<string> ReservedTypeNames = new[] { "deletions", "export" }.ToFrozenSet(StringComparer.Ordinal);
 
     // A select, component or blocks field without its setting is reported by the type-specific checks, with a message of its own.
     private static readonly HashSet<string> TypesThatReportMissingSettings = [FieldTypeNames.Select, FieldTypeNames.Component, FieldTypeNames.Blocks];
@@ -92,6 +96,11 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
         if (!SchemaNaming.IsValidTypeName(type.Name))
         {
             Report(SchemaErrorCodes.InvalidName, $"{Describe(type)} must be lower kebab-case: lower case letters and digits separated by single hyphens");
+        }
+
+        if (ReservedTypeNames.Contains(type.Name))
+        {
+            Report(SchemaErrorCodes.ReservedName, $"{Describe(type)}{(type.ClrType is { } clrType ? $" ({clrType.FullName})" : "")} has the reserved name '{type.Name}', that of the route /types/{type.Name} of the Management API; use another name");
         }
 
         if (type.Name.Length > StorageNames.NameLength)

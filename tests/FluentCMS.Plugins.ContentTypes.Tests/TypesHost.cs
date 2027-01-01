@@ -61,6 +61,14 @@ public sealed class Seo
     public string? MetaTitle { get; set; }
 }
 
+// Its name is that of a route of the types, so no host starts with it.
+[FluentCMS.Schema.Collection("export")]
+public sealed class Shipment : ContentItem
+{
+    [Text]
+    public string Title { get; set; } = "";
+}
+
 // Refuses the delete of an entry while it is on.
 public sealed class Refusal : IBeforeDeleteHook<ContentDocument>
 {

@@ -26,6 +26,7 @@ FCMS0020 | FluentCMS.Schema | Error | Rules
 FCMS0021 | FluentCMS.Schema | Error | Rules
 FCMS0022 | FluentCMS.Schema | Error | Rules
 FCMS0023 | FluentCMS.Schema | Error | Rules
+FCMS0024 | FluentCMS.Schema | Error | Rules
 FCMS0030 | FluentCMS.Schema | Error | Rules
 FCMS0040 | FluentCMS.Schema | Error | Rules
 FCMS0050 | FluentCMS.Schema | Warning | Rules

@@ -1,7 +1,7 @@
 namespace FluentCMS.Analyzers;
 
-// The names and limits that schema validation checks against, from ContentItem.ReservedFieldNames and the StorageNames of
-// FluentCMS.Core, which a generator on netstandard2.0 cannot reference. A test holds them to the originals.
+// The names and limits that schema validation checks against, from ContentItem.ReservedFieldNames and the SchemaValidator and StorageNames
+// of FluentCMS.Core, which a generator on netstandard2.0 cannot reference. A test holds them to the originals.
 internal static class StorageNames
 {
     public const string Prefix = "cms_";
@@ -14,6 +14,9 @@ internal static class StorageNames
         "id", "status", "locale", "version", "createdAt", "createdBy", "updatedAt", "updatedBy", "publishedAt", "fallbacks",
         "scheduledPublishAt", "scheduledUnpublishAt", "deletedAt", "deletedBy",
     };
+
+    // SchemaValidator.ReservedTypeNames of FluentCMS.Core.
+    public static readonly HashSet<string> ReservedTypeNames = new(StringComparer.Ordinal) { "deletions", "export" };
 
     public static readonly HashSet<string> SystemColumns = new(StringComparer.Ordinal) { "id", "document_id", "site_id", "state" };
 

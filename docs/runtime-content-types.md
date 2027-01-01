@@ -69,6 +69,7 @@ These permissions are about definitions. Entries need the content permissions of
 
 - **A new type** takes two steps. Under **New type**, choose the kind, the names, the locales and who shares the entries, and go on with **Add the fields**. **Review and create** then shows what will be created, and **Create the type** creates it, fields included. Nothing is saved before that.
 - **A change** to the fields and settings of a type is kept in the page until **Review and save**. It shows the plan, with anything that would be refused, and saves all the changes together. Every save shows its plan first.
+- **The form of a field** has an address, `/admin/types/{name}?field={field}`, which the links to the places a type is used at lead to. Back closes the form, and closing it takes `field` out of the address without a new entry in the history. Back leaves a form with something typed in it open, as Escape does. A name that no saved field in use has opens the type alone.
 - **Someone else's change** made meanwhile is put together with yours, field by field and setting by setting. Where both changed the same thing, you choose. The same happens when you retire, restore or delete something while you have changes not saved.
 - **The kind of a saved type and the type of a saved field** cannot be changed here. The API allows both while the type has no entries.
 - **Retire and restore** are saved at once. **Retire the type** is off while there are changes not saved. Retired fields have a tab of their own on the page of the type.
@@ -89,7 +90,7 @@ There are four kinds:
 | component | `components` | a group of fields that a field of another type holds, once or repeated |
 | block | `blocks` | a group of fields that a blocks field holds in a list, mixed with other blocks |
 
-A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions`, `export`, `import`, `new` and `plan` are reserved, and the name of a Delivery route of a plugin is refused (`FCMS1230`).
+A type name is lower-case words joined by hyphens, such as `press-release`. A field name starts with a lower-case letter and has letters and digits only, such as `startsAt`. The names `deletions` and `export` are reserved, also for a type of the host's code: a route of the API has the place of such a type at `/types/{name}` (`FCMS1206`, and the build fails with [`FCMS0024`](analyzers.md#fcms0024)). `import`, `new` and `plan` are reserved for types made here (`FCMS1908`). The name of a Delivery route of a plugin is refused too (`FCMS1230`).
 
 ## Make a type over the API
 
@@ -389,5 +390,5 @@ Cases to know about:
 - **Search.** An entry that was brought back from the trash just before its type was retired can stay out of search after the type is restored, until it is edited or published.
 - **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
 - **GraphQL.** If the GraphQL schema cannot be built again after a change, an error is logged (event 9323) and the schema before it is served until the next change. If it cannot be built with the runtime types at start, the host starts with a GraphQL schema without them, logs an error, and tries again at the next change of the content types.
-- **Names.** A type of the host named `export`, `import`, `plan` or `deletions` cannot be read at `/types/{name}`. The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
+- **Names.** The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
 - **Activity.** A change and its activity row are not saved together. A host that fails between the two has the change without the row; the schema history (`cms_schema_history`) has every version.

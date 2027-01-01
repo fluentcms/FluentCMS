@@ -87,6 +87,7 @@ public sealed partial class AnalyzerPackageTests
     public void TheNamesAndLimitsAreThoseOfSchemaValidation()
     {
         AnalyzerStorage.ReservedFieldNames.ShouldBe(FluentCMS.Schema.ContentItem.ReservedFieldNames, ignoreOrder: true);
+        AnalyzerStorage.ReservedTypeNames.ShouldBe(FluentCMS.Core.Schema.SchemaValidator.ReservedTypeNames, ignoreOrder: true);
         AnalyzerStorage.SystemTables.ShouldBe(CoreStorage.SystemTables, ignoreOrder: true);
         AnalyzerStorage.SystemColumns.ShouldBe(CoreStorage.SystemColumns, ignoreOrder: true);
         AnalyzerStorage.LocaleTableColumns.ShouldBe(CoreStorage.LocaleTableColumns, ignoreOrder: true);

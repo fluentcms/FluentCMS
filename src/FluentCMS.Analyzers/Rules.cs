@@ -201,6 +201,15 @@ internal static class Rules
         isEnabledByDefault: true,
         helpLinkUri: HelpLinkBase + "fcms0023");
 
+    public static readonly DiagnosticDescriptor TypeNameOfRoute = new(
+        "FCMS0024",
+        "A type name is that of a route",
+        "The {0} '{1}' has the name of the route /types/{1} of the Management API, which is reserved; the host refuses it with FCMS1206",
+        Schema,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        helpLinkUri: HelpLinkBase + "fcms0024");
+
     public static readonly DiagnosticDescriptor SlugSourceMissing = new(
         "FCMS0030",
         "A slug source is not another field",

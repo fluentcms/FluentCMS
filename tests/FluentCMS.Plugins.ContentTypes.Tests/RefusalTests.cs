@@ -6,6 +6,7 @@ using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Sites;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Shouldly;
@@ -317,6 +318,7 @@ public sealed class RefusalTests
     [InlineData("""{ "name": "event", "retired": true, "fields": [] }""", ContentTypesErrorCodes.OwnRequest)]
     [InlineData("""{ "name": "event", "fields": [{ "name": "a", "type": "text", "retired": true }] }""", ContentTypesErrorCodes.OwnRequest)]
     [InlineData("""{ "name": "plan", "fields": [{ "name": "a", "type": "text" }] }""", ContentTypesErrorCodes.ReservedName)]
+    [InlineData("""{ "name": "export", "fields": [{ "name": "a", "type": "text" }] }""", SchemaErrorCodes.ReservedName)]
     [InlineData("""{ "name": "", "fields": [] }""", ContentTypesErrorCodes.InvalidDefinitions)]
     [InlineData("""{ "fields": [] }""", ContentTypesErrorCodes.InvalidDefinitions)]
     [InlineData("""{ "name": "event", "fields": {} }""", ContentTypesErrorCodes.InvalidDefinitions)]
@@ -335,6 +337,54 @@ public sealed class RefusalTests
         var refused = await ReadAsync(await admin.PostAsync(new Uri(Root + "types", UriKind.Relative), body, Token));
 
         refused.Refused(HttpStatusCode.BadRequest, code);
+    }
+
+    // One list for all the ways a type is defined: core's, and for a type made here the plugin's beside it.
+    [Fact]
+    public async Task AReservedNameIsRefusedByTheCreateTheChangeThePlanAndTheImport()
+    {
+        await using var host = new TypesHost();
+        using var admin = await host.AdminAsync();
+        await CreateAsync(admin, """{ "name": "talk", "fields": [{ "name": "a", "type": "text" }] }""");
+
+        foreach (var (name, code) in SchemaValidator.ReservedTypeNames.Select(name => (name, SchemaErrorCodes.ReservedName)).Concat(ChangeReader.Reserved.Select(name => (name, ContentTypesErrorCodes.ReservedName))))
+        {
+            var type = $$"""{ "name": "{{name}}", "fields": [{ "name": "a", "type": "text" }] }""";
+
+            (await PostAsync(admin, "types", Save(1, type))).Refused(HttpStatusCode.BadRequest, code);
+            (await PatchAsync(admin, "types/talk", Save(1, type))).Refused(HttpStatusCode.BadRequest, code);
+            (await PostAsync(admin, "types/import", Save(1, type))).Refused(HttpStatusCode.BadRequest, code);
+            var plan = (await PostAsync(admin, "types/plan", new JsonObject { ["definitions"] = Of(type) })).Ok();
+            plan["problems"]!.AsArray().Select(problem => (string?)problem!["code"]).ShouldBe([code]);
+        }
+    }
+
+    // A new route beside /types/{name} fails this until its name is reserved, by core or by the plugin. The reference host's
+    // tests say which of the two: core has those that take a request of the type.
+    [Fact]
+    public async Task EveryRouteBesideThatOfATypeHasAReservedName()
+    {
+        await using var host = new TypesHost();
+        await host.AdminAsync();
+        var beside = host.Host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Select(route => route.RoutePattern.RawText!)
+            .Where(route => route.StartsWith($"{Root}types/", StringComparison.Ordinal))
+            .Select(route => route[$"{Root}types/".Length..].Split('/')[0])
+            .Where(segment => segment.Length > 0 && segment != "{name}");
+
+        beside.ShouldBe([.. SchemaValidator.ReservedTypeNames, .. ChangeReader.Reserved.Where(name => name != "new")], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task AHostWithATypeOfAReservedNameDoesNotStart()
+    {
+        await using var host = new TypesHost(host: new FluentCmsTestHost().WithContentTypes<Shipment>());
+
+        var refused = await Should.ThrowAsync<SchemaValidationException>(host.AdminAsync);
+
+        refused.Errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            error => error.Code.ShouldBe("FCMS1206"),
+            error => error.Message.ShouldContain($"collection 'export' ({typeof(Shipment).FullName}) has the reserved name 'export'"));
     }
 
     [Fact]
