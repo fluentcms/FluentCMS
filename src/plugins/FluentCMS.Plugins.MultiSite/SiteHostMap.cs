@@ -1,18 +1,20 @@
 using System.Collections.Frozen;
+using System.Data.Common;
 using FluentCMS.Events;
-using FluentCMS.Hooks;
+using FluentCMS.Providers;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.MultiSite;
 
 // The site of every host name, which core's site resolver asks for a request that names no site (spec 4.6). The rows of
 // cms_multi_site_host are read whole and kept for every request of this instance for CacheDuration; a write through
-// SiteHostService drops them at once, and another instance sees it when its copy expires, as core's SiteCache does. The map
-// is the instance's and is not gated per site, since a host name is read before any site is known. A read that fails fails
-// the request: answering with the default site would serve one site's host name another site's content. The requests that
-// find the copy expired or dropped at once share one read of the rows.
+// SiteHostService drops them as it commits (SiteHostCommit), and another instance sees it when its copy expires, as core's
+// SiteCache does. The map is the instance's and is not gated per site, since a host name is read before any site is known. A
+// read that fails fails the request: answering with the default site would serve one site's host name another site's content.
+// The requests that find the copy expired or dropped at once share one read of the rows.
 internal sealed class SiteHostMap(IServiceScopeFactory scopes, TimeProvider time) : ISiteHostResolver
 {
     public static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(30);
@@ -79,16 +81,39 @@ internal sealed class SiteHostMap(IServiceScopeFactory scopes, TimeProvider time
     private sealed record Snapshot(FrozenDictionary<string, Guid> Sites, long Generation, DateTimeOffset Expires);
 }
 
-// The handlers of a host change run as its transaction commits, before SiteHostService goes on, and so may the eviction of
-// the site's Delivery copies. The map goes first, so that none of them, nor a request that comes then, resolves a host name
-// by the rows from before the change.
-[HookOrder(int.MinValue)]
-internal sealed class SiteHostMapInvalidation(SiteHostMap map) : IEventHandler<SiteUpdatedEvent>
+// What follows the commit of a host change before anything hears of it. Core's interceptor, which runs the handlers of the
+// staged event and asks for the drain inside the commit, is the last of the context, so this one is done by then. A handler
+// of the event would not do: it does not run in a site where the plugin is off, whose host names still resolve. The map is
+// dropped first, so that no handler, eviction or request meanwhile resolves a host name by the rows from before, and then
+// the lock is released, so that a handler may change host names itself.
+internal sealed class SiteHostCommit(SiteHostMap map) : DbTransactionInterceptor
 {
-    public ValueTask HandleAsync(SiteUpdatedEvent message, CancellationToken cancellationToken)
+    private IDistributedLockHandle? _held;
+
+    public IAsyncDisposable Hold(IDistributedLockHandle handle)
+    {
+        _held = handle;
+        return new Release(this);
+    }
+
+    public override async Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
     {
         map.Invalidate();
-        return ValueTask.CompletedTask;
+        await ReleaseAsync();
+    }
+
+    private async ValueTask ReleaseAsync()
+    {
+        if (Interlocked.Exchange(ref _held, null) is { } handle)
+        {
+            await handle.DisposeAsync();
+        }
+    }
+
+    // For a write that did not commit.
+    private sealed class Release(SiteHostCommit commit) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => commit.ReleaseAsync();
     }
 }
 

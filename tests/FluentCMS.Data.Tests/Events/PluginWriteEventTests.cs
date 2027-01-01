@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using FluentCMS.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Events;
@@ -133,23 +134,54 @@ public sealed class PluginWriteEventTests : IAsyncLifetime
         }
     }
 
+    // Multi-site did so before its events were staged, too: this keeps it so.
     [Theory]
     [MemberData(nameof(Plugins))]
-    public async Task AWriteThatDoesNotCommitTellsNobody(string plugin)
+    public async Task AWriteThatDoesNotCommitChangesNothingAndTellsNobody(string plugin)
     {
         foreach (var (write, events) in Writes[plugin])
         {
             var run = await PreparedAsync(write);
 
+            // Of two commits the first, of the delivery, stands.
+            var deliveries = events.Length == 1;
+            var stored = await StoredAsync(deliveries);
+
             _gate.RefuseAt = events.Length;
             _ = await Record.ExceptionAsync(run);
             _gate.RefuseAt.ShouldBe(0, write);
+            (await StoredAsync(deliveries)).ShouldBe(stored, write);
             await _host.Services.GetRequiredService<OutboxDrainer>().SweepAsync(Token);
             await DrainAsync(_host);
 
             string[] before = events[..^1];
             _seen.Events.Select(message => message.GetType().Name).ShouldBe([.. before, .. before], write);
         }
+    }
+
+    // Every row the writes may add, change or remove.
+    private async Task<List<string>> StoredAsync(bool deliveries)
+    {
+        await using var scope = _host.Services.CreateAsyncScope();
+        List<string> rows = [];
+        await ReadAsync<MediaPlugin, Asset>();
+        await ReadAsync<MediaPlugin, Preset>();
+        await ReadAsync<WebhooksPlugin, Webhook>();
+        await ReadAsync<McpPlugin, McpInstruction>();
+        await ReadAsync<McpPlugin, McpPrompt>();
+        await ReadAsync<MultiSitePlugin, SiteHost>();
+        if (deliveries)
+        {
+            await ReadAsync<WebhooksPlugin, WebhookDelivery>();
+        }
+
+        rows.Sort(StringComparer.Ordinal);
+        return rows;
+
+        async Task ReadAsync<TPlugin, TRow>()
+            where TPlugin : class, IPlugin
+            where TRow : class =>
+            rows.AddRange((await scope.ServiceProvider.GetRequiredService<PluginDbContext<TPlugin>>().Set<TRow>().AsNoTracking().ToListAsync(Token)).Select(row => $"{typeof(TRow).Name} {JsonSerializer.Serialize(row)}"));
     }
 
     // What the write needs is there and heard of, and nothing else is left to deliver.

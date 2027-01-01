@@ -2,6 +2,7 @@ using FluentCMS.Events;
 using FluentCMS.Plugins;
 using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Sites;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 [assembly: FluentCmsPlugin(typeof(MultiSitePlugin))]
@@ -18,11 +19,12 @@ public sealed class MultiSitePlugin : IPlugin
         plugin.Services.AddSingleton<SiteHostMap>();
         plugin.Services.AddSingleton<ISiteHostResolver>(services => services.GetRequiredService<SiteHostMap>());
         plugin.Services.AddScoped<SiteHostService>();
+        plugin.Services.AddScoped<SiteHostCommit>();
+        plugin.Services.ConfigureDbContext<PluginDbContext<MultiSitePlugin>>((services, options) => options.AddInterceptors(services.GetRequiredService<SiteHostCommit>()));
 
         plugin
             .AddModel<MultiSiteModel>()
             .AddMigrations(typeof(MultiSitePlugin).Assembly)
-            .AddEventHandler<SiteUpdatedEvent, SiteHostMapInvalidation>()
             .AddOutboxHandler<SiteDeletedEvent, DeletedSiteHosts>("multi-site.cleanup.site.deleted")
             .AddErrorCode(MultiSiteErrorCodes.InvalidHostName, 422, "Invalid host name")
             .AddErrorCode(MultiSiteErrorCodes.WildcardHostName, 422, "Wildcard host name")

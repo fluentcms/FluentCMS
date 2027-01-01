@@ -22,7 +22,8 @@ public sealed record SiteHostInfo(Guid SiteId, string Hostname, bool IsPrimary, 
 // permission, for the instance and not for the site: they are one namespace, and a host name decides which site every
 // request on it reads. A site with hosts has exactly one primary host, the first it got until another is made primary, and
 // the primary host is removed last. The writes of host names run one at a time on every instance together, under a lock,
-// since no index can hold a site to one primary host on every database.
+// since no index can hold a site to one primary host on every database. SiteHostCommit drops the map and releases the lock
+// as the write commits.
 internal sealed class SiteHostService(
     PluginDbContext<MultiSitePlugin> database,
     ISiteAdministration sites,
@@ -31,6 +32,7 @@ internal sealed class SiteHostService(
     IDistributedLock locks,
     IActivityLog activity,
     SiteHostMap map,
+    SiteHostCommit commit,
     TimeProvider time,
     ILogger<SiteHostService> logger)
 {
@@ -94,7 +96,6 @@ internal sealed class SiteHostService(
             await database.SaveChangesAsync(cancellationToken);
             await database.StageEventAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, cancellationToken);
             await transaction.CommitAsync(CancellationToken.None);
-            map.Invalidate();
         }
 
         MultiSiteLog.HostAdded(logger, name, site.Id);
@@ -197,9 +198,10 @@ internal sealed class SiteHostService(
     }
 
     // Another write of host names holds the lock for longer than the wait: nothing was changed, and the caller tries again.
-    private async Task<IDistributedLockHandle> LockAsync(CancellationToken cancellationToken) =>
-        await locks.TryAcquireAsync(LockName, Wait, cancellationToken)
-            ?? throw new PluginException(MultiSiteErrorCodes.HostNamesBusy, $"Another change to the host names did not finish within {Wait.TotalSeconds:0} seconds, so this one was not made; try again.");
+    private async Task<IAsyncDisposable> LockAsync(CancellationToken cancellationToken) =>
+        await locks.TryAcquireAsync(LockName, Wait, cancellationToken) is { } handle
+            ? commit.Hold(handle)
+            : throw new PluginException(MultiSiteErrorCodes.HostNamesBusy, $"Another change to the host names did not finish within {Wait.TotalSeconds:0} seconds, so this one was not made; try again.");
 
     private EventSource SourceOf(SiteInfo site) =>
         EventSource.From(operations.Current ?? throw new InvalidOperationException("The host names of a site are managed inside an operation.")) with { SiteId = site.Id };
@@ -212,7 +214,6 @@ internal sealed class SiteHostService(
         await database.SaveChangesAsync(cancellationToken);
         await database.StageEventAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, cancellationToken);
         await transaction.CommitAsync(CancellationToken.None);
-        map.Invalidate();
     }
 
     private async Task RecordAsync(string action, SiteInfo site, string hostname, EventSource source) =>

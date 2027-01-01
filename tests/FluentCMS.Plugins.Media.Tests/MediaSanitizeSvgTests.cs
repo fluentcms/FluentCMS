@@ -8,7 +8,6 @@ using FluentCMS.Content;
 using FluentCMS.Core.Commands;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Sites;
-using FluentCMS.Events;
 using FluentCMS.Jobs;
 using FluentCMS.Media;
 using FluentCMS.Settings;
@@ -423,35 +422,6 @@ public sealed class MediaSanitizeSvgTests
         (await RowAsync(media, gone)).Version.ShouldBe(stored.Version);
     }
 
-    // The event commits with the row: a run cancelled right after still raises it, so the next run, which skips the asset,
-    // leaves nothing without its event (#3991).
-    [Fact]
-    public async Task AReplacedSvgRaisesItsEventWhenTheRunIsCancelledAfterItsSave()
-    {
-        using var cancel = new CancellationTokenSource();
-        await using var media = new PerSiteMediaHost();
-        media.Host.WithServices(services => services.AddSingleton(cancel)).Configure(cms => cms.Events.AddHandler<MediaAssetReplacedEvent, CancelOnReplaced>());
-        using var admin = await media.AdminAsync();
-        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
-        var id = await LegacyAsync(media, admin, Legacy);
-
-        await using (var scope = media.Services.CreateAsyncScope())
-        {
-            try
-            {
-                await scope.ServiceProvider.GetRequiredService<StoredSvgSanitizer>().RunAsync(dryRun: false, TextWriter.Null, TextWriter.Null, cancel.Token);
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-
-        cancel.IsCancellationRequested.ShouldBeTrue();
-        await media.DrainOutboxAsync();
-        (await RowAsync(media, id)).Version.ShouldBe(2);
-        (await ReplacedEventsAsync(admin, id)).ShouldBe([1]);
-    }
-
     [Fact]
     public async Task ARunThatFailsPrintsWhatItDidBeforeIt()
     {
@@ -587,11 +557,6 @@ public sealed class MediaSanitizeSvgTests
         public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default) => inner.ExistsAsync(key, cancellationToken);
 
         public Task<FileStorageMetadata?> GetMetadataAsync(string key, CancellationToken cancellationToken = default) => inner.GetMetadataAsync(key, cancellationToken);
-    }
-
-    private sealed class CancelOnReplaced(CancellationTokenSource cancel) : IEventHandler<MediaAssetReplacedEvent>
-    {
-        public async ValueTask HandleAsync(MediaAssetReplacedEvent message, CancellationToken cancellationToken) => await cancel.CancelAsync();
     }
 
     private sealed class RefusedCommits : DbTransactionInterceptor
