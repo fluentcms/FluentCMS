@@ -58,7 +58,7 @@ internal sealed class PluginMigrationsAssembly : IMigrationsAssembly
             !type.IsAbstract
             && !type.IsGenericTypeDefinition
             && (type.IsSubclassOf(typeof(Migration)) || type.IsSubclassOf(typeof(ModelSnapshot)))
-            && type.GetCustomAttribute<DbContextAttribute>()?.ContextType == _contextType)];
+            && IsOfTheContext(type))];
 
         List<TypeInfo> own = [.. stream.Where(type => SetOf(type) == Set)];
         var perProvider = own.Count > 0 || stream.Any(type => PluginMigrationSets.Names.Contains(SetOf(type)));
@@ -79,6 +79,22 @@ internal sealed class PluginMigrationsAssembly : IMigrationsAssembly
 
         // A snapshot alone, as a half-scaffolded set leaves, applies nothing.
         return new(migrations, snapshot, perProvider, perProvider && migrations.Count > 0);
+    }
+
+    // The class's own attribute, which is the one EF reads. EF's is inherited and allows several, so asking for one fails on a
+    // class that derives from another with one (#4389). A class with none of its own is taken by the nearest it inherits, as
+    // before, which EF would leave out.
+    private bool IsOfTheContext(Type type)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.GetCustomAttributes<DbContextAttribute>(inherit: false).ToList() is { Count: > 0 } own)
+            {
+                return own.Exists(attribute => attribute.ContextType == _contextType);
+            }
+        }
+
+        return false;
     }
 
     private static string? SetOf(TypeInfo type) => type.Namespace is { } name ? name[(name.LastIndexOf('.') + 1)..] : null;

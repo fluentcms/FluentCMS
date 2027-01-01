@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 namespace FluentCMS.Core.Storage;
 
@@ -48,8 +49,34 @@ internal sealed record TableNames(bool HasSchemas, string? Current)
     // SQLite has no schemas, and EF leaves out there what a model or a migration says of one.
     public static TableNames WithoutSchemas { get; } = new(false, null);
 
-    public bool IsCurrent(string? schema) => !HasSchemas || schema is null || schema == Current;
+    // The bytes in UTF-8 that the database keeps of a longer name, without a word. Null where it refuses such a name.
+    public int? KeptBytes { get; init; }
+
+    public bool IsCurrent(string? schema) => !HasSchemas || schema is null || Kept(schema) == Current;
 
     [return: NotNullIfNotNull(nameof(table))]
-    public string? Of(string? schema, string? table) => table is null || IsCurrent(schema) ? table : $"{schema}.{table}";
+    public string? Of(string? schema, string? table) => table is null || IsCurrent(schema) ? table : $"{Kept(schema!)}.{table}";
+
+    // A schema that a model names, by the name it has in the database.
+    public string Kept(string schema)
+    {
+        if (KeptBytes is not { } most || Encoding.UTF8.GetByteCount(schema) <= most)
+        {
+            return schema;
+        }
+
+        var (bytes, length) = (0, 0);
+        foreach (var rune in schema.EnumerateRunes())
+        {
+            bytes += rune.Utf8SequenceLength;
+            if (bytes > most)
+            {
+                break;
+            }
+
+            length += rune.Utf16SequenceLength;
+        }
+
+        return schema[..length];
+    }
 }

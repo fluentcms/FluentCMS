@@ -188,10 +188,9 @@ public sealed class PluginSchemaTests : IDisposable
         (output.ToString() + error).ShouldContain(refusal);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ADefaultSchemaThatMovesTheTablesOfCoreIsNamedAlsoWhereTheContentMigrationsFailOnThem(bool start)
+    // The content migrations pass too, into the schema of the plugin, and the check of the content tables would name those.
+    [Fact]
+    public async Task ADefaultSchemaThatMovesTheTablesOfCoreIsNamedBeforeTheContentTablesItMoves()
     {
         Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("a second schema"));
         var migration = ContentMigrationGenerator.Scaffold(
@@ -206,8 +205,7 @@ public sealed class PluginSchemaTests : IDisposable
         var migrations = GeneratedMigrations.Compile(migration.MigrationCode, migration.MetadataCode, migration.SnapshotCode);
         using var host = CreateHost<ShiftedPlugin>(ShiftedStream.Add, ArticleSchemas.Titled, migrations);
 
-        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => start ? host.StartAsync(Token) : host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token)))
-            .Message.ShouldStartWith(MovedByTheShiftedPlugin);
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token))).Message.ShouldStartWith(MovedByTheShiftedPlugin);
     }
 
     // On SQL Server the name is in other letters than the schema's own, which are the same there.

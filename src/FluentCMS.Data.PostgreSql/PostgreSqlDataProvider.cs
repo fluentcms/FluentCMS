@@ -25,7 +25,7 @@ public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvi
 
     public IJobClaimDialect JobClaimDialect { get; } = new PostgreSqlJobClaimDialect();
 
-    public IDatabaseSchemaReader SchemaReader { get; } = new InformationSchemaReader(PostgreSqlCatalog.CurrentSchema, PostgreSqlCatalog.Indexes);
+    public IDatabaseSchemaReader SchemaReader { get; } = new InformationSchemaReader(PostgreSqlCatalog.CurrentSchema, PostgreSqlCatalog.Indexes) { KeptBytes = PostgreSqlCatalog.IdentifierBytes };
 
     public bool IsUniqueViolation(Exception exception) =>
         (exception as PostgresException ?? exception.InnerException as PostgresException) is { SqlState: PostgresErrorCodes.UniqueViolation };

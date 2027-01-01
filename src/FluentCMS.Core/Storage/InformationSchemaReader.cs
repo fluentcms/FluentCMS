@@ -11,6 +11,9 @@ public sealed class InformationSchemaReader(string currentSchemaExpression, stri
 {
     private const string SchemaParameter = "@schema";
 
+    // See TableNames.KeptBytes.
+    internal int? KeptBytes { get; init; }
+
     public Task<DatabaseSchema> ReadAsync(DbConnection connection, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -22,7 +25,7 @@ public sealed class InformationSchemaReader(string currentSchemaExpression, stri
     // another.
     async Task<TableNames?> IOtherSchemaReader.ReadTableNamesAsync(DbConnection connection, CancellationToken cancellationToken) =>
         indexesSql?.Contains(currentSchemaExpression, StringComparison.Ordinal) == true
-            ? new TableNames(true, (await ReadRowsAsync(connection, $"SELECT {currentSchemaExpression}", null, reader => reader.IsDBNull(0) ? null : reader.GetString(0), cancellationToken))[0])
+            ? new TableNames(true, (await ReadRowsAsync(connection, $"SELECT {currentSchemaExpression}", null, reader => reader.IsDBNull(0) ? null : reader.GetString(0), cancellationToken))[0]) { KeptBytes = KeptBytes }
             : null;
 
     Task<DatabaseSchema> IOtherSchemaReader.ReadSchemaAsync(DbConnection connection, string schema, CancellationToken cancellationToken) =>

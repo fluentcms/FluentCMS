@@ -301,6 +301,10 @@ internal sealed class RoleService(
         return TransferOutcome.Created;
     }
 
+    // For the check that the content context finds the tables of core (MigrationRunner), before the services can be made.
+    public static Task ReadGrantsAsync(CmsDbContext context, CancellationToken cancellationToken) =>
+        context.Set<RoleGrant>().AnyAsync(cancellationToken);
+
     // For the start of the host: the roles that hold a grant outside content with a locale limit, which FCMS3053 refuses
     // since #3609 and a role saved before still holds. The grant is kept and gives nothing, as no check outside content passes
     // a locale (#3997). A role of a site is named with the site, since names repeat across sites. The JSON is read here, as

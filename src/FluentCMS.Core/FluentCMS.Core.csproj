@@ -37,6 +37,8 @@
     <InternalsVisibleTo Include="FluentCMS.Data.Sqlite" />
     <!-- For IExactTextEquality, which only the SQL Server provider fills. -->
     <InternalsVisibleTo Include="FluentCMS.Data.SqlServer" />
+    <!-- For InformationSchemaReader.KeptBytes, which only the PostgreSQL provider sets. -->
+    <InternalsVisibleTo Include="FluentCMS.Data.PostgreSql" />
   </ItemGroup>
 
   <ItemGroup>

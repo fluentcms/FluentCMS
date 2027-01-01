@@ -235,6 +235,50 @@ public sealed class MigrationNamesTests
         CanBeMade(NoteOfT, migration => migration.AddColumn<int>("note", "t", schema: "other"), TableNames.WithoutSchemas).ShouldBeTrue();
     }
 
+    // Two schemas of PostgreSQL can each have an index of one name (#4389).
+    [Fact]
+    public void AnIndexNamedWithoutItsTableIsUnclearWhereAnotherTableHasOneOfItsName()
+    {
+        static void Both(MigrationBuilder migration)
+        {
+            CreateT(migration);
+            migration.CreateIndex("ux_title", "t", "title", schema: "other");
+        }
+
+        Unclear(Both, migration => migration.DropIndex("ux_title", schema: "other")).ShouldBe("ux_title");
+        Unclear(Both, migration => migration.RenameIndex("ux_title", "ux_heading")).ShouldBe("ux_title");
+        Unclear(Both, migration => migration.DropIndex("ux_title", "t", "other")).ShouldBeNull("its table is said");
+        Unclear(Both, migration => migration.DropIndex("ux_note")).ShouldBeNull("it is not the missing one");
+        Unclear(CreateT, migration => migration.DropIndex("ux_title")).ShouldBeNull("no other table has one");
+        Unclear(CreateT, migration =>
+        {
+            migration.CreateIndex("ux_title", "t", "title", schema: "other");
+            migration.DropIndex("ux_title", schema: "other");
+        }).ShouldBe("ux_title", "a pending migration makes the other");
+        Unclear(CreateT, migration => migration.DropIndex("ux_title"), new DatabaseTable("other.t", [], [new DatabaseIndex("ux_title", ["title"], true, false)])).ShouldBe("ux_title", "the database has the other");
+    }
+
+    [Theory]
+    [InlineData(63, "sé", "sé")]
+    [InlineData(3, "sé", "sé")]
+    [InlineData(2, "sé", "s")]
+    [InlineData(4, "s\U0001F600", "s")]
+    [InlineData(5, "s\U0001F600s", "s\U0001F600")]
+    [InlineData(null, "sé", "sé")]
+    public void ASchemaHasTheNameThatTheDatabaseKeepsOfIt(int? bytes, string given, string kept)
+    {
+        var names = new TableNames(true, "current") { KeptBytes = bytes };
+
+        names.Of(given, "t").ShouldBe($"{kept}.t");
+        (names with { Current = kept }).Of(given, "t").ShouldBe("t");
+    }
+
+    private static string? Unclear(Action<MigrationBuilder> applied, Action<MigrationBuilder> pending, params DatabaseTable[] database)
+    {
+        var operations = Operations(pending);
+        return operations.Select(operation => Replay(applied).UnclearIndex(operation, [Index("t", "ux_title")], operations, database)).FirstOrDefault(name => name is not null);
+    }
+
     private static CreateIndexOperation Given(string name, string column, string? filter = null, string? included = null)
     {
         var index = new CreateIndexOperation { Name = name, Table = "u", Columns = [column], Filter = filter };

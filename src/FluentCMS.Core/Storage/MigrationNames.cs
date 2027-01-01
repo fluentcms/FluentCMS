@@ -169,6 +169,28 @@ internal sealed partial class MigrationNames
         return null;
     }
 
+    // The name of a missing index that the operation drops or renames without its table, where more than one table has an index
+    // of that name, by the applied migrations, the pending ones or the database: two schemas of PostgreSQL can each have one.
+    // Which of them is meant is then not known.
+    public string? UnclearIndex(MigrationOperation operation, IEnumerable<SchemaPart> missing, IReadOnlyCollection<MigrationOperation> pending, IEnumerable<DatabaseTable> tables)
+    {
+        foreach (var change in NameChange.Of(operation, _names) ?? [])
+        {
+            if (change is { Object: NamedObject.Index, Table: null, From: { } name } && missing.FirstOrDefault(part => part.Object == NamedObject.Index && Same(part.Name, name)) is { } index)
+            {
+                var others = _indexes.Where(known => Same(known.Name, name)).Select(known => known.Table)
+                    .Concat(pending.SelectMany(made => NameChange.Of(made, _names) ?? []).Where(made => made.Object == NamedObject.Index && Same(made.To, name)).Select(made => made.Table))
+                    .Concat(tables.Where(table => table.Indexes.Any(known => Same(known.Name, name))).Select(table => table.Name));
+                if (others.Any(table => !Same(table, index.Table)))
+                {
+                    return index.Name;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static bool Same(string? one, string? other) => one is not null && string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 
     private void Apply(NameChange change)
