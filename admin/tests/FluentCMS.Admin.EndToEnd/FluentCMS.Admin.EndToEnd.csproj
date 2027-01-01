@@ -33,9 +33,11 @@
   </ItemGroup>
 
   <!-- The tests publish the reference host with no build and run it in a process of its own, as the image does, so the host is
-       built first in the same configuration; nothing of it is copied or compiled against. -->
+       built first in the same configuration, as is the admin with the sample half, which one case publishes (SampleAdmin);
+       nothing of either is copied or compiled against. -->
   <ItemGroup>
     <ProjectReference Include="../../../src/FluentCMS.Host/FluentCMS.Host.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../FluentCMS.Admin.SampleApp/FluentCMS.Admin.SampleApp.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
 </Project>

@@ -2857,6 +2857,11 @@
       color: var(--fl-color-text-subtle);
     }
 
+    /* With no script the box that ticks all stays hidden, and its lock and its reason with it. */
+    & .fl-checkbox[hidden] ~ :is(.fl-checkbox-grid__lock, .fl-visually-hidden) {
+      display: none;
+    }
+
     /* Refused by the server: an alert after the box, which has aria-invalid and the reason as its description. */
     & .fl-checkbox-grid__invalid {
       flex: none;
@@ -7367,6 +7372,8 @@
     --fl-table-meta: var(--fl-color-text-subtle);
     /* The most a cut value shows; a host sets another in its own stylesheet. */
     --fl-table-truncate-width: 40ch;
+    /* The least a wrapped value keeps, so that its column cannot narrow to a letter a line. */
+    --fl-table-wrap-min-width: 12ch;
 
     inline-size: 100%;
     border-collapse: separate;
@@ -7540,6 +7547,15 @@
       overflow: hidden;
       overflow-wrap: anywhere;
       unicode-bidi: plaintext;
+      white-space: normal;
+    }
+
+    /* A value kept whole on as many lines as it needs, on the element that holds its text. It breaks between words,
+       and inside a word that is longer than the column. */
+    & .fl-table__wrap {
+      display: block;
+      min-inline-size: var(--fl-table-wrap-min-width);
+      overflow-wrap: anywhere;
       white-space: normal;
     }
 

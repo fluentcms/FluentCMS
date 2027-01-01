@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace FluentCMS.Analyzers;
 
 // Reports, at the attribute or member that causes it, what schema validation would refuse when the host starts (spec 4.2
-// and 6.4). It checks one class at a time; what needs the whole schema, such as a duplicate type name or the nesting
+// and 6.4), and a type name the host takes that FCMS0024 advises against. It checks one class at a time; what needs the whole schema, such as a duplicate type name or the nesting
 // depth, is left to the host.
 [DiagnosticAnalyzer(Microsoft.CodeAnalysis.LanguageNames.CSharp)]
 public sealed class SchemaAttributeAnalyzer : DiagnosticAnalyzer

@@ -1,7 +1,7 @@
 @* Puts a field into another place of the form without dragging it (admin/design/types-form.html, "Move to…"). *@
 @inject IStringLocalizer<ContentTypesResources> L
 
-<FlDialog id="move-field" Size="FlSize.Small" Title="@L["Types.Move.Title", field is null ? "" : TypeNames.Field(field)]" Open="@(field is not null)" OpenChanged="@(shown => { if (!shown) field = null; })">
+<FlDialog id="move-field" Size="FlSize.Small" Title="@L["Types.Move.Title", field is null ? "" : TypeNames.Field(field)]" Open="@(field is not null)" OpenChanged="@(shown => { if (!shown) Close(); })">
     <ChildContent>
         @if (field is { } moved)
         {
@@ -14,7 +14,7 @@
         }
     </ChildContent>
     <Footer>
-        <FlButton OnClick="@(() => field = null)">@L["Types.Dialog.Cancel"]</FlButton>
+        <FlButton OnClick="Close">@L["Types.Dialog.Cancel"]</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" OnClick="MoveAsync">@L["Types.Move.Move"]</FlButton>
     </Footer>
 </FlDialog>
@@ -47,6 +47,8 @@
         after = before is null ? First : $"={before.Key}";
         StateHasChanged();
     }
+
+    public void Close() => field = null;
 
     private void Choose(string? newTab, string? newGroup)
     {
