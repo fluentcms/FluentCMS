@@ -469,12 +469,13 @@ public sealed class EntryIndexTests : IDisposable
         UniqueRows(other).ShouldBe([" code a"]);
     }
 
-    // SQL Server compares spaces alone as an empty text, but a row holds them by their hash when they are many.
+    // Many spaces are held by their hash, and as an empty text on SQL Server, which takes them for one.
     [Fact]
     public async Task ARowLeftOfManySpacesHoldsNothing()
     {
         await _database.ApplyAsync(Item);
         var spaces = new string(' ', 500);
+        var ofSpaces = " code " + IndexedValues.Unique(spaces, TestProvider.IsSqlServer);
         await Mark("bare", "code", "unique");
         await _database.RunJobsAsync();
         var held = await AddAsync($$"""{ "code": "{{spaces}}" }""", "bare");
@@ -483,14 +484,14 @@ public sealed class EntryIndexTests : IDisposable
         await Mark("bare", "code", "unique", value: false);
         await _database.PatchAsync("bare", held, """{ "code": "b" }""");
         await _database.PublishAsync("bare", held);
-        UniqueRows(held).ShouldBe([" code " + IndexedValues.Unique(spaces)]);
+        UniqueRows(held).ShouldBe([ofSpaces]);
         await Mark("bare", "code", "unique");
 
         var other = await AddAsync($$"""{ "code": "{{spaces}}" }""", "bare");
         await _database.PublishAsync("bare", other);
         await _database.RunJobsAsync();
         UniqueRows(held).ShouldBe([" code b"]);
-        UniqueRows(other).ShouldBe([" code " + IndexedValues.Unique(spaces)]);
+        UniqueRows(other).ShouldBe([ofSpaces]);
     }
 
     private static async Task ShouldClashAsync(Func<Task> write, string message)
@@ -550,11 +551,13 @@ public sealed class EntryIndexTests : IDisposable
     {
         public bool IsOn { get; set; }
 
+        public string Code { get; set; } = "same";
+
         public TaskCompletionSource Written { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public ValueTask BeforePublishAsync(HookContext<ContentDocument> context, CancellationToken cancellationToken)
         {
-            context.Entry["code"] = "same";
+            context.Entry["code"] = Code;
             return ValueTask.CompletedTask;
         }
 
@@ -591,6 +594,74 @@ public sealed class EntryIndexTests : IDisposable
         await publishing;
 
         database.Database.Read(context => context.Set<EntryUniqueRow>().AsNoTracking().Single(row => row.Value == "same").DocumentId).ShouldBe(first);
+    }
+
+    // Neither publish sees the value of the other when it checks its own, so only the unique row can refuse the second.
+    [Theory]
+    [InlineData(0, 500)]
+    [InlineData(500, 0)]
+    [InlineData(500, 501)]
+    [InlineData(3, 500)]
+    public async Task OfTwoTextsPublishedAtOnceThatDifferBySpacesAtTheEndOneIsRefusedWhereTheyAreEqual(int first, int second)
+    {
+        var slow = new SlowSameCode { Code = "same" + new string(' ', first) };
+        using var database = new RuntimeSchemaDatabase(cms => cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>>(slow).AddSingleton<IEntryChangeStager>(slow));
+        await database.ApplyAsync(Item);
+        List<Guid> ids = [];
+        foreach (var code in new[] { "a", "b" })
+        {
+            ids.Add(ServiceDatabase.IdOf(await database.CreateAsync("item", $$"""{ "code": "{{code}}" }""")));
+        }
+
+        slow.IsOn = true;
+        var publishing = Task.Run(() => database.PublishAsync("item", ids[0]), Token);
+        await Task.WhenAny(slow.Written.Task, publishing);
+        slow.Written.Task.IsCompleted.ShouldBeTrue();
+        slow.Code = "same" + new string(' ', second);
+        if (TestProvider.IsSqlServer)
+        {
+            await ShouldClashAsync(() => database.PublishAsync("item", ids[1]), "Another entry");
+        }
+        else
+        {
+            await database.PublishAsync("item", ids[1]);
+        }
+
+        await publishing;
+        database.Database.Read(context => context.Set<EntryUniqueRow>().Count()).ShouldBe(TestProvider.IsSqlServer ? 1 : 2);
+    }
+
+    // As a build before wrote it, with the hash of the spaces too.
+    [SqlServerFact("SQL Server's comparison of texts")]
+    public async Task ARowThatHoldsSpacesAtTheEndIsBroughtInLineByTheNextFill()
+    {
+        await _database.ApplyAsync(Item);
+        var spaced = "a" + new string(' ', 500);
+        var held = await AddAsync($$"""{ "code": "{{spaced}}" }""", "bare");
+        await _database.PublishAsync("bare", held);
+        await Mark("bare", "code", "unique");
+        await _database.RunJobsAsync();
+        UniqueRows(held).ShouldBe([" code a"]);
+        var before = IndexedValues.Unique(spaced, ignoresTrailingSpaces: false);
+        _database.Database.Read(context => context.Set<EntryUniqueRow>().Where(row => row.DocumentId == held).ExecuteUpdate(set => set.SetProperty(row => row.Value, before)));
+
+        await ShouldClashAsync(() => _database.CreateAsync("bare", """{ "code": "a" }"""), "Another entry");
+
+        await Mark("bare", "code", "required");
+        await _database.RunJobsAsync();
+        UniqueRows(held).ShouldBe([" code a"]);
+    }
+
+    // For a field of at most 4,000 characters SQL Server reads none from data that has more.
+    [SqlServerFact("SQL Server's comparison of texts")]
+    public async Task ATextFromBeforeAShorterMaximumLengthIsFoundByItsUniqueRow()
+    {
+        await _database.ApplyAsync(Item);
+        var held = await AddAsync($$"""{ "code": "a{{new string(' ', 5000)}}" }""");
+        await _database.PublishAsync("item", held);
+        await _database.ChangeAsync("item", one => Field(one, "code")["maxLength"] = 100);
+
+        await ShouldClashAsync(() => _database.CreateAsync("item", """{ "code": "a" }"""), "Another entry");
     }
 
     private const string Localized = """
@@ -984,6 +1055,12 @@ public sealed class EntryIndexTests : IDisposable
             await _database.PatchAsync("note", found[i], $$"""{ "title": "a", "rank": {{i}} }""");
         }
 
+        if (sort.EndsWith("title", StringComparison.Ordinal))
+        {
+            // With a cut text in the field already, the order holds for the one saved below, and only the comparison can find it.
+            await AddAsync($$"""{ "title": "{{new string('x', 600)}}" }""", "note");
+        }
+
         Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
         var expected = await FindAsync($"filter[title][eq]=a&{sort}&status=draft", "note");
         expected.ShouldBe(found, ignoreOrder: true);
@@ -1128,6 +1205,114 @@ public sealed class EntryIndexTests : IDisposable
         while (query.Cursor is not null);
 
         read.ShouldBe(expected);
+    }
+
+    // An entry gets a text whose beginning is all that three others have. In the index its id then puts it behind the page that it
+    // is on, or before the cursor of the page that it comes to, so the page that is read does not have it.
+    [Theory]
+    [InlineData("title", false)]
+    [InlineData("-title", false)]
+    [InlineData("title", true)]
+    [InlineData("-title", true)]
+    public async Task AnEntryWhoseTextIsCutWhileItsPageIsReadIsNotLost(string sort, bool isLong)
+    {
+        await _database.ApplyAsync(Note);
+        var start = isLong ? new string('m', EntryIndexRow.TextLength) : "a";
+        for (var i = 0; i < 4; i++)
+        {
+            await AddAsync($$"""{ "title": "{{start}}" }""", "note");
+        }
+
+        var descending = sort.StartsWith('-');
+        var others = await FindAsync($"sort={sort}&status=draft", "note");
+        var id = others[descending ? ^1 : 0];
+        others.Remove(id);
+        List<Guid> expected = descending ? [id, .. others] : [.. others, id];
+        Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
+        await Save("z");
+
+        var query = BracketQueryParser.Parse($"sort={sort}&status=draft") with { Page = new PageRequest { Size = 2, WithTotal = false } };
+        List<Guid> read = [];
+        for (var page = 0; page == 0 || query.Cursor is not null; page++)
+        {
+            if (page == (descending ? 0 : 1))
+            {
+                _interruption.Before(1, () => Save(start + (isLong ? "" : new string(' ', 500)) + "b"));
+            }
+
+            var result = await _database.ContentAsync(content => content.QueryAsync("note", query, Token));
+            read.AddRange(result.Items.Select(ServiceDatabase.IdOf));
+            query = query with { Cursor = result.NextCursor };
+        }
+
+        _interruption.IsDone.ShouldBeTrue();
+        read.ShouldBe(expected);
+    }
+
+    // The last page is empty by the index, where the entry that comes to it is before the cursor.
+    [Fact]
+    public async Task AnEmptyPageIsReadAgainWhenATextWasCutMeanwhile()
+    {
+        await _database.ApplyAsync(Note);
+        var start = new string('m', EntryIndexRow.TextLength);
+        for (var i = 0; i < 2; i++)
+        {
+            await AddAsync($$"""{ "title": "{{start}}" }""", "note");
+        }
+
+        var found = await FindAsync("sort=title&status=draft", "note");
+        var query = BracketQueryParser.Parse("sort=title&status=draft") with { Page = new PageRequest { Size = 1, WithTotal = false } };
+        var first = await _database.ContentAsync(content => content.QueryAsync("note", query, Token));
+        first.Items.Select(ServiceDatabase.IdOf).ShouldBe([found[0]]);
+        await _database.ContentAsync(async content =>
+        {
+            await content.DeleteAsync("note", found[1], cancellationToken: Token);
+            return true;
+        });
+        _interruption.Before(1, () => _database.PatchAsync("note", found[0], $$"""{ "title": "{{start}}b" }"""));
+
+        var next = await _database.ContentAsync(content => content.QueryAsync("note", query with { Cursor = first.NextCursor.ShouldNotBeNull() }, Token));
+
+        _interruption.IsDone.ShouldBeTrue();
+        next.Items.Select(ServiceDatabase.IdOf).ShouldBe([found[0]]);
+    }
+
+    // Another instance takes the mark away and saves an entry without a row, after this one knew of neither.
+    [Theory]
+    [InlineData("sort=rank")]
+    [InlineData("sort=-rank&pageSize=1")]
+    [InlineData("filter[rank][null]=true")]
+    [InlineData("filter[rank][ne]=5&sort=title")]
+    public async Task AnEntrySavedWithoutTheIndexWhileAQueryRunsIsFound(string query)
+    {
+        await _database.ApplyAsync(Note);
+        await AddAsync("""{ "title": "b" }""", "note");
+        foreach (var statement in new[] { 1, 2 })
+        {
+            GoesByIndex("rank", "note").ShouldBeTrue();
+            _interruption.Before(statement, async () =>
+            {
+                await Mark("note", "rank", "indexed", value: false);
+                await AddAsync("""{ "title": "a" }""", "note");
+            });
+
+            var page = await _database.ContentAsync(content => content.QueryAsync("note", BracketQueryParser.Parse(query + "&status=draft"), Token));
+
+            _interruption.IsDone.ShouldBeTrue();
+            page.Total.ShouldBe(statement + 1);
+            page.Items.Select(ServiceDatabase.IdOf).ShouldBe(await ByDataAsync(() => FindAsync(query + "&status=draft", "note")));
+            await Mark("note", "rank", "indexed");
+            await _database.RunJobsAsync();
+        }
+
+        _interruption.Before(1, async () =>
+        {
+            await Mark("note", "rank", "indexed", value: false);
+            await AddAsync("""{ "title": "a" }""", "note");
+        });
+        var options = new CountOptions { Filter = new FieldFilter("rank", FilterOperator.IsNull, null), Status = QueryStatus.Draft };
+        (await _database.ContentAsync(content => content.CountAsync("note", options, Token))).ShouldBe(4);
+        _interruption.IsDone.ShouldBeTrue();
     }
 
     // Bulk by filter acts on what the filter finds, so data decides in each of its statements.
@@ -1367,6 +1552,33 @@ public sealed class EntryIndexTests : IDisposable
 
         Guid[] rest = descending ? [ids[start], ids[start + "x"]] : [ids["z"]];
         (await Page(first.NextCursor)).Items.Select(ServiceDatabase.IdOf).ShouldBe(rest);
+    }
+
+    // The text of the cursor was cut a character earlier, at a surrogate pair, and the other before it in the order was not. Another
+    // text of the field is still cut.
+    [Fact]
+    public async Task ACursorOfATextCutAtAPairGoesOnFromItOnceNoTextIsCutSo()
+    {
+        await _database.ApplyAsync(Note);
+        var start = new string('m', EntryIndexRow.TextLength - 1);
+        List<Guid> ids = [];
+        foreach (var title in new[] { start + "\U0001F600", start + "é", new string('c', 600) })
+        {
+            ids.Add(await AddAsync($$"""{ "title": "{{title}}" }""", "note"));
+        }
+
+        var query = BracketQueryParser.Parse("sort=-title&status=draft") with { Page = new PageRequest { Size = 1, WithTotal = false } };
+        List<Guid> read = [];
+        do
+        {
+            var page = await _database.ContentAsync(content => content.QueryAsync("note", query, Token));
+            read.AddRange(page.Items.Select(ServiceDatabase.IdOf));
+            query = query with { Cursor = page.NextCursor };
+            await _database.PatchAsync("note", ids[0], """{ "title": "z" }""");
+        }
+        while (query.Cursor is not null);
+
+        read.ShouldBe(ids);
     }
 
     // Gives the drafts one value, which only a write past the check can leave.
