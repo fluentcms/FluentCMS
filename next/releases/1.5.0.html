@@ -232,6 +232,13 @@
 <h3 id="the-admin">The admin</h3>
 <ul>
 <li><strong>&quot;Load more&quot; of the relation picker</strong> that fails keeps the entries already listed and the choice, and can be pressed again. Before, the list was replaced by the error (<a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a>).</li>
+<li><strong>Closing the form of a webhook</strong> with changes asks before they are dropped, by Escape, by the close button, by Cancel and by a press beside the drawer (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>).</li>
+<li><strong>The version history</strong> says &quot;All {n} versions are shown.&quot; once &quot;Show more&quot; has shown the last of them, and the focus goes there rather than out of the panel (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>).</li>
+<li><strong>Restoring an entry from the trash and going on to another</strong> before the server has answered no longer reads that other entry again, which dropped its unsaved changes (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>).</li>
+<li><strong>&quot;Reload the entry&quot; after a conflict, and going on to another entry</strong> before the server has answered, no longer drops what was typed in that other entry (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>).</li>
+<li><strong>&quot;Leave&quot; on a navigation that only starts a download</strong>, as a plugin's admin half may make, keeps the form's changes guarded: the next navigation, or a closed tab, asks again (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>).</li>
+<li><strong>Back after closing a form of the type builder</strong> leaves the type at once, also when the page was reloaded while it or its form was open. A browser without the Navigation API does as before after a reload (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>).</li>
+<li><strong>On a phone</strong>, the fields of nested blocks use the whole width of the block, and the heading &quot;Fields&quot; of the type builder is no longer cut: its buttons go under it (<a href="https://github.com/fluentcms/FluentCMS/issues/4261">#4261</a>).</li>
 </ul>
 <h3 id="the-rendering-package">The rendering package</h3>
 <ul>
