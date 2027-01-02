@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Globalization;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using FluentCMS.Client;
@@ -398,16 +399,74 @@ public sealed class PreviewTests : IDisposable
         RouteFailure.ShouldBeLogged(log.Messages.ShouldHaveSingleItem(), log.Exceptions.ShouldHaveSingleItem());
     }
 
-    [Fact]
-    public async Task AStartWhoseRouteReadsAFieldItDoesNotListNamesTheField()
+    // A route may take the name of a field from a value, so no name is told from one.
+    [Theory]
+    [InlineData("alone")]
+    [InlineData("nested")]
+    [InlineData("aggregate")]
+    public async Task AStartWhoseRouteReadsAFieldItDoesNotListIsLoggedWithoutItsName(string shape)
     {
         host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = RouteFailure.Marker });
-        using var services = Services(rendering => rendering.Routes.Map("mistyped", ["slug"], entry => $"/{entry["slgu"]}"));
+        using var services = Services(rendering => rendering.Routes.Map("mistyped", ["slug"], entry =>
+        {
+            try
+            {
+                return ReadByValue(entry);
+            }
+            catch (KeyNotFoundException exception) when (shape != "alone")
+            {
+                throw shape == "nested" ? new InvalidOperationException("", exception) : new AggregateException(new FormatException(), exception);
+            }
+        }));
 
         await StartAsync($"type=mistyped&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
 
-        log.Messages.ShouldHaveSingleItem().ShouldBe(
-            $"Preview: the route of 'mistyped' reads the field 'slgu', which it does not list, for the entry {Id}, so its draft cannot be previewed; a path of the site starts with a single '/' and has no spaces.");
+        var message = log.Messages.ShouldHaveSingleItem();
+        message.ShouldNotContain(RouteFailure.Marker);
+        message.ShouldContain("FluentCMS.Rendering.UnlistedFieldException, whose message is left out");
+        message.ShouldContain($"{nameof(ReadByValue)}(");
+        if (shape == "alone")
+        {
+            message.ShouldStartWith(
+                $"Preview: the route of 'mistyped' reads a field that it does not list (the log names it for a published entry, and not for a draft) for the entry {Id}, so its draft cannot be previewed;");
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string ReadByValue(RouteEntry entry) => entry[entry["slug"]!]!;
+
+    [Fact]
+    public async Task AnUnfinishedDraftIsNoWarning()
+    {
+        string? slug = null;
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug });
+        using var services = Services(rendering =>
+        {
+            rendering.Routes.Map("lowered", ["slug"], entry => $"/{entry["slug"]!.ToLowerInvariant()}");
+            rendering.Routes.Map("numbered", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}");
+            rendering.Routes.Map("faulty", ["slug"], entry => $"/{default(string)!.Trim()}");
+        });
+
+        foreach (var type in new[] { "lowered", "numbered", "faulty" })
+        {
+            var context = await StartAsync($"type={type}&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+            context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        }
+
+        log.Messages.ShouldBeEmpty();
+        log.Minimum = LogLevel.Information;
+        var other = Guid.NewGuid();
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = other, slug });
+        await StartAsync($"type=lowered&id={other}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        log.Messages.ShouldContain(message => message.StartsWith($"Preview: the route of 'lowered' threw NullReferenceException for the entry {other},"));
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug });
+
+        // With a value in every field it is a fault of the route, which the unfinished drafts before it do not hide.
+        log.Minimum = LogLevel.Warning;
+        log.Messages.Clear();
+        slug = "a";
+        await StartAsync($"type=faulty&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        log.Messages.ShouldHaveSingleItem().ShouldContain("threw NullReferenceException");
     }
 
     // The path holds what the draft says, which nobody published.

@@ -187,33 +187,30 @@ public class SitemapTests
         RouteFailure.ShouldBeLogged(site.Logs[0].Message, site.Exceptions.ShouldHaveSingleItem());
     }
 
-    // The route is asked for the last entry when it has thrown for all others.
     [Fact]
-    public async Task KeepsWhatTheRouteThrewForAFewEntriesOnly()
+    public void KeepsWhatTheRouteThrewForAFewEntriesOnly()
     {
-        List<WeakReference> thrown = [];
-        var kept = 0;
+        var fault = new Sitemap.Fault();
         Guid[] ids = [.. Enumerable.Range(0, 200).Select(_ => Guid.NewGuid())];
-        var cms = new Delivery().List("article", "en", [.. ids.Select(id => Row(id, "x")), Row(First, "last")]).List("article", "fr");
-        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["slug"], entry =>
+
+        foreach (var id in ids)
         {
-            if (entry["slug"] == "last")
-            {
-                GC.Collect();
-                kept = thrown.Count(exception => exception.IsAlive);
-                return "/last";
-            }
+            fault.Add(id, RouteRefusal.Of(new FormatException()));
+        }
 
-            var exception = new FormatException();
-            thrown.Add(new WeakReference(exception));
-            throw exception;
-        }).Sitemap = true);
+        fault.Count.ShouldBe(ids.Length);
+        fault.First.Select(entry => entry.Id).ShouldBe(ids.Take(WarnedFailures.EntryLimit));
+    }
 
-        (await site.UrlsAsync()).ShouldHaveSingleItem();
+    [Fact]
+    public async Task NamesOneOfManyEntriesWhoseRouteThrowsAndTheirCount()
+    {
+        Guid[] ids = [.. Enumerable.Range(0, 200).Select(_ => Guid.NewGuid())];
+        var cms = new Delivery().List("article", "en", [.. ids.Select(id => Row(id, "x"))]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["slug"], entry => throw new FormatException()).Sitemap = true);
 
-        // The runtime may still hold the last one or two that were thrown.
-        thrown.Count.ShouldBe(ids.Length);
-        kept.ShouldBeInRange(1, WarnedFailures.EntryLimit + 2);
+        (await site.UrlsAsync()).ShouldBeEmpty();
+
         var (level, message) = site.Logs.ShouldHaveSingleItem();
         level.ShouldBe(LogLevel.Warning);
         message.ShouldContain($"for {ids.Length} of its entries");

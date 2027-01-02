@@ -6,10 +6,11 @@ using Microsoft.Extensions.Logging;
 namespace FluentCMS.Rendering;
 
 // Why a route gives an entry no path of the site, for a log: a text, and the stack trace of what the route threw.
-internal sealed class RouteRefusal(string kind, string text, Exception? thrown = null)
+internal sealed class RouteRefusal(string kind, string text, Exception? thrown = null, bool ofDraft = false)
 {
     public const string NotLocal = "path";
 
+    private const string Unlisted = "field";
     private const int DepthLimit = 10;
     private const int CountLimit = 20;
 
@@ -20,9 +21,17 @@ internal sealed class RouteRefusal(string kind, string text, Exception? thrown =
 
     public static RouteRefusal Of(Exception thrown) => thrown switch
     {
-        UnlistedFieldException unlisted => new("field", unlisted.Refusal),
-        NotLocalPathException => new(NotLocal, "gave a path that is not local to the site"),
+        UnlistedFieldException unlisted => new(Unlisted, unlisted.Refusal),
         _ => new(thrown.GetType().ToString(), $"threw {thrown.GetType().Name}", thrown),
+    };
+
+    // Nothing of a draft may reach the log, since nobody published it: neither the path nor the name of the field, which a
+    // route may take from a value. The stack trace finds the field.
+    public static RouteRefusal OfDraft(Exception thrown) => thrown switch
+    {
+        UnlistedFieldException => new(Unlisted, "reads a field that it does not list (the log names it for a published entry, and not for a draft)", thrown, ofDraft: true),
+        NotLocalPathException => new(NotLocal, "gave a path that is not local to the site"),
+        _ => new(thrown.GetType().ToString(), $"threw {thrown.GetType().Name}", thrown, ofDraft: true),
     };
 
     // Null for a line that is not written, since reading a stack trace is slow.
@@ -34,24 +43,24 @@ internal sealed class RouteRefusal(string kind, string text, Exception? thrown =
 
     // The types and the stack traces of an exception and of those inside it. Their messages may quote the entry, as the one
     // of a number that cannot be parsed does.
-    private static Exception CopyOf(Exception thrown, int depth, ref int left)
+    private Exception CopyOf(Exception source, int depth, ref int left)
     {
         left--;
-        var inside = (thrown as AggregateException)?.InnerExceptions ?? new ReadOnlyCollection<Exception>(thrown.InnerException is { } one ? [one] : []);
+        var inside = (source as AggregateException)?.InnerExceptions ?? new ReadOnlyCollection<Exception>(source.InnerException is { } one ? [one] : []);
         List<Exception> copies = [];
         while (depth > 1 && left > 0 && copies.Count < inside.Count)
         {
             copies.Add(CopyOf(inside[copies.Count], depth - 1, ref left));
         }
 
-        var message = thrown is UnlistedFieldException ? thrown.Message : $"{thrown.GetType()}, whose message is left out since it may quote the entry.";
+        var message = source is UnlistedFieldException && !ofDraft ? source.Message : $"{source.GetType()}, whose message is left out since it may quote the entry.";
         if (copies.Count < inside.Count)
         {
-            message += $" Not shown of the exceptions inside it: {inside.Count - copies.Count}.";
+            message += $" At least {inside.Count - copies.Count} more inside it are not shown.";
         }
 
-        Exception copy = thrown is AggregateException ? new RouteExceptions(message, copies) : new RouteException(message, copies.FirstOrDefault());
-        var trace = new StackTrace(thrown, fNeedFileInfo: true).ToString().TrimEnd();
+        Exception copy = source is AggregateException ? new RouteExceptions(message, copies) : new RouteException(message, copies.FirstOrDefault());
+        var trace = new StackTrace(source, fNeedFileInfo: true).ToString().TrimEnd();
         return trace.Length > 0 ? ExceptionDispatchInfo.SetRemoteStackTrace(copy, trace) : copy;
     }
 
@@ -67,7 +76,7 @@ internal sealed class RouteRefusal(string kind, string text, Exception? thrown =
 // Its message quotes the path, and so the entry.
 internal sealed class NotLocalPathException(string message) : InvalidOperationException(message);
 
-// Names what the code of the app wrote and no value of the entry, so a log can hold it.
+// Names what the code of the app wrote, unless a route takes the name from a value, so the log of a published entry can hold it.
 internal sealed class UnlistedFieldException(string type, string field)
     : KeyNotFoundException($"The route of '{type}' reads the field '{LogText.Of(field)}', which it does not list.")
 {

@@ -20,7 +20,7 @@ public class RouteRefusalTests
 
         var text = logged.ToString();
         text.ShouldNotContain(RouteFailure.Marker);
-        text.ShouldNotContain("Not shown");
+        text.ShouldNotContain("not shown");
         text.ShouldContain("reads the field 'slgu', which it does not list.");
         foreach (var type in new[] { "FormatException", "TimeoutException", "InvalidOperationException", "OverflowException" })
         {
@@ -36,7 +36,7 @@ public class RouteRefusalTests
         var text = Logged(new AggregateException(Enumerable.Range(0, 5_000).Select(_ => new FormatException()))).ToString();
 
         Times(text, "System.FormatException, whose").ShouldBe(19);
-        text.ShouldContain("Not shown of the exceptions inside it: 4981.");
+        text.ShouldContain("At least 4981 more inside it are not shown.");
     }
 
     // Each has two more inside it, so a limit of the depth alone would show a thousand.
@@ -56,7 +56,7 @@ public class RouteRefusalTests
         var text = Logged(thrown).ToString();
 
         Times(text, ", whose message is left out").ShouldBe(10);
-        Times(text, "Not shown of the exceptions inside it: 1.").ShouldBe(1);
+        Times(text, "At least 1 more inside it are not shown.").ShouldBe(1);
     }
 
     // The key of the guard is kept for the life of the app, and the field of entry[entry["slug"]] is a value.
@@ -64,8 +64,9 @@ public class RouteRefusalTests
     public void TheKindOfAFaultHasNothingOfTheEntry()
     {
         RouteRefusal.Of(new UnlistedFieldException("article", RouteFailure.Marker)).Kind.ShouldBe("field");
-        RouteRefusal.Of(new NotLocalPathException(RouteFailure.Marker)).Kind.ShouldBe(RouteRefusal.NotLocal);
+        RouteRefusal.OfDraft(new NotLocalPathException(RouteFailure.Marker)).Kind.ShouldBe(RouteRefusal.NotLocal);
         RouteRefusal.Of(new FormatException(RouteFailure.Marker)).Kind.ShouldBe("System.FormatException");
+        RouteRefusal.OfDraft(new UnlistedFieldException("article", RouteFailure.Marker)).Kind.ShouldBe("field");
     }
 
     private static Exception Logged(Exception thrown) =>

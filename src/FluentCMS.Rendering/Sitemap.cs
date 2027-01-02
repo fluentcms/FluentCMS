@@ -29,7 +29,7 @@ internal static partial class Sitemap
 
     // The entries of a type left out for one kind of fault. WarnedFailures warns of no more of them than its limit, so only
     // the first are kept with what their route threw, which a list of thousands would hold until it is read.
-    private sealed class Fault
+    internal sealed class Fault
     {
         public int Count { get; private set; }
 

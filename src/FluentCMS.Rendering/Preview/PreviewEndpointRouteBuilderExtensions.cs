@@ -174,10 +174,15 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         }
         catch (PreviewReader.PreviewRouteException failure)
         {
-            // The route failed or refused what it built from the draft's fields, such as a slug that would leave the site. The
-            // log does not quote that path, since a draft is not published.
-            var refusal = RouteRefusal.Of(failure.InnerException!);
-            var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"preview-path:{session.Entry.Type}:{refusal.Kind}", session.Entry.Id);
+            // The route failed or refused what it built from the draft's fields, such as a slug that would leave the site.
+            var refusal = RouteRefusal.OfDraft(failure.InnerException!);
+            var kind = failure.IsUnfinished ? "unfinished" : refusal.Kind;
+            var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"preview-path:{session.Entry.Type}:{kind}", session.Entry.Id);
+            if (failure.IsUnfinished && level == LogLevel.Warning)
+            {
+                level = LogLevel.Information;
+            }
+
             var logger = Logger(context);
             var thrown = refusal.ExceptionFor(logger, level);
             NoPath(logger, level, thrown, session.Entry.Type, refusal.Text, session.Entry.Id);
