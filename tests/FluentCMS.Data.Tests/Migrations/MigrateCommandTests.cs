@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FluentCMS.Core.Commands;
 using FluentCMS.Data.Tests.Providers;
+using FluentCMS.Schema;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shouldly;
@@ -171,8 +172,50 @@ public sealed partial class MigrateCommandTests : IDisposable
         error.ShouldContain("Usage: fluentcms ");
     }
 
-    private IHost Host(System.Reflection.Assembly migrations) =>
-        _database.CreateHost(ArticleSchemas.Titled, Production, migrations, NoMigrationOnStartup, services => DemoPlugin.Add(services, _database));
+    // The schema's own texts reach the schema history as JSON, which writes the character as an escape, so PostgreSQL takes it.
+    [Fact]
+    public async Task ASchemaWhoseTextHoldsTheCharacterU0000IsMigratedAndRecorded()
+    {
+        var schema = Core.Tests.Schema.SampleSchema.NewBuilder()
+            .AddCollection("article", type => type.DisplayName("a\0b").Field("title", "text"))
+            .Build();
+        using var host = Host(GeneratedMigrations.CompileFirst(schema), schema);
+
+        var (exitCode, _, error) = await RunAsync(host, "migrate");
+
+        exitCode.ShouldBe(0, error);
+        _database.ReadStrings("select snapshot from cms_schema_history").ShouldHaveSingleItem().ShouldContain("a\\u0000b");
+        (await RunAsync(host, "migrate", "--check")).ExitCode.ShouldBe(0);
+    }
+
+    // A migration written by hand can write the character, which only PostgreSQL refuses. The command then fails, and the
+    // migration is left pending with nothing of it applied.
+    [Fact]
+    public async Task AContentMigrationThatWritesTheCharacterU0000FailsOnPostgreSqlAndStaysPending()
+    {
+        var generated = GeneratedMigrations.Scaffold(ArticleSchemas.Titled, "Initial");
+        const string start = "protected override void Up(MigrationBuilder migrationBuilder)";
+        var at = generated.MigrationCode.IndexOf('{', generated.MigrationCode.IndexOf(start, StringComparison.Ordinal)) + 1;
+        var character = TestProvider.IsPostgreSql ? "chr(0)" : "char(0)";
+        var code = generated.MigrationCode.Insert(at, $"migrationBuilder.Sql(\"CREATE TABLE nul_probe (value varchar(10)); INSERT INTO nul_probe VALUES ({character});\");");
+        using var host = Host(GeneratedMigrations.Compile(code, generated.MetadataCode, generated.SnapshotCode));
+
+        var (exitCode, _, error) = await RunAsync(host, "migrate");
+
+        var refused = TestProvider.IsPostgreSql;
+        exitCode.ShouldBe(refused ? 1 : 0, error);
+        _database.Tables().Contains("nul_probe").ShouldBe(!refused);
+        _database.Tables().Contains("cms_article").ShouldBe(!refused);
+        if (refused)
+        {
+            error.ShouldStartWith("FCMS3302: 'fluentcms migrate' failed: ");
+            error.ShouldContain("null character not permitted");
+            (await RunAsync(host, "migrate", "--check")).Output.ShouldContain("_Initial");
+        }
+    }
+
+    private IHost Host(System.Reflection.Assembly migrations, SchemaModel? schema = null) =>
+        _database.CreateHost(schema ?? ArticleSchemas.Titled, Production, migrations, NoMigrationOnStartup, services => DemoPlugin.Add(services, _database));
 
     private static async Task<(int ExitCode, string Output, string Error)> RunAsync(IHost host, params string[] args)
     {

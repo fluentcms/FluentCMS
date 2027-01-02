@@ -122,6 +122,23 @@ public class AutosaveTests : IDisposable
         _database.Footprint().ShouldBe("0,0,0,0,0");
     }
 
+    // An autosave checks no value, and its column is plain text that holds the escape, so PostgreSQL keeps the character
+    // here too. The save of what was typed is what refuses it, and the autosave stays.
+    [Fact]
+    public async Task TheCharacterU0000IsKeptOnEveryProviderAndRefusedByTheSave()
+    {
+        var user = User();
+        var id = await ArticleAsync();
+
+        await SetAsync(user, id, """{"title":"a\u0000b"}""");
+
+        (await GetAsync(user, id))!.Fields!["title"]!.GetValue<string>().ShouldBe("a\0b");
+        var refused = await Should.ThrowAsync<ValidationException>(() => _database.PatchAsync(user, id, new() { ["title"] = "a\0b" }, 1));
+        var error = refused.Errors.ShouldHaveSingleItem();
+        (error.Path, error.Code).ShouldBe(("title", ValidationErrorCodes.InvalidValue));
+        (await GetAsync(user, id))!.Fields!["title"]!.GetValue<string>().ShouldBe("a\0b");
+    }
+
     [Fact]
     public async Task OnlyFieldsTheUserMayWriteAreKept()
     {
