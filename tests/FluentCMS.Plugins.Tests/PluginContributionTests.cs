@@ -279,8 +279,11 @@ public sealed class PluginContributionTests(PluginContributionFixture fixture) :
     }
 
     [Fact]
-    public void AFieldTypeSettingWithTheNameOfAKeyOfTheDefinitionsStopsTheHost() =>
-        Refused(cms => cms.AddPlugin<NamedFieldTypePlugin>(named => named.AddFieldType = plugin => plugin.AddFieldType<RetiredSettingFieldType>()), "FCMS1530", "'named'", "'geo'", "'retired'");
+    public void AFieldTypeSettingWithTheNameOfAKeyOfTheDefinitionsStopsTheHost()
+    {
+        Refused(cms => cms.AddPlugin<NamedFieldTypePlugin>(named => named.AddFieldType = plugin => plugin.AddFieldType<RetiredSettingFieldType>()), "FCMS1530", "'named'", "'geo'", "the setting 'retired'");
+        Refused(cms => cms.AddPlugin<NamedFieldTypePlugin>(named => named.AddFieldType = plugin => plugin.AddFieldType<HeldLongTextSettingFieldType>()), "FCMS1530", "'named'", "'geo'", "the setting 'heldLongText'");
+    }
 
     [Fact]
     public async Task AFieldTypeNameMayHoldDigitsDotsHyphensAndUnderscoresAfterItsFirstLetter()

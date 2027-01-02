@@ -313,8 +313,8 @@ internal sealed class RuntimeSchema(
 
         var before = ModelOf(row);
         var changed = await change(own, row, before);
-        var definitions = SchemaJsonWriter.WriteDefinitions(changed.Model);
-        if (definitions == SchemaJsonWriter.WriteDefinitions(before))
+        var definitions = SchemaJsonWriter.WriteStored(changed.Model);
+        if (definitions == SchemaJsonWriter.WriteStored(before))
         {
             // A deletion whose job was lost gets another one, and so does an index whose job failed for good.
             var deletions = changed.Jobs(version);
@@ -572,6 +572,7 @@ internal sealed class RuntimeSchema(
                 // before. Under a new id that value is no value of the field.
                 withoutEntries.Add((change, owner));
                 item.Field?.Id = null;
+                item.Field?.HeldLongText = false;
             }
         }
 
@@ -644,7 +645,7 @@ internal sealed class RuntimeSchema(
         return [.. known.Select(id => new RuntimeSchemaProblem(SchemaErrorCodes.InvalidId, $"the id '{id}' is not in use any more: its type or field was deleted for good, or its field was given a new id when its stored form changed; read the definitions in force, or leave the id out"))];
     }
 
-    // The definitions of every change so far, as SchemaJsonWriter wrote them.
+    // The definitions of every change so far, as SchemaJsonWriter.WriteStored gave them.
     private static async IAsyncEnumerable<string> SnapshotsAsync(AsyncServiceScope own, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var snapshot in own.ServiceProvider.GetRequiredService<CmsDbContext>().Set<SchemaHistoryRow>().AsNoTracking()
@@ -831,7 +832,7 @@ internal sealed class RuntimeSchema(
 
     private RuntimeSchemaState StateOf(SchemaSourceRow? row, IndexState indexes) => row is null
         ? new RuntimeSchemaState(SchemaJsonWriter.WriteDefinitions(new SchemaModel([], schemas.Current.FieldTypes)), 0, null, null)
-        : new RuntimeSchemaState(row.Definitions, row.Version, row.UpdatedAt, row.UpdatedBy) { Building = indexes.Building() };
+        : new RuntimeSchemaState(SchemaJsonWriter.WithoutStoredFacts(row.Definitions), row.Version, row.UpdatedAt, row.UpdatedBy) { Building = indexes.Building() };
 
     private RuntimeSchemaException Moved(long expected, SchemaSourceRow? row, IndexState indexes) => new(
         [new RuntimeSchemaProblem(SchemaErrorCodes.DefinitionsMoved, row is null

@@ -99,6 +99,27 @@ public sealed class ExportAndImportTests
         type["fields"]!.AsArray().Single(field => field!["name"]!.GetValue<string>() == "place")!["id"]!.GetValue<string>().ShouldNotBe(FieldId(before, "place"));
     }
 
+    // The database notes of a field that it may hold longer texts than its maximum, which is for the queries alone.
+    [Fact]
+    public async Task WhatTheDatabaseNotesOfAFieldIsToldToNoClientAndTakenFromNone()
+    {
+        const string Note = "heldLongText";
+        await using var host = new TypesHost();
+        using var admin = await host.AdminAsync();
+        await CreateAsync(admin, Event);
+        const string Shorter = """{ "name": "event", "fields": [{ "name": "title", "type": "text", "maxLength": 100 }] }""";
+
+        var answers = new List<Answer> { await PostAsync(admin, "types/plan", new JsonObject { ["definitions"] = Of(Shorter) }), await PatchAsync(admin, "types/event", Save(1, Shorter)) };
+        answers.AddRange([await GetAsync(admin, "types"), await GetAsync(admin, "types/event"), await GetAsync(admin, "types/export"), await GetAsync(admin, "schema")]);
+        answers.ShouldAllBe(answer => !answer.Ok().ToJsonString().Contains(Note, StringComparison.OrdinalIgnoreCase));
+
+        var said = Save(2, Shorter.Replace("100", $"100, \"{Note}\": true", StringComparison.Ordinal));
+        var imported = (await PostAsync(admin, "types/import", said)).Ok();
+        imported["changes"]!.AsArray().ShouldBeEmpty();
+        imported["version"]!.GetValue<long>().ShouldBe(2);
+        imported.ToJsonString().ShouldNotContain(Note);
+    }
+
     [Fact]
     public async Task AnImportIntoAHostWithOtherTypesOfItsOwnIsRefusedForWhatIsMissingThere()
     {

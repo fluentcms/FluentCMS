@@ -8,6 +8,7 @@ using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Schema;
+using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Providers;
@@ -1973,7 +1974,7 @@ public sealed class EntryIndexTests : IDisposable
         }
     }
 
-    // The field read a text of any length before, which gives the answers that stay right.
+    // By the definitions without the mark, which are those a client is told, SQL Server does not see the long texts.
     [Theory]
     [InlineData("free")]
     [InlineData("seen")]
@@ -1982,7 +1983,8 @@ public sealed class EntryIndexTests : IDisposable
     public async Task FiltersFindATextFromBeforeAShorterMaximumLength(string field)
     {
         var (run, spaces) = (new string('m', 5000), new string(' ', 5000));
-        await AddLongAsync("a", $"a{spaces}", $"a{spaces}b", "b", run, $"{run}a", "m", "", spaces, null);
+        string?[] texts = ["a", $"a{spaces}", $"a{spaces}b", "b", run, $"{run}a", "m", "", spaces, null];
+        await AddLongAsync(texts);
         List<FieldFilter> filters = [new(field, FilterOperator.IsNull), new(field, FilterOperator.IsNotNull), new(field, FilterOperator.In, new[] { "a", run }), new(field, FilterOperator.NotIn, new[] { "a", run })];
         foreach (var operand in new[] { "a", "m", "", run, $"a{spaces}" })
         {
@@ -1993,22 +1995,116 @@ public sealed class EntryIndexTests : IDisposable
             }
         }
 
+        // SQL Server takes two texts that differ by the spaces at their end for equal. A required text is never null.
+        static bool AreSame(string? one, string? other) => TestProvider.IsSqlServer ? one?.TrimEnd(' ') == other?.TrimEnd(' ') : one == other;
+        var isRequired = field is "must" or "kept";
+        bool IsNone(string? text) => isRequired ? AreSame(text, "") : text is null;
+        string Shown(FieldFilter filter, IEnumerable<string?> found) => $"{filter.Operator} {(filter.Value as string)?.Length}: {string.Join(' ', found.Select(text => $"{text?.Length}{text?[^Math.Min(1, text.Length)..]}").Order(StringComparer.Ordinal))}";
+
+        List<string> expected = [.. filters.Select(filter => Shown(filter, texts.Select(text => isRequired ? text ?? "-" : text).Where(text => filter.Operator switch
+        {
+            FilterOperator.IsNull => IsNone(text),
+            FilterOperator.IsNotNull => !IsNone(text),
+            FilterOperator.In => ((string[])filter.Value!).Any(one => AreSame(text, one)),
+            FilterOperator.NotIn => !((string[])filter.Value!).Any(one => AreSame(text, one)),
+            FilterOperator.Equal => AreSame(text, (string)filter.Value!),
+            FilterOperator.NotEqual => !AreSame(text, (string)filter.Value!),
+            FilterOperator.Contains => text?.Contains((string)filter.Value!, StringComparison.Ordinal) == true,
+            _ => text?.StartsWith((string)filter.Value!, StringComparison.Ordinal) == true,
+        })))];
+
+        var instance = _database.Database.Database.Services;
         async Task<List<string>> ReadAsync()
         {
             List<string> answers = [];
             foreach (var filter in filters)
             {
-                var found = await _database.ContentAsync(content => content.QueryAsync("long", new ContentQuery { Status = QueryStatus.Draft, Filter = filter, Page = new PageRequest { Size = 50 } }, Token));
-                answers.Add($"{filter.Operator} {(filter.Value as string)?.Length} {found.Total}: {string.Join(' ', found.Items.Select(ServiceDatabase.IdOf))}");
+                var query = new ContentQuery { Status = QueryStatus.Draft, Filter = filter, Page = new PageRequest { Size = 50 } };
+                var found = await ServiceDatabase.AsAsync(instance.CreateScope(), Principal.System, services => services.GetRequiredService<IContentService>().QueryAsync("long", query, Token), "en", null, Origin.Job);
+                found.Total.ShouldBe(found.Items.Count);
+                answers.Add(Shown(filter, found.Items.Select(item => (string?)item[field])));
             }
 
             return answers;
         }
 
-        var before = await ReadAsync();
+        (await ReadAsync()).ShouldBe(expected);
+        (await ByDataAsync(ReadAsync)).ShouldBe(expected);
         await ShortenAsync();
-        (await ReadAsync()).ShouldBe(before);
-        (await ByDataAsync(ReadAsync)).ShouldBe(before);
+        (await ReadAsync()).ShouldBe(expected);
+        (await ByDataAsync(ReadAsync)).ShouldBe(expected);
+
+        using var unmarked = _database.Database.Database.NewInstance(SchemaComposition.Compose(_database.InForce, (await _database.ReadAsync()).Definitions));
+        instance = unmarked;
+        var unseen = await ReadAsync();
+        unseen.SequenceEqual(expected).ShouldBe(!TestProvider.IsSqlServer, string.Join(Environment.NewLine, unseen));
+    }
+
+    // The form for long texts takes longer, so a query on SQL Server has it only for a field that may hold one.
+    [Fact]
+    public async Task OnlyAFieldThatMayHoldALongTextIsReadByTheLengthOfData()
+    {
+        Assert.SkipUnless(TestProvider.IsSqlServer, TestProvider.SqlServerOnlyReason("the statement of SQL Server"));
+        await _database.ApplyAsync("""
+            { "collections": [ { "name": "long", "fields": [
+              { "name": "free", "type": "text" },
+              { "name": "wide", "type": "text", "maxLength": 4001 },
+              { "name": "born", "type": "text", "maxLength": 4000 },
+              { "name": "link", "type": "url" },
+              { "name": "mail", "type": "email" },
+              { "name": "name", "type": "slug" },
+              { "name": "cut", "type": "text" }
+            ] } ] }
+            """);
+        await _database.ChangeAsync("long", one => Field(one, "born")["maxLength"] = 100);
+        await _database.ChangeAsync("long", one => Field(one, "cut")["maxLength"] = 100);
+
+        async Task<bool> ByLengthAsync(string query)
+        {
+            await _trips.CountAsync(() => FindAsync(query, "long"));
+            var page = _trips.Sent.Where(sql => Regex.IsMatch(sql, OfAPage, RegexOptions.Singleline)).ShouldHaveSingleItem();
+            page.ShouldContain("JSON_VALUE");
+            page.Contains("OPENJSON", StringComparison.Ordinal).ShouldBe(page.Contains("DATALENGTH", StringComparison.Ordinal), page);
+            return page.Contains("OPENJSON", StringComparison.Ordinal);
+        }
+
+        foreach (var (field, value, isLong) in new[] { ("free", "a", true), ("wide", "a", true), ("cut", "a", true), ("born", "a", false), ("link", "https://a.example", false), ("mail", "a@a.example", false), ("name", "a", false) })
+        {
+            (await ByLengthAsync($"status=draft&sort={field}")).ShouldBe(isLong, field);
+            (await ByLengthAsync($"status=draft&filter[{field}][eq]={value}")).ShouldBe(isLong, field);
+        }
+    }
+
+    // Validation does not see the length of a text in a value that is no string, so a maximum length says nothing of it.
+    [Fact]
+    public async Task ATextThatAPluginKeepsInAnotherValueIsReadWhole()
+    {
+        var model = new SchemaBuilder(new FieldTypeRegistry([new WrappedFieldType()]))
+            .AddRuntimeDefinitions("""{ "collections": [ { "name": "one", "id": "tone0001", "fields": [{ "name": "value", "type": "wrapped", "id": "fvalue01", "maxLength": 100 }] } ] }""")
+            .Build();
+        using var database = new ServiceDatabase(schema: model);
+        List<Guid> ids = [];
+        foreach (var text in new[] { $"https://c.example/{new string('c', 5000)}", "https://b.example/", "https://a.example/" })
+        {
+            ids.Add(ServiceDatabase.IdOf(await database.CreateAsync(ServiceDatabase.Editor, new() { ["value"] = text }, "one")));
+        }
+
+        var query = new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("value")], Page = new PageRequest { Size = 10 } };
+        var page = await database.QueryAsync(ServiceDatabase.Editor, query, "one");
+
+        page.Items.Select(ServiceDatabase.IdOf).ShouldBe([ids[2], ids[1], ids[0]]);
+    }
+
+    private sealed class WrappedFieldType() : PluginFieldType("wrapped", FieldStorageKind.Column)
+    {
+        public override bool Sortable(SchemaField field) => true;
+
+        public override bool TryCoerce(object? value, SchemaField field, out object? result, out string? message)
+        {
+            result = value is null ? null : new Uri(value.ToString()!);
+            message = null;
+            return true;
+        }
     }
 
     // Gives the drafts one value, which only a write past the check can leave.

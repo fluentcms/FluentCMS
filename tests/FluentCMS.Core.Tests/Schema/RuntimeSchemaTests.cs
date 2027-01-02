@@ -165,6 +165,28 @@ public class RuntimeSchemaTests
         JsonElement.DeepEquals(document.RootElement, original.RootElement).ShouldBeTrue(written);
     }
 
+    // The database keeps it for the queries, and a client, the schema hash and the file of another host do without.
+    [Fact]
+    public void WhatAFieldHeldIsInTheStoredDefinitionsAlone()
+    {
+        var model = SchemaComposition.Compose(Host(), Definitions.Replace("\"maxLength\": 80", "\"maxLength\": 80, \"heldLongText\": true", StringComparison.Ordinal));
+        var without = SchemaComposition.Compose(Host(), Definitions);
+
+        var stored = SchemaJsonWriter.WriteStored(model);
+
+        stored.ShouldContain("\"heldLongText\": true");
+        SchemaJsonWriter.WriteStored(SchemaComposition.Compose(Host(), stored)).ShouldBe(stored);
+        SchemaJsonWriter.WriteStored(without).ShouldBe(SchemaJsonWriter.WriteDefinitions(without));
+        SchemaJsonWriter.WriteDefinitions(model).ShouldBe(SchemaJsonWriter.WriteDefinitions(without));
+        SchemaJsonWriter.WithoutStoredFacts(stored).ShouldBe(SchemaJsonWriter.WriteDefinitions(without));
+        SchemaJsonWriter.Properties(model.FindContentType("event")!.RetiredFields[0]).ContainsKey("heldLongText").ShouldBeFalse();
+        var shown = SchemaComposition.Compose(Host(), stored.Replace("\"retired\": true,", "", StringComparison.Ordinal));
+        SchemaSnapshot.Of(shown).Json.ShouldContain("\"maxLength\": 80");
+        SchemaSnapshot.Of(shown).Json.ShouldNotContain("heldLongText");
+        JsonSerializer.Serialize(SchemaDescriber.Describe(shown), Web).ShouldNotContain("heldLongText", Case.Insensitive);
+        Errors(SampleSchema.NewBuilder().AddSchemaJson("""{ "collections": [{ "name": "a", "fields": [{ "name": "b", "type": "text", "heldLongText": true }] }] }""")).ShouldHaveSingleItem().Message.ShouldContain("heldLongText");
+    }
+
     [Fact]
     public void TheDescriptionOfARuntimeTypeSaysWhereItIsFrom()
     {

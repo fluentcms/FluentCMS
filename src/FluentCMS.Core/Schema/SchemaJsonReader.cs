@@ -281,6 +281,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
         string? fieldType = null;
         string? id = null;
         bool? retired = null;
+        var heldLongText = false;
         var failed = false;
         List<Action<IFieldBuilder>> steps = [];
         int? minLength = null, maxLength = null;
@@ -310,6 +311,9 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
                 case "retired" when Runtime:
                     ok = TryBool(value, propertyPath, out var fieldRetired);
                     retired = fieldRetired;
+                    break;
+                case SchemaJsonWriter.HeldLongText when Runtime:
+                    ok = TryBool(value, propertyPath, out heldLongText);
                     break;
                 case "multiple":
                     ok = TryFlag(value, propertyPath, steps, (f, flag) => f.Multiple(flag));
@@ -417,7 +421,7 @@ internal sealed class SchemaJsonReader(SchemaBuilder builder, SchemaOrigin origi
 
         type.Field(name, fieldType, field =>
         {
-            ((FieldBuilder)field).Identify(id, retired);
+            ((FieldBuilder)field).Identify(id, retired, heldLongText);
             foreach (var step in steps)
             {
                 step(field);

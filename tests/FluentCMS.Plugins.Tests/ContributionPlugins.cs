@@ -130,6 +130,11 @@ public sealed class RetiredSettingFieldType() : ImpostorFieldType("geo")
     public override IReadOnlyList<FieldSettingDescriptor> Settings { get; } = [new FieldSettingDescriptor { Key = "retired", Kind = FieldSettingKind.Boolean }];
 }
 
+public sealed class HeldLongTextSettingFieldType() : ImpostorFieldType("geo")
+{
+    public override IReadOnlyList<FieldSettingDescriptor> Settings { get; } = [new FieldSettingDescriptor { Key = "heldLongText", Kind = FieldSettingKind.Boolean }];
+}
+
 public sealed class DottedFieldType() : ImpostorFieldType("acme.geo-point_2");
 
 [FluentCmsPlugin("excerpt", SdkRange = "[1.0.0,2.0.0)")]

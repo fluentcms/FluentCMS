@@ -60,6 +60,10 @@ public sealed class SchemaField
     /// <summary>The most number of characters, if limited. It also sizes the database column.</summary>
     public int? MaxLength { get; internal init; }
 
+    // Whether an earlier maximum length let an entry hold a longer text than queries expect of this one. Only the stored
+    // definitions have it, and neither the schema hash nor a client sees it.
+    internal bool HeldLongText { get; init; }
+
     /// <summary>The least value, if limited.</summary>
     public decimal? Minimum { get; internal init; }
 

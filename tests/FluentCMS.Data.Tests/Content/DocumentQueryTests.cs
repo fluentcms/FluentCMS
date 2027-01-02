@@ -39,6 +39,7 @@ public class DocumentQueryTests : IDisposable
                 { "name": "day", "type": "date", "id": "fday0001" },
                 { "name": "moment", "type": "dateTime", "id": "fmoment1" },
                 { "name": "extra", "type": "json", "id": "fextra01" },
+                { "name": "filler", "type": "json", "id": "ffiller1" },
                 { "name": "part", "type": "component", "id": "fpart001", "component": "part" },
                 { "name": "card", "type": "component", "id": "fcard001", "component": "card" },
                 { "name": "owner", "type": "relation", "id": "fowner01", "target": "owner" }
@@ -238,11 +239,20 @@ public class DocumentQueryTests : IDisposable
         _ => value.ToString()!,
     };
 
+    // More than the 8,000 bytes of data up to which SQL Server reads every text in one way.
+    private const int Filler = 9000;
+
+    // A text is added a second time beside another field that is long.
     private async Task ShouldAgreeWithAReaderAsync(string field, FilterOperator[] operators, object?[] values, object[] operands)
     {
         foreach (var (value, index) in values.Select((value, index) => (value, index)))
         {
-            await AddAsync($"Item {index}", field, value);
+            var id = IdOf(await AddAsync($"Item {index}", field, value));
+            if (operators.Contains(FilterOperator.StartsWith) || value is string)
+            {
+                var beside = IdOf(await AddAsync($"Item {index}", field, value));
+                await _database.PatchAsync(Editor, beside, new() { ["filler"] = JsonValue.Create(new string('f', Filler)) }, 1, "item");
+            }
         }
 
         await AddAsync("Another null", field, null);
@@ -358,6 +368,26 @@ public class DocumentQueryTests : IDisposable
         await _database.AsAsync(Editor, services => services.GetRequiredService<DocumentUpkeep>().FillAsync(_database.Model.FindContentType("item")!, null, Token));
         await ShouldAgreeWithAReaderAsync(QueryAsync, "name", Text, ["Ann", "", "e"], isRequired: true);
         (await ItemsAsync(new FieldFilter("name", FilterOperator.Equal, ""))).Items.Select(item => item["whole"]).ShouldBe([3L, 4L], ignoreOrder: true);
+    }
+
+    // Under the key of a text lies nothing else, unless something other than a save wrote it.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(Filler)]
+    public async Task AListOrAnObjectUnderTheKeyOfATextIsNoValue(int filler)
+    {
+        foreach (var json in new[] { """["a"]""", """{"a":"a"}""", "\"a\"" })
+        {
+            SetData(IdOf(await AddAsync(json, "whole", 1)), $$"""{"fname001":{{JsonValue.Create(json)!.ToJsonString()}},"ftext001":{{json}},"ffiller1":"{{new string('f', filler)}}"}""");
+        }
+
+        _database.Database.Services.GetRequiredService<EntryIndexes>().Use(IndexState.None);
+        (await ItemsAsync(new FieldFilter("text", FilterOperator.Equal, "a"))).Items.Select(item => item["name"]).ShouldBe(["\"a\""]);
+        if (TestProvider.IsSqlServer)
+        {
+            (await ItemsAsync(new FieldFilter("text", FilterOperator.Contains, "a"))).Items.Select(item => item["name"]).ShouldBe(["\"a\""]);
+            (await ItemsAsync(new FieldFilter("text", FilterOperator.IsNotNull, null))).Items.Select(item => item["name"]).ShouldBe(["\"a\""]);
+        }
     }
 
     private void SetData(Guid id, string data) => _database.Read(context => context.Rows(StorageNames.Entry)

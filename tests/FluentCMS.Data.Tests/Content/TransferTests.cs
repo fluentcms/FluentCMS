@@ -598,6 +598,59 @@ public class TransferTests : IDisposable
         target.Read(context => context.Documents.Select(document => document.DocumentId).ToList()).ShouldBe([IdOf(good)]);
     }
 
+    [Theory]
+    [InlineData(' ')]
+    [InlineData('\n')]
+    public async Task ATextOfSpacesAloneOverTheMaximumLengthIsNotImported(char space)
+    {
+        var source = Source(NoteSchema(null));
+        await CreateAsSystemAsync(source, "note", new ContentDocument { ["title"] = new string(space, 6) });
+        var fits = await CreateAsSystemAsync(source, "note", new ContentDocument { ["title"] = new string(space, 5) });
+
+        var target = Target(NoteSchema(5));
+        var result = await ImportAsync(target, await ExportAsync(source));
+
+        result.Sections["note"].ShouldBe(TransferCounts.None with { Created = 1, Errors = 1 });
+        result.Items.ShouldHaveSingleItem().Code.ShouldBe(ValidationErrorCodes.MaxLength);
+        target.Read(context => context.Documents.Select(document => document.DocumentId).ToList()).ShouldBe([IdOf(fits)]);
+    }
+
+    // A query on SQL Server takes it that a field of a type defined at run time never got a text over its maximum length.
+    [Theory]
+    [InlineData('m')]
+    [InlineData(' ')]
+    [InlineData('\n')]
+    public async Task ATextOverTheMaximumLengthOfARuntimeTypeIsNotImportedWhereverItIs(char character)
+    {
+        static SchemaModel Schema(string length) => SampleSchema.NewBuilder().AddRuntimeDefinitions($$"""
+            {
+              "collections": [{ "name": "memo", "id": "tmemo001", "fields": [
+                { "name": "title", "type": "text", "id": "ftitle01"{{length}} },
+                { "name": "kind", "type": "text", "id": "fkind001" },
+                { "name": "aside", "type": "text", "id": "faside01"{{length}}, "visibleWhen": { "field": "kind", "equals": "a" } },
+                { "name": "secret", "type": "text", "id": "fsecret1"{{length}}, "hidden": true, "readOnly": true },
+                { "name": "part", "type": "component", "component": "part", "id": "fpart001" }
+              ] }],
+              "components": [{ "name": "part", "id": "tpart001", "fields": [{ "name": "text", "type": "text", "id": "ftext001"{{length}} }] }]
+            }
+            """).Build();
+
+        var source = Source(Schema(""));
+        var text = new string(character, 4001);
+        var fits = await CreateAsSystemAsync(source, "memo", new ContentDocument { ["title"] = text[1..] });
+        foreach (var entry in new ContentDocument[] { new() { ["title"] = text }, new() { ["aside"] = text }, new() { ["aside"] = text, ["kind"] = "a" }, new() { ["secret"] = text }, new() { ["part"] = new ContentDocument { ["text"] = text } } })
+        {
+            await CreateAsSystemAsync(source, "memo", entry);
+        }
+
+        var target = Target(Schema(", \"maxLength\": 4000"));
+        var result = await ImportAsync(target, await ExportAsync(source));
+
+        result.Sections["memo"].ShouldBe(TransferCounts.None with { Created = 1, Errors = 5 });
+        result.Items.ShouldAllBe(item => item.Code == ValidationErrorCodes.MaxLength);
+        target.Read(context => context.Documents.Select(document => document.DocumentId).ToList()).ShouldBe([IdOf(fits)]);
+    }
+
     [Fact]
     public async Task APackageWhoseSchemaTheInstanceCannotHoldIsRefusedBeforeAnyWrite()
     {

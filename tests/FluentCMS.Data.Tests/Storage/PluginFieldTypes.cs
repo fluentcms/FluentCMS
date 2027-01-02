@@ -17,13 +17,13 @@ internal abstract class PluginFieldType(string name, FieldStorageKind kind) : IF
 
     public bool SupportsMultiple => kind == FieldStorageKind.Json;
 
-    public bool Sortable(SchemaField field) => false;
+    public virtual bool Sortable(SchemaField field) => false;
 
     public bool Indexable(SchemaField field) => true;
 
     public FieldStorageKind StorageKind(SchemaField field) => kind;
 
-    public bool TryCoerce(object? value, SchemaField field, out object? result, out string? message)
+    public virtual bool TryCoerce(object? value, SchemaField field, out object? result, out string? message)
     {
         result = value;
         message = null;
