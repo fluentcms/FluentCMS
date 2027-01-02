@@ -49,6 +49,7 @@ internal static class ProblemMapper
         VersionConflictException conflict => Known(ApiErrorCodes.VersionConflict, conflict.Message) with { Current = conflict.Current },
         PublishGateClosedException closed => GateClosed(closed.Message, closed.GateCode),
         EntryBusyException busy => Known(ContentErrorCodes.EntryBusy, busy.Message) with { RetryAfter = EntryBusyException.RetryAfterSeconds },
+        RuntimeTypesNotTakenException => Known(ContentErrorCodes.RuntimeTypesNotTaken, exception.Message) with { RetryAfter = RuntimeTypesNotTakenException.RetryAfterSeconds },
         RuntimeSchemaException refused => FromRuntimeSchema(refused, codes ?? ErrorCodeCatalogue.Core),
         ValidationException validation => FromValidation(validation, codes ?? ErrorCodeCatalogue.Core),
         HookRejectedException rejected => Refused(rejected.Code, rejected.Message, "Rejected by a hook", codes ?? ErrorCodeCatalogue.Core),

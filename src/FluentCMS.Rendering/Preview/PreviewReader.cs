@@ -111,7 +111,7 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         }
         catch (Exception exception)
         {
-            throw new PreviewRouteException(exception);
+            throw new PreviewRouteException(exception, exception is NullReferenceException or ArgumentNullException && fields.ContainsValue(null));
         }
     }
 
@@ -119,7 +119,11 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         new("Preview reads the draft from the host of the app's FluentCmsClient: register it with AddHttpClient<FluentCmsClient> and set its BaseAddress.");
 
     // The app's route failed or gave no local path for the entry's fields, which an author may have saved so.
-    public sealed class PreviewRouteException(Exception inner) : Exception("The route gave no path of the site for the entry.", inner);
+    public sealed class PreviewRouteException(Exception inner, bool isUnfinished) : Exception("The route gave no path of the site for the entry.", inner)
+    {
+        // The route met the null of a field that the entry has no value for yet.
+        public bool IsUnfinished { get; } = isUnfinished;
+    }
 
     private sealed class RouteRow : Entry
     {

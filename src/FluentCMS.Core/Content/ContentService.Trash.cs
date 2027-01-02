@@ -81,6 +81,7 @@ internal sealed partial class ContentService
 
         var write = await BeginAsync(type, ContentOperation.Purge, cancellationToken);
         await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (documents, row, _) = await ReachAllLocalesAsync(write, ContentOperation.Purge, id, trashed: true, cancellationToken);

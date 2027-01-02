@@ -134,6 +134,43 @@ public sealed class RuntimeSchemaHostTests : IDisposable
         other.Services.GetRequiredService<RuntimeSchemaKeeper>().Version.ShouldBe(0);
     }
 
+    // A host without the type that the new definitions name, as one of an older build.
+    [Fact]
+    public async Task AHostThatCannotTakeTheDefinitionsAnswers503ToAWriteAndGoesOnReading()
+    {
+        const string Stand = """{ "name": "stand", "fields": [{ "name": "title", "type": "text" }] }""";
+        await using var older = new FluentCmsTestHost().UseSqlite(_file).WithContentTypes<Place>()
+            .WithServices(services => services.AddSingleton(new RuntimeSchemaTimes { Refresh = TimeSpan.FromHours(1) }));
+        await ApplyAsync(older, $$"""{ "collections": [{{Stand}}] }""");
+        using var management = await ManagementAsync(older);
+        using var first = await management.PostAsJsonAsync(Content("stand"), new JsonObject { ["title"] = "Here" }, Token);
+        first.StatusCode.ShouldBe(HttpStatusCode.Created, await first.Content.ReadAsStringAsync(Token));
+        await using var newer = Host().WithContentTypes<Place>();
+        await ApplyAsync(newer, Event.Replace("""[{ "name": "event",""", $$"""[{{Stand}}, { "name": "event",""", StringComparison.Ordinal));
+
+        foreach (var type in new[] { "stand", "event" })
+        {
+            using var refused = await management.PostAsJsonAsync(Content(type), new JsonObject { ["title"] = "There" }, Token);
+
+            refused.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+            refused.Headers.GetValues("Retry-After").ShouldBe(["5"]);
+            var problem = (await refused.Content.ReadFromJsonAsync<JsonObject>(Token))!;
+            problem["code"]!.GetValue<string>().ShouldBe("FCMS2416");
+            problem["detail"]!.GetValue<string>().ShouldContain("Nothing was changed");
+        }
+
+        (await management.PostAsJsonAsync(Content("nothing"), new JsonObject(), Token)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        using var ofAClass = await management.PostAsJsonAsync(Content("place"), new JsonObject(), Token);
+        ofAClass.StatusCode.ShouldBe(HttpStatusCode.Created, await ofAClass.Content.ReadAsStringAsync(Token));
+        (await management.GetFromJsonAsync<JsonObject>(Content("stand"), Token))!["items"]!.AsArray().Count.ShouldBe(1);
+        (await management.GetAsync(Content("event"), Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var health = older.CreateClient();
+        (await health.GetAsync(new Uri("/health/ready", UriKind.Relative), Token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var newest = await ManagementAsync(newer);
+        (await newest.PostAsJsonAsync(Content("stand"), new JsonObject { ["title"] = "There" }, Token)).StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
     // A command runs in a process whose host does not start.
     [Fact]
     public async Task ACommandKnowsTheTypes()

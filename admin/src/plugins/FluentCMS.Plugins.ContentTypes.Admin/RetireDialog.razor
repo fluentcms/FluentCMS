@@ -123,6 +123,9 @@
     private readonly List<(Target Of, long Toast)> undoable = [];
     private Target? target;
     private bool planning;
+
+    // Counts the reads and the questions closed during one, so that a late answer changes nothing of the next question.
+    private int reads;
     private bool busy;
     private bool loses;
     private bool unread;
@@ -157,8 +160,9 @@
     [Parameter]
     public EventCallback<string> OnUse { get; set; }
 
-    // While a retire or a restore is on its way, which Close waits for.
-    public bool IsBusy => busy;
+    // While a retire or a restore is on its way, which Close waits for. A restore that still counts has no question yet, and may
+    // open one or be sent at any moment.
+    public bool IsBusy => busy || (planning && target is null);
 
     private bool Blocked => problems > 0;
 
@@ -237,8 +241,7 @@
         }
 
         target = asked.Retire ? asked : null;
-        await ReadAsync(asked);
-        if (closing.IsCancellationRequested || (asked.Retire && target is null))
+        if (!await ReadAsync(asked) || closing.IsCancellationRequested)
         {
             // The page is gone, or the question was closed while it counted.
             return;
@@ -263,18 +266,24 @@
         }
     }
 
-    // The entries it touches and what is in the way; said stays above them.
-    private async Task ReadAsync(Target asked, IReadOnlyList<string>? said = null)
+    // The entries it touches and what is in the way; said stays above them. False when the question was closed meanwhile.
+    private async Task<bool> ReadAsync(Target asked, IReadOnlyList<string>? said = null)
     {
+        var read = ++reads;
         (planning, unread, gone, error, problems, refused, usedBy, entries, published, past) = (true, false, false, said ?? [], 0, [], [], null, null, 0);
         StateHasChanged();
         try
         {
             var plan = await Api.PlanRetiredAsync(asked.Name, asked.Kind, asked.Field?.Id, asked.Retire, closing.Token);
             var change = plan.Changes.FirstOrDefault(change => change.Kind is "typeRetired" or "typeRestored" or "fieldRetired" or "fieldRestored");
-            if (asked is { Retire: true, Field: null })
+            var detail = asked is { Retire: true, Field: null } && read == reads ? await Api.GetTypeAsync(asked.Name, asked.Kind, closing.Token) : null;
+            if (read != reads)
             {
-                var detail = await Api.GetTypeAsync(asked.Name, asked.Kind, closing.Token);
+                return false;
+            }
+
+            if (detail is not null)
+            {
                 published = TypeKinds.HoldsEntries(asked.Kind) ? detail.Entries?.Site?.Published : null;
                 usedBy = [.. detail.UsedBy.Where(use => !use.Retired)];
             }
@@ -287,12 +296,20 @@
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
-            (unread, gone, error) = (true, TypesProblems.IsGone(exception), Said(exception));
+            if (read == reads)
+            {
+                (unread, gone, error) = (true, TypesProblems.IsGone(exception), Said(exception));
+            }
         }
         finally
         {
-            planning = false;
+            if (read == reads)
+            {
+                planning = false;
+            }
         }
+
+        return read == reads;
     }
 
     private async Task UseAsync(string key)
@@ -312,6 +329,7 @@
     private async Task SendAsync(Target asked)
     {
         (busy, error) = (true, []);
+        var moved = false;
         try
         {
             var changed = await Api.SetRetiredAsync(asked.Name, asked.Kind, asked.Field?.Id, asked.Retire, version, closing.Token);
@@ -329,9 +347,7 @@
         }
         catch (Exception exception) when (TypesProblems.Has(exception, TypesProblems.VersionMoved))
         {
-            // The counts and what is in the way may be others now, so the question is put again.
-            (busy, target) = (false, asked);
-            await ReadAsync(asked, [L["Types.Retire.Moved"]]);
+            (moved, target) = (true, asked);
         }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
@@ -341,6 +357,12 @@
         finally
         {
             busy = false;
+        }
+
+        if (moved)
+        {
+            // The counts and what is in the way may be others now, so the question is put again.
+            await ReadAsync(asked, [L["Types.Retire.Moved"]]);
         }
 
         StateHasChanged();
@@ -372,9 +394,10 @@
 
     public void Close()
     {
-        if (!busy)
+        if (!busy && target is not null)
         {
-            target = null;
+            (target, planning) = (null, false);
+            reads++;
         }
     }
 

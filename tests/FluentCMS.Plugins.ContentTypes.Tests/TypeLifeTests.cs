@@ -495,15 +495,15 @@ public sealed class TypeLifeTests : IAsyncDisposable
         using var admin = await _host.AdminAsync();
         await DeletedPlaceAsync(admin);
         var job = (await GetAsync(admin, "types/deletions")).Ok()["items"]![0]!["jobId"]!.GetValue<Guid>();
-        await _host.StopJobAsync(job, "Login failed for 'cms' on db-7.");
+        await _host.StopJobAsync(job, "Login failed for 'cms' on the-replica_7.");
         using var deletes = await _host.WithAsync("types.read", "types.delete");
         using var operates = await _host.WithAsync("types.read", "types.delete", "jobs.manage");
 
         var hidden = (await GetAsync(deletes, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!;
         Shown(hidden).ShouldBe(("event", "place", "failed"));
         hidden["error"]!.GetValue<string>().ShouldContain("jobs.manage");
-        hidden.ToJsonString().ShouldNotContain("db-7");
-        (await GetAsync(operates, "types/deletions")).Ok()["items"]![0]!["error"]!.GetValue<string>().ShouldBe("Login failed for 'cms' on db-7.");
+        hidden.ToJsonString().ShouldNotContain("the-replica_7");
+        (await GetAsync(operates, "types/deletions")).Ok()["items"]![0]!["error"]!.GetValue<string>().ShouldBe("Login failed for 'cms' on the-replica_7.");
     }
 
     [Fact]

@@ -299,11 +299,11 @@
             await compareButton.FocusAsync();
         }
 
-        // The pressed button is gone with the last page, so focus goes to the line in its place, and the new rows stay in view.
+        // The pressed button is gone with the last page, so focus goes to the line in its place, which scrolls into view.
         if (focusEnd)
         {
             focusEnd = false;
-            await end.FocusAsync(preventScroll: true);
+            await end.FocusAsync();
         }
     }
 
