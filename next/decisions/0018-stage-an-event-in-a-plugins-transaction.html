@@ -111,8 +111,8 @@
 <li>In-process handlers (<code>IEventHandler&lt;T&gt;</code>) run as the commit of the context returns, once. What they miss by a stop is not repeated, as with a published event.</li>
 <li>A transaction that rolls back delivers nothing, to either kind of handler.</li>
 <li>Before the commit core reads, in the transaction, which staged events the outbox has. On PostgreSQL a statement that fails outside a savepoint, such as an <code>ExecuteUpdate</code>, aborts the transaction, and a commit then rolls back without an error, which EF reports as a commit. The read fails there, so the commit throws and no handler is told. It costs one read by an index for each commit of a transaction that staged something, on every provider.</li>
-<li>A savepoint that is rolled back takes the events staged since with it. The common case is a <code>SaveChanges</code> that fails in the transaction, since EF sets a savepoint before it. Core then asks the outbox which events are left. One that no outbox handler is registered for has no row to tell, so the in-process handlers do not hear of it, also when it was staged before the savepoint (event 9629, debug).</li>
-<li>A savepoint that is rolled back past EF, by SQL or on the <code>DbTransaction</code>, is not seen. The read before the commit still finds the events it took, except those without an outbox handler, which the in-process handlers then hear of.</li>
+<li>A savepoint that is rolled back takes the events staged since with it. The common case is a <code>SaveChanges</code> that fails in the transaction, since EF sets a savepoint before it. The read before the commit then says which events are left. One that no outbox handler gets, since none is registered for it or only those of plugins that are off in its site, has no row to tell, so the in-process handlers do not hear of it, also when it was staged before the savepoint (event 9629, debug).</li>
+<li>A savepoint that is rolled back past EF, by SQL or on the <code>DbTransaction</code>, is not seen. The read before the commit still finds the events it took, except those that no outbox handler gets, which the in-process handlers then hear of.</li>
 <li>A commit that the context does not make, as of a transaction given with <code>UseTransaction</code>, is not seen. The rows are delivered by the sweep, within about a minute, and the in-process handlers are not told.</li>
 <li>An event staged twice in a transaction is one event.</li>
 </ul>
@@ -130,7 +130,7 @@
 <ul>
 <li>The transaction of a plugin is longer by an insert for each outbox handler of an event and the read before the commit. Stage late in it.</li>
 <li>Staging asks which plugins are disabled. Where the cached answer is older than 30 seconds, one read for the whole instance gets it on a second connection, as for a published event. It reads <code>cms_plugin_site</code>, which no plugin writes, so it does not wait for the plugin's own locks, nor for the write lock of SQLite. On a server whose connection pool is used up by transactions that all stage at that moment, it waits for a connection as they wait for it, until the pool's timeout fails them. A pool that small is a risk for any write that reads on another connection. Core could not warm the cache before without a read at the start of every transaction of every plugin.</li>
-<li>The other first-party plugins that publish after a write keep their gap until they move to the member.</li>
+<li>The media, webhooks, MCP and multi-site plugins stage theirs too (<a href="https://github.com/fluentcms/FluentCMS/issues/4374">#4374</a>). The content types plugin writes through <code>IRuntimeSchema</code>, whose transaction is core's, so it still publishes after the write and keeps the gap.</li>
 <li>A plugin that calls it needs 1.5.0 or later, which its <code>SdkRange</code> says.</li>
 </ul>
 

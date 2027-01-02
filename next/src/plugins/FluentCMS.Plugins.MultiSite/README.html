@@ -158,7 +158,7 @@
 <p>A host name belongs to one site in the whole instance. A name that a site already has is refused (<code>FCMS1663</code>, 409).</p>
 <p>A site with host names has exactly one primary host. The first host of a site is its primary host, whatever <code>isPrimary</code> says. A later host becomes the primary one when it is added with <code>isPrimary: true</code> or patched to it, in place of the one that was. The primary host stays primary until another is made primary, and it is removed last (<code>FCMS1665</code>, 409). The primary host is data for a front end, such as the canonical name of the site. The backend redirects nothing by it.</p>
 <p>The changes to host names run one at a time, on every instance together. A change that waits 45 seconds for another to finish is refused (<code>FCMS1666</code>, 503) and changes nothing.</p>
-<p>Every change raises <code>SiteUpdatedEvent</code> for the site, so its Delivery copies are evicted, and writes the activity row <code>site.host-added</code>, <code>site.host-updated</code> or <code>site.host-removed</code>, which names the host.</p>
+<p>Every change raises <code>SiteUpdatedEvent</code> for the site, in the transaction of the change, so its Delivery copies are evicted, and writes the activity row <code>site.host-added</code>, <code>site.host-updated</code> or <code>site.host-removed</code>, which names the host.</p>
 <h2 id="how-a-request-finds-its-site">How a request finds its site</h2>
 <p>The first of these that names a site wins:</p>
 <ol>
