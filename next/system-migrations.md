@@ -29,6 +29,7 @@ The check runs before anything is applied, also when migrations are pending ([#4
 Otherwise the pending migrations are applied, or fail on what is missing, and the stream is checked once nothing is pending. That is also what happens when one of these leaves the check without an answer:
 
 - A migration after the baseline, applied or pending, runs SQL written by hand (`migrationBuilder.Sql`) or holds an operation the check does not know, such as one of another package. It can have removed what is missing, or can still make it. When something seems to be missing, the stream, the migration and the operation are logged (event id 9309, information). SQL in the baseline does not matter, since the target model of every later migration starts from the baseline's.
+- A pending migration drops or renames a missing index without naming its table, and another table has an index of that name, as two schemas on PostgreSQL can. Which one it means is not known. This is logged with event id 9309 too ([#4389](https://github.com/fluentcms/FluentCMS/issues/4389)).
 - A pending migration commits a part of its work before it is recorded, as one that rebuilds a table on SQLite does. When such a run was stopped halfway, an index can be missing that the migration makes when it runs again. This is logged with event id 9309 too.
 - The last applied migration has no target model, because it was written by hand without a designer file. Every migration that `dotnet ef` scaffolds has one.
 - The build does not have a migration that the history holds.
@@ -53,6 +54,13 @@ FCMS1309: stream system has applied 20261230225558_AddSchemaSource but lacks cms
 Do not delete this database: the content in its other tables is still there. [Restore a backup](backups.md) made before the removal. A backup from before the upgrade works too, since its migrations are then pending and `fluentcms migrate` applies them.
 
 When a baseline of the previews lacks something as well, the message names both, says that at least part of what is missing was removed, and has the code `FCMS1309`. A migration written by hand without a target model does not say what it made, so for a plugin that has such migrations the message can name more than one, and then says that what is missing was `made by one of these migrations`. A plugin in development whose baseline or latest migration was edited after it ran on the database gets `FCMS1309` too, although nothing was removed: recreate the development database, or add a migration instead of editing the one that ran. So does a plugin whose model changed with no migration added: no migration made what is missing, and the message names the baseline, with `FCMS1308` when the id of the baseline is from before 12 December 2026. Add the migration.
+
+## A data provider of your own
+
+`IDataProvider` and its `IDatabaseSchemaReader` are public, so a data provider can be written outside this repository. What the check above finds then depends on its reader, which reads the schema of the connection:
+
+- **A reader of your own** has its tables checked where the model names no schema. A table that a plugin gives a schema is left out of the check, also where that is the schema of the connection, which 1.4.0 did check. So nothing is refused wrongly, and a table of a plugin that was removed there is not noticed.
+- **`InformationSchemaReader`** also checks the tables in a schema that the model names, when the query of the indexes you give it finds the current schema by the same expression as the one you give it for that. Do not use it so with an EF Core provider that leaves schemas out, as SQLite's does: the check would look in a schema that was never made, and refuse the second start. Write a reader of your own there.
 
 ## Adding a migration
 
