@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentCMS.Core.Commands;
@@ -10,6 +11,7 @@ using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Plugins;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -208,6 +210,50 @@ public sealed class PluginSchemaTests : IDisposable
         (await Should.ThrowAsync<FluentCmsConfigurationException>(() => host.StartAsync(Token))).Message.ShouldStartWith(MovedByTheShiftedPlugin);
     }
 
+    // Each of the three reads of the check, and a fault that says nothing of a schema: one of the database, and one that an
+    // execution strategy of EF wraps (#4390).
+    [Theory]
+    [InlineData(ReadOfTheCheck.History, true)]
+    [InlineData(ReadOfTheCheck.History, false)]
+    [InlineData(ReadOfTheCheck.Content, true)]
+    [InlineData(ReadOfTheCheck.Content, false)]
+    [InlineData(ReadOfTheCheck.System, true)]
+    [InlineData(ReadOfTheCheck.System, false)]
+    public async Task ACheckOfTheDefaultSchemaThatFailsRefusesNothing(ReadOfTheCheck read, bool ofTheDatabase)
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("a second schema"));
+        var fault = new FaultyRead(read, ofTheDatabase ? new LostConnectionException() : new InvalidOperationException("wrapped"));
+        using var host = CreateHost<ShiftedPlugin>(ShiftedStream.Add, fault: fault);
+        var runner = host.Services.GetRequiredService<MigrationRunner>();
+        await runner.MigrateAsync(Token);
+
+        fault.Armed = true;
+        await runner.RefuseMovedCoreTablesAsync(Token);
+
+        fault.Armed.ShouldBeFalse("the read failed");
+        _logs.Messages.ShouldContain(CheckFailed(fault.Exception));
+
+        // The next run of the check has no fault, and the cause is proven.
+        (await Should.ThrowAsync<FluentCmsConfigurationException>(() => runner.RefuseMovedCoreTablesAsync(Token))).Message.ShouldStartWith(MovedByTheShiftedPlugin);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AHostStartsWhereTheCheckOfItsDefaultSchemaFails(bool ofTheDatabase)
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("a second schema"));
+        var fault = new FaultyRead(ReadOfTheCheck.Content, ofTheDatabase ? new LostConnectionException() : new InvalidOperationException("wrapped"));
+        using var host = CreateHost<LevelPlugin>((services, database) => SchemaStream.Add<LevelDbContext>(services, database, "level"), fault: fault);
+        await host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token);
+
+        fault.Armed = true;
+        await host.StartAsync(Token);
+        await host.StopAsync(Token);
+
+        _logs.Messages.ShouldContain(CheckFailed(fault.Exception));
+    }
+
     // On SQL Server the name is in other letters than the schema's own, which are the same there.
     [Fact]
     public async Task ADefaultSchemaThatIsTheCurrentOneStarts()
@@ -313,6 +359,9 @@ public sealed class PluginSchemaTests : IDisposable
             && message.Contains($" but lacks the indexes {TwinDbContext.CodeIndex}", StringComparison.Ordinal));
     }
 
+    private static string CheckFailed(Exception exception) =>
+        $"The check of the system stream for tables that the default schema of a plugin moves failed ({exception.GetType().Name}), so nothing is said of them.";
+
     private static string MovedByTheShiftedPlugin =>
         $"FCMS1523: The plugin 'shifted' ({typeof(ShiftedPlugin).FullName}) sets the default schema '{ShiftedPlugin.Schema}' in {typeof(ShiftedModel).FullName} with HasDefaultSchema. ";
 
@@ -322,12 +371,17 @@ public sealed class PluginSchemaTests : IDisposable
     private IHost CreateHost(Action<IServiceCollection, TestDatabase> addStream) =>
         _database.CreateHost(ArticleSchemas.NoTypes, "Production", services: services => addStream(services, _database), configure: cms => cms.Services.AddSingleton<ILoggerProvider>(_logs));
 
-    private IHost CreateHost<TPlugin>(Action<IServiceCollection, TestDatabase> addStream, SchemaModel? schema = null, Assembly? contentMigrations = null)
+    private IHost CreateHost<TPlugin>(Action<IServiceCollection, TestDatabase> addStream, SchemaModel? schema = null, Assembly? contentMigrations = null, FaultyRead? fault = null)
         where TPlugin : class, IPlugin, new() =>
         _database.CreateHost(schema ?? ArticleSchemas.NoTypes, "Production", contentMigrations, services: services => addStream(services, _database), configure: cms =>
         {
             cms.AddPlugin<TPlugin>();
             cms.Services.AddSingleton<ILoggerProvider>(_logs);
+            if (fault is not null)
+            {
+                cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(fault));
+                cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(fault));
+            }
         });
 
     private static async Task MigrateAsync(IHost host, bool pending)
@@ -356,4 +410,33 @@ public sealed class PluginSchemaTests : IDisposable
     private void DropIndex(string index) => _database.Execute(TestProvider.IsSqlServer ? $"drop index {index} on {Entries}" : $"drop index {InTheOther(index)}");
 
     private static string StatementIn(string message, string index) => Regex.Match(message, $@"CREATE INDEX \W?{index}\W[^;]*;").Value;
+
+    public enum ReadOfTheCheck
+    {
+        History,
+        Content,
+        System,
+    }
+
+    private sealed class LostConnectionException() : DbException("the connection was lost");
+
+    // Fails the next such read once it is armed.
+    private sealed class FaultyRead(ReadOfTheCheck read, Exception exception) : DbCommandInterceptor
+    {
+        public Exception Exception => exception;
+
+        public bool Armed { get; set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            var text = read == ReadOfTheCheck.History ? "MigrationId" : StorageNames.RolePermission;
+            if (Armed && eventData.Context is CmsDbContext == (read == ReadOfTheCheck.Content) && command.CommandText.Contains(text, StringComparison.Ordinal))
+            {
+                Armed = false;
+                throw exception;
+            }
+
+            return ValueTask.FromResult(result);
+        }
+    }
 }

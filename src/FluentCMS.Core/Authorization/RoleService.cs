@@ -301,8 +301,8 @@ internal sealed class RoleService(
         return TransferOutcome.Created;
     }
 
-    // For the check that the content context finds the tables of core (MigrationRunner), before the services can be made.
-    public static Task ReadGrantsAsync(CmsDbContext context, CancellationToken cancellationToken) =>
+    // For the check that a context finds the tables of core (MigrationRunner), before the services can be made.
+    public static Task ReadGrantsAsync(DbContext context, CancellationToken cancellationToken) =>
         context.Set<RoleGrant>().AnyAsync(cancellationToken);
 
     // For the start of the host: the roles that hold a grant outside content with a locale limit, which FCMS3053 refuses

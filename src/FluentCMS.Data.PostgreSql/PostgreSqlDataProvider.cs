@@ -11,7 +11,7 @@ using Npgsql;
 
 namespace FluentCMS.Data.PostgreSql;
 
-public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvider
+public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvider, IMissingTableErrors
 {
     public string Name => "PostgreSQL";
 
@@ -44,6 +44,19 @@ public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvi
         for (Exception? current = exception; current is not null; current = current.InnerException)
         {
             if (current is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool IsMissingTable(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException { SqlState: PostgresErrorCodes.UndefinedTable })
             {
                 return true;
             }

@@ -81,9 +81,8 @@ internal sealed class PluginMigrationsAssembly : IMigrationsAssembly
         return new(migrations, snapshot, perProvider, perProvider && migrations.Count > 0);
     }
 
-    // The class's own attribute, which is the one EF reads. EF's is inherited and allows several, so asking for one fails on a
-    // class that derives from another with one (#4389). A class with none of its own is taken by the nearest it inherits, as
-    // before, which EF would leave out.
+    // The class's own attribute, or else the nearest it inherits, as EF reads it. The attribute is inherited and allows several,
+    // so asking for one fails on a class that derives from another with one (#4389).
     private bool IsOfTheContext(Type type)
     {
         for (var current = type; current is not null; current = current.BaseType)

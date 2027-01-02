@@ -429,43 +429,48 @@ public sealed class MigrationRunner(
 
     // The model of a plugin is a part of the content context's, so a default schema that it sets is also that of the tables of
     // core there, which the system migrations made in the schema of the connection. That can be the same one, by a name that
-    // only the database can compare, so the check is a read of a table that every start reads too (LocaleLimitStartupCheck): what
-    // is refused here would have failed there. It waits for the system and plugin migrations, before which nothing can be read.
+    // only the database can compare, so the check reads a table that every start reads too (LocaleLimitStartupCheck): what is
+    // refused here would have failed there. It is refused only when the database says that the table does not exist, and the
+    // system context, which has no model of a plugin, reads it. Any other fault is not this check's to report (#4390).
     internal async Task RefuseMovedCoreTablesAsync(CancellationToken cancellationToken = default)
     {
         await using var scope = scopes.CreateAsyncScope();
-        if (scope.ServiceProvider.GetService<PluginRegistry>()?.Contributions.Storage.LastOrDefault(storage => storage.DefaultSchema is not null) is not { } storage
-            || (await GetPendingSystemAndPluginMigrationsAsync(cancellationToken)).Count > 0
-            || await FaultAsync() is null)
+        if (provider is not IMissingTableErrors errors
+            || scope.ServiceProvider.GetService<PluginRegistry>()?.Contributions.Storage.LastOrDefault(storage => storage.DefaultSchema is not null) is not { } storage)
         {
             return;
         }
 
-        // A fault of the database, such as a timeout, is not the plugin's: the system context has no model of a plugin, so it
-        // fails here too, or is over at the second read.
-        await System.ResolveContext(scope.ServiceProvider).Set<Site>().AnyAsync(cancellationToken);
-        if (await FaultAsync() is not { } fault)
+        Exception? missing = null;
+        try
         {
+            if ((await GetPendingSystemAndPluginMigrationsAsync(cancellationToken)).Count > 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await RoleService.ReadGrantsAsync(scope.ServiceProvider.GetRequiredService<CmsDbContext>(), cancellationToken);
+                return;
+            }
+            catch (Exception exception) when (errors.IsMissingTable(exception))
+            {
+                missing = exception;
+            }
+
+            await RoleService.ReadGrantsAsync(System.ResolveContext(scope.ServiceProvider), cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            MigrationLog.CheckFailed(logger, System.Name, "tables that the default schema of a plugin moves", exception.GetType().Name, "nothing is said of them", exception);
             return;
         }
 
         var (schema, contributor) = storage.DefaultSchema!.Value;
         throw new FluentCmsConfigurationException(
             PluginErrorCodes.TableOutsidePrefix,
-            $"The plugin '{storage.Plugin.Name}' ({storage.Plugin.Type.FullName}) sets the default schema '{schema}' in {contributor.GetType().FullName} with HasDefaultSchema. Its model is a part of FluentCMS's own, so that moves the tables of core too, which are not in that schema ({fault.GetType().Name}: {fault.Message.Split('\n')[0].Trim()}). Remove the call and give each table of the plugin its schema with ToTable(name, schema).");
-
-        async Task<DbException?> FaultAsync()
-        {
-            try
-            {
-                await RoleService.ReadGrantsAsync(scope.ServiceProvider.GetRequiredService<CmsDbContext>(), cancellationToken);
-                return null;
-            }
-            catch (DbException exception)
-            {
-                return exception;
-            }
-        }
+            $"The plugin '{storage.Plugin.Name}' ({storage.Plugin.Type.FullName}) sets the default schema '{schema}' in {contributor.GetType().FullName} with HasDefaultSchema. Its model is a part of FluentCMS's own, so that moves the tables of core too, which are not in that schema ({missing.GetType().Name}: {missing.Message.Split('\n')[0].Trim()}). Remove the call and give each table of the plugin its schema with ToTable(name, schema).");
     }
 
     // Until 1.0.0 a change of the model goes into each stream's baseline (10.4, H5), so a database made by an earlier build of
@@ -789,7 +794,7 @@ public sealed class MigrationRunner(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            MigrationLog.PendingStreamCheckFailed(logger, stream.Name, exception.GetType().Name, exception);
+            MigrationLog.CheckFailed(logger, stream.Name, "missing tables, columns and indexes", exception.GetType().Name, "the stream is not checked until nothing is pending", exception);
             return ([], []);
         }
 
