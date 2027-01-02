@@ -27,12 +27,13 @@ internal static class FieldExpressions
         return InData(query.Dialect, stored, Data(row, stored));
     }
 
-    // The value of a column field in the data of a row of its document type.
-    public static Expression InData(IJsonSqlDialect dialect, StoredField stored, Expression data)
+    // The value of a column field in the data of a row of its document type. anyLength finds a text longer than the field may
+    // have by now too.
+    public static Expression InData(IJsonSqlDialect dialect, StoredField stored, Expression data, bool anyLength = false)
     {
         var clrType = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
         var scalar = clrType == typeof(long) ? JsonScalarType.WholeNumber : clrType == typeof(bool) ? JsonScalarType.Boolean : JsonScalarType.Text;
-        var longText = clrType == typeof(string) && stored.MaxLength is null or > LongText;
+        var longText = clrType == typeof(string) && (anyLength || stored.MaxLength is null or > LongText);
 
         var value = dialect.Value(data, stored.Keys, scalar, longText, otherKinds: MayBeOfAnotherKind(stored));
 
