@@ -2,15 +2,18 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Events;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Schema;
 using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Events;
 using FluentCMS.Providers;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Content;
 
@@ -28,7 +31,8 @@ internal sealed class RuntimeSchema(
     ContentWriteOptions options,
     JobFactory jobs,
     IOperationContextAccessor operation,
-    TimeProvider time) : IRuntimeSchema
+    TimeProvider time,
+    ILogger<RuntimeSchema> logger) : IRuntimeSchema
 {
     public async Task<RuntimeSchemaState> ReadAsync(CancellationToken cancellationToken = default)
     {
@@ -47,7 +51,7 @@ internal sealed class RuntimeSchema(
         return new RuntimeSchemaPlan(row?.Version ?? 0, evaluated.Changes, evaluated.Problems);
     }
 
-    public async Task<RuntimeSchemaResult> ApplyAsync(string definitions, long expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<RuntimeSchemaResult> ApplyAsync(string definitions, long expectedVersion, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>? raise = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(definitions);
 
@@ -63,6 +67,7 @@ internal sealed class RuntimeSchema(
 
                 return new Change(evaluated.Model!, evaluated.Changes, RestoreJobs(evaluated.Changes, evaluated.Model!)) { WithoutEntries = evaluated.WithoutEntries };
             },
+            raise,
             cancellationToken);
     }
 
@@ -104,7 +109,7 @@ internal sealed class RuntimeSchema(
         return types.ToDictionary(type => type.Value, type => counts.GetValueOrDefault(type.Key), StringComparer.Ordinal);
     }
 
-    public async Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string fieldId, long expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string fieldId, long expectedVersion, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>? raise = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fieldId);
 
@@ -137,11 +142,12 @@ internal sealed class RuntimeSchema(
                 drafts.Single(draft => draft.Id == owner.Id).Fields.RemoveAll(draft => draft.Id == fieldId);
                 return new Change(Build(before, drafts), [], Purge(owner.Id!));
             },
+            raise is null ? null : done => raise(new RuntimeSchemaPurgeResult(done.State, jobId)),
             cancellationToken);
         return new RuntimeSchemaPurgeResult(result.State, jobId);
     }
 
-    public async Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string typeId, long expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string typeId, long expectedVersion, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>? raise = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(typeId);
 
@@ -185,6 +191,7 @@ internal sealed class RuntimeSchema(
                 drafts.Single(draft => draft.Id == typeId).Purging = true;
                 return new Change(Build(before, drafts), [], Purge);
             },
+            raise is null ? null : done => raise(new RuntimeSchemaPurgeResult(done.State, jobId)),
             cancellationToken);
         return new RuntimeSchemaPurgeResult(result.State, jobId);
     }
@@ -207,6 +214,7 @@ internal sealed class RuntimeSchema(
             drafts.RemoveAll(draft => draft.Id == typeId && draft.Purging);
             return Task.FromResult(new Change(Build(before, drafts), [], _ => []));
         },
+        null,
         cancellationToken);
 
     // The end of the job that fills the index rows of a type. Unlike a change of the types it raises no version of theirs.
@@ -234,8 +242,13 @@ internal sealed class RuntimeSchema(
     }
 
     // One change at a time over all instances, against the definitions as they are under the lock. The definitions, the row of
-    // the history, the version and the jobs commit together or not at all, and only then is the new model put in force.
-    private async Task<RuntimeSchemaResult> ChangeAsync(long? expected, Func<AsyncServiceScope, SchemaSourceRow?, SchemaModel, Task<Change>> change, CancellationToken cancellationToken)
+    // the history, the version, the jobs and the outbox rows of the events commit together or not at all, and only then is the
+    // new model put in force. The in-process handlers come after that, and after the lock, so that one may change the types.
+    private async Task<RuntimeSchemaResult> ChangeAsync(
+        long? expected,
+        Func<AsyncServiceScope, SchemaSourceRow?, SchemaModel, Task<Change>> change,
+        Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>? raise,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -246,13 +259,35 @@ internal sealed class RuntimeSchema(
             throw Refused(SchemaErrorCodes.DefinitionsNotTaken, exception.Message);
         }
 
+        await using var own = scopes.CreateAsyncScope();
+        var result = await ChangeLockedAsync(own, expected, change, raise, cancellationToken);
+        var events = own.ServiceProvider.GetRequiredService<EventBuffer>();
+        try
+        {
+            await events.DispatchAsync(events.Take());
+        }
+        catch (Exception exception)
+        {
+            ContentLog.EventsFailed(logger, exception);
+        }
+
+        return result;
+    }
+
+    private async Task<RuntimeSchemaResult> ChangeLockedAsync(
+        AsyncServiceScope own,
+        long? expected,
+        Func<AsyncServiceScope, SchemaSourceRow?, SchemaModel, Task<Change>> change,
+        Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>? raise,
+        CancellationToken cancellationToken)
+    {
         await using var held = await locks.TryAcquireAsync(MigrationRunner.SchemaSyncLock, times.LockWait, cancellationToken)
             ?? throw Busy();
         using var guarded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, held.Lost);
 
         try
         {
-            return await ChangeHeldAsync(expected, change, guarded.Token);
+            return await ChangeHeldAsync(own, expected, change, raise, guarded.Token);
         }
         catch (Exception exception) when (provider.IsLockTimeout(exception) || (exception is OperationCanceledException && held.Lost.IsCancellationRequested && !cancellationToken.IsCancellationRequested))
         {
@@ -260,9 +295,13 @@ internal sealed class RuntimeSchema(
         }
     }
 
-    private async Task<RuntimeSchemaResult> ChangeHeldAsync(long? expected, Func<AsyncServiceScope, SchemaSourceRow?, SchemaModel, Task<Change>> change, CancellationToken cancellationToken)
+    private async Task<RuntimeSchemaResult> ChangeHeldAsync(
+        AsyncServiceScope own,
+        long? expected,
+        Func<AsyncServiceScope, SchemaSourceRow?, SchemaModel, Task<Change>> change,
+        Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>? raise,
+        CancellationToken cancellationToken)
     {
-        await using var own = scopes.CreateAsyncScope();
         var row = await ReadRowAsync(own, cancellationToken);
         var version = row?.Version ?? 0;
         var indexRow = await ReadRowAsync(own, cancellationToken, RuntimeSchemaKeeper.IndexSource);
@@ -278,15 +317,25 @@ internal sealed class RuntimeSchema(
         if (definitions == SchemaJsonWriter.WriteDefinitions(before))
         {
             // A deletion whose job was lost gets another one, and so does an index whose job failed for good.
-            List<Job> again = [.. changed.Jobs(version), .. FillsOf(await WithoutJobAsync(own, indexes, cancellationToken), version)];
+            var deletions = changed.Jobs(version);
+            List<Job> again = [.. deletions, .. FillsOf(await WithoutJobAsync(own, indexes, cancellationToken), version)];
+            var unchanged = new RuntimeSchemaResult(StateOf(row, indexes), changed.Changes);
             if (again.Count > 0)
             {
                 var context = own.ServiceProvider.GetRequiredService<CmsDbContext>();
+
+                // Of the two only the deletion is something that was asked for, and so raises events.
+                await using var transaction = raise is null || deletions.Count == 0 ? null : await provider.BeginWriteAsync(context, options.LockTimeout, cancellationToken);
                 context.AddRange(again);
                 await context.SaveChangesAsync(cancellationToken);
+                if (transaction is not null)
+                {
+                    await StageAsync(own, raise, unchanged, cancellationToken);
+                    await transaction.CommitAsync(CancellationToken.None);
+                }
             }
 
-            return new RuntimeSchemaResult(StateOf(row, indexes), changed.Changes);
+            return unchanged;
         }
 
         var stored = new SchemaSourceRow
@@ -305,19 +354,38 @@ internal sealed class RuntimeSchema(
             nextRow = null;
         }
 
-        if (!await StoreAsync(own, before, stored, changed, indexRow, nextRow, fills, cancellationToken))
+        var result = new RuntimeSchemaResult(StateOf(stored, next), changed.Changes);
+        if (!await StoreAsync(own, before, stored, changed, indexRow, nextRow, fills, () => StageAsync(own, raise, result, cancellationToken), cancellationToken))
         {
             throw Moved(version, await ReadRowAsync(own, cancellationToken), indexes);
         }
 
         await keeper.PutInForceAsync(changed.Model, stored.Version, nextRow);
         scope.Use(changed.Model);
-        return new RuntimeSchemaResult(StateOf(stored, next), changed.Changes);
+        return result;
+    }
+
+    // Inside the transaction, after everything the change itself writes.
+    private async Task StageAsync(AsyncServiceScope own, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>? raise, RuntimeSchemaResult result, CancellationToken cancellationToken)
+    {
+        if (raise is null)
+        {
+            return;
+        }
+
+        var events = own.ServiceProvider.GetRequiredService<EventBuffer>();
+        foreach (var message in raise(result))
+        {
+            message.AttributeTo(operation, time);
+            events.Add(message);
+        }
+
+        await events.StageAsync(own.ServiceProvider.GetRequiredService<CmsDbContext>(), cancellationToken);
     }
 
     // False when the version moved although the lock was held, which a lease that ran out allows. What is allowed only without
     // entries is held to that once more, since entries may have come while the change was worked out.
-    private async Task<bool> StoreAsync(AsyncServiceScope own, SchemaModel model, SchemaSourceRow stored, Change changed, SchemaSourceRow? indexesBefore, SchemaSourceRow? indexes, List<Job> fills, CancellationToken cancellationToken)
+    private async Task<bool> StoreAsync(AsyncServiceScope own, SchemaModel model, SchemaSourceRow stored, Change changed, SchemaSourceRow? indexesBefore, SchemaSourceRow? indexes, List<Job> fills, Func<Task> stage, CancellationToken cancellationToken)
     {
         var context = own.ServiceProvider.GetRequiredService<CmsDbContext>();
         await using var transaction = await provider.BeginWriteAsync(context, options.LockTimeout, cancellationToken);
@@ -377,6 +445,7 @@ internal sealed class RuntimeSchema(
             return false;
         }
 
+        await stage();
         await transaction.CommitAsync(CancellationToken.None);
         return true;
     }

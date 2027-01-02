@@ -44,7 +44,7 @@ public sealed class BackupCommandTests : IDisposable
         await using var source = BlogHost(Folder("source"));
         await using (var scope = source.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, Token);
+            await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, cancellationToken: Token);
         }
 
         var admin = source.As(await source.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));

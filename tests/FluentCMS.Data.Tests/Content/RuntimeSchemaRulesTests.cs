@@ -60,7 +60,7 @@ public class RuntimeSchemaRulesTests
 
         await database.AsSystemAsync<object?>(async services =>
         {
-            await services.GetRequiredService<IRuntimeSchema>().ApplyAsync(Page, 0, Token);
+            await services.GetRequiredService<IRuntimeSchema>().ApplyAsync(Page, 0, cancellationToken: Token);
             services.GetRequiredService<SchemaModel>().FindContentType("page").ShouldNotBeNull();
             await services.GetRequiredService<FluentCMS.Content.IContentService>().CreateAsync("page", new FluentCMS.Content.ContentDocument { ["title"] = "A" }, Token);
             return null;
