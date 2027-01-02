@@ -41,7 +41,7 @@ internal sealed partial class ContentService
         var write = await BeginAsync(type, OperationOf(request.Operation), cancellationToken, request.Locale);
         if (write.Type.Storage == SchemaStorage.Document)
         {
-            await runtimeTypes.EnsureAsync(cancellationToken);
+            await runtimeTypes.EnsureAsync(schema, cancellationToken);
         }
 
         var steps = request.Operation == BulkOperation.Create

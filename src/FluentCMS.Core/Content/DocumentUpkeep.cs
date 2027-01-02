@@ -23,7 +23,7 @@ internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, E
     // Runs over every entry of the types, in the trash too, and counts those that remove found something in. remove is given
     // the data of each row and says whether it took something out; gone says which paths of cms_reference and of the index and
     // unique rows went with it. It goes on behind from, in the order of the ids of the types and then of the entries, and
-    // answers where it stopped when its time was up before the end.
+    // answers where it stopped when its time was up before the end, or when the definitions changed too long ago to go on.
     public Task<(int Found, UpkeepPosition? Stopped)> RunAsync(IEnumerable<SchemaType> types, UpkeepPosition? from, Func<SchemaType, JsonObject, bool>? remove, Func<string, bool>? gone, CancellationToken cancellationToken) =>
         EachAsync(types, from, (type, id) => EntryAsync(type, id, remove, gone, cancellationToken), cancellationToken);
 
@@ -36,6 +36,7 @@ internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, E
     {
         var began = time.GetTimestamp();
         var found = 0;
+        UpkeepPosition? done = null;
         foreach (var type in types.OrderBy(type => type.Id, StringComparer.Ordinal).Where(type => from is null || string.CompareOrdinal(type.Id, from.TypeId) >= 0))
         {
             var name = type.Name;
@@ -57,10 +58,19 @@ internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, E
 
                 foreach (var id in ids)
                 {
-                    found += await InTransactionAsync(() => entry(type, id), cancellationToken) ? 1 : 0;
+                    try
+                    {
+                        found += await InTransactionAsync(() => entry(type, id), cancellationToken) ? 1 : 0;
+                    }
+                    catch (RuntimeTypesNotTakenException) when (done is not null)
+                    {
+                        return (found, done);
+                    }
+
+                    done = new UpkeepPosition(type.Id!, id);
                     if (time.GetElapsedTime(began) >= times.Pass)
                     {
-                        return (found, new UpkeepPosition(type.Id!, id));
+                        return (found, done);
                     }
                 }
 
@@ -291,9 +301,9 @@ internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, E
             try
             {
                 await using var transaction = await provider.BeginWriteAsync(context, options.LockTimeout, cancellationToken);
-                await runtimeTypes.EnsureAsync(cancellationToken);
+                await runtimeTypes.EnsureAsync(schema, cancellationToken);
                 var result = await work();
-                await runtimeTypes.EnsureAsync(cancellationToken);
+                await runtimeTypes.EnsureAsync(schema, cancellationToken);
                 await transaction.CommitAsync(CancellationToken.None);
                 return result;
             }

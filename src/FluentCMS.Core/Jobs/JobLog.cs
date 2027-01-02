@@ -74,6 +74,6 @@ internal static partial class JobLog
     [LoggerMessage(EventId = 9523, Level = LogLevel.Warning, Message = "A callback of job {JobId} ({Type}) threw as its token was cancelled: {Error}")]
     public static partial void CancellationCallbackFailed(ILogger logger, Guid jobId, string type, string error);
 
-    [LoggerMessage(EventId = 9524, Level = LogLevel.Warning, Message = "Job {JobId} ({Type}) saves entries of content types whose newest definitions this instance does not have in force, so it is put back until this instance is replaced or follows them, or another one runs it. This is logged once for the job.")]
+    [LoggerMessage(EventId = 9524, Level = LogLevel.Warning, Message = "Job {JobId} ({Type}) saves entries of content types by definitions that are no longer the newest, so it is put back: for a new attempt, when they changed while this one ran, or until this instance follows them or another one runs the job. This is logged once for the job.")]
     public static partial void TypesNotTaken(ILogger logger, Guid jobId, string type);
 }

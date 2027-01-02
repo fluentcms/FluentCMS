@@ -32,6 +32,8 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
 {
     private const string Item = """{ "collections": [{ "name": "item", "localized": true, "fields": [{ "name": "code", "type": "text", "indexed": true }, { "name": "title", "type": "text", "localizable": true }] }] }""";
 
+    private const string Two = """{ "collections": [{ "name": "item", "fields": [{ "name": "code", "type": "text" }] }, { "name": "second", "fields": [{ "name": "code", "type": "text" }] }] }""";
+
     private static readonly DateTimeOffset Start = new(2027, 3, 1, 8, 0, 0, TimeSpan.Zero);
 
     private readonly ManualTimeProvider _clock = new(Start);
@@ -39,6 +41,7 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
     private readonly Script _script = new();
     private readonly PluginPermissions _permissions = new();
     private readonly Interruption _interruption = new();
+    private readonly Polls _polls = new();
     private readonly RuntimeSchemaDatabase _database;
 
     public RuntimeTypesNotTakenTests() => _database = new RuntimeSchemaDatabase(cms =>
@@ -48,7 +51,9 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         cms.Services.AddSingleton(_script);
         cms.Services.AddScoped<IAfterCreateHook<ContentDocument>, ScriptHook>();
         cms.Services.AddSingleton<IPermissionProvider>(_permissions);
+        cms.Jobs.AddJob<SavingJob, SavingJob.Payload>(SavingJob.Type);
         cms.Services.ConfigureDbContext<CmsDbContext>((_, options) => options.AddInterceptors(_interruption));
+        cms.Services.ConfigureDbContext<SystemDbContext>((_, options) => options.AddInterceptors(_polls));
     });
 
     public void Dispose() => _database.Dispose();
@@ -400,6 +405,7 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         _database.Database.Read(context => context.Documents.IgnoreQueryFilters().Count(row => row.Type == "item")).ShouldBe(2);
     }
 
+    // The job then ends as one for another instance, which finds only what is left.
     [Fact]
     public async Task ThePurgeOfTheTrashLeavesSuchATypeWholeAndGoesOnWithTheOthers()
     {
@@ -416,12 +422,12 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         await _database.AsSystemAsync<object?>(async services =>
         {
             var context = new JobContext(Guid.NewGuid(), TrashPurgeJob.Type, "default", 1, 3, services.GetRequiredService<IOperationContextAccessor>().Current!, Token);
-            await services.GetRequiredService<TrashPurgeJob>().ExecuteAsync(new TrashPurgePayload(500, 100), context);
+            await RefusedAsync(() => services.GetRequiredService<TrashPurgeJob>().ExecuteAsync(new TrashPurgePayload(500, 100), context));
             return null;
         });
 
         _logs.Of(9424).ShouldBeEmpty();
-        _logs.Of(9423).ShouldHaveSingleItem().ShouldContain("item");
+        _logs.Of(9423).ShouldBeEmpty();
         _database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(row => row.Type).ToList()).ShouldBe(["item", "item"], ignoreOrder: true);
     }
 
@@ -511,6 +517,27 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         Refusals.ShouldBe(0);
     }
 
+    // The poll cannot even read the version, while the saves can.
+    [Fact]
+    public async Task AnInstanceWhosePollFailsSaysSoOnceItsSavesAreRefused()
+    {
+        await _database.ApplyAsync(Item);
+        _polls.Fail = true;
+        Store(OfThisBuild);
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        await Should.ThrowAsync<InvalidOperationException>(() => Keeper.RefreshAsync(Token));
+        _logs.Of(9327).ShouldBeEmpty();
+
+        await RefusedAsync(() => ItemAsync());
+        await Should.ThrowAsync<InvalidOperationException>(() => Keeper.RefreshAsync(Token));
+        await Should.ThrowAsync<InvalidOperationException>(() => Keeper.RefreshAsync(Token));
+        _logs.Of(9327).Count.ShouldBe(1);
+
+        _polls.Fail = false;
+        await Keeper.RefreshAsync(Token);
+        await ItemAsync();
+    }
+
     // One change after another for two minutes, each followed by the next poll.
     [Fact]
     public async Task AnInstanceThatFollowsEachChangeIsNeverTooLateForTheNext()
@@ -529,14 +556,241 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         _logs.Of(9327).ShouldBeEmpty();
     }
 
-    // What a later build may rely on to keep 1.5.0 from writing index rows in an older form (decision record 0017).
-    [Theory]
-    [InlineData("format")]
-    [InlineData("type")]
-    public async Task APropertyItDoesNotKnowInTheDefinitionsIsOfANewerBuild(string where)
+    // A scope keeps the model it began with, also when its instance has followed since (#4331).
+    [Fact]
+    public async Task AScopeThatIsHeldAcrossAChangeSavesForTheSameTimeAndANewOneGoesOn()
+    {
+        var times = _database.Database.Database.Services.GetRequiredService<RuntimeSchemaTimes>();
+        await _database.ApplyAsync(Item);
+        await ContentAsync(async content =>
+        {
+            async Task SaveAsync(string code) => await content.CreateAsync("item", new ContentDocument { ["code"] = code }, Token);
+            _clock.Advance(TimeSpan.FromHours(1));
+            await Keeper.RefreshAsync(Token);
+            await SaveAsync("unchanged");
+
+            Store(OfThisBuild);
+            _clock.Advance(TimeSpan.FromSeconds(5));
+            await Keeper.RefreshAsync(Token);
+            Keeper.Version.ShouldBe(2);
+            await SaveAsync("just changed");
+
+            _clock.Advance(times.Behind - TimeSpan.FromSeconds(5) - TimeSpan.FromMilliseconds(1));
+            await Keeper.RefreshAsync(Token);
+            await SaveAsync("in time");
+            _clock.Advance(TimeSpan.FromMilliseconds(1));
+            await Keeper.RefreshAsync(Token);
+            await RefusedAsync(() => SaveAsync("too late"));
+        });
+
+        await ItemAsync("a new scope");
+        Keeper.Refuses.ShouldBeFalse();
+        _logs.Of(9327).ShouldBeEmpty();
+        Refusals.ShouldBe(0);
+    }
+
+    // The instance that made the change knows when the definitions before it ended, however long ago it polled.
+    [Fact]
+    public async Task AScopeThatIsHeldAcrossAChangeOfItsOwnInstanceSavesForTheSameTime()
     {
         await _database.ApplyAsync(Item);
-        Store(definitions => (where == "type" ? TypeOf(definitions) : definitions)[where == "type" ? "rows" : "format"] = 2);
+        var changed = await _database.ChangedAsync("item", type => type["displayName"] = "Things");
+        _clock.Advance(TimeSpan.FromHours(1));
+        using var held = _database.Database.Database.NewScope();
+        var model = held.ServiceProvider.GetRequiredService<SchemaModel>();
+        var writes = held.ServiceProvider.GetRequiredService<RuntimeTypeWrites>();
+        await _database.ApplyAsync(changed);
+
+        await writes.EnsureAsync(model, Token);
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        await RefusedAsync(() => writes.EnsureAsync(model, Token));
+        await ItemAsync();
+    }
+
+    // A job works on a model of its own once a type is retired, made from the one in force.
+    [Fact]
+    public async Task TheScopeOfAJobWithRetiredTypesIsHeldToTheVersionItBeganWith()
+    {
+        await _database.ApplyAsync(Two);
+        await _database.ChangeAsync("second", type => type["retired"] = true);
+        await using var held = await _database.Database.Database.Services.GetRequiredService<RuntimeSchemaWork>().BeginAsync(2, Token);
+        var model = held.ServiceProvider.GetRequiredService<SchemaModel>();
+        model.ShouldNotBeSameAs(_database.InForce);
+        var writes = held.ServiceProvider.GetRequiredService<RuntimeTypeWrites>();
+
+        Store(OfThisBuild);
+        await Keeper.RefreshAsync(Token);
+        Keeper.Version.ShouldBe(3);
+        await writes.EnsureAsync(model, Token);
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        await Keeper.RefreshAsync(Token);
+
+        await RefusedAsync(() => writes.EnsureAsync(model, Token));
+    }
+
+    [Fact]
+    public async Task AModelThatNobodyToldOfSavesOnlyWhileNoTypesAreDefined()
+    {
+        using var scope = _database.Database.Database.NewScope();
+        var writes = scope.ServiceProvider.GetRequiredService<RuntimeTypeWrites>();
+        var unknown = SchemaModelFactory.WithRetiredTypes(new SchemaBuilder(_database.Database.Database.Services.GetRequiredService<IFieldTypeRegistry>()).Build());
+        await writes.EnsureAsync(unknown, Token);
+
+        await _database.ApplyAsync(Item);
+
+        await RefusedAsync(() => writes.EnsureAsync(unknown, Token));
+    }
+
+    [Fact]
+    public async Task AJobThatAChangeFallsIntoRunsAgainOnTheNewTypesWithoutUsingAnAttempt()
+    {
+        await _database.ApplyAsync(Item);
+        await _database.RunJobsAsync();
+        var id = await _database.AsSystemAsync(services => services.GetRequiredService<IJobScheduler>()
+            .EnqueueAsync<SavingJob, SavingJob.Payload>(new SavingJob.Payload("by a job"), cancellationToken: Token));
+        Job Row() => _database.Database.Read(context => context.Set<Job>().AsNoTracking().Single(row => row.Id == id));
+        var fresh = Row();
+        _script.InJob = async () =>
+        {
+            _script.InJob = null;
+            Store(OfThisBuild);
+            await Keeper.RefreshAsync(Token);
+            _clock.Advance(TimeSpan.FromMinutes(3));
+            await Keeper.RefreshAsync(Token);
+        };
+
+        (await RunDueAsync()).ShouldBeTrue();
+        var waiting = Row();
+        waiting.Status.ShouldBe(JobStatus.Pending);
+        (waiting.MaxAttempts - waiting.Attempts).ShouldBe(fresh.MaxAttempts);
+        _logs.Of(9524).Count.ShouldBe(1);
+        _database.Database.Read(context => context.Documents.IgnoreQueryFilters().Count(row => row.Type == "item")).ShouldBe(0);
+
+        _clock.Advance(waiting.RunAt - _clock.GetUtcNow());
+        (await RunDueAsync()).ShouldBeTrue();
+        Row().Status.ShouldBe(JobStatus.Succeeded);
+        _database.Database.Read(context => context.Documents.IgnoreQueryFilters().Count(row => row.Type == "item")).ShouldBe(1);
+    }
+
+    // A fill may run for longer than it may go on by the definitions it began with. It keeps what it did.
+    [Fact]
+    public async Task AFillThatAChangeFallsIntoHandsTheRestToTheNext()
+    {
+        await _database.ApplyAsync(Item.Replace(""", "indexed": true""", "", StringComparison.Ordinal));
+        await _database.RunJobsAsync();
+        foreach (var code in new[] { "a", "b", "c" })
+        {
+            await ItemAsync(code);
+        }
+
+        // In the order of the database, which the fill goes by.
+        var ids = _database.Database.Read(context => context.Documents.AsNoTracking().Where(row => row.Type == "item").OrderBy(row => row.DocumentId).Select(row => row.DocumentId).ToList());
+        await _database.ChangeAsync("item", type => type["fields"]![0]!["indexed"] = true);
+        var job = _database.Waiting().Single(job => job.Type == IndexFillJob.Type);
+        _interruption.BeforeEntries = () => Store(OfThisBuild);
+        _interruption.BeforeEntry = (ids[1], () => _clock.Advance(TimeSpan.FromSeconds(20)));
+
+        await _database.RunOneAsync(job);
+
+        _interruption.BeforeEntry.ShouldBeNull();
+        var rest = _database.Waiting().Single(job => job.Type == IndexFillJob.Type);
+        ((IndexFillPayload)JobJson.Deserialize<IndexFillPayload>(rest.Payload)!).From!.Entry.ShouldBe(ids[0]);
+        Indexed().ShouldBe([ids[0]]);
+        await _database.RunOneAsync(rest);
+        Indexed().ShouldBe(ids, ignoreOrder: true);
+
+        List<Guid> Indexed() => _database.Database.Read(context => context.Set<EntryIndexRow>().AsNoTracking().Select(row => row.DocumentId).Distinct().ToList());
+    }
+
+    // Nothing says for how long the newer definitions have been there, so the fill may start before the time is up.
+    [Fact]
+    public async Task AnInstanceThatHasNotPolledForTooLongRefusesTheFirstSaveThatFindsNewerDefinitions()
+    {
+        await _database.ApplyAsync(Item);
+        _clock.Advance(TimeSpan.FromSeconds(45));
+        await ItemAsync();
+
+        Store(OfThisBuild);
+        await RefusedAsync(() => ItemAsync("b"));
+        await Keeper.RefreshAsync(Token);
+
+        await ItemAsync("b");
+        Refusals.ShouldBe(0);
+        _logs.Of(9327).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AnInstanceThatHasNotPolledForLongSavesWhileNothingChanged()
+    {
+        await _database.ApplyAsync(Item);
+        _clock.Advance(TimeSpan.FromDays(1));
+
+        await ItemAsync();
+        Keeper.Refuses.ShouldBeFalse();
+
+        // One that has just started has polled, by its start.
+        await using var other = _database.Database.Database.NewInstance(cms => cms.Services.AddSingleton<TimeProvider>(_clock));
+        await other.GetRequiredService<RuntimeSchemaKeeper>().BeginAsync(Token);
+        Store(OfThisBuild);
+        _clock.Advance(TimeSpan.FromSeconds(19));
+        await ServiceDatabase.AsAsync(other.CreateScope(), Principal.System, services => services.GetRequiredService<IContentService>().CreateAsync("item", new ContentDocument { ["code"] = "other" }, Token), "en", null, Origin.Job);
+    }
+
+    // An older build that refuses one version and then finds another: what it says is of the other one.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALaterVersionIsReadBeforeItIsSaidToBeLate(bool taken)
+    {
+        await _database.ApplyAsync(Item);
+        Store(OfANewerBuild);
+        await Keeper.RefreshAsync(Token);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await Keeper.RefreshAsync(Token);
+        Store(taken ? OfThisBuild : OfANewerBuild);
+
+        await RefusedAsync(() => ItemAsync());
+        Refusals.ShouldBe(taken ? 1 : 2);
+        await Keeper.RefreshAsync(Token);
+
+        _logs.Of(9327).ShouldBeEmpty();
+        Keeper.Version.ShouldBe(taken ? 3 : 1);
+        if (taken)
+        {
+            await ItemAsync();
+        }
+    }
+
+    // A write composes in its transaction, which holds the database on SQLite.
+    [Fact]
+    public async Task WhatAPluginFailsAtIsNotTriedByEveryWriteAndAPollFindsItWellAtOnce()
+    {
+        await _database.ApplyAsync(Item);
+        Store(OfThisBuild);
+        _permissions.Fails = new TimeoutException("The store of the permissions is away.");
+        var before = _permissions.Asked;
+
+        await ItemAsync();
+        await ItemAsync("b");
+        (_permissions.Asked - before).ShouldBe(1);
+
+        _permissions.Fails = null;
+        await Keeper.RefreshAsync(Token);
+        Keeper.Version.ShouldBe(2);
+    }
+
+    // What a later build may rely on to keep 1.5.0 from writing index rows in an older form (decision record 0017).
+    [Theory]
+    [InlineData("")]
+    [InlineData("collections")]
+    [InlineData("singletons")]
+    [InlineData("components")]
+    [InlineData("blocks")]
+    public async Task APropertyItDoesNotKnowInTheDefinitionsIsOfANewerBuild(string group)
+    {
+        var groups = new[] { "collections", "singletons", "components", "blocks" };
+        await _database.ApplyAsync($"{{ {string.Join(", ", groups.Select((name, at) => $$""" "{{name}}": [{ "name": "{{(at == 0 ? "item" : $"one-{at}")}}", "fields": [{ "name": "code", "type": "text" }] }]"""))} }}");
+        Store(definitions => (group.Length == 0 ? definitions : definitions[group]![0]!.AsObject())["format"] = 2);
 
         await RefusedAsync(() => ItemAsync());
         _logs.Of(9318).ShouldHaveSingleItem();
@@ -553,13 +807,17 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
 
         public Permission? Extra { get; set; }
 
-        public IEnumerable<Permission> GetPermissions() => Fails is { } failure ? throw failure : Extra is { } extra ? [extra] : [];
+        public int Asked { get; private set; }
+
+        public IEnumerable<Permission> GetPermissions() => ++Asked > 0 && Fails is { } failure ? throw failure : Extra is { } extra ? [extra] : [];
     }
 
-    // Runs once, before the next read of entries.
+    // Each runs once, before the next read of entries, and before the next that names the entry.
     private sealed class Interruption : DbCommandInterceptor
     {
         public Action? BeforeEntries { get; set; }
+
+        public (Guid Id, Action Work)? BeforeEntry { get; set; }
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
@@ -569,13 +827,43 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
                 work();
             }
 
+            if (BeforeEntry is { } entry && command.Parameters.Cast<DbParameter>().Any(parameter => parameter.Value is Guid id ? id == entry.Id : Guid.TryParse(parameter.Value as string, out var text) && text == entry.Id))
+            {
+                BeforeEntry = null;
+                entry.Work();
+            }
+
             return ValueTask.FromResult(result);
         }
+    }
+
+    private sealed class Polls : DbCommandInterceptor
+    {
+        public bool Fail { get; set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) =>
+            Fail && command.CommandText.Contains("cms__schema_source", StringComparison.Ordinal) ? throw new InvalidOperationException("The database is away.") : ValueTask.FromResult(result);
     }
 
     private sealed class Script
     {
         public Func<IContentService, Task>? After { get; set; }
+
+        public Func<Task>? InJob { get; set; }
+    }
+
+    // A job of a plugin that works for a while before it saves.
+    private sealed class SavingJob(IContentService content, Script script) : IJob<SavingJob.Payload>
+    {
+        public const string Type = "test.saving";
+
+        public async Task ExecuteAsync(Payload payload, JobContext context)
+        {
+            await (script.InJob?.Invoke() ?? Task.CompletedTask);
+            await content.CreateAsync("item", new ContentDocument { ["code"] = payload.Code }, context.CancellationToken);
+        }
+
+        public sealed record Payload(string Code);
     }
 
     private sealed class ScriptHook(Script script, IServiceProvider services) : IAfterCreateHook<ContentDocument>

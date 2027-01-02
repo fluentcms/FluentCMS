@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
@@ -21,8 +22,8 @@ internal sealed record RuntimeSchemaTimes
     // How long a job that removes values waits, so that no instance still works on the model before the change.
     public TimeSpan PurgeDelay { get; init; } = TimeSpan.FromMinutes(1);
 
-    // How long an instance that has seen newer definitions may go on saving by the ones it has in force. A third of the wait
-    // above, after which the fill of an index starts, so that it finds what such a save left out.
+    // How long entries may be saved by definitions that are no longer the newest, counted from when they were last seen to be.
+    // A third of the wait above, after which the fill of an index starts, so that it finds what such a save left out.
     public TimeSpan Behind => PurgeDelay / 3;
 
     // How long a job goes over entries before it hands the rest to the next one, well within the limit of an attempt.
@@ -47,21 +48,26 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lock _told = new();
-    private long _version;
+
+    // What is known of each model that is still worked on, since a scope may keep one long after a swap.
+    private readonly ConditionalWeakTable<SchemaModel, InStep> _models = [];
+    private InStep _inForce = new(0, time.GetTimestamp());
+    private long _latest;
     private long _indexVersion;
     private long _refused;
     private long _taken;
     private long _readAt = long.MinValue;
     private (long Version, long At) _failed;
-    private LaggingSince? _lagging;
+    private FailedOnce? _failedLast;
     private long? _failureToldAt;
-    private LaggingSince? _laggingTold;
+    private InStep? _laggingTold;
 
-    public long Version => Volatile.Read(ref _version);
+    public long Version => InForce.Version;
 
     // Whether the newest version this instance has seen is one it cannot take, or has not put in force for too long.
-    public bool Refuses => Volatile.Read(ref _refused) > Version
-        || (Volatile.Read(ref _lagging) is { } lagging && lagging.InForce == Version && time.GetElapsedTime(lagging.At) >= times.Behind);
+    public bool Refuses => Volatile.Read(ref _refused) > Version || (Volatile.Read(ref _latest) > Version && IsTooOld(InForce));
+
+    private InStep InForce => Volatile.Read(ref _inForce);
 
     // Part of the start, before any hosted service of a plugin. What fails here stops the host: on a model without the types
     // whose entries are stored, plugins would take those entries for gone.
@@ -70,15 +76,19 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            if (await ReadAsync(cancellationToken) is not { } row || row.Version == _version)
+            var began = time.GetTimestamp();
+            if (await ReadAsync(cancellationToken) is not { } row || row.Version == Version)
             {
+                InForce.SeenAt(began);
+                _models.AddOrUpdate(schemas.Current, InForce);
                 return;
             }
 
             var model = Compose(row);
             await FollowIndexesAsync(cancellationToken);
+            var step = Known(model, row.Version, began);
             schemas.Begin(model);
-            _version = row.Version;
+            Volatile.Write(ref _inForce, step);
         }
         finally
         {
@@ -99,43 +109,22 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
                 return;
             }
 
-            var began = time.GetTimestamp();
-            var (version, indexVersion) = await VersionsAsync(cancellationToken);
-            _readAt = began;
-            LagsTooLong(version ?? 0);
-
-            // A version that failed is tried again at each poll, and not by each request that names an unknown type: what the
-            // plugins of the host add to a model may fail once and not the next time.
-            var failed = version == _failed.Version && time.GetElapsedTime(_failed.At) < times.Refresh / 2;
-            var row = version is null || version == _version || failed ? null : await ReadAsync(cancellationToken);
-            var model = row is null ? null : TryCompose(row);
-            if (row is not null && model is null)
-            {
-                _failed = (row.Version, time.GetTimestamp());
-            }
-
-            // After the definitions, so that it is never older than they are, and in force before them: a field that was
-            // indexed again is not taken for whole by what was known of it before.
-            if (row is not null || (indexVersion ?? 0) != _indexVersion)
-            {
-                await FollowIndexesAsync(cancellationToken);
-            }
-
-            if (row is null || model is null)
-            {
-                return;
-            }
-
             try
             {
-                schemas.Swap(model);
-                Volatile.Write(ref _version, row.Version);
-                RuntimeSchemaLog.Followed(logger, row.Version);
+                var began = time.GetTimestamp();
+                var (version, indexVersion) = await VersionsAsync(cancellationToken);
+                _readAt = began;
+                Volatile.Write(ref _latest, version ?? 0);
+                if ((version ?? 0) == Version)
+                {
+                    InForce.SeenAt(began);
+                }
+
+                await FollowAsync(version, indexVersion, began, cancellationToken);
             }
-            catch (InvalidOperationException exception)
+            finally
             {
-                _failed = (row.Version, time.GetTimestamp());
-                Refuse(row.Version, exception);
+                TellIfLagging();
             }
         }
         finally
@@ -144,63 +133,125 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
         }
     }
 
-    // Whether an entry may be written by the model in force, with the definitions that the database has now, as the transaction
-    // of the context sees them. An instance that is only behind may for a while: it follows by its timer. It reads on the
-    // context and waits for no gate, since a write that holds a connection and its rows would else wait for one that wants a
-    // connection.
-    public async Task<bool> MayWriteAsync(CmsDbContext context, CancellationToken cancellationToken)
+    private async Task FollowAsync(long? version, long? indexVersion, long began, CancellationToken cancellationToken)
+    {
+        // A version that failed is tried again at each poll, and not by each request that names an unknown type: what the
+        // plugins of the host add to a model may fail once and not the next time.
+        var failed = version == _failed.Version && time.GetElapsedTime(_failed.At) < times.Refresh / 2;
+        var row = version is null || version == Version || failed ? null : await ReadAsync(cancellationToken);
+        var model = row is null ? null : TryCompose(row);
+        if (row is not null && model is null)
+        {
+            _failed = (row.Version, time.GetTimestamp());
+        }
+
+        // After the definitions, so that it is never older than they are, and in force before them: a field that was indexed
+        // again is not taken for whole by what was known of it before.
+        if (row is not null || (indexVersion ?? 0) != _indexVersion)
+        {
+            await FollowIndexesAsync(cancellationToken);
+        }
+
+        if (row is null || model is null)
+        {
+            return;
+        }
+
+        try
+        {
+            // Known before the swap, after which a scope may take the model.
+            var step = Known(model, row.Version, began);
+            schemas.Swap(model);
+            Volatile.Write(ref _inForce, step);
+            RuntimeSchemaLog.Followed(logger, row.Version);
+        }
+        catch (InvalidOperationException exception)
+        {
+            _failed = (row.Version, time.GetTimestamp());
+            Refuse(row.Version, exception);
+        }
+    }
+
+    // Whether an entry may be written by the model, which is the one of the caller's scope and may be older than the one in
+    // force, with the definitions that the database has now, as the transaction of the context sees them. A model that is not
+    // the newest may be used for a while: the instance follows by its timer, and a scope ends. It reads on the context and
+    // waits for no gate, since a write that holds a connection and its rows would else wait for one that wants a connection.
+    public async Task<bool> MayWriteAsync(CmsDbContext context, SchemaModel model, CancellationToken cancellationToken)
     {
         var rows = context.Set<SchemaSourceRow>().AsNoTracking().Where(row => row.Name == Source);
         var version = await rows.Select(row => (long?)row.Version).FirstOrDefaultAsync(cancellationToken) ?? 0;
-        if (version <= Version)
+
+        // Of a model that nobody told of nothing says how old it is, so it writes only while no types are defined.
+        if (!_models.TryGetValue(model, out var step))
+        {
+            return version == 0;
+        }
+
+        if (version <= step.Version)
         {
             return true;
         }
 
-        if (LagsTooLong(version) || version == Volatile.Read(ref _refused))
+        // For the poll to tell of when it cannot read the version itself.
+        if (version > Volatile.Read(ref _latest))
+        {
+            Volatile.Write(ref _latest, version);
+        }
+
+        return (version <= Version || await CanFollowAsync(rows, version, cancellationToken)) && !IsTooOld(step);
+    }
+
+    // A model made from another one, for the same definitions.
+    public void Derive(SchemaModel model, SchemaModel from)
+    {
+        if (_models.TryGetValue(from, out var step))
+        {
+            _models.AddOrUpdate(model, step);
+        }
+    }
+
+    // False only for a version that this build cannot take.
+    private async Task<bool> CanFollowAsync(IQueryable<SchemaSourceRow> rows, long version, CancellationToken cancellationToken)
+    {
+        if (version == Volatile.Read(ref _refused))
         {
             return false;
         }
 
-        return version == Volatile.Read(ref _taken)
+        // What failed a moment ago is left to the poll, which tries it again whatever a write found.
+        var failed = Volatile.Read(ref _failedLast) is { } last && last.Version == version && time.GetElapsedTime(last.At) < times.Refresh;
+        return failed
+            || version == Volatile.Read(ref _taken)
             || await rows.FirstOrDefaultAsync(cancellationToken) is not { } row
             || TryCompose(row) is not null
             || row.Version != Volatile.Read(ref _refused);
     }
 
-    // Measured from when this instance first saw a version above the one it has in force, whatever keeps it from following.
-    private bool LagsTooLong(long latest)
+    private InStep Known(SchemaModel model, long version, long at)
     {
-        var inForce = Version;
-        var lagging = Volatile.Read(ref _lagging);
-        if (latest <= inForce)
-        {
-            Interlocked.CompareExchange(ref _lagging, null, lagging);
-            return false;
-        }
+        var step = new InStep(version, at);
+        _models.AddOrUpdate(model, step);
+        return step;
+    }
 
-        if (lagging?.InForce != inForce)
-        {
-            var seen = new LaggingSince(inForce, time.GetTimestamp());
-            lagging = Interlocked.CompareExchange(ref _lagging, seen, lagging) is { } other && other.InForce == inForce ? other : seen;
-        }
+    private bool IsTooOld(InStep step) => time.GetElapsedTime(step.At) >= times.Behind;
 
-        if (time.GetElapsedTime(lagging.At) < times.Behind)
+    // Once for the version in force, after the instance has tried to follow. One it refuses has been told of.
+    private void TellIfLagging()
+    {
+        var step = InForce;
+        var latest = Volatile.Read(ref _latest);
+        if (latest > step.Version && latest != Volatile.Read(ref _refused) && IsTooOld(step) && _laggingTold != step)
         {
-            return false;
+            _laggingTold = step;
+            RuntimeSchemaLog.Lagging(logger, latest, step.Version, times.Behind);
         }
-
-        if (latest != Volatile.Read(ref _refused) && Interlocked.Exchange(ref _laggingTold, lagging) != lagging)
-        {
-            RuntimeSchemaLog.Lagging(logger, latest, inForce, times.Behind);
-        }
-
-        return true;
     }
 
     // Puts a model this instance has stored in force, unless a later one is already.
     public async Task PutInForceAsync(SchemaModel model, long version, SchemaSourceRow? index)
     {
+        var at = time.GetTimestamp();
         await _gate.WaitAsync(CancellationToken.None);
         try
         {
@@ -209,10 +260,17 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
                 Use(index);
             }
 
-            if (version > _version)
+            var step = Known(model, version, at);
+            if (version > Version)
             {
+                // The change was made from the version in force, so that one was the newest until now.
+                if (version == Version + 1)
+                {
+                    InForce.SeenAt(at);
+                }
+
                 schemas.Swap(model);
-                _version = version;
+                Volatile.Write(ref _inForce, step);
             }
         }
         finally
@@ -240,6 +298,7 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
+            Volatile.Write(ref _failedLast, new FailedOnce(row.Version, time.GetTimestamp()));
             if (FailureIsToTell())
             {
                 RuntimeSchemaLog.NotComposed(logger, row.Version, exception.GetType().Name, exception);
@@ -308,7 +367,19 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
     private static IQueryable<SchemaSourceRow> RowsOf(AsyncServiceScope scope) =>
         scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SchemaSourceRow>().AsNoTracking();
 
-    private sealed record LaggingSince(long InForce, long At);
+    // A version of the definitions, and when it was last seen to be the newest: the start of the read that found it so.
+    private sealed class InStep(long version, long at)
+    {
+        private long _at = at;
+
+        public long Version => version;
+
+        public long At => Volatile.Read(ref _at);
+
+        public void SeenAt(long at) => Volatile.Write(ref _at, Math.Max(At, at));
+    }
+
+    private sealed record FailedOnce(long Version, long At);
 }
 
 internal sealed class RuntimeSchemaRefreshService(RuntimeSchemaKeeper keeper, RuntimeSchemaTimes times, TimeProvider time, ILogger<RuntimeSchemaRefreshService> logger) : BackgroundService

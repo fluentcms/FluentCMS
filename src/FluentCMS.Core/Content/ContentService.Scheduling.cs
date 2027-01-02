@@ -258,7 +258,7 @@ internal sealed partial class ContentService
         var type = schema.FindContentType(state.Type);
         if (type is null or { Storage: SchemaStorage.Document })
         {
-            await runtimeTypes.EnsureAsync(cancellationToken);
+            await runtimeTypes.EnsureAsync(schema, cancellationToken);
         }
 
         _ = type ?? throw new EntryNotFoundException(state.Type, row.DocumentId);

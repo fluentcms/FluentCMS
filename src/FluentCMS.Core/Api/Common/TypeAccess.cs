@@ -13,9 +13,10 @@ internal static class TypeAccess
     // For a write. A type that another build of the host defined is not one that does not exist.
     public static async Task EnsureKnownAsync(HttpContext httpContext, string type)
     {
-        if (httpContext.RequestServices.GetRequiredService<SchemaModel>().FindContentType(type) is null)
+        var schema = httpContext.RequestServices.GetRequiredService<SchemaModel>();
+        if (schema.FindContentType(type) is null)
         {
-            await httpContext.RequestServices.GetRequiredService<RuntimeTypeWrites>().EnsureAsync(httpContext.RequestAborted);
+            await httpContext.RequestServices.GetRequiredService<RuntimeTypeWrites>().EnsureAsync(schema, httpContext.RequestAborted);
             throw RequestErrors.TypeNotFound(type);
         }
     }

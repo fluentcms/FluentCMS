@@ -18,7 +18,7 @@ internal sealed record TrashPurgePayload(int Limit = 500, int PageSize = 100);
 // versions and events go the way a purge by hand does. An entry that cannot be purged is logged and left for the next
 // run, and the others are not held up: the due entries are read oldest first in pages, so those that fail do not use up
 // the limit or hide the ones behind them. One type that fails is logged and the others still run. Running again finds
-// only what is still due.
+// only what is still due, so a run that may not write the entries of a type ends as one for another instance.
 internal sealed class TrashPurgeJob(CmsDbContext database, SchemaModel schema, ContentService content, IOperationContextAccessor accessor, TimeProvider time, ILogger<TrashPurgeJob> logger) : IJob<TrashPurgePayload>, IResumableJob
 {
     public const string Type = "content.trash.purge";
@@ -41,6 +41,7 @@ internal sealed class TrashPurgeJob(CmsDbContext database, SchemaModel schema, C
         var now = time.GetUtcNow();
         var purged = 0;
         var failed = 0;
+        RuntimeTypesNotTakenException? notTaken = null;
 
         foreach (var type in schema.ContentTypes)
         {
@@ -50,6 +51,10 @@ internal sealed class TrashPurgeJob(CmsDbContext database, SchemaModel schema, C
                 purged += typePurged;
                 failed += typeFailed;
             }
+            catch (RuntimeTypesNotTakenException exception)
+            {
+                notTaken = exception;
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 TrashLog.TypeFailed(logger, exception, type.Name);
@@ -57,6 +62,10 @@ internal sealed class TrashPurgeJob(CmsDbContext database, SchemaModel schema, C
         }
 
         TrashLog.Report(logger, purged, failed);
+        if (notTaken is not null)
+        {
+            throw notTaken;
+        }
     }
 
     private async Task<(int Purged, int Failed)> PurgeTypeAsync(SchemaType type, DateTimeOffset before, TrashPurgePayload payload, JobContext context)

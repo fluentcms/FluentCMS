@@ -54,6 +54,10 @@ internal static class CommandRunner
             return failed;
         }
 
+        // The host of a command does not start, so nothing else follows a change of the types while the command works.
+        using var follows = command.ReadsContent ? ActivatorUtilities.CreateInstance<RuntimeSchemaRefreshService>(services) : null;
+        await (follows?.StartAsync(cancellationToken) ?? Task.CompletedTask);
+
         await using (var scope = services.CreateAsyncScope())
         {
             var accessor = scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>();
@@ -93,6 +97,7 @@ internal static class CommandRunner
             }
         }
 
+        await (follows?.StopAsync(CancellationToken.None) ?? Task.CompletedTask);
         CommandLog.Ended(logger, command.Name, exitCode);
         return exitCode;
     }
