@@ -97,12 +97,15 @@ internal sealed class PluginEventStaging(IServiceProvider services) : DbTransact
     {
         if (Find(eventData) is { Events.Count: > 0 } staged)
         {
-            Task.Run(() => KeepRecordedAsync(eventData.Context!, staged, CancellationToken.None)).GetAwaiter().GetResult();
+            KeepRecorded(staged);
         }
     }
 
-    public override Task RolledBackToSavepointAsync(DbTransaction transaction, TransactionEventData eventData, CancellationToken cancellationToken = default) =>
-        Find(eventData) is { Events.Count: > 0 } staged ? KeepRecordedAsync(eventData.Context!, staged, cancellationToken) : Task.CompletedTask;
+    public override Task RolledBackToSavepointAsync(DbTransaction transaction, TransactionEventData eventData, CancellationToken cancellationToken = default)
+    {
+        RolledBackToSavepoint(transaction, eventData);
+        return Task.CompletedTask;
+    }
 
     private Staged? Find(TransactionEventData eventData) =>
         eventData.Context is { } context && _staged.TryGetValue(context, out var staged) && staged.Transaction == eventData.TransactionId ? staged : null;
@@ -120,24 +123,22 @@ internal sealed class PluginEventStaging(IServiceProvider services) : DbTransact
 
     // PostgreSQL answers the commit of a transaction that a failed statement has aborted with a rollback and no error, and EF
     // tells of a commit. This read fails in such a transaction, and so does the commit then. It also finds the events that a
-    // savepoint took which was rolled back past EF.
+    // savepoint took, whether EF told of its rollback or not.
     private async Task CheckAsync(DbContext context, Staged staged, CancellationToken cancellationToken)
     {
         var recorded = await RecordedAsync(context, staged.Events, cancellationToken);
-        staged.Events.RemoveAll(held => held.Recorded && !recorded.Contains(held.Message.EventId));
+        Drop(staged, held => held.Recorded && !recorded.Contains(held.Message.EventId));
     }
 
-    // EF does not say which savepoint it was, so the outbox says which events are left, and of one without a row nobody
-    // knows. Emptied first, so that a read that fails leaves none to tell that may be gone.
-    private async Task KeepRecordedAsync(DbContext context, Staged staged, CancellationToken cancellationToken)
+    // EF does not say which savepoint it was. Of an event without a row nobody knows whether it was undone, and the read
+    // before the commit says it of the others, so nothing is read here that could fail and lose them.
+    private static void KeepRecorded(Staged staged) => Drop(staged, held => !held.Recorded);
+
+    private static void Drop(Staged staged, Predicate<(CmsEvent Message, bool Recorded)> gone)
     {
-        List<(CmsEvent Message, bool Recorded)> events = [.. staged.Events];
-        staged.Events.Clear();
-        var left = await RecordedAsync(context, events, cancellationToken);
-        staged.Events.AddRange(events.Where(held => left.Contains(held.Message.EventId)));
-        if (staged.Events.Count < events.Count)
+        if (staged.Events.RemoveAll(gone) is > 0 and var count)
         {
-            EventLog.StagedEventsDropped(staged.Logger, events.Count - staged.Events.Count);
+            EventLog.StagedEventsDropped(staged.Logger, count);
         }
     }
 
@@ -194,7 +195,8 @@ internal sealed class PluginEventStaging(IServiceProvider services) : DbTransact
 
         public ILogger Logger { get; } = logger;
 
-        // Each with whether it has rows in the outbox: it has none where no outbox handler is registered for it.
+        // Each with whether it has rows in the outbox: it has none where no outbox handler is registered for it, or only those
+        // of plugins that are off in its site.
         public List<(CmsEvent Message, bool Recorded)> Events { get; } = [];
     }
 }

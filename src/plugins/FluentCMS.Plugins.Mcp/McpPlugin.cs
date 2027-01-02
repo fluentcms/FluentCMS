@@ -15,7 +15,7 @@ namespace FluentCMS.Plugins.Mcp;
 
 // The MCP server of spec 5.4: Streamable HTTP at /mcp, which serves the tools, resources and prompts that plugins add
 // through the contracts of FluentCMS.Agents, as the caller.
-[FluentCmsPlugin("mcp", SdkRange = "[1.0.0,2.0.0)")]
+[FluentCmsPlugin("mcp", SdkRange = "[1.5.0,2.0.0)")]
 public sealed class McpPlugin : IPlugin
 {
     public const string Prefix = "/mcp";

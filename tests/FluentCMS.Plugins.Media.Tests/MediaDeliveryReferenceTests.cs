@@ -307,6 +307,32 @@ public sealed class MediaDeliveryReferenceTests(PublicStoryHost media) : IClassF
         plain.Headers.GetValues("Cache-Tag").ShouldHaveSingleItem().ShouldNotContain("media");
     }
 
+    // At once, so that a read after the answer is never an old copy, and again from the outbox, for a stop in between.
+    [Fact]
+    public async Task AChangeToAPresetEvictsItsCopiesBeforeItAnswersAndAgainFromTheOutbox()
+    {
+        ConcurrentQueue<CacheInvalidatedEvent> invalidated = new();
+        await using var host = new PublicStoryHost();
+        host.Host
+            .WithServices(services => services.AddSingleton(invalidated))
+            .Configure(cms => cms.Events.AddHandler<CacheInvalidatedEvent, InvalidationRecorder>());
+        using var admin = await host.AdminAsync();
+        await host.DrainOutboxAsync();
+        invalidated.Clear();
+        string[] presets = [$"media-presets:{DefaultSite.Id:D}"];
+
+        await PresetAsync(admin, "card");
+        invalidated.ShouldHaveSingleItem().Tags.ShouldBe(presets);
+        await host.DrainOutboxAsync();
+        invalidated.Select(message => message.Tags).ShouldBe([presets, presets]);
+        invalidated.Clear();
+
+        (await admin.DeleteAsync(new Uri($"{Root}/presets/card", UriKind.Relative), Token)).Dispose();
+        invalidated.ShouldHaveSingleItem().Tags.ShouldBe(presets);
+        await host.DrainOutboxAsync();
+        invalidated.Select(message => message.Tags).ShouldBe([presets, presets]);
+    }
+
     // Fifty assets pass the budget of the tag header. Unpopulated, the story's type stands for them, which forcing an asset's
     // delete evicts as it removes the reference. Populated, their tags pass it still, so the read is private and names only
     // its site, while the copy the server keeps still leaves when an asset changes.

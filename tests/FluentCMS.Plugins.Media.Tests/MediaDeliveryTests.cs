@@ -365,7 +365,9 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
         var evicted = (await EvictionsAsync(media, admin)).Except(before).Select(row => row.Tags).ToList();
 
         sent.ShouldBe([$"site:{DefaultSite.Id:D}", $"media:{asset.Id:D}", $"media-presets:{DefaultSite.Id:D}"], ignoreOrder: true);
-        evicted.ShouldBe([$"media:{asset.Id:D}", $"media-presets:{DefaultSite.Id:D}"], ignoreOrder: true);
+
+        // A preset's twice: before its answer and from the outbox.
+        evicted.ShouldBe([$"media:{asset.Id:D}", $"media-presets:{DefaultSite.Id:D}", $"media-presets:{DefaultSite.Id:D}"], ignoreOrder: true);
     }
 
     [Fact]

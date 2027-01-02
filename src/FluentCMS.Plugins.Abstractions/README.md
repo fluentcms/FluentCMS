@@ -23,7 +23,9 @@ await transaction.CommitAsync(cancellationToken);
 ```
 
 - The event is delivered once the transaction commits, also when the host stops right after, and never if it rolls back. `IEventBus.PublishAsync` is refused inside the transaction (`FCMS2602`) and is still allowed after the commit, but a stop in between loses that event. Do not stage and publish the same event.
-- Any event that may be published may be staged. Outbox handlers (`IOutboxEventHandler<T>`) get it at least once and have to bear a repeat. In-process handlers (`IEventHandler<T>`) run as the commit returns and are not called again after a stop.
+- Any event that may be published may be staged. Outbox handlers (`IOutboxEventHandler<T>`) get it at least once and have to bear a repeat. In-process handlers (`IEventHandler<T>`) run as the commit returns, before the code that follows it, and are not called again after a stop.
+- Core reads the staged rows in the transaction before it commits, so the commit can throw where nothing was written wrong: on PostgreSQL a statement that failed outside a savepoint, such as an `ExecuteUpdate`, has aborted the transaction, and the commit then throws `PostgresException` 25P02 rather than roll back in silence. Nothing is stored and no handler is told. Do not catch a failed statement and go on to the commit.
+- After a rollback to a savepoint, which EF does when a `SaveChanges` in the transaction fails, an event that no outbox handler gets, since none is registered or the plugin of each is off in the site, is not told to the in-process handlers either.
 - The payload is stored once for each outbox handler, so let the event hold ids and not content.
 - Commit the transaction that `BeginWriteAsync` gave. One that is committed past the context, as after `Database.UseTransaction`, reaches the outbox handlers alone, within about a minute.
 
