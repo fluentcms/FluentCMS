@@ -41,6 +41,8 @@ internal sealed class FieldDraft(string name, string fieldType)
 
     public int? MaxLength { get; set; }
 
+    public bool HeldLongText { get; set; }
+
     public decimal? Minimum { get; set; }
 
     public decimal? Maximum { get; set; }

@@ -11,6 +11,8 @@ namespace FluentCMS.Core.Schema;
 // equal models give equal text and an unchanged schema gives an unchanged file.
 internal static class SchemaJsonWriter
 {
+    public const string HeldLongText = "heldLongText";
+
     private static readonly JsonWriterOptions Options = new()
     {
         Indented = true,
@@ -22,11 +24,40 @@ internal static class SchemaJsonWriter
     public static string Write(SchemaModel model) => Write(model.ContentTypes.Concat(model.Components).Concat(model.Blocks), type => type.Fields);
 
     // The types defined at run time with what is retired, as SchemaBuilder.AddRuntimeDefinitions reads them back.
-    public static string WriteDefinitions(SchemaModel model) => Write(
+    public static string WriteDefinitions(SchemaModel model) => WriteDefinitions(model, stored: false);
+
+    // The same as the database keeps them, with what no client is told of a field.
+    public static string WriteStored(SchemaModel model) => WriteDefinitions(model, stored: true);
+
+    // What WriteStored gave, as WriteDefinitions gives it. This build need not be able to take the definitions.
+    public static string WithoutStoredFacts(string stored)
+    {
+        if (!stored.Contains($"\"{HeldLongText}\"", StringComparison.Ordinal))
+        {
+            return stored;
+        }
+
+        var root = JsonNode.Parse(stored)!;
+        foreach (var field in root.AsObject().SelectMany(group => group.Value is JsonArray types ? types : []).SelectMany(type => type?["fields"] is JsonArray fields ? fields : []))
+        {
+            (field as JsonObject)?.Remove(HeldLongText);
+        }
+
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, Options))
+        {
+            root.WriteTo(writer);
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static string WriteDefinitions(SchemaModel model, bool stored) => Write(
         model.ContentTypes.Concat(model.Components).Concat(model.Blocks).Concat(model.RetiredTypes)
             .Where(type => type.Origin == SchemaOrigin.Runtime)
             .OrderBy(type => type.Name, StringComparer.Ordinal),
-        type => type.DeclaredFields);
+        type => type.DeclaredFields,
+        stored);
 
     // What a definition says of one type, without its fields, and of one field, by the keys of the JSON.
     public static JsonObject Properties(SchemaType type)
@@ -41,30 +72,30 @@ internal static class SchemaJsonWriter
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, Options))
         {
-            WriteField(writer, field);
+            WriteField(writer, field, stored: false);
         }
 
         return JsonNode.Parse(stream.ToArray())!.AsObject();
     }
 
-    private static string Write(IEnumerable<SchemaType> types, Func<SchemaType, IReadOnlyList<SchemaField>> fieldsOf)
+    private static string Write(IEnumerable<SchemaType> types, Func<SchemaType, IReadOnlyList<SchemaField>> fieldsOf, bool stored = false)
     {
         var byKind = types.ToLookup(type => type.Kind);
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, Options))
         {
             writer.WriteStartObject();
-            WriteTypes(writer, "collections", byKind[SchemaTypeKind.Collection], fieldsOf);
-            WriteTypes(writer, "singletons", byKind[SchemaTypeKind.Singleton], fieldsOf);
-            WriteTypes(writer, "components", byKind[SchemaTypeKind.Component], fieldsOf);
-            WriteTypes(writer, "blocks", byKind[SchemaTypeKind.Block], fieldsOf);
+            WriteTypes(writer, "collections", byKind[SchemaTypeKind.Collection], fieldsOf, stored);
+            WriteTypes(writer, "singletons", byKind[SchemaTypeKind.Singleton], fieldsOf, stored);
+            WriteTypes(writer, "components", byKind[SchemaTypeKind.Component], fieldsOf, stored);
+            WriteTypes(writer, "blocks", byKind[SchemaTypeKind.Block], fieldsOf, stored);
             writer.WriteEndObject();
         }
 
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    private static void WriteTypes(Utf8JsonWriter writer, string group, IEnumerable<SchemaType> types, Func<SchemaType, IReadOnlyList<SchemaField>> fieldsOf)
+    private static void WriteTypes(Utf8JsonWriter writer, string group, IEnumerable<SchemaType> types, Func<SchemaType, IReadOnlyList<SchemaField>> fieldsOf, bool stored)
     {
         var list = types.ToList();
         if (list.Count == 0)
@@ -111,7 +142,7 @@ internal static class SchemaJsonWriter
             writer.WriteStartArray("fields");
             foreach (var field in fieldsOf(type))
             {
-                WriteField(writer, field);
+                WriteField(writer, field, stored);
             }
 
             writer.WriteEndArray();
@@ -121,7 +152,7 @@ internal static class SchemaJsonWriter
         writer.WriteEndArray();
     }
 
-    private static void WriteField(Utf8JsonWriter writer, SchemaField field)
+    private static void WriteField(Utf8JsonWriter writer, SchemaField field, bool stored)
     {
         writer.WriteStartObject();
         writer.WriteString("name", field.Name);
@@ -165,6 +196,7 @@ internal static class SchemaJsonWriter
 
         WriteNumber(writer, "minLength", field.MinLength);
         WriteNumber(writer, "maxLength", field.MaxLength);
+        WriteFlag(writer, HeldLongText, stored && field.HeldLongText);
         WriteNumber(writer, "minimum", field.Minimum);
         WriteNumber(writer, "maximum", field.Maximum);
         WriteText(writer, "pattern", field.Pattern);

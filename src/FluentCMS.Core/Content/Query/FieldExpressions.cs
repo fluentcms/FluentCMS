@@ -24,13 +24,12 @@ internal static class FieldExpressions
         return InData(query.Dialect, stored, Data(row, stored));
     }
 
-    // The value of a column field in the data of a row of its document type. Its text may be longer than the maximum length of
-    // the field, which can be newer than the entry.
+    // The value of a column field in the data of a row of its document type.
     public static Expression InData(IJsonSqlDialect dialect, StoredField stored, Expression data)
     {
         var clrType = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
         var scalar = clrType == typeof(long) ? JsonScalarType.WholeNumber : clrType == typeof(bool) ? JsonScalarType.Boolean : JsonScalarType.Text;
-        var value = dialect.Value(data, stored.Keys, scalar, longText: clrType == typeof(string), otherKinds: MayBeOfAnotherKind(stored));
+        var value = dialect.Value(data, stored.Keys, scalar, longText: clrType == typeof(string) && FieldLengths.MayHoldLongText(stored.Field), otherKinds: MayBeOfAnotherKind(stored));
 
         // As DocumentCodec reads it: an entry written before the field was there or was required has the placeholder.
         return stored.Required ? Expression.Coalesce(value, Expression.Constant(EntryStore.Placeholder(stored))) : value;

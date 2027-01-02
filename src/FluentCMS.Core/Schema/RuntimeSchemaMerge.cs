@@ -37,6 +37,12 @@ internal sealed class RuntimeSchemaMerge
 
     private List<MergedType> MergeTypes(IReadOnlyList<SchemaType> inForce, IReadOnlyList<TypeDraft> change)
     {
+        // A change cannot say it, as it cannot say that a type is being deleted.
+        foreach (var field in change.SelectMany(type => type.Fields))
+        {
+            field.HeldLongText = false;
+        }
+
         HashSet<SchemaType> taken = [];
         List<MergedType> merged = [];
         foreach (var type in change)
@@ -167,6 +173,7 @@ internal sealed class RuntimeSchemaMerge
 
             field.Id = was.Id;
             field.Retired = field.SaysRetired ? field.Retired : was.Retired;
+            field.HeldLongText = was.HeldLongText || IsCutToShortTexts(was, SchemaModelFactory.Create(field));
             field.FormerNames = [.. was.FormerNames.Concat(field.FormerNames).Append(was.Name)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(name => !string.Equals(name, field.Name, StringComparison.OrdinalIgnoreCase))];
@@ -185,6 +192,10 @@ internal sealed class RuntimeSchemaMerge
 
         return merged;
     }
+
+    // An entry keeps the text it has when the maximum length gets shorter. The length of a list counts its items.
+    private static bool IsCutToShortTexts(SchemaField was, SchemaField now) =>
+        was is { Multiple: false, FieldType: not FieldTypeNames.Blocks } && FieldLengths.MayHoldLongText(was) && !FieldLengths.MayHoldLongText(now);
 
     // The retired field, not restored by the change, that had the name the change gives to a field new to it.
     private static SchemaField? FormerlyNamed(SchemaType before, TypeDraft type, FieldDraft field) =>

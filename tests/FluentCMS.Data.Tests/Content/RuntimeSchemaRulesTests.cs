@@ -3,6 +3,7 @@ using FluentCMS.Authorization;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Schema;
+using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Core.Tests.Schema;
@@ -548,6 +549,157 @@ public class RuntimeSchemaRulesTests
         (await database.ReadAsync()).Version.ShouldBe(1);
         database.InForce.FindContentType("place").ShouldBeNull();
         database.Database.Read(context => context.Set<SchemaHistoryRow>().Count()).ShouldBe(history);
+    }
+
+    private static List<SchemaType> TypesOf(RuntimeSchemaDatabase database) =>
+        [.. database.InForce.ContentTypes.Concat(database.InForce.Components).Concat(database.InForce.Blocks).Concat(database.InForce.RetiredTypes).Where(type => type.Origin == SchemaOrigin.Runtime)];
+
+    // The fields that the stored definitions mark, with a check that what is in force and what a client is told agree.
+    private static async Task<List<string>> MarkedAsync(RuntimeSchemaDatabase database)
+    {
+        const string Mark = "heldLongText";
+        var stored = database.Database.Read(context => context.Set<SchemaSourceRow>().AsNoTracking().Single(row => row.Name == RuntimeSchemaKeeper.Source).Definitions);
+        List<string> marked =
+        [
+            .. JsonNode.Parse(stored)!.AsObject().SelectMany(group => group.Value!.AsArray())
+                .SelectMany(type => type!["fields"]!.AsArray().Where(field => field![Mark] is { } mark && mark.GetValue<bool>()).Select(field => $"{type["name"]}.{field!["name"]}")),
+        ];
+        var inForce = TypesOf(database).SelectMany(type => type.Fields.Concat(type.RetiredFields).Select(field => (Name: $"{type.Name}.{field.Name}", Field: field))).ToDictionary(item => item.Name, item => item.Field);
+        marked.ShouldAllBe(name => FieldLengths.MayHoldLongText(inForce[name]));
+        foreach (var (name, field) in inForce.Where(item => FieldLengths.Max(item.Value) <= 4000 && !marked.Contains(item.Key)))
+        {
+            FieldLengths.MayHoldLongText(field).ShouldBeFalse(name);
+        }
+
+        (await database.ReadAsync()).Definitions.ShouldNotContain(Mark);
+        SchemaSnapshot.Of(database.InForce).Json.ShouldNotContain(Mark);
+        return marked;
+    }
+
+    private static Task<RuntimeSchemaResult> LengthAsync(RuntimeSchemaDatabase database, string type, string field, int? length) => database.ChangeAsync(type, one =>
+    {
+        Field(one, field).Remove("maxLength");
+        if (length is not null)
+        {
+            Field(one, field)["maxLength"] = length;
+        }
+    });
+
+    // An entry keeps the text it was saved with, so the maximum length alone does not say how long a text may be.
+    [Theory]
+    [InlineData("\"type\": \"text\"", null, 100, true)]
+    [InlineData("\"type\": \"text\"", null, 4000, true)]
+    [InlineData("\"type\": \"longText\"", 4001, 4000, true)]
+    [InlineData("\"type\": \"url\"", 5000, null, true)]
+    [InlineData("\"type\": \"text\"", null, 4001, false)]
+    [InlineData("\"type\": \"text\"", 4000, 100, false)]
+    [InlineData("\"type\": \"text\"", 100, null, false)]
+    [InlineData("\"type\": \"url\"", null, 100, false)]
+    [InlineData("\"type\": \"select\", \"options\": [\"a\"], \"multiple\": true", null, 5, false)]
+    [InlineData("\"type\": \"blocks\", \"blocks\": [\"card\"]", null, 5, false)]
+    public async Task AFieldThatMayHoldLongerTextsThanItsNewMaximumIsMarked(string type, int? before, int? after, bool isMarked)
+    {
+        using var database = new RuntimeSchemaDatabase();
+        await database.ApplyAsync($$"""
+            {
+              "collections": [{ "name": "one", "fields": [{ "name": "value", {{type}}{{(before is null ? "" : $", \"maxLength\": {before}")}} }] }],
+              "blocks": [{ "name": "card", "fields": [{ "name": "value", "type": "text", "maxLength": 100 }] }]
+            }
+            """);
+
+        (await MarkedAsync(database)).ShouldBeEmpty();
+        await LengthAsync(database, "one", "value", after);
+
+        (await MarkedAsync(database)).ShouldBe(isMarked ? ["one.value"] : []);
+    }
+
+    [Fact]
+    public async Task TheMarkOfAFieldStaysThroughEveryLaterChange()
+    {
+        using var database = await WithEntryAsync();
+        await LengthAsync(database, "page", "code", 100);
+        await LengthAsync(database, "details", "note", 100);
+        await LengthAsync(database, "card", "source", 100);
+        List<string> marked = ["page.code", "details.note", "card.source"];
+        (await MarkedAsync(database)).ShouldBe(marked);
+
+        await LengthAsync(database, "page", "code", 50);
+        await LengthAsync(database, "page", "code", null);
+        (await MarkedAsync(database)).ShouldBe(marked);
+        await LengthAsync(database, "page", "code", 200);
+        await database.RetireFieldAsync("page", "code");
+        (await MarkedAsync(database)).ShouldBe(marked);
+        await database.RetireFieldAsync("page", "code", retired: false);
+        await database.ChangeAsync("page", page => page["retired"] = true);
+        (await MarkedAsync(database)).ShouldBe(marked);
+        await database.ChangeAsync("page", page => page["retired"] = false);
+        await database.ApplyAsync("""{ "collections": [{ "name": "page", "localized": true, "fields": [{ "name": "title", "type": "text", "localizable": true, "required": true }] }] }""");
+
+        // As the file of another host names it, by its name and without an id.
+        await database.ApplyAsync("""{ "collections": [{ "name": "page", "localized": true, "fields": [{ "name": "code", "type": "text", "maxLength": 300 }] }] }""");
+        (await MarkedAsync(database)).ShouldBe(marked);
+        await database.ChangeAsync("page", page => Field(page, "code")["name"] = "sku");
+        (await MarkedAsync(database)).ShouldBe(["page.sku", "details.note", "card.source"]);
+
+        await database.ChangeAsync("page", page => page["retired"] = true);
+        await database.PurgeTypeAsync(database.IdOf("page"));
+        var state = await database.ReadAsync();
+        (await database.ApplyAsync(state.Definitions)).State.ShouldBe(state);
+        (await MarkedAsync(database)).ShouldBe(["page.sku", "details.note", "card.source"]);
+    }
+
+    // So does a field whose maximum length was lowered by a build before the mark.
+    [Fact]
+    public async Task AMaximumLengthThatIsRaisedAndLoweredAgainMarksTheField()
+    {
+        using var database = new RuntimeSchemaDatabase();
+        await database.ApplyAsync("""{ "collections": [{ "name": "one", "fields": [{ "name": "value", "type": "text", "maxLength": 100 }] }] }""");
+        var before = SchemaSnapshot.Of(database.InForce).Hash;
+        (await MarkedAsync(database)).ShouldBeEmpty();
+
+        await LengthAsync(database, "one", "value", null);
+        await LengthAsync(database, "one", "value", 100);
+
+        (await MarkedAsync(database)).ShouldBe(["one.value"]);
+        SchemaSnapshot.Of(database.InForce).Hash.ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task AChangeCannotSayThatAFieldIsMarked()
+    {
+        using var database = new RuntimeSchemaDatabase();
+        await database.ApplyAsync("""{ "collections": [{ "name": "one", "fields": [{ "name": "short", "type": "text", "maxLength": 100, "heldLongText": true }, { "name": "cut", "type": "text" }] }] }""");
+        await LengthAsync(database, "one", "cut", 100);
+        (await MarkedAsync(database)).ShouldBe(["one.cut"]);
+
+        var state = await database.ReadAsync();
+        var said = await database.ChangedAsync("one", one =>
+        {
+            Field(one, "short")["heldLongText"] = true;
+            Field(one, "cut")["heldLongText"] = false;
+            one["fields"]!.AsArray().Add(new JsonObject { ["name"] = "added", ["type"] = "text", ["maxLength"] = 100, ["heldLongText"] = true });
+        });
+        (await database.PlanAsync(said)).Changes.ShouldHaveSingleItem().Field.ShouldBe("added");
+        (await database.ApplyAsync(said)).State.Version.ShouldBe(state.Version + 1);
+
+        (await MarkedAsync(database)).ShouldBe(["one.cut"]);
+        var unchanged = (await database.ApplyAsync(said)).State;
+        unchanged.Version.ShouldBe(state.Version + 1);
+        unchanged.Definitions.ShouldNotContain("heldLongText");
+    }
+
+    // No value is stored under the id it gets.
+    [Fact]
+    public async Task AFieldThatChangesItsFormIsNotMarked()
+    {
+        using var database = new RuntimeSchemaDatabase();
+        await database.ApplyAsync("""{ "collections": [{ "name": "one", "fields": [{ "name": "value", "type": "text" }] }] }""");
+        var before = database.IdOf("one", "value");
+
+        await database.ChangeAsync("one", one => (Field(one, "value")["type"], Field(one, "value")["maxLength"]) = ("url", 100));
+
+        database.IdOf("one", "value").ShouldNotBe(before);
+        (await MarkedAsync(database)).ShouldBeEmpty();
     }
 
     private static string WithType(string name) => $$"""{ "collections": [{ "name": "{{name}}", "fields": [{ "name": "title", "type": "text" }] }] }""";

@@ -114,11 +114,11 @@ internal sealed class PluginContributions : IMcpProviders
         }
 
         // The JSON of a field defined at run time has these beside its settings, so a setting of the name would be lost.
-        if (fieldType.Settings.FirstOrDefault(setting => setting.Key is "id" or "retired") is { } reserved)
+        if (fieldType.Settings.FirstOrDefault(setting => setting.Key is "id" or "retired" or SchemaJsonWriter.HeldLongText) is { } reserved)
         {
             throw new FluentCmsConfigurationException(
                 PluginErrorCodes.ReservedSetting,
-                $"The plugin '{plugin.Name}' ({plugin.Type.FullName}) adds the field type '{fieldType.Name}' with the setting '{reserved.Key}'; 'id' and 'retired' are keys of a field defined at run time, so use another key.");
+                $"The plugin '{plugin.Name}' ({plugin.Type.FullName}) adds the field type '{fieldType.Name}' with the setting '{reserved.Key}'; 'id', 'retired' and '{SchemaJsonWriter.HeldLongText}' are keys of a field defined at run time, so use another key.");
         }
 
         _fieldTypes[fieldType.Name] = plugin.Name;

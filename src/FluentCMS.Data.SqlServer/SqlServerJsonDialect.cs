@@ -176,16 +176,14 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
             Expression.Constant(null, typeof(string)));
     }
 
+    // Without a type it gives any scalar, as JSON_VALUE does.
     private static MethodCallExpression EntryAt(Expression json, IReadOnlyList<string> path, int? jsonType)
     {
         var entry = Expression.Parameter(typeof(SqlServerJsonPathEntry), "entry");
         var parent = Expression.Constant(string.Join('.', path.SkipLast(1).Prepend("$")));
         Expression matches = Expression.Equal(Expression.Property(entry, nameof(SqlServerJsonPathEntry.Key)), Expression.Constant(path[^1]));
-        if (jsonType is { } only)
-        {
-            matches = Expression.AndAlso(matches, Expression.Equal(Expression.Property(entry, nameof(SqlServerJsonPathEntry.Type)), Expression.Constant(only)));
-        }
-
+        var kind = Expression.Property(entry, nameof(SqlServerJsonPathEntry.Type));
+        matches = Expression.AndAlso(matches, jsonType is { } only ? Expression.Equal(kind, Expression.Constant(only)) : Expression.LessThan(kind, Expression.Constant(JsonArray)));
         var entries = Expression.Call(
             typeof(Queryable),
             nameof(Queryable.Where),
