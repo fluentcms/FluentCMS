@@ -51,7 +51,7 @@ public sealed class McpContentToolCallTests(McpToolsFixture fixture) : IClassFix
     {
         await using var host = Host(Path.GetTempPath(), new FakeDownloads());
         await using var scope = host.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, Token);
+        await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, cancellationToken: Token);
         await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SchemaSourceRow>().Where(row => row.Name == RuntimeSchemaKeeper.Source)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.Definitions, """{ "format": 2 }""").SetProperty(row => row.Version, row => row.Version + 1), Token);
         using var http = await RoleAsync(host, Grant("content.event.read"), Grant("content.event.create"));

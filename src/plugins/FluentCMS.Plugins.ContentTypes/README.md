@@ -141,7 +141,7 @@ An action that needs a [permission](#permissions) of the plugin that the user do
 
 Every change is a row of the activity log with who made it, the type and the version of the definitions: `type.created`, `type.changed`, `type.retired`, `type.restored`, `type.deleted`, `type.field_retired`, `type.field_restored`, `type.field_deleted` and `type.imported`. A rename has the former name, and `reusedNames` the names that the request took with `reuseNames`. A detail that is too long for the log is a count with the version. The schema history (`cms_schema_history`) has the definitions of every version, a row for each, in order.
 
-Each row comes from an event of the plugin, such as `ContentTypeCreatedEvent`, which host code may handle too. The event is recorded in the transaction of the change, so a host that stops right after it loses none. A save that changes nothing and a deletion that is under way already raise none. An in-process handler runs before the request is answered, on the new types. An outbox handler may run on another instance, which may still have the old ones for up to five seconds.
+Each row comes from an event of the plugin, such as `ContentTypeCreatedEvent`, which host code may handle too. The event is recorded in the transaction of the change, so a host that stops right after it loses none. A save that changes nothing and a deletion that is under way already raise none. An in-process handler runs before the request is answered, on the new types. An outbox handler may run on another instance, which may still have the old ones: for up to five seconds, or until it is replaced when its build is too old to take the change.
 
 ## Error codes
 
