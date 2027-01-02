@@ -115,14 +115,94 @@ public sealed class EntryTrashTests : ContentFormTestContext
         Content.NextWrite = _ => ServerProblem(status, code, "Not restored", "The server says no.");
 
         app.Settle();
-        var focused = JSInterop.Invocations.Count(call => call.Identifier == "Blazor._internal.domWrapper.focus");
+        var heading = Reference(app.FindComponent<EntryInTrash>().Instance, "heading").ShouldNotBeNull();
         app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
 
         app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldContain("The server says no."));
         app.Find("main h1").TextContent.ShouldBe("This entry is in the trash");
         app.FindAll("#entry-state button").Any(button => button.TextContent.Trim() == "Restore").ShouldBe(offeredAgain);
-        app.WaitForAssertion(() => JSInterop.Invocations.Count(call => call.Identifier == "Blazor._internal.domWrapper.focus").ShouldBe(offeredAgain ? focused : focused + 1));
+        if (offeredAgain)
+        {
+            app.Settle();
+            Focused().ShouldNotBe(heading);
+        }
+        else
+        {
+            app.WaitForAssertion(() => Focused().ShouldBe(heading));
+        }
+
         Content.InTrash(id).ShouldBeTrue();
+    }
+
+    // The heading is gone by then, and the form of the other entry holds changes that a read would drop.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARestoreAnsweredAfterThePageWasLeftTouchesNothingOfTheNextOne(bool refused)
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var other = Content.Add("article", new JsonObject { ["title"] = "Other" });
+        Content.MoveToTrash(id, MovedOn);
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
+        app.Settle();
+        var heading = Reference(app.FindComponent<EntryInTrash>().Instance, "heading").ShouldNotBeNull();
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains("/restore", StringComparison.Ordinal) ? held.Task : null;
+        Content.NextWrite = refused ? _ => ServerProblem(HttpStatusCode.Forbidden, "FCMS1403", "Not restored", "The server says no.") : null;
+        app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
+
+        Navigation.NavigateTo($"content/article/{other:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Other"));
+        app.Settle();
+        Input(app, "title").Input("Mine");
+        held.SetResult();
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        if (!refused)
+        {
+            app.WaitForAssertion(() => Toasts(app).ShouldContain("Restored from the trash."));
+        }
+
+        app.Settle();
+        Focused().ShouldNotBe(heading);
+        Input(app, "title").GetAttribute("value").ShouldBe("Mine");
+        app.FindAll(".fl-alert--danger").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ARestoredEntryReadAfterThePageWasLeftTakesNoFocusFromTheNextOne()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var other = Content.Add("article", new JsonObject { ["title"] = "Other" });
+        Content.MoveToTrash(id, MovedOn);
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
+        app.Settle();
+        var (held, reading) = (new TaskCompletionSource(), new TaskCompletionSource());
+        Management.HoldPath = path =>
+        {
+            if (!path.Contains($"content/article/{id:D}", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            reading.TrySetResult();
+            return held.Task;
+        };
+        app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Restored from the trash."));
+        app.WaitForAssertion(() => reading.Task.IsCompleted.ShouldBeTrue());
+
+        Navigation.NavigateTo($"content/article/{other:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Other"));
+        app.Settle();
+        var focuses = HeadingFocuses();
+        held.SetResult();
+
+        app.Settle();
+        HeadingFocuses().ShouldBe(focuses);
+        app.Find("main h1").TextContent.ShouldBe("Other");
     }
 
     // The unsaved changes go with the entry, so the question says so, and only when there are some.

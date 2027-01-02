@@ -67,6 +67,27 @@ public sealed class UnsavedChangesTests : AdminTestContext
         app.WaitForAssertion(() => Asks(app).ShouldBeFalse());
     }
 
+    // The signed address of a private file answers a download, which leaves the page as it is.
+    [Fact]
+    public async Task ALeaveThatStartsADownloadKeepsTheFormsTracked()
+    {
+        var app = Load();
+        Track(app, () => true);
+
+        Navigation.NavigateTo("https://files.example.com/signed", forceLoad: true);
+        app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
+        var pages = Services.GetRequiredService<BunitNavigationManager>();
+        var ended = pages.Records().Length;
+        Press(app, "Leave");
+        await pages.EndedAsync(ended, NavigationState.Succeeded);
+
+        OnRenderer(() => Document.Invocations.Count(call => call.Identifier == "passUnload")).ShouldBe(1);
+        IsTracking.ShouldBeTrue();
+        GuardsTheTab().ShouldBe(true);
+        Navigation.NavigateTo("system/plugins");
+        app.WaitForAssertion(() => Asks(app).ShouldBeTrue());
+    }
+
     // A page that redirects as it starts does so before it is drawn, which is part of the leave the user confirmed; the
     // page before may be drawn again meanwhile.
     [Fact]

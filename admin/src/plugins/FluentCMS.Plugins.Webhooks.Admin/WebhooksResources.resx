@@ -186,6 +186,18 @@
   <data name="Webhooks.Form.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Webhooks.Form.DiscardTitle" xml:space="preserve">
+    <value>Discard the changes?</value>
+  </data>
+  <data name="Webhooks.Form.DiscardText" xml:space="preserve">
+    <value>The changes to the webhook {0} are not saved, and are lost.</value>
+  </data>
+  <data name="Webhooks.Form.DiscardNewText" xml:space="preserve">
+    <value>The new webhook is not saved, and is lost.</value>
+  </data>
+  <data name="Webhooks.Form.Discard" xml:space="preserve">
+    <value>Discard the changes</value>
+  </data>
   <data name="Webhooks.Form.NameRequired" xml:space="preserve">
     <value>Enter a name.</value>
   </data>

@@ -157,6 +157,9 @@
     [Parameter]
     public EventCallback<string> OnUse { get; set; }
 
+    // While a retire or a restore is on its way, which Close waits for.
+    public bool IsBusy => busy;
+
     private bool Blocked => problems > 0;
 
     private RenderFragment Uses => __builder =>
@@ -235,8 +238,9 @@
 
         target = asked.Retire ? asked : null;
         await ReadAsync(asked);
-        if (closing.IsCancellationRequested)
+        if (closing.IsCancellationRequested || (asked.Retire && target is null))
         {
+            // The page is gone, or the question was closed while it counted.
             return;
         }
 

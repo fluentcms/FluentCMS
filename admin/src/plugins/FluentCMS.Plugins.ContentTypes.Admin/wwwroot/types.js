@@ -68,6 +68,12 @@ export function unreadable(ids) {
     return inputs.filter(input => input.validity.badInput).map(input => input.id);
 }
 
+// Whether Back leads to the address. Blazor does not know the state of an entry the page was loaded at, as by a reload.
+export function isAfter(address) {
+    const index = window.navigation?.currentEntry?.index ?? -1;
+    return index > 0 && window.navigation.entries()[index - 1].url === address;
+}
+
 // Waits for the next frame, as the element may be one that is just drawn. Answers whether it was there.
 export async function focus(id) {
     await new Promise(resolve => requestAnimationFrame(resolve));

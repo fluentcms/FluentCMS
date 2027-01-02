@@ -238,14 +238,19 @@ public sealed partial class EndToEndHost : IAsyncLifetime
 
     // A role of the case's own, named by its mark, with the grants of the built-in Editor, which requires two-factor sign-in.
     // Only the users the case makes with it hold it, so no other case signs in under it.
-    public async Task<string> CreateTwoFactorRoleAsync(string mark)
+    public Task<string> CreateTwoFactorRoleAsync(string mark) => CreateEditorRoleAsync($"Two-factor editor {mark}", requireTwoFactor: true);
+
+    // The same, which also holds a permission that the built-in Editor does not.
+    public Task<string> CreateEditorRoleAsync(string name, string permission) => CreateEditorRoleAsync(name, requireTwoFactor: false, permission);
+
+    private async Task<string> CreateEditorRoleAsync(string name, bool requireTwoFactor, params string[] permissions)
     {
-        var name = $"Two-factor editor {mark}";
         using var client = await ManagementClientAsync();
         var editor = await client.GetFromJsonAsync<JsonObject>(new Uri($"api/management/v1/roles/{EditorRoleId}", UriKind.Relative), Token);
+        JsonArray grants = [.. editor!["grants"]!.AsArray().Select(grant => grant!.DeepClone()), .. permissions.Select(permission => new JsonObject { ["permission"] = permission })];
         using var created = await client.PostAsJsonAsync(
             new Uri("api/management/v1/roles", UriKind.Relative),
-            new JsonObject { ["name"] = name, ["requireTwoFactor"] = true, ["grants"] = editor!["grants"]!.DeepClone() },
+            new JsonObject { ["name"] = name, ["requireTwoFactor"] = requireTwoFactor, ["grants"] = grants },
             Token);
         if (created.StatusCode != HttpStatusCode.Created)
         {

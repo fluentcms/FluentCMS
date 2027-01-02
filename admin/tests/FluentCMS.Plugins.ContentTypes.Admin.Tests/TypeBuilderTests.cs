@@ -640,6 +640,75 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         OpenField(cut, "f-city");
     }
 
+    [Theory]
+    [InlineData("retire", "types/event", "Retire the type")]
+    [InlineData("delete-type", "types/event?part=retired", "Delete for good")]
+    public void ForwardOpensNoFormOverARetireOrADeleteOnItsWay(string id, string path, string confirm)
+    {
+        Field("price")["retired"] = true;
+        var cut = Open(path);
+        Part(cut, path + (path.Contains('?') ? "&" : "?") + "field=city");
+        cut.Find("#field-label").ShouldNotBeNull();
+        Go(cut, -1);
+        Act(cut, () => Button(cut, $"{confirm}…{(id == "retire" ? "" : " Price")}").Click());
+        cut.WaitForAssertion(() => cut.FindAll($"#{id} button").ShouldContain(button => button.TextContent.Trim() == confirm && !button.HasAttribute("disabled")));
+        cut.Settle();
+        Server.Holds = new TaskCompletionSource();
+        Act(cut, () => cut.FindAll($"#{id} button").First(button => button.TextContent.Trim() == confirm).Click());
+
+        Go(cut, 1);
+
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Dialog(cut, id).Open.ShouldBeTrue();
+        Server.Holds.SetResult();
+        cut.WaitForAssertion(() => Dialog(cut, id).Open.ShouldBeFalse());
+        cut.Settle();
+        cut.FindAll("#field-label").ShouldBeEmpty();
+    }
+
+    // The browser tells of the entry before one that the page was loaded at, as by a reload.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ClosingTheFormOfAnEntryWithoutAStateGoesBackOnlyWhenThePageIsBeforeIt(bool after)
+    {
+        var module = JSInterop.SetupModule(TypesInterop.ModulePath);
+        module.Mode = JSRuntimeMode.Loose;
+        module.Setup<bool>("isAfter", call => (string?)call.Arguments[0] == "http://localhost/types/event").SetResult(after);
+        Navigation.NavigateTo(after ? "types/event" : "content");
+        var cut = Open("types/event?field=city");
+
+        Act(cut, () => cut.FindAll("#field-drawer button").First(button => button.TextContent.Trim() == "Cancel").Click());
+
+        Until(() => Navigation.Uri.EndsWith("types/event", StringComparison.Ordinal));
+        cut.Settle();
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Left.ShouldBe(after ? ["", "types/event"] : ["", "content", "types/event"]);
+        OpenField(cut, "f-price");
+        Left.Last().ShouldBe("types/event?field=price");
+    }
+
+    // The plan may come after the question was closed.
+    [Fact]
+    public void ARetireClosedWhileItCountsStaysClosed()
+    {
+        var cut = Open("types/event");
+        var plan = new TaskCompletionSource();
+        Server.HoldsPlan = plan;
+        Act(cut, () => cut.FindAll("#menu-f-city .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click());
+        cut.WaitForAssertion(() => Dialog(cut, "retire").Open.ShouldBeTrue());
+        Act(cut, () => cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click());
+        Dialog(cut, "retire").Open.ShouldBeFalse();
+
+        plan.SetResult();
+
+        Until(() => Server.Plans.Any());
+        cut.Settle();
+        Dialog(cut, "retire").Open.ShouldBeFalse();
+        Retire(cut, "f-city");
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-city").ShouldBeEmpty());
+    }
+
     // As Escape does, Back leaves a form with something typed in it open. The next one leaves the page, which is asked before.
     [Fact]
     public void BackLosesNothingThatIsTyped()

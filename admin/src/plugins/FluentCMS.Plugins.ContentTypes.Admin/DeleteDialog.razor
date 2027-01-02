@@ -97,6 +97,9 @@
     [Parameter]
     public EventCallback<(string Name, string Kind, string? FieldId)> OnDone { get; set; }
 
+    // While a delete is on its way, which Close waits for.
+    public bool IsBusy => busy;
+
     // What names a type still, a retired field too, is deleted before it; the server refuses it until then.
     private bool Blocked => target is not null && usedBy.Count > 0;
 

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
@@ -129,6 +130,27 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
     }
 
+    // The browser saves the file and the form stays, so its changes are asked about again.
+    [Fact]
+    public async Task ALeaveThatStartsADownloadKeepsTheFormUnsaved()
+    {
+        var id = Content.Add("link", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/link/{id:D}");
+        Input(app, "title").Input("Mine");
+
+        Navigation.NavigateTo("https://files.example.com/signed", forceLoad: true);
+        app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
+        var pages = Services.GetRequiredService<BunitNavigationManager>();
+        var ended = pages.Records().Length;
+        Answer(app, Leave, "Leave");
+        await pages.EndedAsync(ended, NavigationState.Succeeded);
+
+        OnRenderer(this, () => Document.Invocations.Count(call => call.Identifier == "passUnload")).ShouldBe(1);
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
+    }
+
     [Fact]
     public void LeavingWithoutUnsavedChangesDoesNotAsk()
     {
@@ -160,12 +182,9 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         app.WaitForAssertion(() => Guards().ShouldBe(clean));
 
         Input(app, "title").Input("Again");
-        var pages = Services.GetRequiredService<BunitNavigationManager>();
-        var ended = pages.Records().Length;
         Navigation.NavigateTo($"content/link/{second:D}");
         app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
-        Answer(app, Leave, "Leave");
-        await pages.EndedAsync(ended, NavigationState.Succeeded);
+        await EndUnseenAsync(() => Answer(app, Leave, "Leave"));
         app.WaitForAssertion(() => Guards().ShouldBe(clean));
 
         // bUnit ends the navigation the question held off the renderer's thread, so the router does not draw it (NavigationEnd);
@@ -327,6 +346,26 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
         Navigation.NavigateTo("not-found");
         app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
+    }
+
+    // The problem waits for the closed dialog before it takes focus, and is gone once the form shows another entry.
+    [Fact]
+    public async Task AProblemAfterADialogThatTheFormMovedOnFromTakesNoFocus()
+    {
+        var id = Content.Add("link", new JsonObject { ["title"] = "Hello" }, status: "published", published: new JsonObject { ["title"] = "Hello" });
+        var other = Content.Add("link", new JsonObject { ["title"] = "Other" });
+        var app = Load($"content/link/{id:D}");
+        Content.NextWrite = _ => ServerProblem(HttpStatusCode.Forbidden, "FCMS1403", "Not allowed", "The server says no.");
+        CardButton(app, "Unpublish").Click();
+        Answer(app, "Unpublish this entry?", "Unpublish");
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldContain("The server says no."));
+
+        Navigation.NavigateTo($"content/link/{other:D}");
+        await Task.Delay(DocumentInterop.DialogFocusDelay * 3, Xunit.TestContext.Current.CancellationToken);
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
+        app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldBeEmpty();
+        Renderer.UnhandledException.IsCompleted.ShouldBeFalse();
     }
 
     // A component's state is read on its renderer's thread, which renders while a test runs.

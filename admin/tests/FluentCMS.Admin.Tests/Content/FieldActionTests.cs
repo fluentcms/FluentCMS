@@ -298,12 +298,9 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         var body = Input(app, "body").GetAttribute("value");
         Input(app, "body").Input("Mine");
 
-        var pages = Services.GetRequiredService<BunitNavigationManager>();
-        var ended = pages.Records().Length;
         Navigation.NavigateTo($"content/review/{review:D}?locale=fr");
         app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open).ShouldBeTrue());
-        Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Confirm"));
-        await pages.EndedAsync(ended, NavigationState.Succeeded);
+        await EndUnseenAsync(() => Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Confirm")));
         Navigation.NavigateTo($"content/review/{review:D}?locale=fr");
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("génial"));
