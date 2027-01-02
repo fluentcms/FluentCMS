@@ -42,9 +42,13 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
     private long _version;
     private long _indexVersion;
     private long _refused;
+    private long _taken;
     private long _readAt = long.MinValue;
 
     public long Version => Volatile.Read(ref _version);
+
+    // Whether the newest version this instance has seen is one it cannot take.
+    public bool Refuses => Volatile.Read(ref _refused) > Version;
 
     // Part of the start, before any hosted service of a plugin. What fails here stops the host: on a model without the types
     // whose entries are stored, plugins would take those entries for gone.
@@ -86,6 +90,7 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
             var (version, indexVersion) = await VersionsAsync(cancellationToken);
             _readAt = began;
             var row = version is null || version == _version || version == _refused ? null : await ReadAsync(cancellationToken);
+            var model = row is null ? null : TryCompose(row);
 
             // After the definitions, so that it is never older than they are, and in force before them: a field that was
             // indexed again is not taken for whole by what was known of it before.
@@ -94,28 +99,48 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
                 await FollowIndexesAsync(cancellationToken);
             }
 
-            if (row is null)
+            if (row is null || model is null)
             {
                 return;
             }
 
             try
             {
-                schemas.Swap(Compose(row));
-                _version = row.Version;
+                schemas.Swap(model);
+                Volatile.Write(ref _version, row.Version);
                 RuntimeSchemaLog.Followed(logger, row.Version);
             }
-            catch (Exception exception) when (exception is SchemaValidationException or InvalidOperationException)
+            catch (InvalidOperationException exception)
             {
-                // Another build of the host may take definitions that this one does not. It goes on with the model it has.
-                _refused = row.Version;
-                RuntimeSchemaLog.NotFollowed(logger, row.Version, exception);
+                Refuse(row.Version, exception);
             }
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    // Whether this build can take the definitions that the database has now, as the transaction of the context sees them. An
+    // instance that is only behind can: it follows by its timer. It reads on the context and waits for no gate, since a write
+    // that holds a connection and its rows would else wait for one that wants a connection.
+    public async Task<bool> TakesLatestAsync(CmsDbContext context, CancellationToken cancellationToken)
+    {
+        var rows = context.Set<SchemaSourceRow>().AsNoTracking().Where(row => row.Name == Source);
+        if (await rows.Select(row => (long?)row.Version).FirstOrDefaultAsync(cancellationToken) is not { } version
+            || version <= Version)
+        {
+            return true;
+        }
+
+        if (version == Volatile.Read(ref _refused))
+        {
+            return false;
+        }
+
+        return version == Volatile.Read(ref _taken)
+            || await rows.FirstOrDefaultAsync(cancellationToken) is not { } row
+            || TryCompose(row) is not null;
     }
 
     // Puts a model this instance has stored in force, unless a later one is already.
@@ -142,6 +167,30 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
     }
 
     public void Dispose() => _gate.Dispose();
+
+    // Another build of the host may store definitions that this one cannot take, in whatever way they fail here. Null then.
+    private SchemaModel? TryCompose(SchemaSourceRow row)
+    {
+        try
+        {
+            var model = Compose(row);
+            Volatile.Write(ref _taken, row.Version);
+            return model;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            Refuse(row.Version, exception);
+            return null;
+        }
+    }
+
+    private void Refuse(long version, Exception exception)
+    {
+        if (Interlocked.Exchange(ref _refused, version) != version)
+        {
+            RuntimeSchemaLog.NotFollowed(logger, version, exception);
+        }
+    }
 
     private SchemaModel Compose(SchemaSourceRow row)
     {
@@ -250,7 +299,7 @@ internal static partial class RuntimeSchemaLog
     [LoggerMessage(EventId = 9317, Level = LogLevel.Information, Message = "The content types defined at run time follow version {Version}.")]
     public static partial void Followed(ILogger logger, long version);
 
-    [LoggerMessage(EventId = 9318, Level = LogLevel.Error, Message = "This instance cannot take version {Version} of the content types defined at run time and keeps the types it has.")]
+    [LoggerMessage(EventId = 9318, Level = LogLevel.Error, Message = "This instance cannot take version {Version} of the content types defined at run time, which another build of the host stored. It keeps the types it has and refuses to save entries of these types until it is replaced.")]
     public static partial void NotFollowed(ILogger logger, long version, Exception exception);
 
     [LoggerMessage(EventId = 9319, Level = LogLevel.Warning, Message = "The version of the content types defined at run time could not be read ({ExceptionType}); this instance keeps the types it has.")]

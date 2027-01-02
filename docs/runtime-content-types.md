@@ -326,7 +326,20 @@ The export of the types holds no entries. To move content, import the types firs
 
 The instance that applies a change uses it at once. Other instances of the same host read the version of the definitions every five seconds, and at once when a REST request names a type they do not know. The five seconds are not a setting. Until an instance has followed, it may serve the types as they were; a GraphQL query or an MCP call for a new type is answered there as for a type that does not exist.
 
-An instance that cannot take a change, because its build differs, such as during a rolling deployment, logs an error once and keeps the types it has. Plan and apply answer `FCMS1236` there.
+### During a rolling deployment
+
+An instance of an older build may not be able to take definitions that a newer build saved. It logs an error once for each such version (event id 9318) and, until it is replaced or a later version is one it can take:
+
+- **It refuses to save entries of runtime types**, all of them, since it cannot tell which ones changed. Create, update, autosave, publish, unpublish, schedule, trash, restore, delete for good, bulk actions, imports and the writes of plugins answer 503 with `FCMS2416` and `Retry-After`. Nothing is changed, and the same request works on an instance of the newer build. In the admin the form keeps what was typed and can be saved again. Plan and apply answer `FCMS1236` there.
+- **It goes on reading**, with the types as it knows them: a field added since is missing and a type added since answers 404.
+- **Types in code are not affected.**
+- **Jobs wait.** A scheduled publish of such an entry, and the jobs that follow a change of a type, are left to an instance that can run them, without using up an attempt.
+
+It stays ready for the load balancer (`/health/ready`), because it still serves everything else. This ends when the last older instance is gone. To avoid it, do not change content types while a deployment is rolling out.
+
+An instance of the same build that has not followed a change yet refuses nothing.
+
+### What follows
 
 | Part | With a new or changed runtime type |
 | --- | --- |
@@ -382,7 +395,6 @@ Cases to know about:
 - **Old versions.** Versions keep values by the name of a field. A new field that takes the name of a field deleted for good, or lists it in `formerNames`, can receive the old value when an old version is restored. A field that was renamed and then retired inside a block or a component is not found in an old version.
 - **Components of the host.** Renaming a field of a component of the host leaves the values of runtime types under the old name. When its type changes to another that is also stored as text, a filter still sees the old text until the entry is saved again. A change to a type of another form, such as after a mistaken deployment, makes the value read as none, and the next save of the entry removes it.
 - **SQL Server.** When a maximum length of 4,000 or less is set on a text field that already holds longer texts, those read as missing in filters and sorts until the entry is saved again.
-- **Indexes during a rolling deployment.** An instance that cannot take a change of the types goes on writing as before. An entry that it creates is not in the index of a field marked `indexed` or `unique` since, so on the other instances a filter or a sort on the field can miss it or match it wrongly, until the entry is saved on an instance that has the change. For a `unique` field, two entries can then have the same value.
 - **A failed index job** shows only as a field that stays in `building`. Retry the failed job, or send the type again as it is with a `PATCH`, which starts another.
 - **Filling an index on SQLite.** The job writes each entry in a transaction of its own, at least twice over, so a large type means many short write locks.
 - **Empty values of a `unique` field.** Any number of drafts can have an empty text, but only one published entry. The plan of a change that marks a field `unique` does not count them, so where several published entries have one, none of these can be published again with it while another has it.
