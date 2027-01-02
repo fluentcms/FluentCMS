@@ -5622,6 +5622,10 @@ Editors work in the admin, at `/admin` of an instance. [The admin](admin.md) say
 
 The other guides for editors are still to be written: finding and editing entries, drafts, publishing and scheduling, versions and their comparison, the media library, and preview.
 
+## Leave an entry with unsaved changes
+
+The admin asks before it drops changes that are not saved. "Leave" on a link to an address outside the admin keeps them all the same, since the address may only start a download, which leaves the page where it is. So the next step away from the entry asks again. Changes that were put back after your session had ended stay in the browser too, and the entry puts them back when you open it again in the same tab: save them or discard them there.
+
 ---
 
 Source: [administrators.md](administrators.md)
@@ -8170,6 +8174,7 @@ For an admin half ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)):
 - **"Reload the entry" after a conflict, and going on to another entry** before the server has answered, no longer drops what was typed in that other entry ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
 - **"Leave" on a navigation that only starts a download**, as a plugin's admin half may make, keeps the form's changes guarded: the next navigation, or a closed tab, asks again ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
 - **Back after closing a form of the type builder** leaves the type at once, also when the page was reloaded while it or its form was open. A browser without the Navigation API does as before after a reload ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
+- **Focus and history**: after "Cancel" on the question of a webhook's form the focus is back on the field that was left; the last "Show more" of the version history scrolls to the line that ends the list; the type builder asks about retiring a field at once after the question for another one was closed; and Forward to the form of a field while a retire, a restore, a delete or a save runs no longer leaves its address without the form ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
 - **On a phone**, the fields of nested blocks use the whole width of the block, and the heading "Fields" of the type builder is no longer cut: its buttons go under it ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)).
 
 ### The rendering package
