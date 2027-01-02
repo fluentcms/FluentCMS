@@ -264,7 +264,7 @@ public class CmsHeadTests
     {
         using var log = new Capture();
         var warned = new WarnedFailures(TimeProvider.System);
-        Guid[] ids = [.. Enumerable.Range(0, WarnedFailures.EntryLimit + 2).Select(_ => Guid.NewGuid())];
+        Guid[] ids = [.. Enumerable.Range(0, WarnedFailures.Limit + 2).Select(_ => Guid.NewGuid())];
 
         foreach (var id in ids.Concat(ids))
         {
@@ -272,7 +272,7 @@ public class CmsHeadTests
         }
 
         var warnings = log.Entries.Where(entry => entry.Level == LogLevel.Warning).ToList();
-        warnings.Count.ShouldBe(WarnedFailures.EntryLimit);
+        warnings.Count.ShouldBe(WarnedFailures.OneKindLimit);
         warnings.Zip(ids).ShouldAllBe(pair => pair.First.Message.Contains(pair.Second.ToString()));
         log.Entries.Count.ShouldBeGreaterThan(ids.Length);
     }

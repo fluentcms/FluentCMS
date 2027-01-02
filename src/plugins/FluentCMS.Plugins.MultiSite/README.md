@@ -38,7 +38,7 @@ A site with host names has exactly one primary host. The first host of a site is
 
 The changes to host names run one at a time, on every instance together. A change that waits 45 seconds for another to finish is refused (`FCMS1666`, 503) and changes nothing.
 
-Every change raises `SiteUpdatedEvent` for the site, in the transaction of the change, so its Delivery copies are evicted, and writes the activity row `site.host-added`, `site.host-updated` or `site.host-removed`, which names the host.
+Every change raises `SiteUpdatedEvent` for the site, in the transaction of the change, so its Delivery copies are evicted, and stages in it the activity row `site.host-added`, `site.host-updated` or `site.host-removed`, which names the host.
 
 ## How a request finds its site
 

@@ -126,6 +126,9 @@
 
     // Counts the reads and the questions closed during one, so that a late answer changes nothing of the next question.
     private int reads;
+
+    // Counts the sends, so that one whose OnDone ends late does not end the next one.
+    private int sends;
     private bool busy;
     private bool loses;
     private bool unread;
@@ -328,6 +331,7 @@
 
     private async Task SendAsync(Target asked)
     {
+        var send = ++sends;
         (busy, error) = (true, []);
         var moved = false;
         try
@@ -356,7 +360,10 @@
         }
         finally
         {
-            busy = false;
+            if (send == sends)
+            {
+                busy = false;
+            }
         }
 
         if (moved)

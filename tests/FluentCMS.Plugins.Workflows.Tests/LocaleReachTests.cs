@@ -1,5 +1,6 @@
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Providers;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -109,8 +110,11 @@ public sealed class LocaleReachTests : IAsyncDisposable
         await _workflows.RunMailAsync();
 
         _workflows.Mail.Sent.Count.ShouldBe(2);
-        _workflows.Mail.Sent[0].TextBody.ShouldContain($"https://admin.example.com/content/page/{written:D}?locale=fr");
-        _workflows.Mail.Sent[1].TextBody.ShouldContain($"https://admin.example.com/content/page/{reviewed:D}?locale=en");
+        MailOf("Written").TextBody.ShouldContain($"https://admin.example.com/content/page/{written:D}?locale=fr");
+        MailOf("Reviewed").TextBody.ShouldContain($"https://admin.example.com/content/page/{reviewed:D}?locale=en");
+
+        // The mails are jobs of their own, and those due at the same time run in the order of their ids, which is not fixed.
+        EmailMessage MailOf(string title) => _workflows.Mail.Sent.Single(mail => mail.Subject.Contains($"\"{title}\"", StringComparison.Ordinal));
     }
 
     [Fact]

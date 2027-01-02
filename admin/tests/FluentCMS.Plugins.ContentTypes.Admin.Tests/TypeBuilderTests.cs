@@ -693,6 +693,30 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         cut.FindAll("#field-label").ShouldBeEmpty();
     }
 
+    // A click opens a form meanwhile, which Back closes as at any other time.
+    [Fact]
+    public void BackClosesAFormOpenedWhileARestoreCounts()
+    {
+        Field("price")["retired"] = true;
+        var cut = Open("types/event?part=retired");
+        Server.HoldsPlan = new TaskCompletionSource();
+        Act(cut, () => Button(cut, "Restore Price").Click());
+        Part(cut, "types/event");
+        OpenField(cut, "f-city");
+        cut.Settle();
+        cut.Find("#field-label").ShouldNotBeNull();
+        Left.Last().ShouldBe("types/event?field=city");
+
+        Go(cut, -1);
+
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Left.Last().ShouldBe("types/event");
+        Server.HoldsPlan.SetResult();
+        Until(() => Toasts.Titles.ToList().Contains("Price was restored."));
+        cut.Settle();
+        cut.FindAll("#field-label").ShouldBeEmpty();
+    }
+
     // The browser tells of the entry before one that the page was loaded at, as by a reload.
     [Theory]
     [InlineData(true)]
@@ -761,6 +785,35 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Act(cut, () => Button(cut, "Retire the field").Click());
         cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
         cut.Find("#open-f-city").ShouldNotBeNull();
+    }
+
+    // The page moves the focus after a retire, and the next one can be on its way before that is done.
+    [Fact]
+    public void ARetireOnItsWayStaysBusyWhenTheLastOneIsDone()
+    {
+        var module = JSInterop.SetupModule(TypesInterop.ModulePath);
+        module.Mode = JSRuntimeMode.Loose;
+        var focus = module.Setup<bool>("focus", _ => true);
+        var cut = Open("types/event");
+        Retire(cut, "f-city");
+        Until(() => focus.Invocations.Count == 1);
+        Server.Holds = new TaskCompletionSource();
+        Retire(cut, "f-price");
+        cut.Settle();
+        IsSent().ShouldBeTrue();
+
+        focus.SetResult(true);
+        cut.Settle();
+
+        IsSent().ShouldBeTrue();
+        cut.InvokeAsync(() => Dialog(cut, "retire").OpenChanged.InvokeAsync(false));
+        cut.Settle();
+        Dialog(cut, "retire").Open.ShouldBeTrue();
+        Server.Holds.SetResult();
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        cut.WaitForAssertion(() => Dialog(cut, "retire").Open.ShouldBeFalse());
+
+        bool IsSent() => cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").HasAttribute("disabled");
     }
 
     // As Escape does, Back leaves a form with something typed in it open. The next one leaves the page, which is asked before.

@@ -108,12 +108,20 @@ public abstract class AdminTestContext : BunitContext
     // it. bUnit tells of its end off the renderer's thread (NavigationEnd), which no wait on a render sees, and where each
     // component that renders is refused, and drops the render the next navigation asks of it meanwhile. So the first listener ends
     // that notification before a component has it.
-    protected async Task EndUnseenAsync(Action answer)
+    protected Task EndUnseenAsync(Action answer) => EndUnseenAsync(answer, ComponentTestSetup.WaitTimeout);
+
+    private protected async Task EndUnseenAsync(Action answer, TimeSpan timeout)
     {
         unseen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        answer();
-        await unseen.Task.WaitAsync(ComponentTestSetup.WaitTimeout, Xunit.TestContext.Current.CancellationToken);
-        unseen = null;
+        try
+        {
+            answer();
+            await unseen.Task.WaitAsync(timeout, Xunit.TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            unseen = null;
+        }
     }
 
     private void EndUnseen(object? sender, LocationChangedEventArgs args)

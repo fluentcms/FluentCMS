@@ -228,7 +228,7 @@ public sealed partial class RichTextLoader
     private string? PathOf(ContentRoute route, Guid id, string locale, JsonElement row) =>
         route.LocalPathOf(row, id, locale, refusal =>
         {
-            var level = warned.LevelOf($"path:{route.Type}:{refusal.Kind}", id);
+            var level = warned.LevelOf($"path:{route.Type}", refusal.Kind, id);
             var exception = refusal.ExceptionFor(logger, level);
             LogNoPath(logger, level, exception, route.Type, refusal.Text, id);
         });
