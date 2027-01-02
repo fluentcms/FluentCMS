@@ -669,20 +669,18 @@ else
             return;
         }
 
-        if (save?.IsBusy == true || retireDialog?.IsBusy == true || deleteDialog?.IsBusy == true)
-        {
-            if (OpenForm?.Opened is null && view?.Opened is null)
-            {
-                FieldClosed();
-            }
-
-            return;
-        }
-
         var named = saved?.Fields.FirstOrDefault(field => string.Equals(field.Name, addressed, StringComparison.OrdinalIgnoreCase));
-        if (named is not null && draft.Fields.FirstOrDefault(field => field.Key == named.Key) is { } field)
+        var field = named is null ? null : draft.Fields.FirstOrDefault(field => field.Key == named.Key);
+        var isOpen = field is not null && (CanEdit ? form?.Opened : view?.Opened)?.Key == field.Key;
+        if (!isOpen && (save?.IsBusy == true || retireDialog?.IsBusy == true || deleteDialog?.IsBusy == true))
         {
-            if ((CanEdit ? form?.Opened : view?.Opened)?.Key != field.Key)
+            OpenForm?.Close();
+            view?.Close();
+            FieldClosed();
+        }
+        else if (field is not null)
+        {
+            if (!isOpen)
             {
                 CloseDialogs();
                 OpenField(field);

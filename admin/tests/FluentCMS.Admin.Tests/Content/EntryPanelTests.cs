@@ -113,20 +113,27 @@ public sealed class EntryPanelTests : ContentFormTestContext
         Content.Writes.ShouldBeEmpty();
     }
 
-    // A press on another row's panel button while the last panel closes opens that row's panel, which stays open.
+    // A press on another row's panel button while the last panel closes opens that row's panel, which stays open. The close waits
+    // for the script that gives the focus back, so it cannot end before the press.
     [Fact]
     public async Task APanelOpenedWhileTheLastOneClosesStaysOpen()
     {
         Content.Add("article", new JsonObject { ["title"] = "Hello" });
         Content.Add("article", new JsonObject { ["title"] = "Other" });
         var app = Open("Hello");
+        app.Settle();
+        var focus = Document.SetupVoid("returnFocus", _ => true);
         var drawer = Drawer(app);
-        _ = drawer.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false));
+        var closing = drawer.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false));
+        app.WaitForAssertion(() => OnRenderer(() => drawer.Instance.Open).ShouldBeFalse());
+        app.Settle();
 
         app.Find("button[aria-label='Open Other in a side panel']").Click();
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
-        await Task.Delay(DocumentInterop.DialogFocusDelay * 3, Xunit.TestContext.Current.CancellationToken);
+        focus.SetVoidResult();
+        await closing.WaitAsync(ComponentTestSetup.WaitTimeout, Xunit.TestContext.Current.CancellationToken);
+        app.Settle();
         OnRenderer(() => Drawer(app).Instance.Open).ShouldBeTrue();
         app.Find("dialog#entry-panel .fl-drawer__title").TextContent.ShouldBe("Other");
     }
