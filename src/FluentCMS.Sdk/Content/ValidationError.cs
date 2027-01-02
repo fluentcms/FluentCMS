@@ -7,5 +7,15 @@ namespace FluentCMS.Content;
 public sealed record ValidationError(string Path, string Code, string Message)
 {
     // Set by the rule that refuses a text with U+0000, whose refusal is told apart from that of any other rule.
+    // Equality leaves it out, since nobody outside sees it.
     internal bool IsNulText { get; init; }
+
+    /// <summary>Whether the other error has the same path, code and message.</summary>
+    /// <param name="other">The error to compare with.</param>
+    /// <returns>Whether the two are equal.</returns>
+    public bool Equals(ValidationError? other) => other is not null && Path == other.Path && Code == other.Code && Message == other.Message;
+
+    /// <summary>A hash of the path, the code and the message.</summary>
+    /// <returns>The hash code.</returns>
+    public override int GetHashCode() => HashCode.Combine(Path, Code, Message);
 }
