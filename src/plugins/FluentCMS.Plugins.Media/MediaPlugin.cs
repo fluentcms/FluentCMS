@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.Media;
 
-[FluentCmsPlugin(Name, SdkRange = "[1.0.0,2.0.0)")]
+[FluentCmsPlugin(Name, SdkRange = "[1.5.0,2.0.0)")]
 public sealed class MediaPlugin : IPlugin
 {
     internal const string Name = "media";
@@ -106,6 +106,7 @@ public sealed class MediaPlugin : IPlugin
             .AddOutboxHandler<MediaAssetMovedEvent, MediaCache>("media.cache.moved")
             .AddOutboxHandler<MediaAssetReplacedEvent, MediaCache>("media.cache.replaced")
             .AddOutboxHandler<MediaAssetDeletedEvent, MediaCache>("media.cache.deleted")
+            .AddOutboxHandler<MediaPresetsChanged, MediaCache>("media.cache.presets")
             .AddOutboxHandler<SettingsChangedEvent, MediaSettingsEviction>("media.cache.settings")
             .AddOutboxHandler<SiteDeletedEvent, DeletedSiteMedia>("media.cleanup.site.deleted")
             .AddActivity<MediaAssetUploadedEvent>("media.uploaded", uploaded => Activity("media.uploaded", uploaded, new Dictionary<string, string?> { ["mimeType"] = uploaded.MimeType, ["size"] = uploaded.Size.ToString(System.Globalization.CultureInfo.InvariantCulture) }))

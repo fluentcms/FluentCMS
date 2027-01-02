@@ -3,12 +3,13 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentCMS.Client;
+using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Rendering;
 
 // How an entry of each type becomes a path of the site, declared once: entry links, the canonical URL, alternates, the
 // preview redirect and the sitemap all use it. It is not routing; the app keeps its own @page routes.
-public sealed class ContentRoutes
+public sealed partial class ContentRoutes
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -22,6 +23,9 @@ public sealed class ContentRoutes
     internal ContentRoutes()
     {
     }
+
+    // For PathOf, set where AddFluentCmsRendering makes the options of the app.
+    internal (ILogger Logger, WarnedFailures Warned)? Log { get; set; }
 
     // The fields are those the path reads, which are read with the entry; the path starts with a single '/'.
     public ContentRoute Map(string type, IReadOnlyList<string> fields, Func<RouteEntry, string> path)
@@ -47,7 +51,8 @@ public sealed class ContentRoutes
     // The path the route of an entry gives it in a locale, for a list page, a menu or a link, computed as the sitemap's is.
     // Null for a type with no route, for an entry that is no page of the locale, since a field of its route is empty, was
     // not read or was read from a fallback locale or the entry was read in another locale, and for an entry whose values
-    // give no path of the site or make the route throw. An entry of a type that is not localized has one in every locale.
+    // give no path of the site or make the route throw, which is logged. An entry of a type that is not localized has one in
+    // every locale.
     public string? PathOf(Entry entry, string locale)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -59,9 +64,22 @@ public sealed class ContentRoutes
 
         var type = TypeOf(entry) ?? throw new InvalidOperationException($"{entry.GetType().Name} has no [ContentType] attribute, so its route cannot be told.");
         return Find(type) is { } route && (string.IsNullOrEmpty(entry.Locale) || entry.Locale == wanted)
-            ? route.LocalPathOf(RowOf(entry), entry.Id, wanted)
+            ? route.LocalPathOf(RowOf(entry), entry.Id, wanted, refusal => NoPath(type, entry.Id, refusal))
             : null;
     }
+
+    private void NoPath(string type, Guid id, RouteRefusal refusal)
+    {
+        if (Log is var (logger, warned))
+        {
+            var level = warned.LevelOf($"link:{type}", id);
+            var exception = refusal.ExceptionFor(logger, level);
+            LogNoPath(logger, level, exception, type, refusal.Text, id);
+        }
+    }
+
+    [LoggerMessage("The route of '{Type}' {Result} for the entry {Id}, so PathOf gives no path for it; a path of the site starts with a single '/' and has no spaces.")]
+    private static partial void LogNoPath(ILogger logger, LogLevel level, Exception? exception, string type, string result, Guid id);
 
     internal IReadOnlyCollection<ContentRoute> All => routes.Values;
 

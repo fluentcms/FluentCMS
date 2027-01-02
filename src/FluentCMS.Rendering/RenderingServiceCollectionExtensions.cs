@@ -20,6 +20,10 @@ public static class RenderingServiceCollectionExtensions
         if (!services.Any(service => service.ServiceType == typeof(IValidateOptions<RenderingOptions>) && service.ImplementationInstance is RenderingOptionsValidator))
         {
             options.BindConfiguration(RenderingOptions.Section).PostConfigure(RenderingOptionsValidator.Normalize).ValidateOnStart();
+            options.PostConfigure<IServiceProvider>((rendering, provider) =>
+                rendering.Routes.Log = provider.GetService<ILoggerFactory>() is { } logs
+                    ? (logs.CreateLogger<ContentRoutes>(), provider.GetRequiredService<WarnedFailures>())
+                    : null);
             services.AddSingleton<IValidateOptions<RenderingOptions>>(new RenderingOptionsValidator());
             services.AddSingleton<RichTextLoaderState>();
             services.AddSingleton<WarnedFailures>();

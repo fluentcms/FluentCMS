@@ -1,3 +1,4 @@
+using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
@@ -9,7 +10,7 @@ namespace FluentCMS.Admin.Forms;
 // the tab without a draft, for the site switch, the sign-out and the closed tab. The handler is registered only while a
 // form is tracked: while there is one, Blazor takes each Back back, asks and goes again (#3395). A form the user left is
 // given up until the next page is drawn; one that is still tracked then is of a component Blazor kept, and counts again.
-internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, NavigationManager navigation, ILogger<UnsavedChanges> logger) : IUnsavedChanges
+internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, NavigationManager navigation, DocumentInterop document, ILogger<UnsavedChanges> logger) : IUnsavedChanges
 {
     private IReadOnlyList<Tracked> _tracked = [];
     private IDisposable? _handler;
@@ -120,12 +121,14 @@ internal sealed class UnsavedChanges(FormDrafts drafts, LeaveQuestion question, 
             return;
         }
 
-        _left = changed;
-        if (!navigation.ToAbsoluteUri(context.TargetLocation).AbsoluteUri.StartsWith(navigation.BaseUri, StringComparison.Ordinal))
+        if (LeaveQuestion.LeavesTheAdmin(navigation, context.TargetLocation))
         {
-            // The page itself goes, which the browser would ask about again.
-            GiveUpLeft();
+            // The browser would ask again as the page goes. A download leaves it here, so the forms stay tracked.
+            await document.PassUnloadAsync();
+            return;
         }
+
+        _left = changed;
     }
 
     // Blazor goes on with a navigation whose handler throws, which would lose the changes of every form.

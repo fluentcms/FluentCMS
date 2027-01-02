@@ -256,6 +256,45 @@ public class RichTextLoaderTests
     }
 
     [Fact]
+    public async Task LogsTheStackTraceOfARouteThatThrowsWithoutItsMessage()
+    {
+        var server = new Server(_ => Page([Row(First, ("slug", RouteFailure.Marker))]));
+        var log = new Log();
+
+        await using var provider = Provider(server, log);
+        await LoadAsync(provider, References(("failing", [First])));
+
+        log.Entries.ShouldBe([(LogLevel.Warning, "failing")]);
+        var (message, exception) = log.Lines.ShouldHaveSingleItem();
+        RouteFailure.ShouldBeLogged(message, exception.ShouldNotBeNull());
+    }
+
+    [Fact]
+    public async Task NamesTheFieldThatARouteReadsAndDoesNotList()
+    {
+        var server = new Server(_ => Page([Row(First, ("slug", "one"))]));
+        var log = new Log();
+
+        await using var provider = Provider(server, log);
+        await LoadAsync(provider, References(("mistyped", [First])));
+
+        log.Entries.ShouldBe([(LogLevel.Warning, "mistyped")]);
+        log.Lines[0].Message.ShouldStartWith($"The route of 'mistyped' reads the field 'slgu', which it does not list, for the entry {First},");
+    }
+
+    [Fact]
+    public async Task LogsABadPathWithoutTheCharactersThatChangeALine()
+    {
+        var server = new Server(_ => Page([Row(First, ("slug", "a\r\nfail: b\u2028c\u001b\u202ed"))]));
+        var log = new Log();
+
+        await using var provider = Provider(server, log);
+        await LoadAsync(provider, References(("article", [First])));
+
+        log.Lines.ShouldHaveSingleItem().Message.ShouldContain("gave '/en/articles/a\uFFFD\uFFFDfail: b\uFFFDc\uFFFD\uFFFDd' for the entry");
+    }
+
+    [Fact]
     public async Task ReadsEachMediaNodeFromTheDeliveryMediaRoute()
     {
         Guid hidden = Guid.NewGuid(), document = Guid.NewGuid(), gone = Guid.NewGuid();
@@ -370,6 +409,8 @@ public class RichTextLoaderTests
             rendering.Routes.Map("broken", ["slug"], entry => $"/broken/{entry["slug"]}");
             rendering.Routes.Map("odd", ["slug"], entry => $"/odd/{entry["slug"]}");
             rendering.Routes.Map("numbered", ["slug"], entry => $"/{int.Parse(entry["slug"]!, System.Globalization.CultureInfo.InvariantCulture)}");
+            rendering.Routes.Map("failing", ["slug"], RouteFailure.PathOf);
+            rendering.Routes.Map("mistyped", ["slug"], entry => $"/{entry["slgu"]}");
             rendering.Routes.Map("dated", ["publishedAt"], entry => $"/dated/{entry["publishedAt"]}");
         });
 
@@ -433,6 +474,8 @@ public class RichTextLoaderTests
     {
         public List<(LogLevel Level, string? Type)> Entries { get; } = [];
 
+        public List<(string Message, Exception? Exception)> Lines { get; } = [];
+
         public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
 
         public void Dispose()
@@ -453,6 +496,7 @@ public class RichTextLoaderTests
                     lock (log.Entries)
                     {
                         log.Entries.Add((logLevel, values.FirstOrDefault(value => value.Key == "Type").Value as string));
+                        log.Lines.Add((formatter(state, exception), exception));
                     }
                 }
             }

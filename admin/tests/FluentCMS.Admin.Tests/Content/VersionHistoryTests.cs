@@ -103,6 +103,8 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         Cells(Rows(panel)[24])[..2].ShouldBe(["Version 1", "system"]);
         Cells(Rows(panel)[24])[3].ShouldBe("Seed");
         panel.FindAll("button").Select(button => button.TextContent.Trim()).ShouldNotContain("Show 5 more");
+        panel.Find("p.fl-help").TextContent.ShouldBe("All 25 versions are shown.");
+        panel.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<EntryVersionsPanel>().Instance, "end").ShouldNotBeNull()));
     }
 
     [Fact]

@@ -33,7 +33,6 @@ internal sealed partial class McpPromptService(
     PluginDbContext<McpPlugin> database,
     IPermissionChecker permissions,
     IOperationContextAccessor operations,
-    IEventBus events,
     IMcpProviders providers,
     IPluginState plugins,
     IServiceProvider services,
@@ -72,7 +71,6 @@ internal sealed partial class McpPromptService(
         database.Add(prompt);
         await SaveAsync(site, prompt, valid, added: true, cancellationToken);
         McpLog.PromptChanged(logger, "created", prompt.Name, site.Value);
-        await events.PublishAsync(new McpPromptCreatedEvent(prompt.Id, prompt.Name), cancellationToken);
         return Info(prompt);
     }
 
@@ -91,7 +89,6 @@ internal sealed partial class McpPromptService(
 
         await SaveAsync(site, prompt, Validate(request), added: false, cancellationToken);
         McpLog.PromptChanged(logger, "updated", prompt.Name, site.Value);
-        await events.PublishAsync(new McpPromptUpdatedEvent(prompt.Id, prompt.Name), cancellationToken);
         return Info(prompt);
     }
 
@@ -101,14 +98,16 @@ internal sealed partial class McpPromptService(
         var site = await RequireAsync(cancellationToken);
         var prompt = await FindAsync(site, id, tracked: false, cancellationToken);
         var rows = database.Set<McpPrompt>().Where(item => item.Id == prompt.Id);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         if (await (expectedVersion is { } expected ? rows.Where(item => item.Version == expected) : rows).ExecuteDeleteAsync(cancellationToken) == 0)
         {
             var current = await rows.Select(item => (int?)item.Version).FirstOrDefaultAsync(CancellationToken.None);
             throw expectedVersion is { } based && current is { } version ? Conflict(based, version) : NotFound(id);
         }
 
+        await database.StageEventAsync(new McpPromptDeletedEvent(prompt.Id, prompt.Name), cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
         McpLog.PromptChanged(logger, "deleted", prompt.Name, site.Value);
-        await events.PublishAsync(new McpPromptDeletedEvent(prompt.Id, prompt.Name), cancellationToken);
     }
 
     // The stored prompts of a deleted site, for the system rather than a caller, so nothing is checked and no event is
@@ -134,7 +133,7 @@ internal sealed partial class McpPromptService(
 
     // Two writers that both found the name free meet at the unique index. A new prompt holds its site to its commit, so that
     // the site's deletion waits for it and it goes with DeletedSiteMcpData, or it finds the site gone and is refused with
-    // FCMS2301 (#3586).
+    // FCMS2301 (#3586). The event commits with the prompt, so a stop right after loses neither (ADR 0018).
     private async Task SaveAsync(SiteId site, McpPrompt prompt, ValidRequest valid, bool added, CancellationToken cancellationToken)
     {
         if (await ProviderListsAsync(valid.Name, cancellationToken))
@@ -161,17 +160,15 @@ internal sealed partial class McpPromptService(
 
         try
         {
+            await using var transaction = await database.BeginWriteAsync(cancellationToken);
             if (added)
             {
-                await using var transaction = await database.BeginWriteAsync(cancellationToken);
                 await database.HoldSiteAsync(site, cancellationToken);
-                await database.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(CancellationToken.None);
             }
-            else
-            {
-                await database.SaveChangesAsync(cancellationToken);
-            }
+
+            await database.SaveChangesAsync(cancellationToken);
+            await database.StageEventAsync(added ? new McpPromptCreatedEvent(prompt.Id, prompt.Name) : new McpPromptUpdatedEvent(prompt.Id, prompt.Name), cancellationToken);
+            await transaction.CommitAsync(CancellationToken.None);
         }
         catch (DbUpdateConcurrencyException) when (!added)
         {

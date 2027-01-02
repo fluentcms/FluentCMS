@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Text;
 
 namespace FluentCMS.Rendering;
 
-// A text that may come from the content, as a log line can hold it: in one line and of a limited length.
+// A text that may come from the content, as a log line can hold it: in one line, shown in its own order and of a limited
+// length.
 internal static class LogText
 {
     private const int MaxLength = 200;
@@ -15,9 +17,10 @@ internal static class LogText
         }
 
         var length = text.Length <= MaxLength ? text.Length : char.IsHighSurrogate(text[MaxLength - 1]) ? MaxLength - 1 : MaxLength;
-        return string.Concat(text.Take(length).Select(character => BreaksLine(character) ? '\uFFFD' : character)) + (length < text.Length ? "..." : "");
+        return string.Concat(text[..length].EnumerateRunes().Select(rune => ChangesLine(rune) ? "\uFFFD" : rune.ToString())) + (length < text.Length ? "..." : "");
     }
 
-    private static bool BreaksLine(char character) =>
-        char.GetUnicodeCategory(character) is UnicodeCategory.Control or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
+    // A format character, such as U+202E, can show the rest of the line in another order or hide a part of it.
+    private static bool ChangesLine(Rune rune) =>
+        Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 }

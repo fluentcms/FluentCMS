@@ -18,6 +18,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -210,6 +211,27 @@ public sealed class PluginEventStagingTests : IAsyncLifetime
         _seen.Of<Ping>().Select(ping => ping.Note).ShouldBe(["kept", "after", "kept", "after"]);
     }
 
+    // The rollback to a savepoint reads nothing, so a database that does not answer then loses no event of the commit.
+    [Fact]
+    public async Task AnEventStagedBeforeASavepointIsToldOfThoughNothingCouldBeReadAsItRolledBack()
+    {
+        await WriteAsync(async database =>
+        {
+            await using var transaction = await database.BeginWriteAsync(Token);
+            await database.StageEventAsync(new Ping("kept"), Token);
+            await transaction.CreateSavepointAsync("before", Token);
+            await database.StageEventAsync(new Ping("undone"), Token);
+            _faults.FailEverything();
+            _ = await Record.ExceptionAsync(() => transaction.RollbackToSavepointAsync("before", Token));
+            _faults.Recover();
+            await transaction.CommitAsync(Token);
+        });
+
+        _seen.Of<Ping>().Select(ping => ping.Note).ShouldBe(["kept"]);
+        (await DrainAsync(_host)).ShouldBe(1);
+        _seen.Of<Ping>().Select(ping => ping.Note).ShouldBe(["kept", "kept"]);
+    }
+
     // EF puts a savepoint before each save in a transaction and goes back to it when the save fails.
     [Fact]
     public async Task ASaveThatFailsAfterAnEventWasStagedLeavesTheEventToTheTransaction()
@@ -255,7 +277,15 @@ public sealed class PluginEventStagingTests : IAsyncLifetime
         kept.ShouldBe(!TestProvider.IsPostgreSql);
         (await OutboxAsync()).Count.ShouldBe(kept ? 1 : 0);
         _seen.Calls.ShouldBe(kept ? ["ping", "aside"] : []);
-        (refused is null).ShouldBe(kept);
+        if (kept)
+        {
+            refused.ShouldBeNull();
+        }
+        else
+        {
+            // The read before the commit, in the transaction that the failed statement aborted.
+            refused.ShouldBeOfType<PostgresException>().SqlState.ShouldBe(PostgresErrorCodes.InFailedSqlTransaction);
+        }
     }
 
     [Fact]

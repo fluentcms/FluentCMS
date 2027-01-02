@@ -119,6 +119,13 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
         await document.InvokeVoidAsync("guardUnload", on);
     }
 
+    // The user has answered for the navigation that comes next, so the browser does not ask about that one.
+    public async ValueTask PassUnloadAsync()
+    {
+        var document = await Module();
+        await document.InvokeVoidAsync("passUnload");
+    }
+
     // Ctrl or Cmd with S, or with Shift and Enter, and ? outside a text field, until the handle is disposed. The browser's own
     // action of the keys, such as saving the page, is prevented.
     public async ValueTask<IAsyncDisposable> ListenForShortcutsAsync(Func<FormShortcut, Task> run)

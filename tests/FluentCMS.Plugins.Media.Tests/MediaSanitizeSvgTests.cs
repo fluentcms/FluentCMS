@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -5,16 +6,15 @@ using System.Text;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Commands;
-using FluentCMS.Core.Events;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Sites;
-using FluentCMS.Events;
 using FluentCMS.Jobs;
 using FluentCMS.Media;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -422,44 +422,17 @@ public sealed class MediaSanitizeSvgTests
         (await RowAsync(media, gone)).Version.ShouldBe(stored.Version);
     }
 
-    // The row is saved before its event: a run cancelled in between still raises it, so the next run, which skips the
-    // asset, leaves nothing without its event (#3991).
-    [Fact]
-    public async Task AReplacedSvgRaisesItsEventWhenTheRunIsCancelledAfterItsSave()
-    {
-        using var cancel = new CancellationTokenSource();
-        await using var media = new PerSiteMediaHost();
-        media.Host.WithServices(services => services.AddScoped<IEventBus>(provider => new ReplacedEventBus(ActivatorUtilities.CreateInstance<EventBus>(provider), cancel.Cancel)));
-        using var admin = await media.AdminAsync();
-        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
-        var id = await LegacyAsync(media, admin, Legacy);
-
-        await using (var scope = media.Services.CreateAsyncScope())
-        {
-            try
-            {
-                await scope.ServiceProvider.GetRequiredService<StoredSvgSanitizer>().RunAsync(dryRun: false, TextWriter.Null, TextWriter.Null, cancel.Token);
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-
-        cancel.IsCancellationRequested.ShouldBeTrue();
-        await media.DrainOutboxAsync();
-        (await RowAsync(media, id)).Version.ShouldBe(2);
-        (await ReplacedEventsAsync(admin, id)).ShouldBe([1]);
-    }
-
     [Fact]
     public async Task ARunThatFailsPrintsWhatItDidBeforeIt()
     {
+        var commits = new RefusedCommits();
         await using var media = new PerSiteMediaHost();
-        media.Host.WithServices(services => services.AddScoped<IEventBus>(provider => new ReplacedEventBus(ActivatorUtilities.CreateInstance<EventBus>(provider), () => throw new InvalidOperationException("The bus is down."))));
+        media.Host.Configure(cms => cms.Services.ConfigureDbContext<PluginDbContext<MediaPlugin>>(options => options.AddInterceptors(commits)));
         using var admin = await media.AdminAsync();
         await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
         await UploadSvgAsync(admin, Legacy);
         var legacy = await LegacyAsync(media, admin, Legacy);
+        commits.Armed = true;
 
         var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
 
@@ -586,18 +559,11 @@ public sealed class MediaSanitizeSvgTests
         public Task<FileStorageMetadata?> GetMetadataAsync(string key, CancellationToken cancellationToken = default) => inner.GetMetadataAsync(key, cancellationToken);
     }
 
-    // Runs the action before it publishes a MediaAssetReplacedEvent, and passes every event on.
-    private sealed class ReplacedEventBus(IEventBus inner, Action before) : IEventBus
+    private sealed class RefusedCommits : DbTransactionInterceptor
     {
-        public ValueTask PublishAsync<TEvent>(TEvent message, CancellationToken cancellationToken = default)
-            where TEvent : CmsEvent
-        {
-            if (message is MediaAssetReplacedEvent)
-            {
-                before();
-            }
+        public bool Armed { get; set; }
 
-            return inner.PublishAsync(message, cancellationToken);
-        }
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default) =>
+            Armed ? throw new InvalidOperationException("The database is down.") : ValueTask.FromResult(result);
     }
 }

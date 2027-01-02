@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 namespace FluentCMS.Plugins.ContentTypes.Admin;
 
 // The allow-listed user of IJSRuntime of the half (spec 3.1): the file of an export, the shortcut that opens the plan, the
-// inputs the browser cannot read, and the focus of an element by its id, which may be gone.
+// inputs the browser cannot read, the focus of an element by its id, which may be gone, and the way back in the history.
 internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
 {
     public const string ModulePath = "./_content/FluentCMS.Plugins.ContentTypes.Admin/types.js";
@@ -65,6 +65,19 @@ internal sealed class TypesInterop(IJSRuntime js) : IAsyncDisposable
     }
 
     public ValueTask BackAsync() => js.InvokeVoidAsync("history.back");
+
+    // Whether the entry of the history before this one is of the address. False for a browser that does not say.
+    public async Task<bool> IsAfterAsync(string address)
+    {
+        try
+        {
+            return await (await ModuleAsync().WaitAsync(AnswerTime)).InvokeAsync<bool>("isAfter", address);
+        }
+        catch (Exception exception) when (exception is JSException or TimeoutException)
+        {
+            return false;
+        }
+    }
 
     // The inputs of these ids whose text the browser cannot read. Null when the module does not load, or not in time.
     public async Task<IReadOnlyList<string>?> UnreadableAsync(string[] ids)

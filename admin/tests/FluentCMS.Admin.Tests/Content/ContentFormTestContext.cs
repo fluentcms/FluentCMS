@@ -6,6 +6,7 @@ using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Shouldly;
@@ -28,11 +29,34 @@ public abstract class ContentFormTestContext : AdminTestContext
     protected IRenderedComponent<AdminApp> Load(string route)
     {
         Start();
+        Navigation.LocationChanged += EndUnseen;
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => app.Find("main h1"));
         app.Settle();
         return app;
+    }
+
+    private TaskCompletionSource? unseen;
+
+    // Lets a navigation that a question held go on, for a test that then navigates again. bUnit tells of its end off the
+    // renderer's thread (NavigationEnd), where each component that renders is refused, and a component drops the render the next
+    // navigation asks of it while it is being refused. So the first listener ends that notification before a component has it.
+    protected async Task EndUnseenAsync(Action answer)
+    {
+        unseen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        answer();
+        await unseen.Task.WaitAsync(ComponentTestSetup.WaitTimeout, Xunit.TestContext.Current.CancellationToken);
+        unseen = null;
+    }
+
+    private void EndUnseen(object? sender, LocationChangedEventArgs args)
+    {
+        if (unseen is { } ended && !Renderer.Dispatcher.CheckAccess())
+        {
+            ended.SetResult();
+            throw new InvalidOperationException("The navigation ended off the renderer's thread.");
+        }
     }
 
     protected static void Save(IRenderedComponent<AdminApp> app)

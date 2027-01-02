@@ -636,25 +636,36 @@ else
                 return;
             }
 
-            // An entry no click made, such as that of a link, may have another page before it.
-            if (Navigation.HistoryEntryState == FormEntry)
+            returning = true;
+            _ = LeaveEntryAsync(FieldHref(null));
+        }
+    }
+
+    // An entry no click made, such as that of a link, may have another page before it. The state of the entry is not known after
+    // a reload, so the browser is asked.
+    private async Task LeaveEntryAsync(string href)
+    {
+        var at = Navigation.Uri;
+        if (Navigation.HistoryEntryState == FormEntry || await Interop.IsAfterAsync(Navigation.ToAbsoluteUri(href).AbsoluteUri))
+        {
+            if (!disposed && Navigation.Uri == at)
             {
-                returning = true;
-                _ = Interop.BackAsync();
+                await Interop.BackAsync();
             }
-            else
-            {
-                Navigation.NavigateTo(FieldHref(null), replace: true);
-            }
+        }
+        else if (!disposed && Navigation.Uri == at)
+        {
+            Navigation.NavigateTo(href, replace: true);
         }
     }
 
     // A link, Back and Forward open and close the form as a click does: one with something typed in it stays, as with Escape,
-    // and none opens over a save on its way.
+    // and none opens over a save, a retire or a delete on its way.
     // The address has the name of the field that is saved, and one the type does not have opens nothing.
     private void FollowAddress()
     {
-        if (OpenForm is { IsDirty: true } or { IsAdding: true, Opened: not null } || save?.IsBusy == true)
+        if (OpenForm is { IsDirty: true } or { IsAdding: true, Opened: not null }
+            || save?.IsBusy == true || retireDialog?.IsBusy == true || deleteDialog?.IsBusy == true)
         {
             return;
         }

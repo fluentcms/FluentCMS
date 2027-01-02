@@ -95,6 +95,75 @@ public sealed class HostMapTests : IAsyncLifetime
         _writer.Updates.Select(update => (update.SiteId, update.Slug, update.Source.SiteId)).ShouldBe([(site, slug, site), (site, slug, site)]);
     }
 
+    // The handlers of a host change run inside its commit. Where the plugin is off in the site its own do not, and the host
+    // names of the site resolve all the same, so the map is dropped before any handler, however long one takes.
+    [Fact]
+    public async Task AHostNameMovedToASiteWithoutThePluginReadsItsNewSiteWhileAHandlerOfTheChangeStillRuns()
+    {
+        using var admin = await AdminAsync(_writer.Host);
+        var (from, to) = (await CreateSiteAsync(admin), await CreateSiteAsync(admin));
+        var name = HostName();
+        await AddHostAsync(admin, from, name);
+        await DeleteLeavingTheHostsAsync(from);
+        await SendAsync(admin, HttpMethod.Put, $"/api/management/v1/plugins/multi-site/sites/{to}", new { enabled = false });
+        var map = _writer.Host.Services.GetRequiredService<SiteHostMap>();
+        (await map.ResolveAsync(name, Token)).ShouldBe(new SiteId(from));
+        _writer.Held.Site = to;
+
+        var moving = AddHostAsync(admin, to, name);
+        try
+        {
+            await _writer.Held.Entered.Task.WaitAsync(TimeSpan.FromSeconds(60), Token);
+            (await map.ResolveAsync(name, Token)).ShouldBe(new SiteId(to));
+            (await SiteOfAsync(_writer.Host, name)).ShouldBe(to);
+            moving.IsCompleted.ShouldBeFalse();
+        }
+        finally
+        {
+            _writer.Held.Release.TrySetResult();
+        }
+
+        await moving;
+    }
+
+    [Fact]
+    public async Task AnotherHostNameCanBeChangedWhileAHandlerOfAHostChangeStillRuns()
+    {
+        using var admin = await AdminAsync(_writer.Host);
+        var (first, second) = (await CreateSiteAsync(admin), await CreateSiteAsync(admin));
+        _writer.Held.Site = first;
+
+        var changing = AddHostAsync(admin, first, HostName());
+        try
+        {
+            await _writer.Held.Entered.Task.WaitAsync(TimeSpan.FromSeconds(60), Token);
+            await AddHostAsync(admin, second, HostName()).WaitAsync(TimeSpan.FromSeconds(30), Token);
+            changing.IsCompleted.ShouldBeFalse();
+        }
+        finally
+        {
+            _writer.Held.Release.TrySetResult();
+        }
+
+        await changing;
+    }
+
+    // The handlers of a host change run as its transaction commits, so the map is dropped before the first of them.
+    [Fact]
+    public async Task AHandlerOfAHostChangeResolvesTheHostNameByTheNewRows()
+    {
+        using var admin = await AdminAsync(_writer.Host);
+        var site = await CreateSiteAsync(admin);
+        var name = HostName();
+        (await SiteOfAsync(_writer.Host, name)).ShouldBe(DefaultSite.Id);
+        _writer.Resolutions.Host = name;
+
+        await AddHostAsync(admin, site, name);
+        await SendAsync(admin, HttpMethod.Delete, $"{SitesRoute}/{site}/hosts/{name}", expected: HttpStatusCode.NoContent);
+
+        _writer.Resolutions.Sites.ShouldBe([new SiteId(site), null]);
+    }
+
     // A site that was deleted without its hosts being removed, as when the instance stops in between: its host name reads
     // the default site, and another site may take the name, which is seen as any host change is, whatever the instances
     // keep of the site that is gone.
@@ -252,15 +321,22 @@ public sealed class HostMapTests : IAsyncLifetime
         public Instance(string file)
             : base(file)
         {
-            Host.WithServices(services => services.AddSingleton(Updates)).Configure(cms =>
+            Host.WithServices(services => services.AddSingleton(Updates).AddSingleton(Resolutions).AddSingleton(Held)).Configure(cms =>
             {
+                cms.Events.Handlers.Timeout = TimeSpan.FromMinutes(2);
+                cms.Events.AddHandler<SiteUpdatedEvent, Holder>();
                 cms.Events.AddHandler<SiteUpdatedEvent, Recorder>();
+                cms.Events.AddHandler<SiteUpdatedEvent, Resolver>();
                 cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(SiteReads));
                 cms.Services.ConfigureDbContext<PluginDbContext<MultiSitePlugin>>(options => options.AddInterceptors(HostReads));
             });
         }
 
         public List<SiteUpdatedEvent> Updates { get; } = [];
+
+        public Resolutions Resolutions { get; } = new();
+
+        public Held Held { get; } = new();
 
         public SiteReads SiteReads { get; } = new();
 
@@ -307,6 +383,47 @@ public sealed class HostMapTests : IAsyncLifetime
         {
             updates.Add(message);
             return ValueTask.CompletedTask;
+        }
+    }
+
+    // A handler of the changes to one site that runs until the test releases it.
+    private sealed class Held
+    {
+        public Guid? Site { get; set; }
+
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private sealed class Holder(Held held) : IEventHandler<SiteUpdatedEvent>
+    {
+        public async ValueTask HandleAsync(SiteUpdatedEvent message, CancellationToken cancellationToken)
+        {
+            if (message.SiteId == held.Site)
+            {
+                held.Entered.TrySetResult();
+                await held.Release.Task.WaitAsync(cancellationToken);
+            }
+        }
+    }
+
+    // The site of a host name as each handler of a host change finds it.
+    private sealed class Resolutions
+    {
+        public string? Host { get; set; }
+
+        public List<SiteId?> Sites { get; } = [];
+    }
+
+    private sealed class Resolver(Resolutions resolutions, SiteHostMap map) : IEventHandler<SiteUpdatedEvent>
+    {
+        public async ValueTask HandleAsync(SiteUpdatedEvent message, CancellationToken cancellationToken)
+        {
+            if (resolutions.Host is { } host)
+            {
+                resolutions.Sites.Add(await map.ResolveAsync(host, cancellationToken));
+            }
         }
     }
 

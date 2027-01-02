@@ -1389,9 +1389,9 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
         }
     }
 
-    // The first save that gives the asset another file runs the other work before it goes on; with HolderRefused, a save
-    // that adds a holder fails as a database that refuses the row does.
-    private sealed class ReplacingSave : SaveChangesInterceptor
+    // The first save that gives the asset another file runs the other work as its transaction begins, as RacingSave does;
+    // with HolderRefused, a save that adds a holder fails as a database that refuses the row does.
+    private sealed class ReplacingSave : SaveChangesInterceptor, IDbTransactionInterceptor
     {
         private int _armed = 1;
 
@@ -1408,6 +1408,11 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
                 throw new DbUpdateException("The database refused the holder.");
             }
 
+            return await base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+
+        public async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
+        {
             if (Before is { } before
                 && eventData.Context!.ChangeTracker.Entries<Asset>().Any(entry => entry.State == EntityState.Modified && entry.Entity.Id == Asset && entry.Property(item => item.StorageKey).IsModified)
                 && Interlocked.Exchange(ref _armed, 0) == 1)
@@ -1415,7 +1420,7 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
                 await before();
             }
 
-            return await base.SavingChangesAsync(eventData, result, cancellationToken);
+            return result;
         }
     }
 

@@ -4,6 +4,7 @@ using FluentCMS.Events;
 using FluentCMS.Jobs;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -18,13 +19,12 @@ internal sealed record WebhookAttempt(Guid WebhookId, Guid DeliveryId, Guid Even
 // a second job for the attempt sends nothing, and so that one attempt of a webhook is sent at a time, in the order they were
 // queued. Then it records the result, schedules the next attempt itself, on the plugin's schedule rather than the runner's
 // backoff, so the job fails only when the database does, and wakes the job of the attempt that heads the queue. A delivery
-// that dies raises WebhookDeadEvent, and may disable its webhook (DisableAfter).
+// that dies raises WebhookDeadEvent, and may disable its webhook (DisableAfter), each event in the transaction of its row.
 internal sealed class WebhookDeliveryJob(
     PluginDbContext<WebhooksPlugin> database,
     WebhookSender sender,
     WebhookSigning signing,
     IJobScheduler scheduler,
-    IEventBus events,
     ISiteAdministration sites,
     IOptions<WebhooksOptions> options,
     TimeProvider time,
@@ -69,17 +69,18 @@ internal sealed class WebhookDeliveryJob(
         }
 
         var state = result.Succeeded ? DeliveryStates.Succeeded : retryAt is null ? DeliveryStates.Dead : DeliveryStates.Failed;
-        var recorded = await database.Set<WebhookDelivery>()
-            .Where(item => item.Id == claim && item.State == DeliveryStates.Pending)
-            .ExecuteUpdateAsync(
-                item => item
-                    .SetProperty(row => row.State, state)
-                    .SetProperty(row => row.StatusCode, result.StatusCode)
-                    .SetProperty(row => row.DurationMs, result.DurationMs)
-                    .SetProperty(row => row.ResponseExcerpt, result.Response)
-                    .SetProperty(row => row.Error, result.Error)
-                    .SetProperty(row => row.NextRetryAt, retryAt),
-                cancellationToken);
+        var died = state == DeliveryStates.Dead && !attempt.Manual ? new WebhookDeadEvent(webhook.Id, webhook.Name, attempt.DeliveryId, attempt.Event, attempt.Attempt) : null;
+        var recorded = await RecordAsync(
+            claim,
+            item => item
+                .SetProperty(row => row.State, state)
+                .SetProperty(row => row.StatusCode, result.StatusCode)
+                .SetProperty(row => row.DurationMs, result.DurationMs)
+                .SetProperty(row => row.ResponseExcerpt, result.Response)
+                .SetProperty(row => row.Error, result.Error)
+                .SetProperty(row => row.NextRetryAt, retryAt),
+            died,
+            cancellationToken);
 
         switch (state)
         {
@@ -95,10 +96,10 @@ internal sealed class WebhookDeliveryJob(
         }
 
         // A row that another job took over in the meantime is that job's to report. Not cancelled, since a run again finds
-        // the row recorded and would report nothing.
-        if (state == DeliveryStates.Dead && recorded == 1 && !attempt.Manual)
+        // the row recorded and would disable nothing.
+        if (died is not null && recorded)
         {
-            await DiedAsync(webhook, attempt.DeliveryId, attempt.Event, attempt.Attempt, CancellationToken.None);
+            await DisableFailingAsync(webhook, CancellationToken.None);
         }
 
         await NextAsync(webhook, claim, wake: true, cancellationToken);
@@ -298,22 +299,42 @@ internal sealed class WebhookDeliveryJob(
         }
 
         var state = retryAt is null ? DeliveryStates.Dead : DeliveryStates.Failed;
-        var taken = await database.Set<WebhookDelivery>()
-            .Where(item => item.Id == abandoned.Id && item.State == DeliveryStates.Pending)
-            .ExecuteUpdateAsync(item => item.SetProperty(row => row.State, state).SetProperty(row => row.Error, Interrupted).SetProperty(row => row.NextRetryAt, retryAt), cancellationToken);
-        if (taken == 1)
+        var died = state == DeliveryStates.Dead && !abandoned.Manual ? new WebhookDeadEvent(webhook.Id, webhook.Name, abandoned.DeliveryId, abandoned.Event, abandoned.Attempt) : null;
+        if (await RecordAsync(abandoned.Id, item => item.SetProperty(row => row.State, state).SetProperty(row => row.Error, Interrupted).SetProperty(row => row.NextRetryAt, retryAt), died, cancellationToken))
         {
             WebhookLog.TakenOver(logger, abandoned.WebhookId, abandoned.DeliveryId, abandoned.Attempt, abandoned.CreatedAt);
-            if (state == DeliveryStates.Dead && !abandoned.Manual)
+            if (died is not null)
             {
-                await DiedAsync(webhook, abandoned.DeliveryId, abandoned.Event, abandoned.Attempt, CancellationToken.None);
+                await DisableFailingAsync(webhook, CancellationToken.None);
             }
         }
     }
 
-    private async Task DiedAsync(Webhook webhook, Guid deliveryId, string name, int attempts, CancellationToken cancellationToken)
+    // Records the end of a claimed attempt, with the event of a delivery that died with it. False when another job recorded
+    // the attempt meanwhile. Nothing but a death opens a transaction, whose beginning on SQLite waits for a shorter time than
+    // a statement does, and a result that is not recorded counts as an attempt that failed.
+    private async Task<bool> RecordAsync(Guid claim, Action<UpdateSettersBuilder<WebhookDelivery>> result, WebhookDeadEvent? died, CancellationToken cancellationToken)
     {
-        await events.PublishAsync(new WebhookDeadEvent(webhook.Id, webhook.Name, deliveryId, name, attempts), cancellationToken);
+        var pending = database.Set<WebhookDelivery>().Where(item => item.Id == claim && item.State == DeliveryStates.Pending);
+        if (died is null)
+        {
+            return await pending.ExecuteUpdateAsync(result, cancellationToken) == 1;
+        }
+
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
+        if (await pending.ExecuteUpdateAsync(result, cancellationToken) == 0)
+        {
+            return false;
+        }
+
+        await database.StageEventAsync(died, CancellationToken.None);
+        await transaction.CommitAsync(CancellationToken.None);
+        return true;
+    }
+
+    // Turns off the webhook of a delivery that died, once it has failed for DisableAfter.
+    private async Task DisableFailingAsync(Webhook webhook, CancellationToken cancellationToken)
+    {
         if (options.Value.DisableAfter is not { } after || await FailingSinceAsync(webhook, cancellationToken) is not { } since)
         {
             return;
@@ -327,13 +348,15 @@ internal sealed class WebhookDeliveryJob(
 
         // Only a webhook still enabled, so that of two deliveries that die at once one reports it, and still at the version
         // the attempt read: a change made while it was in flight starts the failing time again (#4057).
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         var disabled = await database.Set<Webhook>()
             .Where(item => item.Id == webhook.Id && item.Enabled && item.Version == webhook.Version)
             .ExecuteUpdateAsync(item => item.SetProperty(row => row.Enabled, false).SetProperty(row => row.UpdatedAt, now).SetProperty(row => row.UpdatedBy, Principal.System.Id).SetProperty(row => row.Version, row => row.Version + 1), cancellationToken);
         if (disabled == 1)
         {
+            await database.StageEventAsync(new WebhookDisabledEvent(webhook.Id, webhook.Name, since), cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             WebhookLog.Disabled(logger, webhook.Id, since);
-            await events.PublishAsync(new WebhookDisabledEvent(webhook.Id, webhook.Name, since), cancellationToken);
         }
     }
 

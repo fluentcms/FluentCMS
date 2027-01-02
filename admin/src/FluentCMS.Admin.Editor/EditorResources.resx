@@ -771,6 +771,9 @@
   <data name="Content.Versions.RestoreOf" xml:space="preserve">
     <value>Restore {0}</value>
   </data>
+  <data name="Content.Versions.All" xml:space="preserve">
+    <value>All {0} versions are shown.</value>
+  </data>
   <data name="Content.Versions.More" xml:space="preserve">
     <value>Show {0} more</value>
   </data>

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Testing;
+using FluentCMS.Components;
 using FluentCMS.Plugins.Webhooks.Admin.Api;
 using Shouldly;
 using Xunit;
@@ -310,6 +311,55 @@ public sealed class WebhookFormTests : WebhooksTestContext
         Act(cut, () => cut.Find("#webhook-form").Submit());
         cut.WaitForAssertion(() => asked.ShouldBe(false));
         cut.WaitForAssertion(() => Unsaved.Count.ShouldBe(0));
+    }
+
+    [Theory]
+    [InlineData("Escape")]
+    [InlineData("Close button")]
+    [InlineData("Cancel")]
+    public void ClosingTheDrawerAsksOnlyAboutAChange(string way)
+    {
+        var closed = 0;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.OnClose, () => closed++));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        cut.Settle();
+        Close();
+        closed.ShouldBe(1);
+        Question().Instance.Open.ShouldBeFalse();
+
+        Act(cut, () => Input(cut, "webhook-form-name").Input("Website rebuild"));
+        Close();
+        closed.ShouldBe(1);
+        Question().Instance.Open.ShouldBeTrue();
+        Question().Instance.Description.ShouldBe("The new webhook is not saved, and is lost.");
+
+        Act(cut, () => Answer("Cancel"));
+        Question().Instance.Open.ShouldBeFalse();
+        Input(cut, "webhook-form-name").GetAttribute("value").ShouldBe("Website rebuild");
+
+        Close();
+        Act(cut, () => Answer("Discard the changes"));
+        closed.ShouldBe(2);
+        Question().Instance.Open.ShouldBeFalse();
+
+        // The browser closes the drawer itself on Escape and on the close button, and the drawer tells it.
+        void Close()
+        {
+            var drawer = cut.FindComponent<FlDrawer>();
+            if (way == "Cancel")
+            {
+                Act(cut, () => drawer.FindAll("footer button").Single(button => button.TextContent.Trim() == "Cancel").Click());
+                return;
+            }
+
+            drawer.Instance.RequireAction.ShouldBeFalse();
+            drawer.FindAll(".fl-drawer__close").Count.ShouldBe(1);
+            cut.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false)).GetAwaiter().GetResult();
+        }
+
+        IRenderedComponent<FlDialog> Question() => cut.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Discard the changes?");
+
+        void Answer(string text) => Question().FindAll("footer button").Single(button => button.TextContent.Trim() == text).Click();
     }
 
     [Fact]

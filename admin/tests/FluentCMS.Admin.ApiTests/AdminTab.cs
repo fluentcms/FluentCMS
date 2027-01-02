@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 using Shouldly;
 
 namespace FluentCMS.Admin.ApiTests;
@@ -36,6 +37,9 @@ internal sealed class AdminTab : IDisposable
         services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://localhost/"), Authority = new Uri("https://localhost", UriKind.Absolute) });
         services.AddSingleton<NavigationManager>(Navigation);
         services.AddSingleton<TimeProvider>(host.Time);
+        // The app registers the document first (AddAdminStartup), for the question about unsaved forms.
+        services.AddSingleton<DocumentInterop>();
+        services.AddSingleton<IJSRuntime, NoScript>();
         services.AddAdminAuthentication();
         services.Replace(ServiceDescriptor.Scoped<ISessionStorage>(_ => Storage));
         services.Replace(ServiceDescriptor.Scoped<ITabChannel, NoOtherTab>());
@@ -121,6 +125,14 @@ internal sealed class NoOtherTab : ITabChannel
     public ValueTask<bool> IsHeldElsewhereAsync(string tabId) => ValueTask.FromResult(false);
 
     public ValueTask HoldAsync(string tabId) => ValueTask.CompletedTask;
+}
+
+// The tab draws no page, so nothing in it may call a script.
+internal sealed class NoScript : IJSRuntime
+{
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException(identifier);
+
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => throw new NotSupportedException(identifier);
 }
 
 // The whole-page navigations of the tab; a test plays the browser's part of each.
