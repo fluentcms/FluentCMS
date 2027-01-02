@@ -27,6 +27,24 @@ internal static partial class Sitemap
 
     private sealed record Translation(string Locale, string Location, DateTimeOffset? LastModified);
 
+    // The entries of a type left out for one kind of fault. WarnedFailures warns of no more of them than its limit, so only
+    // the first are kept with what their route threw, which a list of thousands would hold until it is read.
+    internal sealed class Fault
+    {
+        public int Count { get; private set; }
+
+        public List<(Guid Id, RouteRefusal Refusal)> First { get; } = [];
+
+        public void Add(Guid id, RouteRefusal refusal)
+        {
+            Count++;
+            if (First.Count < WarnedFailures.EntryLimit)
+            {
+                First.Add((id, refusal));
+            }
+        }
+    }
+
     // LeftOut has the entries left out for what their route made of them, which a new version of the app may mend.
     public static async Task<(IReadOnlyList<Url> Urls, IReadOnlySet<Guid> LeftOut)> ReadAsync(FluentCmsClient client, RenderingOptions options, WarnedFailures warned, ILogger logger, CancellationToken cancellationToken)
     {
@@ -36,13 +54,14 @@ internal static partial class Sitemap
         {
             Dictionary<Guid, List<Translation>> entries = [];
             List<(string Locale, FluentCmsProblemException Problem)> notFound = [];
-            Dictionary<Guid, RouteRefusal> refused = [];
+            HashSet<Guid> refused = [];
+            Dictionary<string, Fault> faults = [];
             foreach (var locale in options.Locales)
             {
                 await foreach (var row in RowsAsync(client, route, locale, problem => notFound.Add((locale, problem)), cancellationToken))
                 {
                     var id = row.GetProperty("id").GetGuid();
-                    if (TranslationOf(route, id, locale, row, options.Origin!, refusal => refused.TryAdd(id, refusal)) is not { } translation)
+                    if (TranslationOf(route, id, locale, row, options.Origin!, refusal => Refuse(id, refusal)) is not { } translation)
                     {
                         continue;
                     }
@@ -76,20 +95,35 @@ internal static partial class Sitemap
                 }
             }
 
-            if (refused.Count > 0)
+            leftOut.UnionWith(refused);
+            foreach (var (kind, fault) in faults)
             {
-                leftOut.UnionWith(refused.Keys);
-
                 // Each is counted, up to the limit of an hour, so that the next read warns only of an entry that is new; the line
                 // names such a one.
-                var added = refused.Keys.Where(id => warned.LevelOf($"sitemap:{route.Type}", id) == LogLevel.Warning).ToList();
-                var example = added.Count > 0 ? added[0] : refused.Keys.First();
+                var added = fault.First.Where(entry => warned.LevelOf($"sitemap:{route.Type}:{kind}", entry.Id) == LogLevel.Warning).ToList();
+                var (id, refusal) = added.Count > 0 ? added[0] : fault.First[0];
                 var level = added.Count > 0 ? LogLevel.Warning : LogLevel.Debug;
-                var exception = refused[example].ExceptionFor(logger, level);
-                LogNoPath(logger, level, exception, route.Type, refused.Count, refused[example].Text, example);
+                var exception = refusal.ExceptionFor(logger, level);
+                LogNoPath(logger, level, exception, route.Type, fault.Count, refusal.Text, id);
             }
 
             urls.AddRange(entries.Values.SelectMany(translations => UrlsOf(translations, options.Locales[0])));
+
+            // An entry counts once, for the first locale that has no path for it.
+            void Refuse(Guid id, RouteRefusal refusal)
+            {
+                if (!refused.Add(id))
+                {
+                    return;
+                }
+
+                if (!faults.TryGetValue(refusal.Kind, out var fault))
+                {
+                    faults[refusal.Kind] = fault = new Fault();
+                }
+
+                fault.Add(id, refusal);
+            }
         }
 
         return (urls, leftOut);

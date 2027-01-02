@@ -27,7 +27,7 @@ public sealed class ContentRoute
         var result = path(entry);
         if (!IsLocalPath(result))
         {
-            throw new InvalidOperationException($"The route of '{Type}' gave '{result}' for the entry {entry.Id}; a path starts with a single '/'.");
+            throw new NotLocalPathException($"The route of '{Type}' gave '{result}' for the entry {entry.Id}; a path starts with a single '/'.");
         }
 
         return result;
@@ -48,14 +48,9 @@ public sealed class ContentRoute
         {
             result = path(entry);
         }
-        catch (UnlistedFieldException exception)
-        {
-            refused?.Invoke(new RouteRefusal(exception.Refusal));
-            return null;
-        }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            refused?.Invoke(new RouteRefusal($"threw {exception.GetType().Name}", exception));
+            refused?.Invoke(RouteRefusal.Of(exception));
             return null;
         }
 
@@ -64,7 +59,7 @@ public sealed class ContentRoute
             return result;
         }
 
-        refused?.Invoke(new RouteRefusal($"gave '{LogText.Of(result)}'"));
+        refused?.Invoke(new RouteRefusal(RouteRefusal.NotLocal, $"gave '{LogText.Of(result)}'"));
         return null;
     }
 
