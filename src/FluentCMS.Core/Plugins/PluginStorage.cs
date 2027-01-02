@@ -40,6 +40,9 @@ internal sealed class PluginStorage(RegisteredPlugin plugin)
 
     public Assembly? Migrations { get; private set; }
 
+    // The default schema that the last of the contributors with one sets, and that contributor.
+    public (string Schema, IPluginModelContributor Contributor)? DefaultSchema { get; private set; }
+
     public string TablePrefix => TablePrefixOf(plugin.Name);
 
     public string HistoryTable => HistoryTableOf(plugin.Name);
@@ -76,6 +79,12 @@ internal sealed class PluginStorage(RegisteredPlugin plugin)
             }
 
             CheckLengths(contributor, entity);
+        }
+
+        // Whether it can stay is known only at a start, since it may be the schema of the connection (MigrationRunner).
+        if (model.Model.GetDefaultSchema() is { } schema)
+        {
+            DefaultSchema = (schema, contributor);
         }
 
         _contributors.Add(contributor);

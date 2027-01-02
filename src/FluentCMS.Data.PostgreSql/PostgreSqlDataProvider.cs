@@ -11,7 +11,7 @@ using Npgsql;
 
 namespace FluentCMS.Data.PostgreSql;
 
-public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvider
+public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvider, IMissingTableErrors
 {
     public string Name => "PostgreSQL";
 
@@ -25,7 +25,7 @@ public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvi
 
     public IJobClaimDialect JobClaimDialect { get; } = new PostgreSqlJobClaimDialect();
 
-    public IDatabaseSchemaReader SchemaReader { get; } = new InformationSchemaReader(PostgreSqlCatalog.CurrentSchema, PostgreSqlCatalog.Indexes);
+    public IDatabaseSchemaReader SchemaReader { get; } = new InformationSchemaReader(PostgreSqlCatalog.CurrentSchema, PostgreSqlCatalog.Indexes) { KeptBytes = PostgreSqlCatalog.IdentifierBytes };
 
     public bool IsUniqueViolation(Exception exception) =>
         (exception as PostgresException ?? exception.InnerException as PostgresException) is { SqlState: PostgresErrorCodes.UniqueViolation };
@@ -44,6 +44,19 @@ public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvi
         for (Exception? current = exception; current is not null; current = current.InnerException)
         {
             if (current is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool IsMissingTable(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException { SqlState: PostgresErrorCodes.UndefinedTable })
             {
                 return true;
             }

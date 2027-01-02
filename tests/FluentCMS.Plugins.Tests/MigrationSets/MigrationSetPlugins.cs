@@ -18,6 +18,39 @@ public sealed class LegacySetPlugin : IPlugin
     }
 }
 
+// A plugin whose second migration derives from its first, each with the attributes of a migration, and whose third has the
+// attribute of the context from its base class alone.
+[FluentCmsPlugin("derived", SdkRange = "[1.0.0,2.0.0)")]
+public sealed class DerivedSetPlugin : IPlugin
+{
+    public const string FirstId = "20261108000000_FirstDerived";
+    public const string SecondId = "20261109000000_SecondDerived";
+    public const string ThirdId = "20261110000000_ThirdDerived";
+
+    public void ConfigureServices(IPluginServiceBuilder plugin) => plugin.AddMigrations(typeof(DerivedSetPlugin).Assembly);
+
+    public void Configure(IPluginAppBuilder app)
+    {
+    }
+}
+
+[DbContext(typeof(PluginDbContext<DerivedSetPlugin>))]
+[Migration(DerivedSetPlugin.FirstId)]
+public class FirstDerived(string table) : ItemTableMigration(table)
+{
+    public FirstDerived()
+        : this("cms_derived_first")
+    {
+    }
+}
+
+[DbContext(typeof(PluginDbContext<DerivedSetPlugin>))]
+[Migration(DerivedSetPlugin.SecondId)]
+public sealed class SecondDerived() : FirstDerived("cms_derived_second");
+
+[Migration(DerivedSetPlugin.ThirdId)]
+public sealed class ThirdDerived() : FirstDerived("cms_derived_third");
+
 // A plugin with a SQLite set, a PostgreSql set that was scaffolded for SQLite too, and no SQL Server set.
 [FluentCmsPlugin("partial", SdkRange = "[1.0.0,2.0.0)")]
 public sealed class PartialSetPlugin : IPlugin
