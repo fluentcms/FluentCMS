@@ -64,6 +64,24 @@ public sealed class MediaVersionTests : IDisposable
         (applied.Version, applied.Asset.Title).ShouldBe((3, "Mine"));
     }
 
+    // PostgreSQL holds no U+0000, so the texts of an asset and the name of a file are refused before they reach it (#4356).
+    [Fact]
+    public async Task ATextOrAFileNameWithTheCharacterU0000IsRefusedAndChangesNothing()
+    {
+        await _host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token);
+        var id = await AddAssetAsync();
+        using var content = new MemoryStream([1, 2, 3]);
+
+        var saved = await Should.ThrowAsync<ValidationException>(() => AsSystemAsync(media => media.UpdateAsync(id, new MediaAssetChanges { Title = "a\0b", Alt = "a\0b", Caption = "a\0b", Credit = "a\0b" }, 1, Token)));
+        var uploaded = await Should.ThrowAsync<ValidationException>(() => AsSystemAsync(media => media.UploadAsync(new MediaUpload(null, [new MediaUploadFile("a\0b.png", content)]), Token)));
+
+        saved.Errors.Select(error => (error.Path, error.Code)).ShouldBe([("title", MediaErrorCodes.InvalidField), ("alt", MediaErrorCodes.InvalidField), ("caption", MediaErrorCodes.InvalidField), ("credit", MediaErrorCodes.InvalidField)]);
+        uploaded.Errors.Select(error => (error.Path, error.Code)).ShouldBe([("files[0].fileName", MediaErrorCodes.InvalidField)]);
+        await using var scope = _host.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().AsNoTracking().SingleAsync(Token);
+        (stored.Id, stored.Version, stored.Title).ShouldBe((id, 1, null));
+    }
+
     private async Task<Guid> AddAssetAsync()
     {
         var now = DateTimeOffset.UtcNow;
@@ -75,7 +93,7 @@ public sealed class MediaVersionTests : IDisposable
         return asset.Id;
     }
 
-    private async Task<VersionedAsset> AsSystemAsync(Func<MediaService, Task<VersionedAsset>> work)
+    private async Task<T> AsSystemAsync<T>(Func<MediaService, Task<T>> work)
     {
         await using var scope = _host.Services.CreateAsyncScope();
         using var system = SystemOperation.Begin(scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>(), scope.ServiceProvider.GetRequiredService<TimeProvider>(), Origin.Job, new SiteId(DefaultSite.Id));
