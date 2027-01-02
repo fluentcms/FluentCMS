@@ -302,7 +302,7 @@ What each provider emits, with `value` for the expression of the first line and 
 | Whole number | `json_extract(...)` | `jsonb_extract_path_text(...)::bigint` | `TRY_CONVERT(bigint, JSON_VALUE(...))` |
 | Boolean | `json_extract(...)` | `jsonb_extract_path_text(...)::boolean` | `TRY_CONVERT(bit, JSON_VALUE(...))` |
 
-A sort is `ORDER BY CASE WHEN value IS NULL THEN 0 ELSE 1 END, value, document_id` on all three. On SQL Server, text that may be longer than 4,000 characters is read by a scalar subquery instead, `(SELECT TOP(1) [value] FROM OPENJSON([c].[data], N'$.c1') WHERE [key] = N'f2')`, collated the same way, because `JSON_VALUE` gives null for it.
+A sort is `ORDER BY CASE WHEN value IS NULL THEN 0 ELSE 1 END, value, document_id` on all three. On SQL Server, text that may be longer than 4,000 characters is read by a scalar subquery instead, `(SELECT TOP(1) [value] FROM OPENJSON([c].[data], N'$.c1') WHERE [key] = N'f2')`, collated the same way, because `JSON_VALUE` gives null for it. What was built looks at the length of `data` first ([long texts](#long-texts-on-sql-server)).
 
 Operations that gave the right rows in the right order, of those run:
 
@@ -456,7 +456,7 @@ It is at most 33 characters, holds every .NET decimal exactly, and reads back wi
 Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false);
 ```
 
-`JsonScalarType.DecimalNumber` is not one of its types: the compiler turns the operand into a sort key and compares text, as it turns a date into its stored form. `longText` is false when the field has a maximum length of 4,000 or less, and only SQL Server reads it. There a filter through `OPENJSON` took 8,940 ms where `JSON_VALUE` took 815, so a maximum length on a text field that is filtered is worth setting.
+`JsonScalarType.DecimalNumber` is not one of its types: the compiler turns the operand into a sort key and compares text, as it turns a date into its stored form. `longText` is false when the field has a maximum length of 4,000 or less, and only SQL Server reads it. There a filter through `OPENJSON` took 8,940 ms where `JSON_VALUE` took 815, so a maximum length on a text field that is filtered was worth setting. Since [#4331](https://github.com/fluentcms/FluentCMS/issues/4331) `longText` is true for every text, whatever the maximum length ([long texts](#long-texts-on-sql-server)).
 
 **The compiler**, for a field with index rows:
 
@@ -566,7 +566,7 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 - **A required text without a value** is `''` in a filter and a sort, as a read gives it: `COALESCE(value, '')`. So `eq` with an empty text and `null` find it, `ne` with another text too, and it sorts first. The same holds for the empty list of a multi select or a block list and the empty document of rich text.
 - **Operands** take the stored form: a decimal its sort key, a date its ten characters, a date and time UTC with seven places, cut to the microsecond as the stored one is. A cursor holds the stored form as well, and one with another text for a decimal, a date or a date and time is refused with `FCMS2206`. For a field without an id any text without a null character is taken, because the text that another type left is in the order and a page may end with it.
 - **Inside a block**, a filter is refused with `FCMS2203`. `hasBlock` works, since it asks for the type of a block and not for a field.
-- **Long text on SQL Server.** A text field without a maximum length, or with one over 4,000, is read through `OPENJSON`. When a maximum of 4,000 or less is set on a field that already holds longer texts, those read as missing in a filter or a sort there until the entry is saved again.
+- **Long text on SQL Server.** A text is read whole, also one that is longer than the maximum length its field has by now. Only where `data` has more than 4,000 characters is it read through `OPENJSON` ([long texts](#long-texts-on-sql-server)).
 
 ## The runtime schema service as built
 
@@ -690,8 +690,8 @@ What [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) settled. The ta
 - **Two texts are one value** when the database takes them for equal: on SQLite and PostgreSQL when they are the same text, on SQL Server also when they differ only by spaces (U+0020) at the end. There a unique row holds the text without those spaces, or its hash would tell them apart. A row that a build before wrote with them needs no migration: the check finds the value in `data`, and the next publish of the entry or fill of the type writes the row anew. The check by `data` reads a text of any length, also where the field has a shorter maximum length by now.
 - **The message** says so when only entries in the trash have the value. The refusal of a change that sets `unique` says that the count includes the trash.
 - A unique row that is left from a time when the field was unique before, and that no entry has the value of, is removed by the publish that meets it, which then makes the check once more, since the delete may have waited for a publish that wrote the row anew.
-- **While the unique rows are being filled** the check by `data` has to find what no row says yet. On SQL Server it missed one value: a text of more than 4,000 characters in a field whose maximum length is shorter by now. An entry is published with `"a"` and 5,000 spaces; the field gets a maximum length and becomes `unique`; before the fill comes to that entry another one publishes `"a"`, which is the same value there. `JSON_VALUE` gives null for the long text, so nothing was found and both stayed published. When the fill had written the row of the first already, the check took it for one that is left from before and removed it. The fill then logged the second as a warning (9432) and the field counted as whole. Now the check reads the text with `OPENJSON`, which has no such limit. On SQLite and PostgreSQL the two texts are two values.
-- **What that costs.** The check reads `data` only while the rows are being filled, for a value of 449 characters or more, and for a field of a component of the host. A look through the 47,600 entries of [the measurement](#measured-with-50000-entries) in `en` took 568 ms of CPU time with `OPENJSON` and 981 ms with `JSON_VALUE`, each with the plan SQL Server chose for it. The indexes are as they were, and no statement was added.
+- **While the unique rows are being filled** the check by `data` has to find what no row says yet. On SQL Server it missed one value: a text of more than 4,000 characters in a field whose maximum length is shorter by now. An entry is published with `"a"` and 5,000 spaces; the field gets a maximum length and becomes `unique`; before the fill comes to that entry another one publishes `"a"`, which is the same value there. `JSON_VALUE` gives null for the long text, so nothing was found and both stayed published. When the fill had written the row of the first already, the check took it for one that is left from before and removed it. The fill then logged the second as a warning (9432) and the field counted as whole. Now the check reads a text of any length, [as a query does](#long-texts-on-sql-server). On SQLite and PostgreSQL the two texts are two values.
+- **What that costs.** The check reads `data` only while the rows are being filled, for a value of 449 characters or more, and for a field of a component of the host. A look through the 47,600 entries of [the measurement](#measured-with-50000-entries) in `en` took 568 ms of CPU time with `OPENJSON` and 981 ms with `JSON_VALUE`, each with the plan SQL Server chose for it. What it costs with the form of a query is [below](#long-texts-on-sql-server). The indexes are as they were, and no statement was added.
 - **The fill and a publish at the same moment** need nothing more. The publish sees the value in `data`, or its insert meets the row the fill has just written, and it runs again and is refused.
 - **What is left.** An instance that has not followed the change yet, for 20 seconds at most, makes no check and writes no unique row. So it can store a value that another instance has published since the change, and the fill logs it (9432): the first keeps the row, and the next publish of either is refused. Two drafts saved at once can share a value too, as for a type with tables; only published values are held by the constraint.
 
@@ -723,7 +723,7 @@ An apply that may be made only without entries still counts them once more insid
 
 - **Spaces at the end on SQL Server.** Its `=` ignores them, so `"a"` and `"a "` are one value of a `unique` field, spaces alone are an empty one, and the plan counts them so. The beginning that a cut row has can equal a short text, and `data` then says whether the rest is spaces too. A condition on `data` makes SQL Server read every entry of the type, so a query with `eq`, `ne`, `in` or `nin` on an indexed text, or `null` on a required one, first asks whether a cut row equals an operand, and looks into `data` only then. Such a row can be saved after the question, so each statement without `data` looks for one itself: a count gives it beside the number, and a page finds nothing while one is there, so that one more statement has to settle an empty page. The index of the texts does not have the mark of a cut one, so the look goes by the rows with the text only while there are fewer than 17 of them, those of all compared fields and locales together. When there are more, and each compared field has at most 16 cut texts, it goes by those, and counts a seventeenth of a field as in the way. Otherwise it goes by the rows with the text, however many they are. With a row in the way the query runs again with `data`, for the order too. A statement reads one snapshot, so each count and each page is one that was true. Bulk by filter always looks into `data`, since it writes. The unique rows hold a text without the spaces at its end, so of two publishes at once of `"a"` and of `"a"` with spaces behind it one is refused.
 - **A count visits every match**, and its cost depends on the plan. On SQL Server 2025 the count of an `eq` that 42,804 entries meet takes 5,186 logical reads when SQL Server reads each index once and merges or hashes them. With a plan of nested loops, as it makes for a filter that hardly an entry meets and then keeps for the others, a count takes about 13 reads for each match of a localized type and 10 for one that is not: 314,583 for 23,965 matches. The 320,426 reads for 49,997 matches that [#4366](https://github.com/fluentcms/FluentCMS/pull/4366) measured are in that order, but no plan of them was kept and they were not met again. [Below](#measured-with-50000-entries) are two other statements, which do not help, and two indexes, which halve the reads of the cheap plan. The look for the cut text is a few reads.
-- **A page sorted by a text that is cut in some entries** sorts every match by `data` on SQL Server: 774,124 logical reads and a second for 47,589 entries, of which 476 have a cut text, where the page takes 1,052 without one. PostgreSQL keeps to the order of the index and takes 640 buffers. To read `data` for the cut rows alone, `CASE WHEN number_value IS NULL THEN NULL ELSE ... END` in the order, took 554,819 reads, so most of it is not the parsing but the row of each match.
+- **A page sorted by a text that is cut in some entries** is read up to the index place of the row after the page on SQL Server: 1,731 logical reads for a first page of 47,600 entries, of which 476 have a cut text, where sorting every match by `data` took 313,432 ([measured](#a-page-sorted-by-a-text-that-is-cut-in-some-entries)). The last page and a list shorter than a page still sort every match that is left. PostgreSQL keeps to the order of the index and takes 640 buffers. To read `data` for the cut rows alone, `CASE WHEN number_value IS NULL THEN NULL ELSE ... END` in the order, took 554,819 reads, so most of it is not the parsing but the row of each match.
 - **A fill that failed for good** shows only as `building`.
 - **Each entry of a fill is a write transaction of its own**, also in the pass that only checks. On SQLite a large type means many short write locks, at least twice over.
 
@@ -835,6 +835,41 @@ On a copy with 476 titles over 450 characters, logical reads of all statements o
 | A common `category`, ascending | 412,510 | 2,615 |
 
 The first page without a filter took 5.5 to 6 seconds of CPU time and takes 7 to 9 ms. "Before" is lower than the 774,124 reads above, which were met with the older copy and another plan. The last page of a list costs the first statement in addition, and so does a list shorter than a page. A page sorted by a field without a cut text is read by one statement, as it was. Many entries with the same first 450 characters are still sorted together when the page ends among them.
+
+#### Long texts on SQL Server
+
+`JSON_VALUE` gives null for a text over 4,000 characters. A query used it for a field with a maximum length of 4,000 or less, but the maximum length says nothing of a text that was stored before it was set. Such a text was missing for a filter, and a page that ended on it gave a cursor without a value, so the next page began at the first entry again.
+
+A text over 4,000 characters has no room in `data` of 8,000 bytes or less. So every text is now read by
+
+```sql
+CASE WHEN DATALENGTH(data) > 8000 THEN (SELECT TOP(1) value FROM OPENJSON(data, N'$') WHERE [key] = N'f2') ELSE JSON_VALUE(data, N'$.f2') END
+```
+
+and the maximum length is not asked. Measured on 2 January 2027 on a data set seeded anew by the same rules, each statement five times on a warm cache. CPU time and elapsed time in milliseconds, of which the median is given:
+
+| Statement, for 47,600 entries | `JSON_VALUE` | `OPENJSON` | `COALESCE` of both | By the length |
+| --- | --- | --- | --- | --- |
+| Count, `eq` that no entry meets | 1,634, 268 | 2,592, 1,027 | 3,710, 487 | 2,126, 285 |
+| Count, `contains` | 1,512, 223 | 2,039, 475 | 1,433, 1,438 | 659, 666 |
+| Count, `eq` that 42,850 entries meet | 1,160, 177 | 1,086, 332 | 1,989, 262 | 1,529, 199 |
+| Count, a field that no entry has | 916, 128 | 1,719, 394 | 2,828, 361 | 968, 130 |
+| Page sorted by a text of 700 characters | 6,515, 906 | 18,043, 2,388 | 31,973, 4,201 | 15,324, 2,032 |
+| Page sorted by a short text | 1,599, 235 | 3,241, 427 | 5,005, 646 | 3,742, 529 |
+
+With 5,040 characters more in `data` of each entry, so that `OPENJSON` reads them all:
+
+| Statement | `JSON_VALUE` | `OPENJSON` | `COALESCE` of both | By the length |
+| --- | --- | --- | --- | --- |
+| Count, `eq` that no entry meets | 1,973, 260 | 1,032, 1,037 | 5,472, 707 | 2,527, 323 |
+| Count, `contains` | 1,960, 271 | 1,013, 1,017 | 1,574, 1,578 | 988, 992 |
+| Count, `eq` that 42,850 entries meet | 1,321, 220 | 505, 526 | 2,554, 339 | 2,006, 259 |
+| Page sorted by a text of 700 characters | 6,187, 868 | 30,934, 4,038 | 32,907, 4,415 | 20,155, 2,671 |
+| Page sorted by a short text | 2,821, 385 | 4,621, 611 | 7,384, 945 | 5,516, 709 |
+
+- **A filter** by the length takes up to half as much CPU time again as by `JSON_VALUE`, and up to a quarter longer. `contains` takes three to four times as long with less CPU time, since SQL Server chose a plan with one thread for it.
+- **A sort of a field without an index** takes two to three times as long as by `JSON_VALUE`. For a field without a maximum length, which was read by `OPENJSON`, it is faster for long texts and about a fifth slower for short ones. The type of the key is `nvarchar(max)`, which SQL Server sorts at a higher cost than `nvarchar(4000)`, whatever the texts are. An indexed field is sorted by its rows and not by `data`.
+- **Decimals, dates, numbers and booleans** go on by `JSON_VALUE`. They are never that long.
 
 Not measured: SQL Server 2019, more entries, drafts, and a type without locales through the service; the 10 reads for each match of such a type are from the same statement without `cms__entry_i18n`.
 
