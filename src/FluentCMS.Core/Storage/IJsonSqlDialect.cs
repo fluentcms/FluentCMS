@@ -14,6 +14,9 @@ public interface IJsonSqlDialect
     // The provider's = takes two texts that differ only by spaces at the end for equal.
     bool IgnoresTrailingSpaces => false;
 
+    // An order that an index gives the first keys of is sorted whole, and not each run of equal keys by itself.
+    internal bool SortsWhole => false;
+
     // The provider stores a text with a U+0000 and takes one as a parameter. No write lets one through, so only data of an
     // earlier version has it, and a cursor of a list sorted by such a value is then read.
     bool HoldsNul => false;
