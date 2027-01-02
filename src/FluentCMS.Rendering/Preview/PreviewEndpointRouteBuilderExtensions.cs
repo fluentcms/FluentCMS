@@ -172,9 +172,15 @@ public static partial class PreviewEndpointRouteBuilderExtensions
             await RefuseAsync(context, StatusCodes.Status502BadGateway, "The FluentCMS host could not check the preview. Try again in a moment.");
             return false;
         }
-        catch (PreviewReader.PreviewRouteException)
+        catch (PreviewReader.PreviewRouteException failure)
         {
-            // The route refused what it built from the draft's fields, such as a slug that would leave the site.
+            // The route failed or refused what it built from the draft's fields, such as a slug that would leave the site. The
+            // log does not quote that path, since a draft is not published.
+            var refusal = RouteRefusal.Of(failure.InnerException!);
+            var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"preview-path:{session.Entry.Type}:{refusal.Kind}", session.Entry.Id);
+            var logger = Logger(context);
+            var thrown = refusal.ExceptionFor(logger, level);
+            NoPath(logger, level, thrown, session.Entry.Type, refusal.Text, session.Entry.Id);
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "The draft has no path on this site, so it cannot be previewed here.");
             return false;
         }
@@ -248,6 +254,9 @@ public static partial class PreviewEndpointRouteBuilderExtensions
 
     [LoggerMessage("Preview: the FluentCMS host refused the token for the draft of '{Type}': {Cause}.{SiteHint}")]
     private static partial void TokenRefused(ILogger logger, LogLevel level, string type, string cause, string siteHint);
+
+    [LoggerMessage("Preview: the route of '{Type}' {Result} for the entry {Id}, so its draft cannot be previewed; a path of the site starts with a single '/' and has no spaces.")]
+    private static partial void NoPath(ILogger logger, LogLevel level, Exception? exception, string type, string result, Guid id);
 
     // A site that is misspelled refuses every token, as one of another site is refused.
     private static string SiteHint(FluentCmsProblemException problem, string? site) =>

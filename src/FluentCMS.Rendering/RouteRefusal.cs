@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
@@ -5,32 +6,66 @@ using Microsoft.Extensions.Logging;
 namespace FluentCMS.Rendering;
 
 // Why a route gives an entry no path of the site, for a log: a text, and the stack trace of what the route threw.
-internal sealed class RouteRefusal(string text, Exception? thrown = null)
+internal sealed class RouteRefusal(string kind, string text, Exception? thrown = null)
 {
+    public const string NotLocal = "path";
+
+    private const int DepthLimit = 10;
+    private const int CountLimit = 20;
+
+    // For the key of a guard, which is never forgotten: one of a few, and nothing of the entry.
+    public string Kind { get; } = kind;
+
     public string Text { get; } = text;
 
+    public static RouteRefusal Of(Exception thrown) => thrown switch
+    {
+        UnlistedFieldException unlisted => new("field", unlisted.Refusal),
+        NotLocalPathException => new(NotLocal, "gave a path that is not local to the site"),
+        _ => new(thrown.GetType().ToString(), $"threw {thrown.GetType().Name}", thrown),
+    };
+
     // Null for a line that is not written, since reading a stack trace is slow.
-    public Exception? ExceptionFor(ILogger logger, LogLevel level) =>
-        thrown is not null && logger.IsEnabled(level) ? new RouteException(thrown) : null;
+    public Exception? ExceptionFor(ILogger logger, LogLevel level)
+    {
+        var left = CountLimit;
+        return thrown is not null && logger.IsEnabled(level) ? CopyOf(thrown, DepthLimit, ref left) : null;
+    }
 
     // The types and the stack traces of an exception and of those inside it. Their messages may quote the entry, as the one
     // of a number that cannot be parsed does.
-    private sealed class RouteException : Exception
+    private static Exception CopyOf(Exception thrown, int depth, ref int left)
     {
-        public RouteException(Exception thrown)
-            : base(MessageOf(thrown), thrown.InnerException is { } inner ? new RouteException(inner) : null)
+        left--;
+        var inside = (thrown as AggregateException)?.InnerExceptions ?? new ReadOnlyCollection<Exception>(thrown.InnerException is { } one ? [one] : []);
+        List<Exception> copies = [];
+        while (depth > 1 && left > 0 && copies.Count < inside.Count)
         {
-            var trace = new StackTrace(thrown, fNeedFileInfo: true).ToString().TrimEnd();
-            if (trace.Length > 0)
-            {
-                ExceptionDispatchInfo.SetRemoteStackTrace(this, trace);
-            }
+            copies.Add(CopyOf(inside[copies.Count], depth - 1, ref left));
         }
 
-        private static string MessageOf(Exception thrown) =>
-            thrown is UnlistedFieldException ? thrown.Message : $"{thrown.GetType()}, whose message is left out since it may quote the entry.";
+        var message = thrown is UnlistedFieldException ? thrown.Message : $"{thrown.GetType()}, whose message is left out since it may quote the entry.";
+        if (copies.Count < inside.Count)
+        {
+            message += $" Not shown of the exceptions inside it: {inside.Count - copies.Count}.";
+        }
+
+        Exception copy = thrown is AggregateException ? new RouteExceptions(message, copies) : new RouteException(message, copies.FirstOrDefault());
+        var trace = new StackTrace(thrown, fNeedFileInfo: true).ToString().TrimEnd();
+        return trace.Length > 0 ? ExceptionDispatchInfo.SetRemoteStackTrace(copy, trace) : copy;
+    }
+
+    private sealed class RouteException(string message, Exception? inner) : Exception(message, inner);
+
+    private sealed class RouteExceptions(string message, IEnumerable<Exception> inner) : AggregateException(message, inner)
+    {
+        // The one of the base repeats the message of each exception inside it, which has a line of its own.
+        public override string Message { get; } = message;
     }
 }
+
+// Its message quotes the path, and so the entry.
+internal sealed class NotLocalPathException(string message) : InvalidOperationException(message);
 
 // Names what the code of the app wrote and no value of the entry, so a log can hold it.
 internal sealed class UnlistedFieldException(string type, string field)

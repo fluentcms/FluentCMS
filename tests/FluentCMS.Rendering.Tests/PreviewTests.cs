@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -384,6 +385,69 @@ public sealed class PreviewTests : IDisposable
 
         context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         context.Response.Headers.SetCookie.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AStartWhoseRouteThrowsIsLoggedWithTheStackTraceAndNothingOfTheDraft()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = RouteFailure.Marker });
+        using var services = Services(rendering => rendering.Routes.Map("failing", ["slug"], RouteFailure.PathOf));
+
+        await StartAsync($"type=failing&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+
+        RouteFailure.ShouldBeLogged(log.Messages.ShouldHaveSingleItem(), log.Exceptions.ShouldHaveSingleItem());
+    }
+
+    [Fact]
+    public async Task AStartWhoseRouteReadsAFieldItDoesNotListNamesTheField()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = RouteFailure.Marker });
+        using var services = Services(rendering => rendering.Routes.Map("mistyped", ["slug"], entry => $"/{entry["slgu"]}"));
+
+        await StartAsync($"type=mistyped&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+
+        log.Messages.ShouldHaveSingleItem().ShouldBe(
+            $"Preview: the route of 'mistyped' reads the field 'slgu', which it does not list, for the entry {Id}, so its draft cannot be previewed; a path of the site starts with a single '/' and has no spaces.");
+    }
+
+    // The path holds what the draft says, which nobody published.
+    [Fact]
+    public async Task AStartWhoseRouteLeavesTheSiteIsLoggedWithoutThePath()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = $"//{RouteFailure.Marker}" });
+
+        await StartAsync($"type=page&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        var message = log.Messages.ShouldHaveSingleItem();
+        message.ShouldStartWith($"Preview: the route of 'page' gave a path that is not local to the site for the entry {Id}, so its draft cannot be previewed;");
+        message.ShouldNotContain(RouteFailure.Marker);
+    }
+
+    [Fact]
+    public async Task AStartWithoutAPathIsAWarningOnceAnHourForAnEntryAndAKindOfFault()
+    {
+        var slug = "x";
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug });
+        var clock = new SetTime(Now);
+        using var services = Services(
+            rendering => rendering.Routes.Map("numbered", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}"),
+            more: collection => collection.AddSingleton<TimeProvider>(clock));
+
+        await WarnsAsync(1);
+        await WarnsAsync(0);
+        slug = "99999999999";
+        await WarnsAsync(1);
+        await WarnsAsync(0);
+        clock.Now += WarnedFailures.Window;
+        await WarnsAsync(1);
+
+        async Task WarnsAsync(int times)
+        {
+            log.Messages.Clear();
+            var context = await StartAsync($"type=numbered&id={Id}&locale=en&token={Token(Now.AddHours(3))}", services: services);
+            context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+            log.Messages.Count.ShouldBe(times);
+        }
     }
 
     [Fact]
@@ -1159,6 +1223,13 @@ public sealed class PreviewTests : IDisposable
         public override DateTimeOffset GetUtcNow() => now;
     }
 
+    private sealed class SetTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     private sealed class StartingResponseFeature : HttpResponseFeature
     {
         private readonly List<(Func<object, Task> Callback, object State)> starting = [];
@@ -1185,6 +1256,8 @@ public sealed class PreviewTests : IDisposable
     {
         public List<string> Messages { get; } = [];
 
+        public List<Exception> Exceptions { get; } = [];
+
         public LogLevel Minimum { get; set; } = LogLevel.Warning;
 
         public ILogger CreateLogger(string categoryName) => this;
@@ -1199,6 +1272,10 @@ public sealed class PreviewTests : IDisposable
             if (IsEnabled(logLevel))
             {
                 Messages.Add(formatter(state, exception) + exception);
+                if (exception is not null)
+                {
+                    Exceptions.Add(exception);
+                }
             }
         }
 

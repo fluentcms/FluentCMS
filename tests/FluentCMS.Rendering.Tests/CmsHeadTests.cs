@@ -278,6 +278,25 @@ public class CmsHeadTests
     }
 
     [Fact]
+    public async Task WarnsOfAnotherKindOfFaultOfTheSameEntryInTheSameHour()
+    {
+        using var log = new Capture();
+        var warned = new WarnedFailures(TimeProvider.System);
+        var fault = new Exception[] { new FormatException(), new OverflowException() };
+        foreach (var thrown in fault.Concat(fault))
+        {
+            var site = Site(null, null);
+            site.Routes.Map("doc", [], entry => throw thrown);
+            await Render(new() { ["Entry"] = new Doc { Id = Id, Locale = "en" } }, options: site, log: log, warned: warned);
+        }
+
+        var warnings = log.Entries.Where(entry => entry.Level == LogLevel.Warning).ToList();
+        warnings.Count.ShouldBe(2);
+        warnings[0].Message.ShouldContain("threw FormatException");
+        warnings[1].Message.ShouldContain("threw OverflowException");
+    }
+
+    [Fact]
     public async Task WritesNoAddressForAnEntryWhoseRouteThrows()
     {
         using var log = new Capture();
