@@ -30,7 +30,15 @@ internal sealed class RuntimeSchemaWork(IServiceScopeFactory scopes, RuntimeSche
 
     public async Task<AsyncServiceScope> BeginAsync(long version, CancellationToken cancellationToken)
     {
-        await keeper.RefreshAsync(cancellationToken);
+        try
+        {
+            await keeper.RefreshAsync(cancellationToken);
+        }
+        catch (Exception) when (keeper.Refuses && !cancellationToken.IsCancellationRequested)
+        {
+            throw new RuntimeTypesNotTakenException();
+        }
+
         if (keeper.Refuses)
         {
             throw new RuntimeTypesNotTakenException();

@@ -330,14 +330,17 @@ The instance that applies a change uses it at once. Other instances of the same 
 
 An instance of an older build may not be able to take definitions that a newer build saved. It logs an error once for each such version (event id 9318) and, until it is replaced or a later version is one it can take:
 
-- **It refuses to save entries of runtime types**, all of them, since it cannot tell which ones changed. Create, update, autosave, publish, unpublish, schedule, trash, restore, delete for good, bulk actions, imports and the writes of plugins answer 503 with `FCMS2416` and `Retry-After`. Nothing is changed, and the same request works on an instance of the newer build. In the admin the form keeps what was typed and can be saved again. Plan and apply answer `FCMS1236` there.
+- **It refuses to save entries of runtime types**, all of them, since it cannot tell which ones changed. Create, update, autosave, publish, unpublish, schedule, trash, restore, delete for good, bulk actions and the writes of plugins are refused with `FCMS2416`. Nothing is changed, and the same request works on an instance of the newer build. In the admin the form keeps what was typed and can be saved again. Plan and apply answer `FCMS1236` there.
+  - The Management API answers 503 with `Retry-After`. GraphQL answers an error with the code and `status: 503`, and MCP a tool error with the code; neither names a time to try again.
+  - The import of a [content package](../src/FluentCMS.Cli/README.md) goes on: its report has `FCMS2416` for each entry of a runtime type, while its settings, its roles and the entries of types in code are imported. Import the package again on a newer instance. A package with a type that the instance does not know is refused whole with 409 (`FCMS3202`).
 - **It goes on reading**, with the types as it knows them: a field added since is missing and a type added since answers 404.
 - **Types in code are not affected.**
-- **Jobs wait.** A scheduled publish of such an entry, and the jobs that follow a change of a type, are left to an instance that can run them, without using up an attempt.
+- **Jobs wait.** A job that saves such an entry, such as a scheduled publish, a job of a plugin or one that follows a change of a type, is put back for an instance that can run it, without using up an attempt. It is tried again after five seconds at first and after five minutes at most, for as long as it takes, and event 9524 names it once. So a schedule can be up to five minutes late once the older instances are gone. A job of a plugin that does something else before it saves the entry does that again each time.
+- **Event handlers in the outbox use their attempts.** A handler that saves such an entry fails there and is tried again like after any failure: eight times by default, 30 seconds after the first and twice as long after each, about an hour in all. Then the delivery is listed as failed and can be retried.
 
 It stays ready for the load balancer (`/health/ready`), because it still serves everything else. This ends when the last older instance is gone. To avoid it, do not change content types while a deployment is rolling out.
 
-An instance of the same build that has not followed a change yet refuses nothing.
+An instance of the same build that has not followed a change yet refuses nothing: it follows within five seconds. One that has known of a change for 20 seconds and still could not follow, because of an error, refuses such saves in the same way until it follows, and logs event 9327. Events 9319 and 9326 give the error.
 
 ### What follows
 

@@ -4,7 +4,12 @@ using System.Text.Json.Nodes;
 using FluentCMS.Activity;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Schema;
 using FluentCMS.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using Shouldly;
 using Xunit;
@@ -38,6 +43,24 @@ public sealed class McpContentToolCallTests(McpToolsFixture fixture) : IClassFix
         Code(refused).ShouldBe("FCMS3103");
         using var admin = await KeyAsync(fixture.Host);
         (await admin.GetFromJsonAsync<JsonNode>(new Uri($"{Content}/post/{draft.GetProperty("id").GetGuid():D}", UriKind.Relative), Token))!["status"]!.GetValue<string>().ShouldBe("draft");
+    }
+
+    // Another build of the host stored them, as in a rolling deployment (#4331).
+    [Fact]
+    public async Task AWriteOnAnInstanceThatCannotTakeTheDefinitionsIsAToolErrorWithItsCode()
+    {
+        await using var host = Host(Path.GetTempPath(), new FakeDownloads());
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, Token);
+        await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SchemaSourceRow>().Where(row => row.Name == RuntimeSchemaKeeper.Source)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Definitions, """{ "format": 2 }""").SetProperty(row => row.Version, row => row.Version + 1), Token);
+        using var http = await RoleAsync(host, Grant("content.event.read"), Grant("content.event.create"));
+        await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
+
+        var refused = await CallAsync(client, "event_create_draft", new { fields = new { title = "Launch" } });
+
+        refused.IsError.ShouldBe(true);
+        Code(refused).ShouldBe("FCMS2416");
     }
 
     [Fact]
