@@ -29,11 +29,11 @@
 
         <FlField Label="@L["Webhooks.Form.Name"]" Required Error="@NameError" For="webhook-form-name">
             <FlTextInput id="webhook-form-name" Value="@name" ValueExpression="@(() => name)" ValueChanged="@(value => (name, nameError) = (value, null))"
-                         UpdateOnInput maxlength="100" autocomplete="off" autofocus="@(Webhook is null)" />
+                         UpdateOnInput maxlength="100" autocomplete="off" @attributes="@Returns("webhook-form-name")" />
         </FlField>
         <FlField Label="@L["Webhooks.Form.Url"]" Required Help="@L["Webhooks.Form.UrlHelp"]" Error="@UrlError" For="webhook-form-url">
             <FlTextInput id="webhook-form-url" Type="FlTextInputType.Url" Value="@url" ValueExpression="@(() => url)" ValueChanged="@(value => (url, urlError) = (value, null))"
-                         UpdateOnInput maxlength="2048" autocomplete="off" dir="ltr" />
+                         UpdateOnInput maxlength="2048" autocomplete="off" dir="ltr" @attributes="@Returns("webhook-form-url")" />
         </FlField>
 
         <FlField id="webhook-form-events" tabindex="-1" Label="@L["Webhooks.Form.Events"]" Group Required Error="@EventsError">
@@ -46,7 +46,8 @@
                             @foreach (var item in names)
                             {
                                 <FlCheckbox @key="item" id="@($"webhook-form-event-{item.Replace('.', '-')}")" Label="@L[$"Webhooks.Event.{item}"]" Description="@item"
-                                            Value="@events.Contains(item)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(events, item, on, clearEvents: true))" />
+                                            Value="@events.Contains(item)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(events, item, on, clearEvents: true))"
+                                            @attributes="@Returns($"event {item}")" />
                             }
                         </div>
                     </div>
@@ -61,14 +62,16 @@
                     @foreach (var type in schemaTypes)
                     {
                         <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@Schema.TypeLabel(type)"
-                                    Value="@types.Contains(type.Name)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type.Name, on, clearEvents: false))" />
+                                    Value="@types.Contains(type.Name)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type.Name, on, clearEvents: false))"
+                                    @attributes="@Returns($"type {type.Name}")" />
                     }
                     @* A stored type the caller's schema does not list stays chosen and is sent as stored; it is called gone only once
                        the server refuses it. *@
                     @foreach (var type in otherTypes)
                     {
                         <FlCheckbox @key="type" id="@($"webhook-form-type-{type}")" Label="@type" Description="@L[refusedTypes.Contains(type) ? "Webhooks.Form.TypeGone" : "Webhooks.Form.TypeUnread"]"
-                                    Value="@types.Contains(type)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type, on, clearEvents: false))" />
+                                    Value="@types.Contains(type)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type, on, clearEvents: false))"
+                                    @attributes="@Returns($"type {type}")" />
                     }
                 </div>
             </FlField>
@@ -95,16 +98,16 @@
                         <FlField Label="@L["Webhooks.Form.Name"]" Required Error="@HeaderNameError(row)" For="@nameId">
                             <FlTextInput id="@nameId" Mono ReadOnly="@row.Stored" Value="@row.Name" ValueExpression="@(() => row.Name)"
                                          ValueChanged="@(value => (row.Name, row.Error) = (value ?? "", null))" UpdateOnInput maxlength="100" autocomplete="off" dir="ltr"
-                                         aria-label="@L["Webhooks.Form.HeaderName", WebhookTexts.Number(number)]" />
+                                         aria-label="@L["Webhooks.Form.HeaderName", WebhookTexts.Number(number)]" @attributes="@Returns(nameId)" />
                         </FlField>
                         <FlField Label="@L["Webhooks.Form.Value"]" Required="@(row.Stored && Moved)" Help="@ValueHelp(row)" Error="@HeaderValueError(row)" For="@valueId">
                             <FlTextInput id="@valueId" Type="FlTextInputType.Password" Mono Value="@row.Value" ValueExpression="@(() => row.Value)"
                                          ValueChanged="@(value => (row.Value, row.Error) = (value, null))" UpdateOnInput maxlength="1024" autocomplete="new-password" dir="ltr"
                                          placeholder="@(row.Stored && !Moved ? L["Webhooks.Form.Stored"].Value : null)"
-                                         aria-label="@L["Webhooks.Form.HeaderValue", WebhookTexts.Number(number)]" />
+                                         aria-label="@L["Webhooks.Form.HeaderValue", WebhookTexts.Number(number)]" @attributes="@Returns(valueId)" />
                         </FlField>
                         <div class="fl-cluster">
-                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.X" OnClick="@(() => headers.Remove(row))">
+                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.X" OnClick="@(() => RemoveHeader(row))" @attributes="@Returns($"remove {number}")">
                                 @L["Webhooks.Form.HeaderRemove"]<span class="fl-visually-hidden">@L["Webhooks.Form.HeaderWhich", WebhookTexts.Number(number)]</span>
                             </FlButton>
                         </div>
@@ -112,12 +115,12 @@
                 </FlField>
             }
             <div>
-                <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(headers.Count >= MaxHeaders)" OnClick="AddHeader">@L["Webhooks.Form.HeaderAdd"]</FlButton>
+                <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(headers.Count >= MaxHeaders)" OnClick="AddHeader" @attributes="@Returns("add")">@L["Webhooks.Form.HeaderAdd"]</FlButton>
             </div>
         </FlField>
 
         <FlSwitch id="webhook-form-enabled" Label="@L["Webhooks.Form.Enabled"]" Description="@L["Webhooks.Form.EnabledHelp"]"
-                  Value="@enabled" ValueExpression="@(() => enabled)" ValueChanged="@(on => enabled = on)" />
+                  Value="@enabled" ValueExpression="@(() => enabled)" ValueChanged="@(on => enabled = on)" @attributes="@Returns("webhook-form-enabled")" />
         @if (Webhook is null)
         {
             <p class="fl-field__help">@L["Webhooks.Form.SecretMade"]</p>
@@ -165,6 +168,7 @@
     private bool sentNoHeaders;
     private bool busy;
     private bool discarding;
+    private string? left;
     private FlProblemSummary? summary;
     private bool focusSummary;
     private IDisposable? tracking;
@@ -216,8 +220,8 @@
         : L[sentNoHeaders ? "Webhooks.Form.HeadersUnreadable" : "Webhooks.Form.HeadersTooMany"].Value;
 
     private RenderFragment Buttons => @<text>
-        <FlButton Disabled="@busy" OnClick="AskCloseAsync">@L["Webhooks.Form.Cancel"]</FlButton>
-        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="webhook-form" Busy="@busy" Disabled="@(!CanSave)">
+        <FlButton Disabled="@busy" OnClick="AskCloseAsync" @attributes="@Returns("cancel")">@L["Webhooks.Form.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="webhook-form" Busy="@busy" Disabled="@(!CanSave)" @attributes="@Returns("save")">
             @L[Webhook is null ? "Webhooks.Form.Create" : "Webhooks.Form.Save"]
         </FlButton>
     </text>;
@@ -249,6 +253,14 @@
         wasOpen = Open;
         discarding &= Open;
     }
+
+    // The drawer that is refused a close shows again, on the control with autofocus: the one that had the focus last, which the
+    // question then gives it back to.
+    private Dictionary<string, object> Returns(string control) => new()
+    {
+        ["autofocus"] = left == control,
+        ["onfocus"] = EventCallback.Factory.Create<FocusEventArgs>(this, () => left = control),
+    };
 
     private Task AskCloseAsync()
     {
@@ -305,6 +317,7 @@
     private void Load(WebhookRecord? webhook)
     {
         loaded = webhook;
+        left = webhook is null ? "webhook-form-name" : null;
         (name, url, enabled) = (webhook?.Name, webhook?.Url, webhook?.Enabled ?? true);
         events.Clear();
         events.UnionWith(webhook?.Events ?? []);
@@ -447,6 +460,13 @@
         {
             headers.Add(new HeaderRow());
         }
+    }
+
+    // The rows after it change their numbers.
+    private void RemoveHeader(HeaderRow row)
+    {
+        headers.Remove(row);
+        left = null;
     }
 
     private async Task SaveAsync()

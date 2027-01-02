@@ -66,7 +66,7 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
     public async Task<RuntimeSchemaResult> ApplyAsync(string definitions, long? version = null)
     {
         var made = version ?? (await ReadAsync()).Version;
-        return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().ApplyAsync(definitions, made, Token));
+        return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().ApplyAsync(definitions, made, cancellationToken: Token));
     }
 
     // Changes one type of the definitions in force and applies it.
@@ -98,13 +98,13 @@ internal sealed class RuntimeSchemaDatabase(Action<FluentCmsBuilder>? configure 
     public async Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string id)
     {
         var version = (await ReadAsync()).Version;
-        return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeFieldAsync(id, version, Token));
+        return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeFieldAsync(id, version, cancellationToken: Token));
     }
 
     public async Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string id)
     {
         var version = (await ReadAsync()).Version;
-        return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeTypeAsync(id, version, Token));
+        return await AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().PurgeTypeAsync(id, version, cancellationToken: Token));
     }
 
     public Task<IReadOnlyList<RuntimeSchemaPurge>> PurgesAsync() => AsSystemAsync(services => services.GetRequiredService<IRuntimeSchema>().ListPurgesAsync(Token));

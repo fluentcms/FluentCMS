@@ -107,7 +107,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
     }
 
     [Fact]
-    public void LeavingWithUnsavedChangesAsksFirst()
+    public async Task LeavingWithUnsavedChangesAsksFirst()
     {
         var id = Content.Add("link", new JsonObject { ["title"] = "Hello" });
         var app = Load($"content/link/{id:D}");
@@ -124,9 +124,9 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
 
         Navigation.NavigateTo("not-found");
         app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
-        Answer(app, Leave, "Leave");
+        await EndUnseenAsync(() => Answer(app, Leave, "Leave"));
 
-        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+        Navigation.Uri.ShouldBe("http://localhost/not-found");
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
     }
 
@@ -213,9 +213,9 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
 
         tab.Pages.NavigateTo("not-found");
         again.WaitForAssertion(() => OnRenderer(tab, () => Dialog(again, Leave).Instance.Open).ShouldBeTrue());
-        Answer(again, Leave, "Leave");
+        await tab.EndUnseenAsync(() => Answer(again, Leave, "Leave"));
 
-        again.WaitForAssertion(() => Storage[FormDrafts.StorageKey].ShouldBeNull());
+        Storage[FormDrafts.StorageKey].ShouldBeNull();
     }
 
     [Fact]
@@ -423,5 +423,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         public NavigationManager Pages => Navigation;
 
         public new IRenderedComponent<AdminApp> Load(string route) => base.Load(route);
+
+        public new Task EndUnseenAsync(Action answer) => base.EndUnseenAsync(answer);
     }
 }

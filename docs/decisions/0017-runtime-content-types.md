@@ -651,7 +651,7 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 
 ### Activity
 
-- A change and its row are not one transaction. When the host fails between them, the change is in force without an activity row. The schema history has the definitions and the time, and a read says who saved last.
+- The event that makes the row is recorded in the transaction of the change, so a host that stops right after it still writes the row later ([record 0018](0018-stage-an-event-in-a-plugins-transaction.md#a-write-that-core-commits)). The schema history has the definitions and the time, and a read says who saved last.
 - A rename has the former name in its row, and a name taken with `reuseNames` is there too. The log keeps 256 characters of a detail, so a longer list is a count with the version. The schema history has a row for each version, in order, with the rest.
 
 ### The header

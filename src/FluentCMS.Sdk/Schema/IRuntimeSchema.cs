@@ -1,3 +1,5 @@
+using FluentCMS.Events;
+
 namespace FluentCMS.Schema;
 
 /// <summary>
@@ -14,6 +16,19 @@ namespace FluentCMS.Schema;
 /// does not say. A field whose stored form changes while its type has no entries, such as its type, <c>multiple</c> or the
 /// target of its relation, is given a new id, and its old id is refused from then on. So a caller goes on from the definitions
 /// that an apply returns, not from those it sent.
+/// <para>
+/// A change may raise events of the caller, by the <c>raise</c> of <see cref="ApplyAsync"/>, <see cref="PurgeFieldAsync"/> and
+/// <see cref="PurgeTypeAsync"/>. They are recorded for the outbox handlers in the transaction of the change, so a host that stops
+/// right after it does not lose them, and a change that is refused or rolled back raises none. In-process handlers run before the call
+/// returns, once the new model is in force on this instance, and one that fails does not undo the change. Another instance may
+/// still have the model before the change when an event reaches it.
+/// </para>
+/// <para>
+/// <c>raise</c> must only make events of the result it is given. It runs inside the transaction, while every other change of the
+/// types waits, so it must not write, call a service or wait for anything. It returns few and small events, since each is written
+/// there once for every outbox handler of it, and an empty list for none. When it throws, or returns null or a list with a null in
+/// it, the change is undone, nothing is raised and the caller gets the exception. It is not called when nothing changed.
+/// </para>
 /// </remarks>
 public interface IRuntimeSchema
 {
@@ -35,10 +50,14 @@ public interface IRuntimeSchema
     /// </summary>
     /// <param name="definitions">The types to add or change, as JSON.</param>
     /// <param name="expectedVersion">The version the change was made against, from <see cref="ReadAsync"/>.</param>
+    /// <param name="raise">
+    /// Gives the events that the change raises, from its result; see the remarks of <see cref="IRuntimeSchema"/>. It is called only
+    /// when the change makes a new version, and not for one that changes nothing.
+    /// </param>
     /// <param name="cancellationToken">Cancels the work, up to the moment the change is stored.</param>
     /// <returns>What is in force now and what changed. A change that changes nothing makes no new version.</returns>
     /// <exception cref="RuntimeSchemaException">The change is refused, or another change came first.</exception>
-    Task<RuntimeSchemaResult> ApplyAsync(string definitions, long expectedVersion, CancellationToken cancellationToken = default);
+    Task<RuntimeSchemaResult> ApplyAsync(string definitions, long expectedVersion, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>? raise = null, CancellationToken cancellationToken = default);
 
     /// <summary>Counts what deleting a type or field for good would take, for the confirmation that comes before it.</summary>
     /// <param name="id">The id of the type or the field. A field that was deleted for good is counted by what its deletion has not removed yet.</param>
@@ -59,10 +78,14 @@ public interface IRuntimeSchema
     /// </summary>
     /// <param name="fieldId">The id of the field.</param>
     /// <param name="expectedVersion">The version the request was made against.</param>
+    /// <param name="raise">
+    /// Gives the events that the deletion raises, from its result; see the remarks of <see cref="IRuntimeSchema"/>. It is called only
+    /// when this call stores the deletion or queues another job for it, and not when a job of it waits or runs already.
+    /// </param>
     /// <param name="cancellationToken">Cancels the work, up to the moment the change is stored.</param>
     /// <returns>What is in force now, and the job that removes the values.</returns>
     /// <exception cref="RuntimeSchemaException">The field is not known or not retired, or another change came first.</exception>
-    Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string fieldId, long expectedVersion, CancellationToken cancellationToken = default);
+    Task<RuntimeSchemaPurgeResult> PurgeFieldAsync(string fieldId, long expectedVersion, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>? raise = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a retired type for good, with every entry of it. A job deletes the entries, and the type keeps its name in the
@@ -71,10 +94,14 @@ public interface IRuntimeSchema
     /// </summary>
     /// <param name="typeId">The id of the type.</param>
     /// <param name="expectedVersion">The version the request was made against.</param>
+    /// <param name="raise">
+    /// Gives the events that the deletion raises, from its result; see the remarks of <see cref="IRuntimeSchema"/>. It is called only
+    /// when this call stores the deletion or queues another job for it, and not when a job of it waits or runs already.
+    /// </param>
     /// <param name="cancellationToken">Cancels the work, up to the moment the change is stored.</param>
     /// <returns>What is in force now, and the job that deletes the entries.</returns>
     /// <exception cref="RuntimeSchemaException">The type is not known, not retired or still named by a field, or another change came first.</exception>
-    Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string typeId, long expectedVersion, CancellationToken cancellationToken = default);
+    Task<RuntimeSchemaPurgeResult> PurgeTypeAsync(string typeId, long expectedVersion, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>? raise = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Says how the deletions for good stand whose jobs the host still has, one for each type and field. A deletion may take
