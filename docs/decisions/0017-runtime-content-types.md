@@ -711,16 +711,75 @@ A type with nothing indexed runs no statement more than before. A create writes 
 | 3 | 14.1, 14.9, 15.7 | 12.9, 20.2, 35.8 | 15.9, 24.8, 39.6 |
 | 10 | 15.1, 15.6, 17.1 | 14.3, 21.7, 36.9 | 16.7, 25.7, 40.3 |
 
-A query by the index costs one more seek, for the version above, as does a write of a type with a unique field, and a sort by an indexed text another, which looks for a cut text. On SQL Server a comparison with an indexed text looks for one too, and when the field has one, for one that equals the text asked for. Its count looks again once. A page sorted by an indexed text looks for a cut text again in its own statement, by the rows that are marked, of which there are none as a rule: once on SQLite and PostgreSQL, and on SQL Server at most once for each entry it considers, which was not measured. When such a page is empty and has no total, one more statement settles that it is. A page of a comparison on SQL Server looks again too, and while the field has no cut text SQL Server looks for each entry it considers, at 4 or 5 reads: each entry of the page when the order comes from an index, and each entry that the filter finds when it does not. On SQL Server 2025 a page of `ne`, which 50,000 entries meet, sorted by a field without an index takes 258,695 logical reads, and the same page without the filter 58,677.
+A query by the index costs one more seek, for the version above, as does a write of a type with a unique field, and a sort by an indexed text another, which looks for a cut text. On SQL Server a comparison with an indexed text looks for one too, and when the field has one, for one that equals the text asked for. Its count looks again once. A page sorted by an indexed text looks for a cut text again in its own statement, by the rows that are marked, of which there are none as a rule: once on SQLite and PostgreSQL, and on SQL Server as a rule once too, at 3 reads ([measured](#measured-with-50000-entries)). When such a page is empty and has no total, one more statement settles that it is. A page of a comparison on SQL Server looks again too, and while the field has no cut text SQL Server looks for each entry it considers, at 4 or 5 reads: each entry of the page when the order comes from an index, and each entry that the filter finds when it does not. On SQL Server 2025 a page of `ne`, which 50,000 entries meet, sorted by a field without an index takes 258,695 logical reads, and the same page without the filter 58,677.
 
 An apply that may be made only without entries still counts them once more inside its transaction, and for a block or component it may read every row that can hold one. The index rows name fields, not blocks or components, so they do not make this cheaper.
 
 ### What stays open for the index
 
 - **Spaces at the end on SQL Server.** Its `=` ignores them, so `"a"` and `"a "` are one value of a `unique` field, spaces alone are an empty one, and the plan counts them so. The beginning that a cut row has can equal a short text, and `data` then says whether the rest is spaces too. A condition on `data` makes SQL Server read every entry of the type, so a query with `eq`, `ne`, `in` or `nin` on an indexed text, or `null` on a required one, first asks whether a cut row equals an operand, and looks into `data` only then. Such a row can be saved after the question, so each statement without `data` looks for one itself: a count gives it beside the number, and a page finds nothing while one is there, so that one more statement has to settle an empty page. The index of the texts does not have the mark of a cut one, so the look goes by the rows with the text only while there are fewer than 17 of them, those of all compared fields and locales together. When there are more, and each compared field has at most 16 cut texts, it goes by those, and counts a seventeenth of a field as in the way. Otherwise it goes by the rows with the text, however many they are. With a row in the way the query runs again with `data`, for the order too. A statement reads one snapshot, so each count and each page is one that was true. Bulk by filter always looks into `data`, since it writes. The unique rows hold a text without the spaces at its end, so of two publishes at once of `"a"` and of `"a"` with spaces behind it one is refused.
-- **A count visits every match.** On SQL Server 2025, with one cut text in the field, the count of an `eq` that 49,997 entries meet takes 320,426 logical reads where the page takes 410, and the page sorted by the same text 645,885. That is 6 and 13 reads for each match. The look for the cut text is not what costs: it was 426,000 reads of each of the three before it went by the cut rows, and is a few hundred now, so its mark in the index of the texts would not help a count. What is left is each match looked up in `cms__entry` and `cms_document`. `uq_cms_document_document_locale`, which finds the row of `cms_document`, does not have `deleted_at`, so the row has to be read too. The count of an `ne` with about as many matches takes 3,635 reads with the same indexes. Two other statements were tried on SQLite with 50,000 entries, and neither was kept. With the type and the site as conditions on `cms_document` the plan was the same: `ix_cms_document_type_site` has neither `document_id` nor `locale`, so the row has to be read behind it as well. The count of all matches less those in the trash finds every match twice and took 10 to 40% longer. Nobody has looked at the plans of SQL Server, which has to come before a new index.
+- **A count visits every match**, and its cost depends on the plan. On SQL Server 2025 the count of an `eq` that 42,804 entries meet takes 5,186 logical reads when SQL Server reads each index once and merges or hashes them. With a plan of nested loops, as it makes for a filter that hardly an entry meets and then keeps for the others, a count takes about 13 reads for each match of a localized type and 10 for one that is not: 314,583 for 23,965 matches. The 320,426 reads for 49,997 matches that [#4366](https://github.com/fluentcms/FluentCMS/pull/4366) measured are in that order, but no plan of them was kept and they were not met again. [Below](#measured-with-50000-entries) are two other statements, which do not help, and two indexes, which halve the reads of the cheap plan. The look for the cut text is a few reads.
+- **A page sorted by a text that is cut in some entries** sorts every match by `data` on SQL Server: 774,124 logical reads and a second for 47,589 entries, of which 476 have a cut text, where the page takes 1,052 without one. PostgreSQL keeps to the order of the index and takes 640 buffers. To read `data` for the cut rows alone, `CASE WHEN number_value IS NULL THEN NULL ELSE ... END` in the order, took 554,819 reads, so most of it is not the parsing but the row of each match.
 - **A fill that failed for good** shows only as `building`.
 - **Each entry of a fill is a write transaction of its own**, also in the pass that only checks. On SQLite a large type means many short write locks, at least twice over.
+
+### Measured with 50,000 entries
+
+On 1 January 2027, for [#4331](https://github.com/fluentcms/FluentCMS/issues/4331), with the code of `be7dc1651`.
+
+- **The data.** One localized type with an indexed localized text (`title`), an indexed text with one value in nine of ten entries (`category`) and an indexed whole number from 0 to 99 (`rank`), and about 700 characters of other text. Site A has 50,000 entries in `en`, 47,589 of them not in the trash, and a fifth of them in `fr` too; site B has 5,000. All were created, published and trashed through the content service. Of the titles 304 are equal and the others nearly all different, and none is cut. A second copy has 476 titles over 450 characters, saved through the service, and one such `category`.
+- **The servers.** SQL Server 2025 CU10 (17.0.5035.5) with at most 4 GB, and PostgreSQL 17.12, in Docker with 8 CPUs and 7.7 GB, on an Intel Core i7-6700 with 16 GB of memory.
+- **The method.** The commands of the query engine were taken as EF Core sent them, for published entries of site A in `en`, and sent again with the same parameters. Each got a fresh plan, one run to warm up and three that count, of which the median is given. The reads are the logical reads of `SET STATISTICS IO`, those of large values and work tables included, or the shared buffers of `EXPLAIN (ANALYZE, BUFFERS)`. The actual plans were taken too, and read where a figure stood out. The statistics were updated first. Other work ran on the machine, so a time says little. The read of the version of the index rows is not in the figures.
+
+#### The look for a cut text in a sorted page
+
+A page of 50 sorted by `title`. The first number is the page as it is, the second the same statement without the look. "Middle" is the page after a cursor in the middle of the matches.
+
+| SQL Server, logical reads | First, ascending | First, descending | Middle, ascending | Middle, descending |
+| --- | --- | --- | --- | --- |
+| No cut text, no filter | 1,052 / 1,049 | 1,066 / 1,063 | 984 / 981 | 985 / 982 |
+| No cut text, `rank` = 42 (464 entries) | 6,306 / 6,303 | 6,305 / 6,302 | 4,632 / 4,629 | 1,771 / 1,618 |
+| No cut text, `rank` >= 50 (23,965 entries) | 82,077 / 5,495 | 82,075 / 5,492 | 42,731 / 4,682 | 42,758 / 42,755 |
+| The same before the statistics were updated | 5,498 / 5,495 | 5,495 / 5,492 | 4,685 / 4,682 | 4,706 / 4,703 |
+| 476 cut texts, no filter | 774,124 / 774,103 | 772,152 / 772,116 | 364,454 / 364,430 | 563,941 / 563,917 |
+| 476 cut texts, `rank` = 42 | 15,062 / 15,058 | 14,965 / 14,962 | 8,140 / 8,136 | 9,368 / 8,821 |
+| 476 cut texts, `rank` >= 50 | 537,176 / 537,172 | 537,071 / 537,069 | 254,823 / 254,819 | 283,394 / 283,392 |
+
+| PostgreSQL, buffers | First, ascending | First, descending | Middle, ascending | Middle, descending |
+| --- | --- | --- | --- | --- |
+| No cut text, no filter | 628 / 625 | 632 / 629 | 621 / 618 | 620 / 617 |
+| No cut text, `rank` = 42 | 7,663 / 7,660 | 7,664 / 7,661 | 4,215 / 4,212 | 4,240 / 4,237 |
+| No cut text, `rank` >= 50 | 2,261 / 2,259 | 3,300 / 3,300 | 146,794 / 146,791 | 146,473 / 146,470 |
+| 476 cut texts, no filter | 640 / 637 | 644 / 641 | 645 / 642 | 645 / 642 |
+| 476 cut texts, `rank` = 42 | 7,663 / 7,660 | 7,664 / 7,661 | 4,223 / 4,220 | 4,244 / 4,241 |
+| 476 cut texts, `rank` >= 50 | 2,298 / 2,298 | 3,382 / 3,380 | 146,820 / 146,817 | 146,513 / 146,510 |
+
+- **The look is one seek of 3 reads.** PostgreSQL asks once, before the page. SQL Server keeps the answer in a spool and seeks once, or once for each thread of a parallel plan (24 reads).
+- **It asks for each row where it expects about one row**, since a spool does not pay then: 153 reads for the 51 rows of a page, and where `data` takes part in the order, 3 reads for each match. That was 546 reads of 9,368 for 182 matches. The most was met with a plan made for a filter that no entry meets and used for 23,965 entries: 820,315 reads with the look and 748,419 without, a tenth more.
+- **The large differences of `rank` >= 50 are another plan and not the look.** SQL Server expects 320 rows where 23,965 come, and joins `cms__entry_i18n` by nested loops before the sort or after it, as its search for a plan ends. Of 24 first pages with `rank` at least 0 to 98, the plan was the same with and without the look in 12, worse with it in 10 (up to 121,666 reads and 126 ms more) and better in 2 (152,269 reads and 165 ms less). Before the statistics were updated, no plan in the table differed.
+- **Another form was not taken.** `MAX(number_value)` in place of `EXISTS` takes 3 reads in every plan that was seen, but turned two pages filtered by `category` from 6,069 into 143,014 reads, by the same change of plan. `TOP(1)` asks for each row: 916,849 reads in place of 774,160. So the statement stays as it is.
+
+#### The count
+
+Logical reads on SQL Server, without a cut text. "From a narrow filter" is the count with the plan that was made for a filter that hardly an entry meets, or none; its second and third rows are from a copy whose statistics were not updated, where the first row was the same.
+
+| Statement or index | `title` = a text of 304 entries | `category` = a text of 42,804 | `title` not that text (47,285) | `rank` >= 50 (23,965) | The same, from a narrow filter |
+| --- | --- | --- | --- | --- | --- |
+| As it is | 3,854 | 5,186 | 4,337 | 4,766 | 314,583 |
+| With the type and the site on `cms_document` too | 3,854 | 5,186 | 4,337 | 4,766 | 314,583 |
+| All matches less those in the trash | 4,988 | 18,861 | 4,726 | 11,945 | 476,595 |
+| `deleted_at` included in `uq_cms_document_document_locale` | 2,912 | 2,918 | 2,069 | 2,498 | 232,692 |
+| `document_id` and `locale` included in `ix_cms_document_type_site` | 3,854 | 3,132 | 2,283 | 2,712 | 309,858 |
+| The same, with the type and the site on `cms_document` | 3,854 | 3,041 | 2,192 | 2,621 | 309,858 |
+
+- **In the cheap plan** SQL Server reads the whole of `cms_document`, 2,737 pages, for `deleted_at`, and each index of the other tables once. With the first index it reads 469 pages instead. A count took 45 to 170 ms with or without an index, which on this machine shows no difference.
+- **In the plan of nested loops** `cms_document` is half of the reads, and the first index takes away half of that. The entry and its locale are looked up all the same.
+- **With the cut texts** the counts as they are take 4,795, 5,203, 5,320 and 4,776 reads, and the statements before them at most 118 more.
+- **PostgreSQL** takes 3,152, 317,948, 2,704 and 145,820 buffers, in 4, 156, 48 and 131 ms. With the first index 2,779, 259,861, 2,703 and 219,849, in about the same times.
+
+**The index that helps, if one is ever added**, is `uq_cms_document_document_locale (document_id, locale) INCLUDE (deleted_at)`. It is not built: it needs a migration, halves reads that are few already, and does not prevent the expensive plan. What it costs on SQL Server: 12 bytes for each row of `cms_document` (3,040 KB became 3,816 for 66,118 rows, both just built); nothing for a save; for each locale of an entry that goes to the trash or comes back, 15 reads in place of 11 and 961 bytes of log in place of 693. That write then also locks the key of this index, which has to be checked against the order of locks of [#3524](https://github.com/fluentcms/FluentCMS/issues/3524). SQLite has no included columns, and `deleted_at` as a third column of the key would allow an entry twice in a locale, so there it would be another index.
+
+Not measured: SQL Server 2019, more entries, drafts, and a type without locales through the service; the 10 reads for each match of such a type are from the same statement without `cms__entry_i18n`.
 
 ## An instance that cannot take the definitions
 

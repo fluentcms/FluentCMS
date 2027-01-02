@@ -1,5 +1,7 @@
 using System.Buffers.Text;
+using System.Globalization;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using FluentCMS.Client;
@@ -384,6 +386,127 @@ public sealed class PreviewTests : IDisposable
 
         context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         context.Response.Headers.SetCookie.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AStartWhoseRouteThrowsIsLoggedWithTheStackTraceAndNothingOfTheDraft()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = RouteFailure.Marker });
+        using var services = Services(rendering => rendering.Routes.Map("failing", ["slug"], RouteFailure.PathOf));
+
+        await StartAsync($"type=failing&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+
+        RouteFailure.ShouldBeLogged(log.Messages.ShouldHaveSingleItem(), log.Exceptions.ShouldHaveSingleItem());
+    }
+
+    // A route may take the name of a field from a value, so no name is told from one.
+    [Theory]
+    [InlineData("alone")]
+    [InlineData("nested")]
+    [InlineData("aggregate")]
+    public async Task AStartWhoseRouteReadsAFieldItDoesNotListIsLoggedWithoutItsName(string shape)
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = RouteFailure.Marker });
+        using var services = Services(rendering => rendering.Routes.Map("mistyped", ["slug"], entry =>
+        {
+            try
+            {
+                return ReadByValue(entry);
+            }
+            catch (KeyNotFoundException exception) when (shape != "alone")
+            {
+                throw shape == "nested" ? new InvalidOperationException("", exception) : new AggregateException(new FormatException(), exception);
+            }
+        }));
+
+        await StartAsync($"type=mistyped&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+
+        var message = log.Messages.ShouldHaveSingleItem();
+        message.ShouldNotContain(RouteFailure.Marker);
+        message.ShouldContain("FluentCMS.Rendering.UnlistedFieldException, whose message is left out");
+        message.ShouldContain($"{nameof(ReadByValue)}(");
+        if (shape == "alone")
+        {
+            message.ShouldStartWith(
+                $"Preview: the route of 'mistyped' reads a field that it does not list (the log names it for a published entry, and not for a draft) for the entry {Id}, so its draft cannot be previewed;");
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string ReadByValue(RouteEntry entry) => entry[entry["slug"]!]!;
+
+    [Fact]
+    public async Task AnUnfinishedDraftIsNoWarning()
+    {
+        string? slug = null;
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug });
+        using var services = Services(rendering =>
+        {
+            rendering.Routes.Map("lowered", ["slug"], entry => $"/{entry["slug"]!.ToLowerInvariant()}");
+            rendering.Routes.Map("numbered", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}");
+            rendering.Routes.Map("faulty", ["slug"], entry => $"/{default(string)!.Trim()}");
+        });
+
+        foreach (var type in new[] { "lowered", "numbered", "faulty" })
+        {
+            var context = await StartAsync($"type={type}&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+            context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        }
+
+        log.Messages.ShouldBeEmpty();
+        log.Minimum = LogLevel.Information;
+        var other = Guid.NewGuid();
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = other, slug });
+        await StartAsync($"type=lowered&id={other}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        log.Messages.ShouldContain(message => message.StartsWith($"Preview: the route of 'lowered' threw NullReferenceException for the entry {other},"));
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug });
+
+        // With a value in every field it is a fault of the route, which the unfinished drafts before it do not hide.
+        log.Minimum = LogLevel.Warning;
+        log.Messages.Clear();
+        slug = "a";
+        await StartAsync($"type=faulty&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}", services: services);
+        log.Messages.ShouldHaveSingleItem().ShouldContain("threw NullReferenceException");
+    }
+
+    // The path holds what the draft says, which nobody published.
+    [Fact]
+    public async Task AStartWhoseRouteLeavesTheSiteIsLoggedWithoutThePath()
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = $"//{RouteFailure.Marker}" });
+
+        await StartAsync($"type=page&id={Id}&locale=en&token={Token(Now.AddMinutes(10))}");
+
+        var message = log.Messages.ShouldHaveSingleItem();
+        message.ShouldStartWith($"Preview: the route of 'page' gave a path that is not local to the site for the entry {Id}, so its draft cannot be previewed;");
+        message.ShouldNotContain(RouteFailure.Marker);
+    }
+
+    [Fact]
+    public async Task AStartWithoutAPathIsAWarningOnceAnHourForAnEntryAndAKindOfFault()
+    {
+        var slug = "x";
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug });
+        var clock = new SetTime(Now);
+        using var services = Services(
+            rendering => rendering.Routes.Map("numbered", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}"),
+            more: collection => collection.AddSingleton<TimeProvider>(clock));
+
+        await WarnsAsync(1);
+        await WarnsAsync(0);
+        slug = "99999999999";
+        await WarnsAsync(1);
+        await WarnsAsync(0);
+        clock.Now += WarnedFailures.Window;
+        await WarnsAsync(1);
+
+        async Task WarnsAsync(int times)
+        {
+            log.Messages.Clear();
+            var context = await StartAsync($"type=numbered&id={Id}&locale=en&token={Token(Now.AddHours(3))}", services: services);
+            context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+            log.Messages.Count.ShouldBe(times);
+        }
     }
 
     [Fact]
@@ -1159,6 +1282,13 @@ public sealed class PreviewTests : IDisposable
         public override DateTimeOffset GetUtcNow() => now;
     }
 
+    private sealed class SetTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     private sealed class StartingResponseFeature : HttpResponseFeature
     {
         private readonly List<(Func<object, Task> Callback, object State)> starting = [];
@@ -1185,6 +1315,8 @@ public sealed class PreviewTests : IDisposable
     {
         public List<string> Messages { get; } = [];
 
+        public List<Exception> Exceptions { get; } = [];
+
         public LogLevel Minimum { get; set; } = LogLevel.Warning;
 
         public ILogger CreateLogger(string categoryName) => this;
@@ -1199,6 +1331,10 @@ public sealed class PreviewTests : IDisposable
             if (IsEnabled(logLevel))
             {
                 Messages.Add(formatter(state, exception) + exception);
+                if (exception is not null)
+                {
+                    Exceptions.Add(exception);
+                }
             }
         }
 

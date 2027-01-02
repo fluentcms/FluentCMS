@@ -256,6 +256,23 @@ public class RichTextLoaderTests
     }
 
     [Fact]
+    public async Task WarnsOfAnotherKindOfFaultOfTheSameEntryInTheSameHour()
+    {
+        var slug = "x";
+        var server = new Server(_ => Page([Row(First, ("slug", slug))]));
+        var log = new Log();
+
+        await using var provider = Provider(server, log);
+        await LoadAsync(provider, References(("numbered", [First])));
+        slug = "99999999999";
+        await LoadAsync(provider, References(("numbered", [First])));
+        await LoadAsync(provider, References(("numbered", [First])));
+
+        log.Entries.ShouldBe([(LogLevel.Warning, "numbered"), (LogLevel.Warning, "numbered"), (LogLevel.Debug, "numbered")]);
+        log.Lines[1].Message.ShouldContain("threw OverflowException");
+    }
+
+    [Fact]
     public async Task LogsTheStackTraceOfARouteThatThrowsWithoutItsMessage()
     {
         var server = new Server(_ => Page([Row(First, ("slug", RouteFailure.Marker))]));

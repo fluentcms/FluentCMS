@@ -188,6 +188,56 @@ public class SitemapTests
     }
 
     [Fact]
+    public void KeepsWhatTheRouteThrewForAFewEntriesOnly()
+    {
+        var fault = new Sitemap.Fault();
+        Guid[] ids = [.. Enumerable.Range(0, 200).Select(_ => Guid.NewGuid())];
+
+        foreach (var id in ids)
+        {
+            fault.Add(id, RouteRefusal.Of(new FormatException()));
+        }
+
+        fault.Count.ShouldBe(ids.Length);
+        fault.First.Select(entry => entry.Id).ShouldBe(ids.Take(WarnedFailures.EntryLimit));
+    }
+
+    [Fact]
+    public async Task NamesOneOfManyEntriesWhoseRouteThrowsAndTheirCount()
+    {
+        Guid[] ids = [.. Enumerable.Range(0, 200).Select(_ => Guid.NewGuid())];
+        var cms = new Delivery().List("article", "en", [.. ids.Select(id => Row(id, "x"))]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, routes => routes.Map("article", ["slug"], entry => throw new FormatException()).Sitemap = true);
+
+        (await site.UrlsAsync()).ShouldBeEmpty();
+
+        var (level, message) = site.Logs.ShouldHaveSingleItem();
+        level.ShouldBe(LogLevel.Warning);
+        message.ShouldContain($"for {ids.Length} of its entries");
+        message.ShouldContain($"it threw FormatException for the entry {ids[0]}.");
+        site.Exceptions.ShouldHaveSingleItem().Message.ShouldStartWith("System.FormatException, whose message is left out");
+    }
+
+    // Many entries of one kind hide no other kind, and each kind has its own count.
+    [Fact]
+    public async Task WritesALineForEachKindOfFault()
+    {
+        var cms = new Delivery()
+            .List("article", "en", [.. Enumerable.Range(0, WarnedFailures.EntryLimit + 2).Select(_ => Row(Guid.NewGuid(), "x")), Row(First, "99999999999")])
+            .List("article", "fr", [Row(First, "x")]);
+        await using var site = await Site.StartAsync(
+            cms, routes => routes.Map("article", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}").Sitemap = true, outputCache: false);
+
+        await site.UrlsAsync();
+        await site.UrlsAsync();
+
+        site.Logs.Select(log => log.Level).ShouldBe([LogLevel.Warning, LogLevel.Warning, LogLevel.Debug, LogLevel.Debug]);
+        site.Logs[0].Message.ShouldContain($"for {WarnedFailures.EntryLimit + 2} of its entries");
+        site.Logs[1].Message.ShouldContain("for 1 of its entries");
+        site.Logs[1].Message.ShouldContain($"it threw OverflowException for the entry {First}.");
+    }
+
+    [Fact]
     public async Task LogsABadPathWithoutTheCharactersThatChangeALine()
     {
         var cms = new Delivery().List("article", "en", [Row(First, "a\r\nfail: b\u2028c\u001b\u202ed")]).List("article", "fr");
@@ -288,16 +338,45 @@ public class SitemapTests
         await LastsAsync(360);
         await LastsAsync(5);
 
-        async Task LastsAsync(int minutes)
+        Task LastsAsync(int minutes) => ListLastsAsync(site, cms, clock, minutes);
+    }
+
+    [Fact]
+    public async Task AnEvictionDropsAListThatLastsLongerAndMakesTheNextOneLastNoLonger()
+    {
+        var clock = new Clock();
+        var cms = new Delivery().List("article", "en", [Row(First, "two words"), Row(Second, "two")]).List("article", "fr");
+        await using var site = await Site.StartAsync(cms, limit: 1, clock: clock);
+        await site.StatusAsync("/sitemap-9.xml");
+        foreach (var minutes in new[] { 5, 5, 10 })
+        {
+            await ListLastsAsync(site, cms, clock, minutes);
+        }
+
+        // The list lasts 20 minutes now, and none of them has passed.
+        foreach (var tag in (string[])["article", "sitemap", "article", "sitemap"])
         {
             var reads = cms.Requests.Count;
-            clock.Advance(TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(1));
             await site.StatusAsync("/sitemap-9.xml");
-            cms.Requests.Count.ShouldBe(reads, $"after {minutes} minutes less a second");
-            clock.Advance(TimeSpan.FromSeconds(1));
+            cms.Requests.Count.ShouldBe(reads);
+            await site.EvictAsync(tag);
             await site.StatusAsync("/sitemap-9.xml");
-            cms.Requests.Count.ShouldBe(reads + 2, $"after {minutes} minutes");
+            cms.Requests.Count.ShouldBe(reads + 2);
         }
+
+        await ListLastsAsync(site, cms, clock, 20);
+        await ListLastsAsync(site, cms, clock, 40);
+    }
+
+    private static async Task ListLastsAsync(Site site, Delivery cms, Clock clock, int minutes)
+    {
+        var reads = cms.Requests.Count;
+        clock.Advance(TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(1));
+        await site.StatusAsync("/sitemap-9.xml");
+        cms.Requests.Count.ShouldBe(reads, $"after {minutes} minutes less a second");
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await site.StatusAsync("/sitemap-9.xml");
+        cms.Requests.Count.ShouldBe(reads + 2, $"after {minutes} minutes");
     }
 
     // The check runs after the answer is sent, so its failure is the server's to log.

@@ -182,6 +182,22 @@ public class ContentRoutesTests
     }
 
     [Fact]
+    public void WarnsOfAnotherKindOfFaultOfTheSameEntryInTheSameHour()
+    {
+        using var log = new Capture();
+        using var app = App(log, new Clock(), routes => routes.Map("article", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}"));
+        var routes = app.GetRequiredService<IOptions<RenderingOptions>>().Value.Routes;
+
+        foreach (var slug in new[] { "x", "y", "99999999999", "99999999998" })
+        {
+            routes.PathOf(new ArticleEntry { Id = Id, Locale = "en", Slug = slug }, "en").ShouldBeNull();
+        }
+
+        log.Lines.Select(line => line.Level).ShouldBe([LogLevel.Warning, LogLevel.Debug, LogLevel.Warning, LogLevel.Debug]);
+        log.Lines[2].Message.ShouldContain("threw OverflowException");
+    }
+
+    [Fact]
     public void LogsTheStackTraceOfARouteThatThrowsWithoutItsMessage()
     {
         using var log = new Capture();
