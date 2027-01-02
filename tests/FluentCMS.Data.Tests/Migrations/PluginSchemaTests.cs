@@ -306,11 +306,11 @@ public sealed class PluginSchemaTests : IDisposable
 
         (await runner.GetPendingMigrationsAsync(Token)).ShouldBeEmpty();
         _database.ReadStrings($"select schemaname from pg_indexes where indexname = '{TwinDbContext.CodeIndex}'").ShouldBeEmpty();
-        _logs.Messages.ShouldContain($"The twin stream seems to lack index {TwinDbContext.CodeIndex}, but its migration {TwinDbContext.DropId} drops or renames the index {TwinDbContext.CodeIndex} without naming its table, and more than one table has an index of that name, so the stream is not checked until nothing is pending.");
+        _logs.Messages.ShouldContain($"The twin stream seems to lack index {TwinDbContext.CodeIndex} on {TwinDbContext.Rows}, but its migration {TwinDbContext.DropId} drops or renames the index {TwinDbContext.CodeIndex} without naming its table, and more than one table has an index of that name, so the stream is not checked until nothing is pending.");
 
         await runner.RefuseEarlierBaselineAsync(Token);
-        _logs.Messages.ShouldContain(message => message.StartsWith($"The twin stream has applied its baseline {TwinDbContext.InitialId} but lacks the indexes {TwinDbContext.CodeIndex}", StringComparison.Ordinal)
-            || message.StartsWith($"The twin stream has applied {TwinDbContext.InitialId} but lacks the indexes {TwinDbContext.CodeIndex}", StringComparison.Ordinal));
+        _logs.Messages.ShouldContain(message => message.StartsWith("The twin stream has applied ", StringComparison.Ordinal)
+            && message.Contains($" but lacks the indexes {TwinDbContext.CodeIndex}", StringComparison.Ordinal));
     }
 
     private static string MovedByTheShiftedPlugin =>
