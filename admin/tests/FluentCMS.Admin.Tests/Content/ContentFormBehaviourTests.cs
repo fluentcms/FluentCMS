@@ -184,7 +184,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Input(app, "title").Input("Again");
         Navigation.NavigateTo($"content/link/{second:D}");
         app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
-        await Services.GetRequiredService<BunitNavigationManager>().EndedByAsync(() => Answer(app, Leave, "Leave"));
+        await EndUnseenAsync(() => Answer(app, Leave, "Leave"));
         app.WaitForAssertion(() => Guards().ShouldBe(clean));
 
         // bUnit ends the navigation the question held off the renderer's thread, so the router does not draw it (NavigationEnd);
