@@ -126,6 +126,31 @@ public sealed class HostMapTests : IAsyncLifetime
         await moving;
     }
 
+    // The activity handlers of a plugin belong to no plugin in the outbox, so its state in the site holds none back.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AHostChangeHasItsActivityRowWhereThePluginIsOffBeforeItOrBeforeItsDelivery(bool before)
+    {
+        using var admin = await AdminAsync(_writer.Host);
+        var site = await CreateSiteAsync(admin);
+        var name = HostName();
+        if (before)
+        {
+            await DisableAsync();
+        }
+
+        await AddHostAsync(admin, site, name);
+        if (!before)
+        {
+            await DisableAsync();
+        }
+
+        (await ActivityAsync(_writer.Host, site)).Where(row => row.Hostname is not null).ShouldBe([("site.host-added", name, site)]);
+
+        Task DisableAsync() => SendAsync(admin, HttpMethod.Put, $"/api/management/v1/plugins/multi-site/sites/{site}", new { enabled = false });
+    }
+
     [Fact]
     public async Task AnotherHostNameCanBeChangedWhileAHandlerOfAHostChangeStillRuns()
     {
