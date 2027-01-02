@@ -87,6 +87,8 @@ public sealed class EntryIndexTests : IDisposable
     // The look of the unique check into the data of the published and the draft rows.
     private const string OfTheCheck = @"\bcms__entry\b.*document_id[""\]]? <>";
 
+    private const string OfAPage = @"\bcms__entry\b.*ORDER BY";
+
     private Task<RuntimeSchemaResult> Mark(string type, string field, string property, bool value = true) => _database.ChangeAsync(type, one => Field(one, field)[property] = value);
 
     [Fact]
@@ -1350,12 +1352,110 @@ public sealed class EntryIndexTests : IDisposable
             ids.Add(await AddAsync($$"""{ "title": "{{title}}" }""", "note"));
         }
 
-        _interruption.Before(2, () => _database.PatchAsync("note", ids[2], """{ "title": "z" }"""), @"\bcms__entry\b.*ORDER BY");
+        _interruption.Before(2, () => _database.PatchAsync("note", ids[2], """{ "title": "z" }"""), OfAPage);
         var page = await _database.ContentAsync(content => content.QueryAsync("note", BracketQueryParser.Parse("sort=title&status=draft&pageSize=2"), Token));
 
         _interruption.IsDone.ShouldBeTrue();
         page.Items.Select(ServiceDatabase.IdOf).ShouldBe([ids[1], ids[0]]);
         (await FindAsync($"sort=title&status=draft&pageSize=2&cursor={page.NextCursor.ShouldNotBeNull()}", "note")).ShouldBe([ids[3], ids[4]]);
+    }
+
+    // The index has the beginning before the pair, which comes before the other text, and data has them the other way round.
+    [Theory]
+    [InlineData("title")]
+    [InlineData("-title")]
+    public async Task ATextCutAtAPairWhileAPageIsReadUpToItsLastEntryIsSortedByAllOfIt(string sort)
+    {
+        Assert.SkipUnless(TestProvider.IsSqlServer, TestProvider.SqlServerOnlyReason("a page read up to its last entry"));
+        await _database.ApplyAsync(Note);
+        var start = new string('m', EntryIndexRow.TextLength - 1);
+        List<Guid> ids = [];
+        foreach (var title in new[] { "a", start + "mm", "x", "y", "z" })
+        {
+            ids.Add(await AddAsync($$"""{ "title": "{{title}}" }""", "note"));
+        }
+
+        _interruption.Before(2, () => _database.PatchAsync("note", ids[2], $$"""{ "title": "{{start}}\uD83D\uDE00" }"""), OfAPage);
+        var descending = sort.StartsWith('-');
+        var page = await _database.ContentAsync(content => content.QueryAsync("note", BracketQueryParser.Parse($"sort={sort}&status=draft&pageSize={(descending ? 3 : 2)}"), Token));
+
+        _interruption.IsDone.ShouldBeTrue();
+        page.Items.Select(ServiceDatabase.IdOf).ShouldBe(descending ? [ids[4], ids[3], ids[2]] : [ids[0], ids[1]]);
+        (await FindAsync($"sort={sort}&status=draft&pageSize=3&cursor={page.NextCursor.ShouldNotBeNull()}", "note")).ShouldBe(descending ? [ids[1], ids[0]] : [ids[2], ids[3], ids[4]]);
+    }
+
+    // The entry of the cursor moves between two pages. The next page goes on from the text that it had.
+    [Theory]
+    [InlineData(false, "b")]
+    [InlineData(false, "z")]
+    [InlineData(true, "b")]
+    [InlineData(true, "z")]
+    public async Task APageUpToItsLastEntryGoesOnFromACursorWhoseEntryHasMoved(bool descending, string moved)
+    {
+        Assert.SkipUnless(TestProvider.IsSqlServer, TestProvider.SqlServerOnlyReason("a page read up to its last entry"));
+        await _database.ApplyAsync(Note);
+        var start = new string('m', EntryIndexRow.TextLength);
+        List<Guid> ids = [];
+        foreach (var title in new[] { "c", start + "a", start + "b", start + "c", start + "d", "x" })
+        {
+            ids.Add(await AddAsync($$"""{ "title": "{{title}}" }""", "note"));
+        }
+
+        if (descending)
+        {
+            ids.Reverse();
+        }
+
+        Task<PagedResult<ContentDocument>> Page(string? cursor) => _database.ContentAsync(content => content.QueryAsync(
+            "note",
+            new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("title", descending)], Page = new PageRequest { Size = 2, WithTotal = false }, Cursor = cursor },
+            Token));
+
+        var first = await Page(null);
+        first.Items.Select(ServiceDatabase.IdOf).ShouldBe(ids[..2]);
+        await _database.PatchAsync("note", ids[1], $$"""{ "title": "{{moved}}" }""");
+
+        var second = await Page(first.NextCursor);
+        second.Items.Select(ServiceDatabase.IdOf).ShouldBe(ids[2..4]);
+        Guid[] rest = (moved, descending) switch { ("z", false) => [.. ids[4..], ids[1]], ("b", true) => [.. ids[4..], ids[1]], _ => [.. ids[4..]] };
+        (await Page(second.NextCursor)).Items.Select(ServiceDatabase.IdOf).ShouldBe(rest[..2]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PagesOfARequiredTextThatIsCutAreTheSameByTheIndexAsByData(bool descending)
+    {
+        await _database.ApplyAsync(Note);
+        var start = new string('m', EntryIndexRow.TextLength);
+        foreach (var (title, rank) in new[] { start + "b", start, start + "a", "a", start + "b", start + "\\t", "n", start + " ", "a" + new string(' ', 500), "", start[1..] + "l" }.Select((title, rank) => (title, rank)))
+        {
+            await AddAsync($$"""{ "title": "{{title}}", "rank": {{rank % 3}} }""", "note");
+        }
+
+        for (var size = 1; size <= 4; size++)
+        {
+            var query = new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("title", descending)], Page = new PageRequest { Size = size } };
+            var byIndex = await PagesAsync(query);
+            byIndex.ShouldBe(await ByDataAsync(() => PagesAsync(query)), ignoreOrder: false, $"{size} a page");
+            byIndex.Count.ShouldBe((11 + size - 1) / size);
+            var filtered = query with { Filter = new FieldFilter("rank", FilterOperator.GreaterThan, 0L) };
+            (await PagesAsync(filtered)).ShouldBe(await ByDataAsync(() => PagesAsync(filtered)), ignoreOrder: false, $"{size} a page of a filter");
+        }
+
+        async Task<List<string>> PagesAsync(ContentQuery query)
+        {
+            List<string> pages = [];
+            do
+            {
+                var page = await _database.ContentAsync(content => content.QueryAsync("note", query, Token));
+                pages.Add(string.Join(' ', page.Items.Select(ServiceDatabase.IdOf)));
+                query = query with { Cursor = page.NextCursor };
+            }
+            while (query.Cursor is not null && pages.Count < 20);
+
+            return pages;
+        }
     }
 
     // The texts are saved between the look for a cut text in the field and the page, and are in the order of their ids in the index,
@@ -1797,6 +1897,118 @@ public sealed class EntryIndexTests : IDisposable
         while (query.Cursor is not null);
 
         read.ShouldBe(ids);
+    }
+
+    // JSON_VALUE of SQL Server gives null for a text over 4,000 characters, and the field has one from before its maximum length.
+    private const string Long = """
+        { "collections": [ { "name": "long", "fields": [
+          { "name": "free", "type": "text" },
+          { "name": "seen", "type": "text", "indexed": true },
+          { "name": "must", "type": "text", "required": true },
+          { "name": "kept", "type": "text", "required": true, "indexed": true }
+        ] } ] }
+        """;
+
+    private async Task AddLongAsync(params string?[] texts)
+    {
+        await _database.ApplyAsync(Long);
+        foreach (var text in texts)
+        {
+            await AddAsync(new JsonObject { ["free"] = text, ["seen"] = text, ["must"] = text ?? "-", ["kept"] = text ?? "-" }.ToJsonString(), "long");
+        }
+    }
+
+    private async Task ShortenAsync()
+    {
+        foreach (var field in LongFields)
+        {
+            await _database.ChangeAsync("long", one => Field(one, field)["maxLength"] = 100);
+        }
+
+        GoesByIndex("seen", "long").ShouldBeTrue();
+        GoesByIndex("free", "long").ShouldBeFalse();
+    }
+
+    private static readonly string[] LongFields = ["free", "seen", "must", "kept"];
+
+    [Theory]
+    [InlineData("free", false)]
+    [InlineData("free", true)]
+    [InlineData("seen", false)]
+    [InlineData("seen", true)]
+    [InlineData("must", false)]
+    [InlineData("must", true)]
+    [InlineData("kept", false)]
+    [InlineData("kept", true)]
+    public async Task PagesGoOnFromATextFromBeforeAShorterMaximumLength(string field, bool descending)
+    {
+        string?[] texts = ["b", new('m', 5000), new string('m', 5000) + "a", "z", "n", null];
+        await AddLongAsync(texts);
+        await ShortenAsync();
+
+        string?[] sorted = [null, "b", new('m', 5000), new string('m', 5000) + "a", "n", "z"];
+        if (field is "must" or "kept")
+        {
+            sorted[0] = "-";
+        }
+
+        if (descending)
+        {
+            Array.Reverse(sorted);
+        }
+
+        for (var size = 1; size <= 3; size++)
+        {
+            var query = new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField(field, descending)], Page = new PageRequest { Size = size } };
+            List<string?> read = [];
+            do
+            {
+                var page = await _database.ContentAsync(content => content.QueryAsync("long", query, Token));
+                read.AddRange(page.Items.Select(item => (string?)item[field]));
+                query = query with { Cursor = page.NextCursor };
+            }
+            while (query.Cursor is not null && read.Count <= sorted.Length);
+
+            read.ShouldBe(sorted, ignoreOrder: false, $"{size} a page");
+        }
+    }
+
+    // The field read a text of any length before, which gives the answers that stay right.
+    [Theory]
+    [InlineData("free")]
+    [InlineData("seen")]
+    [InlineData("must")]
+    [InlineData("kept")]
+    public async Task FiltersFindATextFromBeforeAShorterMaximumLength(string field)
+    {
+        var (run, spaces) = (new string('m', 5000), new string(' ', 5000));
+        await AddLongAsync("a", $"a{spaces}", $"a{spaces}b", "b", run, $"{run}a", "m", "", spaces, null);
+        List<FieldFilter> filters = [new(field, FilterOperator.IsNull), new(field, FilterOperator.IsNotNull), new(field, FilterOperator.In, new[] { "a", run }), new(field, FilterOperator.NotIn, new[] { "a", run })];
+        foreach (var operand in new[] { "a", "m", "", run, $"a{spaces}" })
+        {
+            filters.AddRange([new(field, FilterOperator.Equal, operand), new(field, FilterOperator.NotEqual, operand)]);
+            if (operand.Length is > 0 and < 100)
+            {
+                filters.AddRange([new(field, FilterOperator.Contains, operand), new(field, FilterOperator.StartsWith, operand)]);
+            }
+        }
+
+        async Task<List<string>> ReadAsync()
+        {
+            List<string> answers = [];
+            foreach (var filter in filters)
+            {
+                var found = await _database.ContentAsync(content => content.QueryAsync("long", new ContentQuery { Status = QueryStatus.Draft, Filter = filter, Page = new PageRequest { Size = 50 } }, Token));
+                answers.Add($"{filter.Operator} {(filter.Value as string)?.Length} {found.Total}: {string.Join(' ', found.Items.Select(ServiceDatabase.IdOf))}");
+            }
+
+            return answers;
+        }
+
+        var before = await ReadAsync();
+        await ShortenAsync();
+        (await ReadAsync()).ShouldBe(before);
+        (await ByDataAsync(ReadAsync)).ShouldBe(before);
     }
 
     // Gives the drafts one value, which only a write past the check can leave.
