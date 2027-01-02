@@ -274,14 +274,13 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
     }
 
     // After a minute, and where the settings another instance may have read before the change last longer there, also once
-    // they have expired and half a minute more, at most a day.
+    // they have expired and half a minute more, however long that is.
     [Theory]
     [InlineData(null, 60)]
     [InlineData("00:00:00", 60)]
     [InlineData("00:00:31", 60, 61)]
     [InlineData("00:10:00", 60, 630)]
-    [InlineData("23:59:29", 60, 86_399)]
-    [InlineData("30.00:00:00", 60, 86_400)]
+    [InlineData("30.00:00:00", 60, 2_592_030)]
     public async Task TheCopiesAreEvictedAgainAfterAMinuteAndAfterTheCacheDurationOfTheHost(string? cacheDuration, params int[] seconds)
     {
         await using var media = new MediaHost();
@@ -293,6 +292,57 @@ public sealed class MediaDeliveryTests(MediaHost media) : IClassFixture<MediaHos
 
         var jobs = await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>().AsNoTracking().Where(job => job.Type == MediaSettingsEvictionJob.Type).ToListAsync(Token);
         jobs.Select(job => (int)Math.Round((job.RunAt - media.Host.Time.GetUtcNow()).TotalSeconds)).Order().ShouldBe(seconds);
+    }
+
+    // Another instance can keep a copy made with the settings from before a change until its own read of them expires, here
+    // after two days. Each of two changes within that time has its eviction once it is over: the second does not put off the
+    // first one's, and nothing is left to run after its own.
+    [Fact]
+    public async Task EachChangeWithinALongCacheDurationIsFollowedByItsOwnEvictionOnceTheDurationIsOver()
+    {
+        var day = TimeSpan.FromDays(1);
+        await using var media = new MediaHost();
+        media.Host.Configure(cms => cms.Settings.CacheDuration = 2 * day);
+        using var admin = await media.AdminAsync();
+        using var anonymous = media.Host.CreateClient();
+        var asset = await UploadAsync(admin, Bands(40, 20), "long.png");
+
+        async Task<int> WidthAsync() =>
+            (await GetAsync(anonymous, $"{Delivery}/{asset.Id:D}"))["urls"]!["sources"]!.AsArray().Max(source => source!["width"]!.GetValue<int>());
+
+        // The copy kept before the row changes under it stands for the one that the other instance makes.
+        async Task KeepStaleCopyAsync(int width)
+        {
+            await WidthAsync();
+            await using var scope = media.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(row => row.Id == asset.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.Width, width).SetProperty(row => row.Height, width / 2), Token);
+        }
+
+        async Task<int> RunEvictionsAfterAsync(TimeSpan time)
+        {
+            media.Host.Time.Advance(time);
+            await media.RunJobsAsync();
+            return await WidthAsync();
+        }
+
+        await using var first = await media.ConfigureAsync(settings => settings.ResponsiveWidths = [10]);
+        await media.DrainOutboxAsync();
+        await RunEvictionsAfterAsync(day);
+        await using var second = await media.ConfigureAsync(settings => settings.ResponsiveWidths = [20]);
+        await media.DrainOutboxAsync();
+        await RunEvictionsAfterAsync(TimeSpan.FromMinutes(1));
+
+        await KeepStaleCopyAsync(30);
+        (await RunEvictionsAfterAsync(day - TimeSpan.FromMinutes(1))).ShouldBe(40);
+        (await RunEvictionsAfterAsync(MediaSettingsEvictionJob.Margin)).ShouldBe(30);
+
+        await KeepStaleCopyAsync(24);
+        (await RunEvictionsAfterAsync(day - MediaSettingsEvictionJob.Margin)).ShouldBe(30);
+        (await RunEvictionsAfterAsync(MediaSettingsEvictionJob.Margin)).ShouldBe(24);
+
+        await using var scope = media.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Set<Job>().CountAsync(job => job.Type == MediaSettingsEvictionJob.Type && job.CompletedAt == null, Token)).ShouldBe(0);
     }
 
     // The handler as the outbox runs it, for a change of the instance's settings in the area given.

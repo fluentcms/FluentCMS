@@ -36,4 +36,21 @@ public class EntryErrorsTests
         ForPublish([error with { Message = "In other words." }], "a\0b").ShouldBe([EntryErrors.UnreadableNul]);
         ForPublish([new ValidationError("note", error.Code, error.Message)], "ab").ShouldBe([EntryErrors.UnreadableValue]);
     }
+
+    [Fact]
+    public async Task TheErrorOfSuchATextEqualsAPlainOneWithTheSamePathCodeAndMessage()
+    {
+        var found = await ValidationFixtures.ValidateAsync(Model, "thing", new() { ["note"] = "a\0b" }, ValidationMode.Publish);
+        var error = found.Errors.ShouldHaveSingleItem();
+
+        var plain = new ValidationError(error.Path, error.Code, error.Message);
+
+        error.ShouldBe(plain);
+        plain.ShouldBe(error);
+        error.GetHashCode().ShouldBe(plain.GetHashCode());
+        error.ToString().ShouldBe(plain.ToString());
+        error.ShouldNotBe(plain with { Path = "title" });
+        error.ShouldNotBe(plain with { Code = "FCMS0000" });
+        error.ShouldNotBe(plain with { Message = "In other words." });
+    }
 }

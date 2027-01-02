@@ -107,19 +107,18 @@ internal sealed record MediaSettingsEvictionPayload(string[] Tags);
 // share the output cache, a read there after the first eviction keeps a copy made with them. So the job runs once that
 // duration is over, and Margin after it for a response that was being made then. With a long duration it also runs after
 // FirstDelay, since most instances read the change long before their last moment to, and a copy from before that goes then.
+// Each change has jobs of its own, which a later change neither replaces nor moves: with changes that follow each other
+// within the duration, one job that moved with them would leave the copies from before the first of them until the last.
 internal sealed class MediaSettingsEvictionJob(MediaCache cache) : IJob<MediaSettingsEvictionPayload>
 {
     public const string Type = "media.cache.settings-again";
 
     public static readonly TimeSpan Margin = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan FirstDelay = TimeSpan.FromMinutes(1);
-    public static readonly TimeSpan MaxDelay = TimeSpan.FromDays(1);
     public static readonly TimeSpan AttemptTimeout = TimeSpan.FromMinutes(5);
 
     public static IReadOnlyList<TimeSpan> DelaysFor(TimeSpan cacheDuration) =>
-        cacheDuration <= FirstDelay - Margin ? [FirstDelay]
-        : cacheDuration >= MaxDelay - Margin ? [FirstDelay, MaxDelay]
-        : [FirstDelay, cacheDuration + Margin];
+        cacheDuration <= FirstDelay - Margin ? [FirstDelay] : [FirstDelay, cacheDuration + Margin];
 
     public async Task ExecuteAsync(MediaSettingsEvictionPayload payload, JobContext context)
     {
