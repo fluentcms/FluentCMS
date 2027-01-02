@@ -2,11 +2,13 @@ using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Content;
 using FluentCMS.Data.Tests.Jobs;
 using FluentCMS.Data.Tests.Migrations;
@@ -157,6 +159,45 @@ public sealed class PluginWriteEventTests : IAsyncLifetime
             string[] before = events[..^1];
             _seen.Events.Select(message => message.GetType().Name).ShouldBe([.. before, .. before], write);
         }
+    }
+
+    // The row that names the host is written from an event of the plugin's own, staged beside that of the site.
+    [Fact]
+    public async Task AHostChangeHasItsActivityRowWhenItCommitsAndOnlyThen()
+    {
+        using var other = NewHost();
+        Dictionary<string, string> actions = new() { ["sites.host.add"] = "site.host-added", ["sites.host.update"] = "site.host-updated", ["sites.host.remove"] = "site.host-removed" };
+        foreach (var (write, action) in actions)
+        {
+            var run = await PreparedAsync(write);
+            var before = await HostRowsAsync();
+            _gate.RefuseAt = 1;
+            _ = await Record.ExceptionAsync(run);
+            _gate.RefuseAt.ShouldBe(0, write);
+            await _host.Services.GetRequiredService<OutboxDrainer>().SweepAsync(Token);
+            await DrainAsync(_host);
+            (await HostRowsAsync()).Count.ShouldBe(before.Count, write);
+
+            run = await PreparedAsync(write);
+            var known = (await HostRowsAsync()).Select(row => row.Id).ToHashSet();
+            _gate.StopAfter = 1;
+            _ = await Record.ExceptionAsync(run);
+            _gate.StopAfter.ShouldBe(0, write);
+            _faults.Recover();
+            await other.Services.GetRequiredService<OutboxDrainer>().SweepAsync(Token);
+            await DrainAsync(other);
+
+            var row = (await HostRowsAsync()).Where(row => !known.Contains(row.Id)).ShouldHaveSingleItem(write);
+            row.Action.ShouldBe(action);
+            (row.SiteId, row.TargetType, row.TargetId, row.TargetLabel, row.Origin).ShouldBe((DefaultSite.Id, "site", DefaultSite.Id.ToString("D"), DefaultSite.Slug, Origin.Job));
+            JsonNode.Parse(row.Details!)!["hostname"]!.GetValue<string>().ShouldEndWith(".example.com");
+        }
+    }
+
+    private async Task<List<ActivityRow>> HostRowsAsync()
+    {
+        await using var scope = _host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<ActivityRow>().AsNoTracking().Where(row => row.Action.StartsWith("site.host-")).ToListAsync(Token);
     }
 
     // Every row the writes may add, change or remove.
@@ -401,6 +442,7 @@ public sealed class PluginWriteEventTests : IAsyncLifetime
         configure: cms =>
         {
             cms.Services.AddSingleton(_seen);
+            cms.Activity.Enabled = true;
             cms.Events.Handlers.Timeout = TimeSpan.FromMinutes(1);
             AddPlugin<MediaPlugin>(cms);
             AddPlugin<WebhooksPlugin>(cms);
