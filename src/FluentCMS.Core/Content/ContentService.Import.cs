@@ -37,13 +37,12 @@ internal sealed partial class ContentService
             throw new InvalidOperationException("Only the import of a transfer package writes in import mode.");
         }
 
-        var type = schema.FindContentType(typeName)
-            ?? throw new ValidationException([new ValidationError("type", QueryErrorCodes.UnknownField, $"'{typeName}' is not a content type.")]);
-
+        var type = await TypeOfAsync(typeName, writes: true, cancellationToken);
         var outcome = TransferOutcome.Created;
         try
         {
             await InTransactionAsync(
+                type,
                 async () =>
                 {
                     outcome = await WriteImportedAsync(type, entry, overwrite, authorsFromImporter, cancellationToken);

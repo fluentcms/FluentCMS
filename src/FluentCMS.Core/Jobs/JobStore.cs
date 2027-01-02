@@ -189,9 +189,9 @@ internal sealed class JobStore(
         });
     }
 
-    // When the job was first put back for an unknown type since anything else happened to it: the start of the attempt
-    // before this one, when that one was such a release. Null otherwise.
-    public async Task<DateTimeOffset?> UnknownSinceAsync(ClaimedJob job, CancellationToken cancellationToken)
+    // When the job was first put back for another instance, for the reason of the code, since anything else happened to it: the
+    // start of the attempt before this one, when that one was such a release. Null otherwise.
+    public async Task<DateTimeOffset?> WaitingSinceAsync(ClaimedJob job, string code, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
@@ -201,27 +201,34 @@ internal sealed class JobStore(
                 && attempt.Attempt == job.Attempt - 1
                 && attempt.Outcome == JobAttemptOutcome.Released
                 && attempt.Error != null
-                && attempt.Error.StartsWith(JobErrorCodes.UnknownJobType))
+                && attempt.Error.StartsWith(code))
             .Select(attempt => (DateTimeOffset?)attempt.StartedAt)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    // The first release for an unknown type is kept as an attempt, given back like any release, with the error that marks
-    // it. Later ones remove their attempt and take back the claim's count, so that the job's attempts and the attempt
-    // table do not grow while it waits for an instance that knows the type. The wait grows with the time it has waited,
-    // up to longestWait, so that a backlog of such jobs is claimed a few times an hour and not every poll.
-    public async Task<bool> ReleaseUnknownAsync(ClaimedJob job, TimeSpan firstWait, TimeSpan longestWait, string error)
+    // For a job that only another instance can run: one of a type unknown here, or one that writes entries whose definitions
+    // are not in force here. The first release is kept as an attempt, given back like any release, with the error that marks
+    // it, the code and a text, and firstTime hears of it. Later ones remove their attempt and take back the claim's count, so
+    // that the job's attempts and the attempt table do not grow while it waits. The wait grows with the time it has waited, up
+    // to longestWait, so that a backlog of such jobs is claimed a few times an hour and not every poll.
+    public async Task<bool> ReleaseToAnotherAsync(ClaimedJob job, TimeSpan firstWait, TimeSpan longestWait, string code, string text, Action? firstTime = null)
     {
         var now = time.GetUtcNow();
-        if (await UnknownSinceAsync(job, CancellationToken.None) is not { } since)
+        if (await WaitingSinceAsync(job, code, CancellationToken.None) is not { } since)
         {
             var first = now + firstWait;
-            return await SettleAsync(job, JobAttemptOutcome.Released, error, now, [], row => row
+            var released = await SettleAsync(job, JobAttemptOutcome.Released, $"{code}: {text}", now, [], row => row
                 .SetProperty(column => column.Status, JobStatus.Pending)
                 .SetProperty(column => column.MaxAttempts, column => column.MaxAttempts + 1)
                 .SetProperty(column => column.LeaseOwner, (string?)null)
                 .SetProperty(column => column.LeaseUntil, (DateTimeOffset?)null)
                 .SetProperty(column => column.RunAt, first));
+            if (released)
+            {
+                firstTime?.Invoke();
+            }
+
+            return released;
         }
 
         var waited = now - since;

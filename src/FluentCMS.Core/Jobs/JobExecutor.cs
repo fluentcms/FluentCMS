@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FluentCMS.Content;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Plugins;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Telemetry;
@@ -15,7 +16,8 @@ namespace FluentCMS.Core.Jobs;
 // When which plugins are disabled cannot be read, the job is put back without using an attempt, as the outbox does with a
 // delivery, and waits one poll so that the worker does not claim it again at once. A job of a type this instance does not
 // know, as during a rolling deploy or after a plugin is removed, is put back the same way for an instance that knows it,
-// and is dead-lettered once no such instance has taken it for OrphanAge since it was first put back.
+// and is dead-lettered once no such instance has taken it for OrphanAge since it was first put back. A job that writes entries
+// of types whose newest definitions this instance does not have in force is put back too, for as long as it takes.
 internal sealed class JobExecutor(
     JobStore store,
     JobRegistry registry,
@@ -155,13 +157,18 @@ internal sealed class JobExecutor(
             else if (invocation == Invocation.Unknown)
             {
                 Record(job, started, "released");
-                settle = () => store.ReleaseUnknownAsync(job, options.PollInterval, LongestOrphanWait, UnknownTypeError(job));
+                settle = () => store.ReleaseToAnotherAsync(job, options.PollInterval, LongestOrphanWait, JobErrorCodes.UnknownJobType, UnknownTypeError(job));
             }
             else
             {
                 Record(job, started, invocation == Invocation.Ran ? "succeeded" : "skipped");
                 settle = () => store.SucceedAsync(job);
             }
+        }
+        catch (RuntimeTypesNotTakenException exception)
+        {
+            Record(job, started, "released");
+            settle = () => store.ReleaseToAnotherAsync(job, options.PollInterval, LongestOrphanWait, ContentErrorCodes.RuntimeTypesNotTaken, exception.Message, () => JobLog.TypesNotTaken(logger, job.Id, job.Type));
         }
         catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
         {
@@ -396,7 +403,7 @@ internal sealed class JobExecutor(
     private async Task<Invocation> UnknownAsync(ClaimedJob job, CancellationToken attempt)
     {
         var now = time.GetUtcNow();
-        var since = await store.UnknownSinceAsync(job, attempt) ?? now;
+        var since = await store.WaitingSinceAsync(job, JobErrorCodes.UnknownJobType, attempt) ?? now;
         if (now - since < OrphanAge)
         {
             JobLog.UnknownTypeReleased(logger, job.Id, job.Type);
@@ -407,7 +414,7 @@ internal sealed class JobExecutor(
     }
 
     private static string UnknownTypeError(ClaimedJob job) =>
-        $"{JobErrorCodes.UnknownJobType}: no job is registered for the type '{job.Type}' on the instance that claimed it, so it was put back.";
+        $"no job is registered for the type '{job.Type}' on the instance that claimed it, so it was put back.";
 
     private static JobInvocationException TimedOut(TimeSpan limit) =>
         new($"{JobErrorCodes.AttemptTimedOut}: the attempt ran longer than {limit}.");

@@ -45,6 +45,7 @@ internal sealed partial class ContentService
         var user = AutosaveUser();
         var write = await BeginAsync(type, AutosaveOperation(id), cancellationToken);
         return await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (target, current) = await ReachForAutosaveAsync(write, id, cancellationToken);

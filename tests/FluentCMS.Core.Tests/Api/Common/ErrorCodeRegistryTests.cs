@@ -82,6 +82,7 @@ public partial class ErrorCodeRegistryTests
     [InlineData("FCMS2808", 412)]
     [InlineData("FCMS2401", 409)]
     [InlineData("FCMS2411", 503)]
+    [InlineData("FCMS2416", 503)]
     [InlineData("FCMS2412", 404)]
     [InlineData("FCMS2413", 409)]
     [InlineData("FCMS2101", 422)]

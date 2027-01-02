@@ -30,7 +30,20 @@ internal sealed class RuntimeSchemaWork(IServiceScopeFactory scopes, RuntimeSche
 
     public async Task<AsyncServiceScope> BeginAsync(long version, CancellationToken cancellationToken)
     {
-        await keeper.RefreshAsync(cancellationToken);
+        try
+        {
+            await keeper.RefreshAsync(cancellationToken);
+        }
+        catch (Exception) when (keeper.Refuses && !cancellationToken.IsCancellationRequested)
+        {
+            throw new RuntimeTypesNotTakenException();
+        }
+
+        if (keeper.Refuses)
+        {
+            throw new RuntimeTypesNotTakenException();
+        }
+
         if (keeper.Version < version)
         {
             throw new InvalidOperationException($"This instance has version {keeper.Version} of the types defined at run time and the job needs version {version}; it runs again.");
@@ -180,7 +193,7 @@ internal sealed class TypePurgeJob(RuntimeSchemaWork work, IJobScheduler schedul
                     {
                         // Deleted, purged or restored by hand since it was read. What is left of it is counted below.
                     }
-                    catch (Exception exception) when (!context.CancellationToken.IsCancellationRequested)
+                    catch (Exception exception) when (exception is not RuntimeTypesNotTakenException && !context.CancellationToken.IsCancellationRequested)
                     {
                         RuntimeSchemaJobLog.EntryNotPurged(logger, exception, name, entry.DocumentId);
                     }

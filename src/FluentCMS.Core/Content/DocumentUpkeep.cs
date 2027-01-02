@@ -16,7 +16,7 @@ internal sealed record UpkeepPosition(string TypeId, Guid Entry);
 // the references of its values again, and works its status out again. It writes no version and announces nothing, since no
 // value that is shown changes. Each entry is one transaction that holds the rows of the entry before it reads them, as a
 // save does (spec 4.5), so that neither writes over the other.
-internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, EntryStore store, IDataProvider provider, ContentWriteOptions options, RuntimeSchemaTimes times, TimeProvider time, ILogger<DocumentUpkeep> logger)
+internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, EntryStore store, RuntimeTypeWrites runtimeTypes, IDataProvider provider, ContentWriteOptions options, RuntimeSchemaTimes times, TimeProvider time, ILogger<DocumentUpkeep> logger)
 {
     private const int PageSize = 200;
 
@@ -291,7 +291,9 @@ internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, E
             try
             {
                 await using var transaction = await provider.BeginWriteAsync(context, options.LockTimeout, cancellationToken);
+                await runtimeTypes.EnsureAsync(cancellationToken);
                 var result = await work();
+                await runtimeTypes.EnsureAsync(cancellationToken);
                 await transaction.CommitAsync(CancellationToken.None);
                 return result;
             }

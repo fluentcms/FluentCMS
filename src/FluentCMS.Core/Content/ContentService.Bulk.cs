@@ -6,6 +6,7 @@ using FluentCMS.Core.Content.Query;
 using FluentCMS.Hooks;
 using FluentCMS.Localization;
 using FluentCMS.Publishing;
+using FluentCMS.Schema;
 
 namespace FluentCMS.Core.Content;
 
@@ -38,6 +39,11 @@ internal sealed partial class ContentService
 
         ThrowIfInvalid(request);
         var write = await BeginAsync(type, OperationOf(request.Operation), cancellationToken, request.Locale);
+        if (write.Type.Storage == SchemaStorage.Document)
+        {
+            await runtimeTypes.EnsureAsync(cancellationToken);
+        }
+
         var steps = request.Operation == BulkOperation.Create
             ? request.Entries!.Select((entry, index) => new BulkStep(index, null, entry, null)).ToList()
             : request.Items is { } items
@@ -132,6 +138,7 @@ internal sealed partial class ContentService
         HookRejectedException rejected => new BulkProblem(rejected.Code, rejected.Message),
         PublishGateClosedException closed => new BulkProblem(ContentErrorCodes.PublishGateClosed, closed.Message) { Errors = [new ValidationError("", closed.GateCode, closed.Message)] },
         EntryBusyException busy => new BulkProblem(ContentErrorCodes.EntryBusy, busy.Message),
+        RuntimeTypesNotTakenException => new BulkProblem(ContentErrorCodes.RuntimeTypesNotTaken, exception.Message),
         _ => null,
     };
 
