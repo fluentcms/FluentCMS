@@ -24,6 +24,8 @@ public class ContentServiceWriteTests : IDisposable
     private const string Body = """{"content":[{"content":[{"text":"Hi","type":"text"}],"type":"paragraph"}],"type":"doc"}""";
     private const string CanonicalBody = """{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi"}]}]}""";
     private static readonly string[] Clip = ["news", "video"];
+    private static readonly string[] ClipCards = ["clip-card"];
+    private static readonly string[] SpacePaths = ["title", "aside", "seo.caption", "cards[0].heading"];
     private static readonly string[] News = ["news"];
 
     private readonly ServiceDatabase _database = new();
@@ -914,6 +916,58 @@ public class ContentServiceWriteTests : IDisposable
         shown.Errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             error => error.Path.ShouldBe("url"),
             error => error.Code.ShouldBe(ValidationErrorCodes.MinLength));
+    }
+
+    // Spaces alone are empty for the other rules. A column would cut or refuse them, and JSON would hold them all.
+    [Theory]
+    [InlineData("clip", ' ')]
+    [InlineData("clip", '\n')]
+    [InlineData("memo", ' ')]
+    [InlineData("memo", '\n')]
+    public async Task ATextOfSpacesAloneIsHeldToItsMaximumLengthWhereverItIs(string type, char space)
+    {
+        var model = SampleSchema.NewBuilder()
+            .AddComponent("clip-seo", component => component.Field("caption", "text", field => field.Length(null, 5)))
+            .AddBlock("clip-card", block => block.Field("heading", "text", field => field.Length(null, 5)))
+            .AddCollection("clip", clip => clip
+                .Field("title", "text", field => field.Length(null, 5))
+                .Field("kind", "text")
+                .Field("aside", "text", field => field.Length(null, 5).VisibleWhen(Condition.Field("kind").Equals("a")))
+                .Field("seo", "component", field => field.Setting(FieldSettings.Component, "clip-seo"))
+                .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, ClipCards)))
+            .AddRuntimeDefinitions("""
+                {
+                  "collections": [{ "name": "memo", "id": "tmemo001", "fields": [
+                    { "name": "title", "type": "text", "id": "ftitle01", "maxLength": 5 },
+                    { "name": "kind", "type": "text", "id": "fkind001" },
+                    { "name": "aside", "type": "text", "id": "faside01", "maxLength": 5, "visibleWhen": { "field": "kind", "equals": "a" } },
+                    { "name": "seo", "type": "component", "component": "memo-seo", "id": "fseo0001" },
+                    { "name": "cards", "type": "blocks", "blocks": ["memo-card"], "id": "fcards01" }
+                  ] }],
+                  "components": [{ "name": "memo-seo", "id": "tseo0001", "fields": [{ "name": "caption", "type": "text", "id": "fcaption", "maxLength": 5 }] }],
+                  "blocks": [{ "name": "memo-card", "id": "tcard001", "fields": [{ "name": "heading", "type": "text", "id": "fheading", "maxLength": 5 }] }]
+                }
+                """)
+            .Build();
+        using var database = new ServiceDatabase(schema: model);
+        ContentDocument With(int length, string kind) => new()
+        {
+            ["title"] = new string(space, length),
+            ["kind"] = kind,
+            ["aside"] = new string(space, length),
+            ["seo"] = new ContentDocument { ["caption"] = new string(space, length) },
+            ["cards"] = new JsonArray(new JsonObject { ["type"] = $"{type}-card", ["heading"] = new string(space, length) }),
+        };
+
+        foreach (var kind in new[] { "a", "b" })
+        {
+            var refused = await Should.ThrowAsync<ValidationException>(() => database.CreateAsync(Editor, With(6, kind), type));
+            refused.Errors.Select(error => (error.Path, error.Code)).ShouldBe(
+                SpacePaths.Select(path => (path, ValidationErrorCodes.MaxLength)),
+                ignoreOrder: true);
+            var fits = await database.CreateAsync(Editor, With(5, kind), type);
+            fits["title"].ShouldBe(new string(space, 5));
+        }
     }
 
     // A hidden value is kept, so it is still held to the length of the column that keeps it, on every provider.

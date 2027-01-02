@@ -2074,6 +2074,36 @@ public sealed class EntryIndexTests : IDisposable
         }
     }
 
+    // Validation does not see the length of a text in a value that is no string, so a maximum length says nothing of it.
+    [Fact]
+    public async Task ATextThatAPluginKeepsInAnotherValueIsReadWhole()
+    {
+        using var database = new RuntimeSchemaDatabase(cms => cms.Services.AddSingleton<IFieldType>(new WrappedFieldType()));
+        await database.ApplyAsync("""{ "collections": [ { "name": "one", "fields": [{ "name": "value", "type": "wrapped", "maxLength": 100 }] } ] }""");
+        List<Guid> ids = [];
+        foreach (var text in new[] { new string('c', 5000), "b", "a" })
+        {
+            ids.Add(ServiceDatabase.IdOf(await database.CreateAsync("one", new JsonObject { ["value"] = text }.ToJsonString())));
+        }
+
+        var query = new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("value")], Page = new PageRequest { Size = 10 } };
+        var page = await database.ContentAsync(content => content.QueryAsync("one", query, Token));
+
+        page.Items.Select(ServiceDatabase.IdOf).ShouldBe([ids[2], ids[1], ids[0]]);
+    }
+
+    private sealed class WrappedFieldType() : PluginFieldType("wrapped", FieldStorageKind.Column)
+    {
+        public override bool Sortable(SchemaField field) => true;
+
+        public override bool TryCoerce(object? value, SchemaField field, out object? result, out string? message)
+        {
+            result = value is null ? null : JsonValue.Create(value.ToString());
+            message = null;
+            return true;
+        }
+    }
+
     // Gives the drafts one value, which only a write past the check can leave.
     private void SetDrafts(List<Guid> ids, string value, string type = "item")
     {

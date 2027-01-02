@@ -130,6 +130,28 @@ public class DeclarativeRuleTests
         (await Run(new() { ["code"] = code })).ShouldBe(expected?.Split(',') ?? []);
     }
 
+    // It is no value for the other rules, but it is stored.
+    [Theory]
+    [InlineData("code", "      ", "code|FCMS2103")]
+    [InlineData("code", "\n\n\n\n\n\n", "code|FCMS2103")]
+    [InlineData("code", "     ", null)]
+    [InlineData("code", " ", null)]
+    [InlineData("code", "", null)]
+    public async Task ATextOfSpacesAloneIsHeldToTheMaximumLength(string field, string text, string? expected)
+    {
+        foreach (var mode in new[] { ValidationMode.Draft, ValidationMode.Publish })
+        {
+            (await Run(new() { [field] = text }, mode)).ShouldBe(expected is null ? [] : [expected]);
+        }
+    }
+
+    [Fact]
+    public async Task ASelectOfSpacesAloneIsHeldToItsDefaultLength()
+    {
+        (await Run(new() { ["kind"] = new string(' ', 64) }, ValidationMode.Draft)).ShouldBeEmpty();
+        (await Run(new() { ["kind"] = new string(' ', 65) }, ValidationMode.Draft)).ShouldBe(["kind|FCMS2103"]);
+    }
+
     [Theory]
     [InlineData(1, null)]
     [InlineData(10, null)]

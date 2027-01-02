@@ -261,7 +261,7 @@ Every field that a type in code could filter or sort by can be filtered and sort
 
 **The maximum length counts too.** Set it when you make the field:
 
-- With a `maxLength` of 4,000 or less from the start, SQL Server sorts and filters by a text that is not indexed the fastest. In a test with 50,000 entries, a sort took more than four times as long on a field that was once without a maximum length. Lowering the maximum length later does not help, since longer texts may be stored from before. A `slug`, an `email` and a `url` have a maximum length of their own.
+- With a `maxLength` of 4,000 or less from the start, SQL Server sorts and filters by a text that is not indexed the fastest. In a test with 50,000 entries, a sort took more than four times as long on a field that was once without a maximum length. Lowering the maximum length later does not help, even before the type has an entry: only a new field does. A `slug`, an `email` and a `url` have a maximum length of their own.
 - With a `maxLength` of 450 or less from the start, the index holds every text of an indexed field whole. It cuts a longer one after 450 characters, and a sort or a comparison then has to look into the documents.
 
 Both may be set on a field that already has entries. A job (`schema.index.fill`) then fills the index, starting about a minute later. Until it ends, queries read the documents, so they give the same entries, only slower, and `unique` is held from the start by every instance that has the change. `GET $CMS/types/{name}` lists the ids of the fields being built in `building`.
@@ -354,6 +354,8 @@ On any instance, an entry of a runtime type may be saved by definitions that are
 - **A scope keeps the types it began with**, as a request does. A job that runs while the types change, and saves later than that, is put back and runs again from the beginning in a new scope, without using up an attempt (event 9524). Code of a host or a plugin that keeps one scope for long, such as a background service, has to make a new scope for each piece of work, or its saves are refused from the first change on.
   - **A Blazor Server circuit** is the common case: its scope lasts as long as the page is open. Make a scope for each operation there.
   - **The commands of the tool** that run in the host's project follow a change as an instance does. `import` makes a scope for each entry, so a long one goes on. The seeders of one `seed` share a scope, so one that saves an entry of a runtime type more than 20 seconds after a change is refused and ends the command. It is not marked as applied; run `fluentcms seed` again, or let a long seeder make scopes of its own.
+
+**Reads** on SQL Server have a case of their own. After a maximum length is removed or raised over 4,000, an instance that is behind can miss a new text over 4,000 characters in a filter or give wrong pages of a list sorted by that field. This ends once the instance follows the change, as a rule within five seconds, or is replaced if it cannot.
 
 ### What follows
 

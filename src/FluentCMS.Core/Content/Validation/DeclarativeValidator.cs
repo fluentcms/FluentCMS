@@ -55,13 +55,14 @@ internal sealed class DeclarativeValidator(SchemaModel model, ContentEntryMapper
             var path = prefix + field.Name;
             visits.Add(new FieldVisit(type, field, path, value, values));
 
+            // First, since a text of spaces alone counts as empty and is stored as it is.
+            CheckLength(field, path, value, context);
             if (FieldValue.IsEmpty(value))
             {
                 CheckRequired(field, path, values, context);
                 continue;
             }
 
-            CheckLength(field, path, value, context);
             CheckItems(field, path, value, context);
 
             if (depth < MaxNestingDepth)
@@ -113,7 +114,7 @@ internal sealed class DeclarativeValidator(SchemaModel model, ContentEntryMapper
             return;
         }
 
-        if (field.MinLength is { } min && length < min)
+        if (field.MinLength is { } min && length < min && !FieldValue.IsEmpty(value))
         {
             context.AddError(path, ValidationErrorCodes.MinLength, $"Must have at least {min} {unit}, has {length}.");
         }
