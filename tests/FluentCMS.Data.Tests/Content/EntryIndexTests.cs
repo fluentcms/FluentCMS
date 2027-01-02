@@ -8,6 +8,7 @@ using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Schema;
+using FluentCMS.Core.Schema.FieldTypes;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Providers;
@@ -2078,16 +2079,18 @@ public sealed class EntryIndexTests : IDisposable
     [Fact]
     public async Task ATextThatAPluginKeepsInAnotherValueIsReadWhole()
     {
-        using var database = new RuntimeSchemaDatabase(cms => cms.Services.AddSingleton<IFieldType>(new WrappedFieldType()));
-        await database.ApplyAsync("""{ "collections": [ { "name": "one", "fields": [{ "name": "value", "type": "wrapped", "maxLength": 100 }] } ] }""");
+        var model = new SchemaBuilder(new FieldTypeRegistry([new WrappedFieldType()]))
+            .AddRuntimeDefinitions("""{ "collections": [ { "name": "one", "id": "tone0001", "fields": [{ "name": "value", "type": "wrapped", "id": "fvalue01", "maxLength": 100 }] } ] }""")
+            .Build();
+        using var database = new ServiceDatabase(schema: model);
         List<Guid> ids = [];
-        foreach (var text in new[] { new string('c', 5000), "b", "a" })
+        foreach (var text in new[] { $"https://c.example/{new string('c', 5000)}", "https://b.example/", "https://a.example/" })
         {
-            ids.Add(ServiceDatabase.IdOf(await database.CreateAsync("one", new JsonObject { ["value"] = text }.ToJsonString())));
+            ids.Add(ServiceDatabase.IdOf(await database.CreateAsync(ServiceDatabase.Editor, new() { ["value"] = text }, "one")));
         }
 
         var query = new ContentQuery { Status = QueryStatus.Draft, Sort = [new SortField("value")], Page = new PageRequest { Size = 10 } };
-        var page = await database.ContentAsync(content => content.QueryAsync("one", query, Token));
+        var page = await database.QueryAsync(ServiceDatabase.Editor, query, "one");
 
         page.Items.Select(ServiceDatabase.IdOf).ShouldBe([ids[2], ids[1], ids[0]]);
     }
@@ -2098,7 +2101,7 @@ public sealed class EntryIndexTests : IDisposable
 
         public override bool TryCoerce(object? value, SchemaField field, out object? result, out string? message)
         {
-            result = value is null ? null : JsonValue.Create(value.ToString());
+            result = value is null ? null : new Uri(value.ToString()!);
             message = null;
             return true;
         }

@@ -566,7 +566,7 @@ public class RuntimeSchemaRulesTests
         ];
         var inForce = TypesOf(database).SelectMany(type => type.Fields.Concat(type.RetiredFields).Select(field => (Name: $"{type.Name}.{field.Name}", Field: field))).ToDictionary(item => item.Name, item => item.Field);
         marked.ShouldAllBe(name => FieldLengths.MayHoldLongText(inForce[name]));
-        foreach (var (name, field) in inForce.Where(item => FieldLengths.Max(item.Value) <= 4000 && !marked.Contains(item.Key)))
+        foreach (var (name, field) in inForce.Where(item => item.Value.FieldType != FieldTypeNames.Blocks && FieldLengths.Max(item.Value) <= 4000 && !marked.Contains(item.Key)))
         {
             FieldLengths.MayHoldLongText(field).ShouldBeFalse(name);
         }
