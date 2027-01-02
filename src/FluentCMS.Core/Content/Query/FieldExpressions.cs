@@ -9,9 +9,6 @@ namespace FluentCMS.Core.Content.Query;
 // a decimal, a date and a date and time are the text that DocumentCodec writes, whose order is the order of the values.
 internal static class FieldExpressions
 {
-    // JSON_VALUE of SQL Server reads text up to this length.
-    private const int LongText = 4000;
-
     public static Expression Of(QueryScope query, SchemaType type, StoredField stored, Expression row)
     {
         if (type.Storage == SchemaStorage.Table)
@@ -27,15 +24,13 @@ internal static class FieldExpressions
         return InData(query.Dialect, stored, Data(row, stored));
     }
 
-    // The value of a column field in the data of a row of its document type. anyLength finds a text longer than the field may
-    // have by now too.
-    public static Expression InData(IJsonSqlDialect dialect, StoredField stored, Expression data, bool anyLength = false)
+    // The value of a column field in the data of a row of its document type. Its text may be longer than the maximum length of
+    // the field, which can be newer than the entry.
+    public static Expression InData(IJsonSqlDialect dialect, StoredField stored, Expression data)
     {
         var clrType = Nullable.GetUnderlyingType(stored.ClrType!) ?? stored.ClrType!;
         var scalar = clrType == typeof(long) ? JsonScalarType.WholeNumber : clrType == typeof(bool) ? JsonScalarType.Boolean : JsonScalarType.Text;
-        var longText = clrType == typeof(string) && (anyLength || stored.MaxLength is null or > LongText);
-
-        var value = dialect.Value(data, stored.Keys, scalar, longText, otherKinds: MayBeOfAnotherKind(stored));
+        var value = dialect.Value(data, stored.Keys, scalar, longText: clrType == typeof(string), otherKinds: MayBeOfAnotherKind(stored));
 
         // As DocumentCodec reads it: an entry written before the field was there or was required has the placeholder.
         return stored.Required ? Expression.Coalesce(value, Expression.Constant(EntryStore.Placeholder(stored))) : value;

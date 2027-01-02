@@ -21,6 +21,9 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
     private const int JsonArray = 4;
     private const int JsonObject = 5;
 
+    // The longest text that JSON_VALUE reads, in characters.
+    private const int ShortText = 4000;
+
     private const string DecimalStoreType = "decimal(38,18)";
 
     private static readonly MethodInfo OpenJson = Function(nameof(SqlServerJsonFunctions.OpenJson));
@@ -136,8 +139,8 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
             Expression.Equal(Binary(Expression.Property(element, nameof(SqlServerJsonEntry.Value))), value)));
     }
 
-    // JSON_VALUE gives null for text over 4,000 characters and does not say the JSON type. OPENJSON does both, and takes about
-    // ten times as long.
+    // JSON_VALUE gives null for text over 4,000 characters and does not say the JSON type. OPENJSON gives the whole text and the
+    // type, and takes longer, so a long text is read by it only where the JSON has room for one.
     public Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false, bool otherKinds = false)
     {
         var at = JsonScalar.CheckPath(path);
@@ -148,9 +151,13 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
             JsonScalarType.Boolean => JsonBoolean,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
-        Expression text = otherKinds || (longText && type == JsonScalarType.Text)
-            ? EntryAt(json, path, otherKinds ? jsonType : null)
-            : Expression.Call(JsonValue, json, Expression.Constant($"$.{at}"));
+        Expression text = otherKinds ? EntryAt(json, path, jsonType) : Expression.Call(JsonValue, json, Expression.Constant($"$.{at}"));
+        if (longText && !otherKinds && type == JsonScalarType.Text)
+        {
+            var bytes = Expression.Call(DataLength, Expression.Property(null, typeof(EF), nameof(EF.Functions)), json);
+            text = Expression.Condition(Expression.GreaterThan(bytes, Expression.Constant(ShortText * sizeof(char), typeof(int?))), EntryAt(json, path, null), text);
+        }
+
         return type switch
         {
             JsonScalarType.WholeNumber => Expression.Call(TryBigint, text),

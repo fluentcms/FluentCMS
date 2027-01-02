@@ -1504,10 +1504,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         }
 
         var item = Expression.Parameter(typeof(Dictionary<string, object>), "row");
-
-        // A text from before the field had its maximum length, with many spaces at the end, is the same value on SQL Server as a
-        // short one. No unique row says so until they are filled.
-        var held = FieldExpressions.InData(dialect, stored, QueryExpressions.Column(item, StorageNames.Data, typeof(string)), anyLength: true);
+        var held = FieldExpressions.InData(dialect, stored, QueryExpressions.Column(item, StorageNames.Data, typeof(string)));
         return rows
             .Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(Expression.Equal(held, QueryExpressions.Bind(DocumentCodec.InData(value), held.Type)), item))
             .Select(row => EF.Property<Guid>(row, StorageNames.DocumentId));
