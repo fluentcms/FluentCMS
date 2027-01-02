@@ -27,22 +27,22 @@ internal static partial class Sitemap
 
     private sealed record Translation(string Locale, string Location, DateTimeOffset? LastModified);
 
-    // IsComplete is false when an entry is left out for what its route made of it, which a new version of the app may mend.
-    public static async Task<(IReadOnlyList<Url> Urls, bool IsComplete)> ReadAsync(FluentCmsClient client, RenderingOptions options, WarnedFailures warned, ILogger logger, CancellationToken cancellationToken)
+    // LeftOut has the entries left out for what their route made of them, which a new version of the app may mend.
+    public static async Task<(IReadOnlyList<Url> Urls, IReadOnlySet<Guid> LeftOut)> ReadAsync(FluentCmsClient client, RenderingOptions options, WarnedFailures warned, ILogger logger, CancellationToken cancellationToken)
     {
         List<Url> urls = [];
-        var isComplete = true;
+        HashSet<Guid> leftOut = [];
         foreach (var route in options.Routes.All.Where(route => route.Sitemap))
         {
             Dictionary<Guid, List<Translation>> entries = [];
             List<(string Locale, FluentCmsProblemException Problem)> notFound = [];
-            Dictionary<Guid, string> refused = [];
+            Dictionary<Guid, RouteRefusal> refused = [];
             foreach (var locale in options.Locales)
             {
                 await foreach (var row in RowsAsync(client, route, locale, problem => notFound.Add((locale, problem)), cancellationToken))
                 {
                     var id = row.GetProperty("id").GetGuid();
-                    if (TranslationOf(route, id, locale, row, options.Origin!, result => refused.TryAdd(id, result)) is not { } translation)
+                    if (TranslationOf(route, id, locale, row, options.Origin!, refusal => refused.TryAdd(id, refusal)) is not { } translation)
                     {
                         continue;
                     }
@@ -64,7 +64,9 @@ internal static partial class Sitemap
             // not read answers it in all of them.
             if (notFound.Count == options.Locales.Count)
             {
-                LogTypeNotFound(logger, notFound[0].Problem, route.Type);
+                // Without an output cache, every request reads the list.
+                var level = warned.LevelOf($"sitemap-type:{route.Type}") == LogLevel.Warning ? LogLevel.Error : LogLevel.Debug;
+                LogTypeNotFound(logger, level, notFound[0].Problem, route.Type);
             }
             else
             {
@@ -76,18 +78,21 @@ internal static partial class Sitemap
 
             if (refused.Count > 0)
             {
-                isComplete = false;
+                leftOut.UnionWith(refused.Keys);
 
-                // Each is counted, so that the next read warns again only of an entry that is new; the line names such a one.
+                // Each is counted, up to the limit of an hour, so that the next read warns only of an entry that is new; the line
+                // names such a one.
                 var added = refused.Keys.Where(id => warned.LevelOf($"sitemap:{route.Type}", id) == LogLevel.Warning).ToList();
                 var example = added.Count > 0 ? added[0] : refused.Keys.First();
-                LogNoPath(logger, added.Count > 0 ? LogLevel.Warning : LogLevel.Debug, route.Type, refused.Count, refused[example], example);
+                var level = added.Count > 0 ? LogLevel.Warning : LogLevel.Debug;
+                var exception = refused[example].ExceptionFor(logger, level);
+                LogNoPath(logger, level, exception, route.Type, refused.Count, refused[example].Text, example);
             }
 
             urls.AddRange(entries.Values.SelectMany(translations => UrlsOf(translations, options.Locales[0])));
         }
 
-        return (urls, isComplete);
+        return (urls, leftOut);
     }
 
     public static byte[] WriteUrls(IEnumerable<Url> urls) => Write(writer =>
@@ -161,7 +166,7 @@ internal static partial class Sitemap
     }
 
     // Null for a row that is no page of the locale, or whose values give no path of the site.
-    private static Translation? TranslationOf(ContentRoute route, Guid id, string locale, JsonElement row, string origin, Action<string> refused)
+    private static Translation? TranslationOf(ContentRoute route, Guid id, string locale, JsonElement row, string origin, Action<RouteRefusal> refused)
     {
         if (route.LocalPathOf(row, id, locale, refused) is not { } path)
         {
@@ -225,14 +230,14 @@ internal static partial class Sitemap
         }
     }
 
-    [LoggerMessage(LogLevel.Error, "The sitemap has no entry of '{Type}': the Delivery API found none in any locale. Check the name of the type and what the delivery key reads.")]
-    private static partial void LogTypeNotFound(ILogger logger, Exception exception, string type);
+    [LoggerMessage("The sitemap has no entry of '{Type}': the Delivery API found none in any locale. Check the name of the type and what the delivery key reads.")]
+    private static partial void LogTypeNotFound(ILogger logger, LogLevel level, Exception exception, string type);
 
     [LoggerMessage(LogLevel.Debug, "The sitemap has no entry of '{Type}' in the locale '{Locale}'.")]
     private static partial void LogNotFound(ILogger logger, Exception exception, string type, string locale);
 
     [LoggerMessage("The route of '{Type}' gives no path of the site for {Count} of its entries, so the sitemap leaves those addresses out; it {Result} for the entry {Id}. A path starts with a single '/' and has no spaces.")]
-    private static partial void LogNoPath(ILogger logger, LogLevel level, string type, int count, string result, Guid id);
+    private static partial void LogNoPath(ILogger logger, LogLevel level, Exception? exception, string type, int count, string result, Guid id);
 
     // The client reads an answer into an Entry: the entry of a singleton, or a page, whose members are all extension data.
     private sealed class Read : Entry

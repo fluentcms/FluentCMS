@@ -17,7 +17,8 @@ internal sealed class SitemapSource(IServiceProvider services)
     public static readonly TimeSpan DefaultLifetime = TimeSpan.FromHours(6);
 
     // For a list that leaves out an entry for what its route made of it. The mend may be a new version of the app, which
-    // evicts nothing.
+    // evicts nothing. A list that still leaves out the same entries lasts as long as they have been left out, so that one
+    // that nobody mends does not have a large site read again and again.
     public static readonly TimeSpan IncompleteLifetime = TimeSpan.FromMinutes(5);
 
     public const string Tag = "sitemap";
@@ -26,6 +27,9 @@ internal sealed class SitemapSource(IServiceProvider services)
     private readonly TimeProvider clock = services.GetRequiredService<TimeProvider>();
     private readonly Lock sync = new();
     private Task<Snapshot>? latest;
+
+    // The entries the last list left out, and since when it was these or more. Only a read uses it, and one runs at a time.
+    private (DateTimeOffset Since, IReadOnlySet<Guid> Entries)? leftOut;
 
     internal sealed record Snapshot(IReadOnlyList<Sitemap.Url> Urls, byte[] Marker, DateTimeOffset Expires)
     {
@@ -112,9 +116,18 @@ internal sealed class SitemapSource(IServiceProvider services)
         }
 
         var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Sitemap));
-        var (urls, isComplete) = await Sitemap.ReadAsync(
+        var (urls, missing) = await Sitemap.ReadAsync(
             provider.GetRequiredService<FluentCmsClient>(), options, provider.GetRequiredService<WarnedFailures>(), logger, CancellationToken.None);
-        var soon = clock.GetUtcNow() + IncompleteLifetime;
-        return new Snapshot(urls, marker, isComplete || expires < soon ? expires : soon);
+        if (missing.Count == 0)
+        {
+            leftOut = null;
+            return new Snapshot(urls, marker, expires);
+        }
+
+        var now = clock.GetUtcNow();
+        var since = leftOut is { } before && missing.IsSubsetOf(before.Entries) ? before.Since : now;
+        leftOut = (since, missing);
+        var soon = now + (now - since > IncompleteLifetime ? now - since : IncompleteLifetime);
+        return new Snapshot(urls, marker, expires < soon ? expires : soon);
     }
 }

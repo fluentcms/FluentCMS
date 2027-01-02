@@ -23,5 +23,5 @@ public sealed class RouteEntry
     public string? this[string field] =>
         fields.TryGetValue(field, out var value)
             ? value
-            : throw new KeyNotFoundException($"The route of '{Type}' reads the field '{field}', which it does not list.");
+            : throw new UnlistedFieldException(Type, field);
 }

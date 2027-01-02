@@ -226,10 +226,11 @@ public sealed partial class RichTextLoader
     // Null for a row that is no page of the locale, as in the sitemap. A route that throws or gives a path outside the site
     // leaves the link without one.
     private string? PathOf(ContentRoute route, Guid id, string locale, JsonElement row) =>
-        route.LocalPathOf(row, id, locale, result =>
+        route.LocalPathOf(row, id, locale, refusal =>
         {
             var level = warned.LevelOf($"path:{route.Type}", id);
-            LogNoPath(logger, level, route.Type, result, id);
+            var exception = refusal.ExceptionFor(logger, level);
+            LogNoPath(logger, level, exception, route.Type, refusal.Text, id);
         });
 
     private async Task<ImageAsset?> ImageAsync(FluentCmsClient cms, Guid id, CancellationToken cancellationToken)
@@ -267,7 +268,7 @@ public sealed partial class RichTextLoader
     private static partial void LogMediaNotRead(ILogger logger, LogLevel level, Exception exception, Guid id);
 
     [LoggerMessage("The route of '{Type}' {Result} for the entry {Id}, so links to it have no href.")]
-    private static partial void LogNoPath(ILogger logger, LogLevel level, string type, string result, Guid id);
+    private static partial void LogNoPath(ILogger logger, LogLevel level, Exception? exception, string type, string result, Guid id);
 
     // The client reads an answer into an Entry: the entry of a singleton, or a page, whose members are all extension data.
     private sealed class Read : Entry

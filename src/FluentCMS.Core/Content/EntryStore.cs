@@ -677,10 +677,10 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         }
 
         await UniqueRowsOf(row, includingShared: true).ExecuteDeleteAsync(cancellationToken);
-        context.AddRange(IndexedValues.UniqueRows(type, fields, row.DocumentId, row.SiteId, null, valueOf));
+        context.AddRange(IndexedValues.UniqueRows(type, fields, row.DocumentId, row.SiteId, null, valueOf, dialect.IgnoresTrailingSpaces));
         if (type.Localized)
         {
-            context.AddRange(IndexedValues.UniqueRows(type, fields, row.DocumentId, row.SiteId, row.Locale, valueOf));
+            context.AddRange(IndexedValues.UniqueRows(type, fields, row.DocumentId, row.SiteId, row.Locale, valueOf, dialect.IgnoresTrailingSpaces));
         }
     }
 
@@ -1413,7 +1413,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             }
 
             var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
-            var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale).Select(row => row.DocumentId) : HeldInData(type, stored, value, id, site, locale);
+            var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale).Select(row => row.DocumentId) : HeldByData();
             async Task<bool> IsHeldAsync()
             {
                 if (isIndexed && dialect.IgnoresTrailingSpaces && field.MayBeCut)
@@ -1426,10 +1426,20 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                         return marks.Count > 0;
                     }
 
-                    held = HeldInData(type, stored, value, id, site, locale);
+                    held = HeldByData();
                 }
 
                 return await held.AnyAsync(cancellationToken);
+            }
+
+            // SQL Server reads no text over 4,000 characters for a field with a shorter maximum length, which may have one from
+            // before. The unique rows have it, and would refuse the value all the same.
+            IQueryable<Guid> HeldByData()
+            {
+                var inData = HeldInData(type, stored, value, id, site, locale);
+                return dialect.IgnoresTrailingSpaces && state.Holds(type, field.UniqueForm)
+                    ? inData.Concat(HeldInUnique(type, field, written, id, site, locale).Select(row => row.DocumentId))
+                    : inData;
             }
 
             var isHeld = await IsHeldAsync();
@@ -1477,7 +1487,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         var key = field.Key;
         var siteId = type.Scope == ContentScope.Site ? site.Value : Guid.Empty;
         var fieldLocale = field.Stored.Localized ? locale : "";
-        var text = IndexedValues.Unique(value);
+        var text = IndexedValues.Unique(value, dialect.IgnoresTrailingSpaces);
         return context.Set<EntryUniqueRow>()
             .Where(row => row.Type == typeName && row.Field == key && row.SiteId == siteId && row.Locale == fieldLocale && row.Value == text && row.DocumentId != id);
     }

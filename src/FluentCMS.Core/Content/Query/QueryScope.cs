@@ -100,6 +100,9 @@ internal sealed class QueryScope(CmsDbContext context, SchemaModel schema, IJson
     // Whether any part of the query so far goes by the index rows.
     public bool UsesIndex => _tally.UsesIndex;
 
+    // Whether what this instance knows of the index rows still holds, when the query goes by them.
+    public async Task<bool> KnowsIndexAsync(CancellationToken cancellationToken) => !UsesIndex || await indexes!.IsLatestAsync(context, cancellationToken);
+
     public CutTexts CutTexts
     {
         get => _tally.CutTexts;
