@@ -133,6 +133,19 @@ a type or field goes by <code>&quot;retired&quot;: true</code>, comes back by <c
 does not say. A field whose stored form changes while its type has no entries, such as its type, <code>multiple</code> or the
 target of its relation, is given a new id, and its old id is refused from then on. So a caller goes on from the definitions
 that an apply returns, not from those it sent.</p>
+<p>
+A change may raise events of the caller, by the <code>raise</code> of <a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ApplyAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_">ApplyAsync(string, long, Func&lt;RuntimeSchemaResult, IReadOnlyList&lt;CmsEvent&gt;&gt;?, CancellationToken)</a>, <a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaPurgeResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_">PurgeFieldAsync(string, long, Func&lt;RuntimeSchemaPurgeResult, IReadOnlyList&lt;CmsEvent&gt;&gt;?, CancellationToken)</a> and
+<a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaPurgeResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_">PurgeTypeAsync(string, long, Func&lt;RuntimeSchemaPurgeResult, IReadOnlyList&lt;CmsEvent&gt;&gt;?, CancellationToken)</a>. They are recorded for the outbox handlers in the transaction of the change, so a host that stops
+right after it does not lose them, and a change that is refused or rolled back raises none. In-process handlers run before the call
+returns, once the new model is in force on this instance, and one that fails does not undo the change. Another instance may
+still have the model before the change when an event reaches it.
+</p>
+<p>
+<code>raise</code> must only make events of the result it is given. It runs inside the transaction, while every other change of the
+types waits, so it must not write, call a service or wait for anything. It returns few and small events, since each is written
+there once for every outbox handler of it, and an empty list for none. When it throws, or returns null or a list with a null in
+it, the change is undone, nothing is raised and the caller gets the exception. It is not called when nothing changed.
+</p>
 </div>
 
 
@@ -142,8 +155,8 @@ that an apply returns, not from those it sent.</p>
 
   <a id="FluentCMS_Schema_IRuntimeSchema_ApplyAsync_" data-uid="FluentCMS.Schema.IRuntimeSchema.ApplyAsync*" data-overload></a>
 
-  <h3 id="FluentCMS_Schema_IRuntimeSchema_ApplyAsync_System_String_System_Int64_System_Threading_CancellationToken_" data-uid="FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Threading.CancellationToken)">
-    <span dir="auto">ApplyAsync(string, long, CancellationToken)</span>
+  <h3 id="FluentCMS_Schema_IRuntimeSchema_ApplyAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_" data-uid="FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)">
+    <span dir="auto">ApplyAsync(string, long, Func&lt;RuntimeSchemaResult, IReadOnlyList&lt;CmsEvent&gt;&gt;?, CancellationToken)</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IRuntimeSchema.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
@@ -154,7 +167,7 @@ a service of the scope that was resolved before keeps the model it has.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">Task&lt;RuntimeSchemaResult&gt; ApplyAsync(string definitions, long expectedVersion, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">Task&lt;RuntimeSchemaResult&gt; ApplyAsync(string definitions, long expectedVersion, Func&lt;RuntimeSchemaResult, IReadOnlyList&lt;CmsEvent&gt;&gt;? raise = null, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -164,6 +177,10 @@ a service of the scope that was resolved before keeps the model it has.</p>
 </dd>
     <dt><code>expectedVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
     <dd><p>The version the change was made against, from <a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ReadAsync_System_Threading_CancellationToken_">ReadAsync(CancellationToken)</a>.</p>
+</dd>
+    <dt><code>raise</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="FluentCMS.Schema.RuntimeSchemaResult.html">RuntimeSchemaResult</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a>&gt;&gt;</dt>
+    <dd><p>Gives the events that the change raises, from its result; see the remarks of <a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html">IRuntimeSchema</a>. It is called only
+when the change makes a new version, and not for one that changes nothing.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>Cancels the work, up to the moment the change is stored.</p>
@@ -364,8 +381,8 @@ several jobs, one after another, and this follows them.</p>
 
   <a id="FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_" data-uid="FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync*" data-overload></a>
 
-  <h3 id="FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_System_String_System_Int64_System_Threading_CancellationToken_" data-uid="FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Threading.CancellationToken)">
-    <span dir="auto">PurgeFieldAsync(string, long, CancellationToken)</span>
+  <h3 id="FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaPurgeResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_" data-uid="FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaPurgeResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)">
+    <span dir="auto">PurgeFieldAsync(string, long, Func&lt;RuntimeSchemaPurgeResult, IReadOnlyList&lt;CmsEvent&gt;&gt;?, CancellationToken)</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IRuntimeSchema.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
@@ -376,7 +393,7 @@ none waits or runs.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">Task&lt;RuntimeSchemaPurgeResult&gt; PurgeFieldAsync(string fieldId, long expectedVersion, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">Task&lt;RuntimeSchemaPurgeResult&gt; PurgeFieldAsync(string fieldId, long expectedVersion, Func&lt;RuntimeSchemaPurgeResult, IReadOnlyList&lt;CmsEvent&gt;&gt;? raise = null, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -386,6 +403,10 @@ none waits or runs.</p>
 </dd>
     <dt><code>expectedVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
     <dd><p>The version the request was made against.</p>
+</dd>
+    <dt><code>raise</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="FluentCMS.Schema.RuntimeSchemaPurgeResult.html">RuntimeSchemaPurgeResult</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a>&gt;&gt;</dt>
+    <dd><p>Gives the events that the deletion raises, from its result; see the remarks of <a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html">IRuntimeSchema</a>. It is called only
+when this call stores the deletion or queues another job for it, and not when a job of it waits or runs already.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>Cancels the work, up to the moment the change is stored.</p>
@@ -417,8 +438,8 @@ none waits or runs.</p>
 
   <a id="FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_" data-uid="FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync*" data-overload></a>
 
-  <h3 id="FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_System_String_System_Int64_System_Threading_CancellationToken_" data-uid="FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Threading.CancellationToken)">
-    <span dir="auto">PurgeTypeAsync(string, long, CancellationToken)</span>
+  <h3 id="FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaPurgeResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_" data-uid="FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaPurgeResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)">
+    <span dir="auto">PurgeTypeAsync(string, long, Func&lt;RuntimeSchemaPurgeResult, IReadOnlyList&lt;CmsEvent&gt;&gt;?, CancellationToken)</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Schema/IRuntimeSchema.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
@@ -429,7 +450,7 @@ for again, it queues another job only when none waits or runs.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">Task&lt;RuntimeSchemaPurgeResult&gt; PurgeTypeAsync(string typeId, long expectedVersion, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">Task&lt;RuntimeSchemaPurgeResult&gt; PurgeTypeAsync(string typeId, long expectedVersion, Func&lt;RuntimeSchemaPurgeResult, IReadOnlyList&lt;CmsEvent&gt;&gt;? raise = null, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -439,6 +460,10 @@ for again, it queues another job only when none waits or runs.</p>
 </dd>
     <dt><code>expectedVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
     <dd><p>The version the request was made against.</p>
+</dd>
+    <dt><code>raise</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="FluentCMS.Schema.RuntimeSchemaPurgeResult.html">RuntimeSchemaPurgeResult</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a>&gt;&gt;</dt>
+    <dd><p>Gives the events that the deletion raises, from its result; see the remarks of <a class="xref" href="FluentCMS.Schema.IRuntimeSchema.html">IRuntimeSchema</a>. It is called only
+when this call stores the deletion or queues another job for it, and not when a job of it waits or runs already.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>Cancels the work, up to the moment the change is stored.</p>

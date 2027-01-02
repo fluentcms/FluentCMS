@@ -1307,7 +1307,7 @@ Expression Value(Expression json, IReadOnlyList&lt;string&gt; path, JsonScalarTy
 </ul>
 <h3 id="activity">Activity</h3>
 <ul>
-<li>A change and its row are not one transaction. When the host fails between them, the change is in force without an activity row. The schema history has the definitions and the time, and a read says who saved last.</li>
+<li>The event that makes the row is recorded in the transaction of the change, so a host that stops right after it still writes the row later (<a href="0018-stage-an-event-in-a-plugins-transaction.html#a-write-that-core-commits">record 0018</a>). The schema history has the definitions and the time, and a read says who saved last.</li>
 <li>A rename has the former name in its row, and a name taken with <code>reuseNames</code> is there too. The log keeps 256 characters of a detail, so a longer list is a count with the version. The schema history has a row for each version, in order, with the rest.</li>
 </ul>
 <h3 id="the-header">The header</h3>

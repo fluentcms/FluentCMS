@@ -1365,7 +1365,7 @@ Cases to know about:
 - **Several instances.** After a change of the kind, `localized` or `scope` of a type, an entry written at that moment by an instance that was behind may not be shown.
 - **GraphQL.** If the GraphQL schema cannot be built again after a change, an error is logged (event 9323) and the schema before it is served until the next change. If it cannot be built with the runtime types at start, the host starts with a GraphQL schema without them, logs an error, and tries again at the next change of the content types.
 - **Names.** The names of a type removed from the host's code are not remembered, so its old role grants, API keys and webhook subscriptions apply to a runtime type of that name. A grant limited to fields applies to a field name that is used again.
-- **Activity.** A change and its activity row are not saved together. A host that fails between the two has the change without the row; the schema history (`cms_schema_history`) has every version.
+- **Activity and events.** The event of a change is saved with the change, so a host that stops right after it loses neither the activity row nor what other handlers do with the event. An outbox handler (`IOutboxEventHandler<T>`) may run on another instance, and a handler may tell a system that then reads the type from one. Either can get the type as it was, for up to the five seconds in which that instance [follows](runtime-content-types.md#how-the-rest-of-fluentcms-follows), and from an instance of an older build [until it is replaced](runtime-content-types.md#during-a-rolling-deployment).
 
 ---
 
@@ -5587,6 +5587,8 @@ An action that needs a [permission](src/plugins/FluentCMS.Plugins.ContentTypes/R
 
 Every change is a row of the activity log with who made it, the type and the version of the definitions: `type.created`, `type.changed`, `type.retired`, `type.restored`, `type.deleted`, `type.field_retired`, `type.field_restored`, `type.field_deleted` and `type.imported`. A rename has the former name, and `reusedNames` the names that the request took with `reuseNames`. A detail that is too long for the log is a count with the version. The schema history (`cms_schema_history`) has the definitions of every version, a row for each, in order.
 
+Each row comes from an event of the plugin, such as `ContentTypeCreatedEvent`, which host code may handle too. The event is recorded in the transaction of the change, so a host that stops right after it loses none. A save that changes nothing and a deletion that is under way already raise none. An in-process handler runs before the request is answered, on the new types. An outbox handler may run on another instance, which may still have the old ones: for up to five seconds, or until it is replaced when its build is too old to take the change.
+
 ## Error codes
 
 A refusal of core keeps its own code (`FCMS1201` to `FCMS1236`).
@@ -8160,6 +8162,8 @@ For an admin half ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261)):
 `IContentService.RequireUpdateAsync`, also on `IContentService<T>`, checks that the caller may update an entry, by the rules of the update itself, and writes nothing. `ISettings<T>.CacheDuration` is `cms.Settings.CacheDuration` of the host: how long another instance may still read the settings from before a change ([#4261](https://github.com/fluentcms/FluentCMS/issues/4261), [#4262](https://github.com/fluentcms/FluentCMS/issues/4262)).
 
 `PluginDbContext<TPlugin>.StageEventAsync` records an event in the transaction of a plugin's own write: it is delivered once that commits, also when the host stops right after, and never if it rolls back. Core reads the staged rows before the commit, so the commit throws where a failed statement has aborted the transaction on PostgreSQL. `IEventBus.PublishAsync` after the commit works as before ([#4361](https://github.com/fluentcms/FluentCMS/issues/4361), [decision record 0018](decisions/0018-stage-an-event-in-a-plugins-transaction.md), [README](https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Plugins.Abstractions/README.md)).
+
+`IRuntimeSchema.ApplyAsync`, `PurgeFieldAsync` and `PurgeTypeAsync` take a `raise` that gives the events of the change. They are recorded in its transaction, and in-process handlers run once the new types are in force. The content types plugin raises its events so, and a host that stops right after a change of a type loses none of them ([#4391](https://github.com/fluentcms/FluentCMS/issues/4391), [decision record 0018](decisions/0018-stage-an-event-in-a-plugins-transaction.md#a-write-that-core-commits)).
 
 ### AI assist
 

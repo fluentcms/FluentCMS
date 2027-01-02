@@ -51507,15 +51507,15 @@ references:
   commentId: T:FluentCMS.Schema.IRuntimeSchema
   fullName: FluentCMS.Schema.IRuntimeSchema
   nameWithType: IRuntimeSchema
-- uid: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Threading.CancellationToken)
-  name: ApplyAsync(string, long, CancellationToken)
-  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ApplyAsync_System_String_System_Int64_System_Threading_CancellationToken_
-  commentId: M:FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Threading.CancellationToken)
-  name.vb: ApplyAsync(String, Long, CancellationToken)
-  fullName: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(string, long, System.Threading.CancellationToken)
-  fullName.vb: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(String, Long, System.Threading.CancellationToken)
-  nameWithType: IRuntimeSchema.ApplyAsync(string, long, CancellationToken)
-  nameWithType.vb: IRuntimeSchema.ApplyAsync(String, Long, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)
+  name: ApplyAsync(string, long, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>?, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ApplyAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.ApplyAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)
+  name.vb: ApplyAsync(String, Long, Func(Of RuntimeSchemaResult, IReadOnlyList(Of CmsEvent)), CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(string, long, System.Func<FluentCMS.Schema.RuntimeSchemaResult, System.Collections.Generic.IReadOnlyList<FluentCMS.Events.CmsEvent>>?, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.ApplyAsync(String, Long, System.Func(Of FluentCMS.Schema.RuntimeSchemaResult, System.Collections.Generic.IReadOnlyList(Of FluentCMS.Events.CmsEvent)), System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.ApplyAsync(string, long, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>?, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.ApplyAsync(String, Long, Func(Of RuntimeSchemaResult, IReadOnlyList(Of CmsEvent)), CancellationToken)
 - uid: FluentCMS.Schema.IRuntimeSchema.ApplyAsync*
   name: ApplyAsync
   href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_ApplyAsync_
@@ -51576,30 +51576,30 @@ references:
   commentId: Overload:FluentCMS.Schema.IRuntimeSchema.PlanAsync
   fullName: FluentCMS.Schema.IRuntimeSchema.PlanAsync
   nameWithType: IRuntimeSchema.PlanAsync
-- uid: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Threading.CancellationToken)
-  name: PurgeFieldAsync(string, long, CancellationToken)
-  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_System_String_System_Int64_System_Threading_CancellationToken_
-  commentId: M:FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Threading.CancellationToken)
-  name.vb: PurgeFieldAsync(String, Long, CancellationToken)
-  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(string, long, System.Threading.CancellationToken)
-  fullName.vb: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(String, Long, System.Threading.CancellationToken)
-  nameWithType: IRuntimeSchema.PurgeFieldAsync(string, long, CancellationToken)
-  nameWithType.vb: IRuntimeSchema.PurgeFieldAsync(String, Long, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaPurgeResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)
+  name: PurgeFieldAsync(string, long, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>?, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaPurgeResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaPurgeResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)
+  name.vb: PurgeFieldAsync(String, Long, Func(Of RuntimeSchemaPurgeResult, IReadOnlyList(Of CmsEvent)), CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(string, long, System.Func<FluentCMS.Schema.RuntimeSchemaPurgeResult, System.Collections.Generic.IReadOnlyList<FluentCMS.Events.CmsEvent>>?, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync(String, Long, System.Func(Of FluentCMS.Schema.RuntimeSchemaPurgeResult, System.Collections.Generic.IReadOnlyList(Of FluentCMS.Events.CmsEvent)), System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.PurgeFieldAsync(string, long, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>?, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.PurgeFieldAsync(String, Long, Func(Of RuntimeSchemaPurgeResult, IReadOnlyList(Of CmsEvent)), CancellationToken)
 - uid: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync*
   name: PurgeFieldAsync
   href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeFieldAsync_
   commentId: Overload:FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync
   fullName: FluentCMS.Schema.IRuntimeSchema.PurgeFieldAsync
   nameWithType: IRuntimeSchema.PurgeFieldAsync
-- uid: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Threading.CancellationToken)
-  name: PurgeTypeAsync(string, long, CancellationToken)
-  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_System_String_System_Int64_System_Threading_CancellationToken_
-  commentId: M:FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Threading.CancellationToken)
-  name.vb: PurgeTypeAsync(String, Long, CancellationToken)
-  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(string, long, System.Threading.CancellationToken)
-  fullName.vb: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(String, Long, System.Threading.CancellationToken)
-  nameWithType: IRuntimeSchema.PurgeTypeAsync(string, long, CancellationToken)
-  nameWithType.vb: IRuntimeSchema.PurgeTypeAsync(String, Long, CancellationToken)
+- uid: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaPurgeResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)
+  name: PurgeTypeAsync(string, long, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>?, CancellationToken)
+  href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_System_String_System_Int64_System_Func_FluentCMS_Schema_RuntimeSchemaPurgeResult_System_Collections_Generic_IReadOnlyList_FluentCMS_Events_CmsEvent___System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(System.String,System.Int64,System.Func{FluentCMS.Schema.RuntimeSchemaPurgeResult,System.Collections.Generic.IReadOnlyList{FluentCMS.Events.CmsEvent}},System.Threading.CancellationToken)
+  name.vb: PurgeTypeAsync(String, Long, Func(Of RuntimeSchemaPurgeResult, IReadOnlyList(Of CmsEvent)), CancellationToken)
+  fullName: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(string, long, System.Func<FluentCMS.Schema.RuntimeSchemaPurgeResult, System.Collections.Generic.IReadOnlyList<FluentCMS.Events.CmsEvent>>?, System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync(String, Long, System.Func(Of FluentCMS.Schema.RuntimeSchemaPurgeResult, System.Collections.Generic.IReadOnlyList(Of FluentCMS.Events.CmsEvent)), System.Threading.CancellationToken)
+  nameWithType: IRuntimeSchema.PurgeTypeAsync(string, long, Func<RuntimeSchemaPurgeResult, IReadOnlyList<CmsEvent>>?, CancellationToken)
+  nameWithType.vb: IRuntimeSchema.PurgeTypeAsync(String, Long, Func(Of RuntimeSchemaPurgeResult, IReadOnlyList(Of CmsEvent)), CancellationToken)
 - uid: FluentCMS.Schema.IRuntimeSchema.PurgeTypeAsync*
   name: PurgeTypeAsync
   href: api/FluentCMS.Schema.IRuntimeSchema.html#FluentCMS_Schema_IRuntimeSchema_PurgeTypeAsync_
