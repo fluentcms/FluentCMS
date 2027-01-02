@@ -67,7 +67,7 @@ Task<RuntimeSchemaResult> ApplyAsync(string definitions, long expectedVersion, F
 `PurgeFieldAsync` and `PurgeTypeAsync` have the same parameter with a `RuntimeSchemaPurgeResult`.
 
 - **Why a callback.** An event names the version and the ids that the change gives, which are known only inside it.
-- **It only makes events of the result.** It runs in the transaction, under the lock that every change of the types waits for. It is synchronous, so it cannot await anything there.
+- **It only makes events of the result.** It runs in the transaction, under the lock that every change of the types waits for. It is synchronous, so it cannot await anything there, and it should return few and small events, since each is a row for every outbox handler.
 - **Delivery** is that of a staged event: the outbox rows commit with the version, and a change that is refused or rolled back raises nothing. The in-process handlers run once the new model is in force on the instance and the lock is free, so one may read the new types and change them.
 - **When nothing changed** it is not called: a save that makes no version, and a deletion that is under way already. A deletion whose job was lost, asked for again, queues another job without a version and is raised. A job that fills an index, queued again by a save that changes nothing, is not.
 - **When it throws,** the change is undone and the caller gets the exception. To keep the change would lose the event without a word, which is the gap this closes.

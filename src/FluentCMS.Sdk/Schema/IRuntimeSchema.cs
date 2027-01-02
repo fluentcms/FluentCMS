@@ -25,8 +25,9 @@ namespace FluentCMS.Schema;
 /// </para>
 /// <para>
 /// <c>raise</c> must only make events of the result it is given. It runs inside the transaction, while every other change of the
-/// types waits, so it must not write, call a service or wait for anything. When it throws, the change is undone, nothing is raised
-/// and the caller gets the exception.
+/// types waits, so it must not write, call a service or wait for anything. It returns few and small events, since each is written
+/// there once for every outbox handler of it, and an empty list for none. When it throws, or returns null or a list with a null in
+/// it, the change is undone, nothing is raised and the caller gets the exception. It is not called when nothing changed.
 /// </para>
 /// </remarks>
 public interface IRuntimeSchema

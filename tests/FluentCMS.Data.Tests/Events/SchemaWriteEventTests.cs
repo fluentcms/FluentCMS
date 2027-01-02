@@ -108,13 +108,15 @@ public sealed class SchemaWriteEventTests : IAsyncLifetime
         foreach (var (write, _) in Writes)
         {
             var run = await PreparedAsync(write);
-            var (version, jobs) = (await VersionAsync(), await JobsAsync());
+            var (state, jobs) = (await StateAsync(), await JobsAsync());
 
             _gate.RefuseCommit = true;
-            _ = await Record.ExceptionAsync(run);
+            (await Record.ExceptionAsync(run)).ShouldBeOfType<FormatException>(write);
 
             _gate.RefuseCommit.ShouldBeFalse(write);
-            (await VersionAsync()).ShouldBe(version, write);
+            var after = await StateAsync();
+            after.Version.ShouldBe(state.Version, write);
+            after.Definitions.ShouldBe(state.Definitions, write);
             (await JobsAsync()).ShouldBe(jobs, write);
             (await PendingAsync()).ShouldBeEmpty(write);
             _seen.Events.ShouldBeEmpty(write);
@@ -170,6 +172,49 @@ public sealed class SchemaWriteEventTests : IAsyncLifetime
         await DrainAsync(_host);
         _seen.Calls.ShouldBe(["ping", "ping-outbox"]);
         _seen.Of<Ping>().ShouldAllBe(ping => ping.Note == "1 event");
+    }
+
+    // Roles and keys that name a type outlive it, so what is kept of its name must not go with the request that took it before.
+    [Fact]
+    public async Task ANameThatAHandlerFreesAgainIsStillRefusedToALaterType()
+    {
+        await CreateAsync(Event);
+        await RenameAsync("event", "occasion");
+        _seen.Behavior = async (message, delivery) =>
+        {
+            if (message is ContentTypeCreatedEvent && delivery is null)
+            {
+                await RenameAsync("event", "party");
+            }
+        };
+
+        await CreateAsync(Event);
+
+        TypeId(await StateAsync(), "party").ShouldNotBe(TypeId(await StateAsync(), "occasion"));
+        var refused = await Should.ThrowAsync<PluginException>(() => RunAsync<ContentTypesService>(async types => await types.CreateAsync(await RequestAsync(Event) with { ReuseNames = null }, Token)));
+        refused.Code.ShouldBe(ContentTypesErrorCodes.NameUsedBefore);
+    }
+
+    [Fact]
+    public async Task ADeletionThatAHandlerStartsAgainIsKeptWithItsLastJob()
+    {
+        await CreateAsync(Event);
+        await RetireAsync(null);
+        var again = false;
+        _seen.Behavior = async (message, delivery) =>
+        {
+            if (message is ContentTypeDeletedEvent && delivery is null && !again)
+            {
+                again = true;
+                await LoseJobsAsync();
+                await DeleteAsync("event");
+            }
+        };
+
+        await DeleteAsync("event");
+
+        again.ShouldBeTrue();
+        await RunAsync<Deletions>(async deletions => (await deletions.ReadAsync(Token)).ShouldHaveSingleItem().JobId.ShouldBe((await JobsAsync()).ShouldHaveSingleItem()));
     }
 
     [Fact]
@@ -231,6 +276,11 @@ public sealed class SchemaWriteEventTests : IAsyncLifetime
         var thrown = await Should.ThrowAsync<InvalidOperationException>(() => RunAsync<IRuntimeSchema>(runtime => runtime.PurgeTypeAsync(id, state.Version, _ => throw new InvalidOperationException("No events."), Token)));
 
         thrown.Message.ShouldBe("No events.");
+        foreach (var raised in new IReadOnlyList<CmsEvent>[] { null!, [null!], [new Ping("one"), null!] })
+        {
+            await Should.ThrowAsync<NullReferenceException>(() => RunAsync<IRuntimeSchema>(runtime => runtime.PurgeTypeAsync(id, state.Version, _ => raised, Token)));
+        }
+
         (await StateAsync()).ShouldBe(state);
         (await JobsAsync()).ShouldBeEmpty();
         (await PendingAsync()).ShouldBeEmpty();
@@ -338,6 +388,8 @@ public sealed class SchemaWriteEventTests : IAsyncLifetime
     private Task CreateAsync(string definitions) => RunAsync<ContentTypesService>(async types => await types.CreateAsync(await RequestAsync(definitions), Token));
 
     private Task RetireAsync(string? field, bool retired = true) => RunAsync<ContentTypesService>(async types => await types.SetRetiredAsync("event", null, field, retired, await VersionAsync(), Token));
+
+    private Task RenameAsync(string name, string to) => RunAsync<ContentTypesService>(async types => await types.UpdateAsync(name, null, await RequestAsync($$"""{ "collections": [{ "name": "{{to}}", "fields": [] }] }"""), Token));
 
     private Task DeleteAsync(string name) => RunAsync<ContentTypesService>(async types => await types.DeleteTypeAsync(name, null, await VersionAsync(), name, Token));
 
@@ -499,7 +551,9 @@ public sealed class SchemaWriteEventTests : IAsyncLifetime
             if (RefuseCommit)
             {
                 RefuseCommit = false;
-                throw new InvalidOperationException("The commit is refused.");
+
+                // Of a kind that the plugin answers as a mistake in the definitions when core throws it while it reads them.
+                throw new FormatException("The commit is refused.");
             }
 
             return ValueTask.FromResult(result);

@@ -230,6 +230,7 @@ internal sealed class ContentTypesService(
         }
 
         var known = await runtime.ListPurgesAsync(cancellationToken);
+        var earlier = await deletions.FindAsync(type.Id!, cancellationToken);
 
         // Kept before the type goes, so that its name is never free without a word of who had it.
         var kept = type is { Retired: true, Purging: false } && UsedNames.Covers(type.Kind) && await names.KeepAsync(type.Name, type.Id!, cancellationToken);
@@ -244,7 +245,7 @@ internal sealed class ContentTypesService(
             throw;
         }
 
-        await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, null, null, default, null, default, entries), result, known);
+        await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, null, null, default, null, default, entries), result, known, earlier);
         return new DeletionQueued(result.State.Version, type.Id!, type.Name, entries, result.JobId);
     }
 
@@ -257,13 +258,14 @@ internal sealed class ContentTypesService(
         ThrowIfPurging(type);
         var field = type.Fields.FirstOrDefault(field => field.Id == fieldId);
         var known = await runtime.ListPurgesAsync(cancellationToken);
+        var earlier = Definitions.IsId(fieldId) ? await deletions.FindAsync(fieldId, cancellationToken) : null;
         KeptDeletion? kept = null;
 
         // A field that is being deleted has left the definitions, and its deletion may be asked for again until it has ended.
         // Core would take the id of any field that was ever deleted, so what became of this one is looked up first.
         if (field is null)
         {
-            kept = Definitions.IsId(fieldId) && await deletions.FindAsync(fieldId, cancellationToken) is { } asked && asked.FieldId == fieldId && asked.TypeId == type.Id ? asked : null;
+            kept = earlier?.FieldId == fieldId && earlier.TypeId == type.Id ? earlier : null;
             var purge = known.FirstOrDefault(purge => purge.FieldId == fieldId && purge.TypeId == type.Id);
             if ((kept is null ? purge?.Status ?? RuntimeSchemaPurgeStatus.Done : (await StateOfAsync(kept, purge, type, cancellationToken)).State) == RuntimeSchemaPurgeStatus.Done)
             {
@@ -274,12 +276,12 @@ internal sealed class ContentTypesService(
         var label = field?.Name ?? kept?.Field;
         var entries = field is null ? kept?.Entries ?? 0 : await runtime.CountEntriesAsync(fieldId, cancellationToken);
         var result = await runtime.PurgeFieldAsync(fieldId, version, done => [new ContentFieldDeletedEvent(type.Id!, type.Name, type.Kind, done.State.Version, fieldId, label, entries)], cancellationToken);
-        await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, fieldId, label, default, null, default, entries), result, known);
+        await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, fieldId, label, default, null, default, entries), result, known, earlier);
         return new DeletionQueued(result.State.Version, fieldId, label, entries, result.JobId);
     }
 
     // Nothing is kept of a deletion without a job, nor again of one that was under way already.
-    private async Task KeepAsync(KeptDeletion asked, RuntimeSchemaPurgeResult result, IReadOnlyList<RuntimeSchemaPurge> known)
+    private async Task KeepAsync(KeptDeletion asked, RuntimeSchemaPurgeResult result, IReadOnlyList<RuntimeSchemaPurge> known, KeptDeletion? earlier)
     {
         if (result.JobId is not { } job || known.Any(purge => purge.JobId == job))
         {
@@ -288,7 +290,7 @@ internal sealed class ContentTypesService(
 
         var by = operation.Current?.AuditPrincipal.Id is { } id && id != Guid.Empty ? id : (Guid?)null;
         var replaces = known.FirstOrDefault(purge => purge.TypeId == asked.TypeId && purge.FieldId == asked.FieldId)?.JobId;
-        await deletions.KeepAsync(asked with { JobId = job, By = by, At = time.GetUtcNow(), Replaces = replaces }, CancellationToken.None);
+        await deletions.KeepAsync(asked with { JobId = job, By = by, At = time.GetUtcNow(), Replaces = replaces }, earlier?.JobId, CancellationToken.None);
     }
 
     // A type leaves the definitions when its deletion ends, and a field when it is asked for. So a field was deleted when none of
@@ -422,10 +424,21 @@ internal sealed class ContentTypesService(
                 }
             }
 
-            var result = await ApplyAsync(prepared.Json, version, raise, cancellationToken);
+            // Event handlers run before the apply returns. One that renames or deletes the type keeps the name anew, and that
+            // must stay, or a later type would take the name, and the access that still names it, without a word.
+            List<(string Name, long Version)> taken = [];
             foreach (var name in prepared.Taken)
             {
-                await names.ForgetAsync(name, CancellationToken.None);
+                if (await names.VersionAsync(name, cancellationToken) is { } read)
+                {
+                    taken.Add((name, read));
+                }
+            }
+
+            var result = await ApplyAsync(prepared.Json, version, raise, cancellationToken);
+            foreach (var (name, read) in taken)
+            {
+                await names.ForgetAsync(name, read, CancellationToken.None);
             }
 
             return result;
@@ -449,21 +462,23 @@ internal sealed class ContentTypesService(
     }
 
     // Core refuses what it cannot take with RuntimeSchemaException. A value it did not expect is the client's mistake too, so
-    // it is answered as one here, unless the change was stored before it failed.
+    // it is answered as one here, unless core had taken the change, as it has once it asks for the events.
     private async Task<RuntimeSchemaResult> ApplyAsync(JsonObject definitions, long version, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>> raise, CancellationToken cancellationToken)
     {
+        var accepted = false;
         try
         {
-            return await runtime.ApplyAsync(definitions.ToJsonString(), version, raise, cancellationToken);
+            return await runtime.ApplyAsync(definitions.ToJsonString(), version, Raise, cancellationToken);
         }
-        catch (Exception exception) when (IsUnexpectedValue(exception))
+        catch (Exception exception) when (!accepted && IsUnexpectedValue(exception))
         {
-            if ((await runtime.ReadAsync(CancellationToken.None)).Version != version)
-            {
-                throw;
-            }
-
             throw UnexpectedValue();
+        }
+
+        IReadOnlyList<CmsEvent> Raise(RuntimeSchemaResult done)
+        {
+            accepted = true;
+            return raise(done);
         }
     }
 
