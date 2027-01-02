@@ -105,6 +105,8 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.FindAll("button").Select(button => button.TextContent.Trim()).ShouldNotContain("Show 5 more");
         panel.Find("p.fl-help").TextContent.ShouldBe("All 25 versions are shown.");
         panel.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<EntryVersionsPanel>().Instance, "end").ShouldNotBeNull()));
+        // The browser scrolls to what takes the focus unless it is told not to.
+        OnRenderer(() => JSInterop.Invocations.Last(call => call.Identifier == "Blazor._internal.domWrapper.focus").Arguments[1]).ShouldBe(false);
     }
 
     [Fact]

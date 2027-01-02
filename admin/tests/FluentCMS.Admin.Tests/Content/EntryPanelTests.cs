@@ -156,7 +156,7 @@ public sealed class EntryPanelTests : ContentFormTestContext
     // Leaving the list while its panel holds unsaved changes asks first: Keep editing stays on the list with the change, and
     // Leave goes without a write.
     [Fact]
-    public void LeavingTheListWithAnUnsavedPanelAsksFirst()
+    public async Task LeavingTheListWithAnUnsavedPanelAsksFirst()
     {
         Content.Add("article", new JsonObject { ["title"] = "Hello" });
         var app = Open("Hello");
@@ -173,9 +173,9 @@ public sealed class EntryPanelTests : ContentFormTestContext
 
         Navigation.NavigateTo("not-found");
         app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open).ShouldBeTrue());
-        Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Confirm"));
+        await EndUnseenAsync(() => Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Confirm")));
 
-        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+        Navigation.Uri.ShouldBe("http://localhost/not-found");
         Content.Writes.ShouldBeEmpty();
         Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
     }
@@ -404,7 +404,7 @@ public sealed class RelatedPanelTests : ContentFormTestContext
 
     // Back with both the page and the panel changed takes one "Leave".
     [Fact]
-    public void LeavingAPageAndAPanelWithUnsavedChangesAsksOnce()
+    public async Task LeavingAPageAndAPanelWithUnsavedChangesAsksOnce()
     {
         var app = OpenRelated(out _);
         PanelInput(app).Input("Changed in the panel");
@@ -414,9 +414,9 @@ public sealed class RelatedPanelTests : ContentFormTestContext
 
         app.WaitForAssertion(() => OnRenderer(() => app.FindComponents<FlDialog>().Count(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open)).ShouldBe(1));
         app.Settle();
-        OnRenderer(() => app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open)).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
+        await EndUnseenAsync(() => Answer(app, Leave, "Leave"));
 
-        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+        Navigation.Uri.ShouldBe("http://localhost/not-found");
         Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
     }
 

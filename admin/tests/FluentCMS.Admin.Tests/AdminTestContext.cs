@@ -5,9 +5,11 @@ using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Configuration;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Admin.Tests.Shell;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -94,7 +96,34 @@ public abstract class AdminTestContext : BunitContext
     protected void Start(string json = ValidConfiguration, bool ready = true) => Start(AdminConfigurationReader.Read(json), ready);
 
     // The component library asks where it runs. It takes the renderer, after which no service registers.
-    protected void Ready() => SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+    protected void Ready()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        Services.GetRequiredService<NavigationManager>().LocationChanged += EndUnseen;
+    }
+
+    private TaskCompletionSource? unseen;
+
+    // Lets a navigation that a question held go on, for a test that reads the address or navigates again after
+    // it. bUnit tells of its end off the renderer's thread (NavigationEnd), which no wait on a render sees, and where each
+    // component that renders is refused, and drops the render the next navigation asks of it meanwhile. So the first listener ends
+    // that notification before a component has it.
+    protected async Task EndUnseenAsync(Action answer)
+    {
+        unseen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        answer();
+        await unseen.Task.WaitAsync(ComponentTestSetup.WaitTimeout, Xunit.TestContext.Current.CancellationToken);
+        unseen = null;
+    }
+
+    private void EndUnseen(object? sender, LocationChangedEventArgs args)
+    {
+        if (unseen is { } ended && !Renderer.Dispatcher.CheckAccess())
+        {
+            ended.SetResult();
+            throw new InvalidOperationException("The navigation ended off the renderer's thread.");
+        }
+    }
 
     private protected void Start(AdminStartup startup, bool ready = true)
     {

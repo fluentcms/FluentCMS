@@ -371,13 +371,14 @@ internal sealed class FakeTypes : IManagementApi
 
     public async Task<ApiResponse<T>> SendAsync<T>(ApiRequest request, JsonTypeInfo<T> answer, CancellationToken cancellationToken)
     {
+        var (holds, holdsPlan) = (Holds, HoldsPlan);
         await Task.Yield();
-        if (Holds is { } held && request.Method != HttpMethod.Get && request.Path != "types/plan")
+        if (holds is { } held && request.Method != HttpMethod.Get && request.Path != "types/plan")
         {
             await held.Task;
         }
 
-        if (HoldsPlan is { } plan && request.Path == "types/plan")
+        if (holdsPlan is { } plan && request.Path == "types/plan")
         {
             await plan.Task;
         }
