@@ -295,7 +295,7 @@ internal sealed class ContentTypesService(
 
     // A type leaves the definitions when its deletion ends, and a field when it is asked for. So a field was deleted when none of
     // its values is left, whatever the jobs say: a deletion takes several, one after another, and the retention or somebody may
-    // have removed the last. A failed job outlives a succeeded one that followed it.
+    // have removed the last. A failed job outlives a succeeded one, which may have ended after it.
     private async Task<(RuntimeSchemaPurgeStatus State, string? Error)> StateOfAsync(KeptDeletion deletion, RuntimeSchemaPurge? purge, TypeNode? type, CancellationToken cancellationToken)
     {
         if (deletion.Ended is not null || type is null)
@@ -304,14 +304,15 @@ internal sealed class ContentTypesService(
         }
 
         var hasEnded = purge?.Status == RuntimeSchemaPurgeStatus.Done;
-        if (purge is not null && !(hasEnded && deletion.FieldId is not null) && !(purge.Status == RuntimeSchemaPurgeStatus.Failed && purge.JobId == deletion.Replaces))
+        var hasFailed = purge?.Status == RuntimeSchemaPurgeStatus.Failed && purge.JobId != deletion.Replaces;
+        if (purge is not null && (hasEnded || hasFailed ? deletion.FieldId is null : purge.Status != RuntimeSchemaPurgeStatus.Failed))
         {
             return (purge.Status, purge.Error);
         }
 
         return deletion.FieldId is { } field && (type.Purging || await runtime.CountEntriesAsync(field, cancellationToken) == 0)
             ? (RuntimeSchemaPurgeStatus.Done, null)
-            : (RuntimeSchemaPurgeStatus.Failed, deletion.Failed ?? (hasEnded ? ValuesLeft : JobGone));
+            : (RuntimeSchemaPurgeStatus.Failed, hasFailed ? purge!.Error : deletion.Failed ?? (hasEnded ? ValuesLeft : JobGone));
     }
 
     // The deletions that were asked for here, and those that host code asked core for. One that has ended stays for a day after
