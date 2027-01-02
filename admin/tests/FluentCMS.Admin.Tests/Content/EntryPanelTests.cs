@@ -122,11 +122,14 @@ public sealed class EntryPanelTests : ContentFormTestContext
         Content.Add("article", new JsonObject { ["title"] = "Other" });
         var app = Open("Hello");
         app.Settle();
-        var focus = Document.SetupVoid("returnFocus", _ => true);
+        var returning = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var focus = Document.SetupVoid("returnFocus", _ => returning.TrySetResult() || true);
         var drawer = Drawer(app);
         var closing = drawer.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false));
-        app.WaitForAssertion(() => OnRenderer(() => drawer.Instance.Open).ShouldBeFalse());
+        await returning.Task.WaitAsync(ComponentTestSetup.WaitTimeout, Xunit.TestContext.Current.CancellationToken);
         app.Settle();
+        OnRenderer(() => drawer.Instance.Open).ShouldBeFalse();
+        closing.IsCompleted.ShouldBeFalse();
 
         app.Find("button[aria-label='Open Other in a side panel']").Click();
 
