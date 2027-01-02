@@ -552,9 +552,12 @@ public sealed class EntryIndexTests : IDisposable
     }
 
     // Gives an entry its value in the transaction that publishes it, so that no other publish sees it in a draft, and holds the
-    // first transaction open after its writes.
-    private sealed class SlowSameCode : IBeforePublishHook<ContentDocument>, IEntryChangeStager
+    // first transaction open after its writes until the second has made its check, and comes to the delete behind it. On SQLite
+    // the second waits for the first in its BEGIN, so there the first is held until that.
+    private sealed class SlowSameCode : DbCommandInterceptor, IDbTransactionInterceptor, IBeforePublishHook<ContentDocument>, IEntryChangeStager
     {
+        private readonly TaskCompletionSource _met = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public bool IsOn { get; set; }
 
         public string Code { get; set; } = "same";
@@ -571,7 +574,27 @@ public sealed class EntryIndexTests : IDisposable
         {
             if (IsOn && Written.TrySetResult())
             {
-                await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+                await _met.Task.WaitAsync(RowLocks.Limit, cancellationToken);
+            }
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            MeetIf(TestProvider.IsDeleteFrom(command.CommandText, "cms__entry_unique"));
+            return ValueTask.FromResult(result);
+        }
+
+        public ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
+        {
+            MeetIf(TestProvider.IsSqlite);
+            return ValueTask.FromResult(result);
+        }
+
+        private void MeetIf(bool isThere)
+        {
+            if (isThere && Written.Task.IsCompleted)
+            {
+                _met.TrySetResult();
             }
         }
     }
@@ -581,7 +604,10 @@ public sealed class EntryIndexTests : IDisposable
     public async Task ARowThatIsLeftFromBeforeIsNotTakenForTheOneThatAPublishHasJustWritten()
     {
         var slow = new SlowSameCode();
-        using var database = new RuntimeSchemaDatabase(cms => cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>>(slow).AddSingleton<IEntryChangeStager>(slow));
+        using var database = new RuntimeSchemaDatabase(cms => cms.Services
+            .AddSingleton<IBeforePublishHook<ContentDocument>>(slow)
+            .AddSingleton<IEntryChangeStager>(slow)
+            .ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(slow)));
         await database.ApplyAsync(Item);
         var first = ServiceDatabase.IdOf(await database.CreateAsync("bare", """{ "code": "a" }"""));
         var second = ServiceDatabase.IdOf(await database.CreateAsync("bare", """{ "code": "b" }"""));
@@ -614,6 +640,7 @@ public sealed class EntryIndexTests : IDisposable
         using var database = new RuntimeSchemaDatabase(cms => cms.Services
             .AddSingleton<IBeforePublishHook<ContentDocument>>(slow)
             .AddSingleton<IEntryChangeStager>(slow)
+            .ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(slow))
             .Configure<ContentWriteOptions>(options => options.LockTimeout = TimeSpan.FromMinutes(1)));
         await database.ApplyAsync(Item);
         List<Guid> ids = [];
@@ -1520,24 +1547,31 @@ public sealed class EntryIndexTests : IDisposable
     [InlineData("-title", false)]
     [InlineData("title", true)]
     [InlineData("-title", true)]
-    public async Task AnEntryWhoseTextIsCutWhileItsPageIsReadIsNotLost(string sort, bool isLong)
+    [InlineData("title", true, "filter[rank][eq]=1&")]
+    [InlineData("-title", true, "filter[rank][eq]=1&")]
+    public async Task AnEntryWhoseTextIsCutWhileItsPageIsReadIsNotLost(string sort, bool isLong, string filter = "")
     {
         await _database.ApplyAsync(Note);
         var start = isLong ? new string('m', EntryIndexRow.TextLength) : "a";
         for (var i = 0; i < 4; i++)
         {
-            await AddAsync($$"""{ "title": "{{start}}" }""", "note");
+            await AddAsync($$"""{ "title": "{{start}}", "rank": 1 }""", "note");
+        }
+
+        if (filter.Length > 0)
+        {
+            await AddAsync($$"""{ "title": "{{start}}", "rank": 2 }""", "note");
         }
 
         var descending = sort.StartsWith('-');
-        var others = await FindAsync($"sort={sort}&status=draft", "note");
+        var others = await FindAsync($"{filter}sort={sort}&status=draft", "note");
         var id = others[descending ? ^1 : 0];
         others.Remove(id);
         List<Guid> expected = descending ? [id, .. others] : [.. others, id];
         Task Save(string title) => _database.PatchAsync("note", id, $$"""{ "title": "{{title}}" }""");
         await Save("z");
 
-        var query = BracketQueryParser.Parse($"sort={sort}&status=draft") with { Page = new PageRequest { Size = 2, WithTotal = false } };
+        var query = BracketQueryParser.Parse($"{filter}sort={sort}&status=draft") with { Page = new PageRequest { Size = 2, WithTotal = false } };
         List<Guid> read = [];
         for (var page = 0; page == 0 || query.Cursor is not null; page++)
         {
@@ -1553,6 +1587,7 @@ public sealed class EntryIndexTests : IDisposable
 
         _interruption.IsDone.ShouldBeTrue();
         read.ShouldBe(expected);
+        (await ByDataAsync(() => FindAsync($"{filter}sort={sort}&status=draft", "note"))).ShouldBe(expected);
     }
 
     // The last page is empty by the index, where the entry that comes to it is before the cursor.

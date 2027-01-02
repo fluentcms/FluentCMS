@@ -134,6 +134,8 @@ Every FluentCMS response carries `X-Content-Type-Options: nosniff` and `Referrer
 
 A request to a FluentCMS endpoint, or to any path under its groups such as `/connect/token`, with a body larger than `FluentCms:Limits:MaxBodySize` bytes (default 2 MiB) is refused with 413 and code `FCMS3111`, whether the size is declared or only found out while the body is read. The cap applies before authentication, which is where the authorization server reads its requests. The cap only lowers: a lower limit that the host or Kestrel already set stays, and an endpoint with its own size limit keeps it. The page size, populate depth and filter node caps are the engine's `FluentCms:Query` options; a query over one comes back as a 400 problem with code `FCMS2207`. So does a filter whose `contains` or `startsWith` looks for a text of more than 4,000 characters, and a `search` of the users or the members or an `action` of the activity log of more than 256. Those limits are fixed. A text to look for that holds the character U+0000 (`%00`) is refused with 400 and `FCMS2204`, a cursor that holds it with 400 and `FCMS2206` on PostgreSQL, and an entry that holds it with 422 and `FCMS2108`, since PostgreSQL cannot store it. An entry that SQLite or SQL Server stored with it before 1.5.0 is [repaired by host code](content-migrations.md#removing-the-character-u0000-from-stored-entries).
 
+The `nextCursor` of a list holds the values that the list is sorted by, whole, so a sort by a long text makes a long cursor. A request with one that is longer than the server takes for a request line is refused before FluentCMS sees it. Kestrel answers 414 over 8 KB (`KestrelServerLimits.MaxRequestLineSize`), which a text of about 6,000 ASCII characters reaches, or one of about 1,000 characters of another script, since each of these takes six bytes in a cursor; a proxy may allow less. Sort by a shorter field, give the field a maximum length, or raise the limit of the server and of each proxy before it.
+
 ## Delivery caching
 
 The options are `FluentCms:Delivery:Cache` (`cms.DeliveryCache` in code). A Delivery response carries an `ETag` and a `Cache-Control`, and varies on `Authorization`, `X-Api-Key`, `X-Cms-Site` and `X-Cms-Locale`. A request with a matching `If-None-Match` gets a 304. There is no `Last-Modified`, because no date in a response moves when an entry leaves a list, a populated entry is unpublished or a role changes what the caller may read, so `If-Modified-Since` is ignored and such a request is answered in full, from the output cache when it holds a copy. `HEAD` is answered with the headers of the `GET`, `Content-Length` included, and no body.
@@ -625,6 +627,14 @@ To keep the rollback journal, pass `writeAheadLog: false`. Every connection then
 
 ```csharp
 builder.Services.AddFluentCms(cms => cms.UseSqlite(builder.Configuration.GetConnectionString("cms"), writeAheadLog: false));
+```
+
+## SQL Server
+
+Keep `READ_COMMITTED_SNAPSHOT` on. The first system migration turns it on, and nothing checks it after that. With it off, reads wait for writes again, and a filter or a sort on an indexed text of a [content type defined at run time](runtime-content-types.md) that runs while such a text is saved can give a wrong entry or leave one out ([ADR 0005](decisions/0005-sql-server-read-committed-snapshot.md)). This gives 1 when it is on:
+
+```sql
+SELECT is_read_committed_snapshot_on FROM sys.databases WHERE database_id = DB_ID()
 ```
 
 ## Provider slots

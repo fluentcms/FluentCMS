@@ -395,15 +395,15 @@ public sealed class TypeLifeTests : IAsyncDisposable
         Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "done"));
     }
 
+    // When it was asked for again, its second job stays on the list of failed ones, also once the retention has removed the first.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ADeletionOfAFieldIsDoneOnceItsFailedJobIsRetriedFromTheListOfJobs(bool askedAgain)
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ADeletionOfAFieldIsDoneOnceItsFailedJobIsRetriedFromTheListOfJobs(bool askedAgain, bool isRemoved)
     {
         using var admin = await _host.AdminAsync();
-
-        // Without a value left, the retried job is the last one of the deletion, though a later request made a newer one.
-        var place = await DeletedPlaceAsync(admin, held: !askedAgain);
+        var place = await DeletedPlaceAsync(admin);
         var first = (await GetAsync(admin, "types/deletions")).Ok()["items"]![0]!["jobId"];
         await CancelJobAsync(admin);
         if (askedAgain)
@@ -415,7 +415,7 @@ public sealed class TypeLifeTests : IAsyncDisposable
         Shown((await GetAsync(admin, "types/deletions")).Ok()["items"]!.AsArray().ShouldHaveSingleItem()!).ShouldBe(("event", "place", "failed"));
         (await PostAsync(admin, $"jobs/{first}/retry")).Ok();
         await _host.RunJobsAsync(TimeSpan.FromMinutes(2));
-        if (!askedAgain)
+        if (isRemoved)
         {
             await _host.RemoveJobsAsync(JobStatus.Succeeded);
         }
