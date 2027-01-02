@@ -109,17 +109,17 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
                 return;
             }
 
-            var began = time.GetTimestamp();
-            var (version, indexVersion) = await VersionsAsync(cancellationToken);
-            _readAt = began;
-            Volatile.Write(ref _latest, version ?? 0);
-            if ((version ?? 0) == Version)
-            {
-                InForce.SeenAt(began);
-            }
-
             try
             {
+                var began = time.GetTimestamp();
+                var (version, indexVersion) = await VersionsAsync(cancellationToken);
+                _readAt = began;
+                Volatile.Write(ref _latest, version ?? 0);
+                if ((version ?? 0) == Version)
+                {
+                    InForce.SeenAt(began);
+                }
+
                 await FollowAsync(version, indexVersion, began, cancellationToken);
             }
             finally
@@ -178,15 +178,37 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
     // waits for no gate, since a write that holds a connection and its rows would else wait for one that wants a connection.
     public async Task<bool> MayWriteAsync(CmsDbContext context, SchemaModel model, CancellationToken cancellationToken)
     {
-        var step = StepOf(model);
         var rows = context.Set<SchemaSourceRow>().AsNoTracking().Where(row => row.Name == Source);
         var version = await rows.Select(row => (long?)row.Version).FirstOrDefaultAsync(cancellationToken) ?? 0;
-        return version <= step.Version
-            || ((version <= Version || await CanFollowAsync(rows, version, cancellationToken)) && !IsTooOld(step));
+
+        // Of a model that nobody told of nothing says how old it is, so it writes only while no types are defined.
+        if (!_models.TryGetValue(model, out var step))
+        {
+            return version == 0;
+        }
+
+        if (version <= step.Version)
+        {
+            return true;
+        }
+
+        // For the poll to tell of when it cannot read the version itself.
+        if (version > Volatile.Read(ref _latest))
+        {
+            Volatile.Write(ref _latest, version);
+        }
+
+        return (version <= Version || await CanFollowAsync(rows, version, cancellationToken)) && !IsTooOld(step);
     }
 
     // A model made from another one, for the same definitions.
-    public void Derive(SchemaModel model, SchemaModel from) => _models.AddOrUpdate(model, StepOf(from));
+    public void Derive(SchemaModel model, SchemaModel from)
+    {
+        if (_models.TryGetValue(from, out var step))
+        {
+            _models.AddOrUpdate(model, step);
+        }
+    }
 
     // False only for a version that this build cannot take.
     private async Task<bool> CanFollowAsync(IQueryable<SchemaSourceRow> rows, long version, CancellationToken cancellationToken)
@@ -205,9 +227,6 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
             || row.Version != Volatile.Read(ref _refused);
     }
 
-    // A model that is not known is one that only tests put in force.
-    private InStep StepOf(SchemaModel model) => _models.TryGetValue(model, out var step) ? step : InForce;
-
     private InStep Known(SchemaModel model, long version, long at)
     {
         var step = new InStep(version, at);
@@ -221,10 +240,11 @@ internal sealed class RuntimeSchemaKeeper(IServiceScopeFactory scopes, SchemaAcc
     private void TellIfLagging()
     {
         var step = InForce;
-        if (_latest > step.Version && _latest != Volatile.Read(ref _refused) && IsTooOld(step) && _laggingTold != step)
+        var latest = Volatile.Read(ref _latest);
+        if (latest > step.Version && latest != Volatile.Read(ref _refused) && IsTooOld(step) && _laggingTold != step)
         {
             _laggingTold = step;
-            RuntimeSchemaLog.Lagging(logger, _latest, step.Version, times.Behind);
+            RuntimeSchemaLog.Lagging(logger, latest, step.Version, times.Behind);
         }
     }
 

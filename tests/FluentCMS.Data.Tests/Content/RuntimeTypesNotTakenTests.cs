@@ -32,6 +32,8 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
 {
     private const string Item = """{ "collections": [{ "name": "item", "localized": true, "fields": [{ "name": "code", "type": "text", "indexed": true }, { "name": "title", "type": "text", "localizable": true }] }] }""";
 
+    private const string Two = """{ "collections": [{ "name": "item", "fields": [{ "name": "code", "type": "text" }] }, { "name": "second", "fields": [{ "name": "code", "type": "text" }] }] }""";
+
     private static readonly DateTimeOffset Start = new(2027, 3, 1, 8, 0, 0, TimeSpan.Zero);
 
     private readonly ManualTimeProvider _clock = new(Start);
@@ -39,6 +41,7 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
     private readonly Script _script = new();
     private readonly PluginPermissions _permissions = new();
     private readonly Interruption _interruption = new();
+    private readonly Polls _polls = new();
     private readonly RuntimeSchemaDatabase _database;
 
     public RuntimeTypesNotTakenTests() => _database = new RuntimeSchemaDatabase(cms =>
@@ -50,6 +53,7 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         cms.Services.AddSingleton<IPermissionProvider>(_permissions);
         cms.Jobs.AddJob<SavingJob, SavingJob.Payload>(SavingJob.Type);
         cms.Services.ConfigureDbContext<CmsDbContext>((_, options) => options.AddInterceptors(_interruption));
+        cms.Services.ConfigureDbContext<SystemDbContext>((_, options) => options.AddInterceptors(_polls));
     });
 
     public void Dispose() => _database.Dispose();
@@ -401,6 +405,7 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         _database.Database.Read(context => context.Documents.IgnoreQueryFilters().Count(row => row.Type == "item")).ShouldBe(2);
     }
 
+    // The job then ends as one for another instance, which finds only what is left.
     [Fact]
     public async Task ThePurgeOfTheTrashLeavesSuchATypeWholeAndGoesOnWithTheOthers()
     {
@@ -417,12 +422,12 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         await _database.AsSystemAsync<object?>(async services =>
         {
             var context = new JobContext(Guid.NewGuid(), TrashPurgeJob.Type, "default", 1, 3, services.GetRequiredService<IOperationContextAccessor>().Current!, Token);
-            await services.GetRequiredService<TrashPurgeJob>().ExecuteAsync(new TrashPurgePayload(500, 100), context);
+            await RefusedAsync(() => services.GetRequiredService<TrashPurgeJob>().ExecuteAsync(new TrashPurgePayload(500, 100), context));
             return null;
         });
 
         _logs.Of(9424).ShouldBeEmpty();
-        _logs.Of(9423).ShouldHaveSingleItem().ShouldContain("item");
+        _logs.Of(9423).ShouldBeEmpty();
         _database.Database.Read(context => context.Documents.IgnoreQueryFilters().Select(row => row.Type).ToList()).ShouldBe(["item", "item"], ignoreOrder: true);
     }
 
@@ -512,6 +517,27 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         Refusals.ShouldBe(0);
     }
 
+    // The poll cannot even read the version, while the saves can.
+    [Fact]
+    public async Task AnInstanceWhosePollFailsSaysSoOnceItsSavesAreRefused()
+    {
+        await _database.ApplyAsync(Item);
+        _polls.Fail = true;
+        Store(OfThisBuild);
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        await Should.ThrowAsync<TimeoutException>(() => Keeper.RefreshAsync(Token));
+        _logs.Of(9327).ShouldBeEmpty();
+
+        await RefusedAsync(() => ItemAsync());
+        await Should.ThrowAsync<TimeoutException>(() => Keeper.RefreshAsync(Token));
+        await Should.ThrowAsync<TimeoutException>(() => Keeper.RefreshAsync(Token));
+        _logs.Of(9327).Count.ShouldBe(1);
+
+        _polls.Fail = false;
+        await Keeper.RefreshAsync(Token);
+        await ItemAsync();
+    }
+
     // One change after another for two minutes, each followed by the next poll.
     [Fact]
     public async Task AnInstanceThatFollowsEachChangeIsNeverTooLateForTheNext()
@@ -579,6 +605,40 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         _clock.Advance(TimeSpan.FromSeconds(20));
         await RefusedAsync(() => writes.EnsureAsync(model, Token));
         await ItemAsync();
+    }
+
+    // A job works on a model of its own once a type is retired, made from the one in force.
+    [Fact]
+    public async Task TheScopeOfAJobWithRetiredTypesIsHeldToTheVersionItBeganWith()
+    {
+        await _database.ApplyAsync(Two);
+        await _database.ChangeAsync("second", type => type["retired"] = true);
+        await using var held = await _database.Database.Database.Services.GetRequiredService<RuntimeSchemaWork>().BeginAsync(2, Token);
+        var model = held.ServiceProvider.GetRequiredService<SchemaModel>();
+        model.ShouldNotBeSameAs(_database.InForce);
+        var writes = held.ServiceProvider.GetRequiredService<RuntimeTypeWrites>();
+
+        Store(OfThisBuild);
+        await Keeper.RefreshAsync(Token);
+        Keeper.Version.ShouldBe(3);
+        await writes.EnsureAsync(model, Token);
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        await Keeper.RefreshAsync(Token);
+
+        await RefusedAsync(() => writes.EnsureAsync(model, Token));
+    }
+
+    [Fact]
+    public async Task AModelThatNobodyToldOfSavesOnlyWhileNoTypesAreDefined()
+    {
+        using var scope = _database.Database.Database.NewScope();
+        var writes = scope.ServiceProvider.GetRequiredService<RuntimeTypeWrites>();
+        var unknown = SchemaModelFactory.WithRetiredTypes(new SchemaBuilder(_database.Database.Database.Services.GetRequiredService<IFieldTypeRegistry>()).Build());
+        await writes.EnsureAsync(unknown, Token);
+
+        await _database.ApplyAsync(Item);
+
+        await RefusedAsync(() => writes.EnsureAsync(unknown, Token));
     }
 
     [Fact]
@@ -775,6 +835,14 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
 
             return ValueTask.FromResult(result);
         }
+    }
+
+    private sealed class Polls : DbCommandInterceptor
+    {
+        public bool Fail { get; set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) =>
+            Fail && command.CommandText.Contains("cms__schema_source", StringComparison.Ordinal) ? throw new TimeoutException("The database is away.") : ValueTask.FromResult(result);
     }
 
     private sealed class Script
