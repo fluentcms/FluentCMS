@@ -618,8 +618,13 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
     {
         await _database.ApplyAsync(Item.Replace(""", "indexed": true""", "", StringComparison.Ordinal));
         await _database.RunJobsAsync();
-        List<Guid> ids = [await ItemAsync(), await ItemAsync("b"), await ItemAsync("c")];
-        ids.Sort();
+        foreach (var code in new[] { "a", "b", "c" })
+        {
+            await ItemAsync(code);
+        }
+
+        // In the order of the database, which the fill goes by.
+        var ids = _database.Database.Read(context => context.Documents.AsNoTracking().Where(row => row.Type == "item").OrderBy(row => row.DocumentId).Select(row => row.DocumentId).ToList());
         await _database.ChangeAsync("item", type => type["fields"]![0]!["indexed"] = true);
         var job = _database.Waiting().Single(job => job.Type == IndexFillJob.Type);
         _interruption.BeforeEntries = () => Store(OfThisBuild);
