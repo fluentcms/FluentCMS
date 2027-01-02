@@ -81,7 +81,7 @@ public sealed class GraphQLSchemaChangeTests : IDisposable
         await using var host = Host();
         using var admin = await AdminAsync(host);
         await using var scope = host.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync(Event, 0, Token);
+        await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync(Event, 0, cancellationToken: Token);
         await BuiltAsync(2);
         await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SchemaSourceRow>().Where(row => row.Name == RuntimeSchemaKeeper.Source)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.Definitions, """{ "format": 2 }""").SetProperty(row => row.Version, row => row.Version + 1), Token);

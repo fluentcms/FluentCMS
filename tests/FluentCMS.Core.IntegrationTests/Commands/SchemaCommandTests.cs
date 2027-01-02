@@ -141,7 +141,7 @@ public sealed class SchemaCommandTests : IDisposable
         var file = Path.Combine(_directory.FullName, "instance.schema.json");
         await using (var scope = host.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, TestContext.Current.CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync("""{ "collections": [{ "name": "event", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         await File.WriteAllTextAsync(file, SchemaSnapshot.Of(host.Services.GetRequiredService<ISchemaAccessor>().Current).Json, TestContext.Current.CancellationToken);

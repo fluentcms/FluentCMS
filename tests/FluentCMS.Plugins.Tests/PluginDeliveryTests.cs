@@ -178,7 +178,7 @@ public sealed class PluginDeliveryTests(PluginDeliveryFixture fixture) : IClassF
         await using var scope = host.Services.CreateAsyncScope();
 
         var refused = await Should.ThrowAsync<RuntimeSchemaException>(() => scope.ServiceProvider.GetRequiredService<IRuntimeSchema>()
-            .ApplyAsync("""{ "collections": [{ "name": "routed", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, Token));
+            .ApplyAsync("""{ "collections": [{ "name": "routed", "fields": [{ "name": "title", "type": "text" }] }] }""", 0, cancellationToken: Token));
 
         var problem = refused.Problems.ShouldHaveSingleItem();
         problem.Code.ShouldBe("FCMS1230");

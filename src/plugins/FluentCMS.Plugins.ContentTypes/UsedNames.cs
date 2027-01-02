@@ -41,6 +41,12 @@ internal sealed class UsedNames(IPluginStore<ContentTypesPlugin> store)
 
     public Task ForgetAsync(string name, CancellationToken cancellationToken) => store.DeleteAsync(Key(name), cancellationToken: cancellationToken);
 
+    // The version of what is kept of a name, or null when nothing is.
+    public async Task<long?> VersionAsync(string name, CancellationToken cancellationToken) => (await store.GetAsync(Key(name), cancellationToken))?.Version;
+
+    // Nothing is forgotten when the name was kept for another type since.
+    public Task ForgetAsync(string name, long version, CancellationToken cancellationToken) => store.DeleteAsync(Key(name), version, cancellationToken);
+
     private static string Key(string name) => "used-name:" + name;
 
     private sealed record UsedName(string TypeId);

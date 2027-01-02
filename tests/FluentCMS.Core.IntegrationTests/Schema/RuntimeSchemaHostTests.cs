@@ -225,7 +225,7 @@ public sealed class RuntimeSchemaHostTests : IDisposable
     {
         await using var scope = host.Services.CreateAsyncScope();
         var runtime = scope.ServiceProvider.GetRequiredService<IRuntimeSchema>();
-        await runtime.ApplyAsync(definitions, (await runtime.ReadAsync(Token)).Version, Token);
+        await runtime.ApplyAsync(definitions, (await runtime.ReadAsync(Token)).Version, cancellationToken: Token);
     }
 
     private static async Task FollowAsync(FluentCmsTestHost host, Func<SchemaModel, bool> follows)

@@ -46,6 +46,11 @@
     <RuntimeHostConfigurationOption Include="FluentCMS.Plugins.DisableDiscovery" Value="true" />
   </ItemGroup>
 
+  <!-- It has no migration stream; SchemaWriteEventTests calls its service. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/plugins/FluentCMS.Plugins.ContentTypes/FluentCMS.Plugins.ContentTypes.csproj" />
+  </ItemGroup>
+
   <!-- The reference host, which ReferenceHostSchemaApplyTests runs with a schema file and the sample on the provider of the
        run; it adds its plugins itself. Under an alias, since its namespace FluentCMS.Host would hide the generic Host. -->
   <ItemGroup>
