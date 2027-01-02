@@ -362,6 +362,32 @@ public sealed class WebhookFormTests : WebhooksTestContext
         void Answer(string text) => Question().FindAll("footer button").Single(button => button.TextContent.Trim() == text).Click();
     }
 
+    // The drawer shows again when it is refused a close, on the control with autofocus.
+    [Fact]
+    public void TheDrawerShowsAgainOnTheControlThatHadTheFocus()
+    {
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        cut.Settle();
+        Focused().ShouldBe("webhook-form-name");
+
+        foreach (var id in (string[])["webhook-form-url", "webhook-form-event-content-published", "webhook-form-type-article", "webhook-form-enabled"])
+        {
+            Act(cut, () => cut.Find($"#{id}").Focus());
+            Focused().ShouldBe(id);
+        }
+
+        Act(cut, () => cut.FindAll("#webhook-form button").Single(button => button.TextContent.Trim() == "Add a header").Click());
+        Act(cut, () => cut.Find("#webhook-form-header-1-value").Focus());
+        Focused().ShouldBe("webhook-form-header-1-value");
+
+        cut.Render(parameters => parameters.Add(form => form.Open, false));
+        cut.Render(parameters => parameters.Add(form => form.Open, true));
+        Focused().ShouldBe("webhook-form-name");
+
+        string? Focused() => cut.FindAll("#webhook-drawer [autofocus]").ShouldHaveSingleItem().Id;
+    }
+
     [Fact]
     public async Task AFormThatIsClosedOrGoneIsNotAskedAbout()
     {

@@ -138,7 +138,7 @@ public sealed class ApiKeysTests : AdminTestContext
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void TheSecretAsksBeforeItIsLeftAndIsHeldByNothingAfterwards(bool leave)
+    public async Task TheSecretAsksBeforeItIsLeftAndIsHeldByNothingAfterwards(bool leave)
     {
         var app = Created();
 
@@ -155,8 +155,8 @@ public sealed class ApiKeysTests : AdminTestContext
             Navigation.NavigateTo("api-keys");
             app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
             app.Settle();
-            Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
-            app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
+            await EndUnseenAsync(() => Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click());
+            Navigation.Uri.ShouldEndWith("/api-keys");
         }
         else
         {
@@ -266,8 +266,7 @@ public sealed class ApiKeysTests : AdminTestContext
         await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
         app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-leave-dialog").Instance.Open).ShouldBeTrue());
         app.Settle();
-        Button(Dialog(app, "key-leave-dialog").Find("dialog"), "Leave").Click();
-        await LeftAsync(app, "api-keys");
+        await LeaveAsync(app, "key-leave-dialog", "api-keys");
         Handled(() => Field<bool>(form, "disposed"));
 
         held.SetResult();
@@ -292,8 +291,7 @@ public sealed class ApiKeysTests : AdminTestContext
         await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
         app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
         app.Settle();
-        Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
-        await LeftAsync(app, "api-keys");
+        await LeaveAsync(app, "key-secret-leave-dialog", "api-keys");
         Handled(() => Field<bool>(page, "disposed"));
 
         held.SetResult();
@@ -307,7 +305,7 @@ public sealed class ApiKeysTests : AdminTestContext
     }
 
     [Fact]
-    public void AddressesTypedAndNotSavedAskBeforeTheKeyIsLeft()
+    public async Task AddressesTypedAndNotSavedAskBeforeTheKeyIsLeft()
     {
         var app = OpenKey();
         app.Find("#key-addresses").Input("203.0.113.0/24");
@@ -317,8 +315,8 @@ public sealed class ApiKeysTests : AdminTestContext
         app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
         OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Description).ShouldBe("This page has changes that are not saved. They are lost when you leave.");
         app.Settle();
-        Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
-        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
+        await EndUnseenAsync(() => Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click());
+        Navigation.Uri.ShouldEndWith("/api-keys");
     }
 
     [Fact]
@@ -490,9 +488,10 @@ public sealed class ApiKeysTests : AdminTestContext
 
     // A navigation that waited on a leave question ends off the renderer's thread under bUnit, so the router does not draw the
     // address it reached; going there again on the renderer draws it, as the browser's single thread does at once.
-    private async Task LeftAsync(IRenderedComponent<AdminApp> app, string route)
+    private async Task LeaveAsync(IRenderedComponent<AdminApp> app, string dialog, string route)
     {
-        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/" + route));
+        await EndUnseenAsync(() => Button(Dialog(app, dialog).Find("dialog"), "Leave").Click());
+        Navigation.Uri.ShouldEndWith("/" + route);
         await app.InvokeAsync(() => Navigation.NavigateTo(route));
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("API keys"));
     }

@@ -471,7 +471,7 @@ public sealed class RolePageTests : RolesTestContext
     }
 
     [Fact]
-    public void AChangedRoleAsksBeforeItIsLeft()
+    public async Task AChangedRoleAsksBeforeItIsLeft()
     {
         var app = Open($"roles/{Reviewers:D}");
         app.WaitForAssertion(() => Box(app, "schema.read"));
@@ -489,8 +489,8 @@ public sealed class RolePageTests : RolesTestContext
         Navigation.NavigateTo("roles");
         app.WaitForAssertion(() => OnRenderer(() => LeaveDialog(app).Instance.Open).ShouldBeTrue());
         app.Settle();
-        LeaveDialog(app).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
-        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/roles"));
+        await EndUnseenAsync(() => LeaveDialog(app).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click());
+        Navigation.Uri.ShouldEndWith("/roles");
     }
 
     private static IElement AddForm(IRenderedComponent<AdminApp> app) =>

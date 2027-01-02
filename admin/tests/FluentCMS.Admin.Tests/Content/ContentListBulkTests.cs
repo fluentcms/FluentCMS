@@ -378,7 +378,7 @@ public sealed class ContentListBulkTests : AdminTestContext
     }
 
     [Fact]
-    public void AListLeftDuringARunIsNotReadAgainAndThePageShownTakesTheFocus()
+    public async Task AListLeftDuringARunIsNotReadAgainAndThePageShownTakesTheFocus()
     {
         failing.Add(1);
         var app = Load("content/article");
@@ -393,8 +393,8 @@ public sealed class ContentListBulkTests : AdminTestContext
         _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
         app.WaitForAssertion(() => Titles(app).ShouldContain("Stop the run?"));
         app.Settle();
-        Dialog(app).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Stop").Click();
-        app.WaitForAssertion(() => navigation.Uri.ShouldEndWith("/users"));
+        await EndUnseenAsync(() => Dialog(app).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Stop").Click());
+        navigation.Uri.ShouldEndWith("/users");
         hold.SetResult();
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 0 succeeded, 1 failed."));
 

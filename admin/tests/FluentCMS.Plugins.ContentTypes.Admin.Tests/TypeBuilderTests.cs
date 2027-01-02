@@ -633,11 +633,14 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         cut.FindAll("#field-label").ShouldBeEmpty();
         Dialog(cut, "plan").Open.ShouldBeTrue();
+        Left.ShouldBe(["", "types/event"]);
         Server.Holds.SetResult();
         Until(() => Toasts.Titles.ToList().Contains("Events was saved."));
         cut.Settle();
         cut.FindAll("#field-label").ShouldBeEmpty();
-        OpenField(cut, "f-city");
+
+        Go(cut, 1);
+        cut.Find("#field-label").GetAttribute("value").ShouldBe("City");
     }
 
     [Theory]
@@ -660,8 +663,32 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
         cut.FindAll("#field-label").ShouldBeEmpty();
         Dialog(cut, id).Open.ShouldBeTrue();
+        Navigation.Uri.ShouldEndWith(path);
         Server.Holds.SetResult();
         cut.WaitForAssertion(() => Dialog(cut, id).Open.ShouldBeFalse());
+        cut.Settle();
+        cut.FindAll("#field-label").ShouldBeEmpty();
+    }
+
+    // A restore that counts has no question yet. One that opened then would lie over the form.
+    [Fact]
+    public void ForwardOpensNoFormOverARestoreThatCounts()
+    {
+        Field("price")["retired"] = true;
+        Server.PlannedChanges.Add(new JsonObject { ["kind"] = "fieldRestored", ["typeKind"] = "collection", ["type"] = "event", ["field"] = "price", ["effect"] = "shown", ["entries"] = 3, ["trashedPastRetention"] = 2 });
+        var cut = Open("types/event?part=retired");
+        Part(cut, "types/event?part=retired&field=city");
+        cut.Find("#field-label").ShouldNotBeNull();
+        Go(cut, -1);
+        Server.HoldsPlan = new TaskCompletionSource();
+        Act(cut, () => Button(cut, "Restore Price").Click());
+
+        Go(cut, 1);
+
+        cut.FindAll("#field-label").ShouldBeEmpty();
+        Navigation.Uri.ShouldEndWith("types/event?part=retired");
+        Server.HoldsPlan.SetResult();
+        cut.WaitForAssertion(() => Dialog(cut, "retire").Open.ShouldBeTrue());
         cut.Settle();
         cut.FindAll("#field-label").ShouldBeEmpty();
     }
@@ -695,7 +722,7 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         var cut = Open("types/event");
         var plan = new TaskCompletionSource();
         Server.HoldsPlan = plan;
-        Act(cut, () => cut.FindAll("#menu-f-city .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click());
+        AskToRetire(cut, "f-city");
         cut.WaitForAssertion(() => Dialog(cut, "retire").Open.ShouldBeTrue());
         Act(cut, () => cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click());
         Dialog(cut, "retire").Open.ShouldBeFalse();
@@ -707,6 +734,33 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
         Dialog(cut, "retire").Open.ShouldBeFalse();
         Retire(cut, "f-city");
         cut.WaitForAssertion(() => cut.FindAll("#open-f-city").ShouldBeEmpty());
+    }
+
+    // The count of a closed question ends after the next one is asked, and says nothing there.
+    [Fact]
+    public void AnotherFieldIsRetiredWhileTheCountOfAClosedQuestionGoesOn()
+    {
+        var cut = Open("types/event");
+        var (first, second) = (new TaskCompletionSource(), new TaskCompletionSource());
+        Server.HoldsPlan = first;
+        AskToRetire(cut, "f-city");
+        cut.WaitForAssertion(() => Dialog(cut, "retire").Open.ShouldBeTrue());
+        Act(cut, () => cut.FindAll("#retire button").First(button => button.TextContent.Trim() == "Cancel").Click());
+        Server.HoldsPlan = second;
+
+        AskToRetire(cut, "f-price");
+
+        cut.WaitForAssertion(() => Dialog(cut, "retire").Open.ShouldBeTrue());
+        Dialog(cut, "retire").Title.ShouldBe("Retire the field Price?");
+        first.SetResult();
+        Until(() => Server.Plans.Count() == 1);
+        cut.Settle();
+        cut.Find("#retire").TextContent.ShouldContain("Counting the entries");
+        second.SetResult();
+        cut.WaitForAssertion(() => cut.Find("#retire").TextContent.ShouldNotContain("Counting the entries"));
+        Act(cut, () => Button(cut, "Retire the field").Click());
+        cut.WaitForAssertion(() => cut.FindAll("#open-f-price").ShouldBeEmpty());
+        cut.Find("#open-f-city").ShouldNotBeNull();
     }
 
     // As Escape does, Back leaves a form with something typed in it open. The next one leaves the page, which is asked before.
@@ -1908,10 +1962,15 @@ public sealed class TypeBuilderTests : ContentTypesTestContext
 
     private static void Retire(IRenderedComponent<TypesPage> cut, string id)
     {
-        cut.Settle();
-        Act(cut, () => cut.FindAll($"#menu-{id} .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click());
+        AskToRetire(cut, id);
         cut.WaitForAssertion(() => HasButton(cut, "Retire the field").ShouldBeTrue());
         Act(cut, () => Button(cut, "Retire the field").Click());
+    }
+
+    private static void AskToRetire(IRenderedComponent<TypesPage> cut, string id)
+    {
+        cut.Settle();
+        Act(cut, () => cut.FindAll($"#menu-{id} .fl-menu__item").First(item => item.TextContent.Contains("Retire", StringComparison.Ordinal)).Click());
     }
 
     // bUnit repeats a wait only when the page renders, which an address or a toast does not make it do.
