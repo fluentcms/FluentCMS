@@ -20,7 +20,6 @@ internal sealed class McpInstructionService(
     PluginDbContext<McpPlugin> database,
     IPermissionChecker permissions,
     IOperationContextAccessor operations,
-    IEventBus events,
     SchemaModel schema,
     TimeProvider time,
     ILogger<McpInstructionService> logger)
@@ -75,21 +74,20 @@ internal sealed class McpInstructionService(
 
         try
         {
+            // The event commits with the text, so a stop right after loses neither (ADR 0018).
+            await using var transaction = await database.BeginWriteAsync(cancellationToken);
             if (added)
             {
                 // A new row holds its site to its commit, so that the site's deletion waits for it and it goes with
                 // DeletedSiteMcpData, or it finds the site gone and is refused with FCMS2301 (#3586).
-                await using var transaction = await database.BeginWriteAsync(cancellationToken);
                 await database.HoldSiteAsync(site, cancellationToken);
-                await database.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(CancellationToken.None);
             }
-            else
-            {
-                await database.SaveChangesAsync(cancellationToken);
-            }
+
+            await database.SaveChangesAsync(cancellationToken);
+            await database.StageEventAsync(new McpInstructionSavedEvent(type), cancellationToken);
+            await transaction.CommitAsync(CancellationToken.None);
         }
-        catch (DbUpdateException exception) when (added || exception is DbUpdateConcurrencyException)
+        catch (DbUpdateException exception) when ((added || exception is DbUpdateConcurrencyException) && exception.Entries.Any(entry => entry.Entity == row))
         {
             // Another write committed between the read and this save: two first saves meet at the unique index, and a
             // change finds the row at another version or gone. A first save whose rival was deleted since finds none, and
@@ -100,7 +98,6 @@ internal sealed class McpInstructionService(
         }
 
         McpLog.InstructionChanged(logger, "saved", type, site.Value);
-        await events.PublishAsync(new McpInstructionSavedEvent(type), cancellationToken);
         return Info(row);
     }
 
@@ -110,6 +107,7 @@ internal sealed class McpInstructionService(
     {
         var site = await RequireAsync(cancellationToken);
         var rows = Rows(site, type);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         if (await (expectedVersion is { } expected ? rows.Where(row => row.Version == expected) : rows).ExecuteDeleteAsync(cancellationToken) == 0)
         {
             if (expectedVersion is { } based && await rows.Select(row => (int?)row.Version).FirstOrDefaultAsync(CancellationToken.None) is { } current)
@@ -120,8 +118,9 @@ internal sealed class McpInstructionService(
             throw new PluginException(McpErrorCodes.InstructionNotFound, type is null ? "The site has no guidelines." : $"The site has no instructions for the type '{type}'.");
         }
 
+        await database.StageEventAsync(new McpInstructionDeletedEvent(type), cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
         McpLog.InstructionChanged(logger, "deleted", type, site.Value);
-        await events.PublishAsync(new McpInstructionDeletedEvent(type), cancellationToken);
     }
 
     // The guidelines and instructions of a deleted site, for the system rather than a caller, so nothing is checked and no

@@ -2,13 +2,14 @@ using FluentCMS.Events;
 using FluentCMS.Plugins;
 using FluentCMS.Plugins.MultiSite;
 using FluentCMS.Sites;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 [assembly: FluentCmsPlugin(typeof(MultiSitePlugin))]
 
 namespace FluentCMS.Plugins.MultiSite;
 
-[FluentCmsPlugin("multi-site", SdkRange = "[1.0.0,2.0.0)")]
+[FluentCmsPlugin("multi-site", SdkRange = "[1.5.0,2.0.0)")]
 public sealed class MultiSitePlugin : IPlugin
 {
     public void ConfigureServices(IPluginServiceBuilder plugin)
@@ -18,6 +19,8 @@ public sealed class MultiSitePlugin : IPlugin
         plugin.Services.AddSingleton<SiteHostMap>();
         plugin.Services.AddSingleton<ISiteHostResolver>(services => services.GetRequiredService<SiteHostMap>());
         plugin.Services.AddScoped<SiteHostService>();
+        plugin.Services.AddScoped<SiteHostCommit>();
+        plugin.Services.ConfigureDbContext<PluginDbContext<MultiSitePlugin>>((services, options) => options.AddInterceptors(services.GetRequiredService<SiteHostCommit>()));
 
         plugin
             .AddModel<MultiSiteModel>()
