@@ -64,6 +64,7 @@ internal sealed class DoctorCommand : HostCommand
             await runner.RefuseEarlierBaselineAsync(
                 (written, bound) => context.Error.WriteLineAsync($"Something seems to be missing from the database, but another process may be applying a migration: waiting up to {bound.TotalSeconds:0} seconds for EF Core's migrations lock, the row of __EFMigrationsLock written at {written}."),
                 cancellationToken);
+            await runner.RefuseMovedCoreTablesAsync(cancellationToken);
         }
         catch (FluentCmsConfigurationException exception)
         {

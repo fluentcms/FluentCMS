@@ -341,7 +341,7 @@ public class SchemaIntrospectionTests
             await Introspection(model, [], TokenScopes.Management, [SchemaRead], log).FieldTypesAsync(TestContext.Current.CancellationToken);
         }
 
-        log.Lines.ShouldHaveSingleItem().ShouldBe((LogLevel.Warning, 9310));
+        log.Lines.ShouldHaveSingleItem().ShouldBe((LogLevel.Warning, 9300));
         await Introspection(new SchemaBuilder(new FieldTypeRegistry([new FailingType(false)])).Build(), [], TokenScopes.Management, [SchemaRead], log)
             .FieldTypesAsync(TestContext.Current.CancellationToken);
         log.Lines.Count.ShouldBe(2);

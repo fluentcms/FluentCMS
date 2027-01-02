@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace FluentCMS.Data.SqlServer;
 
-public sealed class SqlServerDataProvider(string connectionString) : IDataProvider, IExactTextEquality
+public sealed class SqlServerDataProvider(string connectionString) : IDataProvider, IExactTextEquality, IMissingTableErrors
 {
     public string Name => "SQL Server";
 
@@ -66,6 +66,19 @@ public sealed class SqlServerDataProvider(string connectionString) : IDataProvid
         for (Exception? current = exception; current is not null; current = current.InnerException)
         {
             if (current is SqlException { Number: 1205 })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool IsMissingTable(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is SqlException { Number: 208 })
             {
                 return true;
             }

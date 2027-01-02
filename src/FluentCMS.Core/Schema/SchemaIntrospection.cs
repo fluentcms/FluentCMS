@@ -89,7 +89,7 @@ internal sealed partial class SchemaIntrospection(
         }
     }
 
-    [LoggerMessage(EventId = 9310, Level = LogLevel.Warning, Message = "The field type '{FieldType}' could not say how a value of a field without settings is stored and what the field supports; it is listed without that.")]
+    [LoggerMessage(EventId = 9300, Level = LogLevel.Warning, Message = "The field type '{FieldType}' could not say how a value of a field without settings is stored and what the field supports; it is listed without that.")]
     private static partial void FieldTypeNotDescribed(ILogger logger, Exception exception, string fieldType);
 
     private async Task<(SchemaModel Visible, EffectivePermissions? Permissions)> VisibleAsync(CancellationToken cancellationToken)

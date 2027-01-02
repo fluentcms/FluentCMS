@@ -1,8 +1,10 @@
 using System.Data.Common;
 using System.Text;
+using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Caching;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Plugins;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Providers;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
@@ -96,6 +98,7 @@ public sealed class MigrationRunner(
         if (options.MigrateOnStartup)
         {
             await CheckAndApplyAsync(sync ? SystemAndPlugins : AllStreams, cancellationToken);
+            await RefuseMovedCoreTablesAsync(cancellationToken);
 
             if (sync)
             {
@@ -124,6 +127,7 @@ public sealed class MigrationRunner(
         await RefuseMigrationsBeforeBaselineAsync(cancellationToken);
         await RefuseEarlierBaselineAsync(cancellationToken);
         await ValidateSystemAndPluginStreamsAsync(cancellationToken);
+        await RefuseMovedCoreTablesAsync(cancellationToken);
         await ValidateContentSchemaAsync(cancellationToken);
         await _history.CheckDriftAsync(schema, UsesSchemaApplyAsync, cancellationToken);
     }
@@ -423,6 +427,52 @@ public sealed class MigrationRunner(
         }
     }
 
+    // The model of a plugin is a part of the content context's, so a default schema that it sets is also that of the tables of
+    // core there, which the system migrations made in the schema of the connection. That can be the same one, by a name that
+    // only the database can compare, so the check reads a table that every start reads too (LocaleLimitStartupCheck): what is
+    // refused here would have failed there. It is refused only when the database says that the table does not exist, and the
+    // system context, which has no model of a plugin, reads it. Any other fault is not this check's to report (#4390).
+    internal async Task RefuseMovedCoreTablesAsync(CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        if (provider is not IMissingTableErrors errors
+            || scope.ServiceProvider.GetService<PluginRegistry>()?.Contributions.Storage.LastOrDefault(storage => storage.DefaultSchema is not null) is not { } storage)
+        {
+            return;
+        }
+
+        Exception? missing = null;
+        try
+        {
+            if ((await GetPendingSystemAndPluginMigrationsAsync(cancellationToken)).Count > 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await RoleService.ReadGrantsAsync(scope.ServiceProvider.GetRequiredService<CmsDbContext>(), cancellationToken);
+                return;
+            }
+            catch (Exception exception) when (errors.IsMissingTable(exception))
+            {
+                missing = exception;
+            }
+
+            await RoleService.ReadGrantsAsync(System.ResolveContext(scope.ServiceProvider), cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            MigrationLog.CheckFailed(logger, System.Name, "tables that the default schema of a plugin moves", exception.GetType().Name, "nothing is said of them", exception);
+            return;
+        }
+
+        var (schema, contributor) = storage.DefaultSchema!.Value;
+        throw new FluentCmsConfigurationException(
+            PluginErrorCodes.TableOutsidePrefix,
+            $"The plugin '{storage.Plugin.Name}' ({storage.Plugin.Type.FullName}) sets the default schema '{schema}' in {contributor.GetType().FullName} with HasDefaultSchema. Its model is a part of FluentCMS's own, so that moves the tables of core too, which are not in that schema ({missing.GetType().Name}: {missing.Message.Split('\n')[0].Trim()}). Remove the call and give each table of the plugin its schema with ToTable(name, schema).");
+    }
+
     // Until 1.0.0 a change of the model goes into each stream's baseline (10.4, H5), so a database made by an earlier build of
     // a baseline holds it in its history with nothing pending and lacks what was added to it since, on which the first query
     // would fail with a raw missing relation. A stream whose history holds its baseline must therefore hold every table and
@@ -713,6 +763,14 @@ public sealed class MigrationRunner(
 
             var names = new MigrationNames(ran, database.Names);
             var made = pending.SelectMany(waiting => waiting.Migration.UpOperations).ToList();
+            foreach (var (id, migration) in pending)
+            {
+                if (migration.UpOperations.Select(operation => names.UnclearIndex(operation, missing, made, database.Tables.Values)).FirstOrDefault(name => name is not null) is { } unclear)
+                {
+                    return Leave(missing, id, $"drops or renames the index {unclear} without naming its table, and more than one table has an index of that name");
+                }
+            }
+
             var lost = missing.Where(part => !notUnique.Contains(part) && names.Has(part) && !MigrationNames.CanBeMadeBy(made, part, database.Names)).ToList();
             var needed = notUnique
                 .Where(names.Has)
@@ -736,7 +794,7 @@ public sealed class MigrationRunner(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            MigrationLog.PendingStreamCheckFailed(logger, stream.Name, exception.GetType().Name, exception);
+            MigrationLog.CheckFailed(logger, stream.Name, "missing tables, columns and indexes", exception.GetType().Name, "the stream is not checked until nothing is pending", exception);
             return ([], []);
         }
 
@@ -915,6 +973,7 @@ public sealed class MigrationRunner(
         var others = TablesOf(model, database)
             .Select(table => table.First().GetSchema())
             .Where(schema => !database.Names.IsCurrent(schema))
+            .Select(schema => database.Names.Kept(schema!))
             .Distinct(StringComparer.Ordinal)
             .ToList();
         if (others.Count == 0)
@@ -927,7 +986,7 @@ public sealed class MigrationRunner(
             var tables = new Dictionary<string, DatabaseTable>(database.Tables, StringComparer.OrdinalIgnoreCase);
             foreach (var schema in others)
             {
-                var found = await ((IOtherSchemaReader)provider.SchemaReader).ReadSchemaAsync(connection, schema!, cancellationToken);
+                var found = await ((IOtherSchemaReader)provider.SchemaReader).ReadSchemaAsync(connection, schema, cancellationToken);
                 foreach (var table in found.Tables.Values)
                 {
                     var name = database.Names.Of(schema, table.Name);
