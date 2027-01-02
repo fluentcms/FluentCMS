@@ -42,6 +42,8 @@ public sealed class SqlServerJsonDialect : IJsonSqlDialect
 
     public bool HoldsNul => true;
 
+    bool IJsonSqlDialect.SortsWhole => true;
+
     // string.IndexOf of EF asks whether the fragment = '', which spaces are too, and then gives the place of spaces one too high.
     public Expression IndexOf(Expression text, Expression fragment) => Expression.Subtract(
         Expression.Call(CharIndex, fragment, text),

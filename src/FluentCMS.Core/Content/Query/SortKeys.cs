@@ -24,6 +24,9 @@ internal sealed record SortKey(string Token, Expression Value, bool Descending, 
 // that rows with equal text are in the order of data.
 internal sealed record SortIndex(IndexedField Field, Expression Rank, Expression Value, bool MayBeCut);
 
+// Where a text index row lies in the order of its index.
+internal sealed record IndexPlace(short HasValue, string? Text);
+
 // The order of a query and the keyset predicate that continues it. A missing value sorts lowest on every provider:
 // SQLite and SQL Server already do, but PostgreSQL does not, so a nullable key is ranked explicitly.
 internal static class SortKeys
@@ -131,6 +134,20 @@ internal static class SortKeys
             Expression.AndAlso(HasValue(index, 1), Compare(key.Descending ? ExpressionType.LessThanOrEqual : ExpressionType.GreaterThanOrEqual, index.Value, OfIndex(index, value))),
             !key.Descending || !key.Nullable),
     };
+
+    // The rows up to those at a place, in an order whose first key goes by the index. Every other row comes behind them,
+    // whatever data says of rows at one place, since the columns of the index come first in the order.
+    public static Expression UpTo(SortKey first, IndexPlace last)
+    {
+        var index = first.Index!;
+        if (last.HasValue == 0)
+        {
+            return first.Descending ? Expression.Constant(true) : HasValue(index, 0);
+        }
+
+        Expression upTo = Expression.AndAlso(HasValue(index, 1), Compare(first.Descending ? ExpressionType.GreaterThanOrEqual : ExpressionType.LessThanOrEqual, index.Value, Bind(last.Text!, index.Value.Type)));
+        return first is { Descending: false, Nullable: true } ? Expression.OrElse(HasValue(index, 0), upTo) : upTo;
+    }
 
     // Base64url of the sort values as JSON, neither opaque nor signed. That leaks nothing, since a value the cursor holds was
     // in the page that gave it and decoding binds every value as a parameter, but clients are told not to read or build one.

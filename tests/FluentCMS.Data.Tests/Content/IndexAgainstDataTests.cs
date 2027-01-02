@@ -114,6 +114,66 @@ public sealed class IndexAgainstDataTests : IDisposable
         }
     }
 
+    // Runs of texts with one beginning, cut or not, so that pages end and cursors lie inside of them. Some are equal as a whole,
+    // and some have a character behind the beginning that sorts before a space.
+    [Theory]
+    [InlineData("code")]
+    [InlineData("title")]
+    public async Task PagesThatEndAmongCutTextsAreTheSameByTheIndexAsByData(string field)
+    {
+        string?[] texts = [Long, $"{Long}b", $"{Long}a", Long, $"{Long}\t", $"{Long} ", $"{Long}{Spaces}", $"{Long}B", $"{Long}a", "l", "n", null, $"a{Spaces}", "a", $"a{Spaces}b", $"a{Spaces}\t", "a\t", null, $"{Long[1..]}l"];
+        foreach (var (text, place) in texts.Select((text, place) => (text, place)))
+        {
+            var id = IdOf(await _database.CreateAsync(Editor, new() { [field] = text, ["rank"] = (long)(place % 3) }, "note", site: SiteA));
+            await PublishAsync("note", id, "en", SiteA);
+        }
+
+        foreach (var descending in new[] { true, false })
+        {
+            foreach (var sort in new SortField[][] { [new(field, descending)], [new(field, descending), new("rank", !descending)] })
+            {
+                foreach (var filter in new ContentFilter?[] { null, new FieldFilter("rank", FilterOperator.GreaterThan, 0L) })
+                {
+                    for (var size = 1; size <= 4; size++)
+                    {
+                        var query = new ContentQuery { Filter = filter, Sort = sort, Page = new PageRequest { Size = size } };
+                        List<ContentQuery> numbered = [.. Enumerable.Range(1, (texts.Length / size) + 1).Select(number => query with { Page = query.Page with { Number = number } })];
+                        var what = $"{filter} by {string.Join(", ", sort.Select(one => one.ToString()))}, {size} a page";
+                        var byIndex = await ReadAsync(query, numbered);
+                        (await ByDataAsync(() => ReadAsync(query, numbered))).ShouldBe(byIndex, what);
+                    }
+                }
+            }
+        }
+
+        async Task<List<string>> ReadAsync(ContentQuery query, List<ContentQuery> numbered)
+        {
+            var pages = await PagesAsync(query, "en", SiteA);
+            foreach (var one in numbered)
+            {
+                var page = await _database.QueryAsync(Editor, one, "note", "en", SiteA);
+                pages.Add(string.Join(' ', page.Items.Select(IdOf)));
+            }
+
+            return pages;
+        }
+    }
+
+    private async Task<T> ByDataAsync<T>(Func<Task<T>> read)
+    {
+        var indexes = _database.Database.Services.GetRequiredService<EntryIndexes>();
+        var state = indexes.Current;
+        indexes.Use(IndexState.None);
+        try
+        {
+            return await read();
+        }
+        finally
+        {
+            indexes.Use(state);
+        }
+    }
+
     private async Task FillAsync(SiteId site)
     {
         List<Guid> owners = [];
@@ -234,17 +294,7 @@ public sealed class IndexAgainstDataTests : IDisposable
         _database.Database.Engine().Compile("note", query with { Status = QueryStatus.Published, Site = site, Locale = locale }, KeptText.Whole).Scope.UsesIndex.ShouldBeTrue(what);
 
         var byIndex = await PagesAsync(query, locale, site);
-        var indexes = _database.Database.Services.GetRequiredService<EntryIndexes>();
-        var state = indexes.Current;
-        indexes.Use(IndexState.None);
-        try
-        {
-            byIndex.ShouldBe(await PagesAsync(query, locale, site), what);
-        }
-        finally
-        {
-            indexes.Use(state);
-        }
+        byIndex.ShouldBe(await ByDataAsync(() => PagesAsync(query, locale, site)), what);
     }
 
     private async Task<List<string>> PagesAsync(ContentQuery query, string locale, SiteId site)

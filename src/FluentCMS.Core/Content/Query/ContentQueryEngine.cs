@@ -55,6 +55,10 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
 
         // The page within a range of the index, which is the page when it is full.
         public IQueryable<object?[]>? Near { get; init; }
+
+        // The index row of the last entry of the page by the index alone, and the page among the entries up to one. That is the
+        // page when it is full, whatever was saved in between.
+        public (IQueryable<IndexPlace> Last, Func<IndexPlace, IQueryable<object?[]>> UpTo)? Nearest { get; init; }
     }
 
     // The ids the index found, which the compiled query reads as a parameter when it runs.
@@ -306,11 +310,11 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
             return Again(Standing.CutText);
         }
 
-        var rows = KnownRow(compiled, known) is { } row ? [row] : compiled.Near is { } near ? await near.ToListAsync(cancellationToken) : null;
-        if (rows is null || (compiled.Near is not null && rows.Count <= compiled.PageSize))
-        {
-            rows = await compiled.Rows.ToListAsync(cancellationToken);
-        }
+        var rows = KnownRow(compiled, known) is { } row
+            ? [row]
+            : await NearestAsync(compiled, cancellationToken)
+                ?? (compiled.Near is { } near && await near.ToListAsync(cancellationToken) is { } found && found.Count > compiled.PageSize ? found : null)
+                ?? await compiled.Rows.ToListAsync(cancellationToken);
 
         // A text that was cut since the query was compiled is in the order of its id among those with the same beginning. That can
         // put it on another page, so the statement tells whether the field has one, and not the texts of the page.
@@ -348,6 +352,19 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         return (Standing.Stands, new(entries.Select(entry => entry.Document).ToList(), total, compiled.PageNumber, compiled.PageSize, nextCursor, compiled.Hits?.Truncated ?? false));
 
         (Standing Standing, ContentQueryResult Answer) Again(Standing standing) => (standing, new([], null, compiled.PageNumber, compiled.PageSize, null));
+    }
+
+    // SQL Server sorts every entry by data where a cut text leaves the order of equal index rows to it. So it is given those up
+    // to the last one of the page alone. Null when they do not fill the page.
+    private static async Task<List<object?[]>?> NearestAsync(CompiledQuery compiled, CancellationToken cancellationToken)
+    {
+        if (compiled.Nearest is not { } nearest || await nearest.Last.ToListAsync(cancellationToken) is not [{ } last])
+        {
+            return null;
+        }
+
+        var rows = await nearest.UpTo(last).ToListAsync(cancellationToken);
+        return rows.Count > compiled.PageSize ? rows : null;
     }
 
     // The query reads one entry by id, which is the caller's to match with the row, and has nothing else to filter it by.
@@ -450,6 +467,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var sorted = index is null ? rows : QueryRows.Indexed(rows, scope.IndexRows(type, index));
         var ordered = SortKeys.Apply(sorted, keys, row);
         IQueryable<QueryRow>? near = null;
+        var nearest = sorted;
         if (query.Cursor is not null)
         {
             if (after is not null)
@@ -459,6 +477,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
                 var within = range is null ? following : following.Where(Lambda(range, row));
                 ordered = SortKeys.Apply(isWhole ? within : following, keys, row);
                 near = isWhole ? null : SortKeys.Apply(within, keys, row);
+                nearest = within;
             }
             else
             {
@@ -474,9 +493,15 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         {
             Page = page,
             Near = near?.Take(size + 1).Select(plan.Projection()),
+            Nearest = scope.Dialect.SortsWhole && keys[0].Index is { MayBeCut: true } key
+                ? (SortKeys.Apply(nearest, [keys[0] with { Index = key with { MayBeCut = false } }], row).Skip(skip + size).Take(1).Select(row => new IndexPlace(row.Index.HasValue, row.Index.TextValue)), last => Nearest(nearest, last))
+                : null,
             CutRows = cut,
             CutInOrder = cutInOrder is null ? null : (cutInOrder, cutColumn),
         };
+
+        IQueryable<object?[]> Nearest(IQueryable<QueryRow> among, IndexPlace last) =>
+            SortKeys.Apply(among.Where(Lambda(SortKeys.UpTo(keys[0], last), row)), keys, row).Skip(skip).Take(size + 1).Select(plan.Projection());
     }
 
     // A row is an entry's anchor in its locale when no earlier locale has a row of the entry that its row rule lets the
