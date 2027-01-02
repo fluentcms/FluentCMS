@@ -1,4 +1,3 @@
-using FluentCMS.Activity;
 using FluentCMS.Authorization;
 using FluentCMS.Content;
 using FluentCMS.Events;
@@ -17,6 +16,8 @@ public sealed record SiteHostChange(bool? IsPrimary);
 
 public sealed record SiteHostInfo(Guid SiteId, string Hostname, bool IsPrimary, DateTimeOffset CreatedAt);
 
+internal sealed record SiteHostChanged(string Action, Guid SiteId, string Slug, string Hostname) : CmsEvent;
+
 // The sites beyond the default one and the host names of every site. Creating and deleting a site is core's, through
 // ISiteAdministration, which checks sites.manage for the instance and raises the events. The host names need the same
 // permission, for the instance and not for the site: they are one namespace, and a host name decides which site every
@@ -30,7 +31,6 @@ internal sealed class SiteHostService(
     IPermissionChecker permissions,
     IOperationContextAccessor operations,
     IDistributedLock locks,
-    IActivityLog activity,
     SiteHostMap map,
     SiteHostCommit commit,
     TimeProvider time,
@@ -94,12 +94,11 @@ internal sealed class SiteHostService(
 
             database.Add(added);
             await database.SaveChangesAsync(cancellationToken);
-            await database.StageEventAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, cancellationToken);
+            await StageAsync(site, "site.host-added", name, source, cancellationToken);
             await transaction.CommitAsync(CancellationToken.None);
         }
 
         MultiSiteLog.HostAdded(logger, name, site.Id);
-        await RecordAsync("site.host-added", site, name, source);
         return Info(added);
     }
 
@@ -129,11 +128,10 @@ internal sealed class SiteHostService(
             }
 
             hosts.ForEach(item => item.IsPrimary = item == host);
-            await SaveAsync(site, source, cancellationToken);
+            await SaveAsync(site, "site.host-updated", host.Hostname, source, cancellationToken);
         }
 
         MultiSiteLog.HostMadePrimary(logger, host.Hostname, site.Id);
-        await RecordAsync("site.host-updated", site, host.Hostname, source);
         return Info(host);
     }
 
@@ -155,11 +153,10 @@ internal sealed class SiteHostService(
             }
 
             database.Remove(host);
-            await SaveAsync(site, source, cancellationToken);
+            await SaveAsync(site, "site.host-removed", host.Hostname, source, cancellationToken);
         }
 
         MultiSiteLog.HostRemoved(logger, host.Hostname, site.Id);
-        await RecordAsync("site.host-removed", site, host.Hostname, source);
     }
 
     // For a site that was deleted, so there is no site left to check or to raise an event for.
@@ -206,27 +203,21 @@ internal sealed class SiteHostService(
     private EventSource SourceOf(SiteInfo site) =>
         EventSource.From(operations.Current ?? throw new InvalidOperationException("The host names of a site are managed inside an operation.")) with { SiteId = site.Id };
 
-    // A host change is a change to its site: SiteUpdatedEvent, which commits with it (ADR 0018), drops what core keeps of the
-    // site and its Delivery copies.
-    private async Task SaveAsync(SiteInfo site, EventSource source, CancellationToken cancellationToken)
+    private async Task SaveAsync(SiteInfo site, string action, string hostname, EventSource source, CancellationToken cancellationToken)
     {
         await using var transaction = await database.BeginWriteAsync(cancellationToken);
         await database.SaveChangesAsync(cancellationToken);
-        await database.StageEventAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, cancellationToken);
+        await StageAsync(site, action, hostname, source, cancellationToken);
         await transaction.CommitAsync(CancellationToken.None);
     }
 
-    private async Task RecordAsync(string action, SiteInfo site, string hostname, EventSource source) =>
-        await activity.WriteAsync(
-            new ActivityEntry(action)
-            {
-                TargetType = "site",
-                TargetId = site.Id.ToString("D"),
-                TargetLabel = site.Slug,
-                Details = new Dictionary<string, string?> { ["hostname"] = hostname },
-            },
-            source,
-            CancellationToken.None);
+    // What commits with a host change (ADR 0018). It is a change to its site: SiteUpdatedEvent drops what core keeps of the site
+    // and its Delivery copies. SiteHostChanged is the activity row that names the host.
+    private async Task StageAsync(SiteInfo site, string action, string hostname, EventSource source, CancellationToken cancellationToken)
+    {
+        await database.StageEventAsync(new SiteUpdatedEvent(site.Id, site.Slug) { Source = source }, cancellationToken);
+        await database.StageEventAsync(new SiteHostChanged(action, site.Id, site.Slug, hostname) { Source = source }, cancellationToken);
+    }
 
     // The name in the route is looked up as a request's host is, so its case does not matter.
     private static SiteHost Find(List<SiteHost> hosts, string hostname) =>

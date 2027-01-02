@@ -1,3 +1,4 @@
+using FluentCMS.Activity;
 using FluentCMS.Events;
 using FluentCMS.Plugins;
 using FluentCMS.Plugins.MultiSite;
@@ -26,6 +27,13 @@ public sealed class MultiSitePlugin : IPlugin
             .AddModel<MultiSiteModel>()
             .AddMigrations(typeof(MultiSitePlugin).Assembly)
             .AddOutboxHandler<SiteDeletedEvent, DeletedSiteHosts>("multi-site.cleanup.site.deleted")
+            .AddActivity<SiteHostChanged>("site.host-changed", changed => new ActivityEntry(changed.Action)
+            {
+                TargetType = "site",
+                TargetId = changed.SiteId.ToString("D"),
+                TargetLabel = changed.Slug,
+                Details = new Dictionary<string, string?> { ["hostname"] = changed.Hostname },
+            })
             .AddErrorCode(MultiSiteErrorCodes.InvalidHostName, 422, "Invalid host name")
             .AddErrorCode(MultiSiteErrorCodes.WildcardHostName, 422, "Wildcard host name")
             .AddErrorCode(MultiSiteErrorCodes.HostNameWithPort, 422, "Host name with a port")

@@ -38,7 +38,7 @@ internal static partial class Sitemap
         public void Add(Guid id, RouteRefusal refusal)
         {
             Count++;
-            if (First.Count < WarnedFailures.EntryLimit)
+            if (First.Count < WarnedFailures.Limit)
             {
                 First.Add((id, refusal));
             }
@@ -100,7 +100,7 @@ internal static partial class Sitemap
             {
                 // Each is counted, up to the limit of an hour, so that the next read warns only of an entry that is new; the line
                 // names such a one.
-                var added = fault.First.Where(entry => warned.LevelOf($"sitemap:{route.Type}:{kind}", entry.Id) == LogLevel.Warning).ToList();
+                var added = fault.First.Where(entry => warned.LevelOf($"sitemap:{route.Type}", kind, entry.Id) == LogLevel.Warning).ToList();
                 var (id, refusal) = added.Count > 0 ? added[0] : fault.First[0];
                 var level = added.Count > 0 ? LogLevel.Warning : LogLevel.Debug;
                 var exception = refusal.ExceptionFor(logger, level);

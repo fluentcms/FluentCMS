@@ -159,13 +159,12 @@ public sealed partial class CmsHead
         return route.LocalPathOf(row, entry.Id, language, refusal => NoPath(type, entry.Id, refusal));
     }
 
-    // A warning for each of a few entries of a type and a kind of fault and then a debug line, since a visitor can ask for the page again and
-    // again.
+    // A warning for a few entries of a type and then a debug line, since a visitor can ask for the page again and again.
     private void NoPath(string type, Guid id, RouteRefusal refusal)
     {
         if (Services.GetService<ILogger<CmsHead>>() is { } logger)
         {
-            var level = Services.GetService<WarnedFailures>()?.LevelOf($"head:{type}:{refusal.Kind}", id) ?? LogLevel.Warning;
+            var level = Services.GetService<WarnedFailures>()?.LevelOf($"head:{type}", refusal.Kind, id) ?? LogLevel.Warning;
             var exception = refusal.ExceptionFor(logger, level);
             LogNoPath(logger, level, exception, type, refusal.Text, id);
         }
