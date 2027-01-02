@@ -84,6 +84,9 @@ public sealed class EntryIndexTests : IDisposable
         return Indexes.Current.Holds(owner, IndexedFields.Find(model, owner, FieldStorage.ByPath(model, owner)[field])?.IndexForm);
     }
 
+    // The look of the unique check into the data of the published and the draft rows.
+    private const string OfTheCheck = @"\bcms__entry\b.*document_id[""\]]? <>";
+
     private Task<RuntimeSchemaResult> Mark(string type, string field, string property, bool value = true) => _database.ChangeAsync(type, one => Field(one, field)[property] = value);
 
     [Fact]
@@ -655,16 +658,192 @@ public sealed class EntryIndexTests : IDisposable
         UniqueRows(held).ShouldBe([" code a"]);
     }
 
-    // For a field of at most 4,000 characters SQL Server reads none from data that has more.
-    [SqlServerFact("SQL Server's comparison of texts")]
-    public async Task ATextFromBeforeAShorterMaximumLengthIsFoundByItsUniqueRow()
+    // For a field of at most 4,000 characters a query on SQL Server reads none from data that has more.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATextFromBeforeAShorterMaximumLengthIsFound(bool isPublished)
     {
+        Assert.SkipUnless(TestProvider.IsSqlServer, TestProvider.SqlServerOnlyReason("SQL Server's comparison of texts"));
         await _database.ApplyAsync(Item);
         var held = await AddAsync($$"""{ "code": "a{{new string(' ', 5000)}}" }""");
-        await _database.PublishAsync("item", held);
+        if (isPublished)
+        {
+            await _database.PublishAsync("item", held);
+        }
+
         await _database.ChangeAsync("item", one => Field(one, "code")["maxLength"] = 100);
 
         await ShouldClashAsync(() => _database.CreateAsync("item", """{ "code": "a" }"""), "Another entry");
+    }
+
+    // The same while the unique rows are being filled: before the fill is at the entry, and after it wrote the row.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ATextFromBeforeAShorterMaximumLengthIsFoundWhileTheUniqueRowsAreFilled(bool isIndexed, bool isFilled)
+    {
+        Assert.SkipUnless(TestProvider.IsSqlServer, TestProvider.SqlServerOnlyReason("SQL Server's comparison of texts"));
+        await _database.ApplyAsync(Item);
+        var held = await AddAsync($$"""{ "code": "a{{new string(' ', 5000)}}" }""", "bare");
+        await _database.PublishAsync("bare", held);
+        var other = await AddAsync("""{ "code": "b" }""", "bare");
+        if (isIndexed)
+        {
+            await Mark("bare", "code", "indexed");
+            await _database.RunJobsAsync();
+        }
+
+        await _database.ChangeAsync("bare", one => (Field(one, "code")["maxLength"], Field(one, "code")["unique"]) = (100, true));
+        GoesByIndex("code", "bare").ShouldBe(isIndexed);
+        SetDrafts([other], "a", "bare");
+        if (isFilled)
+        {
+            await _database.RunOneAsync(_database.Waiting().ShouldHaveSingleItem());
+            UniqueRows(held).ShouldBe([" code a"]);
+        }
+
+        await ShouldClashAsync(() => _database.CreateAsync("bare", """{ "code": "a" }"""), "Another entry");
+        await ShouldClashAsync(() => _database.PublishAsync("bare", other), "Another entry");
+        await _database.RunJobsAsync();
+        UniqueRows(held).ShouldBe([" code a"]);
+        UniqueRows(other).ShouldBeEmpty();
+    }
+
+    // Each gets its value in the transaction that publishes it, so the check of neither finds the other. The second is published
+    // between the check and the row of the first. SQLite has one writer, and there it waits for the first instead.
+    [Fact]
+    public async Task OfTwoEntriesPublishedAtOnceWhileTheUniqueRowsAreFilledOneIsRefused()
+    {
+        using var database = new RuntimeSchemaDatabase(cms => cms.Services
+            .AddSingleton<IBeforePublishHook<ContentDocument>>(new SlowSameCode())
+            .ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(_interruption)));
+        await database.ApplyAsync(Item);
+        var first = ServiceDatabase.IdOf(await database.CreateAsync("bare", """{ "code": "a" }"""));
+        var second = ServiceDatabase.IdOf(await database.CreateAsync("bare", """{ "code": "b" }"""));
+        await database.ChangeAsync("bare", one => Field(one, "code")["unique"] = true);
+
+        Task other = Task.CompletedTask;
+        _interruption.BeforeInsert("cms__entry_unique", () =>
+        {
+            other = Task.Run(() => database.PublishAsync("bare", second), Token);
+            return TestProvider.IsSqlite ? Task.CompletedTask : other;
+        });
+        if (TestProvider.IsSqlite)
+        {
+            await database.PublishAsync("bare", first);
+            await ShouldClashAsync(() => other, "Another entry");
+        }
+        else
+        {
+            await ShouldClashAsync(() => database.PublishAsync("bare", first), "Another entry");
+            await other;
+        }
+
+        _interruption.IsDone.ShouldBeTrue();
+        await database.RunJobsAsync();
+        database.Database.Read(context => context.Set<EntryUniqueRow>().AsNoTracking().Single().DocumentId).ShouldBe(TestProvider.IsSqlite ? first : second);
+    }
+
+    // The value is there from before the field was unique. Its row is written after a publish has looked for rows and before it
+    // looks for the value.
+    [Fact]
+    public async Task APublishFindsTheValueWhoseRowIsFilledAtThatMoment()
+    {
+        await _database.ApplyAsync(Item);
+        var (held, other) = await AddTwoAsync();
+        SetDrafts([held], "a", "bare");
+        await _database.PublishAsync("bare", held);
+        await Mark("bare", "code", "unique");
+        SetDrafts([other], "a", "bare");
+
+        Task fill = Task.CompletedTask;
+        _interruption.Before(1, () => FillUntilItHoldsAsync(held, running => fill = running), OfTheCheck);
+        await ShouldClashAsync(() => _database.PublishAsync("bare", other), "Another entry");
+        _interruption.IsDone.ShouldBeTrue();
+        await fill;
+
+        UniqueRows(held).ShouldBe([" code a"]);
+        UniqueRows(other).ShouldBeEmpty();
+        await _database.RunJobsAsync();
+        (await _database.ReadAsync()).Building.ShouldBeEmpty();
+    }
+
+    // A publish that began before the change writes no row, and the fill writes it, both after another publish has made its check.
+    [Fact]
+    public async Task ARowThatTheFillWritesBehindTheCheckRefusesThePublish()
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("two writers at once"));
+        await _database.ApplyAsync(Item);
+        var (before, after) = await AddTwoAsync();
+        var model = _database.InForce;
+        await Mark("bare", "code", "unique");
+        SetDrafts([after], "a", "bare");
+
+        Task fill = Task.CompletedTask;
+        _interruption.BeforeInsert("cms__entry_unique", async () =>
+        {
+            SetDrafts([before], "a", "bare");
+            await PublishByAsync(model, before);
+            UniqueRows(before).ShouldBeEmpty();
+            await FillUntilItHoldsAsync(before, running => fill = running);
+        });
+        await ShouldClashAsync(() => _database.PublishAsync("bare", after), "Another entry");
+        _interruption.IsDone.ShouldBeTrue();
+        await fill;
+
+        UniqueRows(before).ShouldBe([" code a"]);
+        UniqueRows(after).ShouldBeEmpty();
+    }
+
+    // A request that began before the change, or an instance that has not followed it yet, checks nothing and writes no row.
+    [Fact]
+    public async Task OfTwoEntriesThatShareAValueByTheModelOfBeforeTheFillKeepsOneRow()
+    {
+        await _database.ApplyAsync(Item);
+        var (before, after) = await AddTwoAsync();
+        var model = _database.InForce;
+        await Mark("bare", "code", "unique");
+        SetDrafts([after], "a", "bare");
+        await _database.PublishAsync("bare", after);
+        SetDrafts([before], "a", "bare");
+        await PublishByAsync(model, before);
+
+        await _database.RunJobsAsync();
+        (await _database.ReadAsync()).Building.ShouldBeEmpty();
+        UniqueRows(before).ShouldBeEmpty();
+        UniqueRows(after).ShouldBe([" code a"]);
+        foreach (var id in new[] { before, after })
+        {
+            await ShouldClashAsync(() => _database.PublishAsync("bare", id), "Another entry");
+        }
+    }
+
+    private Task<PublishResult<ContentDocument>> PublishByAsync(SchemaModel model, Guid id) => _database.AsSystemAsync(services =>
+    {
+        services.GetRequiredService<ScopeSchema>().Use(model);
+        return services.GetRequiredService<IContentService>().PublishAsync("bare", id, cancellationToken: Token);
+    });
+
+    // In the order in which a fill comes to them, which is that of the database.
+    private async Task<(Guid First, Guid Second)> AddTwoAsync()
+    {
+        List<Guid> ids = [await AddAsync("""{ "code": "x" }""", "bare"), await AddAsync("""{ "code": "y" }""", "bare")];
+        var sorted = _database.Database.Read(context => context.Documents.AsNoTracking().Where(document => ids.Contains(document.DocumentId)).OrderBy(document => document.DocumentId).Select(document => document.DocumentId).ToList());
+        return (sorted[0], sorted[1]);
+    }
+
+    // The fill goes on to the entry of the publish, and waits for that.
+    private async Task FillUntilItHoldsAsync(Guid id, Action<Task> started)
+    {
+        var fill = Task.Run(() => _database.RunOneAsync(_database.Waiting().ShouldHaveSingleItem()), Token);
+        started(fill);
+        while (!TestProvider.IsSqlite && !fill.IsCompleted && UniqueRows(id).Count == 0)
+        {
+            await Task.Yield();
+        }
     }
 
     private const string Localized = """
@@ -1158,6 +1337,27 @@ public sealed class EntryIndexTests : IDisposable
         _interruption.IsDone.ShouldBeTrue();
     }
 
+    // With a cut text in the field SQL Server is first asked for the last entry of the page. That one then goes to the end, and the
+    // entries up to its old place do not fill the page any more.
+    [SqlServerFact("a page read up to its last entry")]
+    public async Task APageWhoseLastEntryMovesWhileItIsReadIsReadWhole()
+    {
+        await _database.ApplyAsync(Note);
+        var start = new string('a', EntryIndexRow.TextLength);
+        List<Guid> ids = [];
+        foreach (var title in new[] { start + "c", start + "b", "n", "o", "p" })
+        {
+            ids.Add(await AddAsync($$"""{ "title": "{{title}}" }""", "note"));
+        }
+
+        _interruption.Before(2, () => _database.PatchAsync("note", ids[2], """{ "title": "z" }"""), @"\bcms__entry\b.*ORDER BY");
+        var page = await _database.ContentAsync(content => content.QueryAsync("note", BracketQueryParser.Parse("sort=title&status=draft&pageSize=2"), Token));
+
+        _interruption.IsDone.ShouldBeTrue();
+        page.Items.Select(ServiceDatabase.IdOf).ShouldBe([ids[1], ids[0]]);
+        (await FindAsync($"sort=title&status=draft&pageSize=2&cursor={page.NextCursor.ShouldNotBeNull()}", "note")).ShouldBe([ids[3], ids[4]]);
+    }
+
     // The texts are saved between the look for a cut text in the field and the page, and are in the order of their ids in the index,
     // or there the one cut at a surrogate pair is before the other. Each page has one entry, so that the next goes on from it.
     [Theory]
@@ -1350,21 +1550,34 @@ public sealed class EntryIndexTests : IDisposable
 
         private Func<Task>? _work;
         private int _left;
-        private string _pattern = ReadsEntries;
+        private Func<string, bool> _isMatch = _ => false;
 
         public bool IsDone => _work is null;
 
-        public void Before(int statement, Func<Task> work, string pattern = ReadsEntries) => (_left, _work, _pattern) = (statement, work, pattern);
+        public void Before(int statement, Func<Task> work, string pattern = ReadsEntries) =>
+            (_left, _work, _isMatch) = (statement, work, sql => Regex.IsMatch(sql, $"^SELECT.*({pattern})", RegexOptions.Singleline));
+
+        public void BeforeInsert(string table, Func<Task> work) => (_left, _work, _isMatch) = (1, work, sql => TestProvider.IsInsertInto(sql, table));
 
         public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
-            if (_work is { } work && Regex.IsMatch(command.CommandText, $"^SELECT.*({_pattern})", RegexOptions.Singleline) && --_left == 0)
+            await InterruptAsync(command);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await InterruptAsync(command);
+            return result;
+        }
+
+        private async Task InterruptAsync(DbCommand command)
+        {
+            if (_work is { } work && _isMatch(command.CommandText) && --_left == 0)
             {
                 _work = null;
                 await work();
             }
-
-            return result;
         }
     }
 
@@ -1587,9 +1800,9 @@ public sealed class EntryIndexTests : IDisposable
     }
 
     // Gives the drafts one value, which only a write past the check can leave.
-    private void SetDrafts(List<Guid> ids, string value)
+    private void SetDrafts(List<Guid> ids, string value, string type = "item")
     {
-        var code = _database.IdOf("item", "code");
+        var code = _database.IdOf(type, "code");
         foreach (var id in ids)
         {
             _database.Database.Read(context => context.Rows(StorageNames.Entry)
@@ -1644,12 +1857,12 @@ public sealed class EntryIndexTests : IDisposable
         await _database.ApplyAsync(Item);
         await AddAsync("""{ "title": "One", "rank": 1 }""");
 
-        string Plan(string query) => _database.Database.Read(_ =>
+        string Plan(string query, KeptText longest = KeptText.Whole) => _database.Database.Read(_ =>
         {
             using var scope = _database.Database.Database.NewScope();
             var services = scope.ServiceProvider;
             var parsed = BracketQueryParser.Parse(query + $"&locale=en&site={ServiceDatabase.SiteA}");
-            return QueryPlanTests.Plan(ActivatorUtilities.CreateInstance<ContentQueryEngine>(services, new Query.OpenContentQueryAccess()).Compile("item", parsed, KeptText.Whole).Rows);
+            return QueryPlanTests.Plan(ActivatorUtilities.CreateInstance<ContentQueryEngine>(services, new Query.OpenContentQueryAccess()).Compile("item", parsed, longest).Rows);
         });
 
         Plan("filter[rank][gt]=0").ShouldContain("ix_cms__entry_index_number (type=? AND field=? AND site_id=? AND locale=? AND state=? AND has_value=? AND number_value>?)");
@@ -1660,6 +1873,9 @@ public sealed class EntryIndexTests : IDisposable
             plan.ShouldContain("ix_cms__entry_index_");
             plan.ShouldNotContain("TEMP B-TREE", Case.Insensitive, query);
         }
+
+        // With a cut text in the field data orders the rows with an equal one, and no others.
+        Plan("sort=title", KeptText.Cut).ShouldContain("USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY");
 
         Plan("filter[plain][eq]=x").ShouldNotContain("cms__entry_index");
     }

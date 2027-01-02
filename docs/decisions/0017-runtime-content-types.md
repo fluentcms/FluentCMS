@@ -687,9 +687,13 @@ What [#4309](https://github.com/fluentcms/FluentCMS/issues/4309) settled. The ta
 
 - **The check** looks at drafts, published rows and the trash, by the index rows once they are whole and else, or for a value of 449 characters or more, by `data`. So it holds for entries written before, from the moment the change is in force.
 - **The unique rows** hold published values and decide between two publishes at once: the one that loses runs again and is refused by the check with `FCMS2111`, as for a type with tables. A value of more than 450 characters is told apart by its hash.
-- **Two texts are one value** when the database takes them for equal: on SQLite and PostgreSQL when they are the same text, on SQL Server also when they differ only by spaces (U+0020) at the end. There a unique row holds the text without those spaces, or its hash would tell them apart. A row that a build before wrote with them needs no migration: the check finds the value in `data`, and the next publish of the entry or fill of the type writes the row anew. The check by `data` on SQL Server looks into the unique rows too, since it reads no text over 4,000 characters for a field with a shorter maximum length.
+- **Two texts are one value** when the database takes them for equal: on SQLite and PostgreSQL when they are the same text, on SQL Server also when they differ only by spaces (U+0020) at the end. There a unique row holds the text without those spaces, or its hash would tell them apart. A row that a build before wrote with them needs no migration: the check finds the value in `data`, and the next publish of the entry or fill of the type writes the row anew. The check by `data` reads a text of any length, also where the field has a shorter maximum length by now.
 - **The message** says so when only entries in the trash have the value. The refusal of a change that sets `unique` says that the count includes the trash.
 - A unique row that is left from a time when the field was unique before, and that no entry has the value of, is removed by the publish that meets it, which then makes the check once more, since the delete may have waited for a publish that wrote the row anew.
+- **While the unique rows are being filled** the check by `data` has to find what no row says yet. On SQL Server it missed one value: a text of more than 4,000 characters in a field whose maximum length is shorter by now. An entry is published with `"a"` and 5,000 spaces; the field gets a maximum length and becomes `unique`; before the fill comes to that entry another one publishes `"a"`, which is the same value there. `JSON_VALUE` gives null for the long text, so nothing was found and both stayed published. When the fill had written the row of the first already, the check took it for one that is left from before and removed it. The fill then logged the second as a warning (9432) and the field counted as whole. Now the check reads the text with `OPENJSON`, which has no such limit. On SQLite and PostgreSQL the two texts are two values.
+- **What that costs.** The check reads `data` only while the rows are being filled, for a value of 449 characters or more, and for a field of a component of the host. A look through the 47,600 entries of [the measurement](#measured-with-50000-entries) in `en` took 568 ms of CPU time with `OPENJSON` and 981 ms with `JSON_VALUE`, each with the plan SQL Server chose for it. The indexes are as they were, and no statement was added.
+- **The fill and a publish at the same moment** need nothing more. The publish sees the value in `data`, or its insert meets the row the fill has just written, and it runs again and is refused.
+- **What is left.** An instance that has not followed the change yet, for 20 seconds at most, makes no check and writes no unique row. So it can store a value that another instance has published since the change, and the fill logs it (9432): the first keeps the row, and the next publish of either is refused. Two drafts saved at once can share a value too, as for a type with tables; only published values are held by the constraint.
 
 ### Building an index
 
@@ -778,6 +782,59 @@ Logical reads on SQL Server, without a cut text. "From a narrow filter" is the c
 - **PostgreSQL** takes 3,152, 317,948, 2,704 and 145,820 buffers, in 4, 156, 48 and 131 ms. With the first index 2,779, 259,861, 2,703 and 219,849, in about the same times.
 
 **The index that helps, if one is ever added**, is `uq_cms_document_document_locale (document_id, locale) INCLUDE (deleted_at)`. It is not built: it needs a migration, halves reads that are few already, and does not prevent the expensive plan. What it costs on SQL Server: 12 bytes for each row of `cms_document` (3,040 KB became 3,816 for 66,118 rows, both just built); nothing for a save; for each locale of an entry that goes to the trash or comes back, 15 reads in place of 11 and 961 bytes of log in place of 693. That write then also locks the key of this index, which has to be checked against the order of locks of [#3524](https://github.com/fluentcms/FluentCMS/issues/3524). SQLite has no included columns, and `deleted_at` as a third column of the key would allow an entry twice in a locale, so there it would be another index.
+
+#### A plan made for another filter
+
+SQL Server keeps the plan it made for the first value of a filter, and uses it for every other value. Measured on 1 January 2027 on a copy seeded anew by the same rules, with 50,000 entries of site A, 47,600 of them not in the trash, and statistics read in full. Each statement is sent as it is and with a hint. Logical reads, with the CPU time of the run in milliseconds in brackets; the median of three, warm.
+
+| Statement | As it is | `OPTIMIZE FOR UNKNOWN` | `RECOMPILE` | Compile time of `RECOMPILE` |
+| --- | --- | --- | --- | --- |
+| Count, `rank` >= 50 (25,000), own plan | 4,942 (118) | 232,919 (410) | 4,942 (334) | 118 |
+| The same after `rank` >= 99 (500) | 313,735 (268) | 232,951 (242) | 4,942 (112) | 70 |
+| The same after `rank` >= 100 (none) | 301,239 (905) | 232,951 (767) | 4,942 (121) | 84 |
+| Count, `rank` >= 99, own plan | 6,353 (21) | 5,499 (87) | 6,353 (22) | 315 |
+| The same after `rank` >= 50 | 4,498 (347) | 5,499 (119) | 6,353 (35) | 309 |
+| Count, a common `category` (42,850), own plan | 5,328 (597) | 278,077 (941) | 5,328 (236) | 134 |
+| The same after one without entries | 529,310 (1,511) | 278,077 (1,089) | 5,328 (109) | 65 |
+| Count, no filter | 3,273 (430) | 4,489 (135) | 3,273 (457) | 27 |
+| Page by `title`, `rank` >= 50, own plan | 2,724 (82) | 230,824 (386) | 2,724 (95) | 138 |
+| The same after `rank` >= 99 | 230,754 (560) | 230,824 (482) | 2,724 (114) | 180 |
+| The same after `rank` >= 100 | 226,221 (466) | 230,824 (339) | 2,724 (53) | 107 |
+| Page by `title`, `rank` >= 99, own plan | 6,294 (32) | 6,444 (48) | 2,190 (27) | 79 |
+| The same after `rank` >= 50 | 2,286 (63) | 6,444 (62) | 2,190 (27) | 82 |
+| Page by `title`, a common `category`, own plan | 1,422 (7) | 415,615 (894) | 1,370 (6) | 145 |
+| The same after one without entries | 137,084 (202) | 415,615 (1,332) | 1,370 (16) | 550 |
+| Page by `title`, no filter | 1,065 (16) | 628,237 (3,223) | 1,155 (13) | 88 |
+
+- **Nothing was changed.** `OPTIMIZE FOR UNKNOWN` gives every wide filter the bad plan, also one that had a good plan of its own: a page without a filter goes from 1,065 reads to 628,237, and a count of half the entries from 4,942 to 232,919.
+- **`RECOMPILE` always takes the good plan**, but makes one for each request. That took 23 to 550 ms of CPU time, where an ordinary page takes 6 to 30 ms and a count that finds little next to none. Every list would pay that to spare the few that follow a narrow filter a few hundred milliseconds. Other work ran on the machine, so the times are high and uneven; a second run of nine statements gave 51 to 429 ms. The last row of the table is of that run.
+- **What would be needed** is a hint for only the statements whose plan depends on the value. Which those are is not known before they run. Query Store, with its correction of a plan that got worse, or a plan guide, is for the operator of the database.
+
+#### A page sorted by a text that is cut in some entries
+
+SQL Server sorts every match by `data` when an index leaves the order of equal rows to `data`, where PostgreSQL sorts each run of equal rows by itself and SQLite the right part of the order. Nothing was changed for those two. On SQL Server the page is now read in two statements where the field has a cut text:
+
+1. The place in the index, `has_value` and `text_value`, of the row that follows the page in the order of the index alone.
+2. The page as before, in its full order, among the rows up to that place.
+
+**The order is that of `data`.** The full order begins with `has_value` and `text_value`, and `data` decides among rows that are equal in both. Every row that the second statement leaves out is behind the place in these two, so it comes behind every row that is kept, whatever `data` has. All rows at the place itself are kept, those with the same first 450 characters and a text that is equal to these included. The place is compared by the column and the collation that the order uses. So when the rows that are kept fill the page and one more, they are the page. When they do not, since an entry was saved between the two statements or the page is the last one, the whole set is read as before. A cursor limits both statements in the same way.
+
+On a copy with 476 titles over 450 characters, logical reads of all statements of the page that read entries:
+
+| Page of 50 by `title` | Before | Now |
+| --- | --- | --- |
+| No filter, first, ascending | 313,432 | 1,731 |
+| No filter, first, descending | 313,456 | 1,809 |
+| No filter, middle, ascending | 249,337 | 2,006 |
+| No filter, middle, descending | 249,390 | 2,020 |
+| No filter, page 100 | 314,128 | 45,505 |
+| `rank` = 42, ascending | 9,872 | 9,629 |
+| `rank` = 42, descending | 9,872 | 8,403 |
+| `rank` >= 50, ascending | 169,618 | 3,906 |
+| `rank` >= 50, descending | 321,014 | 5,120 |
+| A common `category`, ascending | 412,510 | 2,615 |
+
+The first page without a filter took 5.5 to 6 seconds of CPU time and takes 7 to 9 ms. "Before" is lower than the 774,124 reads above, which were met with the older copy and another plan. The last page of a list costs the first statement in addition, and so does a list shorter than a page. A page sorted by a field without a cut text is read by one statement, as it was. Many entries with the same first 450 characters are still sorted together when the page ends among them.
 
 Not measured: SQL Server 2019, more entries, drafts, and a type without locales through the service; the 10 reads for each match of such a type are from the same statement without `cms__entry_i18n`.
 

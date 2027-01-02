@@ -1413,7 +1413,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             }
 
             var isIndexed = state.Holds(type, field.IndexForm) && value is not string { Length: >= IndexedValues.CutLength };
-            var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale).Select(row => row.DocumentId) : HeldByData();
+            var held = isIndexed ? HeldInIndex(type, field, value, id, site, locale).Select(row => row.DocumentId) : HeldInData(type, stored, value, id, site, locale);
             async Task<bool> IsHeldAsync()
             {
                 if (isIndexed && dialect.IgnoresTrailingSpaces && field.MayBeCut)
@@ -1426,20 +1426,10 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                         return marks.Count > 0;
                     }
 
-                    held = HeldByData();
+                    held = HeldInData(type, stored, value, id, site, locale);
                 }
 
                 return await held.AnyAsync(cancellationToken);
-            }
-
-            // SQL Server reads no text over 4,000 characters for a field with a shorter maximum length, which may have one from
-            // before. The unique rows have it, and would refuse the value all the same.
-            IQueryable<Guid> HeldByData()
-            {
-                var inData = HeldInData(type, stored, value, id, site, locale);
-                return dialect.IgnoresTrailingSpaces && state.Holds(type, field.UniqueForm)
-                    ? inData.Concat(HeldInUnique(type, field, written, id, site, locale).Select(row => row.DocumentId))
-                    : inData;
             }
 
             var isHeld = await IsHeldAsync();
@@ -1514,7 +1504,10 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         }
 
         var item = Expression.Parameter(typeof(Dictionary<string, object>), "row");
-        var held = FieldExpressions.InData(dialect, stored, QueryExpressions.Column(item, StorageNames.Data, typeof(string)));
+
+        // A text from before the field had its maximum length, with many spaces at the end, is the same value on SQL Server as a
+        // short one. No unique row says so until they are filled.
+        var held = FieldExpressions.InData(dialect, stored, QueryExpressions.Column(item, StorageNames.Data, typeof(string)), anyLength: true);
         return rows
             .Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(Expression.Equal(held, QueryExpressions.Bind(DocumentCodec.InData(value), held.Type)), item))
             .Select(row => EF.Property<Guid>(row, StorageNames.DocumentId));
