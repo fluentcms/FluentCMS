@@ -48,6 +48,7 @@ internal sealed partial class ContentService
         var write = await BeginAsync(type, ContentOperation.Publish, cancellationToken, options.Locale);
         var ownsTransaction = context.Database.CurrentTransaction is null;
         var row = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (documents, document, target) = await ReachLocaleAsync(write, ContentOperation.Publish, id, cancellationToken);
@@ -192,6 +193,7 @@ internal sealed partial class ContentService
 
         var write = await BeginAsync(type, ContentOperation.Unpublish, cancellationToken, locale);
         var row = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (documents, document, target) = await ReachLocaleAsync(write, ContentOperation.Unpublish, id, cancellationToken);
@@ -242,6 +244,7 @@ internal sealed partial class ContentService
 
         var write = await BeginAsync(type, ContentOperation.Update, cancellationToken, locale);
         var row = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (documents, document, target) = await ReachLocaleAsync(write, ContentOperation.Update, id, cancellationToken);
@@ -392,6 +395,7 @@ internal sealed partial class ContentService
 
         var write = await BeginAsync(type, ContentOperation.Update, cancellationToken, locale);
         var row = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (documents, document, target) = await ReachLocaleAsync(write, ContentOperation.Update, id, cancellationToken);

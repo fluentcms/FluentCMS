@@ -262,6 +262,7 @@ public static class FluentCmsServiceCollectionExtensions
         services.AddScoped<ValidationPipeline>();
         services.AddScoped<EntryStore>();
         services.AddScoped<DocumentUpkeep>();
+        services.AddScoped<RuntimeTypeWrites>();
         services.AddScoped<RuntimeSchema>();
         services.TryAddScoped<IRuntimeSchema>(serviceProvider => serviceProvider.GetRequiredService<RuntimeSchema>());
         services.AddSingleton<RuntimeSchemaWork>();

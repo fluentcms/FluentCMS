@@ -44,6 +44,7 @@ internal sealed partial class ContentService(
     PublishGates gates,
     ValidationPipeline validation,
     EntryStore store,
+    RuntimeTypeWrites runtimeTypes,
     EntryCanonicalizer canonicalizer,
     EntryComposer composer,
     ContentEntryMapper mapper,
@@ -157,6 +158,7 @@ internal sealed partial class ContentService(
         var write = await BeginAsync(type, ContentOperation.Create, cancellationToken);
         var id = Guid.CreateVersion7();
         var row = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var sent = WithoutReadKeys(write.Type, entry);
@@ -259,6 +261,7 @@ internal sealed partial class ContentService(
 
         var write = await BeginAsync(type, ContentOperation.Delete, cancellationToken);
         await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (documents, row, stored) = await ReachAllLocalesAsync(write, ContentOperation.Delete, id, trashed: false, cancellationToken);
@@ -293,6 +296,7 @@ internal sealed partial class ContentService(
 
         var write = await BeginAsync(type, ContentOperation.Restore, cancellationToken);
         var restored = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 var (documents, row, stored) = await ReachAllLocalesAsync(write, ContentOperation.Restore, id, trashed: true, cancellationToken);
@@ -499,9 +503,7 @@ internal sealed partial class ContentService(
 
     private async Task<WriteScope> BeginAsync(OperationContext operation, string typeName, ContentOperation operationKind, string? locale, CancellationToken cancellationToken)
     {
-        var type = schema.FindContentType(typeName)
-            ?? throw new ValidationException([new ValidationError("type", QueryErrorCodes.UnknownField, $"'{typeName}' is not a content type.")]);
-
+        var type = await TypeOfAsync(typeName, writes: operationKind != ContentOperation.Read, cancellationToken);
         var resolved = await ResolveLocaleAsync(operation.Site, locale ?? operation.Locale, cancellationToken);
         if (resolved == ILocaleResolver.All)
         {
@@ -516,6 +518,22 @@ internal sealed partial class ContentService(
         }
 
         return new WriteScope(operation, type, operation.Site, resolved, target, permissions, new FieldAccess(permissions, schema));
+    }
+
+    // A type to write that this instance does not know may be one of the definitions that it cannot take.
+    private async Task<SchemaType> TypeOfAsync(string typeName, bool writes, CancellationToken cancellationToken)
+    {
+        if (schema.FindContentType(typeName) is { } type)
+        {
+            return type;
+        }
+
+        if (writes)
+        {
+            await runtimeTypes.EnsureAsync(cancellationToken);
+        }
+
+        throw new ValidationException([new ValidationError("type", QueryErrorCodes.UnknownField, $"'{typeName}' is not a content type.")]);
     }
 
     // A flow joins only the write it started, so work it left running after that write cannot join a later one. Once a hook
@@ -546,6 +564,21 @@ internal sealed partial class ContentService(
             Interlocked.Exchange(ref _write, null);
         }
     }
+
+    // A write of an entry of the type. One of a type defined at run time asks whether this build can take the newest
+    // definitions before anything of it runs, and again behind its last statement, for definitions stored while it ran (#4331).
+    private Task<T> InTransactionAsync<T>(SchemaType type, Func<Task<T>> work, CancellationToken cancellationToken) =>
+        InTransactionAsync(
+            type.Storage != SchemaStorage.Document
+                ? work
+                : async () =>
+                {
+                    await runtimeTypes.EnsureAsync(cancellationToken);
+                    var result = await work();
+                    await runtimeTypes.EnsureAsync(cancellationToken);
+                    return result;
+                },
+            cancellationToken);
 
     // Runs writes as one transaction and tells the sink what committed. A write inside another transaction takes a
     // savepoint, so that one that fails leaves nothing behind for that transaction to commit. Internal for #2703.
@@ -856,6 +889,7 @@ internal sealed partial class ContentService(
         KnownEntry? known = null;
         var writes = 0;
         var row = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 known = new KnownEntry();

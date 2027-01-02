@@ -1,8 +1,12 @@
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Schema;
 using FluentCMS.Testing;
 using HotChocolate.Execution;
 using HotChocolate.Execution.Configuration;
 using HotChocolate.Types;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -68,6 +72,25 @@ public sealed class GraphQLSchemaChangeTests : IDisposable
 
         (await FieldsAsync(admin)).ShouldNotContain("event");
         (await FieldsAsync(admin)).ShouldContain("note");
+    }
+
+    // Another build of the host stored them, as in a rolling deployment (#4331).
+    [Fact]
+    public async Task AWriteOnAnInstanceThatCannotTakeTheDefinitionsNamesTheCodeAndTheStatus()
+    {
+        await using var host = Host();
+        using var admin = await AdminAsync(host);
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IRuntimeSchema>().ApplyAsync(Event, 0, Token);
+        await BuiltAsync(2);
+        await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SchemaSourceRow>().Where(row => row.Name == RuntimeSchemaKeeper.Source)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Definitions, """{ "format": 2 }""").SetProperty(row => row.Version, row => row.Version + 1), Token);
+
+        var (_, errors) = await admin.FailAsync("mutation { createEvent(input: { title: \"Launch\" }) { id } }");
+
+        errors.Codes().ShouldBe(["FCMS2416"]);
+        errors[0]!["extensions"]!["status"]!.GetValue<int>().ShouldBe(503);
+        (await admin.QueryAsync("{ eventList(status: DRAFT) { items { title } } }"))["eventList"]!["items"]!.AsArray().ShouldBeEmpty();
     }
 
     // Entries of a runtime type with one value go the way of the sort, by id (decision record 0017), and so does the cursor.

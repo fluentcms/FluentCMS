@@ -1,3 +1,4 @@
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Schema;
 using Microsoft.AspNetCore.Http;
@@ -9,10 +10,12 @@ namespace FluentCMS.Core.Api.Common;
 // happens to give first.
 internal static class TypeAccess
 {
-    public static void EnsureKnown(HttpContext httpContext, string type)
+    // For a write. A type that another build of the host defined is not one that does not exist.
+    public static async Task EnsureKnownAsync(HttpContext httpContext, string type)
     {
         if (httpContext.RequestServices.GetRequiredService<SchemaModel>().FindContentType(type) is null)
         {
+            await httpContext.RequestServices.GetRequiredService<RuntimeTypeWrites>().EnsureAsync(httpContext.RequestAborted);
             throw RequestErrors.TypeNotFound(type);
         }
     }

@@ -385,9 +385,9 @@ internal static class ContentEndpoints
     // A bulk request checks its own parameters, since it takes a filter. Delete, restore and purge act on every locale.
     // A create and a bulk request take an Idempotency-Key, once the request itself is known to be well formed. A full
     // update also takes fallback, how its values were read, and a publish bypassGate.
-    private static Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false, bool fallback = false, bool bypassGate = false, Func<StoredResponse, Task<IResult>>? replay = null)
+    private static async Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false, bool fallback = false, bool bypassGate = false, Func<StoredResponse, Task<IResult>>? replay = null)
     {
-        TypeAccess.EnsureKnown(httpContext, type);
+        await TypeAccess.EnsureKnownAsync(httpContext, type);
         if (!bulk)
         {
             ContentRequests.OnlyParameters(httpContext.Request, filter: false, fallback, bypassGate: bypassGate);
@@ -398,7 +398,7 @@ internal static class ContentEndpoints
             EnsureOneLocale(httpContext);
         }
 
-        return idempotent ? IdempotentRequests.RunAsync(httpContext, handler, replay) : handler();
+        return await (idempotent ? IdempotentRequests.RunAsync(httpContext, handler, replay) : handler());
     }
 
     // The bridge reads locale=all as the default locale, which a write would then change without saying so.

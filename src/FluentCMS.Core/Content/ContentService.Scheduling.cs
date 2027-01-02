@@ -57,6 +57,7 @@ internal sealed partial class ContentService
         var (runAt, zone) = ScheduleTime.Resolve(request, time.GetUtcNow());
 
         var document = await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 // The row of the locale is held, once the entry is reached, before the version and shared hash are read, in
@@ -130,6 +131,7 @@ internal sealed partial class ContentService
         var kind = action == ScheduleAction.Unpublish ? ContentOperation.Unpublish : ContentOperation.Publish;
         var write = await BeginAsync(type, kind, cancellationToken, locale);
         await InTransactionAsync(
+            write.Type,
             async () =>
             {
                 // The schedule is ended before its mirror on the row is cleared, so the row is held first, in the lock order.
@@ -172,7 +174,7 @@ internal sealed partial class ContentService
         {
             return await InTransactionAsync(() => RunClaimedAsync(operation, row, action, jobId, bypassGate, cancellationToken), cancellationToken);
         }
-        catch (Exception exception) when ((IsRefusal(exception) || lastAttempt) && !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
+        catch (Exception exception) when ((IsRefusal(exception) || lastAttempt) && exception is not RuntimeTypesNotTakenException && !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             // A scope that left a hook running saves nothing more, so the failure is then written in a scope of its own.
             await using var own = scopes.CreateAsyncScope();
@@ -252,8 +254,14 @@ internal sealed partial class ContentService
             return await EndAsync(row, jobId, ScheduleRow.Skipped, "The entry is in the trash.", cancellationToken);
         }
 
-        var type = schema.FindContentType(state.Type)
-            ?? throw new EntryNotFoundException(state.Type, row.DocumentId);
+        // What follows ends the schedule by what this model shows of the entry, before the publish asks.
+        var type = schema.FindContentType(state.Type);
+        if (type is null or { Storage: SchemaStorage.Document })
+        {
+            await runtimeTypes.EnsureAsync(cancellationToken);
+        }
+
+        _ = type ?? throw new EntryNotFoundException(state.Type, row.DocumentId);
         var documents = await store.DocumentsAsync(type, row.DocumentId, operation.Site, trashed: false, cancellationToken);
         if (documents.Find(item => item.Locale == row.Locale) is not { } document)
         {

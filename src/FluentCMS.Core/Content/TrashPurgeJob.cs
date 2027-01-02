@@ -102,7 +102,7 @@ internal sealed class TrashPurgeJob(CmsDbContext database, SchemaModel schema, C
                     {
                         // Purged by hand, restored or put in the trash again since it was read.
                     }
-                    catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+                    catch (Exception exception) when (exception is not RuntimeTypesNotTakenException && !cancellationToken.IsCancellationRequested)
                     {
                         failed++;
                         TrashLog.PurgeFailed(logger, exception, name, entry.DocumentId);

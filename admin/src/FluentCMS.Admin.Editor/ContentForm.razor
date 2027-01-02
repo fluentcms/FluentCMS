@@ -2444,7 +2444,8 @@
 
         if (LeaveQuestion.LeavesTheAdmin(Navigation, context.TargetLocation))
         {
-            // A download leaves the form here with its changes, so they stay unsaved.
+            // The address may be a download, which leaves the form here and which beforeunload does not tell from a real leave: the
+            // changes stay unsaved and their draft stays kept, for one more question on the way out or back.
             await Document.PassUnloadAsync();
             return;
         }

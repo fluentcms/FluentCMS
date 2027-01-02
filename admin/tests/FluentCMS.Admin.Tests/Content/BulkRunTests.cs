@@ -626,21 +626,21 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
-    public void LeavingThePageAnsweredWithStopLeavesAndStopsAfterTheChunkInFlight()
+    public async Task LeavingThePageAnsweredWithStopLeavesAndStopsAfterTheChunkInFlight()
     {
         var app = Load();
         var hold = new TaskCompletionSource();
         Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
         var navigation = Services.GetRequiredService<NavigationManager>();
-        Run(app, Publish(120));
+        _ = Run(app, Publish(120));
         app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
 
         _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
         app.WaitForAssertion(() => Alert(app, "Stop the run?"));
         app.Settle();
-        AlertButton(app, "Stop the run?", "Stop").Click();
+        await EndUnseenAsync(() => AlertButton(app, "Stop the run?", "Stop").Click());
 
-        app.WaitForAssertion(() => navigation.Uri.ShouldEndWith("/users"));
+        navigation.Uri.ShouldEndWith("/users");
         hold.SetResult();
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 50 of 120 done, 0 failed."), TimeSpan.FromSeconds(5));
         sent.Count.ShouldBe(1);

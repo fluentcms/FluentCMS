@@ -189,6 +189,7 @@ public static class ErrorCodeRegistry
         new(ContentErrorCodes.PublishGateClosed, StatusCodes.Status409Conflict, "Publishing needs a review"),
         new(ContentErrorCodes.PublishGateNotAsked, StatusCodes.Status503ServiceUnavailable, "Publish gate not asked"),
         new(ContentErrorCodes.AutosaveOff, StatusCodes.Status404NotFound, "Autosave is off"),
+        new(ContentErrorCodes.RuntimeTypesNotTaken, StatusCodes.Status503ServiceUnavailable, "Instance being updated"),
 
         // 25xx jobs
         Startup(JobErrorCodes.UnknownJobType, "Unknown job type"),

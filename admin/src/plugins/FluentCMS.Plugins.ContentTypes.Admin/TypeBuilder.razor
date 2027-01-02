@@ -660,13 +660,22 @@ else
     }
 
     // A link, Back and Forward open and close the form as a click does: one with something typed in it stays, as with Escape,
-    // and none opens over a save, a retire or a delete on its way.
+    // and none opens over a save, a retire or a delete on its way, whose address then names no form.
     // The address has the name of the field that is saved, and one the type does not have opens nothing.
     private void FollowAddress()
     {
-        if (OpenForm is { IsDirty: true } or { IsAdding: true, Opened: not null }
-            || save?.IsBusy == true || retireDialog?.IsBusy == true || deleteDialog?.IsBusy == true)
+        if (OpenForm is { IsDirty: true } or { IsAdding: true, Opened: not null })
         {
+            return;
+        }
+
+        if (save?.IsBusy == true || retireDialog?.IsBusy == true || deleteDialog?.IsBusy == true)
+        {
+            if (OpenForm?.Opened is null && view?.Opened is null)
+            {
+                FieldClosed();
+            }
+
             return;
         }
 

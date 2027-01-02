@@ -43,11 +43,19 @@ internal sealed class MemorySessionStorage : ISessionStorage
         return copy;
     }
 
-    public ValueTask<string?> GetAsync(string key)
+    // Holds a read of a key until the task it gives ends; null lets it through.
+    public Func<string, Task?>? HoldRead { get; set; }
+
+    public async ValueTask<string?> GetAsync(string key)
     {
+        if (HoldRead?.Invoke(key) is { } held)
+        {
+            await held;
+        }
+
         lock (_gate)
         {
-            return ValueTask.FromResult(_items.GetValueOrDefault(key));
+            return _items.GetValueOrDefault(key);
         }
     }
 

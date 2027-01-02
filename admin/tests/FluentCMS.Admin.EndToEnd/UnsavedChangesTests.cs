@@ -40,6 +40,20 @@ public sealed class UnsavedChangesTests(EndToEndHost host) : BrowserTest(host)
             await Expect(name).ToHaveValueAsync("Rebuild");
         }
 
+        ILocator[] controls = [page.Locator("#webhook-form-url"), page.Locator("#webhook-form-enabled"), name];
+        foreach (var control in controls)
+        {
+            foreach (var close in ways[..2])
+            {
+                await Ui.FocusAsync(control);
+                await close();
+                await Expect(discard).ToBeVisibleAsync();
+                await page.Keyboard.PressAsync("Escape");
+                await Expect(discard).ToBeHiddenAsync();
+                await Ui.FocusReturnedAsync(control);
+            }
+        }
+
         string? asked = null;
         page.Dialog += async (_, dialog) =>
         {
