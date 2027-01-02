@@ -336,6 +336,21 @@ public sealed class TypesPageTests : ContentTypesTestContext
     }
 
     [Fact]
+    public void ADeletionThatHasEndedMeanwhileIsNoFailureWhenItIsStartedAgain()
+    {
+        Server.Deletions.Add(new JsonObject { ["typeId"] = "type-event", ["type"] = "event", ["kind"] = "collection", ["fieldId"] = "f-old", ["field"] = "old", ["state"] = "failed" });
+        var cut = Open("types?show=retired");
+        Server.Deletions[0]!["state"] = "done";
+        Server.Refuse = request => request.Method == HttpMethod.Delete ? FakeTypes.Problem(404, "FCMS1905", "There is no such field.") : null;
+
+        Act(cut, () => Button(cut, "Start again old").Click());
+
+        cut.WaitForAssertion(() => cut.FindAll(".fl-alert--danger").ShouldBeEmpty());
+        Server.Writes.ShouldHaveSingleItem().Method.ShouldBe(HttpMethod.Delete);
+        Toasts.Titles.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void AnExportNamesWhatTheFileHoldsAndIsGivenToTheBrowser()
     {
         var cut = Open("types");

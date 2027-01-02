@@ -76,6 +76,10 @@
         {
             return;
         }
+        catch (ApiProblemException exception) when (TypesProblems.Has(exception, TypesProblems.FieldNotFound))
+        {
+            // It has ended since the page was read, which the list says once it is read again.
+        }
         catch (Exception exception) when (TypesProblems.IsFailure(exception))
         {
             Toasts.Show(new FlToastMessage { Title = L["Types.Deleting.RestartFailed"], Text = TypesProblems.Messages(exception).FirstOrDefault() ?? L["Types.List.NoAnswer"], Tone = FlTone.Danger });
