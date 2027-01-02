@@ -199,7 +199,7 @@ public class SitemapTests
         }
 
         fault.Count.ShouldBe(ids.Length);
-        fault.First.Select(entry => entry.Id).ShouldBe(ids.Take(WarnedFailures.EntryLimit));
+        fault.First.Select(entry => entry.Id).ShouldBe(ids.Take(WarnedFailures.Limit));
     }
 
     [Fact]
@@ -223,7 +223,7 @@ public class SitemapTests
     public async Task WritesALineForEachKindOfFault()
     {
         var cms = new Delivery()
-            .List("article", "en", [.. Enumerable.Range(0, WarnedFailures.EntryLimit + 2).Select(_ => Row(Guid.NewGuid(), "x")), Row(First, "99999999999")])
+            .List("article", "en", [.. Enumerable.Range(0, WarnedFailures.Limit + 2).Select(_ => Row(Guid.NewGuid(), "x")), Row(First, "99999999999")])
             .List("article", "fr", [Row(First, "x")]);
         await using var site = await Site.StartAsync(
             cms, routes => routes.Map("article", ["slug"], entry => $"/{int.Parse(entry["slug"]!, CultureInfo.InvariantCulture)}").Sitemap = true, outputCache: false);
@@ -232,7 +232,7 @@ public class SitemapTests
         await site.UrlsAsync();
 
         site.Logs.Select(log => log.Level).ShouldBe([LogLevel.Warning, LogLevel.Warning, LogLevel.Debug, LogLevel.Debug]);
-        site.Logs[0].Message.ShouldContain($"for {WarnedFailures.EntryLimit + 2} of its entries");
+        site.Logs[0].Message.ShouldContain($"for {WarnedFailures.Limit + 2} of its entries");
         site.Logs[1].Message.ShouldContain("for 1 of its entries");
         site.Logs[1].Message.ShouldContain($"it threw OverflowException for the entry {First}.");
     }

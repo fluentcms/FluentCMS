@@ -72,7 +72,7 @@ public sealed partial class ContentRoutes
     {
         if (Log is var (logger, warned))
         {
-            var level = warned.LevelOf($"link:{type}:{refusal.Kind}", id);
+            var level = warned.LevelOf($"link:{type}", refusal.Kind, id);
             var exception = refusal.ExceptionFor(logger, level);
             LogNoPath(logger, level, exception, type, refusal.Text, id);
         }

@@ -676,6 +676,47 @@ public sealed class PreviewTests : IDisposable
         context.Response.Headers.SetCookie.ToString().ShouldStartWith("__Host-fluentcms-preview=;");
     }
 
+    // The entry is published, and still nothing of it but its type and id is in the log.
+    [Theory]
+    [InlineData("failing", "threw InvalidOperationException")]
+    [InlineData("mistyped", "reads a field that it does not list")]
+    [InlineData("leaving", "gave a path that is not local to the site")]
+    public async Task ExitToTheRootForAnEntryWithoutAPathIsLoggedOnceAndNotAsAWarning(string type, string reason)
+    {
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = Id, slug = RouteFailure.Marker });
+        using var services = Services(rendering =>
+        {
+            rendering.Routes.Map("failing", ["slug"], RouteFailure.PathOf);
+            rendering.Routes.Map("mistyped", ["slug"], ReadByValue);
+            rendering.Routes.Map("leaving", ["slug"], entry => $"//{entry["slug"]}");
+        });
+        var other = Guid.NewGuid();
+        await ExitAsync();
+        Lines().ShouldBeEmpty();
+
+        log.Minimum = LogLevel.Information;
+        await ExitAsync();
+        Lines().ShouldBeEmpty();
+        host.Answer = _ => Json(HttpStatusCode.OK, new { id = other, slug = RouteFailure.Marker });
+        await ExitAsync(other);
+        await ExitAsync(other);
+
+        var message = Lines().ShouldHaveSingleItem();
+        message.ShouldStartWith($"Preview: the route of '{type}' {reason}");
+        message.ShouldContain($"for the published entry {other}, so the end of its preview went to the site's root");
+        message.ShouldNotContain(RouteFailure.Marker);
+
+        // The client of the host logs its requests at the same level.
+        IEnumerable<string> Lines() => log.Messages.Where(line => line.StartsWith("Preview:", StringComparison.Ordinal));
+
+        async Task ExitAsync(Guid? id = null)
+        {
+            var context = HttpContextWith(null, "/fluentcms/preview/exit", $"type={type}&id={id ?? Id}&locale=en", services: services);
+            await PreviewEndpointRouteBuilderExtensions.ExitAsync(context);
+            context.Response.Headers.Location.ToString().ShouldBe("/");
+        }
+    }
+
     [Fact]
     public async Task ExitWithoutALocaleReadsTheDefaultLocale()
     {

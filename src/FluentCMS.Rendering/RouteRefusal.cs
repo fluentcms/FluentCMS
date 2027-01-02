@@ -14,7 +14,7 @@ internal sealed class RouteRefusal(string kind, string text, Exception? thrown =
     private const int DepthLimit = 10;
     private const int CountLimit = 20;
 
-    // For the key of a guard, which is never forgotten: one of a few, and nothing of the entry.
+    // For the guard of the warnings, and nothing of the entry.
     public string Kind { get; } = kind;
 
     public string Text { get; } = text;

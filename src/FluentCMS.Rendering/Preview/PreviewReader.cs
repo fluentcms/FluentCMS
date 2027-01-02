@@ -61,8 +61,7 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
     public Task<string> DraftPathAsync(PreviewSession session, CancellationToken cancellationToken) =>
         PathAsync(DraftClient(session.Token), session.Entry, QueryStatus.Draft, cancellationToken);
 
-    // The path of the published entry, read with the app's key. Null when it is not published, cannot be read or its route
-    // gives no local path.
+    // The path of the published entry, read with the app's key. Null when it is not published or cannot be read.
     public async Task<string?> PublishedPathAsync(PreviewEntry entry, CancellationToken cancellationToken)
     {
         if (services.GetService<FluentCmsClient>() is not { } cms)
@@ -74,7 +73,7 @@ internal sealed class PreviewReader(IHttpClientFactory clients, IServiceProvider
         {
             return await PathAsync(cms, entry, null, cancellationToken);
         }
-        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or JsonException or NotSupportedException or PreviewRouteException
+        catch (Exception exception) when (exception is FluentCmsProblemException or HttpRequestException or TaskCanceledException or JsonException or NotSupportedException
             && !cancellationToken.IsCancellationRequested)
         {
             return null;

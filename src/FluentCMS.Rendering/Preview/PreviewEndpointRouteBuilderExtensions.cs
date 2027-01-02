@@ -176,8 +176,10 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         {
             // The route failed or refused what it built from the draft's fields, such as a slug that would leave the site.
             var refusal = RouteRefusal.OfDraft(failure.InnerException!);
-            var kind = failure.IsUnfinished ? "unfinished" : refusal.Kind;
-            var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"preview-path:{session.Entry.Type}:{kind}", session.Entry.Id);
+
+            // Counted apart, so that unfinished drafts hide no real fault.
+            var place = failure.IsUnfinished ? "preview-unfinished" : "preview-path";
+            var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"{place}:{session.Entry.Type}", refusal.Kind, session.Entry.Id);
             if (failure.IsUnfinished && level == LogLevel.Warning)
             {
                 level = LogLevel.Information;
@@ -204,7 +206,21 @@ public static partial class PreviewEndpointRouteBuilderExtensions
         var entry = EntryOf(query["type"], query["id"], query["locale"], options) ?? PreviewCookie.Read(context.Request, options)?.Entry;
         PreviewCookie.End(context.Response);
 
-        var path = entry is null ? null : await context.RequestServices.GetRequiredService<PreviewReader>().PublishedPathAsync(entry, context.RequestAborted);
+        string? path = null;
+        try
+        {
+            path = entry is null ? null : await context.RequestServices.GetRequiredService<PreviewReader>().PublishedPathAsync(entry, context.RequestAborted);
+        }
+        catch (PreviewReader.PreviewRouteException failure)
+        {
+            // Said as of a draft, with nothing of the entry. No warning, since the preview did end.
+            var refusal = RouteRefusal.OfDraft(failure.InnerException!);
+            var level = context.RequestServices.GetRequiredService<WarnedFailures>().LevelOf($"preview-exit:{entry!.Type}", refusal.Kind, entry.Id) == LogLevel.Warning ? LogLevel.Information : LogLevel.Debug;
+            var logger = Logger(context);
+            var thrown = refusal.ExceptionFor(logger, level);
+            NoPublishedPath(logger, level, thrown, entry.Type, refusal.Text, entry.Id);
+        }
+
         Redirect(context, path ?? "/");
     }
 
@@ -262,6 +278,9 @@ public static partial class PreviewEndpointRouteBuilderExtensions
 
     [LoggerMessage("Preview: the route of '{Type}' {Result} for the entry {Id}, so its draft cannot be previewed; a path of the site starts with a single '/' and has no spaces.")]
     private static partial void NoPath(ILogger logger, LogLevel level, Exception? exception, string type, string result, Guid id);
+
+    [LoggerMessage("Preview: the route of '{Type}' {Result} for the published entry {Id}, so the end of its preview went to the site's root; a path of the site starts with a single '/' and has no spaces.")]
+    private static partial void NoPublishedPath(ILogger logger, LogLevel level, Exception? exception, string type, string result, Guid id);
 
     // A site that is misspelled refuses every token, as one of another site is refused.
     private static string SiteHint(FluentCmsProblemException problem, string? site) =>
