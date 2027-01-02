@@ -456,7 +456,7 @@ It is at most 33 characters, holds every .NET decimal exactly, and reads back wi
 Expression Value(Expression json, IReadOnlyList<string> path, JsonScalarType type, bool longText = false);
 ```
 
-`JsonScalarType.DecimalNumber` is not one of its types: the compiler turns the operand into a sort key and compares text, as it turns a date into its stored form. `longText` is false when the field has a maximum length of 4,000 or less, and only SQL Server reads it. There a filter through `OPENJSON` took 8,940 ms where `JSON_VALUE` took 815, so a maximum length on a text field that is filtered was worth setting. Since [#4331](https://github.com/fluentcms/FluentCMS/issues/4331) `longText` is true for every text, whatever the maximum length ([long texts](#long-texts-on-sql-server)).
+`JsonScalarType.DecimalNumber` is not one of its types: the compiler turns the operand into a sort key and compares text, as it turns a date into its stored form. `longText` is false when the field has a maximum length of 4,000 or less, and only SQL Server reads it. There a filter through `OPENJSON` took 8,940 ms where `JSON_VALUE` took 815, so a maximum length on a text field that is filtered was worth setting. Since [#4331](https://github.com/fluentcms/FluentCMS/issues/4331) `longText` is also true for a field whose maximum length was lowered to 4,000 or less, since a longer text may be stored from before ([long texts](#long-texts-on-sql-server)).
 
 **The compiler**, for a field with index rows:
 
@@ -566,7 +566,7 @@ What [section 11](#11-what-each-surface-does-when-a-type-changes) left open, as 
 - **A required text without a value** is `''` in a filter and a sort, as a read gives it: `COALESCE(value, '')`. So `eq` with an empty text and `null` find it, `ne` with another text too, and it sorts first. The same holds for the empty list of a multi select or a block list and the empty document of rich text.
 - **Operands** take the stored form: a decimal its sort key, a date its ten characters, a date and time UTC with seven places, cut to the microsecond as the stored one is. A cursor holds the stored form as well, and one with another text for a decimal, a date or a date and time is refused with `FCMS2206`. For a field without an id any text without a null character is taken, because the text that another type left is in the order and a page may end with it.
 - **Inside a block**, a filter is refused with `FCMS2203`. `hasBlock` works, since it asks for the type of a block and not for a field.
-- **Long text on SQL Server.** A text is read whole, also one that is longer than the maximum length its field has by now. Only where `data` has more than 4,000 characters is it read through `OPENJSON` ([long texts](#long-texts-on-sql-server)).
+- **Long text on SQL Server.** A text is read whole, also one that is longer than the maximum length its field has by now. Only a field that may hold a text over 4,000 characters is read through `OPENJSON`, and only where `data` has more than 4,000 characters ([long texts](#long-texts-on-sql-server)).
 
 ## The runtime schema service as built
 
@@ -840,13 +840,33 @@ The first page without a filter took 5.5 to 6 seconds of CPU time and takes 7 to
 
 `JSON_VALUE` gives null for a text over 4,000 characters. A query used it for a field with a maximum length of 4,000 or less, but the maximum length says nothing of a text that was stored before it was set. Such a text was missing for a filter, and a page that ended on it gave a cursor without a value, so the next page began at the first entry again.
 
-A text over 4,000 characters has no room in `data` of 8,000 bytes or less. So every text is now read by
+A text over 4,000 characters has no room in `data` of 8,000 bytes or less. So the text of a field that may hold one is read by
 
 ```sql
 CASE WHEN DATALENGTH(data) > 8000 THEN (SELECT TOP(1) value FROM OPENJSON(data, N'$') WHERE [key] = N'f2') ELSE JSON_VALUE(data, N'$.f2') END
 ```
 
-and the maximum length is not asked. Measured on 2 January 2027 on a data set seeded anew by the same rules, each statement five times on a warm cache. CPU time and elapsed time in milliseconds, of which the median is given:
+and any other by `JSON_VALUE`. The two agree on every value: a list or an object under the key of a text is none for both.
+
+- **Which field may hold one.** A field whose maximum length is none or over 4,000, a field that was so once, and a field of a type of a plugin. The second is noted in the stored definitions, as `"heldLongText": true` on the field, by the merge of a change into what is stored, which is where the two maximum lengths meet. It is set when the field was such a field before the change and is not by its maximum length after it. Once set it stays, through every later change, a rename, and a retire and restore, until the field is deleted for good or gets a new id because its form changes. A maximum length that is lowered before the type has an entry sets it too. A field made with a maximum length of 4,000 or less has no note, and neither has a slug, an email address or a url: these have a maximum length of their own.
+- **Why a maximum length from the start is enough.** Every save, the restore of a version, what a hook changes and the import of a content package are validated against the maximum length in force, hidden fields and fields a condition hides included. So is a text of spaces or line breaks alone, which the other rules take for empty and which went past the maximum length before. A content migration is the migration of the tables of types in code and does not touch `cms__entry`. Not validated is SQL written by hand: a text over 4,000 characters that it puts under a field without the note is read as null.
+- **A type of a plugin** is always read by the length of `data`. Validation counts the characters of a string, and such a type may give another value that is stored as text, such as a `Uri`. The types of core that are text in a query (`text`, `longText`, `slug`, `url`, `email`, `select`) give strings.
+- **An instance that is behind reads by the maximum length it knows.** Where another instance has removed or raised a maximum length and saved a text over 4,000 characters, it takes that text for null, so a filter can miss the entry and pages sorted by the field can be wrong. This ends when it follows the change, as a rule within five seconds, or is replaced if it cannot.
+- **Nobody else sees the note.** `IRuntimeSchema` answers the definitions without it, so the plugin, its export, the admin and the description of the schema do not have it. The schema hash leaves it out. A change that carries it has no effect, neither `true` nor `false`, as with the mark of a type that is being deleted. An import is a change like any other, compared with what is stored in that host. An empty host has no entries, so its types need no note.
+- **A later build** may read it as a property of a field that 1.5.0 knows. It changes no row of the index, so [the rule for later builds](#an-instance-that-cannot-take-the-definitions) does not concern it. A setting of this name in a field type of a plugin is refused with `FCMS1530`, as `id` and `retired` are.
+- **No backfill.** No release before 1.5.0 has types defined at run time. A development database whose maximum length was lowered by a build without the note gets it when the maximum length is removed or raised over 4,000 and then set again.
+
+The cost of the form, for a text field with a maximum length of 1,000 from the start and for the same field after the maximum length was removed and set again. Measured on 2 January 2027 with [the 50,000 entries](#measured-with-50000-entries) seeded anew, seven times each on a warm cache, CPU time and elapsed time in milliseconds, medians. The machine was less busy than for the tables below, so compare within one table only:
+
+| Statement, for 47,600 entries | 1,000 from the start | Once without |
+| --- | --- | --- |
+| Page sorted by a text of 700 characters | 2,745, 370 | 12,236, 1,632 |
+| Count, `contains` | 1,435, 203 | 623, 626 |
+| Count, `eq` that no entry meets | 1,102, 147 | 1,236, 162 |
+
+So on a field that a list sorts or filters by `data`, a maximum length of 4,000 or less is best set when the field is made.
+
+The forms were compared before that, when every text was read by the length of `data`. Measured on 2 January 2027 on a data set seeded anew by the same rules, each statement five times on a warm cache. CPU time and elapsed time in milliseconds, of which the median is given:
 
 | Statement, for 47,600 entries | `JSON_VALUE` | `OPENJSON` | `COALESCE` of both | By the length |
 | --- | --- | --- | --- | --- |
@@ -870,6 +890,7 @@ With 5,040 characters more in `data` of each entry, so that `OPENJSON` reads the
 - **A filter** by the length takes up to half as much CPU time again as by `JSON_VALUE`, and up to a quarter longer. `contains` takes three to four times as long with less CPU time, since SQL Server chose a plan with one thread for it.
 - **A sort of a field without an index** takes two to three times as long as by `JSON_VALUE`. For a field without a maximum length, which was read by `OPENJSON`, it is faster for long texts and about a fifth slower for short ones. The type of the key is `nvarchar(max)`, which SQL Server sorts at a higher cost than `nvarchar(4000)`, whatever the texts are. An indexed field is sorted by its rows and not by `data`.
 - **Decimals, dates, numbers and booleans** go on by `JSON_VALUE`. They are never that long.
+- **Which fields pay it.** Those without a maximum length, with one over 4,000, with the note, or of a type of a plugin.
 
 Not measured: SQL Server 2019, more entries, drafts, and a type without locales through the service; the 10 reads for each match of such a type are from the same statement without `cms__entry_i18n`.
 

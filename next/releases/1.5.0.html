@@ -135,6 +135,13 @@
 </li>
 <li><p><strong><code>search</code> of <code>GET /users</code> and <code>GET /members</code>, and <code>action</code> of <code>GET /activity</code>, take at most 256 characters</strong>, on the Management API. A longer one is refused with <code>FCMS2207</code> (400) on every database, where it found nothing before. On SQL Server it ended as a server error, from 2,000 characters where the text had many <code>%</code>, <code>_</code> or <code>[</code>. <code>IActivityQuery</code> refuses such an action with a <code>ValidationException</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/4351">#4351</a>).</p>
 </li>
+<li><p><strong>A text of spaces or line breaks alone is held to the maximum length of its field</strong>, as any other text is, on a save, a publish and an import (<a href="https://github.com/fluentcms/FluentCMS/issues/4331">#4331</a>). One over it is refused with <code>FCMS2103</code>. This concerns types in code too, and host code that saves entries. 1.4.0 let it past the check:</p>
+<ul>
+<li>On SQLite it was stored whole. On PostgreSQL and SQL Server spaces were cut to the maximum length without a word, and line breaks ended as a server error.</li>
+<li>Inside a block or a repeated component it was stored whole on every database.</li>
+<li>An entry that holds such a text is still read. Its next save or publish is refused until the text is shorter.</li>
+</ul>
+</li>
 <li><p><strong>The character U+0000 is refused in the texts that a request looks for or stores</strong>, on every database. On PostgreSQL such a request ended as a server error. SQLite and SQL Server took it, so there this changes what works (<a href="https://github.com/fluentcms/FluentCMS/issues/4356">#4356</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4362">#4362</a>). Not refused are the value of a secret setting, which is stored protected, and an autosave, which checks no value:</p>
 <ul>
 <li><strong>To look for:</strong> a filter, <code>q</code>, the <code>search</code> of users and members, and the texts that filter the activity log, the jobs and the failed deliveries answer 400 with <code>FCMS2204</code>, a cursor <code>FCMS2206</code> on PostgreSQL, and <code>search</code> and <code>type</code> of the media library 422. They found nothing before, but <code>q</code>, which took the character for a space, on PostgreSQL too. <code>IActivityQuery</code> throws a <code>ValidationException</code>.</li>
@@ -146,6 +153,9 @@
 </ul>
 </li>
 <li><p><strong>A field type of a plugin with a setting named <code>id</code> or <code>retired</code></strong> now stops the host (<code>FCMS1530</code>), since both are keys of a field defined at run time. Use another key. Only field types added with <code>AddFieldType</code> are checked.</p>
+<ul>
+<li>The same holds for a setting named <code>heldLongText</code>, a key that only the database uses (<a href="https://github.com/fluentcms/FluentCMS/issues/4331">#4331</a>).</li>
+</ul>
 </li>
 <li><p><strong><code>IGraphQLSchemaContributor</code>.</strong> <code>Configure</code> is called each time the GraphQL schema is built, at start and after each change of the content types, and no longer once. Add the types to the builder that is given and keep nothing of it (<a href="../src/plugins/FluentCMS.Plugins.GraphQL/README.html#when-the-content-schema-changes">GraphQL</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/4311">#4311</a>).</p>
 </li>

@@ -381,6 +381,11 @@ curl -X POST &quot;$CMS/types&quot; -H &quot;Authorization: ApiKey $KEY&quot; -H
 <li><strong><code>indexed</code></strong> (in the admin, <strong>Fast filters and sorting</strong>) keeps the values of a field in a table with fixed indexes, written with the entry. Set it on the fields your lists filter and sort by. Filters use it, and so does the first field of a sort. The query still reads the documents for <code>contains</code>, for a comparison with a text of 449 characters or more, for a sort of a list of every locale, and for a read across sites. A list, such as a multi select, has no index, and a field inside a component of the host is always read from the document.</li>
 <li><strong><code>unique</code></strong> allows a value once per site and locale, as for a type in code. A save or a publish is refused with <code>FCMS2111</code> when another entry has the value, in its draft, its published state or the trash, and the message says so when only the trash holds it. A unique field is indexed too.</li>
 </ul>
+<p><strong>The maximum length counts too.</strong> Set it when you make the field:</p>
+<ul>
+<li>With a <code>maxLength</code> of 4,000 or less from the start, SQL Server sorts and filters by a text that is not indexed the fastest. In a test with 50,000 entries, a sort took more than four times as long on a field that was once without a maximum length. Lowering the maximum length later does not help, even before the type has an entry: only a new field does. A <code>slug</code>, an <code>email</code> and a <code>url</code> have a maximum length of their own.</li>
+<li>With a <code>maxLength</code> of 450 or less from the start, the index holds every text of an indexed field whole. It cuts a longer one after 450 characters, and a sort or a comparison then has to look into the documents.</li>
+</ul>
 <p>Both may be set on a field that already has entries. A job (<code>schema.index.fill</code>) then fills the index, starting about a minute later. Until it ends, queries read the documents, so they give the same entries, only slower, and <code>unique</code> is held from the start by every instance that has the change. <code>GET $CMS/types/{name}</code> lists the ids of the fields being built in <code>building</code>.</p>
 <p>Each indexed or unique field adds work to every write, which is why a type may have only so many of them (<a href="#limits">limits</a>). <a href="decisions/0017-runtime-content-types.html#the-cost">Record 0017</a> measured a create, save or publish with ten indexed text fields at 1 to 4 ms more than with none, on one development machine.</p>
 <h2 id="retire-restore-and-delete-for-good">Retire, restore and delete for good</h2>
@@ -445,6 +450,7 @@ DELETE /api/management/v1/types/{name}/fields/{id}?version=&lt;version&gt;
 </ul>
 </li>
 </ul>
+<p><strong>Reads</strong> on SQL Server have a case of their own. After a maximum length is removed or raised over 4,000, an instance that is behind can miss a new text over 4,000 characters in a filter or give wrong pages of a list sorted by that field. This ends once the instance follows the change, as a rule within five seconds, or is replaced if it cannot.</p>
 <h3 id="what-follows">What follows</h3>
 <table>
 <thead>
