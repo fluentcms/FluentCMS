@@ -132,7 +132,7 @@ internal sealed class DocumentUpkeep(CmsDbContext context, SchemaModel schema, E
                     indexed[(one.State, one.Locale, one.Field)] = one;
                 }
 
-                foreach (var one in state == ContentState.Published ? IndexedValues.UniqueRows(type, fields, id, site, locale, stored => codec.Read(data, stored)) : [])
+                foreach (var one in state == ContentState.Published ? IndexedValues.UniqueRows(type, fields, id, site, locale, stored => codec.Read(data, stored), provider.JsonDialect.IgnoresTrailingSpaces) : [])
                 {
                     unique[(one.Locale, one.Field)] = one;
                 }

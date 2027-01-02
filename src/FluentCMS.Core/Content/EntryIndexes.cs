@@ -135,13 +135,13 @@ internal static class IndexedValues
         }
     }
 
-    public static IEnumerable<EntryUniqueRow> UniqueRows(SchemaType type, IReadOnlyList<IndexedField> fields, Guid id, Guid? site, string? locale, Func<StoredField, object?> valueOf)
+    public static IEnumerable<EntryUniqueRow> UniqueRows(SchemaType type, IReadOnlyList<IndexedField> fields, Guid id, Guid? site, string? locale, Func<StoredField, object?> valueOf, bool ignoresTrailingSpaces)
     {
         foreach (var field in fields.Where(field => field.Stored.Field.Unique && field.Stored.Localized == locale is not null))
         {
             if (valueOf(field.Stored) is { } value)
             {
-                yield return new EntryUniqueRow { DocumentId = id, Locale = locale ?? "", Field = field.Key, Type = type.Name, SiteId = site ?? Guid.Empty, Value = Unique(value) };
+                yield return new EntryUniqueRow { DocumentId = id, Locale = locale ?? "", Field = field.Key, Type = type.Name, SiteId = site ?? Guid.Empty, Value = Unique(value, ignoresTrailingSpaces) };
             }
         }
     }
@@ -163,7 +163,8 @@ internal static class IndexedValues
 
     public static KeptText KeptOf(string text) => text.Length <= EntryIndexRow.TextLength ? KeptText.Whole : Kept(text).Length == EntryIndexRow.TextLength ? KeptText.Cut : KeptText.Split;
 
-    public static string Unique(object value)
+    // Two values are one when the database takes their texts for equal, and a hash tells spaces at the end that it does not.
+    public static string Unique(object value, bool ignoresTrailingSpaces)
     {
         var text = DocumentCodec.InData(value) switch
         {
@@ -171,6 +172,7 @@ internal static class IndexedValues
             bool flag => flag ? "true" : "false",
             var other => Convert.ToString(other, CultureInfo.InvariantCulture)!,
         };
+        text = ignoresTrailingSpaces ? text.TrimEnd(' ') : text;
         return text.Length <= EntryUniqueRow.ValueLength
             ? text
             : $"{Start(text, EntryUniqueRow.ValueLength - HashLength - 1)}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))}";

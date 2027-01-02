@@ -48,6 +48,8 @@ internal static class QueryExpressions
     public static MethodCallExpression Any<T>(IQueryable<T> source, ParameterExpression item, Expression predicate) =>
         Expression.Call(QueryableAny.MakeGenericMethod(typeof(T)), source.Expression, Expression.Quote(Expression.Lambda<Func<T, bool>>(predicate, item)));
 
+    public static MethodCallExpression Any<T>(IQueryable<T> source) => Expression.Call(typeof(Queryable), nameof(Queryable.Any), [typeof(T)], source.Expression);
+
     public static bool IsNullable(StoredField field) =>
         field.ClrType == typeof(string) ? !field.Required : Nullable.GetUnderlyingType(field.ClrType!) is not null;
 
