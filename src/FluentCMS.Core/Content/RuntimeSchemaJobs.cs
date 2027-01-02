@@ -49,7 +49,10 @@ internal sealed class RuntimeSchemaWork(IServiceScopeFactory scopes, RuntimeSche
             throw new InvalidOperationException($"This instance has version {keeper.Version} of the types defined at run time and the job needs version {version}; it runs again.");
         }
 
-        return NewScope(SchemaModelFactory.WithRetiredTypes(schemas.Current));
+        var current = schemas.Current;
+        var model = SchemaModelFactory.WithRetiredTypes(current);
+        keeper.Derive(model, current);
+        return NewScope(model);
     }
 
     public AsyncServiceScope NewScope(SchemaModel model)

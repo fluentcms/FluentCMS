@@ -530,7 +530,7 @@ internal sealed partial class ContentService(
 
         if (writes)
         {
-            await runtimeTypes.EnsureAsync(cancellationToken);
+            await runtimeTypes.EnsureAsync(schema, cancellationToken);
         }
 
         throw new ValidationException([new ValidationError("type", QueryErrorCodes.UnknownField, $"'{typeName}' is not a content type.")]);
@@ -573,9 +573,9 @@ internal sealed partial class ContentService(
                 ? work
                 : async () =>
                 {
-                    await runtimeTypes.EnsureAsync(cancellationToken);
+                    await runtimeTypes.EnsureAsync(schema, cancellationToken);
                     var result = await work();
-                    await runtimeTypes.EnsureAsync(cancellationToken);
+                    await runtimeTypes.EnsureAsync(schema, cancellationToken);
                     return result;
                 },
             cancellationToken);

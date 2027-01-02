@@ -17,7 +17,7 @@ namespace FluentCMS.Core.Jobs;
 // delivery, and waits one poll so that the worker does not claim it again at once. A job of a type this instance does not
 // know, as during a rolling deploy or after a plugin is removed, is put back the same way for an instance that knows it,
 // and is dead-lettered once no such instance has taken it for OrphanAge since it was first put back. A job that writes entries
-// of types whose newest definitions this instance does not have in force is put back too, for as long as it takes.
+// of types whose newest definitions are not those of its scope is put back too, for as long as it takes.
 internal sealed class JobExecutor(
     JobStore store,
     JobRegistry registry,
