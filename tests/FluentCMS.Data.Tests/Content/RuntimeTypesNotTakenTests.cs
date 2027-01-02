@@ -525,12 +525,12 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         _polls.Fail = true;
         Store(OfThisBuild);
         _clock.Advance(TimeSpan.FromSeconds(20));
-        await Should.ThrowAsync<TimeoutException>(() => Keeper.RefreshAsync(Token));
+        await Should.ThrowAsync<InvalidOperationException>(() => Keeper.RefreshAsync(Token));
         _logs.Of(9327).ShouldBeEmpty();
 
         await RefusedAsync(() => ItemAsync());
-        await Should.ThrowAsync<TimeoutException>(() => Keeper.RefreshAsync(Token));
-        await Should.ThrowAsync<TimeoutException>(() => Keeper.RefreshAsync(Token));
+        await Should.ThrowAsync<InvalidOperationException>(() => Keeper.RefreshAsync(Token));
+        await Should.ThrowAsync<InvalidOperationException>(() => Keeper.RefreshAsync(Token));
         _logs.Of(9327).Count.ShouldBe(1);
 
         _polls.Fail = false;
@@ -842,7 +842,7 @@ public sealed class RuntimeTypesNotTakenTests : IDisposable
         public bool Fail { get; set; }
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) =>
-            Fail && command.CommandText.Contains("cms__schema_source", StringComparison.Ordinal) ? throw new TimeoutException("The database is away.") : ValueTask.FromResult(result);
+            Fail && command.CommandText.Contains("cms__schema_source", StringComparison.Ordinal) ? throw new InvalidOperationException("The database is away.") : ValueTask.FromResult(result);
     }
 
     private sealed class Script
