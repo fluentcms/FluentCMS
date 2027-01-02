@@ -56,6 +56,23 @@ It needs no migration: the rows are those a published event has.
 
 **The workflows plugin** stages `EntryStageChangedEvent` and `EntryAssignedEvent` with the move or the assignment. Its emails had the same gap, so it stages an event of its own, too, whose outbox handler queues them.
 
+## A write that core commits
+
+Added with [#4391](https://github.com/fluentcms/FluentCMS/issues/4391), before `IRuntimeSchema` shipped. A change of the types defined at run time ([record 0017](0017-runtime-content-types.md)) commits in core, in a transaction that its caller never sees, so the caller hands over the events instead of staging them:
+
+```csharp
+Task<RuntimeSchemaResult> ApplyAsync(string definitions, long expectedVersion, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>>? raise = null, CancellationToken cancellationToken = default);
+```
+
+`PurgeFieldAsync` and `PurgeTypeAsync` have the same parameter with a `RuntimeSchemaPurgeResult`.
+
+- **Why a callback.** An event names the version and the ids that the change gives, which are known only inside it.
+- **It only makes events of the result.** It runs in the transaction, under the lock that every change of the types waits for. It is synchronous, so it cannot await anything there.
+- **Delivery** is that of a staged event: the outbox rows commit with the version, and a change that is refused or rolled back raises nothing. The in-process handlers run once the new model is in force on the instance and the lock is free, so one may read the new types and change them.
+- **When nothing changed** it is not called: a save that makes no version, and a deletion that is under way already. A deletion whose job was lost, asked for again, queues another job without a version and is raised. A job that fills an index, queued again by a save that changes nothing, is not.
+- **When it throws,** the change is undone and the caller gets the exception. To keep the change would lose the event without a word, which is the gap this closes.
+- **Another instance** may have the model before the change for up to the five seconds in which it follows, so an outbox handler that runs there, or anyone who is told and asks it for the type, can get the old one.
+
 ## Not taken
 
 - **The outbox mapped into the context of each plugin.** It is as atomic, but puts a table of core into the model and the migration snapshot of every plugin, and a later change of the table into all of them.
@@ -68,5 +85,5 @@ It needs no migration: the rows are those a published event has.
 
 - The transaction of a plugin is longer by an insert for each outbox handler of an event and the read before the commit. Stage late in it.
 - Staging asks which plugins are disabled. Where the cached answer is older than 30 seconds, one read for the whole instance gets it on a second connection, as for a published event. It reads `cms_plugin_site`, which no plugin writes, so it does not wait for the plugin's own locks, nor for the write lock of SQLite. On a server whose connection pool is used up by transactions that all stage at that moment, it waits for a connection as they wait for it, until the pool's timeout fails them. A pool that small is a risk for any write that reads on another connection. Core could not warm the cache before without a read at the start of every transaction of every plugin.
-- The media, webhooks, MCP and multi-site plugins stage theirs too ([#4374](https://github.com/fluentcms/FluentCMS/issues/4374)). The content types plugin writes through `IRuntimeSchema`, whose transaction is core's, so it still publishes after the write and keeps the gap.
+- The media, webhooks, MCP and multi-site plugins stage theirs too ([#4374](https://github.com/fluentcms/FluentCMS/issues/4374)). The content types plugin writes through `IRuntimeSchema`, whose transaction is core's, so it gives its events to that write ([below](#a-write-that-core-commits)).
 - A plugin that calls it needs 1.5.0 or later, which its `SdkRange` says.

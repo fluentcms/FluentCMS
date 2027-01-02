@@ -48,8 +48,8 @@ internal sealed class Deletions(IPluginStore<ContentTypesPlugin> store)
         return found;
     }
 
-    // False when a request made at the same time has kept the deletion with this job already.
-    public async Task<bool> KeepAsync(KeptDeletion deletion, CancellationToken cancellationToken)
+    // Nothing more is done when a request made at the same time has kept the deletion with this job already.
+    public async Task KeepAsync(KeptDeletion deletion, CancellationToken cancellationToken)
     {
         var value = JsonSerializer.Serialize(deletion);
         while (await store.TryAddAsync(Key(deletion.Id), value, cancellationToken) is null)
@@ -61,7 +61,7 @@ internal sealed class Deletions(IPluginStore<ContentTypesPlugin> store)
 
             if (JsonSerializer.Deserialize<KeptDeletion>(kept.Value)!.JobId == deletion.JobId)
             {
-                return false;
+                return;
             }
 
             if (await store.TrySetAsync(Key(deletion.Id), value, kept.Version, cancellationToken) is not null)
@@ -71,7 +71,6 @@ internal sealed class Deletions(IPluginStore<ContentTypesPlugin> store)
         }
 
         await ChangeListAsync(ids => [.. ids.Where(id => id != deletion.Id).Append(deletion.Id).TakeLast(MaxListed)], cancellationToken);
-        return true;
     }
 
     // Nothing is written when the deletion was asked for again or forgotten meanwhile.

@@ -309,7 +309,7 @@ public sealed class EntryIndexTests : IDisposable
             await ServiceDatabase.AsAsync<object?>(other.CreateScope(), Principal.System, async services =>
             {
                 var schema = services.GetRequiredService<IRuntimeSchema>();
-                await schema.ApplyAsync(retired, (await schema.ReadAsync(Token)).Version, Token);
+                await schema.ApplyAsync(retired, (await schema.ReadAsync(Token)).Version, cancellationToken: Token);
                 return null;
             }, "en", null, Origin.Job);
         }

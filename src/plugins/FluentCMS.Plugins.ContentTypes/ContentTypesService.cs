@@ -23,7 +23,6 @@ internal sealed class ContentTypesService(
     Deletions deletions,
     IOperationContextAccessor operation,
     TimeProvider time,
-    IEventBus events,
     IOptions<ContentTypesOptions> options)
 {
     // The most characters of a detail that the activity log keeps.
@@ -136,10 +135,10 @@ internal sealed class ContentTypesService(
         var sent = Definitions.Read(request.Definitions);
         var catalogue = await ReadAsync(version, cancellationToken);
         var prepared = await changes.ReadAsync(ChangeUse.Create, catalogue, sent, null, request.ReuseNames, cancellationToken);
-        var result = await SaveAsync(prepared, version, cancellationToken);
-        var id = result.Changes.Single(change => change.Kind == RuntimeSchemaChangeKind.TypeAdded).TypeId!;
-        await events.PublishAsync(new ContentTypeCreatedEvent(id, sent[0].Name, sent[0].Kind, result.State.Version, Reused(prepared, result.State.Version)), CancellationToken.None);
-        return await ChangedAsync(result, id, cancellationToken);
+        var result = await SaveAsync(prepared, version, done => [new ContentTypeCreatedEvent(AddedId(done), sent[0].Name, sent[0].Kind, done.State.Version, Reused(prepared, done.State.Version))], cancellationToken);
+        return await ChangedAsync(result, AddedId(result), cancellationToken);
+
+        static string AddedId(RuntimeSchemaResult done) => done.Changes.Single(change => change.Kind == RuntimeSchemaChangeKind.TypeAdded).TypeId!;
     }
 
     public async Task<TypeChanged> UpdateAsync(string name, SchemaTypeKind? kind, TypeRequest request, CancellationToken cancellationToken)
@@ -196,12 +195,7 @@ internal sealed class ContentTypesService(
         var version = VersionOf(expected);
         var catalogue = await ReadAsync(version, cancellationToken);
         var (type, change) = RetiredChange(catalogue, name, kind, fieldId, retired);
-        var result = await runtime.ApplyAsync(change.ToJsonString(), version, cancellationToken);
-        foreach (var done in result.Changes)
-        {
-            await PublishAsync(done, result.State.Version);
-        }
-
+        var result = await runtime.ApplyAsync(change.ToJsonString(), version, done => [.. done.Changes.Select(one => EventOf(one, done.State.Version)).OfType<CmsEvent>()], cancellationToken);
         return await ChangedAsync(result, type.Id!, cancellationToken);
     }
 
@@ -242,7 +236,7 @@ internal sealed class ContentTypesService(
         RuntimeSchemaPurgeResult result;
         try
         {
-            result = await runtime.PurgeTypeAsync(type.Id!, version, cancellationToken);
+            result = await runtime.PurgeTypeAsync(type.Id!, version, done => [new ContentTypeDeletedEvent(type.Id!, type.Name, type.Kind, done.State.Version, entries)], cancellationToken);
         }
         catch when (kept)
         {
@@ -250,11 +244,7 @@ internal sealed class ContentTypesService(
             throw;
         }
 
-        if (await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, null, null, default, null, default, entries), result, known))
-        {
-            await events.PublishAsync(new ContentTypeDeletedEvent(type.Id!, type.Name, type.Kind, result.State.Version, entries), CancellationToken.None);
-        }
-
+        await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, null, null, default, null, default, entries), result, known);
         return new DeletionQueued(result.State.Version, type.Id!, type.Name, entries, result.JobId);
     }
 
@@ -283,31 +273,22 @@ internal sealed class ContentTypesService(
 
         var label = field?.Name ?? kept?.Field;
         var entries = field is null ? kept?.Entries ?? 0 : await runtime.CountEntriesAsync(fieldId, cancellationToken);
-        var result = await runtime.PurgeFieldAsync(fieldId, version, cancellationToken);
-        if (await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, fieldId, label, default, null, default, entries), result, known))
-        {
-            await events.PublishAsync(new ContentFieldDeletedEvent(type.Id!, type.Name, type.Kind, result.State.Version, fieldId, label, entries), CancellationToken.None);
-        }
-
+        var result = await runtime.PurgeFieldAsync(fieldId, version, done => [new ContentFieldDeletedEvent(type.Id!, type.Name, type.Kind, done.State.Version, fieldId, label, entries)], cancellationToken);
+        await KeepAsync(new KeptDeletion(type.Id!, type.Name, type.Kind, fieldId, label, default, null, default, entries), result, known);
         return new DeletionQueued(result.State.Version, fieldId, label, entries, result.JobId);
     }
 
-    // False when the deletion was under way already, so that nothing new came of the request.
-    private async Task<bool> KeepAsync(KeptDeletion asked, RuntimeSchemaPurgeResult result, IReadOnlyList<RuntimeSchemaPurge> known)
+    // Nothing is kept of a deletion without a job, nor again of one that was under way already.
+    private async Task KeepAsync(KeptDeletion asked, RuntimeSchemaPurgeResult result, IReadOnlyList<RuntimeSchemaPurge> known)
     {
-        if (result.JobId is not { } job)
+        if (result.JobId is not { } job || known.Any(purge => purge.JobId == job))
         {
-            return true;
-        }
-
-        if (known.Any(purge => purge.JobId == job))
-        {
-            return false;
+            return;
         }
 
         var by = operation.Current?.AuditPrincipal.Id is { } id && id != Guid.Empty ? id : (Guid?)null;
         var replaces = known.FirstOrDefault(purge => purge.TypeId == asked.TypeId && purge.FieldId == asked.FieldId)?.JobId;
-        return await deletions.KeepAsync(asked with { JobId = job, By = by, At = time.GetUtcNow(), Replaces = replaces }, CancellationToken.None);
+        await deletions.KeepAsync(asked with { JobId = job, By = by, At = time.GetUtcNow(), Replaces = replaces }, CancellationToken.None);
     }
 
     // A type leaves the definitions when its deletion ends, and a field when it is asked for. So a field was deleted when none of
@@ -393,31 +374,41 @@ internal sealed class ContentTypesService(
         var sent = Definitions.Read(request.Definitions);
         var catalogue = await ReadAsync(version, cancellationToken);
         var prepared = await changes.ReadAsync(ChangeUse.Import, catalogue, sent, null, request.ReuseNames, cancellationToken);
-        var result = await SaveAsync(prepared, version, cancellationToken);
-        if (result.Changes.Count > 0)
-        {
-            var renamed = result.Changes.Where(change => change.Kind == RuntimeSchemaChangeKind.TypeRenamed).ToLookup(change => change.Type, change => change.FormerName, StringComparer.Ordinal);
-            var types = result.Changes.Select(change => change.Type).Distinct(StringComparer.Ordinal).Select(type => renamed[type].FirstOrDefault() is { } former ? $"{type} (was {former})" : type);
-            await events.PublishAsync(new ContentTypesImportedEvent(result.State.Version, Detail([.. types], "types", result.State.Version), result.Changes.Count, Reused(prepared, result.State.Version)), CancellationToken.None);
-        }
-
+        var result = await SaveAsync(prepared, version, Imported, cancellationToken);
         return new TypesImported(result.State.Version, Exported(result.State), Shown([.. result.Changes.Select(change => change with { Entries = null, TrashedPastRetention = null })]));
+
+        IReadOnlyList<CmsEvent> Imported(RuntimeSchemaResult done)
+        {
+            if (done.Changes.Count == 0)
+            {
+                return [];
+            }
+
+            var renamed = done.Changes.Where(change => change.Kind == RuntimeSchemaChangeKind.TypeRenamed).ToLookup(change => change.Type, change => change.FormerName, StringComparer.Ordinal);
+            var types = done.Changes.Select(change => change.Type).Distinct(StringComparer.Ordinal).Select(type => renamed[type].FirstOrDefault() is { } former ? $"{type} (was {former})" : type);
+            return [new ContentTypesImportedEvent(done.State.Version, Detail([.. types], "types", done.State.Version), done.Changes.Count, Reused(prepared, done.State.Version))];
+        }
     }
 
     private async Task<TypeChanged> UpdateAsync(Catalogue catalogue, TypeNode current, List<TypeNode> sent, IReadOnlyList<string>? reuse, long version, CancellationToken cancellationToken)
     {
         var prepared = await changes.ReadAsync(ChangeUse.Update, catalogue, sent, current, reuse, cancellationToken);
-        var result = await SaveAsync(prepared, version, cancellationToken);
-        if (result.Changes.Count > 0)
-        {
-            var summary = Detail([.. result.Changes.Select(Describe).Distinct(StringComparer.Ordinal)], "changes", result.State.Version);
-            await events.PublishAsync(new ContentTypeChangedEvent(current.Id!, sent[0].Name, sent[0].Kind, result.State.Version, summary, Reused(prepared, result.State.Version)), CancellationToken.None);
-        }
-
+        var result = await SaveAsync(prepared, version, Changed, cancellationToken);
         return await ChangedAsync(result, current.Id!, cancellationToken);
+
+        IReadOnlyList<CmsEvent> Changed(RuntimeSchemaResult done)
+        {
+            if (done.Changes.Count == 0)
+            {
+                return [];
+            }
+
+            var summary = Detail([.. done.Changes.Select(Describe).Distinct(StringComparer.Ordinal)], "changes", done.State.Version);
+            return [new ContentTypeChangedEvent(current.Id!, sent[0].Name, sent[0].Kind, done.State.Version, summary, Reused(prepared, done.State.Version))];
+        }
     }
 
-    private async Task<RuntimeSchemaResult> SaveAsync(PreparedChange prepared, long version, CancellationToken cancellationToken)
+    private async Task<RuntimeSchemaResult> SaveAsync(PreparedChange prepared, long version, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>> raise, CancellationToken cancellationToken)
     {
         ThrowIfRefused(prepared.Problems);
         List<string> kept = [];
@@ -431,7 +422,7 @@ internal sealed class ContentTypesService(
                 }
             }
 
-            var result = await ApplyAsync(prepared.Json, version, cancellationToken);
+            var result = await ApplyAsync(prepared.Json, version, raise, cancellationToken);
             foreach (var name in prepared.Taken)
             {
                 await names.ForgetAsync(name, CancellationToken.None);
@@ -459,11 +450,11 @@ internal sealed class ContentTypesService(
 
     // Core refuses what it cannot take with RuntimeSchemaException. A value it did not expect is the client's mistake too, so
     // it is answered as one here, unless the change was stored before it failed.
-    private async Task<RuntimeSchemaResult> ApplyAsync(JsonObject definitions, long version, CancellationToken cancellationToken)
+    private async Task<RuntimeSchemaResult> ApplyAsync(JsonObject definitions, long version, Func<RuntimeSchemaResult, IReadOnlyList<CmsEvent>> raise, CancellationToken cancellationToken)
     {
         try
         {
-            return await runtime.ApplyAsync(definitions.ToJsonString(), version, cancellationToken);
+            return await runtime.ApplyAsync(definitions.ToJsonString(), version, raise, cancellationToken);
         }
         catch (Exception exception) when (IsUnexpectedValue(exception))
         {
@@ -507,24 +498,14 @@ internal sealed class ContentTypesService(
         throw new PluginException(problems[0].Code, string.Join(" ", problems.Select(problem => problem.Message)));
     }
 
-    private async Task PublishAsync(RuntimeSchemaChange change, long version)
+    private static ContentTypeEvent? EventOf(RuntimeSchemaChange change, long version) => change.Kind switch
     {
-        switch (change.Kind)
-        {
-            case RuntimeSchemaChangeKind.TypeRetired:
-                await events.PublishAsync(new ContentTypeRetiredEvent(change.TypeId!, change.Type, change.TypeKind, version), CancellationToken.None);
-                break;
-            case RuntimeSchemaChangeKind.TypeRestored:
-                await events.PublishAsync(new ContentTypeRestoredEvent(change.TypeId!, change.Type, change.TypeKind, version), CancellationToken.None);
-                break;
-            case RuntimeSchemaChangeKind.FieldRetired:
-                await events.PublishAsync(new ContentFieldRetiredEvent(change.TypeId!, change.Type, change.TypeKind, version, change.FieldId!, change.Field!), CancellationToken.None);
-                break;
-            case RuntimeSchemaChangeKind.FieldRestored:
-                await events.PublishAsync(new ContentFieldRestoredEvent(change.TypeId!, change.Type, change.TypeKind, version, change.FieldId!, change.Field!), CancellationToken.None);
-                break;
-        }
-    }
+        RuntimeSchemaChangeKind.TypeRetired => new ContentTypeRetiredEvent(change.TypeId!, change.Type, change.TypeKind, version),
+        RuntimeSchemaChangeKind.TypeRestored => new ContentTypeRestoredEvent(change.TypeId!, change.Type, change.TypeKind, version),
+        RuntimeSchemaChangeKind.FieldRetired => new ContentFieldRetiredEvent(change.TypeId!, change.Type, change.TypeKind, version, change.FieldId!, change.Field!),
+        RuntimeSchemaChangeKind.FieldRestored => new ContentFieldRestoredEvent(change.TypeId!, change.Type, change.TypeKind, version, change.FieldId!, change.Field!),
+        _ => null,
+    };
 
     private static List<TypeChange> Shown(IReadOnlyList<RuntimeSchemaChange> done) =>
         [.. done.Select(change => new TypeChange(change.Kind, change.TypeKind, change.Type, change.TypeId, change.Field, change.FieldId, change.Property, change.FormerName, change.Effect, change.Entries, change.TrashedPastRetention))];
