@@ -1283,7 +1283,23 @@ The export of the types holds no entries. To move content, import the types firs
 
 The instance that applies a change uses it at once. Other instances of the same host read the version of the definitions every five seconds, and at once when a REST request names a type they do not know. The five seconds are not a setting. Until an instance has followed, it may serve the types as they were; a GraphQL query or an MCP call for a new type is answered there as for a type that does not exist.
 
-An instance that cannot take a change, because its build differs, such as during a rolling deployment, logs an error once and keeps the types it has. Plan and apply answer `FCMS1236` there.
+### During a rolling deployment
+
+An instance of an older build may not be able to take definitions that a newer build saved. It logs an error once for each such version (event id 9318) and, until it is replaced or a later version is one it can take:
+
+- **It refuses to save entries of runtime types**, all of them, since it cannot tell which ones changed. Create, update, autosave, publish, unpublish, schedule, trash, restore, delete for good, bulk actions and the writes of plugins are refused with `FCMS2416`. Nothing is changed, and the same request works on an instance of the newer build. In the admin the form keeps what was typed and can be saved again. Plan and apply answer `FCMS1236` there.
+  - The Management API answers 503 with `Retry-After`. GraphQL answers an error with the code and `status: 503`, and MCP a tool error with the code; neither names a time to try again.
+  - The import of a [content package](src/FluentCMS.Cli/README.md) goes on: its report has `FCMS2416` for each entry of a runtime type, while its settings, its roles and the entries of types in code are imported. Import the package again on a newer instance. A package with a type that the instance does not know is refused whole with 409 (`FCMS3202`).
+- **It goes on reading**, with the types as it knows them: a field added since is missing and a type added since answers 404.
+- **Types in code are not affected.**
+- **Jobs wait.** A job that saves such an entry, such as a scheduled publish, a job of a plugin or one that follows a change of a type, is put back for an instance that can run it, without using up an attempt. It is tried again after five seconds at first and after five minutes at most, for as long as it takes, and event 9524 names it once. So a schedule can be up to five minutes late once the older instances are gone. A job of a plugin that does something else before it saves the entry does that again each time.
+- **Event handlers in the outbox use their attempts.** A handler that saves such an entry fails there and is tried again like after any failure: eight times by default, 30 seconds after the first and twice as long after each, about an hour in all. Then the delivery is listed as failed and can be retried.
+
+It stays ready for the load balancer (`/health/ready`), because it still serves everything else. This ends when the last older instance is gone. To avoid it, do not change content types while a deployment is rolling out.
+
+An instance of the same build that has not followed a change yet refuses nothing: it follows within five seconds. One that has known of a change for 20 seconds and still could not follow, because of an error, refuses such saves in the same way until it follows, and logs event 9327. Events 9319 and 9326 give the error.
+
+### What follows
 
 | Part | With a new or changed runtime type |
 | --- | --- |
@@ -1339,7 +1355,6 @@ Cases to know about:
 - **Old versions.** Versions keep values by the name of a field. A new field that takes the name of a field deleted for good, or lists it in `formerNames`, can receive the old value when an old version is restored. A field that was renamed and then retired inside a block or a component is not found in an old version.
 - **Components of the host.** Renaming a field of a component of the host leaves the values of runtime types under the old name. When its type changes to another that is also stored as text, a filter still sees the old text until the entry is saved again. A change to a type of another form, such as after a mistaken deployment, makes the value read as none, and the next save of the entry removes it.
 - **SQL Server.** When a maximum length of 4,000 or less is set on a text field that already holds longer texts, those read as missing in filters and sorts until the entry is saved again.
-- **Indexes during a rolling deployment.** An instance that cannot take a change of the types goes on writing as before. An entry that it creates is not in the index of a field marked `indexed` or `unique` since, so on the other instances a filter or a sort on the field can miss it or match it wrongly, until the entry is saved on an instance that has the change. For a `unique` field, two entries can then have the same value.
 - **A failed index job** shows only as a field that stays in `building`. Retry the failed job, or send the type again as it is with a `PATCH`, which starts another.
 - **Filling an index on SQLite.** The job writes each entry in a transaction of its own, at least twice over, so a large type means many short write locks.
 - **Empty values of a `unique` field.** Any number of drafts can have an empty text, but only one published entry. The plan of a change that marks a field `unique` does not count them, so where several published entries have one, none of these can be published again with it while another has it.
@@ -6915,7 +6930,7 @@ The content types plugin (`FluentCMS.Plugins.ContentTypes`, which the reference 
 | `MaxPatternLength` | `500` | Characters of a field's pattern. |
 | `MaxEntryBytes` | `1048576` | The fields of an entry of such a type in one locale, as JSON. A body is held to `FluentCms:Limits:MaxBodySize` first. |
 
-A value that is not valid stops the host. The [guide](runtime-content-types.md) says how to use it, and the plugin's [README](src/plugins/FluentCMS.Plugins.ContentTypes/README.md) has the endpoints and the form of a definition.
+A value that is not valid stops the host. Do not change content types while a new version of the host rolls out: an instance of the older version that cannot take the new definitions answers 503 (`FCMS2416`) to every save of an entry of such a type until it is replaced, and logs event 9318 ([details](runtime-content-types.md#during-a-rolling-deployment)). The [guide](runtime-content-types.md) says how to use it, and the plugin's [README](src/plugins/FluentCMS.Plugins.ContentTypes/README.md) has the endpoints and the form of a definition.
 
 ---
 
@@ -8059,6 +8074,7 @@ No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCM
 - **A schema of a plugin with a name of more than 63 bytes on PostgreSQL** is found by the part of the name that PostgreSQL keeps, so the second start is no longer refused ([#4389](https://github.com/fluentcms/FluentCMS/issues/4389)).
 - **A host that migrates at start could stop there for good**, with no error, when its migrations ended at the instant another thread of the process made a diagnostic listener, as EF Core does. It no longer does ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)).
 - **Define no content type in the admin until every instance runs 1.5.0.** An instance of 1.4.0 does not serve such types.
+- **From 1.5.0 on, do not change content types while a later version rolls out.** An instance that cannot take the definitions a newer one saved refuses to save entries of types defined at run time, with 503 and `FCMS2416`, until it is replaced. It goes on reading, and types in code are not affected ([#4331](https://github.com/fluentcms/FluentCMS/issues/4331), [guide](runtime-content-types.md#during-a-rolling-deployment)).
 - **On SQL Server, keep `READ_COMMITTED_SNAPSHOT` on.** The first migration turns it on. A filter or a sort on an indexed text of a content type defined at run time now relies on it to give the right entries while others are saved ([decision record 0005](decisions/0005-sql-server-read-committed-snapshot.md), [#4331](https://github.com/fluentcms/FluentCMS/issues/4331)).
 
 ### Tool commands

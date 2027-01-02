@@ -1413,7 +1413,7 @@ builder.Services.AddFluentCms(cms =&gt;
 </tr>
 </tbody>
 </table>
-<p>A value that is not valid stops the host. The <a href="runtime-content-types.html">guide</a> says how to use it, and the plugin's <a href="src/plugins/FluentCMS.Plugins.ContentTypes/README.html">README</a> has the endpoints and the form of a definition.</p>
+<p>A value that is not valid stops the host. Do not change content types while a new version of the host rolls out: an instance of the older version that cannot take the new definitions answers 503 (<code>FCMS2416</code>) to every save of an entry of such a type until it is replaced, and logs event 9318 (<a href="runtime-content-types.html#during-a-rolling-deployment">details</a>). The <a href="runtime-content-types.html">guide</a> says how to use it, and the plugin's <a href="src/plugins/FluentCMS.Plugins.ContentTypes/README.html">README</a> has the endpoints and the form of a definition.</p>
 
 </article>
 
